@@ -95,6 +95,14 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 
+class UnreadableRequest(ValueError):
+    """An api/action body that arrived whole but isn't a JSON object: a sender's bug. A 400 with ACTION_FAILED, and from
+    the dashboard it still reaches the error reports (unmarked_error) under this name, so the sender gets fixed."""
+
+    def __init__(self):
+        super().__init__(ACTION_FAILED)
+
+
 def unmarked_error(store, action, error):
     """A ValueError that isn't an OwnerError (machine/owner_error.py) reached the dashboard: a bug, a request the page
     shouldn't have sent, or an owner message still raised as a plain ValueError. Report only for now: the owner still
@@ -1176,10 +1184,19 @@ def make_handler(app):
                         raise OwnerError(f'That file is too big. Files can be up to {chat_files.human(chat_files.FILE_BYTES)}.')
                     raise ValueError('Invalid request size')
                 try:
-                    request = json.loads(self.rfile.read(size))
+                    body = self.rfile.read(size)
                 except OSError:
                     self.close_connection = True  # stalled or dropped client
                     return
+                if len(body) < size:  # the client closed mid-body (a tab or app closed during an upload): no one to answer
+                    self.close_connection = True
+                    return
+                try:
+                    request = json.loads(body)
+                except ValueError:
+                    raise UnreadableRequest() from None
+                if not isinstance(request, dict):
+                    raise UnreadableRequest()
                 if ((upload and request.get('action') not in UPLOAD_ACTIONS) or (chat_file and request.get('action') != 'chat_upload')
                         or (voice and request.get('action') != 'voice_transcribe')):
                     raise ValueError('Invalid request size')

@@ -569,6 +569,35 @@ class OwnerBoundary(unittest.TestCase):
             action.assert_not_called()
         sock.close()
 
+    def test_a_body_cut_short_or_unreadable_is_a_clean_answer(self):
+        # A dashboard upload whose client went away mid-body reached json.loads cut off ("Unterminated string ...") and
+        # the error reports as a bug. A short body is a client gone: closed, nothing run, nothing reported. A whole body
+        # that isn't a JSON object is a sender's bug: a plain 400, and from the dashboard it is still reported.
+        port = self.serve()
+        csrf = a.dashboard_csrf(self.app.token, 'owner@example.com')
+        owner = ('Host: machine.example:8443\r\nTailscale-User-Login: owner@example.com\r\n'
+                 'Origin: https://machine.example:8443\r\nX-CSRF-Token: ' + csrf + '\r\n')
+        with patch.object(a.App, 'action') as action, patch.object(type(self.store), 'record_error') as record:
+            sock = socket.create_connection(('127.0.0.1', port), timeout=10)
+            sock.sendall(('POST /api/action HTTP/1.1\r\n' + owner + 'X-Upload: chat-file\r\nContent-Length: 400\r\n\r\n'
+                          '{"action": "chat_upload", "args": {"data": "QUJD').encode())
+            sock.shutdown(socket.SHUT_WR)
+            self.assertEqual(sock.recv(200), b'')
+            sock.close()
+            for body in (b'{"action": "notify_active", "args": {"x": "ab', b'[]', b'"notify_active"', b'\xff{}'):
+                sock = socket.create_connection(('127.0.0.1', port), timeout=10)
+                sock.sendall(('POST /api/action HTTP/1.1\r\n' + owner + f'Content-Length: {len(body)}\r\n'
+                              'Connection: close\r\n\r\n').encode() + body)
+                answer = b''
+                while chunk := sock.recv(4096):
+                    answer += chunk
+                sock.close()
+                self.assertIn(b' 400 ', answer.split(b'\r\n')[0], body)
+                self.assertEqual(json.loads(answer.split(b'\r\n\r\n', 1)[1])['error'], a.ACTION_FAILED)
+            action.assert_not_called()
+        posts = [c.args[1] for c in record.call_args_list if c.args[4] == 'do_POST']  # this bare App's own start-up aside
+        self.assertEqual(posts, ['UnreadableRequest'] * 4)
+
 
 if __name__ == '__main__':
     unittest.main()

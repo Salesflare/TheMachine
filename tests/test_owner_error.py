@@ -97,9 +97,9 @@ class ReportOnly(unittest.TestCase):
             self.assertEqual(record.call_args.args[:5], ('service', 'ValueError', 'frame too large', 'tests/test_owner_error.py', 'fake_action'))
             self.assertTrue(any('action error is no OwnerError action=set_locale error=ValueError' in line for line in logs.output), logs.output)
             record.reset_mock()
-            # A bug before any action ran: a body that isn't JSON. Its text still shows, and it is counted
-            self.assertEqual(self.post(port, '{"action": ', self.owner)[0], 400)
-            self.assertEqual(record.call_args.args[:2], ('service', 'JSONDecodeError'))
+            # A bug before any action ran: a whole body that isn't JSON. The plain line shows (no parser text), and it is counted
+            self.assertEqual(self.post(port, '{"action": ', self.owner), (400, a.ACTION_FAILED))
+            self.assertEqual(record.call_args.args[:2], ('service', 'UnreadableRequest'))
             record.reset_mock()
             # The owner's message: shown, not counted
             self.assertEqual(self.post(port, {'action': 'set_locale', 'args': {'owner': True}}, self.owner),
