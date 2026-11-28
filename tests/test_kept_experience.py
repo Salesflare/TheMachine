@@ -1,5 +1,6 @@
-"""Run detail kept for good (experience.py, keep_experience): Do it tool calls, run evidence, memory use and first-pass
-verdicts outlive every clock while the flag is on, go by their old clocks with it off, the same at Careful, and the
+"""Run detail kept for good (experience.py, keep_experience): Do it tool calls, run evidence, memory use, first-pass
+verdicts and The Machine's own record of a run (its turns and inputs, run_record.py) outlive every clock while the
+flag is on, go by their old clocks with it off, the same at Careful, and the
 owner's deletes still reach them. KEPT names each kept store with how to seed a row and how to count what is left: a
 store added to experience.STORES must be added here, and every delete below is checked against all of them."""
 import datetime as dt
@@ -16,6 +17,7 @@ import graph
 import machine.main as machine_main
 from machine.store import action_outcomes, core, first_pass
 import retention
+import run_record
 import security_levels
 import work_removal
 
@@ -64,6 +66,17 @@ def _left_outcome(db, key):
     return db.execute("SELECT count(*) FROM outcome_links WHERE outcome_id=? AND kind='event'", ('out-' + key,)).fetchone()[0]
 
 
+def _seed_turns(db, key, at, card, event, fact, text):
+    run_record.open_run(db, 'job-' + key, 'preparation', at, suggestion_id=card)
+    run_record.open_attempt(db, 'job-' + key, at)
+    run_record.add_turn(db, 'job-' + key, 'start', text, at, 'start', 'service', suggestion_id=card)
+
+
+def _seed_inputs(db, key, at, card, event, fact, text):
+    run_record.add_input(db, 'job-' + key, 'todo', card, at, suggestion_id=card)
+    run_record.add_input(db, 'job-' + key, 'event', event, at, 1, 'todo', event, card)
+
+
 KEPT = {
     'preparation_calls': (_seed_calls, lambda db, key: db.execute('SELECT count(*) FROM preparation_calls WHERE job_id=?', ('job-' + key,)).fetchone()[0]),
     'profile_runs.evidence': (_seed_evidence, lambda db, key: db.execute('SELECT count(*) FROM profile_runs WHERE run_id=? AND evidence IS NOT NULL',
@@ -72,7 +85,10 @@ KEPT = {
     'first_pass': (_seed_first_pass, lambda db, key: db.execute("SELECT count(*) FROM first_pass WHERE event_id=(SELECT id FROM events WHERE source_id=?)",
                                                                 ('src-' + key,)).fetchone()[0]),
     'outcomes': (_seed_outcome, _left_outcome),
+    'run_turns': (_seed_turns, lambda db, key: db.execute('SELECT count(*) FROM run_turns WHERE run_id=? AND text IS NOT NULL', ('job-' + key,)).fetchone()[0]),
+    'run_inputs': (_seed_inputs, lambda db, key: db.execute('SELECT count(*) FROM run_inputs WHERE run_id=?', ('job-' + key,)).fetchone()[0]),
 }
+ALL = {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1, 'run_turns': 1, 'run_inputs': 2}  # one seed, untouched
 
 
 def seed(store, key, at, account='work', text='Nothing in particular', event_from='Pat Doe <pat@example.org>', status='completed'):
@@ -121,14 +137,14 @@ class Clocks(unittest.TestCase):
         seed(self.store, 'old', ago(91))
         seed(self.store, 'new', ago(1))
         report = self.night({})
-        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), ('kept', 'kept', 'kept'))
-        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use'], report['run_record']), ('kept',) * 4)
+        self.assertEqual(left(self.store, 'old'), ALL)
         report = self.night({'keep_experience': True})
-        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'old'), ALL)
         report = self.night({'keep_experience': False})  # the old clocks: 90, 90, 60 and 30 days
-        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), (1, 1, 2))
+        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use'], report['run_record']), (1, 1, 2, 5))  # run, attempt, turn, 2 inputs
         self.assertEqual(left(self.store, 'old'), {**dict.fromkeys(KEPT, 0), 'outcomes': 1})  # records: no clock
-        self.assertEqual(left(self.store, 'new'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'new'), ALL)
 
     def careful(self):
         """The Careful level, also with the 30 days it stored before every level kept history the same."""
@@ -143,12 +159,12 @@ class Clocks(unittest.TestCase):
         seed(self.store, 'old', ago(91))
         self.careful()
         report = self.night({})
-        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), ('kept', 'kept', 'kept'))
+        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use'], report['run_record']), ('kept',) * 4)
         for key in ('month', 'old'):  # content and the content-free record alike
-            self.assertEqual(left(self.store, key), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1}, key)
+            self.assertEqual(left(self.store, key), ALL, key)
         self.night({'keep_experience': False})  # the owner's own choice: the old clocks, the same as at Standard
         self.assertEqual(left(self.store, 'old'), {**dict.fromkeys(KEPT, 0), 'outcomes': 1})  # records: no clock
-        self.assertEqual(left(self.store, 'month'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 0, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'month'), dict(ALL, first_pass=0))
 
     def test_the_days_each_setting_gives(self):
         with self.store.connect() as db:
@@ -181,6 +197,7 @@ class DeletePermanently(unittest.TestCase):
             lee_id = self.ids([lee['source_id']])[0]
             todo(db, 'card-about', at, [lee_id], title='Reply to Lee', status='pending')  # a to-do about them: "Hi Lee" goes too
             _seed_calls(db, 'about', at, 'card-about', lee_id, 0, 'Hi Lee, the quote is attached')
+            _seed_turns(db, 'about', at, 'card-about', lee_id, 0, 'Hi Lee, the quote is attached')
             _seed_calls(db, 'about-other', at, 'card-other', 0, 0, 'Hi Lee from another team')  # a first name on another to-do: stays
             about = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Prefers calls in the morning','d-lee',?)", (at,)).lastrowid
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (about, 'email:lee@globex.com', at))
@@ -188,15 +205,17 @@ class DeletePermanently(unittest.TestCase):
             _seed_first_pass(db, 'lee', at, '', lee_id, about, '')
         self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
         # their message went with its verdict and the line that read it; the note made on that to-do stays, and its line
-        self.assertEqual(left(self.store, 'their'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 1, 'first_pass': 0, 'outcomes': 0})
-        self.assertEqual(left(self.store, 'named'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
-        self.assertEqual(left(self.store, 'other'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'their'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 1, 'first_pass': 0, 'outcomes': 0, 'run_turns': 0, 'run_inputs': 1})
+        self.assertEqual(left(self.store, 'named'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1, 'run_turns': 0, 'run_inputs': 2})
+        self.assertEqual(left(self.store, 'other'), ALL)
         with self.store.connect() as db:
             self.assertEqual(KEPT['preparation_calls'][1](db, 'about'), 0)
+            self.assertEqual(KEPT['run_turns'][1](db, 'about'), 0)
+            self.assertEqual(db.execute("SELECT gap FROM run_turns WHERE run_id='job-about'").fetchone()[0], 'redacted')  # the turn says what happened to it
             self.assertEqual(KEPT['preparation_calls'][1](db, 'about-other'), 1)
             self.assertEqual(KEPT['memory_use'][1](db, 'lee'), 0)
             self.assertEqual(db.execute('SELECT count(*) FROM first_pass WHERE event_id=?', (lee_id,)).fetchone()[0], 0)
-            for table, column in (('preparation_calls', 'params'), ('profile_runs', 'evidence')):
+            for table, column in (('preparation_calls', 'params'), ('profile_runs', 'evidence'), ('run_turns', 'text')):
                 texts = ' '.join(str(r[0]) for r in db.execute(f'SELECT {column} FROM {table}'))
                 for needle in ('lee@globex.com', 'Lee Parker'):
                     self.assertNotIn(needle, texts, f'{needle} still in {table}')
@@ -221,7 +240,7 @@ class WorkFleetRemoval(unittest.TestCase):
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence) VALUES('going','running',?,?,'read now')", (NOW.isoformat(),) * 2)
         work_removal.purge(self.config, ['work'], self.store)
         self.assertEqual(left(self.store, 'work'), dict.fromkeys(KEPT, 0))
-        self.assertEqual(left(self.store, 'home'), {'preparation_calls': 1, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'home'), {**ALL, 'profile_runs.evidence': 0})
         with self.store.connect() as db:  # a run still going keeps what it reads
             self.assertEqual(db.execute("SELECT evidence FROM profile_runs WHERE run_id='going'").fetchone()[0], 'read now')
 
@@ -276,6 +295,11 @@ EVERY = {
     ('memory_use', 'other'): (1, 1, 1),
     ('first_pass', 'gone'): (0, 0, 0),
     ('first_pass', 'other'): (1, 1, 1),
+    ('run_turns', 'given'): (0, 0, 0),              # the start of a run that was given it: its text goes
+    ('run_turns', 'read'): (0, 0, 0),               # the start of a run whose prompt read it (memory_use)
+    ('run_turns', 'other'): (1, 1, 1),              # given the other message only
+    ('run_inputs', 'gone'): (0, 0, 0),              # the row that links a run to it
+    ('run_inputs', 'other'): (1, 1, 1),
     # Permanent ids (entity_ids on): the sender's entity, and their id on a note about them that is no company's. An
     # exclusion takes a message, not who wrote it; the others take the person and clear their id where it stays.
     ('entities', 'gone'): (1, 0, 0),
@@ -353,6 +377,11 @@ class EveryDelete(unittest.TestCase):
             for tie, event in (('gone', gone), ('other', other)):  # a to-do of neither: only the message's own delete reaches it
                 action_outcomes.write(db, 'out-' + tie, 'todo', 'card-none', 'done', 'model:handled_check', 'likely', [('event', event, 1)], at=after,
                                       note='It was answered')
+            for run, event in (('run-given', gone), ('job-read', None), ('run-kept', other)):
+                run_record.open_run(db, run, 'preparation', after)
+                run_record.add_turn(db, run, 'start', 'Prepare the to-do as the brief says', after, 'start', 'service')
+                if event:
+                    run_record.add_input(db, run, 'event', event, after, 1, 'todo', event)
         return gone, other
 
     def delete(self, which):
@@ -377,6 +406,10 @@ class EveryDelete(unittest.TestCase):
                     out[store, tie] = one('SELECT count(*) FROM preparation_calls WHERE job_id=?', 'job-' + tie)
                 elif store == 'profile_runs.evidence':
                     out[store, tie] = one('SELECT count(*) FROM profile_runs WHERE run_id=? AND evidence IS NOT NULL', 'run-' + tie)
+                elif store == 'run_turns':
+                    out[store, tie] = one('SELECT count(*) FROM run_turns WHERE run_id=? AND text IS NOT NULL', {'given': 'run-given', 'read': 'job-read', 'other': 'run-kept'}[tie])
+                elif store == 'run_inputs':
+                    out[store, tie] = one('SELECT count(*) FROM run_inputs WHERE event_id=?', gone if tie == 'gone' else other)
                 elif store == 'memory_use':
                     out[store, tie] = one("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id=?", str(gone if tie == 'gone' else other))
                 elif store == 'entities':

@@ -1162,6 +1162,55 @@ nothing, and a log write that fails never fails the prompt.
   A report only: nothing picks memory by it, as how a to-do went says little about one of the many items it read.
 
 <a id="the-experience-behind-a-to-do"></a>
+<a id="the-machines-own-record-of-a-run"></a>
+## The Machine's own record of a run
+
+The prompt as sent, the model's replies and The Machine's side of a to-do's chat used to exist only in OpenClaw's
+session store. With `own_transcript` on (the default), The Machine writes them into its own database at the moment a
+run starts and a reply comes in (`run_record.py`), so they outlive a change of runtime. Chat still reads the session
+as before: nothing reads these rows yet except `run_record.conversation` and the tests.
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `runs` | piece of AI work (the Gateway job id) | kind, session, to-do, the turn that started it, code version, times, how it ended |
+| `run_attempts` | model try | what was asked (`asked_provider`, `asked_model`, `asked_effort`; `default` when the start named none) and what ran (`provider`, `model`, `effort`), `basis` (`reported` or `unknown`), `fallback`, status, a failure code, token counts |
+| `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version, the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id |
+| `run_turns` | turn of the conversation | `role` (`start`, `owner`, `reply`, `asked`, `stopped`), the text (sealed at rest), when, where it came from, and `gap` when the text is not there |
+
+`run_record.open_run` and `open_attempt` are the one place a writer opens a run and a try. Today the Gateway runs call
+them (`App.preparation_gateway`); other AI writers will call the same two.
+
+- **Never stored:** hidden model reasoning, tool results, working notes. Only text the chat shows is kept as a reply,
+  and no table has a column for reasoning.
+- **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`journal_scrub.py`,
+  with `journal_scrub`), so secrets, one-time codes and link signatures become `[redacted:secret]`, `[redacted:code]`
+  or `[redacted:signature]`. Rows written before are not rewritten.
+- **Unknown stays unknown.** What ran is filled only from what the runtime reports on the session's messages. A second
+  model reported inside one run is a second attempt with `fallback` set. A run with no ending after two days reads
+  `unknown`.
+- **It stays on the Machine.** In the owner's full export; not in the knowledge export, search, Team Graph sharing,
+  support reports or a connected AI's reads.
+- **Deletes reach it.** Delete permanently: the links to their messages go, and every turn that names them, or whose
+  start was given their messages or the notes about them, loses its text (`gap`: `redacted`). Forget: the start
+  messages that read that note lose their text. An exclusion: the links to the excluded messages go and the starts
+  that were given them lose their text. Work Fleet removal: the runs of the to-dos that go, whole. A to-do or chat
+  that is deleted takes its runs whole (`run_record.forget_todos`; no screen deletes one today). Account deletion wipes
+  the Machine.
+- **Time.** Rows stay while `keep_experience` is on. With it off they go 60 days after the run started. Every security
+  level keeps them the same, Careful too.
+
+What the installed plugin does not report is labeled, never guessed:
+
+| Not captured yet | Reads as |
+| --- | --- |
+| The model and effort of a run whose chat was never opened afterwards | `unknown` next to what was asked |
+| The free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
+| A run from before this record, or while it was off | adopted when its reply comes in, its start `not_captured` |
+| What OpenClaw adds around the start message (its system prompt, workspace files, earlier turns of the session) | not in `run_inputs` |
+| The start text of review, profile, skills and routine runs, and their replies and tool calls | the run, its attempt, and the start's hash and size; its turn `not_yet` |
+| A reply longer than the session read returns (8,000 characters), and tool-call values the plugin clipped | as far as it was read |
+| Token counts, when the runtime leaves them off the messages | empty |
+
 ## The experience behind a to-do
 
 `assistant experience <to-do id> [--as-of <time>]` reads back what is kept of one situation, as a chain of steps:
@@ -1196,7 +1245,7 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 | `expired` | A timer deleted it (run detail only expires with `keep_experience` off) |
 | `never_recorded` | No store keeps it |
 | `redacted` | Taken out by a deletion, Forget, an exclusion, a source deletion or a Work Fleet removal |
-| `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's |
+| `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's (the inspector does not read `run_turns` yet, so a prompt or reply kept there still shows as this gap) |
 | `unknown` | Today's data cannot tell |
 | `not_yet` | Nothing observed so far, which is not proof that nothing will come |
 

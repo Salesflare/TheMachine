@@ -12,6 +12,8 @@ run), the service:
 - clears the evidence a profile or learnings run read (`profile_runs.evidence`) 90 days after it ended (the run, its
   times and its result stay);
 - deletes the log of what prompts read of memory (`memory_use`, ids and numbers only) older than 60 days;
+- deletes The Machine's own record of runs (run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
+  either way a run in it with no ending after two days reads `unknown`;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
 - gives the freed space back: the first time with one VACUUM, which also switches the database to incremental
   vacuuming, then each night `PRAGMA incremental_vacuum` in small steps. The VACUUM only runs when no review,
@@ -39,6 +41,7 @@ from zoneinfo import ZoneInfo
 import experience
 import learned_skills
 import memory_use
+import run_record
 from machine import todo_states
 from machine.export import inventory
 import timeutil
@@ -380,6 +383,10 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['memory_use'] = 'kept' if days is None else memory_use.prune(connect, now, days)
     except sqlite3.Error as error:  # tried again tomorrow
         report['memory_use'] = {'failed': type(error).__name__}
+    try:  # The Machine's own record of runs (run_record.py): kept for good, or its days; a run that never ended reads unknown
+        report['run_record'] = run_record.nightly(connect, now, _prune_days(connect, config, run_record.KEEP_DAYS))
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['run_record'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most
         report['learned_drafts'] = learned_skills.prune(connect, now)
     except sqlite3.Error as error:  # tried again tomorrow

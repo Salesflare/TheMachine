@@ -47,7 +47,8 @@ projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subsc
 purchases.area recap_items.week recap_items.ref recaps.week record_changes.field recurring_offers.rule recurring_offers.anchor recurring_series.rule
 recurring_series.anchor recurring_series.last_done recurring_series.method recurring_series.method_prev recurring_series.method_card
 retention_runs.report review_misses.origin routines.rule routines.anchor routines.origin routines.old_job routines.name_check
-rule_changes.ref scheduled_sends.surface secondhand_searches.tab secondhand_seen.item secondhand_seen.how share_threads.verdict share_threads.hand
+rule_changes.ref run_attempts.asked_provider run_attempts.provider run_attempts.asked_effort run_attempts.effort run_attempts.basis
+run_attempts.fail_reason run_inputs.ref run_inputs.how run_turns.ref run_turns.gap scheduled_sends.surface secondhand_searches.tab secondhand_seen.item secondhand_seen.how share_threads.verdict share_threads.hand
 share_threads.suggest side_changes.before side_changes.after side_changes.why skill_hints.skill skill_clusters.relation
 skills.origin skills.shared store_fixes.name subs_items.next subs_kept.amount
 subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after suggestions.done_report suggestions.origin suggestions.evidence_versions

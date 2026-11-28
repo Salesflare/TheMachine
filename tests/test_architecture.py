@@ -1110,26 +1110,32 @@ class JournalScrub(unittest.TestCase):
         self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
 
     def test_every_writer_scrubs(self):
+        import journal_scrub
+        tables = sorted({store.split('.')[0] for store, columns in journal_scrub.STORES.items() if columns})
+        self.assertTrue({'preparation_calls', 'profile_runs', 'run_turns'} <= set(tables))
         problems = []
         for path in sorted(ROOT.rglob('*.py')):
             parts = path.relative_to(ROOT).parts
             if self.SKIP & set(parts) or path.name == 'journal_scrub.py':
                 continue
             source = path.read_text(encoding='utf-8')
-            if 'preparation_calls' in source or 'profile_runs' in source:
+            if any(table in source for table in tables):
                 problems += [f'{path.relative_to(ROOT)}:{line} writes {what} without journal_scrub' for line, what in unscrubbed(source, str(path))]
         self.assertEqual(problems, [])
         for path in [*ROOT.glob('*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.js')]:  # only the service writes them
-            self.assertIsNone(re.search(r'\b(?:INTO|UPDATE)\s+(?:preparation_calls|profile_runs)\b', path.read_text(encoding='utf-8'), re.I), path.name)
+            self.assertIsNone(re.search(rf'\b(?:INTO|UPDATE)\s+(?:{"|".join(tables)})\b', path.read_text(encoding='utf-8'), re.I), path.name)
 
     def test_the_check_catches_a_new_writer(self):
         bad = ("db.execute('INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)', (j, c, t, json.dumps(p), s))\n"
                "db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (json.dumps(e), r))\n"
-               "db.execute(f'UPDATE preparation_calls SET result=?,error=? WHERE job_id=?', (json.dumps(r), e, j))\n")
+               "db.execute(f'UPDATE preparation_calls SET result=?,error=? WHERE job_id=?', (json.dumps(r), e, j))\n"
+               "db.execute('INSERT INTO run_turns(run_id,n,role,text,at,ref) VALUES(?,?,?,?,?,?)', (r, n, o, t, a, f))\n")
         good = ("db.execute('UPDATE profile_runs SET evidence=NULL WHERE rowid=?', (r,))\n"
                 "db.execute('INSERT INTO profile_runs(run_id,status,kind) VALUES(?,?,?)', (r, s, k))\n"
-                "db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (journal_scrub.dumps(db, e), r))\n")
-        self.assertEqual([line for line, _ in unscrubbed(bad)], [1, 2, 3])
+                "db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (journal_scrub.dumps(db, e), r))\n"
+                "db.execute('INSERT INTO run_turns(run_id,n,role,text,at,ref) VALUES(?,?,?,?,?,?)', (r, n, o, journal_scrub.kept(db, t), a, f))\n"
+                "db.execute(\"UPDATE run_turns SET text=NULL,gap='redacted' WHERE id=?\", (i,))\n")
+        self.assertEqual([line for line, _ in unscrubbed(bad)], [1, 2, 3, 4])
         self.assertEqual(unscrubbed(good), [])
 
 
