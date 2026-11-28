@@ -17,6 +17,7 @@ import chat_files
 import doc_writes
 import fleet
 import follow_ups
+import grant_history
 import i18n
 import locale_prefs
 import meeting_prep
@@ -1730,6 +1731,7 @@ class DecisionsStore:
             db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,basis) VALUES(?,?,?,?,'queued',?,?,?,'auto','',?)",
                        (job_id,suggestion_id,action['revision'],encoded({**action,'auto':True,'problem':row['title'],'fault':fault,'fault_kind':fault_info.get('fault_kind'),'fault_frames':fault_info.get('frames',[])}),stamp,stamp,'auto-merge:'+job_id,
                         self.based(db,None,'auto','auto-merge:'+job_id)))
+            grant_history.link_action(db,job_id,suggestion_id,action,action_basis.for_outbox('auto','auto-merge:'+job_id),stamp)  # a record, never a check
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
         return None
 

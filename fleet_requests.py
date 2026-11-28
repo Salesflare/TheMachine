@@ -28,6 +28,7 @@ import re
 import sqlite3
 
 import family
+import grant_history
 import graph
 import locale_prefs
 import meeting_prep
@@ -404,6 +405,7 @@ class Requests:
                 _, details = self.rule(db, row['fleet'], row['member_id'], row['kind'])
                 db.execute('INSERT OR REPLACE INTO fleet_rules(fleet,member_id,kind,rule,details,updated_at) VALUES(?,?,?,?,?,?)',
                            (row['fleet'], row['member_id'], row['kind'], choice, int(details), fleet.now()))
+                grant_history.note(db, 'fleet', 'owner', 'fleet_requests.decide_request')
         card_id, stage, why = None, 'declined', ''
         if choice in ('once', 'always'):
             try:

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import grant_history
 from machine.owner_error import OwnerError
 
 LEVELS = ('standard', 'careful')
@@ -83,6 +84,7 @@ def set_pref(db, key, value):
     else:
         db.execute('CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
         _put(db, "INSERT INTO enrich_prefs(key,value) VALUES('people',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
+    grant_history.note(db, 'security', 'owner', 'security_levels.set_pref')  # a record only (grant_history.py)
 
 
 # -- the directory: Work Fleets and their level

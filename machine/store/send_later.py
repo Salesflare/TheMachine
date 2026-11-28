@@ -25,6 +25,7 @@ import uuid
 
 import activity_log
 import follow_ups
+import grant_history
 import graph
 import i18n
 import locale_prefs
@@ -91,6 +92,7 @@ def insert_job(db, job_id, suggestion_id, revision, action, status, stamp, appro
                'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (job_id, suggestion_id, revision, encoded(action), status, stamp, stamp, approval_id, source,
                 '<assistant-' + job_id + '@' + action['from'].split('@')[1] + '>' if action['kind'] == 'email' else '', retry_at, error, basis))
+    grant_history.link_action(db, job_id, suggestion_id, action, basis, stamp)  # which grants were in force: a record, never a check
 
 
 def _job(db, row, status, at, error=None):

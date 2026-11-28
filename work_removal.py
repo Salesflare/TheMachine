@@ -37,6 +37,7 @@ from pathlib import Path
 
 import change_log
 import experience
+import grant_history
 import kept_lessons
 import sources
 import timeutil
@@ -256,6 +257,7 @@ def purge(config, account_ids, store=None, keep=()):
                 if column in columns and values:
                     # table: a name sqlite_master lists, quoted as an identifier; column: one of the four fixed names above
                     _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
+        grant_history.forget_work(db)  # what Work Fleets were allowed: the accounts' rows went by their column just above
         if 'decisions' in tables and cards:
             _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
         if cards:
@@ -390,7 +392,7 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
         finally:
             os.close(fd)
     out['secrets'] = len(_drop_secrets(config, found, unlink=False))
-    onboarding.save(config_path, config)
+    onboarding.save(config_path, config, by='admin')
     # Never remove a credential file before the configuration that stops using it was saved.
     _drop_secrets({**config, 'credentials': credentials}, found)
     outlook = {_credential(a) for a in found if a.get('transport') == 'graph'} - {_credential(k) for k in config['accounts']}

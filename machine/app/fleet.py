@@ -464,7 +464,7 @@ class FleetApp:
         import onboarding
         saved = onboarding.load(self.config_path)
         change(saved)
-        onboarding.save(self.config_path, saved)
+        onboarding.save(self.config_path, saved, by='unknown')  # the owner's own share or an admin's: not told here
         if restart:
             restart_self(5)
 

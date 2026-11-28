@@ -10,6 +10,7 @@ import agent_jobs
 import browser_login
 import embeddings
 import error_feed
+import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine import browser_exit
 from machine.browser import AGENT_DB
@@ -85,6 +86,10 @@ class ServeApp:
             work_removal.prune(self.config)
         except Exception as error:  # noqa: BLE001 - never stops the service
             LOG.error('work removal settle error=%s', type(error).__name__)
+        try:  # permissions changed with no writer telling (config.json edited by hand): recorded as found (grant_history.py)
+            grant_history.reconcile(self.store.connect, self.config)
+        except Exception as error:  # noqa: BLE001 - a record only: never stops the service
+            LOG.error('grant history reconcile error=%s', type(error).__name__)
         try:  # a Fleet-shared Intercom or Stripe the owner also connected themselves: one reader, its messages kept once
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again

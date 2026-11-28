@@ -41,7 +41,8 @@ EXCEPTIONS = {
     'data_stamps': None,                                             # change counters for kept answers: the hold's changes count too
 }
 # What the hold writes on the to-do of a scheduled message, which is back with its draft; every other row stays the same
-ASKING = {'action_jobs': 'suggestion_id', 'deliveries': 'suggestion_id', 'todo_moves': 'suggestion_id', 'suggestions': 'id'}
+ASKING = {'action_jobs': 'suggestion_id', 'deliveries': 'suggestion_id', 'todo_moves': 'suggestion_id', 'suggestions': 'id',
+          'action_grants': 'suggestion_id'}  # its held outbox row names the grants in force on the new computer (grant_history.py)
 OLD = '2026-10-01T09:00:00+00:00'
 
 
