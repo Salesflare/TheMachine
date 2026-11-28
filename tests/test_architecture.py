@@ -999,6 +999,36 @@ class EarlierReadings(unittest.TestCase):
         self.assertEqual({rel for rel, text in self.sources() if 'event_versions' in text}, EVENT_VERSIONS_NAMED)
 
 
+class ProposalLog(unittest.TestCase):
+    """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
+    connected AI, because nothing names its tables but its own module and the lists that register them."""
+    REGISTERS = {'machine/store/proposals.py', 'message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
+                 'graph.py'}  # graph.py: Delete permanently's list of tables to delete from by message
+    # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still
+    # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
+    # list only gets shorter: new code calls proposals.note after its write.
+    NO_HOOK = {'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
+               'machine/store/promises.py', 'skills_app.py'}
+    SKIP = {'.git', 'node_modules', 'tests', 'docs', '__pycache__', 'sandbox'}
+
+    def sources(self, suffixes):
+        for path in ROOT.rglob('*'):
+            if path.suffix in suffixes and path.is_file() and not self.SKIP & set(path.relative_to(ROOT).parts):
+                yield path.relative_to(ROOT).as_posix(), path.read_text(encoding='utf-8', errors='replace')
+
+    def test_only_the_log_reads_its_tables(self):
+        named = {name for name, text in self.sources({'.py', '.js', '.mjs', '.ts', '.html', '.sh'}) if re.search('proposal_revisions|proposal_evidence', text)}
+        self.assertEqual(named - self.REGISTERS, set(), 'the proposal log is read only through machine/store/proposals.py')
+        users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|talk_live\.showings\(', text)}
+        self.assertEqual(users - {'machine/store/proposals.py'}, set(), 'history() feeds no prompt, search, share or export yet: say in the pull request what reads it and why')
+
+    def test_writers_with_no_hook_only_get_fewer(self):
+        writes = re.compile(r"UPDATE suggestions SET[^'\"]*\b(title|body|next_action)=")
+        found = {name for name, text in self.sources({'.py'}) if writes.search(text) and 'proposals.' not in text}
+        self.assertEqual(found - self.NO_HOOK, set(), 'this code overwrites a to-do\'s words: call proposals.note(db, id, made_by) after the write')
+        self.assertEqual(self.NO_HOOK - found, set(), 'hooked or gone: take it out of NO_HOOK')
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--owners']:
         print(owners_report())

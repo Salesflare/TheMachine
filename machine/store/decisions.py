@@ -49,6 +49,7 @@ from timeutil import local_tz, now
 import todo_areas
 from machine import todo_states
 from machine.store import send_later, todo_moves
+from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
@@ -835,6 +836,7 @@ class DecisionsStore:
             current = db.execute('SELECT status,snoozed_until FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             return {'duplicate': True, **dict(current)}
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        proposals.keep(db, suggestion_id)  # what a decision is about is always in the log
         if not row:
             raise ValueError('Unknown suggestion')
         if source in ('telegram', 'dashboard') and row['early']:
@@ -1418,6 +1420,7 @@ class DecisionsStore:
             if not row or row['status'] not in todo_states.TAKEN_ON:
                 raise OwnerError('Prepare only an owner-accepted suggestion or written instruction')
             if row['status'] == 'prepared' and row['body'] == body and row['next_action']==action_json:
+                proposals.note(db, suggestion_id, 'preparation', job_id)  # another run, the same words: its own revision
                 return {'status': 'prepared', 'replayed': True}
             if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Resolve that outcome before replacing its draft.')
@@ -1432,6 +1435,7 @@ class DecisionsStore:
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
                            ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
             db.execute("UPDATE action_jobs SET status='done',updated_at=? WHERE suggestion_id=? AND status IN ('local_preparation','paused') AND json_extract(payload,'$.kind')='prepare'",(now(),suggestion_id))
+            proposals.keep(db, suggestion_id)  # as it read before this run's result replaces it
             db.execute('UPDATE suggestions SET body=?,next_action=?,outcome=? WHERE id=?', (body[:5000],action_json,encoded(outcome) if outcome else None,suggestion_id))
             todo_moves.transition(db, suggestion_id, todo_states.PREPARED, 'prepared')
             if (outcome or {}).get('state')!='snoozed':  # a result the owner can use (first_cards_report); a draft when there is something to approve
@@ -1454,6 +1458,7 @@ class DecisionsStore:
             named = {'title': shown, **({'title_note': f'Title not changed ({unapplied}); it still reads "{shown}". Don\'t say it was renamed.'} if unapplied else {})}
             draft_saved(db,suggestion_id,next_action)
             reply_lead(db,suggestion_id,next_action)
+            proposals.note(db, suggestion_id, 'preparation', job_id)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
             db.execute("UPDATE preparations SET status='done',updated_at=?,error=NULL,reason=NULL WHERE suggestion_id=?",(now(),suggestion_id))
             if job_id:
@@ -1490,7 +1495,9 @@ class DecisionsStore:
                 raise OwnerError('Prepare only an owner-accepted suggestion or written instruction')
             if job_id and (note_kind or require_note):
                 self.tag_note(suggestion_id, note_kind, db)
+            proposals.keep(db, suggestion_id)
             db.execute('UPDATE suggestions SET body=?,next_action=NULL,outcome=NULL WHERE id=?', (body, suggestion_id))
+            proposals.note(db, suggestion_id, 'preparation', job_id)
             todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'briefing_note')
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
             db.execute("UPDATE preparations SET status='done',updated_at=?,error=NULL,reason=NULL WHERE suggestion_id=?", (now(), suggestion_id))
@@ -1541,7 +1548,9 @@ class DecisionsStore:
             else:
                 current=revised
             stamp=now()
+            proposals.keep(db, suggestion_id)  # the draft as it was offered, before their edit
             db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(encoded(current),suggestion_id))
+            proposals.note(db, suggestion_id, 'agent_edit' if agent_job is not None else 'owner_edit', said_by='machine' if agent_job is not None else 'owner')
             if agent_job is None and needs_first(row):  # they filled in what was missing themselves: it can go now
                 outcome=json.loads(row['outcome'])
                 del outcome['needs_first']
@@ -1571,6 +1580,7 @@ class DecisionsStore:
             db.execute('BEGIN IMMEDIATE')
             row=db.execute('SELECT * FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             action=next_actions.selected(row['next_action'],revision) if row else None
+            proposals.keep(db, suggestion_id)  # what an approval is about is always in the log
             # A card closes once its send or final step went through (settle_sent), or waits for its result (outcomes.py):
             # a repeated tap is that same send.
             done=db.execute("SELECT status FROM action_jobs WHERE suggestion_id=? AND revision=? AND status IN ('sent','done')",(suggestion_id,revision)).fetchone() if row and (row['status']=='completed' or row['done_when']) else None

@@ -32,6 +32,7 @@ from timeutil import local_tz, now
 import todo_areas
 from machine import todo_states
 from machine.store import ahead_hold, todo_moves
+from machine.store import proposals
 from machine.owner_error import OwnerError
 
 
@@ -646,8 +647,10 @@ class CardsStore:
                 raise ValueError('waiting_on is for an open to-do the owner did their part of: pass its card_id. With no to-do for the matter, '
                                  'what the other person owes the owner is a promise (direction theirs), not a to-do.')
             if target:
+                proposals.keep(db, target['id'])  # as it read before this signal
                 saved = self.update_card(db, target, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen,
                                          waiting_on=waiting_on, hold=hold)
+                proposals.note(db, target['id'], 'review' if match else 'feature')
                 taken_in(db, target['id'])
                 # The review places it; the owner's own choice stands. Personal only from who is on it (own_life_evidence)
                 # is no judgment of the matter: the review's word on a company replaces it.
@@ -688,6 +691,7 @@ class CardsStore:
                        (suggestion_id, dedupe_key[:240], title[:300], body[:5000], encoded(event_ids),
                         encoded(placed or sorted({r['account_id'] for r in rows})), now(), deliver_after, source_line(sorted([dict(r) for r in rows],key=lambda r:event_ids.index(r['id'])), db), int(urgent), due,
                         int(bool(owner_step))))
+            proposals.note(db, suggestion_id, 'review' if match else 'feature')
             taken_in(db, suggestion_id)
             if expiry:
                 db.execute('UPDATE suggestions SET expires_at=?,expires_what=? WHERE id=?', (*expiry, suggestion_id))

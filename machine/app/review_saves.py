@@ -10,6 +10,7 @@ from machine.app.preparation import activity_lines
 from machine.cards import undated_card
 from machine.store.cards import check_bill
 from machine.store import review_saves
+from machine.store import proposals
 from machine.store.review import bulk_kind
 from mail_senders import automated
 from machine.store import done_checks, outcomes
@@ -37,6 +38,7 @@ class ReviewSavesApp:
         try:
             saved = self.action('suggest_save', args, owner_dashboard)
         except ValueError as error:
+            self.not_made(args, error)
             if not str(error).startswith(review_saves.STEPS):  # "read what came after first" and the like are steps, not failures
                 self.save_failed(args['event_ids'], error)
             raise
@@ -89,6 +91,14 @@ class ReviewSavesApp:
             raise ValueError('handoff_to is the email of a teammate under Teammates, each with their own Machine, on a work '
                              'to-do. Leave it out when the to-do is not one to hand to them.')
         return {'fleet': found[0], 'member_id': found[1]['member_id']}
+
+    def not_made(self, args, error):
+        """A suggest call that was refused: the to-do as proposed and the answer it got stay in the proposal log."""
+        try:
+            with self.store.connect() as db:
+                proposals.refused(db, args, error)
+        except (sqlite3.Error, ValueError) as record_error:
+            LOG.warning('proposal log error=%s', type(record_error).__name__)
 
     def save_failed(self, event_ids, error):
         LOG.warning('suggest failed error=%s', type(error).__name__)
