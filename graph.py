@@ -64,7 +64,7 @@ from machine import stamps, todo_states
 from machine.kinds import KINDS, of
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
-from machine.store import graph_history, graph_identifiers, graph_promises, review_whys
+from machine.store import entities, graph_history, graph_identifiers, graph_promises, review_whys
 from machine.text import said_in
 
 SCHEMA = '''
@@ -1283,6 +1283,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
     private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows)  # only what changed: a short write lock
+    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else None  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows)
     mailings.publish(db, nodes)  # Hidden senders, under People
@@ -1294,7 +1295,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
             'links': len(links), 'signals': len(signals), 'history': len(old), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking')), 'took_ms': took,
-            'passes_ms': lap.ms}
+            'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
 
 
 # Reading.
@@ -1736,7 +1737,6 @@ def detail(db, node_id, events=12):
         view['people_roles'] = [{'id': r['id'], 'name': r['name'], 'role': json.loads(r['info']).get('role')} for r in db.execute(
             "SELECT n.id,n.name,n.info FROM graph_links l JOIN graph_nodes n ON n.id=l.a WHERE l.b=? AND l.kind='member' ORDER BY n.strength DESC LIMIT 12", (node_id,))]
     return view
-
 
 
 # The timeline on a person's, organization's or project's page: one list, newest first, from every source the Machine
@@ -2499,7 +2499,6 @@ def corrections(db, limit=8):
 def corrections_lines(db, limit=8):
     return '\n'.join(f"- {c['name']}: a review said \"{c['old_role']}\", the owner " + (f"made it \"{c['new_role']}\"" if c['new_role'] else 'removed it')
                      for c in corrections(db, limit))
-
 
 
 def stale_roles(db, now, limit=3, days=RECHECK_DAYS):
@@ -4095,6 +4094,7 @@ def delete_person(db, node_id, config, now):
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
+    entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     if _table(db, 'network_people'):
         db.execute(f'DELETE FROM network_people WHERE node_id IN ({marks})', ids)
         db.executemany('DELETE FROM network_people WHERE lower(email)=?', [(e,) for e in emails])

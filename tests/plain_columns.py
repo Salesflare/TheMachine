@@ -55,6 +55,7 @@ suggestions.merge_offer suggestions.area suggestions.completed_from suggestions.
 team_records.rid team_blobs.header team_blobs.ct team_blobs.sig team_files.mime team_learning_votes.ref team_learning_votes.vote team_sources.sign
 team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topic_routes.conv topic_routes.area
 topic_routes.events topic_routes.left voices.channel voices.ref voice_merges.channel voice_merges.merged_ref whatsapp_photos.mime
+entity_assertions.basis entity_assertions.change entity_identifiers.basis entity_identifiers.valid_from entity_identifiers.valid_to
 '''
 
 # Words that stay plain, and why. docs/configuration.md ("What stays readable") says the same to the owner.
@@ -80,6 +81,7 @@ WORDS = {
     'who and where: people, organizations, addresses, sites and labels, which the database has to find a message by': '''
         activity_accounts.label agent_jobs.url ai_clients.name ai_clients.redirect_uris ai_codes.redirect_uri ai_connections.name
         ai_event_subs.url ai_event_verified.url
+        entity_identifiers.identifier
         board_backfill_asks.name contact_marks.identifier contact_marks.by_name contact_photo_links.identifier
         contact_photo_links.url contact_shares.name digest_items.address email_bounce_cc.address email_bounce_events.address email_bounces.address
         family_invite_log.person family_invite_log.name family_invite_offers.person family_invite_offers.name fleet_claims.holder_name fleet_in.name
