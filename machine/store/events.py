@@ -31,7 +31,7 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import excluded_by_rules, routine_rules
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import history as history_store
+from machine.store import event_versions, history as history_store
 from machine import kinds as event_kinds
 from machine.text import encoded, same_text
 import meeting_notes
@@ -157,34 +157,41 @@ def move_meeting_transcripts(db):
     for event_id, old_source, new_source, metadata in meeting_notes.transcript_moves(db):
         db.execute('INSERT OR REPLACE INTO meeting_moves VALUES(?,?,?,?,?,?)',
                    (event_id, meeting_notes.NOTES, old_source, meeting_notes.TRANSCRIPT, new_source, now()))
+        # not a version: filed as a transcript, the same text; where it was is in meeting_moves
         db.execute('UPDATE events SET kind=?,source_id=?,metadata=? WHERE id=? AND kind=?',
                    (meeting_notes.TRANSCRIPT, new_source, metadata, event_id, meeting_notes.NOTES))
         moved.append(event_id)
     return moved
 
 
-def save_meeting_notes(db, write):
-    """Make what meeting_notes.plan says, in the caller's transaction: notes on a meeting are a signal like any other."""
+def save_meeting_notes(db, write, keep=True):
+    """Make what meeting_notes.plan says, in the caller's transaction: notes on a meeting are a signal like any other.
+    keep: the notes as they were stay as an earlier reading (event_versions.py); removed notes keep none."""
     if write[0] == 'remove':
-        db.execute('UPDATE events SET deleted=1,version=version+1,ingested_at=? WHERE id=?', (now(), write[1]))
+        # not a version: notes the owner removed keep no earlier reading (cleared below)
+        db.execute(f'UPDATE events SET deleted=1,version=version+1,ingested_at=?,{event_versions.FIRST_SEEN_KEPT} WHERE id=?', (now(), write[1]))
+        event_versions.clear(db, write[1])
         return {}
     r = write[-1]
     if write[0] == 'update':
-        db.execute('UPDATE events SET kind=?,occurred_at=?,title=?,body=?,metadata=?,deleted=0,content_hash=?,ingested_at=?,version=version+1,deferrals=0 WHERE id=?',
+        if keep:
+            event_versions.keep(db, write[1], r['ingested_at'])
+        db.execute('UPDATE events SET kind=?,occurred_at=?,title=?,body=?,metadata=?,deleted=0,content_hash=?,ingested_at=?,version=version+1,deferrals=0,'
+                   f'{event_versions.FIRST_SEEN_KEPT} WHERE id=?',
                    (r['kind'], r['occurred_at'], r['title'], r['body'], r['metadata'], r['content_hash'], r['ingested_at'], write[1]))
         return {'notes_id': write[1]}
-    return {'notes_id': db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at) '
-                                   'VALUES(?,?,?,?,?,?,?,0,?,?)', (r['account_id'], r['source_id'], r['kind'], r['occurred_at'], r['title'], r['body'],
-                                                                   r['metadata'], r['content_hash'], r['ingested_at'])).lastrowid}
+    return {'notes_id': db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,first_seen_at) '
+                                   'VALUES(?,?,?,?,?,?,?,0,?,?,?)', (r['account_id'], r['source_id'], r['kind'], r['occurred_at'], r['title'], r['body'],
+                                                                     r['metadata'], r['content_hash'], r['ingested_at'], r['ingested_at'])).lastrowid}
 
 
 def add_ai_request(db, account, key, stamp, title, text, meta):
     """A connected AI's to-do as its first evidence (App.ai_card): an ai.request event on one of the owner's
     accounts, already marked reviewed (analyzed_version 1) so no review or preparation reads it by itself. The
     event's id."""
-    db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
-               "VALUES(?,?,'ai.request',?,?,?,?,0,?,1,1,?)",
-               (account, key, stamp, title, text, json.dumps(meta), hashlib.sha256(text.encode()).hexdigest(), stamp))
+    db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,first_seen_at) '
+               "VALUES(?,?,'ai.request',?,?,?,?,0,?,1,1,?,?)",
+               (account, key, stamp, title, text, json.dumps(meta), hashlib.sha256(text.encode()).hexdigest(), stamp, stamp))
     return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
 
 
@@ -305,6 +312,7 @@ class EventsStore:
                     excluded_source_ids = [*excluded_source_ids, *dropped]
             self.exclude_sources(db, account, excluded_source_ids)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
+            keeping = event_versions.keeps(self.config)
             for event in events:
                 settled = history_store.from_before(event.get('occurred_at'), line)
                 if event['account_id'] != account:
@@ -344,8 +352,10 @@ class EventsStore:
                         continue
                     if slack:
                         if old['title'] != event['title']:
+                            # not a version: the same message, its Slack ids now shown as names
                             db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
                     elif digest_event is not event and not mail:
+                        # not a version: details kept beside the reading (counters, who closed it, a video link), outside its content hash
                         db.execute('UPDATE events SET metadata=? WHERE id=?', ((self.sealer.seal_json if self.protected else str)(encoded(event['metadata'])), old['id']))
                     continue
                 changed.add(event['source_id'])
@@ -354,11 +364,20 @@ class EventsStore:
                 values = (event['kind'], event['occurred_at'], seal(event['title']), seal(event['body']),
                           metadata, int(event['deleted']), digest, now())
                 if old:
+                    # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
+                    if keeping:
+                        event_versions.keep(db, old['id'], values[-1])
                     db.execute('UPDATE events SET kind=?,occurred_at=?,title=?,body=?,metadata=?,deleted=?,content_hash=?,ingested_at=?,version=version+1,deferrals=0,'
+                               f'{event_versions.FIRST_SEEN_KEPT},'
                                'analyzed_version=CASE WHEN history=1 THEN version+1 ELSE analyzed_version END WHERE id=?', (*values, old['id']))
+                    if event['deleted']:  # deleted at its source: no earlier reading keeps its text; a canceled meeting keeps its frame
+                        event_versions.clear(db, old['id'], text_only=event['kind'] == 'calendar.event' and isinstance(event['metadata'], dict)
+                                             and event['metadata'].get('status') == 'cancelled')
+                    elif keeping and event_versions.ephemeral(event['kind']):
+                        event_versions.bound(db, old['id'])
                 else:
-                    db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version) '
-                               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled)))
+                    db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at) '
+                               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled), values[-1]))
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
                 # marks as already reviewed (a watched page's baseline): never a review or a to-do
                 if event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata']):
@@ -540,7 +559,7 @@ class EventsStore:
         return move_meeting_transcripts(db)
 
     def save_meeting_notes(self, db, write):
-        return save_meeting_notes(db, write)
+        return save_meeting_notes(db, write, keep=event_versions.keeps(self.config))
 
     def meeting(self, account_ids, event_id, owner=(), writable=(), names=None):
         """One meeting as the Calendar shows it, for its details wherever it is opened (a timeline, Events, a to-do's
@@ -772,6 +791,7 @@ class EventsStore:
             for r, m, _ in found:
                 title = graph.slack_title(m.get('channel_name'), html.unescape(str(r['body'] or '')), names)
                 if title != r['title']:
+                    # not a version: the same message, its Slack ids now shown as names
                     db.execute('UPDATE events SET title=? WHERE id=?', (seal(title), r['id']))
                     changed += 1
         return changed

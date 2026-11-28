@@ -1,0 +1,116 @@
+"""Earlier readings of a signal, and when it was first seen (docs/intelligence.md, "Earlier readings").
+
+`events` holds the latest reading of each signal. A source that changes one (an edited chat message, a moved meeting,
+a guest who answered, a conversation that grew) makes the sync overwrite it. Before that, `keep` copies the reading
+that is about to go into `event_versions`, in the same transaction as the overwrite: both happen or neither does.
+
+- One row per reading that was replaced: (`event_id`, `version`) is the event's own version number, so a replayed
+  page adds nothing, and A, then B, then A again leaves A, B and the current A, in order.
+- A reading whose content is the same as the stored one never gets here: the sync skips it before any write.
+- The row is copied inside SQLite as it is stored: sealed stays sealed (message_seal.py) and nothing is opened.
+- `seen_at` is when The Machine first had that reading, `replaced_at` when the next one came.
+- `events.first_seen_at` is when The Machine first had the signal at all. It is set once and a trigger refuses a
+  change. A row from before this column keeps it empty; `first_seen` answers for it only when that is provable
+  (never updated, so its `ingested_at` is still the first one) and says None otherwise.
+
+Deletion wins over keeping:
+- A signal deleted at its source (a deleted mail, a message deleted for everyone, a disappearing message whose timer
+  ran out, a note the owner removed) has every earlier reading cleared: title, text, metadata and content hash go,
+  the times and the version numbers stay (`state` 'cleared').
+- A canceled meeting is a change of status: its text goes in every reading, as it does on the event, and its title,
+  time and guests stay (`state` 'text_cleared').
+- An event that is deleted (Delete permanently, an exclusion, a forgotten sender, Work Fleet removal, a merged twin)
+  takes its readings with it: a trigger on `events`, so no way of deleting an event can leave them behind.
+
+Every UPDATE of what an event says either calls `keep` first or says in one line why it is not a version
+(`# not a version: ...`); tests/test_architecture.py (EarlierReadings) fails for one that does neither.
+
+No cap on evidence. EPHEMERAL names the only kinds with one: a phone notification that keeps updating and The
+Machine's own log lines, which tick like counters. They keep the newest EPHEMERAL_KEPT readings; what is dropped
+leaves one marker row without content (`state` 'gap', `dropped` readings, from `seen_at` to `replaced_at`).
+
+Nothing reads these rows into a prompt, a draft, search, the similarity index, sharing or the portable copy for
+another AI: only `readings` here does, for the owner's own Machine. `"keep_versions": false` in config.json stops new
+rows (`keeps`); clearing and deleting go on regardless."""
+
+# A phone notification's updates, and the Machine's own lines about itself (gateway.alert, machine.system_log,
+# machine.fault and the like): no one's message, re-read from its logs, and updated as a count goes up
+EPHEMERAL = ('android.notification',)
+EPHEMERAL_PREFIXES = ('gateway.', 'machine.')
+EPHEMERAL_KEPT = 50
+
+COLUMNS = 'kind,occurred_at,title,body,metadata,deleted,content_hash'
+# In SQL on events, in the UPDATE that replaces a reading: the first-seen time stays, and a row from before the
+# column takes the one time that is provably its first (never updated: ingested_at is still the first one)
+FIRST_SEEN_KEPT = 'first_seen_at=COALESCE(first_seen_at,CASE WHEN version=1 THEN ingested_at END)'
+
+
+def ensure(db):
+    """The table, the events.first_seen_at column and the two triggers (after any rebuild of `events`)."""
+    db.execute('CREATE TABLE IF NOT EXISTS event_versions(event_id INTEGER NOT NULL,version INTEGER NOT NULL,seen_at TEXT NOT NULL,'
+               'replaced_at TEXT NOT NULL,kind TEXT NOT NULL,occurred_at TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,'
+               "metadata TEXT NOT NULL,deleted INTEGER NOT NULL DEFAULT 0,content_hash TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'kept',"
+               'dropped INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event_id,version))')
+    if 'first_seen_at' not in {r[1] for r in db.execute('PRAGMA table_info(events)')}:
+        db.execute('ALTER TABLE events ADD COLUMN first_seen_at TEXT')
+    db.execute('CREATE TRIGGER IF NOT EXISTS event_versions_gone AFTER DELETE ON events BEGIN '
+               'DELETE FROM event_versions WHERE event_id=old.id; END')
+    db.execute('CREATE TRIGGER IF NOT EXISTS events_first_seen_kept BEFORE UPDATE OF first_seen_at ON events '
+               'WHEN old.first_seen_at IS NOT NULL AND new.first_seen_at IS NOT old.first_seen_at BEGIN '
+               "SELECT RAISE(ABORT,'events.first_seen_at is set once'); END")
+
+
+def keeps(config):
+    """Earlier readings are kept unless config.json says "keep_versions": false."""
+    return (config or {}).get('keep_versions') is not False
+
+
+def ephemeral(kind):
+    return kind in EPHEMERAL or str(kind or '').startswith(EPHEMERAL_PREFIXES)
+
+
+def keep(db, event_id, at):
+    """The stored reading of this event, about to be replaced at `at`, in the caller's transaction."""
+    db.execute(f'INSERT OR IGNORE INTO event_versions(event_id,version,seen_at,replaced_at,{COLUMNS}) '
+               f'SELECT id,version,ingested_at,?,{COLUMNS} FROM events WHERE id=?', (at, event_id))
+
+
+def bound(db, event_id):
+    """An ephemeral signal keeps its newest EPHEMERAL_KEPT readings; the rest become one marker without content."""
+    over = db.execute("SELECT count(*) FROM event_versions WHERE event_id=? AND state!='gap'", (event_id,)).fetchone()[0] - EPHEMERAL_KEPT
+    if over <= 0:
+        return 0
+    gone = db.execute("SELECT version,seen_at,replaced_at FROM event_versions WHERE event_id=? AND state!='gap' ORDER BY version LIMIT ?",
+                      (event_id, over)).fetchall()
+    gap = db.execute("SELECT version,seen_at,dropped FROM event_versions WHERE event_id=? AND state='gap'", (event_id,)).fetchone()
+    db.execute('DELETE FROM event_versions WHERE event_id=? AND version<=?', (event_id, gone[-1][0]))
+    db.execute("INSERT INTO event_versions(event_id,version,seen_at,replaced_at,kind,occurred_at,title,body,metadata,content_hash,state,dropped) "
+               "VALUES(?,?,?,?,'','','','','{}','','gap',?)",
+               (event_id, gone[-1][0], gap[1] if gap else gone[0][1], gone[-1][2], (gap[2] if gap else 0) + len(gone)))
+    return len(gone)
+
+
+def clear(db, event_id, text_only=False):
+    """Deleted at its source: no earlier reading keeps what it said. text_only: a canceled meeting, whose text goes
+    and whose title, time and guests stay, as on the event itself."""
+    if text_only:
+        db.execute("UPDATE event_versions SET body='',content_hash='',state='text_cleared' WHERE event_id=? AND state='kept'", (event_id,))
+    else:
+        db.execute("UPDATE event_versions SET title='',body='',metadata='{}',content_hash='',state='cleared' "
+                   "WHERE event_id=? AND state IN ('kept','text_cleared')", (event_id,))
+
+
+def first_seen(row):
+    """When The Machine first had this event (a row with first_seen_at, version and ingested_at), None when unknown:
+    one updated before the column existed lost that time, and it is never guessed."""
+    return row['first_seen_at'] or (row['ingested_at'] if row['version'] == 1 else None)
+
+
+def readings(db, event_id):
+    """Every reading of an event the Machine still has, oldest first, the current one last ('current': True)."""
+    out = [{**dict(r), 'current': False} for r in db.execute(
+        f'SELECT version,seen_at,replaced_at,{COLUMNS},state,dropped FROM event_versions WHERE event_id=? ORDER BY version', (event_id,))]
+    now = db.execute(f'SELECT version,ingested_at seen_at,{COLUMNS} FROM events WHERE id=?', (event_id,)).fetchone()
+    if now:
+        out.append({**dict(now), 'replaced_at': None, 'state': 'kept', 'dropped': 0, 'current': True})
+    return out

@@ -985,6 +985,7 @@ class CardsStore:
             changed = db.execute("UPDATE suggestions SET " + KEEP_OWNER_TITLE + f",body=? WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}",
                                  (title[:300], title[:300], body[:5000], suggestion_id)).rowcount
             if changed:
+                # not a version: The Machine's own record of a to-do, rewritten with it; a new version number would send it to review
                 db.execute("UPDATE events SET title=?,body=?,metadata=? WHERE id=? AND kind=?",
                            (title, body, json.dumps(meta), event_id, kind))
             if changed and notify:
@@ -1011,6 +1012,7 @@ class CardsStore:
             db.execute("UPDATE suggestions SET " + KEEP_OWNER_TITLE + ",body=? WHERE id=?", (title[:300], title[:300], body[:5000], suggestion_id))
             ids = [int(i) for i in json.loads(row['event_ids'] or '[]')]
             if ids:
+                # not a version: The Machine's own brief, rewritten with its to-do
                 db.execute(f"UPDATE events SET title=?,body=? WHERE kind='fleet.brief' AND id IN ({','.join('?' * len(ids))})", (title, body, *ids))
             return True
 
@@ -1055,6 +1057,7 @@ class CardsStore:
             kept = chat_files.adopt(db, files[0], sid, files[1]) if files else []
             if kept:  # the review knows the to-do has them and what they say (its runs get the files themselves)
                 read = file_texts or {}
+                # not a version: the files of the to-do made a line above, in the same transaction
                 db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'files': [
                     {'name': f['name'], 'type': f['type'], **({'text': read[f['id']]} if read.get(f['id']) else {})} for f in kept]}), cursor.lastrowid))
             db.execute('UPDATE suggestions SET origin=?,owner_words=?,deliver_after=NULL,due_at=? WHERE id=?', ('owner', words, due_at, sid))
@@ -1233,6 +1236,7 @@ class CardsStore:
             for event in db.execute("SELECT e.id,e.metadata FROM events e JOIN json_each(?) j ON j.value=e.id WHERE e.kind='owner.card'", (own['event_ids'],)).fetchall():
                 meta = json.loads(event['metadata'])
                 if meta.get('card_id') == own['id']:
+                    # not a version: only which to-do the owner's words belong to, after a merge
                     db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'card_id': other['id']}), event['id']))
             chat_files.move(db, own['id'], other['id'])  # the files the owner made their to-do with
             db.execute('UPDATE suggestions SET closed_from=status,merge_offer=NULL WHERE id=?', (own['id'],))

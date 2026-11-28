@@ -5,7 +5,7 @@ Every source writes its signals through one table, `events`: a subject or title,
 `message_protection` is on, those are stored sealed, whatever the source (mail, chat, notifications, transcripts,
 calendar descriptions, and any connector added later):
 
-- `title` and `body` become sealed blobs;
+- `title` and `body` become sealed blobs (an event's earlier readings, `event_versions`, are sealed the same way);
 - `metadata` keeps in the clear only the keys the app looks up in SQL (PLAIN_METADATA: thread and chat ids, sender
   and recipients, labels, when a meeting ends, whether it is canceled, its series, whether a chat is a group);
   every other key, including any a new connector adds, is sealed with the rest;
@@ -563,7 +563,7 @@ def attach(db, sealer):
 
 def plain_keys(column):
     """`column` is 'table.column'."""
-    if column == 'events.metadata':
+    if column in ('events.metadata', 'event_versions.metadata'):
         return PLAIN_METADATA
     return next((plain for t, c, plain in DERIVED_JSON if f'{t}.{c}' == column), frozenset())
 
@@ -598,6 +598,8 @@ def sealed_columns(db):
     tables, out = _tables(db), []
     if 'events' in tables:
         out += [('events', 'title', None), ('events', 'body', None), ('events', 'metadata', PLAIN_METADATA)]
+    if 'event_versions' in tables:  # an event's earlier readings, copied as stored: sealed the same way (machine/store/event_versions.py)
+        out += [('event_versions', 'title', None), ('event_versions', 'body', None), ('event_versions', 'metadata', PLAIN_METADATA)]
     for table, columns in DERIVED.items():
         if table in tables:
             present = _columns(db, table)

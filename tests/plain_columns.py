@@ -143,7 +143,7 @@ def code_columns(db, sealed):
 def sealed_names():
     import message_seal
     return ({f'{t}.{c}' for t, cs in message_seal.DERIVED.items() for c in cs} | {f'{t}.{c}' for t, c, _ in message_seal.DERIVED_JSON}
-            | {'events.title', 'events.body', 'events.metadata'})
+            | {f'{t}.{c}' for t in ('events', 'event_versions') for c in ('title', 'body', 'metadata')})
 
 
 def guard(db):
