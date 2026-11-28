@@ -152,11 +152,12 @@ class Reading:
         if 'tables' not in self.memo:
             self.memo['tables'] = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
 
-    def rows(self, table, where, args=()):
-        """A table's rows for this to-do, [] for a database from before the table."""
-        if table not in self.memo['tables']:
+    def rows(self, query, args=()):
+        """The rows of one whole SELECT written out in the reader ('SELECT * FROM <table> WHERE ...', values only as
+        parameters), [] for a database from before that table."""
+        if query.split()[3] not in self.memo['tables']:
             return []
-        return self.db.execute(f'SELECT * FROM {inventory.quoted(table)} WHERE {where}', args).fetchall()
+        return self.db.execute(query, args).fetchall()
 
     def before(self, value):
         """Whether something written at `value` is inside the cutoff. A time that cannot be read is outside one."""
@@ -199,7 +200,7 @@ def _receipts(r):
     (store core exclude_sources, graph.delete_person, work_removal.purge)."""
     if 'receipts' not in r.memo:
         found = {}
-        for row in r.rows('analyses', "items LIKE '%\"excluded\"%'"):
+        for row in r.rows("SELECT * FROM analyses WHERE items LIKE '%\"excluded\"%'"):
             for item in _json(row['items'], []):
                 if isinstance(item, dict) and item.get('excluded') and isinstance(item.get('id'), int):
                     found[item['id']] = ''.join(c for c in str(item['excluded']) if c.isalnum() or c == '_')[:40]
@@ -248,7 +249,7 @@ def evidence(r):
     built_from = {} if r.cutoff else _json(r.todo['evidence_versions'], {})
     if not r.cutoff and not built_from:
         r.gap('seen', 'evidence.version_used', 'never_recorded', 'Which version of each message this to-do was built from was not noted.')
-    rows = {row['id']: row for row in r.rows('events', 'id IN (%s)' % ','.join('?' * len(ids)), ids)}
+    rows = {row['id']: row for row in r.rows('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     hidden = _access(r)
     for i in ids:
         ref, row = f'event:{i}', rows.get(i)
@@ -285,7 +286,7 @@ def evidence(r):
 def first_pass(r):
     """What the first pass made of each message shown: set aside or sent to the review, and by what (no message text)."""
     for row, _ in r.evidence:
-        for verdict in r.rows('first_pass', 'event_id=? ORDER BY version', (row['id'],)):
+        for verdict in r.rows('SELECT * FROM first_pass WHERE event_id=? ORDER BY version', (row['id'],)):
             if r.before(verdict['at']):
                 r.add('seen', 'first_pass', verdict['at'], 'machine', 'first_pass', 'recorded', f"event:{row['id']}", verdict=verdict['verdict'],
                       sort=verdict['what'], by=verdict['by'], version=verdict['version'])
@@ -303,9 +304,9 @@ def proposal(r):
     else:
         r.add('proposed', 'todo', todo['created_at'], 'owner' if own else 'machine', 'suggestions', 'current', origin=todo['origin'],
               title=todo['title'], text=todo['body'], machine_title=todo['title_suggested'], title_by=todo['title_source'])
-        writes = len(r.rows('preparations', "suggestion_id=? AND status='done'", (todo['id'],))) + \
-            len(r.rows('preparation_runs', 'suggestion_id=? AND saved_at IS NOT NULL', (todo['id'],))) + \
-            len(r.rows('decisions', "suggestion_id=? AND choice='update'", (todo['id'],)))
+        writes = len(r.rows("SELECT * FROM preparations WHERE suggestion_id=? AND status='done'", (todo['id'],))) + \
+            len(r.rows('SELECT * FROM preparation_runs WHERE suggestion_id=? AND saved_at IS NOT NULL', (todo['id'],))) + \
+            len(r.rows("SELECT * FROM decisions WHERE suggestion_id=? AND choice='update'", (todo['id'],)))
         if writes:
             r.gap('proposed', 'todo.earlier_text', 'overwritten', 'Later runs and updates wrote over the to-do. Its earlier texts are not kept.')
     if not own:
@@ -329,12 +330,12 @@ def _sent_as(revision, job, payload, edits):
 def drafts(r):
     sid = r.todo['id']
     current = {a['revision']: a for a in _actions(r.todo['next_action']) if a.get('revision')}
-    saves = {s['revision']: s['saved_at'] for s in r.rows('draft_saves', 'suggestion_id=?', (sid,)) if r.before(s['saved_at'])}
-    edits = [e for e in r.rows('draft_edits', 'suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(e['created_at'])]
-    seen = [s for s in r.rows('draft_seen', 'suggestion_id=? ORDER BY seen_at', (sid,)) if r.before(s['seen_at'])]
-    jobs = [j for j in r.rows('action_jobs', 'suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(j['created_at'])]
-    later = [s for s in r.rows('scheduled_sends', 'suggestion_id=? ORDER BY approved_at', (sid,)) if r.before(s['approved_at'])]
-    choices = {d['id']: d for d in r.rows('decisions', "suggestion_id=? AND choice IN ('send','prepare_next')", (sid,)) if r.before(d['created_at'])}
+    saves = {s['revision']: s['saved_at'] for s in r.rows('SELECT * FROM draft_saves WHERE suggestion_id=?', (sid,)) if r.before(s['saved_at'])}
+    edits = [e for e in r.rows('SELECT * FROM draft_edits WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(e['created_at'])]
+    seen = [s for s in r.rows('SELECT * FROM draft_seen WHERE suggestion_id=? ORDER BY seen_at', (sid,)) if r.before(s['seen_at'])]
+    jobs = [j for j in r.rows('SELECT * FROM action_jobs WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(j['created_at'])]
+    later = [s for s in r.rows('SELECT * FROM scheduled_sends WHERE suggestion_id=? ORDER BY approved_at', (sid,)) if r.before(s['approved_at'])]
+    choices = {d['id']: d for d in r.rows("SELECT * FROM decisions WHERE suggestion_id=? AND choice IN ('send','prepare_next')", (sid,)) if r.before(d['created_at'])}
     revisions = list(dict.fromkeys(
         [*saves, *(x for e in edits for x in (e['old_revision'], e['new_revision']) if x and not x.startswith('elsewhere:')),
          *(s['revision'] for s in seen), *(j['revision'] for j in jobs), *(s['revision'] for s in later),
@@ -436,7 +437,7 @@ def _outside(r, edit, pair, ref):
     """The owner answered outside The Machine: their own message, kept beside the draft it replaced (voices.py)."""
     target = edit['new_revision'].partition(':')[2]
     shown = {str(row['id']) for row, _ in r.evidence}
-    row = r.rows('events', 'id=?', (target,)) if target.isdigit() else []
+    row = r.rows('SELECT * FROM events WHERE id=?', (target,)) if target.isdigit() else []
     if not row or _access(r)(row[0]) or (r.cutoff and target not in shown and not (row[0]['version'] == 1 and r.before(row[0]['ingested_at']))):
         r.gap('executed', 'outside.action', 'redacted' if not row or _access(r)(row[0]) else 'overwritten',
               'The owner answered outside The Machine. That message is not readable here now.', ref)
@@ -449,10 +450,9 @@ def _outside(r, edit, pair, ref):
 @reads('decisions', 'decision_annotations', 'todo_moves', 'talk_lines')
 def decisions(r):
     sid = r.todo['id']
-    rows = [d for d in r.rows('decisions', 'suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(d['created_at'])]
-    notes = {} if r.cutoff else {a['decision_id']: a for a in r.rows(
-        'decision_annotations', 'decision_id IN (SELECT id FROM decisions WHERE suggestion_id=?)', (sid,))}
-    bound = {j['approval_id'] for j in r.rows('action_jobs', 'suggestion_id=?', (sid,)) if r.before(j['created_at'])}
+    rows = [d for d in r.rows('SELECT * FROM decisions WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(d['created_at'])]
+    notes = {} if r.cutoff else {a['decision_id']: a for a in r.rows('SELECT * FROM decision_annotations WHERE decision_id IN (SELECT id FROM decisions WHERE suggestion_id=?)', (sid,))}
+    bound = {j['approval_id'] for j in r.rows('SELECT * FROM action_jobs WHERE suggestion_id=?', (sid,)) if r.before(j['created_at'])}
     for d in rows:
         note = notes.get(d['id'])
         r.add('decided', 'decision', d['created_at'], voice_of(d['source']), 'decisions', 'recorded', 'decision:' + d['id'],
@@ -465,12 +465,12 @@ def decisions(r):
     if not owners:
         r.gap('decided', 'decision', 'not_yet' if not r.cutoff and r.todo['status'] not in todo_states.CLOSED else 'unknown',
               'No decision of the owner is recorded. That is not proof they agreed, disagreed or saw it.')
-    moves = [m for m in r.rows('todo_moves', 'suggestion_id=? ORDER BY id', (sid,)) if r.before(m['at'])]
+    moves = [m for m in r.rows('SELECT * FROM todo_moves WHERE suggestion_id=? ORDER BY id', (sid,)) if r.before(m['at'])]
     for m in moves:
         r.add('decided', 'todo.moved', m['at'], 'machine', 'todo_moves', 'recorded', **{'from': m['from_status']}, to=m['to_status'], reason=m['reason'])
     if r.cutoff and not moves:
         r.gap('decided', 'todo.status', 'never_recorded', 'No status move is kept up to then, so the status it had is not known.')
-    for line in r.rows('talk_lines', 'suggestion_id=? ORDER BY at,id', (sid,)):
+    for line in r.rows('SELECT * FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (sid,)):
         if r.before(line['at']):
             r.add('decided', 'talk.line', when(line['at']).isoformat(), 'owner' if line['role'] == 'user' else 'machine', 'talk_lines', 'recorded', text=line['text'])
 
@@ -480,11 +480,11 @@ def decisions(r):
 @reads('preparation_runs', 'preparation_calls', 'memory_use')
 def runs(r):
     sid = r.todo['id']
-    found = [run for run in r.rows('preparation_runs', 'suggestion_id=? ORDER BY started_at', (sid,)) if r.before(run['started_at'])]
+    found = [run for run in r.rows('SELECT * FROM preparation_runs WHERE suggestion_id=? ORDER BY started_at', (sid,)) if r.before(run['started_at'])]
     closed = r.todo['status'] in todo_states.CLOSED
     for run in found:
         ref, ended = 'run:' + run['job_id'], run['finished_at'] if run['finished_at'] and r.before(run['finished_at']) else None
-        calls = [c for c in r.rows('preparation_calls', 'job_id IN (?,?) ORDER BY started_at', (run['job_id'], run['session_job_id']))
+        calls = [c for c in r.rows('SELECT * FROM preparation_calls WHERE job_id IN (?,?) ORDER BY started_at', (run['job_id'], run['session_job_id']))
                  if r.before(c['started_at']) and (when(c['started_at']) or when(run['started_at'])) >= when(run['started_at'])
                  and (not run['finished_at'] or (when(c['started_at']) or when(run['started_at'])) <= when(run['finished_at']))]
         tools = {}
@@ -504,7 +504,7 @@ def runs(r):
             r.gap('proposed', 'run.tool_calls', kind, why, ref)
     if not found:
         return
-    used = [m for m in r.rows('memory_use', 'suggestion_id=? ORDER BY id', (sid,)) if r.before(m['at'])]
+    used = [m for m in r.rows('SELECT * FROM memory_use WHERE suggestion_id=? ORDER BY id', (sid,)) if r.before(m['at'])]
     if used:
         kinds = {}
         for m in used:
@@ -524,7 +524,7 @@ _SPOT = ('thread_id', 'conversation_id', 'chat_id', 'channel_id')
 def outcome(r):
     todo, sid = r.todo, r.todo['id']
     before = len(r.steps['outcome'])
-    jobs = [j for j in r.rows('action_jobs', 'suggestion_id=? ORDER BY created_at,rowid', (sid,))
+    jobs = [j for j in r.rows('SELECT * FROM action_jobs WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,))
             if r.before(j['created_at']) and r.before(j['updated_at']) and j['status'] in DONE]
     for job in jobs:
         payload, ref = _json(job['payload'], {}), 'job:' + job['id']
@@ -541,10 +541,10 @@ def outcome(r):
         if not after:
             r.gap('outcome', 'reply', 'not_yet', 'No later message in that conversation is on this to-do so far. That is not a no.', ref)
         ids = [i for i in (job['rfc_message_id'], job['message_id']) if i]
-        for b in r.rows('email_bounce_events', 'original_id IN (%s)' % ','.join('?' * len(ids)), ids) if ids else []:
+        for b in r.rows('SELECT * FROM email_bounce_events WHERE original_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)) if ids else []:
             if r.before(b['at']):
                 r.add('outcome', 'bounce', b['at'], 'observed', 'email_bounce_events', 'recorded', f"event:{b['event_id']}", after=ref, bounce=b['kind'], code=b['status'])
-    for p in r.rows('promises', 'suggestion_id=? ORDER BY id', (sid,)):
+    for p in r.rows('SELECT * FROM promises WHERE suggestion_id=? ORDER BY id', (sid,)):
         if not r.before(p['created_at']):
             continue
         ref, settled = f"promise:{p['id']}", r.before(p['updated_at'])
@@ -552,17 +552,17 @@ def outcome(r):
               **({'who': p['who'], 'promised': p['what'], 'due': p['due'], 'status': p['status'], 'status_at': p['updated_at']} if settled else {}))
         if not settled:
             r.gap('outcome', 'promise.state', 'overwritten', 'A promise is one row. Its wording, day and status as they stood then are not kept.', ref)
-        for line in r.rows('promise_log', 'promise_id=? ORDER BY id', (p['id'],)):
+        for line in r.rows('SELECT * FROM promise_log WHERE promise_id=? ORDER BY id', (p['id'],)):
             if r.before(line['at']):
                 r.add('outcome', 'promise.log', line['at'], 'machine', 'promise_log', 'recorded', ref, kind=line['kind'], detail=line['detail'])
                 if line['kind'] in ('kept', 'dropped') and not str(line['detail'] or '').startswith('check:'):
                     r.gap('outcome', 'promise.proof', 'never_recorded', 'It was closed without the message that proves it being named.', ref)
-    for f in r.rows('follow_up_cards', 'suggestion_id=?', (sid,)):
+    for f in r.rows('SELECT * FROM follow_up_cards WHERE suggestion_id=?', (sid,)):
         if r.before(f['created_at']):
             ended = f['closed_at'] if f['closed_at'] and r.before(f['closed_at']) else None
             r.add('outcome', 'follow_up', f['created_at'], 'machine', 'follow_up_cards', 'recorded', number=f['n'], closed_at=ended,
                   state=f['state'] if ended else None, why=f['why'] if ended else None)
-    closing = r.rows('decisions', 'id=? AND suggestion_id=?', (todo['closed_decision_id'], sid)) if todo['closed_decision_id'] else []
+    closing = r.rows('SELECT * FROM decisions WHERE id=? AND suggestion_id=?', (todo['closed_decision_id'], sid)) if todo['closed_decision_id'] else []
     for d in closing:
         if r.before(d['created_at']):
             r.add('outcome', 'todo.closed', d['created_at'], voice_of(d['source']), 'decisions', 'recorded', 'decision:' + d['id'], choice=d['choice'])
@@ -587,18 +587,17 @@ def outcome(r):
 @reads('facts', 'rule_changes', 'learning_changes', 'learning_signals', 'profile_runs', 'decisions', 'draft_edits')
 def learned(r):
     sid = r.todo['id']
-    choices = [d['id'] for d in r.rows('decisions', 'suggestion_id=?', (sid,)) if r.before(d['created_at'])]
-    edits = [e['id'] for e in r.rows('draft_edits', 'suggestion_id=?', (sid,)) if r.before(e['created_at'])]
-    marks = ','.join('?' * len(choices))
+    choices = [d['id'] for d in r.rows('SELECT * FROM decisions WHERE suggestion_id=?', (sid,)) if r.before(d['created_at'])]
+    edits = [e['id'] for e in r.rows('SELECT * FROM draft_edits WHERE suggestion_id=?', (sid,)) if r.before(e['created_at'])]
     before = len(r.steps['learned'])
-    for f in r.rows('facts', f'suggestion_id=? OR decision_id IN ({marks}) ORDER BY id', (sid, *choices)):
+    for f in r.rows('SELECT * FROM facts WHERE suggestion_id=? OR decision_id IN (SELECT value FROM json_each(?)) ORDER BY id', (sid, json.dumps(choices))):
         ref = f"fact:{f['id']}"
         if not r.before(f['created_at']):
             continue
         if f['removed_at'] and not f['merged_into']:
             r.gap('learned', 'fact', 'redacted', 'The owner removed what was learned here. It is not shown.', ref)
             continue
-        changes = [c for c in r.rows('rule_changes', 'ref=? ORDER BY id', (str(f['id']),)) if r.before(c['at'])]
+        changes = [c for c in r.rows('SELECT * FROM rule_changes WHERE ref=? ORDER BY id', (str(f['id']),)) if r.before(c['at'])]
         if r.cutoff:
             r.add('learned', 'fact', f['created_at'], 'machine', 'facts', 'recorded', ref, kind=f['kind'], from_decision=f['decision_id'])
             r.gap('learned', 'fact.text', 'overwritten', 'A fact is one row. Its wording and standing then are not kept.', ref)
@@ -613,7 +612,7 @@ def learned(r):
         elif f['kept_at']:
             r.gap('learned', 'fact.earlier_wording', 'unknown', 'The owner kept or reworded it. A fact logs no earlier wording, so whether it read otherwise is not known.', ref)
     fixes = ['fix:' + d for d in choices] + ['chat:' + d for d in choices]
-    for c in r.rows('learning_changes', 'run_id IN (%s) ORDER BY id' % ','.join('?' * len(fixes)), fixes) if fixes else []:
+    for c in r.rows('SELECT * FROM learning_changes WHERE run_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(fixes),)) if fixes else []:
         if r.before(c['at']):
             as_it_is = not c['undone_at'] or r.before(c['undone_at'])  # an Undo after the cutoff rewrote its status
             r.add('learned', 'change', c['at'], 'owner', 'learning_changes', 'recorded', f"change:{c['id']}", kind=c['kind'],
@@ -622,12 +621,12 @@ def learned(r):
             if not as_it_is:
                 r.gap('learned', 'change.state', 'overwritten', 'A change keeps its latest status only. How it stood then is not kept.', f"change:{c['id']}")
     signals = [s for kind, refs in (('decision', choices), ('edit', edits)) if refs
-               for s in r.rows('learning_signals', 'kind=? AND ref IN (%s)' % ','.join('?' * len(refs)), (kind, *refs)) if r.before(s['at'])]
+               for s in r.rows('SELECT * FROM learning_signals WHERE kind=? AND ref IN (SELECT value FROM json_each(?))', (kind, json.dumps(refs))) if r.before(s['at'])]
     for s in signals:
         read = r.before(s['updated_at'])
         r.add('learned', 'signal', s['at'], 'machine', 'learning_signals', 'recorded', f"{s['kind']}:{s['ref']}",
               status=s['status'] if read else None, run=s['run_id'] if read else None)
-        run = r.rows('profile_runs', 'run_id=?', (s['run_id'],)) if read and s['run_id'] else []
+        run = r.rows('SELECT * FROM profile_runs WHERE run_id=?', (s['run_id'],)) if read and s['run_id'] else []
         if run and run[0]['finished_at'] and 'evidence' in run[0].keys() and run[0]['evidence'] is None:
             r.gap('learned', 'run.evidence', *r.missing(run[0]['finished_at'], retention.PROFILE_EVIDENCE_DAYS), 'learning_run:' + s['run_id'])
     if signals:
@@ -688,7 +687,7 @@ def coverage(db, as_of=None, config=None, limit=None):
     """How much of every to-do's experience today's stores give back, numbers only: {'todos', 'gaps': {kind: count},
     'todos_with': {kind: to-dos}, 'by_step': {step: {kind: count}}, 'pieces': {what: {kind: count}}, 'items': {step:
     count}}. limit: only the newest that many. One pass, read-only; a second run counts the same."""
-    ids = [r[0] for r in db.execute('SELECT id FROM suggestions ORDER BY created_at DESC,id' + (' LIMIT ?' if limit else ''), (int(limit),) if limit else ())]
+    ids = [r[0] for r in db.execute('SELECT id FROM suggestions ORDER BY created_at DESC,id LIMIT ?', (int(limit) if limit else -1,))]
     out = {'todos': 0, 'gaps': dict.fromkeys(GAPS, 0), 'todos_with': dict.fromkeys(GAPS, 0), 'by_step': {s: {} for s in STEPS}, 'pieces': {}, 'items': dict.fromkeys(STEPS, 0)}
     memo = {}
     for todo_id in ids:
