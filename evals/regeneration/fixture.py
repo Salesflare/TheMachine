@@ -37,11 +37,20 @@ def cutoff_of(now):
 
 
 def put(db, table, row):
-    """One row into the throwaway database; NOT NULL columns the row leaves out get a placeholder."""
-    for _, name, kind, notnull, default, pk in db.execute(f'PRAGMA table_info({table})').fetchall():
+    """One row into the throwaway database; NOT NULL columns the row leaves out get a placeholder. The table and its
+    columns must be ones the schema has: names come from the database itself, never from the row."""
+    known = {n for (n,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if table not in known:
+        raise ValueError(f'no table {table!r} in the fixture schema')
+    columns = db.execute('SELECT name,type,"notnull",dflt_value,pk FROM pragma_table_info(?)', (table,)).fetchall()
+    names = {c[0] for c in columns}
+    if set(row) - names:
+        raise ValueError(f'{table}: no columns {sorted(set(row) - names)}')
+    for name, kind, notnull, default, pk in columns:
         if notnull and default is None and not pk and name not in row:
             row[name] = 0 if 'INT' in (kind or '').upper() else 'x'
-    db.execute(f'INSERT INTO {table}({",".join(row)}) VALUES({",".join("?" * len(row))})', list(row.values()))
+    quote = lambda n: '"' + n.replace('"', '""') + '"'
+    db.execute(f'INSERT INTO {quote(table)}({",".join(map(quote, row))}) VALUES({",".join("?" * len(row))})', list(row.values()))
 
 
 def build(out, now=None):

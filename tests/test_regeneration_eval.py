@@ -383,6 +383,15 @@ class RegenerationEvalTest(unittest.TestCase):
                 r0.Run('old').check()
         self.assertFalse((Path(os.environ['R0_HOME']) / 'old').exists())
 
+    def test_the_fixture_writes_only_names_its_schema_has(self):
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE facts(id INTEGER PRIMARY KEY,text TEXT NOT NULL)')
+        for table, row in (('facts; DROP TABLE facts', {'text': 'a'}), ('facts', {'text) VALUES(1);--': 'a'})):
+            with self.assertRaises(ValueError):
+                F.put(db, table, row)
+        F.put(db, 'facts', {})
+        self.assertEqual(db.execute('SELECT text FROM facts').fetchall(), [('x',)])
+
     def test_the_prompts_are_frozen(self):
         self.assertEqual(r0.prompts.digest(), r0.prompts.FROZEN, 'a prompt changed: that is a decision before a run, '
                          'update prompts.FROZEN in the same reviewed change')
