@@ -621,6 +621,39 @@ review judges each Work thread on its own (`finish_analysis` `team`), and older 
 (`assistant profile_evidence` and `save_profile` with `team`). A thread you set to Team or Only you keeps your choice.
 See [Shared Graph](shared-graph.md).
 
+### Permanent ids
+
+Off by default: `"entity_ids": true` in `config.json` (`machine/store/entities.py`). A record's id is an address
+(`email:ann@client.example`, `org:client.example`) and the Graph is built again from the last 400 days, so the id
+changes when a join does. With the flag on, each build also keeps what it never works out again:
+
+- `entities`: one opaque id per person or organization (`e-` and 16 random hex characters).
+- `entity_identifiers`: which address, number, handle or hand-made record is which entity, from when (`valid_from`),
+  until when (`valid_to`) and why (`basis`: `seen`, the join's reason as on the person's page, or `alias` for an
+  organization's other website). `event_id` is the earliest signal it was read from. A row only ever changes by
+  getting its `valid_to`; one row per identifier is open.
+- `entity_assertions`: one row each time who is who changed: a `join` or a `split`, between which two entities, why
+  (`basis`) and who said so (`said_by`: `owner`, `agent` for a review's merge, `machine` for a join rule). The
+  identifier rows it moved point at it.
+- `graph_nodes.entity_id`: the entity of each person and organization.
+
+**How an id stays.** An identifier that has an entity keeps it, whatever the record is called now, also after it
+faded from the Graph and came back. Only a record none of whose identifiers has one gets a new id.
+
+- Two entities turn out to be one (a new join, your Merge, "Same organization as…"): the older stays, the other's
+  identifiers move to it, and one `join` is logged. The other entity stays in `entities`, with its history.
+- One comes apart (your Not the same, Split off, or a join that is no longer made): the record with its oldest
+  identifier keeps the id. The other gets back the id its identifiers had before, else a new one. One `split`.
+- Your Merge and Not the same win over every join rule, as in the build, and each later build finds the same ids.
+
+**Limits.** Nothing reads these tables yet: no prompt, page, share, Fleet, Network, connected AI or knowledge export.
+A join or a split moves no sharing setting, Keep private or deletion, since none is kept by entity. No model is
+called. A build writes only what changed: on a test Graph of 7,300 people and 4,100 organizations from 30,400 signals
+it adds about 0.7 s the first time and 0.15 to 0.2 s after, to a build of 5.4 s. [Delete permanently](#deleting-someone) takes the person's entity, every row that
+names one of their identifiers and each assertion about it, and they never get an id again. Leaving a Work Fleet takes
+the rows of what its accounts brought in (by `event_id`), and the build right after drops what is left of them.
+Someone a personal account also knows, but a work account showed first, gets a new id then.
+
 ### Tables and uses
 
 **Tables.** `projects`, `event_projects`, `identity_names`, `graph_merges` (with `source`), `graph_same` (recomputed),
@@ -1554,7 +1587,8 @@ reaches it.
 
 **Delete permanently…**, in the ⋯ menu on a person's page, removes them and everything The Machine knows about them:
 
-- their graph entry, links, aliases and addresses, looked-up details and saved photo, relationship scores;
+- their graph entry, links, aliases and addresses, looked-up details and saved photo, relationship scores, and
+  with `entity_ids` on their [permanent id](#permanent-ids) with its history;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - the notes learned about them (also the lines in the agent's memory notes that name them).
 

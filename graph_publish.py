@@ -75,6 +75,21 @@ def replace(db, table, rows):
     return len(gone) + len(changed)
 
 
+def entity_column(db):
+    """graph_nodes.entity_id, when missing (machine/store/entities.py, with entity_ids on)."""
+    if 'entity_id' not in {r[1] for r in db.execute('PRAGMA table_info(graph_nodes)')}:
+        db.execute('ALTER TABLE graph_nodes ADD COLUMN entity_id TEXT')
+
+
+def entity_ids(db, wanted):
+    """Each person's and organization's permanent id on its node ({node id: entity id}), after the publish: only the
+    rows where it differs, so a build that changed nobody's writes none. No trigger counts it as a change to who
+    someone is (stamps.GRAPH_WHO, GRAPH_SHARED, graph_identifiers)."""
+    have = dict(db.execute("SELECT id,entity_id FROM graph_nodes WHERE kind IN ('person','org')").fetchall())
+    return db.executemany('UPDATE graph_nodes SET entity_id=? WHERE id=?',
+                          [(entity, node) for node, entity in wanted.items() if node in have and have[node] != entity]).rowcount
+
+
 def publish(db, same_rows, nodes, links, event_rows, unnamed_rows):
     """The build's tables, as the changes from what they hold (in the build's write transaction)."""
     return sum(replace(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes), ('graph_links', links),
