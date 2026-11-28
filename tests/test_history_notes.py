@@ -57,9 +57,9 @@ class HistoryNotes(unittest.TestCase):
             history_store.save(db, 'work', {}, NOW.isoformat(), 10, NOW.isoformat(), done, 365)
             db.execute("INSERT OR IGNORE INTO milestones(name,at) VALUES('first_import:work',?)", (NOW.isoformat(),))
 
-    def model(self, items, check=None, merge=None, seen=None, twins=None, consolidate=None):
+    def model(self, items, seen=None, review=None):
         """A model: EXTRACT gets items (with "message" filled in from the H-number of the message that has the quote),
-        CHECK gets check, MERGE gets merge, TWINS twins(prompt)."""
+        REVIEW gets review(prompt)."""
         def reply(prompt, thinking=None):
             if seen is not None:
                 seen.append(prompt)
@@ -72,14 +72,13 @@ class HistoryNotes(unittest.TestCase):
                     if found:
                         out.append({'message': 'H' + found.group(1), 'area': 'work', 'holds_for': it.get('about') or 'everyone', 'because': it['quote'], **it})
                 return json.dumps({'items': out})
-            if prompt.startswith('Below are facts kept'):
-                return json.dumps(check or {})
-            if 'a set of unique rules' in prompt:
-                return json.dumps(consolidate(prompt) if consolidate else {})
-            if prompt.startswith('Below are notes an assistant keeps'):
-                return json.dumps(twins(prompt) if twins else {})
-            return json.dumps(merge or {'notes': []})
+            return json.dumps(review(prompt) if review else {})
         return reply
+
+    @staticmethod
+    def listed(prompt):
+        """{N-number: its line} of the notes a REVIEW prompt lists."""
+        return dict(re.findall(r'\n?(N\d+) \([^)]*\): <<<([^\n]*)>>>', prompt))
 
     def learn(self, ask):
         return history_notes.run(self.store, CONFIG['accounts'], ['work'], {ME}, 'October 16, 2026', ask)
@@ -119,30 +118,32 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)  # never a to-do
 
-    def test_newer_live_mail_and_what_learning_knows_end_a_note_but_never_write_one(self):
+    def test_newer_live_mail_ends_a_note_but_never_writes_one(self):
         self.mail(200, 'Hi Pat, our deposit is 30 percent on every kitchen renovation. Thanks')
         self.mail(5, 'Our deposit is 40 percent on every kitchen renovation now.', history=False)  # live: only checked against
-        self.mail(150, 'Patricia handles every supplier payment for us, always has.')
-        self.mail(140, 'Our office closes at 5 on Fridays, all year.')
+        self.mail(150, 'Patricia handles every supplier payment and bank transfer for us, always has.')
+        self.mail(3, 'Morgan handles every supplier payment and bank transfer for us from this month on.', history=False)
         with self.store.connect() as db:
             db.execute("INSERT INTO facts(text,decision_id,created_at,kind) VALUES('Morgan handles every supplier payment now.','d1',?,'fact')", (NOW.isoformat(),))
         seen = []
-        self.learn(self.model([
+        found = self.learn(self.model([
             {'kind': 'fact', 'text': 'Your deposit is 30 percent on every kitchen renovation.', 'quote': 'our deposit is 30 percent on every kitchen renovation'},
-            {'kind': 'responsibility', 'text': 'Patricia handles every supplier payment.', 'quote': 'Patricia handles every supplier payment for us'},
-            {'kind': 'fact', 'text': 'Your office closes at 5 on Fridays.', 'quote': 'Our office closes at 5 on Fridays'}],
-            check={'F2': {'verdict': 'drop'}, 'F3': {'verdict': 'update', 'text': 'Your office closes at 4 on Fridays.', 'quote': 'closes at 4', 'message': 'N1'}},
-            seen=seen))
+            {'kind': 'responsibility', 'text': 'Patricia handles every supplier payment.', 'quote': 'Patricia handles every supplier payment and bank transfer for us'}],
+            review=lambda prompt: {'rules': [], 'ended': [k for k, v in self.listed(prompt).items() if 'Patricia' in v]}, seen=seen))
         self.assertNotIn('40 percent', seen[0])  # never extracted from
-        self.assertIn('40 percent', seen[1])  # but the check sees it
-        self.assertIn('known now: <<<Morgan handles every supplier payment now.', seen[1])
-        self.assertEqual([f['text'] for f in self.facts() if f['source']], [])  # 30 percent changed later; Pat's job is Morgan's now; 4 is said nowhere
+        self.assertNotIn('Morgan', seen[0])
+        self.assertEqual(found['dropped'].get('newer_number'), 1)  # another number later: code alone ends it
+        self.assertIn('newer, ', seen[1])  # the review turn reads the later message under the note
+        self.assertIn('Morgan handles every supplier payment and bank transfer for us from this month on', seen[1])
+        self.assertIn('on Learning', seen[1])
+        self.assertEqual(found['dropped'].get('newer_evidence'), 1)
+        self.assertEqual([f['text'] for f in self.facts() if f['source']], [])
 
-    def test_an_update_carries_the_newer_messages_words_and_day(self):
+    def test_of_two_notes_on_one_thing_the_newer_is_kept_with_its_own_words_and_day(self):
         self.mail(140, 'Our office closes at 5 on Fridays, all year.')
         newer = self.mail(60, 'From now on our office closes at 4 on Fridays.')
-        self.learn(self.model([{'kind': 'fact', 'text': 'Your office closes at 5 on Fridays.', 'quote': 'Our office closes at 5 on Fridays'}],
-                              check={'F1': {'verdict': 'update', 'text': 'Your office closes at 4 on Fridays.', 'quote': 'our office closes at 4 on Fridays'}}))
+        self.learn(self.model([{'kind': 'fact', 'text': 'Your office closes at 5 on Fridays.', 'quote': 'Our office closes at 5 on Fridays'},
+                               {'kind': 'fact', 'text': 'Your office closes at 4 on Fridays.', 'quote': 'our office closes at 4 on Fridays'}]))
         [fact] = self.facts()
         self.assertEqual((fact['text'], fact['quote']), ('Your office closes at 4 on Fridays.', 'our office closes at 4 on Fridays'))
         self.assertEqual(fact['decision_id'], f"history:{(NOW - dt.timedelta(days=60)).date()}:{newer}")
@@ -186,25 +187,30 @@ class HistoryNotes(unittest.TestCase):
         self.assertEqual(facts, {'Invoices go out on the 15th.': 'with:' + WALTER, 'The shared folder link changes each quarter.': 'area'})
         self.assertEqual(found['dropped'].get('no_one_to_keep_it_to'), 1)
 
-    def test_a_merge_keeps_one_messages_words_and_never_says_more(self):
-        self.mail(200, 'We invoice monthly, always on the first.')
-        self.mail(100, 'We charge a 5% late fee after 30 days.')
+    def test_several_recipients_alone_never_make_it_general(self):
+        self.mail(100, 'Your invoices go out on the 15th.', to='Walter Client <walter@client.example>, Wendy Client <wendy@client.example>')
+        self.mail(90, 'The yard gate code changes on the first.', to='Pat Colleague <pat@acme.example>, Lee Colleague <lee@acme.example>')
         self.learn(self.model([
-            {'kind': 'fact', 'text': 'You invoice monthly on the first.', 'quote': 'We invoice monthly, always on the first'},
-            {'kind': 'fact', 'text': 'You charge a 5% late fee.', 'quote': 'We charge a 5% late fee after 30 days'}],
-            merge={'notes': [{'text': 'You invoice monthly on the first and charge a 5% late fee.', 'from': ['F1', 'F2']}]}))
-        self.assertEqual(sorted((f['text'], f['quote']) for f in self.facts()),
-                         [('You charge a 5% late fee.', 'We charge a 5% late fee after 30 days'),
-                          ('You invoice monthly on the first.', 'We invoice monthly, always on the first')])
+            {'kind': 'fact', 'text': 'Invoices go out on the 15th.', 'quote': 'Your invoices go out on the 15th', 'because': 'words the owner never wrote'},
+            {'kind': 'fact', 'text': 'The yard gate code changes on the first.', 'quote': 'The yard gate code changes on the first', 'because': 'words the owner never wrote'}]))
+        facts = {f['text']: f['scope'] for f in self.facts()}
+        self.assertEqual(facts['Invoices go out on the 15th.'], 'with:' + WALTER)  # two people at one customer: still theirs
+        self.assertEqual(facts['The yard gate code changes on the first.'], 'area')  # the owner's own colleagues only
+        self.assertFalse(history_notes.told_widely('a@client.example, b@other.example, pat@acme.example', {'acme.example'}))
 
-    def test_a_merge_never_carries_another_messages_words(self):
-        self.mail(200, "Friday afternoons I'm not available, sorry.")
-        self.mail(100, "Monday evenings I'm not available either, that's rehearsal.")
-        self.learn(self.model([
-            {'kind': 'preference', 'text': "You're not available Friday afternoons.", 'quote': "Friday afternoons I'm not available"},
-            {'kind': 'preference', 'text': "You're not available Monday evenings.", 'quote': "Monday evenings I'm not available either"}],
-            merge={'notes': [{'text': "You're not available Friday afternoons or Monday evenings.", 'from': ['F1', 'F2']}]}))
-        self.assertEqual(len(self.facts()), 2)
+    def test_a_named_colleagues_duty_is_kept_in_its_area_without_a_graph_page(self):
+        self.mail(90, 'Pat, from now on the supplier invoices are yours, every week.')
+        self.learn(self.model([{'kind': 'responsibility', 'text': 'Pat handles the supplier invoices every week.',
+                                'quote': 'the supplier invoices are yours, every week', 'does_it': 'Pat', 'holds_for': 'Pat'}]))
+        self.assertEqual([(f['text'], f['scope']) for f in self.facts()], [('Pat handles the supplier invoices every week.', 'area')])
+
+    def test_two_notes_from_one_stretch_of_a_message_are_one(self):
+        said = 'Re: work\nPat does the estimates. Site visits are Tuesdays and Thursdays. See you.'
+        note = lambda text, quote: {'text': text, 'quote': quote, 'event_id': 7, 'area': 'work', 'about': '', 'said': said}
+        kept, gone = history_notes.one_stretch([note('Pat does the estimates.', 'Pat does the estimates'),
+                                                note('Site visits are Tuesdays and Thursdays.', 'Site visits are Tuesdays and Thursdays')])
+        self.assertEqual((gone, [k['text'] for k in kept]), (1, ['Pat does the estimates. Site visits are Tuesdays and Thursdays.']))
+        self.assertEqual(kept[0]['quote'], 'Pat does the estimates. Site visits are Tuesdays and Thursdays')
 
     def test_who_it_holds_for_is_read_by_meaning_and_one_partys_deal_stays_theirs_also_told_to_a_colleague(self):
         self.mail(100, "For Walter we'll skip the deposit and invoice each piece net 30 once it's delivered.")
@@ -328,15 +334,6 @@ class HistoryNotes(unittest.TestCase):
         self.learn(self.model([{'kind': 'rule', 'text': 'You never work after dark.', 'quote': 'at Acme we never work after dark', 'holds_for': 'Acme Plumbing'}]))
         self.assertEqual([f['scope'] for f in self.facts()], ['area'])
 
-    def test_the_area_is_why_it_is_so_which_an_older_message_may_tell(self):
-        self.mail(300, 'Hetty, Thursdays are choir, 7 to 9:30, and I never skip it.', to='Hetty Friend <hetty@mail.example>')
-        self.mail(100, "Corwin, Thursday evenings I'm not available. Could we do lunch instead?", to='Corwin Belasco <corwin@downtown.example>, Pat Colleague <pat@acme.example>')
-        seen = []
-        self.learn(self.model([{'kind': 'preference', 'text': "You're not available on Thursday evenings.", 'quote': "Thursday evenings I'm not available"}],
-                              check={'F1': {'verdict': 'keep', 'area': 'personal'}}, seen=seen))
-        self.assertIn('Thursdays are choir', next(p for p in seen if p.startswith('Below are facts kept')))
-        self.assertEqual([f['side'] for f in self.facts()], ['personal'])
-
     def test_one_rewrite_turn_keeps_each_rule_once_with_one_messages_words(self):
         self.mail(300, 'We never take a saw or a pry bar to anyone\'s house; a contractor gets that job.')
         self.mail(200, 'We don\'t do cutouts in walls or roofs; I send homeowners to Lazlo.')
@@ -358,14 +355,14 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'rule', 'text': 'You keep honey raw, never above 105, never fine-filtered, every jar your own bees.',
              'quote': 'We keep it raw: never above 105, never fine-filtered, and every jar is our own bees'},
             {'kind': 'preference', 'text': 'You never miss choir on Thursday evenings.', 'quote': 'Thursday evenings are choir for me, I never miss it', 'area': 'personal'}],
-            consolidate=consolidate, seen=seen))
+            review=consolidate, seen=seen))
         facts = sorted((f['text'], f['quote']) for f in self.facts())
         self.assertEqual(facts, sorted([
             ("You don't do cutouts in walls or roofs and send homeowners to Lazlo.", "We don't do cutouts in walls or roofs; I send homeowners to Lazlo"),
             ('You keep honey raw, never above 105, never fine-filtered, every jar your own bees.', 'We keep it raw: never above 105, never fine-filtered, and every jar is our own bees'),
             ('You never miss choir on Thursday evenings.', 'Thursday evenings are choir for me, I never miss it')]))
         self.assertEqual(found['dropped'].get('same_meaning'), 2)  # a rewrite poorer than its richest note: that note stays as it is
-        self.assertFalse(any(p.startswith('Below are notes an assistant keeps') and 'a set of unique rules' not in p for p in seen))  # no pairwise turn
+        self.assertEqual(sum(p.startswith('Below are notes an assistant keeps') for p in seen), 1)  # one review turn, no more
 
     def test_a_rewrite_that_puts_a_note_in_two_rules_or_joins_areas_or_people_is_not_taken(self):
         notes = [{'text': 'You keep Mondays free.', 'quote': 'I keep Mondays free', 'about': '', 'area': 'personal', 'at': '1'},
@@ -377,18 +374,6 @@ class HistoryNotes(unittest.TestCase):
         kept, gone = history_notes.consolidated(notes, notes, {'rules': [{'text': 'You keep Mondays free.', 'from': ['N1', 'N2']},
                                                                           {'text': 'Everyone pays net 30.', 'from': ['N3', 'N4']}]})
         self.assertEqual(gone, 0)
-
-    def test_twins_never_drop_one_with_other_numbers_or_for_another_person(self):
-        notes = [{'text': 'Your minimum is $400 per order.', 'quote': 'our minimum is $400 per order', 'about': ''},
-                 {'text': 'Your minimum is $300 per order.', 'quote': 'our minimum is $300 per order', 'about': ''},
-                 {'text': 'Walter pays within 10 days.', 'quote': 'you pay within 10 days', 'about': 'Walter Client'},
-                 {'text': 'Customers pay within 10 days.', 'quote': 'customers pay within 10 days', 'about': ''}]
-        kept, gone = history_notes.twins_dropped(notes, notes, {'covered': [{'note': 'N1', 'by': 'N2'}, {'note': 'N3', 'by': 'N4'}]})
-        self.assertEqual(gone, 0)
-        more = [{'text': 'You keep Wednesday evenings free.', 'quote': 'Wednesday evenings are out', 'about': ''},
-                {'text': 'You are at the clay studio from 6:30 on Wednesdays.', 'quote': 'at the clay studio from 6:30', 'about': ''}]
-        kept, gone = history_notes.twins_dropped(more, more, {'covered': [{'note': 'N2', 'by': 'N1'}]})
-        self.assertEqual([k['text'] for k in kept], [more[1]['text']])  # the model's pick aside, the one with its own details stays
 
     def test_over_the_bound_the_richest_messages_are_read_across_all_of_history(self):
         self.mail(600, 'Our minimum fee is 300 for every project, always, unless the board says otherwise.')
@@ -422,12 +407,12 @@ class HistoryNotes(unittest.TestCase):
         self.mail(70, 'I always meet a new account at our taproom, not at their place.')
         asked = []
 
-        def twins(prompt):  # one rule twice: the label rule says all of it; the taproom rule is on Learning already
+        def review(prompt):  # one rule twice: the label rule says all of it; the taproom rule is on Learning already
             asked.append(prompt)
-            notes = dict(re.findall(r'\n(N\d+)[^:]*: <<<([^\n]*)>>>', prompt))
-            n = {k for k, v in notes.items() if 'Ironbark name' in v}, {k for k, v in notes.items() if 'label' in v}
-            t = {k for k, v in notes.items() if 'taproom' in v}, {k for k, v in notes.items() if 'brewery' in v}
-            return {'covered': [{'note': a, 'by': b} for x, y in (n, t) for a in x for b in y]}
+            notes = self.listed(prompt)
+            ids = lambda *words: [k for k, v in notes.items() if any(w in v for w in words)]
+            return {'rules': [{'text': "You don't brew beer under anyone else's label and point them to Fallow Field.", 'from': ids('Ironbark name', 'label')},
+                              {'text': 'You see new customers at the brewery, never at their venue.', 'from': ids('taproom', 'brewery')}]}
         found = self.learn(self.model([
             {'kind': 'rule', 'text': 'Your tanks only ever hold beer with the Ironbark name.', 'quote': 'our tanks only ever hold beer with the Ironbark name on it'},
             {'kind': 'rule', 'text': "You don't brew beer under anyone else's label and point them to Fallow Field.",
@@ -435,11 +420,11 @@ class HistoryNotes(unittest.TestCase):
             {'kind': 'rule', 'text': 'Your delivery minimum is $400 per order.', 'quote': 'Our delivery minimum is $400 per order for every account'},
             {'kind': 'rule', 'text': 'Accounts order online through the portal.', 'quote': 'Accounts order online through the portal, every order'},
             {'kind': 'rule', 'text': 'You meet a new account at your taproom, not at their place.', 'quote': 'I always meet a new account at our taproom, not at their place'}],
-            twins=twins))
-        self.assertEqual(len(asked), 2)  # once from each end
-        self.assertEqual({t for _, t in self.thinking}, {'medium'})  # only the duplicate turn asks for more effort
+            review=review))
+        self.assertEqual(len(asked), 1)
+        self.assertEqual({t for _, t in self.thinking}, {'medium'})  # only the review turn asks for more effort
         self.assertTrue(all(p.startswith('Below are notes an assistant keeps') for p, _ in self.thinking))
-        self.assertIn('(on Learning)', asked[0])
+        self.assertIn('on Learning', asked[0])
         texts = [f['text'] for f in self.facts()]
         self.assertEqual(sorted(texts), sorted(['You see new customers at the brewery, never at their venue.', "You don't brew beer under anyone else's label and point them to Fallow Field.",
                                                 'Your delivery minimum is $400 per order.', 'Accounts order online through the portal.']))
@@ -455,15 +440,76 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             self.assertFalse(db.execute('SELECT 1 FROM facts WHERE 1=1 ' + team_learnings._owner_facts(db)).fetchone())
 
-    def test_bounded_turns_and_a_check_that_drops(self):
+    def test_every_model_call_counts_toward_the_budget(self):
         for n in range(80):
             self.mail(300 - n, f'Note {n}: we always ship orders from the warehouse within two days, said again in other words {n}. ' + 'x' * 400)
+        note = [{'kind': 'rule', 'text': 'You ship orders from the warehouse within two days.', 'quote': 'we always ship orders from the warehouse within two days'}]
         seen = []
-        self.learn(self.model([{'kind': 'rule', 'text': 'You ship orders from the warehouse within two days.',
-                              'quote': 'we always ship orders from the warehouse within two days'}],
-                            check={'F1': {'verdict': 'drop'}}, seen=seen))
+        found = self.learn(self.model(note, seen=seen))
         self.assertLessEqual(len(seen), history_notes.MAX_TURNS)
-        self.assertEqual(self.facts(), [])
+        self.assertEqual(found['turns'], len(seen))
+        self.assertTrue(seen[-1].startswith('Below are notes an assistant keeps'))  # the review turn has its place in the budget
+        self.assertEqual(len(self.facts()), 1)
+        with self.store.connect() as db:
+            db.execute('DELETE FROM facts')
+        budget, history_notes.MAX_TURNS = history_notes.MAX_TURNS, 3
+        self.addCleanup(setattr, history_notes, 'MAX_TURNS', budget)
+        seen = []
+        self.learn(self.model(note, seen=seen))
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(len(self.facts()), 1)  # a smaller budget reads less, and still keeps what it found
+
+    def test_the_most_telling_messages_are_picked_the_same_in_any_language(self):
+        rules = ['Onze minimumprijs is 300 euro voor elk project, tenzij het bestuur anders beslist.',
+                 '当店の最低料金はどの案件でも三百ユーロです。例外は理事会が決めたときだけです。']
+        for at, rule in enumerate(rules):
+            self.mail(600 - at, rule)
+        for n in range(history_notes.MAX_MESSAGES + 20):
+            self.mail(500 - n, f'Bedankt, tot dan, we spreken elkaar snel weer, vriend nummer {n}.' if n % 2 else f'ありがとうございます。ではまた近いうちにお話ししましょう、{n}番さん。')
+        with self.store.connect() as db:
+            rows = history_notes.own_history(db, ['work'], {ME})
+        self.assertEqual(len(rows), history_notes.MAX_MESSAGES)
+        read = ' '.join(r['text'] for r in rows)
+        self.assertIn('minimumprijs', read)
+        self.assertIn('最低料金', read)  # no digit and no spaces: its own words still tell it apart
+
+    def test_the_pass_leaves_a_record_of_what_it_kept_and_what_it_set_aside(self):
+        event = self.mail(100, 'I prefer calls before 10 in the morning, please.')
+        self.mail(80, 'Thanks for the flowers, they look lovely.')
+        found = self.learn(self.model([
+            {'kind': 'preference', 'text': 'You prefer calls before 10 in the morning.', 'quote': 'I prefer calls before 10 in the morning'},
+            {'kind': 'preference', 'text': 'You buy peonies for the shop window every Friday.', 'quote': 'Thanks for the flowers, they look lovely'}]))
+        with self.store.connect() as db:
+            history_notes.mark_read(db, ['work'], found)
+            record = json.loads(db.execute("SELECT value FROM learning_state WHERE key='history_notes:work'").fetchone()[0])
+        self.assertEqual((record['kept'], record['read'], record['turns']), (1, 2, 2))
+        self.assertEqual((record['notes'][0]['events'], record['notes'][0]['fact']), ([event], self.facts()[0]['id']))
+        self.assertEqual([(x['why'], x['text']) for x in record['set_aside']], [('more_than_quote', 'You buy peonies for the shop window every Friday.')])
+
+    def test_one_mailbox_a_pass_and_only_that_one_is_marked_read(self):
+        config = {**CONFIG, 'accounts': CONFIG['accounts'] + [{'id': 'home', 'service': 'gmail', 'email': 'sam@home.example', 'boundary': 'personal'}]}
+        app = object.__new__(a.App)
+        app.store, app.config = self.store, config
+        app.background_pause = lambda job=None, **k: None
+        app.background_spaced = lambda: True
+        app.background_started = lambda: None
+        app.owner_emails = lambda: {ME}
+        app.history_notes_model = self.model([])
+        self.mail(50, 'I only send contracts as PDF, never as Word files.')
+        self.in_()
+        with self.store.connect() as db:
+            history_store.save(db, 'home', {}, NOW.isoformat(), 10, NOW.isoformat(), True, 365)
+            db.execute("INSERT OR IGNORE INTO milestones(name,at) VALUES('first_import:home',?)", (NOW.isoformat(),))
+            db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (NOW.isoformat(),))
+            self.assertEqual(len(history_notes.due(db, config['accounts'], config)), 2)
+        self.assertTrue(app.history_notes_step({}))
+        app.history_notes_thread.join(10)
+        with self.store.connect() as db:
+            self.assertEqual(len(history_notes.due(db, config['accounts'], config)), 1)  # the other one still has its own pass to come
+        self.assertTrue(app.history_notes_step({}))
+        app.history_notes_thread.join(10)
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, config['accounts'], config), [])
 
     def test_step_runs_once_in_the_background_after_the_first_look(self):
         app = object.__new__(a.App)

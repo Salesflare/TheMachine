@@ -32,7 +32,9 @@ class HistoryNotesApp:
         if not due or self.background_pause(job='history-notes') or not self.background_spaced():
             return False
         self.background_started()
-        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(due, helpers), daemon=True, name='history-notes')
+        # one mailbox a pass: each gets the whole budget of messages and turns, and only the one that was read is marked;
+        # the next one waits for a later step
+        self.history_notes_thread = threading.Thread(target=self.history_notes_run, args=(due[:1], helpers), daemon=True, name='history-notes')
         self.history_notes_thread.start()
         return True
 
