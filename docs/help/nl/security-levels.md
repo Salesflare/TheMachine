@@ -1,46 +1,46 @@
 ---
 title: Beveiligingsniveaus
 area: security
-summary: Eén schakelaar, Standaard of Voorzichtig, bepaalt je beveiligings- en privacy-instellingen. De beheerder van een Werk-Fleet kiest er een voor de Fleet.
+summary: Met één schakelaar kies je Standaard of Voorzichtig voor je beveiligings- en privacyinstellingen. De beheerder van een Werk-Fleet kiest een niveau voor de Fleet.
 covers: settings:security
 code: security_levels.py, dashboard.html, fleet.py
 order: 2
-translated: cf3ba86c8c1a23f3
+translated: 9e607c8503623763
 ---
 ## Twee niveaus
 
-Open **Instellingen** en daarna **Beveiliging**.
+Open **Instellingen** en tik op **Beveiliging**.
 
-- **Standaard**: de huidige standaardinstellingen. Er verandert niets.
-- **Voorzichtig**: strenger, voor als je minder op je telefoon wilt en minder wilt bewaren.
+- **Standaard**: de instellingen van vandaag. Er verandert niets.
+- **Voorzichtig**: strenger, voor als je minder op je telefoon wilt zien en minder wilt bewaren.
 
-Een niveau is een startpunt. Pas je daarna een instelling aan, dan wordt het niveau **Aangepast**. Kies opnieuw een niveau om de instellingen te resetten.
+Een niveau is een uitgangspunt. Pas je daarna een instelling aan, dan wordt het niveau **Aangepast**. Kies opnieuw een niveau om de instellingen terug te zetten.
 
-## Wat Voorzichtig voor jou verandert
+## Wat Voorzichtig voor je verandert
 
-- **Tekst in meldingen** staat uit: een melding zegt "Nieuwe to-do" of "Klaargezet", niet wat er in de to-do staat.
-- **Aanbieden om logins op te slaan** staat uit. Sites waarbij je bent ingelogd en die je hebt opgeslagen, blijven bewaard tot je op **Alle opgeslagen logins vergeten** tikt.
+- **Tekst in meldingen** staat uit: een melding zegt ‘Nieuwe to-do’ of ‘Klaargezet’, niet wat er in de to-do staat.
+- **Aanbieden om logins op te slaan** staat uit. Opgeslagen logins blijven bewaard totdat je op **Alle opgeslagen logins vergeten** tikt.
 - **Werkcontacten opzoeken**, **Aanbieden om inzichten te delen** en **Delen wat aan Help gevraagd wordt** staan uit.
 - **Checken welke van mijn contacten een Machine hebben** en **Laat mensen die mijn e-mailadres hebben mij vinden** staan uit.
-- **Details van Doe het 90 dagen bewaren** staat uit: ze worden 30 dagen bewaard.
-- **Wat andere Machines de mijne mogen vragen** staat op **Uit**: er wordt niets ingepland met andere Machines. Zie [Vrienden en het Network](friends.md#scheduling-with-other-machines).
-- In een Familie-Fleet wordt je eerst gevraagd voordat vrije en bezette tijden gedeeld worden. Bij Vrienden wordt meetingcontext geweigerd.
+- **Details van Doe het behouden** staat uit: ze worden 30 dagen bewaard, niet totdat je ze verwijdert.
+- **Wat andere Machines de mijne mogen vragen** staat op **Uit**: je kunt niet met andere Machines plannen. Zie [Vrienden en het Network](friends.md#scheduling-with-other-machines).
+- In een gezin wordt eerst om je toestemming gevraagd voordat je beschikbaarheidsgegevens worden gedeeld. Met vrienden wordt de context van meetings geweigerd.
 
 ## Het niveau van een Werk-Fleet
 
-De eigenaar of een beheerder van de Fleet kiest het niveau bij de Fleet-instellingen: ga naar **Instellingen** › **Account** en tik op **Fleet**. Iedereen in de Fleet kan het zien. Als het niveau **Voorzichtig** is:
+De eigenaar of beheerder van de Fleet kiest het niveau via de Fleet-instellingen: open **Instellingen** › **Account** en tik op **Fleet**. Iedereen in de Fleet kan het zien. Als het niveau Voorzichtig is:
 
-- Antwoorden aan teamgenoten wachten op jouw toestemming, bevatten geen namen en gaan alleen over mensen uit je werkaccounts.
-- Ook introducties en overdrachten wachten op jouw toestemming.
-- De Team-Graph deelt klantmails zonder bijlagen.
+- Antwoorden aan teamgenoten wachten op je goedkeuring, zonder namen en alleen over mensen uit je werkaccounts.
+- Introducties en overdrachten wachten ook op je goedkeuring.
+- De Team-Graph deelt e-mailadressen van klanten, maar niet hun bijlagen.
 - Meldingen voor werk-to-do's bevatten geen tekst.
 - Werkcontacten worden niet opgezocht.
-- Je Machine checkt je contacten niet op het Network en maakt je niet vindbaar via e-mail, tenzij je dat zelf hebt ingeschakeld.
+- Je Machine controleert je contacten niet op het Network en maakt je niet vindbaar via e-mail, tenzij je dat zelf hebt ingeschakeld.
 - Iedereen moet elke 7 dagen opnieuw inloggen.
 - Een uitnodigingslink werkt alleen voor het e-mailadres waarnaar die is verstuurd.
 
-Leden kunnen strengere instellingen kiezen dan de Fleet, maar geen soepelere. Hun eigen keuzes blijven bewaard en worden weer van kracht als de Fleet teruggaat naar **Standaard**.
+Leden kunnen strengere instellingen kiezen dan de Fleet, maar geen minder strenge. Hun eigen keuzes blijven bewaard en worden weer actief als de Fleet teruggaat naar Standaard.
 
-## Wat voor beide niveaus geldt
+## In beide niveaus hetzelfde
 
-Er wordt niets verstuurd zonder jouw toestemming: je ziet elk concept en tikt op **Versturen**. **Doe het** en codeeragenten werken hetzelfde. Inloggen vereist altijd een verificatiecode van een authenticator of een passkey.
+Er wordt niets verstuurd zonder je goedkeuring: je ziet elk concept en tikt op **Versturen**. Doe het en codeeragents werken hetzelfde. Inloggen vereist altijd een code van een authenticator of een passkey.
