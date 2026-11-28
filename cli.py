@@ -1053,6 +1053,46 @@ def cmd_busy(config, args):
         sys.exit(3)
 
 
+def _experience_db(config, as_of):
+    """The database for the experience commands: read-only, also while the service is down (machine/export/experience_inspector.py)."""
+    from machine.export import experience_inspector as experience
+    if not config.get('database'):
+        raise CliError('config.json has no database')
+    path = Path(config['database']).expanduser()
+    try:
+        cutoff = experience.cutoff_of(as_of)
+    except ValueError:
+        raise CliError('--as-of takes a day (2026-10-05) or a time (2026-10-05T14:30:00+02:00)') from None
+    try:
+        return experience, experience.connect(path), cutoff
+    except experience.Sealed:
+        raise CliError(f'Cannot read {path}: its message text is sealed and the message key is not readable here') from None
+    except (sqlite3.Error, ValueError) as error:
+        raise CliError(f'Cannot read {path}: {error}') from None
+
+
+def cmd_experience(config, args):
+    """What is kept of the experience behind one to-do, and every piece that is not, read-only."""
+    experience, db, cutoff = _experience_db(config, args.as_of)
+    try:
+        found = experience.experience(db, args.id, cutoff, config, detail=args.detail)
+    except experience.NotFound:
+        raise CliError(f'No to-do with id {args.id} is here now. List them with: assistant tasks --all') from None
+    finally:
+        db.close()
+    out_json(found) if args.json else print(experience.text(found))
+
+
+def cmd_experience_coverage(config, args):
+    """How many of each kind of gap the to-dos have, numbers only, read-only."""
+    experience, db, cutoff = _experience_db(config, args.as_of)
+    try:
+        found = experience.coverage(db, cutoff, config, limit=args.limit)
+    finally:
+        db.close()
+    out_json(found) if args.json else print(experience.coverage_text(found))
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1117,6 +1157,14 @@ def parser():
                                   '"- " and "1. " lists, **bold**, *italic*, [text](https://link))')
     add('sources', 'Connection health per source', cmd_sources)
     add('busy', 'What is running now (agent jobs, sends, preparations); exit status 3 while something runs, for scripts', cmd_busy)
+    c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
+            cmd_experience)
+    c.add_argument('id', help='to-do id or a unique start of it')
+    c.add_argument('--as-of', help='only what was written by then: a day (2026-10-05) or a time (2026-10-05T14:30:00+02:00)')
+    c.add_argument('--detail', action='store_true', help="also each tool call's and memory read's own rows")
+    c = add('experience-coverage', 'How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
+    c.add_argument('--as-of', help='count as of a day or a time')
+    c.add_argument('--limit', type=int, help='only the newest that many to-dos')
     c = add('reviews', 'Check backlog and recent check runs', cmd_reviews)
     c.add_argument('--limit', type=int, default=10)
     c = add('feedback', 'Recent owner decisions and written feedback', cmd_feedback)

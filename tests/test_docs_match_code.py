@@ -160,5 +160,18 @@ class Sources(unittest.TestCase):
                          "docs/architecture.md's diagram names sources that are gone")
 
 
+class Experience(unittest.TestCase):
+    def test_the_docs_name_every_kind_of_gap_and_every_step_of_an_experience(self):
+        tree = ast.parse((ROOT / 'machine' / 'export' / 'experience_inspector.py').read_text(encoding='utf-8'))
+        named = {t.id: ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                 for t in node.targets if isinstance(t, ast.Name) and t.id in ('GAPS', 'STEPS')}
+        section = (DOCS / 'intelligence.md').read_text(encoding='utf-8').split('## The experience behind a to-do')[1].split('\n## ')[0]
+        self.assertEqual(len(named['GAPS']), 7)
+        for kind in named['GAPS']:
+            self.assertIn(f'`{kind}`', section)
+        for step in named['STEPS']:
+            self.assertIn(step, section)
+
+
 if __name__ == '__main__':
     unittest.main()
