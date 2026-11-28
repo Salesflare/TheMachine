@@ -33,7 +33,7 @@ import learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
-from machine.store import history as history_store
+from machine.store import event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, review_whys, send_later, todo_moves
 from machine.store.views import CARD_TABLES
@@ -525,6 +525,7 @@ class StoreCore:
             # events_pending index cannot serve; this keeps them off a full scan.
             db.execute('CREATE INDEX IF NOT EXISTS events_pending_account ON events(account_id,ingested_at,id) WHERE analyzed_version<version')
             history_store.ensure(db)  # after the monotonic-ID rebuild, as its indexes are
+            event_versions.ensure(db)  # earlier readings, and their triggers on events (after that rebuild too)
             # A thread's messages by its key: a person's page asks which of its threads are automated mail (shared_graph
             # Scope.automated_only), and bounces and replies look up a thread's messages, without a pass over all mail
             db.execute("CREATE INDEX IF NOT EXISTS events_thread_id ON events(json_extract(metadata,'$.thread_id'))")
@@ -794,6 +795,7 @@ class StoreCore:
                 event = {'account_id': row['account_id'], 'source_id': row['source_id'], 'kind': row['kind'],
                          'occurred_at': row['occurred_at'], 'title': row['title'], 'body': body,
                          'metadata': metadata, 'deleted': bool(row['deleted'])}
+                # not a version: once after an upgrade: quoted history cut from a mail, which the quoted mails hold themselves
                 db.execute('UPDATE events SET body=?,metadata=?,content_hash=?,deferrals=0 WHERE id=?',
                            (body, encoded(metadata), hashlib.sha256(encoded(event).encode()).hexdigest(), row['id']))
                 changed += 1
@@ -962,6 +964,7 @@ class StoreCore:
         """One message's metadata stored again as given: the same metadata sealed with today's plain keys, or with a
         key renamed (plain_keys.py, which made it from the stored one). hashes (old, new) moves its content hash along
         when it is still the old one, so the next sync finds the same event."""
+        # not a version: the same metadata, sealed again with other plain keys
         db.execute('UPDATE events SET metadata=? WHERE id=?', (metadata, row_id))
         if hashes:
             db.execute('UPDATE events SET content_hash=? WHERE id=? AND content_hash=?', (hashes[1], row_id, hashes[0]))

@@ -1467,12 +1467,49 @@ stretch, when it started, the window (`5h` or `week`), the threshold, how long i
 waited. Once a day the finished days go over the Network (`POST /errors` with `{"action": "pacing", ...}`) for a card on
 the control plane's /admin. Counts and minutes only; job ids stay on the Machine. The owner sees nothing new.
 
+## Earlier readings
+
+A source can change a signal after The Machine read it: a chat message is edited, a meeting moves, a guest answers, a
+conversation grows. The Machine keeps the latest reading in `events`. Before it overwrites one, it copies the reading
+that is about to go into `event_versions`, in the same transaction (`machine/store/event_versions.py`), so what a
+signal said before is not lost.
+
+- **One row per replaced reading**, numbered with the event's own version. The same content read again adds nothing,
+  and so does a sync page that runs twice. A, then B, then A again leaves all three, in order.
+- **When it was first seen.** `events.first_seen_at` is set once, when the signal first comes in, and a database
+  trigger refuses a change. A signal from before this exists has it only when that is provable (it was never
+  updated). Otherwise it stays unknown: no date is made up.
+- **No cap** on what the owner's sources said. Only a phone notification that keeps updating (`android.notification`)
+  and The Machine's own log lines (`gateway.*`, `machine.*`) keep the newest 50 readings; one marker row without
+  content says how many were dropped and over which time.
+- **Sealed the same way.** A reading is copied as it is stored, so with message protection on it stays sealed.
+- **Not read anywhere else.** Search, the similarity index, prompts, drafts, sharing with a Work Fleet and the
+  [portable copy](knowledge-export.md) read `events` only, so none of them shows an earlier reading. A full export to
+  [move a Machine](moving.md) carries the table along.
+- **Not a version:** the same mail whose text is only split differently, the details kept beside a signal (who
+  closed a support conversation, a meeting's video link, a notification's counters), and The Machine's own record of
+  a to-do. Each such write says why in the code (`# not a version: ...`), and a test fails for a writer that neither
+  keeps the reading nor says so.
+
+Deletion wins over keeping:
+
+| What happens | Earlier readings |
+|---|---|
+| The message is deleted at its source (a deleted mail, deleted for everyone, a disappearing message, notes you removed) | Title, text and details are cleared in every reading. The times and version numbers stay |
+| A meeting is canceled | Its text is cleared in every reading; title, time and guests stay, as on the meeting itself |
+| **Delete permanently…** on a person, an exclusion, a sender you chose to forget, Work Fleet removal | Deleted with the message |
+| **Forget** on something learned | The message was never deleted by this, so its readings stay |
+| Your Machine or account is deleted | They live in the same database, which goes as a whole |
+
+`"keep_versions": false` in config.json stops new readings from being kept. What was kept stays until its message is
+deleted, and deletions keep reaching it.
+
 ## Deleting someone
 
 **Delete permanently…**, in the ⋯ menu on a person's page, removes them and everything The Machine knows about them:
 
 - their graph entry, links, aliases and addresses, looked-up details and saved photo, relationship scores;
-- the messages they sent or that were only between you and them;
+- the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - the notes learned about them (also the lines in the agent's memory notes that name them).
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Messages with other people

@@ -959,6 +959,46 @@ def owners_report():
     return '\n'.join(f'{module} ({len(names)}): {", ".join(names)}' for module, names in sorted(tables.items()))
 
 
+EVENT_WRITES = re.compile(r"UPDATE (?:OR \w+ )?events SET(.{0,400}?)(?:WHERE|$)", re.S)
+EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|deleted)\s*=')
+# The only files that may name event_versions (machine/store/event_versions.py): the store, sealing, the full export's
+# inventory, the portable copy's list of what it leaves out, Delete permanently's list. A new reader of earlier
+# readings is added here on purpose, with its deletion and sharing rules.
+EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
+                        'machine/export/inventory.py', 'machine/export/coverage.py', 'graph.py'}
+
+
+class EarlierReadings(unittest.TestCase):
+    def sources(self):
+        for path in sorted(ROOT.rglob('*')):
+            rel = path.relative_to(ROOT).as_posix()
+            if path.suffix in ('.py', '.ts', '.js', '.mjs') and not rel.startswith(('tests/', 'sandbox/', '.git/')) and 'node_modules/' not in rel:
+                yield rel, path.read_text(errors='ignore')
+
+    def test_no_writer_of_a_signals_content_goes_around_the_helper(self):
+        """Every UPDATE of what an event says keeps the reading first (event_versions.keep, at most five lines above
+        it) or says in one line why it is not a version ('# not a version: ...'). A new writer fails here."""
+        bare, kept, exempt = [], 0, 0
+        for rel, text in self.sources():
+            for match in EVENT_WRITES.finditer(text) if rel.endswith('.py') else ():
+                if not EVENT_CONTENT.search(match.group(1)):
+                    continue  # bookkeeping: reviewed, set aside, moved to another account
+                number = text.count('\n', 0, match.start()) + 1
+                above = '\n'.join(text.split('\n')[max(0, number - 6):number])
+                if 'event_versions.keep(' in above:
+                    kept += 1
+                elif '# not a version: ' in above:
+                    exempt += 1
+                else:
+                    bare.append(f'{rel}:{number}')
+        self.assertEqual(bare, [], 'keep the reading first (event_versions.keep) or say why it is not a version')
+        self.assertEqual((kept, exempt), (2, 11))  # the sync and the owner's meeting notes keep; a new exemption is counted here on purpose
+
+    def test_only_the_store_and_the_full_export_name_the_table(self):
+        # search, the similarity index, prompts, sharing and the portable copy for another AI read `events` only
+        self.assertEqual({rel for rel, text in self.sources() if 'event_versions' in text}, EVENT_VERSIONS_NAMED)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--owners']:
         print(owners_report())

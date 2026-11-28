@@ -71,6 +71,7 @@
 | `bootstrap_days` | `7` | Signals collected on first import |
 | `history_days` | `365` | How far back older WhatsApp messages, email and meetings come in as history, after the first look and slowly (0 to 730; `0` turns it off). Search finds history, reviews never get it ([History](sources.md#history)) |
 | `social_history_days` | `90` | How far back older LinkedIn and X messages come in as history, read very slowly through the signed-in browser (0 to 365; `0` turns it off; [History](sources.md#history)) |
+| `keep_versions` | `true` | Keep what a signal said before its source changed it ([Earlier readings](intelligence.md#earlier-readings)); `false` stops keeping new ones |
 | `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides) |
 | `http_timeout` | `15` | Dashboard request timeout |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
