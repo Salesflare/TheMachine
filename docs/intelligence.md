@@ -1092,6 +1092,40 @@ nothing, and a log write that fails never fails the prompt.
   sent after their own edit, done, dismissed, snoozed), and `memory_use.summary(db)` counts that per kind and per item.
   A report only: nothing picks memory by it, as how a to-do went says little about one of the many items it read.
 
+<a id="the-experience-behind-a-to-do"></a>
+## The experience behind a to-do
+
+`assistant experience <to-do id> [--as-of <time>]` reads back what is kept of one situation, as a chain of steps:
+seen, proposed, shown, decided, executed, outcome, learned. It only reads: the database is opened read-only, the
+connection refuses any write, and no table is added. `assistant experience-coverage` counts the gaps over all to-dos,
+in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/test_experience.py` on the fixture corpus in
+`tests/experience_fixtures.py`.
+
+- **As of a time.** With `--as-of`, only what was written by then is shown. A row that is rewritten in place and may
+  have changed since is left out and named as a gap. A row from later is not mentioned.
+- **Every missing piece is a gap** with one kind and its reason. Absence is never read as proof: no edit row is not
+  "sent as written", no reply is not a no, no outcome is not a failure.
+- **A draft has four states**, each with its own time or its own gap: generated, shown, approved, executed.
+- **Each item says how it is kept**: `recorded` (written then and not changed since, or proven by its hash), `current`
+  (today's value of a row that is rewritten in place) or `derived` (worked out now). And whose it is: `owner`,
+  `observed` (came in from outside) or `machine`.
+- **Today's access rules hold.** A to-do that is gone is not found, and nothing kept about it elsewhere is read. A
+  message that is gone, from an account that left, under an exclusion or from someone deleted permanently is a gap
+  without its text. A fact the owner removed is not shown.
+
+| Gap kind | Means |
+| --- | --- |
+| `overwritten` | A later write replaced it and the earlier value is not kept |
+| `expired` | A timer deleted it (run detail only expires with `keep_experience` off or at the Careful level) |
+| `never_recorded` | No store keeps it |
+| `redacted` | Taken out by a deletion, Forget, an exclusion, a source deletion or a Work Fleet removal |
+| `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's |
+| `unknown` | Today's data cannot tell |
+| `not_yet` | Nothing observed so far, which is not proof that nothing will come |
+
+Adding a store is one function with `@reads(...)` in the module. Adding a case is one `@fixture(...)` function in the
+corpus, with the chain and the gaps a reading must give.
+
 <a id="bring-these-in"></a>
 ## Bring these in
 

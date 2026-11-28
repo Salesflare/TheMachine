@@ -112,7 +112,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     template's `step` in its worker and its `start` at service start (`routine_templates_start`).
   - `machine/export/` (with `moving.py`): `inventory.py`, the one list of what an install keeps by part, and `walk()`,
     one iterator over it; `home.py`, OpenClaw's conversations and what else an export takes from outside the data
-    folder; `hold.py`, what an import holds so nothing goes out by itself ([moving.md](moving.md)).
+    folder; `hold.py`, what an import holds so nothing goes out by itself ([moving.md](moving.md)); `experience_inspector.py`, a read-only
+    reader of the experience behind a to-do with every missing piece named (no table;
+    [intelligence.md](intelligence.md#the-experience-behind-a-to-do)).
   - `machine/app/export.py` (`ExportApp`): Settings, Export: an export in the background, its download, an upload
     to import and its Import now (`EXPORT_ACTIONS`; `machine/export/staged.py` marks a staged import confirmed). Another
     way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`.
