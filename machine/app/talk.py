@@ -27,6 +27,7 @@ from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
 from machine.store.decisions import handoff_wait
 from machine.store.promises import promise_state
+from machine.store import proposals
 from machine.text import _address, clamp
 import next_actions
 import security_levels
@@ -161,7 +162,8 @@ class TalkApp:
                                    'body': str(action.get('body') or action.get('message') or '')}:
             return {'ok': False}
         with self.store.connect() as db:
-            talk_live.saw(db, sid, revision, talk_live.digest(action), int(time.time() * 1000))
+            # under which revision of the to-do it was presented, apart from when that was made (the proposal log)
+            talk_live.saw(db, sid, revision, talk_live.digest(action), int(time.time() * 1000), proposals.presented(db, sid, revision))
         return {'ok': True}
 
     def talk_seen(self, talk_id, sid, revision, action):
@@ -169,7 +171,11 @@ class TalkApp:
         with self.store.connect() as db:
             if talk_live.seen(db, sid, revision, talk_live.digest(action)):
                 return True
-            return self.talk.heard(db, talk_id, sid, revision, talk_live.digest(action))
+            heard = self.talk.heard(db, talk_id, sid, revision, talk_live.digest(action))
+            shown = proposals.presented(db, sid, revision) if heard else 0
+            if shown:  # read out in full: that revision was presented, by another signal than the screen's
+                talk_live.saw(db, sid, revision, talk_live.digest(action), int(time.time() * 1000), shown, 'draft_read_aloud')
+            return heard
 
     def talk_who(self, action):
         """Who a draft goes to, as the voice says it: their names, or the addresses."""

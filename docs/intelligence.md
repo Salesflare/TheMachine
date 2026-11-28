@@ -1504,6 +1504,52 @@ Deletion wins over keeping:
 `"keep_versions": false` in config.json stops new readings from being kept. What was kept stays until its message is
 deleted, and deletions keep reaching it.
 
+## The proposal log
+
+Every version of a to-do The Machine put forward is kept as it was (`machine/store/proposals.py`). A to-do's own row
+(`suggestions`) is the current view: a review or a new draft overwrites its title, text and next action. The log holds
+what was there before, so a later reader can tell what was proposed, in which words, and which version you had in
+front of you.
+
+- **A revision** (`proposal_revisions`) is one version of one to-do: its title, text and next action (the drafts in
+  it), what wrote it (a review, a preparation, your own edit) and the run that made it, when known. It is named by the
+  to-do's id and a number counting from 1. A revision is never changed: the same one written again adds nothing, and
+  one written again with other content is refused (`ProposalConflict`). The same words in two to-dos, or from two
+  runs, are two revisions.
+- **What it rested on** (`proposal_evidence`) is one row per message, with the reading it rested on: the message's version as
+  stored when the revision was written, the number its [earlier readings](#earlier-readings) are kept under. A
+  revision logged after the fact has no version: the message may have changed in between, and none is guessed.
+  References are always rows with an id and a version, never a list inside a column, so anything that deletes by
+  message or by to-do reaches them.
+- **Not proposed** has the same shape (state `not_made`): a to-do a review tried to save and was refused, with the
+  answer it got, and a review's line on why a message got no to-do or a reply needs no answer, whole, with the version
+  of the message it judged. Only words that were visible are kept: the tool call and its answer. A model's hidden
+  reasoning is not stored anywhere.
+- **Shown** is apart from made, and kept where seen drafts already were (`draft_seen`, now with the revision and the
+  signal). A revision counts as shown only when the client proved it presented
+  it: the dashboard had the whole message draft in view long enough to read and sent back the text it showed
+  (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
+  of those it cannot say), or Talk live read the whole draft out (`draft_read_aloud`). Sending a to-do to a page or a
+  phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
+  title and text on any surface, a next action that is not a message with recipients, a notification or digest in
+  Telegram, WhatsApp, Slack or email, a phone notification, a connected AI and the command line.
+- A to-do written by code with no hook of its own is still caught: what it reads is logged before the next overwrite,
+  at every decision, at every approval and when it is shown, with who made it and when left unknown.
+
+No model is asked anything for this, and nothing reads the log but its own module: not search, not sharing with a Work
+Fleet, not a connected AI and not the knowledge export. Your own full export has it, as it has every table. The words
+are sealed at rest like the to-do's own.
+
+Deletion wins. A to-do removed with a Work Fleet takes its revisions along. Messages you exclude, or that leave with a
+Work Fleet, and a person you delete permanently clear every revision that rested on them or names them: the row stays
+as a marker with its times and `gap_state` `redacted`, without a word. That happens in the database itself, the
+moment a message's evidence row is deleted, whoever deletes it. Deleting the account deletes the database, and
+the log is nowhere else. Nothing is pruned by time. A revision with a draft takes about 4 KB on disk, one without
+about 1 KB and a line on why there is no to-do under half a KB: 40 to 60 MB in a busy year.
+
+`"keep_proposals": false` in config.json turns it off: nothing new is logged, what was kept stays, and deletion still
+reaches it.
+
 ## Deleting someone
 
 **Delete permanently…**, in the ⋯ menu on a person's page, removes them and everything The Machine knows about them:
@@ -1512,8 +1558,9 @@ deleted, and deletions keep reaching it.
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - the notes learned about them (also the lines in the agent's memory notes that name them).
 
-To-dos that involve them stay, as your own work, with their name and addresses taken out. Messages with other people
-that they were copied on stay.
+To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those
+to-dos lose their words ([the proposal log](#the-proposal-log)). Messages with other people that they were copied on
+stay.
 
 What stays is a keyed hash of their addresses and other identifiers, so they are not added, looked up or learned about
 again: new messages from them, or only to them, are not kept. On a hosted Machine the control plane keeps nothing about

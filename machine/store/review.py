@@ -30,6 +30,7 @@ from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 import own_addresses
 from machine.store import outcomes
+from machine.store import proposals
 import project_success
 import shared_graph
 from timeutil import in_hours, is_work_day, local_tz, now
@@ -1505,6 +1506,7 @@ class ReviewStore:
             except (sqlite3.Error, ValueError, TypeError) as error:
                 LOG.warning('link cards error=%s', type(error).__name__)
             self.project_blockers(db)
+            proposals.no_todo(db, analysis_id, items, no_todo, replies)  # each line whole, with the version it judged
             db.execute("UPDATE analyses SET status='complete',finished_at=?,summary=?,items=?,whys=? WHERE id=?",
                        (now(), summary[:4000], encoded(items), review_whys.text(whys), analysis_id))
         return {'status': 'complete', **({'stages': moved} if moved else {}),

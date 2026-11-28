@@ -42,6 +42,7 @@ from machine.text import clamp
 from machine.web.handler import event_glance
 import meeting_notes
 import memory_use
+from machine.store import proposals
 import own_addresses
 import person_birthday
 import project_split
@@ -955,6 +956,7 @@ class GraphActionsApp:
         with self.store.connect() as db:
             done = graph.delete_person(db, node_id, self.config, now())
             memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
+            proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
             learned_skills.forget(db)  # nor a procedure that still waits for its check
         notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
         self.graph_later()  # their rows are gone already (graph.delete_person); what was worked out from them goes in the worker's build

@@ -491,8 +491,17 @@ def initialize(db):
                'role TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)')
     db.execute('CREATE INDEX IF NOT EXISTS talk_lines_card ON talk_lines(suggestion_id, at)')
     # A draft the owner has seen in full on the dashboard (its to-do, its chat or Talk's card): this exact text
-    db.execute('CREATE TABLE IF NOT EXISTS draft_seen(suggestion_id TEXT NOT NULL, revision TEXT NOT NULL, digest TEXT NOT NULL, '
-               'seen_at INTEGER NOT NULL, PRIMARY KEY(suggestion_id, revision, digest))')
+    # and under which revision of the to-do (machine/store/proposals.py; 0 for a row from before that, or not known), by
+    # which signal: on screen, or read out by Talk. One row per draft text, revision and signal; seen_at is the first time.
+    seen = ('suggestion_id TEXT NOT NULL, revision TEXT NOT NULL, digest TEXT NOT NULL, seen_at INTEGER NOT NULL, '
+            "proposal_revision INTEGER NOT NULL DEFAULT 0, signal_kind TEXT NOT NULL DEFAULT 'draft_on_screen', last_at INTEGER, "
+            'times INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(suggestion_id, revision, digest, proposal_revision, signal_kind))')
+    db.execute('CREATE TABLE IF NOT EXISTS draft_seen(' + seen)
+    if 'proposal_revision' not in {r[1] for r in db.execute('PRAGMA table_info(draft_seen)')}:  # from before: the same rows, under the wider key
+        db.execute('ALTER TABLE draft_seen RENAME TO draft_seen_before')
+        db.execute('CREATE TABLE draft_seen(' + seen)
+        db.execute('INSERT INTO draft_seen(suggestion_id,revision,digest,seen_at) SELECT suggestion_id,revision,digest,seen_at FROM draft_seen_before')
+        db.execute('DROP TABLE draft_seen_before')
 
 
 def lines(db, suggestion_id):
@@ -750,14 +759,23 @@ def main_instructions(language, now_text=None, languages=None, zone=None):
 
 
 
-def saw(db, sid, revision, digest_, at):
-    """The dashboard showed this exact draft in full, long enough to read (Assistant.draft_seen checked the text)."""
-    db.execute('INSERT OR IGNORE INTO draft_seen(suggestion_id,revision,digest,seen_at) VALUES(?,?,?,?)', (sid, revision, digest_, at))
+def saw(db, sid, revision, digest_, at, proposal=0, signal='draft_on_screen'):
+    """The dashboard showed this exact draft in full, long enough to read (Assistant.draft_seen checked the text), or
+    with signal 'draft_read_aloud' Talk read it out. proposal: the to-do's revision it was shown under
+    (proposals.presented), 0 when not known. Shown again: the first time stays, the last time and the count move."""
+    db.execute('INSERT INTO draft_seen(suggestion_id,revision,digest,seen_at,proposal_revision,signal_kind,last_at) VALUES(?,?,?,?,?,?,?) '
+               'ON CONFLICT(suggestion_id,revision,digest,proposal_revision,signal_kind) DO UPDATE SET last_at=excluded.last_at,times=times+1',
+               (sid, revision, digest_, at, int(proposal or 0), signal, at))
+
+
+def showings(db, sid):
+    """Every proven showing of a to-do's drafts, oldest first (the proposal log's history reads it)."""
+    return db.execute('SELECT revision,seen_at,proposal_revision,signal_kind,last_at,times FROM draft_seen WHERE suggestion_id=? ORDER BY seen_at', (sid,)).fetchall()
 
 
 def seen(db, sid, revision, digest_):
     """Whether the dashboard showed this exact draft (this revision, this text) in full."""
-    return bool(db.execute('SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=?',
+    return bool(db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind='draft_on_screen'",
                            (sid, revision, digest_)).fetchone())
 
 

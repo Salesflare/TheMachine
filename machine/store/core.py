@@ -36,6 +36,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, review_whys, send_later, todo_moves
+from machine.store import proposals
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
@@ -90,6 +91,7 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                 review_whys.drop(db, review['id'], removed)
         if reason != 'notification_update_merged':  # taken out, not merged into a newer reading of itself
             experience.forget_events(db, removed)  # their first-pass verdicts and memory-use lines, which no clock clears
+            proposals.events_gone(db, removed)  # what was proposed from them loses its words
     return len(removed)
 
 
@@ -515,6 +517,7 @@ class StoreCore:
             chat_model.initialize(db)
             voice_input.initialize(db)
             talk_live.initialize(db)
+            proposals.ensure(db)
             db.execute('CREATE TABLE IF NOT EXISTS chat_stops(job_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,text TEXT NOT NULL,at TEXT NOT NULL)')
             if 'via' not in {r['name'] for r in db.execute('PRAGMA table_info(chat_stops)')}:  # where Stop was pressed: NULL the chat, 'browser'
                 db.execute('ALTER TABLE chat_stops ADD COLUMN via TEXT')
@@ -887,6 +890,7 @@ class StoreCore:
                 db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
             self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
         db.execute('PRAGMA foreign_keys=ON')
+        db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
         try:
