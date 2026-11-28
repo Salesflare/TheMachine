@@ -9,10 +9,9 @@ The Careful security level keeps its shorter time (security_levels.py, keep_days
 brings back the old clocks. Nothing is copied and no model is called: the rows simply stay.
 
 With no clock to clear them, the owner's deletes reach them here, and deletion always wins over keeping:
-- Delete permanently (graph.delete_person): what reaches their messages (forget_messages, without the unlinked rule:
-  rows that name no message are judged by their names instead), the memory-use lines of the notes learned about them,
-  the tool calls that name them (any of their names or addresses; on a to-do about them a first name too), and the
-  evidence of runs that names them;
+- Delete permanently (graph.delete_person): what reaches their messages (forget_messages), the memory-use lines of
+  the notes learned about them, the tool calls that name them (any of their names or addresses; on a to-do about them
+  a first name too), and the evidence of runs that names them;
 - Work Fleet removal (work_removal.purge): the tool calls of the to-dos that go, what reaches the messages that go
   (forget_messages), the memory-use lines of the notes that go, and the evidence of every run that ended;
 - an exclusion (core.exclude_sources): what reaches the messages it takes out (forget_messages).
@@ -21,9 +20,13 @@ How a row is tied to a message (forget_messages), exact links first:
   tool calls, and that run's evidence;
 - a row that names it: its event id under a message key (event_id(s), signal_id(s), or the id of an object shaped
   like a message), or its source id, thread id or Message-ID in the text;
-- unlinked: a row that names no message at all (a page a browser read, a command's output, a learnings run's notes)
-  could quote it with nothing to say so. No exact link exists, so it goes too (the safe side) when it started after
-  the message was sent or came in. A row that names other messages only, or that started before, stays.
+- no exact link (a page a browser read, a command's output, a learnings run's notes): the row goes only when its text
+  carries the message. Before the message goes its subject and body are read (opened as the store opens them) into
+  fingerprints: the subject's words when there are at least SUBJECT_WORDS of them (not "Re: hi"), and a few runs of
+  RUN_WORDS words from its body (case and spacing folded, quoted lines and the last part, where signatures and
+  disclaimers sit, left out). A row whose params, result, error or evidence holds one goes; one that holds none
+  stays. Fingerprints are hashes kept in memory for the delete only, never stored or logged. A message with no
+  readable text (blanked, an attachment only) has none: then only the exact links reach it.
 Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
 brought in, and no to-do is deleted by the owner (Not needed and Done keep it): none of them deletes data, so none
@@ -34,6 +37,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import sqlite3
 
 import memory_use
@@ -88,13 +92,47 @@ def _when(text):
     return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
 
 
+SUBJECT_WORDS = 4  # a subject with fewer words ("Re: hi") is too common to tell a message by
+RUN_WORDS = 12  # a run of this many words from a body is the message's own
+RUNS = 3  # runs taken from each body, spread over its first BODY_PART
+BODY_PART = 0.8  # the last part of a body is often a signature or a disclaimer many messages share
+REPLY_WORDS = {'re', 'fw', 'fwd', 'aw', 'sv', 'wg', 'tr'}
+
+
+def _words(text):
+    return re.findall(r'\w+', str(text or '').casefold())
+
+
+def _fingerprints(title, body):
+    """{(word count, hash)}: the subject's words without reply prefixes, and RUNS runs of RUN_WORDS words from the body
+    without quoted lines. Empty when the message has no text long enough to be its own."""
+    subject = _words(title)
+    while subject and subject[0] in REPLY_WORDS:
+        subject = subject[1:]
+    out = {(len(subject), hash(tuple(subject)))} if len(subject) >= SUBJECT_WORDS else set()
+    words = _words(' '.join(line for line in str(body or '').splitlines() if not line.lstrip().startswith('>')))
+    room = int(len(words) * BODY_PART) - RUN_WORDS
+    if len(words) >= RUN_WORDS:
+        starts = {0} if room <= 0 else {room * n // max(RUNS - 1, 1) for n in range(RUNS)}
+        out |= {(RUN_WORDS, hash(tuple(words[s:s + RUN_WORDS]))) for s in starts}
+    return out
+
+
+def _carries(words, prints):
+    """Whether these words hold one of the fingerprints."""
+    for size in {n for n, _ in prints}:
+        if any((size, hash(tuple(words[i:i + size]))) in prints for i in range(len(words) - size + 1)):
+            return True
+    return False
+
+
 def messages(db, event_ids):
     """What ties a row to these messages, read before they go: {event id: {'names': {source id, thread id,
-    Message-ID}, 'since': when it was sent or came in, whichever is first}}."""
+    Message-ID}, 'since': when it was sent or came in, whichever is first, 'prints': fingerprints of its text}}."""
     ids, found = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}), {}
     for i in range(0, len(ids), 500):
         part = ids[i:i + 500]
-        for row in db.execute(f"SELECT id,source_id,metadata,occurred_at,ingested_at FROM events WHERE id IN ({','.join('?' * len(part))})", part):
+        for row in db.execute(f"SELECT id,source_id,metadata,occurred_at,ingested_at,title,body FROM events WHERE id IN ({','.join('?' * len(part))})", part):
             try:
                 meta = json.loads(row[2] or '{}')
             except (TypeError, ValueError):
@@ -103,12 +141,13 @@ def messages(db, event_ids):
             names = {row[1], meta.get('thread_id'), meta.get('message-id'), meta.get('message_id')}
             times = [t for t in (_when(row[3]), _when(row[4])) if t]
             found[row[0]] = {'names': {n for n in names if isinstance(n, str) and len(n.strip()) >= SHORTEST},
-                             'since': min(times) if times else None}
+                             'since': min(times) if times else None, 'prints': _fingerprints(row[5], row[6])}
     return found
 
 
-def _named(texts, event_ids, names):
-    """True: a text names one of these messages; False: it names messages, none of these; None: it names none."""
+def _named(texts, event_ids, names, leaves=None):
+    """True: a text names one of these messages; False: it names messages, none of these; None: it names none.
+    leaves: a list that gets the plain text in them (JSON in a string opened)."""
     seen, stack = set(), [t for t in texts if isinstance(t, str)]
     if any(n in t for t in stack for n in names):
         return True
@@ -118,8 +157,11 @@ def _named(texts, event_ids, names):
             if value[:1] in '[{':  # a tool's output is often JSON in a string
                 try:
                     stack.append(json.loads(value))
+                    continue
                 except ValueError:
                     pass
+            if leaves is not None:
+                leaves.append(value)
         elif isinstance(value, list):
             stack.extend(value)
         elif isinstance(value, dict):
@@ -130,9 +172,6 @@ def _named(texts, event_ids, names):
                             seen.add(int(v))
                 stack.append(item)
     return bool(seen & event_ids) if seen else None
-
-
-GOING = ('starting', 'running', 'recovering')  # a profile run still going (retention.clear_evidence leaves it too)
 
 
 def _tied(db, event_ids):
@@ -151,39 +190,37 @@ def _tied(db, event_ids):
     return jobs(db, cards) | runs
 
 
-def forget_messages(db, found, unlinked=True):
+def forget_messages(db, found):
     """Messages that go (found: messages(), read before they went): their verdicts and memory-use lines, and the tool
-    calls and run evidence tied to them (the module's notes). unlinked: rows that name no message at all go too when
-    they started after one of the messages was sent or came in (the safe side; a profile run still going keeps them);
-    False when the caller judges those rows by other means. Returns {'calls', 'evidence', 'lines'}."""
+    calls and run evidence tied to them, or whose text carries one (the module's notes). Returns {'calls', 'evidence',
+    'lines'}: counts only."""
     import retention  # it imports this module
     found = found or {}
     event_ids, names = set(found), {n for f in found.values() for n in f['names']}
+    prints = {p for f in found.values() for p in f['prints']}
     if not event_ids:
         return {'calls': 0, 'evidence': 0, 'lines': 0}
     times = [f['since'] for f in found.values() if f['since']]
     first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
     tied, gone = _tied(db, event_ids), {'calls': [], 'evidence': []}
-    tables = (('calls', 'preparation_calls', 'job_id', "''", 'params,result,error'),
-              ('evidence', 'profile_runs', 'run_id', 'status', 'evidence'))
-    for name, table, key, status, columns in tables:
+    tables = (('calls', 'preparation_calls', 'job_id', 'params,result,error'), ('evidence', 'profile_runs', 'run_id', 'evidence'))
+    for name, table, key, columns in tables:
         if not _has(db, table) or columns.split(',')[0] not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
             continue
         rest = []
-        for rowid, owner, state, started in db.execute(f'SELECT rowid,{key},{status},started_at FROM {table}').fetchall():
+        for rowid, owner, started in db.execute(f'SELECT rowid,{key},started_at FROM {table}').fetchall():
             when = _when(started)
             if first is not None and when is not None and when < first:
                 continue  # it ran before any of them existed
             if owner in tied:
                 gone[name].append(rowid)
             else:
-                rest.append((rowid, state))
+                rest.append(rowid)
         for i in range(0, len(rest), 500):
-            part = {r[0]: r for r in rest[i:i + 500]}
-            for row in db.execute(f"SELECT rowid,{columns} FROM {table} WHERE rowid IN ({','.join('?' * len(part))})", list(part)):
-                texts = [t for t in tuple(row)[1:] if isinstance(t, str) and t]
-                named = _named(texts, event_ids, names) if texts else False  # nothing stored: nothing to quote
-                if named or (named is None and unlinked and part[row[0]][1] not in GOING):  # it started after one came in
+            part = rest[i:i + 500]
+            for row in db.execute(f"SELECT rowid,{columns} FROM {table} WHERE rowid IN ({','.join('?' * len(part))})", part):
+                texts, leaves = [t for t in tuple(row)[1:] if isinstance(t, str) and t], []
+                if texts and (_named(texts, event_ids, names, leaves) or (prints and _carries(_words(' '.join(leaves)), prints))):
                     gone[name].append(row[0])
     preparation_state.forget_calls(db, rowids=gone['calls'])
     cleared = retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0

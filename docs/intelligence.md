@@ -1043,8 +1043,9 @@ nothing, and a log write that fails never fails the prompt.
   off, they go after 30 or 60 days in the nightly retention pass.
 - The same deletes reach the Do it tool calls and run evidence tied to a message that goes: the jobs of a to-do made
   from it, a run whose prompt read it (this log), and a row that names its id, source id, thread or Message-ID. A row
-  that names no message at all and started after it came in goes too (for an exclusion and a Work removal; a deleted
-  person's are judged by their names). Rows from before it came in, or that name only other messages, stay.
+  with no such link (a page a browser read, a command's output) goes only when its text quotes the message: its
+  subject when it has four words or more, or a run of 12 words from its body. These fingerprints stay in memory for
+  the delete, never stored. A message with no readable text is reached by the exact links only. Other rows stay.
 - A fact counts as used (`facts.used_at`, which recency order reads) when a preparation that
   picked it for its to-do was sent, not when it was only picked. A review's facts are never a use.
   `memory_use.last_used` gives the last read of any kind, skills and team learnings among them.

@@ -168,8 +168,8 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
   log of what prompts read of memory after 60 days (Careful: 30). The first pass's verdicts follow the same rule, with
   30 days, at each review ([configuration](configuration.md#top-level-keys)). Deleting what they are about means
   Delete permanently, a Work Fleet removal or an exclusion: each takes the tool calls and run evidence tied to the
-  messages it removes, and with an exclusion or a Work removal also the rows that name no message and ran after one
-  came in, since nothing shows what they read ([how rows are tied](intelligence.md)).
+  messages it removes, and the rows whose text quotes one of them; other rows stay ([how rows are
+  tied](intelligence.md)).
 
 Then it gives the free space back to the disk: once with a `VACUUM` (when no review, preparation or profile run is going on), which also turns on incremental vacuuming, and after that each night with `PRAGMA incremental_vacuum` in small steps. Deletes go in small batches, so the service keeps working. `retention_runs` holds what each run did, and the service log has a `retention` line.
 

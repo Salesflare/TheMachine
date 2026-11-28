@@ -207,8 +207,16 @@ class WorkFleetRemoval(unittest.TestCase):
 LEE = 'Lee Parker <lee@globex.com>'
 
 
-def message(source_id, account, sender, days, thread):
-    return {'account_id': account, 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': tg.at(days), 'title': 'Quote', 'body': 'Hello',
+SUBJECT = 'Quote for the spring office move'
+BODY = ('Thanks for the call today. Here is the quote for moving the office in spring, with the van and two movers '
+        'included, and the boxes delivered a week before.\n> On Monday you wrote: can you send a quote?\nKind regards, Lee')
+# A browser page that shows the message, with nothing in it that names it
+PAGE = json.dumps({'snapshot': 'Inbox\n- heading "' + SUBJECT.upper() + '"\n- text "Thanks for the call today.  Here is the QUOTE for moving '
+                                'the office in spring, with the van"'})
+
+
+def message(source_id, account, sender, days, thread, title='Quote', body='Hello'):
+    return {'account_id': account, 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': tg.at(days), 'title': title, 'body': body,
             'deleted': False, 'metadata': {'from': sender, 'to': 'sam@acme.com', 'labels': ['INBOX'], 'thread_id': thread,
                                            'message-id': f'<{source_id}@mail.example>'}}
 
@@ -230,13 +238,16 @@ EVERY = {
     ('preparation_calls', 'id'): (0, 0, 0),         # a result that lists it by event id
     ('preparation_calls', 'source'): (0, 0, 0),     # a command with its Gmail id
     ('preparation_calls', 'thread'): (0, 0, 0),     # a page of its thread
+    ('preparation_calls', 'page'): (0, 0, 0),       # no link, but a page that shows its subject and text
+    ('preparation_calls', 'subject'): (0, 0, 0),    # no link, its subject in a command's output
     ('preparation_calls', 'other'): (1, 1, 1),      # names the other message only
-    ('preparation_calls', 'unlinked'): (0, 0, 1),   # names no message: the safe side (a person's delete judges it by name)
-    ('preparation_calls', 'before'): (1, 1, 1),     # names no message, from before it came in
+    ('preparation_calls', 'unrelated'): (1, 1, 1),  # no link and none of its text: a page about something else
+    ('preparation_calls', 'before'): (1, 1, 1),     # from before it came in
     ('profile_runs.evidence', 'read'): (0, 0, 0),   # a run whose prompt read it
     ('profile_runs.evidence', 'id'): (0, 0, 0),     # the owner's messages, it among them
+    ('profile_runs.evidence', 'quoted'): (0, 0, 0),  # a note that quotes its body
     ('profile_runs.evidence', 'other'): (1, 0, 1),  # Work Fleet removal clears every run that ended
-    ('profile_runs.evidence', 'unlinked'): (0, 0, 1),
+    ('profile_runs.evidence', 'unrelated'): (1, 0, 1),
     ('profile_runs.evidence', 'before'): (1, 0, 1),
     ('profile_runs.evidence', 'going'): (1, 1, 1),  # a run still going keeps what it reads
     ('memory_use', 'gone'): (0, 0, 0),
@@ -260,7 +271,8 @@ class EveryDelete(unittest.TestCase):
         self.assertEqual({store for store, _ in EVERY}, set(experience.STORES))
 
     def fill(self):
-        self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001'), message('msg-other-00001', 'home', 'Ann Bell <ann@home.example>', 2, 'thread-other-001'))
+        self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001', SUBJECT, BODY),
+                 message('msg-other-00001', 'home', 'Ann Bell <ann@home.example>', 2, 'thread-other-001'))
         self.build()
         gone, other = tg.Graph.ids(self, ['msg-gone-000001', 'msg-other-00001'])
         after, before = tg.at(1), tg.at(10)
@@ -277,12 +289,15 @@ class EveryDelete(unittest.TestCase):
             call(db, 'source', 'Fetched msg-gone-000001')
             call(db, 'thread', 'https://mail.example/#thread-gone-0001')
             call(db, 'other', names(other, note=gone))  # a note with the same number as the message: not it
-            call(db, 'unlinked', 'A page about the quote')
+            call(db, 'page', PAGE)
+            call(db, 'subject', 'Subject: RE: ' + SUBJECT)
+            call(db, 'unrelated', json.dumps({'snapshot': 'Booking\n- text "Thanks for the call today. Your table for two is booked."'}))
             call(db, 'before', 'A page about the quote', before)
             run(db, 'read', own(other))
             run(db, 'id', own(gone, other))
+            run(db, 'quoted', json.dumps({'learnings': True, 'rows': [{'what': 'note', 'note': 'Liked: "' + BODY[26:140] + '"'}]}))
             run(db, 'other', own(other))
-            run(db, 'unlinked', json.dumps({'learnings': True, 'rows': [{'what': 'note', 'note': 'Shorter replies'}]}))
+            run(db, 'unrelated', json.dumps({'learnings': True, 'rows': [{'what': 'note', 'note': 'Shorter replies'}]}))
             run(db, 'before', json.dumps({'learnings': True, 'rows': [{'what': 'note', 'note': 'Shorter replies'}]}), before)
             run(db, 'going', 'reading now', after, 'running')
             db.executemany("INSERT INTO memory_use(at,purpose,run_id,suggestion_id,kind,row_id,how) VALUES(?,?,?,'','signal',?,'search')",
@@ -341,7 +356,64 @@ class EveryDelete(unittest.TestCase):
                        (json.dumps({'content': [{'type': 'text', 'text': names(gone)}]}),))
             found = experience.messages(db, [gone])
             self.assertEqual(found[gone]['names'], {'msg-gone-000001', 'thread-gone-0001', '<msg-gone-000001@mail.example>'})
-            self.assertEqual(experience.forget_messages(db, found, unlinked=False)['calls'], 5)  # todo, read, id, source, thread
+            self.assertEqual(experience.forget_messages(db, found)['calls'], 7)  # todo, read, id, source, thread, page, subject
+
+
+class Fingerprints(unittest.TestCase):
+    """A row with no link goes only when its text carries the message; the fingerprints are never kept."""
+    add, build = tg.Graph.add, tg.Graph.build
+
+    def setUp(self):
+        tg.Graph.setUp(self)
+
+    def calls(self, *texts):
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES(?,'c1','browser','{}',?,?)",
+                           [(f'job-{n}', text, tg.at(1)) for n, text in enumerate(texts)])
+
+    def exclude(self, *source_ids):
+        with self.store.connect() as db:
+            self.store.exclude_sources(db, 'work', list(source_ids), reason='owner_exclude_rule')
+            return [row[0] for row in db.execute('SELECT job_id FROM preparation_calls ORDER BY job_id')]
+
+    def test_a_short_generic_subject_alone_does_not_match(self):
+        self.add(message('msg-short-00001', 'work', LEE, 2, 'thread-short-001', 'Re: hi', ''))
+        self.build()
+        with self.store.connect() as db:
+            gone = tg.Graph.ids(self, ['msg-short-00001'])[0]
+            self.assertEqual(experience.messages(db, [gone])[gone]['prints'], set())
+        self.calls('Subject: Re: hi', names(gone))
+        self.assertEqual(self.exclude('msg-short-00001'), ['job-0'])  # a message with no readable text: the exact links only
+
+    def test_a_sender_exclusion_over_many_messages_keeps_unrelated_steps(self):
+        bodies = [f'Order {n} for the north warehouse is packed and leaves on {day} morning with the usual carrier, '
+                  f'tracking number {1000 + n} follows once the van is loaded at dock {n % 4}.'
+                  for n, day in ((n, ('Monday', 'Tuesday', 'Friday')[n % 3]) for n in range(30))]
+        self.add(*[message(f'msg-many-{n:07d}', 'work', LEE, 2, f'thread-many-{n:04d}', f'Order {n} shipped', body) for n, body in enumerate(bodies)])
+        self.build()
+        self.calls('Search results for "warehouse": 12 hits about pallets, docks and carriers',
+                   'Calendar: Monday morning call with the carrier about the van',
+                   'Page: ' + bodies[17][20:150].upper(),
+                   'Order 4 shipped')  # a subject of three words: too generic to be its own
+        self.assertEqual(self.exclude(*[f'msg-many-{n:07d}' for n in range(30)]), ['job-0', 'job-1', 'job-3'])
+
+    def test_nothing_of_the_fingerprints_is_written(self):
+        self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001', SUBJECT, BODY))
+        self.build()
+        self.calls(PAGE, 'A page about something else')
+        with self.store.connect() as db:
+            before = set(db.iterdump())
+            prints = experience.messages(db, tg.Graph.ids(self, ['msg-gone-000001']))
+            hashes = {str(h) for found in prints.values() for _, h in found['prints']}
+        self.assertTrue(hashes)
+        with self.assertNoLogs(level='DEBUG'):
+            self.assertEqual(self.exclude('msg-gone-000001'), ['job-1'])
+        with self.store.connect() as db:
+            after = list(db.iterdump())
+        # Only the bookkeeping of the event's own delete (change stamps, the search index) is new
+        new = {line.split('"')[1] for line in set(after) - before}
+        self.assertLessEqual(new, {'data_stamps', 'sqlite_sequence', 'event_search_data', 'event_search_idx'})
+        self.assertFalse([line for line in after if any(h in line for h in hashes)])
 
 
 if __name__ == '__main__':

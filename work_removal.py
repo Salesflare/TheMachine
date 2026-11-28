@@ -183,8 +183,8 @@ def purge(config, account_ids, store=None):
         if 'graph_nodes' in tables:
             counts['graph'] = db.execute('SELECT COUNT(*) FROM graph_nodes').fetchone()[0]
         # Run detail kept for good (experience.py), which no clock clears: the tool calls of the to-dos that go (they
-        # have only a job id), what is tied to the messages that go (also tool calls of to-dos that stay, and rows that
-        # name no message and ran after the first of them came in), the memory-use lines of the notes that go, and the
+        # have only a job id), what is tied to the messages that go (also tool calls of to-dos that stay, and rows whose
+        # text carries one of them), the memory-use lines of the notes that go, and the
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link
         # them go below.
         facts = set()

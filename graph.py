@@ -4136,7 +4136,7 @@ def delete_person(db, node_id, config, now):
             if mentions(pr['who'], needles) or mentions(pr['what'], needles) or mentions(pr['note'], needles):
                 db.execute('UPDATE promises SET who=?,what=?,note=? WHERE id=?', (_scrub(pr['who'], needles), _scrub(pr['what'], needles), _scrub(pr['note'], needles), pr['id']))
     # Run detail kept for good (experience.py), which no clock clears: what is tied to their messages, notes or names.
-    experience.forget_messages(db, found, unlinked=False)
+    experience.forget_messages(db, found)
     experience.forget_facts(db, facts)
     experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
