@@ -29,7 +29,7 @@ OWN = {
     'learnings': ('on', 'off'),         # Offer to share learnings (team_learnings.py)
     'people_lookup': ('on', 'off'),     # Look up work contacts (enrichment.py)
     'help_topics': ('on', 'off'),       # Share what Help is asked (help_topics.py)
-    'keep_days': ('90', '30'),          # Do it tool calls and run evidence kept this long (retention.py)
+    'keep_days': ('90', '30'),          # Careful: Do it tool calls, run evidence, memory use and first-pass verdicts go after 30 days; Standard: for good with keep_experience, else 90 (experience.py)
     'meet_asks': ('freebusy', 'off'),   # What other Machines may ask mine: free/busy for scheduling (meet.py)
 }
 FAMILY = {'availability': ('always', 'ask')}   # family.DEFAULT_RULES: free/busy times

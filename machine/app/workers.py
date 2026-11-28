@@ -223,7 +223,7 @@ class WorkersApp:
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
             try:
                 if retention.due(self.store.connect, timeutil.clock(), local_tz()):
-                    report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz())
+                    report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
                     LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)

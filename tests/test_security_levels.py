@@ -145,7 +145,9 @@ class Levels(unittest.TestCase):
     def test_careful_keeps_do_it_details_30_days(self):
         with self.store.connect() as db:
             levels.set_pref(db, 'keep_days', '30')
-        self.assertEqual(retention._keep_days(self.store.connect, retention.PREPARATION_DAYS), 30)
+        with self.store.connect() as db:  # also while keep_experience keeps them for good at Standard
+            for config in ({}, {'keep_experience': False}):
+                self.assertEqual(retention.experience.prune_days(db, config, retention.PREPARATION_DAYS), 30)
 
     def test_sends_need_the_owner_in_both_levels(self):
         # The levels never touch what needs the owner's OK: every send, calendar write, doc write and final step.

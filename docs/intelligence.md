@@ -1037,8 +1037,10 @@ to-do, kind, row id, how, score, characters). The log has ids and numbers, never
 nothing, and a log write that fails never fails the prompt.
 
 - It stays on the Machine: it is in the export (with what was learned) and not in Team Graph sharing or support
-  reports. Removing an account takes its to-dos' rows, deleting a person takes their record's.
-- Rows go after 60 days (30 at the Careful level), in the nightly retention pass.
+  reports. Removing an account takes its to-dos' rows and those of its messages and notes; deleting a person takes
+  their record's and those of their messages and the notes about them; excluding a message takes its rows.
+- Rows stay for good while `keep_experience` is on (the default; `experience.py`). At the Careful level, or with it
+  off, they go after 30 or 60 days in the nightly retention pass.
 - A fact counts as used (`facts.used_at`, which recency order reads) when a preparation that
   picked it for its to-do was sent, not when it was only picked. A review's facts are never a use.
   `memory_use.last_used` gives the last read of any kind, skills and team learnings among them.

@@ -52,6 +52,7 @@ import locale_prefs
 import timeutil
 
 import enrichment
+import experience
 import graph_joins
 import graph_publish
 import help_search
@@ -4107,7 +4108,7 @@ def delete_person(db, node_id, config, now):
             if _table(db, table):
                 db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(f,) for f in facts])
     # Cards stay as the owner's work, without their name or addresses.
-    cards = 0
+    cards, about_them = 0, {}
     if _table(db, 'suggestions'):
         dropped_set = set(dropped)
         for card in db.execute('SELECT id,title,body,event_ids FROM suggestions').fetchall():
@@ -4120,6 +4121,7 @@ def delete_person(db, node_id, config, now):
             cards += 1
             first = {n.split()[0] for n in full if len(n.split()[0]) > 1}  # on a card about them, "Hi Lee" too
             card_needles = needles + sorted(first)
+            about_them[card['id']] = functools.partial(mentions, needles=card_needles)
             db.execute('UPDATE suggestions SET title=?,body=? WHERE id=?', (_scrub(card['title'], card_needles), _scrub(card['body'], card_needles), card['id']))
             if _table(db, 'decisions'):
                 for d in db.execute('SELECT id,feedback FROM decisions WHERE suggestion_id=?', (card['id'],)).fetchall():
@@ -4132,6 +4134,11 @@ def delete_person(db, node_id, config, now):
         for pr in db.execute('SELECT id,who,what,note FROM promises').fetchall():
             if mentions(pr['who'], needles) or mentions(pr['what'], needles) or mentions(pr['note'], needles):
                 db.execute('UPDATE promises SET who=?,what=?,note=? WHERE id=?', (_scrub(pr['who'], needles), _scrub(pr['what'], needles), _scrub(pr['note'], needles), pr['id']))
+    # Run detail kept for good (experience.py): no clock clears it, so the delete does. Their messages' first-pass
+    # verdicts and memory-use lines, those of the notes about them, and tool calls and run evidence that name them.
+    experience.forget_events(db, dropped)
+    experience.forget_facts(db, facts)
+    experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
 
 

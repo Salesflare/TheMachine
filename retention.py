@@ -5,7 +5,9 @@ run), the service:
 
 - deletes sync history (`sync_activity`) older than 30 days, after adding it to per-source daily counts
   (`sync_daily`: syncs, failed, signals), which stay;
-- deletes the tool calls of preparations (`preparation_calls`) older than 90 days (30 at the Careful security level), except those of a run that hasn't
+- keeps Do it tool calls, run evidence and the log of what prompts read of memory for good while `keep_experience` is
+  on (the default, experience.py); at the Careful security level, or with it off, it:
+- deletes the tool calls of preparations (`preparation_calls`) older than 90 days (30 at Careful), except those of a run that hasn't
   ended and those of a card that is still open (not done or dismissed);
 - clears the evidence a profile or learnings run read (`profile_runs.evidence`) 90 days (Careful: 30) after it ended (the run, its
   times and its result stay);
@@ -34,6 +36,7 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import experience
 import learned_skills
 import memory_use
 from machine import todo_states
@@ -120,21 +123,15 @@ def prune_sync(connect, now):
     return _batches(connect, 'SELECT rowid FROM sync_activity WHERE at<?', (cutoff,), work)
 
 
-def _keep_days(connect, default):
-    """Days a Do it run's tool calls and a run's evidence are kept: the default, or fewer at the Careful level
-    (security_levels.py, keep_days)."""
+def _prune_days(connect, config, default):
+    """Days a Do it run's tool calls, a run's evidence and memory use are kept, or None for good (experience.py)."""
     with connect() as db:
-        try:
-            row = db.execute("SELECT value FROM security_prefs WHERE key='keep_days'").fetchone()
-        except sqlite3.Error:
-            return default
-    return min(default, int(row[0])) if row and str(row[0]).isdigit() and int(row[0]) > 0 else default
+        return experience.prune_days(db, config, default)
 
 
-def prune_preparations(connect, now):
-    """Tool calls of preparations older than PREPARATION_DAYS go, unless their run is still going or their card is
-    still open."""
-    cutoff = _iso(now - dt.timedelta(days=_keep_days(connect, PREPARATION_DAYS)))
+def prune_preparations(connect, now, days=PREPARATION_DAYS):
+    """Tool calls of preparations older than `days` go, unless their run is still going or their card is still open."""
+    cutoff = _iso(now - dt.timedelta(days=days))
     with connect() as db:
         if not {'preparation_calls', 'preparation_runs'} <= _tables(db):
             return 0
@@ -152,15 +149,26 @@ def prune_preparations(connect, now):
                     lambda db, ids: db.execute('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', (ids,)))
 
 
-def prune_profile_evidence(connect, now):
-    """What a profile or learnings run read is cleared PROFILE_EVIDENCE_DAYS after it ended; the run stays."""
-    cutoff = _iso(now - dt.timedelta(days=_keep_days(connect, PROFILE_EVIDENCE_DAYS)))
+def prune_profile_evidence(connect, now, days=PROFILE_EVIDENCE_DAYS):
+    """What a profile or learnings run read is cleared `days` after it ended; the run stays."""
+    cutoff = _iso(now - dt.timedelta(days=days))
     with connect() as db:
         if 'evidence' not in {r[1] for r in db.execute('PRAGMA table_info(profile_runs)')}:
             return 0
     return _batches(connect, "SELECT rowid FROM profile_runs WHERE evidence IS NOT NULL AND finished_at IS NOT NULL AND finished_at<? "
                              "AND status NOT IN ('starting','running','recovering')", (cutoff,),
                     lambda db, ids: db.execute('UPDATE profile_runs SET evidence=NULL WHERE rowid IN (SELECT value FROM json_each(?))', (ids,)))
+
+
+def clear_evidence(db, rowids=None):
+    """An owner's delete reaches run evidence (experience.py): these runs', or with None every run's that isn't going
+    (the run, its times and its result stay). Returns how many."""
+    if 'evidence' not in {r[1] for r in db.execute('PRAGMA table_info(profile_runs)')}:
+        return 0
+    if rowids is None:
+        return db.execute("UPDATE profile_runs SET evidence=NULL WHERE evidence IS NOT NULL "
+                          "AND status NOT IN ('starting','running','recovering')").rowcount
+    return db.execute('UPDATE profile_runs SET evidence=NULL WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps(sorted(rowids)),)).rowcount
 
 
 def give_back_space(connect, database, busy=None):
@@ -354,16 +362,20 @@ def due(connect, now, zone):
     return quiet(now, zone, last)
 
 
-def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=None):
-    """Tonight's retention: old log rows go, the space goes back, local copies rotate. Returns the report."""
+def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=None, config=None):
+    """Tonight's retention: old log rows go, the space goes back, local copies rotate. Returns the report. config: the
+    service's, for keep_experience (experience.py); a store kept for good reports 'kept'."""
     now = now or utc_now()
     with connect() as db:
         initialize(db)
-    report = {'sync_activity': prune_sync(connect, now),
-              'preparation_calls': prune_preparations(connect, now),
-              'profile_evidence': prune_profile_evidence(connect, now)}
-    try:  # what prompts read of what was learned: ids and numbers, kept memory_use.KEEP_DAYS
-        report['memory_use'] = memory_use.prune(connect, now, _keep_days(connect, memory_use.KEEP_DAYS))
+    report = {'sync_activity': prune_sync(connect, now)}
+    for name, prune, default in (('preparation_calls', prune_preparations, PREPARATION_DAYS),
+                                 ('profile_evidence', prune_profile_evidence, PROFILE_EVIDENCE_DAYS)):
+        days = _prune_days(connect, config, default)
+        report[name] = 'kept' if days is None else prune(connect, now, days)
+    try:  # what prompts read of what was learned: ids and numbers, kept for good or memory_use.KEEP_DAYS
+        days = _prune_days(connect, config, memory_use.KEEP_DAYS)
+        report['memory_use'] = 'kept' if days is None else memory_use.prune(connect, now, days)
     except sqlite3.Error as error:  # tried again tomorrow
         report['memory_use'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most
@@ -417,7 +429,7 @@ def main(argv=None):
     from machine.main import Store  # the service's own connection: sealed columns stay sealed
     store = Store(database)
     zone = ZoneInfo(config.get('timezone') or 'Europe/Amsterdam')
-    print(json.dumps(run(store.connect, database, local_tz=zone), indent=1))
+    print(json.dumps(run(store.connect, database, local_tz=zone, config=config), indent=1))
     return 0
 
 
