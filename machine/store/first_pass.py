@@ -16,7 +16,8 @@ Two steps, cheapest first:
 
 `first_pass` keeps one row per signal version it sorted (verdict 'skip' or 'review', what it was, by rules or which
 model), so a signal is sorted once per version, and a skip is counted (the weekly recap, mail cleanup's notifications).
-Rows go after KEEP_DAYS, apart from a skip that turned out a miss. No message text is kept here: `what` is one word
+Rows stay while keep_experience is on (experience.py); at the Careful level or with it off they go after KEEP_DAYS,
+apart from a skip that turned out a miss. No message text is kept here: `what` is one word
 from WHAT.
 
 A wrong skip comes back (missed_work.py): the weekly missed-work audit samples skips too, and a Real miss on one, or a
@@ -156,6 +157,17 @@ def prune(db, before):
     """Rows older than before go; a skip that turned out a miss stays, so its sender keeps going to the review."""
     keep = ' AND event_id NOT IN (SELECT event_id FROM review_misses)' if _has(db, 'review_misses') else ''
     db.execute('DELETE FROM first_pass WHERE at<?' + keep, (before,))
+
+
+def forget(db, event_ids):
+    """Messages that were deleted (experience.py): their verdicts go. Returns how many."""
+    if not _has(db, 'first_pass'):
+        return 0
+    ids, gone = sorted({int(i) for i in event_ids or ()}), 0
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        gone += db.execute(f"DELETE FROM first_pass WHERE event_id IN ({','.join('?' * len(part))})", part).rowcount
+    return gone
 
 
 def _has(db, table):

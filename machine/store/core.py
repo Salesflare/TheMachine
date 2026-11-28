@@ -22,6 +22,7 @@ import chat_model
 import corrections
 import embeddings
 import error_feed
+import experience
 import follow_ups
 import graph
 import graph_boards
@@ -87,6 +88,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                         item['excluded'] = reason
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), review['id']))
                 review_whys.drop(db, review['id'], removed)
+        if reason != 'notification_update_merged':  # taken out, not merged into a newer reading of itself
+            experience.forget_events(db, removed)  # their first-pass verdicts and memory-use lines, which no clock clears
     return len(removed)
 
 

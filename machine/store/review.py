@@ -12,6 +12,7 @@ import uuid
 import bounces
 import chat_files
 import enrichment
+import experience
 import graph
 import graph_board_reviews
 import project_org_checks
@@ -1558,7 +1559,9 @@ class ReviewStore:
                     kept.append((row['id'], row['version']))
             first_pass.record(db, skips, 'skip', by, stamp, aside)
             first_pass.record(db, kept, 'review', by, stamp)
-            first_pass.prune(db, (timeutil.clock() - dt.timedelta(days=first_pass.KEEP_DAYS)).isoformat())
+            days = experience.prune_days(db, self.config, first_pass.KEEP_DAYS)  # None: kept for good (keep_experience)
+            if days:
+                first_pass.prune(db, (timeutil.clock() - dt.timedelta(days=days)).isoformat())
         return len(skips)
 
     def project_blockers(self, db):

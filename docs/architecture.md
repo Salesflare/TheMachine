@@ -166,7 +166,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   a delivery problem, a sign-in code and anything unsure go to the review, and so does whatever it didn't sort (a
   failed call, a reply that isn't one, a review's running claim). Never sent to it: anything plain code doesn't call
   automated, mail in a thread the owner wrote in or on an open to-do, a message an open to-do waits on, a signal put
-  off before. Each sort is kept per signal version for 30 days in `first_pass`, without message text
+  off before. Each sort is kept per signal version in `first_pass` (for good with `keep_experience`, else 30 days), without message text
   (`machine/store/first_pass.py`, `machine/app/first_pass.py`). Before the first review, and with
   `review_worker.first_pass: false`, every signal goes to the review as before. The missed-work audit samples the
   skips too ([intelligence](intelligence.md#missed-work-audit)); a skip the owner calls a miss is kept, and its

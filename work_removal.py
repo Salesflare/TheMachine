@@ -10,6 +10,8 @@ What goes:
   one they marked Personal never goes;
 - what they brought in: their messages and events, the cards and drafts made only from those, the promises, graph
   entries, search entries and sync state that came from them, and their own secrets when no other account uses them;
+- run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
+  lines of what goes, and the evidence of every run that ended;
 - their own sign-ins on this Machine: a Google one in gog's keyring, an Outlook one's token file. Never a sign-in an
   account that stays uses.
 
@@ -27,6 +29,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+import experience
 import sources
 import timeutil
 from machine.store import review_whys
@@ -178,6 +181,18 @@ def purge(config, account_ids, store=None):
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
         if 'graph_nodes' in tables:
             counts['graph'] = db.execute('SELECT COUNT(*) FROM graph_nodes').fetchone()[0]
+        # Run detail kept for good (experience.py), which no clock clears: the tool calls of the to-dos that go (they
+        # have only a job id), the memory-use lines of the messages and notes that go, and the evidence of every run
+        # that ended, which may have read the company's messages. Found before the rows that link them go below.
+        facts = set()
+        if 'facts' in tables:
+            for column, values in (('suggestion_id', cards), ('decision_id', decisions)):
+                if values and column in tables['facts']:
+                    facts |= {r[0] for r in _chunks(db, f'SELECT id FROM facts WHERE {column} IN ({{}})', values)}
+        experience.forget_jobs(db, experience.jobs(db, cards))
+        experience.forget_events(db, events)
+        experience.forget_facts(db, facts)
+        experience.clear_evidence(db)
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]

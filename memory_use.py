@@ -15,8 +15,9 @@ How it fits together:
   never raises: a prompt is never lost over its log.
 
 The table stays on this Machine: it is in the owner's full export and goes with a delete (work_removal.purge by its
-suggestion_id, forget_person for a deleted person's records), and nothing shares it. Rows older than KEEP_DAYS go in
-the nightly retention pass (retention.run).
+suggestion_id, forget_person for a deleted person's records, experience.py for deleted messages and notes), and
+nothing shares it. Rows stay while keep_experience is on (experience.py); at the Careful level or with it off, rows
+older than KEEP_DAYS go in the nightly retention pass (retention.run).
 
 outcomes() and summary() join the log with what the owner then did with the to-do (sent as written, edited, done,
 dismissed, snoozed): numbers only. They are a report: nothing picks memory by them. How a to-do went says little about
@@ -35,7 +36,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
-KEEP_DAYS = 60   # a use older than this is gone (fewer at the Careful level, as for a run's tool calls)
+KEEP_DAYS = 60   # with keep_experience off, a use older than this is gone (fewer at the Careful level, as for a run's tool calls)
 # The prompt it went into; run: no prompt, what a run itself did with a skill (learned_skills.py), with a how of its own:
 # opened (it read its SKILL.md), failed (it did, and said its steps no longer work).
 PURPOSES = ('review', 'preparation', 'ask', 'routine', 'talk', 'chat', 'todo_chat', 'run')
@@ -205,6 +206,18 @@ def forget_person(db, needles):
     gone = db.execute("DELETE FROM memory_use WHERE kind='record' AND row_id NOT IN (SELECT id FROM graph_nodes)").rowcount
     for needle in {str(n).lower() for n in needles or () if str(n).strip()}:
         gone += db.execute("DELETE FROM memory_use WHERE kind='record' AND instr(lower(row_id),?)>0", (needle,)).rowcount
+    return gone
+
+
+def forget_reads(db, kinds, row_ids):
+    """Messages or notes that were deleted (experience.py): the uses of these rows of these kinds go. Returns how many."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_use'").fetchone():
+        return 0
+    kinds, row_ids, gone = list(kinds), sorted({str(r) for r in row_ids or ()}), 0
+    for i in range(0, len(row_ids), 500):
+        part = row_ids[i:i + 500]
+        gone += db.execute(f"DELETE FROM memory_use WHERE kind IN ({','.join('?' * len(kinds))}) AND row_id IN ({','.join('?' * len(part))})",
+                           kinds + part).rowcount
     return gone
 
 

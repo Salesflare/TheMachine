@@ -146,6 +146,18 @@ def note_saved(db, job_id, stamp):
     db.execute('UPDATE preparation_runs SET saved_at=? WHERE job_id=?', (stamp, job_id))
 
 
+def forget_calls(db, job_ids=(), rowids=()):
+    """Tool calls an owner's delete reaches (experience.py): all of these jobs, and these rows. Returns how many."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
+        return 0
+    gone = 0
+    for column, values in (('job_id', sorted(set(job_ids or ()))), ('rowid', sorted(set(rowids or ())))):
+        for i in range(0, len(values), 500):
+            part = values[i:i + 500]
+            gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
+    return gone
+
+
 def tool_intent(db, args, stamp):
     db.execute('BEGIN IMMEDIATE')
     run = db.execute('''SELECT r.*,p.status current_status,p.job_id current_job,p.decision_id,p.action_id,s.status owner_status,s.early

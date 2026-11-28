@@ -46,7 +46,7 @@ try{
   assert.equal(await page.locator('#help-link').getAttribute('href'),'https://themachine.computer/help/security-levels');
   assert.equal(await page.locator('[name="sec-level"][value="standard"]').isChecked(),true);
   assert.match(await page.locator('#sec-note').innerText(),/^Standard: today’s defaults\./);
-  assert.deepEqual(await page.locator('#sec-list strong').allInnerTexts(),['Text in notifications','Offer to save sign-ins','Keep Do it details 90 days']);
+  assert.deepEqual(await page.locator('#sec-list strong').allInnerTexts(),['Text in notifications','Offer to save sign-ins','Keep Do it details']);
   assert.match(await page.locator('#sec-fleets').innerText(),/Acme: Careful, set by its admin\./);
   // Lookups and learnings live here too; a Careful Fleet keeps lookups off.
   assert.equal(await page.locator('#lookup-people').isVisible(),true);assert.equal(await page.locator('#lookup-people').isDisabled(),true);

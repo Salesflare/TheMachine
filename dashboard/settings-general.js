@@ -329,7 +329,7 @@ $('#settings-addresses').addEventListener('click',async e=>{const o=e.target.clo
 function renderLookups(){const l=state.lookups||{},box=$('#settings-lookups'),b=$('#lookup-people');box.hidden=!l.people_available;b.setAttribute('aria-checked',String(l.people!==false));b.disabled=!!l.required_off;
  b.title=l.required_off?'Off in a Careful Work Fleet':''}
 // Settings, Security (security_levels.py): Standard is today's defaults; Careful sets the stricter ones. Changing one after shows Custom.
-const SEC_ROWS=[['notify_text','Text in notifications','Show what a to-do says on your lock screen.'],['save_logins','Offer to save sign-ins','“Save for next time” when your Machine signs in to a site.'],['keep_days','Keep Do it details 90 days','Off: 30 days.']];
+const SEC_ROWS=[['notify_text','Text in notifications','Show what a to-do says on your lock screen.'],['save_logins','Offer to save sign-ins','“Save for next time” when your Machine signs in to a site.'],['keep_days','Keep Do it details','Off: 30 days.']];
 const SEC_NOTE={standard:'Standard: today’s defaults.',careful:'Careful: no text in notifications, no saved sign-ins, no lookups, less history. Family free/busy asks first; Friends get no meeting context.',custom:'Custom: you changed a setting. Pick a level to reset them.'};
 function renderSecurity(){const v=state.security,box=$('#settings-security');box.hidden=!v;if(!v)return;
  for(const r of box.querySelectorAll('[name="sec-level"]'))r.checked=r.value===v.level;$('#sec-note').textContent=SEC_NOTE[v.level]||'';
