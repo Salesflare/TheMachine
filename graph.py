@@ -4069,6 +4069,7 @@ def delete_person(db, node_id, config, now):
                 continue
             if isinstance(m, dict) and from_forgotten(e['kind'], m, owner, gone):
                 dropped.append(e['id'])
+    found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
     marks = ','.join('?' * len(ids))
     for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
         if _table(db, table):
@@ -4134,9 +4135,8 @@ def delete_person(db, node_id, config, now):
         for pr in db.execute('SELECT id,who,what,note FROM promises').fetchall():
             if mentions(pr['who'], needles) or mentions(pr['what'], needles) or mentions(pr['note'], needles):
                 db.execute('UPDATE promises SET who=?,what=?,note=? WHERE id=?', (_scrub(pr['who'], needles), _scrub(pr['what'], needles), _scrub(pr['note'], needles), pr['id']))
-    # Run detail kept for good (experience.py): no clock clears it, so the delete does. Their messages' first-pass
-    # verdicts and memory-use lines, those of the notes about them, and tool calls and run evidence that name them.
-    experience.forget_events(db, dropped)
+    # Run detail kept for good (experience.py), which no clock clears: what is tied to their messages, notes or names.
+    experience.forget_messages(db, found, unlinked=False)
     experience.forget_facts(db, facts)
     experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}

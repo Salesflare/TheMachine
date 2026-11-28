@@ -166,7 +166,10 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
   delete what they are about): the tool calls of preparations older than 90 days, 30 at Careful (not those of a to-do
   that is still open or a run that hasn't ended); what a profile run read, 90 days (Careful: 30) after it ended; the
   log of what prompts read of memory after 60 days (Careful: 30). The first pass's verdicts follow the same rule, with
-  30 days, at each review ([configuration](configuration.md#top-level-keys)).
+  30 days, at each review ([configuration](configuration.md#top-level-keys)). Deleting what they are about means
+  Delete permanently, a Work Fleet removal or an exclusion: each takes the tool calls and run evidence tied to the
+  messages it removes, and with an exclusion or a Work removal also the rows that name no message and ran after one
+  came in, since nothing shows what they read ([how rows are tied](intelligence.md)).
 
 Then it gives the free space back to the disk: once with a `VACUUM` (when no review, preparation or profile run is going on), which also turns on incremental vacuuming, and after that each night with `PRAGMA incremental_vacuum` in small steps. Deletes go in small batches, so the service keeps working. `retention_runs` holds what each run did, and the service log has a `retention` line.
 

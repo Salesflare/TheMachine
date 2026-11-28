@@ -9,17 +9,31 @@ The Careful security level keeps its shorter time (security_levels.py, keep_days
 brings back the old clocks. Nothing is copied and no model is called: the rows simply stay.
 
 With no clock to clear them, the owner's deletes reach them here, and deletion always wins over keeping:
-- Delete permanently (graph.delete_person): the verdicts and memory-use lines of their messages and of the notes
-  learned about them, the tool calls that name them (any of their names or addresses; on a to-do about them a first
-  name too), and the evidence of runs that names them;
-- Work Fleet removal (work_removal.purge): the tool calls of the to-dos that go, the verdicts and memory-use lines of
-  the messages and notes that go, and the evidence of every run that ended (it may have read the company's messages);
-- an exclusion (core.exclude_sources): the verdicts and memory-use lines of the messages it takes out.
-Account deletion wipes the whole Machine. Each store's owner does the delete (preparation_state.forget_calls,
-retention.clear_evidence, memory_use.forget_reads, first_pass.forget). STORES lists what is kept;
-tests/test_kept_experience.py checks each delete against every store in it."""
+- Delete permanently (graph.delete_person): what reaches their messages (forget_messages, without the unlinked rule:
+  rows that name no message are judged by their names instead), the memory-use lines of the notes learned about them,
+  the tool calls that name them (any of their names or addresses; on a to-do about them a first name too), and the
+  evidence of runs that names them;
+- Work Fleet removal (work_removal.purge): the tool calls of the to-dos that go, what reaches the messages that go
+  (forget_messages), the memory-use lines of the notes that go, and the evidence of every run that ended;
+- an exclusion (core.exclude_sources): what reaches the messages it takes out (forget_messages).
+How a row is tied to a message (forget_messages), exact links first:
+- the Do it jobs of a to-do made from it, and a run or to-do whose prompt read it (memory_use, kind signal): all their
+  tool calls, and that run's evidence;
+- a row that names it: its event id under a message key (event_id(s), signal_id(s), or the id of an object shaped
+  like a message), or its source id, thread id or Message-ID in the text;
+- unlinked: a row that names no message at all (a page a browser read, a command's output, a learnings run's notes)
+  could quote it with nothing to say so. No exact link exists, so it goes too (the safe side) when it started after
+  the message was sent or came in. A row that names other messages only, or that started before, stays.
+Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
+Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
+brought in, and no to-do is deleted by the owner (Not needed and Done keep it): none of them deletes data, so none
+reaches these stores. Account deletion wipes the whole Machine. Each store's owner does the delete
+(preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads, first_pass.forget). STORES lists
+what is kept; tests/test_kept_experience.py checks each delete against every store in it."""
 from __future__ import annotations
 
+import datetime as dt
+import json
 import sqlite3
 
 import memory_use
@@ -58,6 +72,122 @@ def forget_events(db, event_ids):
     from machine.store import first_pass  # graph.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
     return first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids)
+
+
+MESSAGE_KEYS = ('event_id', 'event_ids', 'signal_id', 'signal_ids')  # keys whose numbers are message ids
+# an object with one of these is a message (review_view, profile own_messages); a fact or a to-do has none of them
+MESSAGE_SHAPE = ('source_id', 'account', 'account_id', 'occurred_at')
+SHORTEST = 8  # a source id, thread id or Message-ID shorter than this is not looked for in text
+
+
+def _when(text):
+    try:
+        when = dt.datetime.fromisoformat(str(text).replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
+
+
+def messages(db, event_ids):
+    """What ties a row to these messages, read before they go: {event id: {'names': {source id, thread id,
+    Message-ID}, 'since': when it was sent or came in, whichever is first}}."""
+    ids, found = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}), {}
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        for row in db.execute(f"SELECT id,source_id,metadata,occurred_at,ingested_at FROM events WHERE id IN ({','.join('?' * len(part))})", part):
+            try:
+                meta = json.loads(row[2] or '{}')
+            except (TypeError, ValueError):
+                meta = {}
+            meta = meta if isinstance(meta, dict) else {}
+            names = {row[1], meta.get('thread_id'), meta.get('message-id'), meta.get('message_id')}
+            times = [t for t in (_when(row[3]), _when(row[4])) if t]
+            found[row[0]] = {'names': {n for n in names if isinstance(n, str) and len(n.strip()) >= SHORTEST},
+                             'since': min(times) if times else None}
+    return found
+
+
+def _named(texts, event_ids, names):
+    """True: a text names one of these messages; False: it names messages, none of these; None: it names none."""
+    seen, stack = set(), [t for t in texts if isinstance(t, str)]
+    if any(n in t for t in stack for n in names):
+        return True
+    while stack:
+        value = stack.pop()
+        if isinstance(value, str):
+            if value[:1] in '[{':  # a tool's output is often JSON in a string
+                try:
+                    stack.append(json.loads(value))
+                except ValueError:
+                    pass
+        elif isinstance(value, list):
+            stack.extend(value)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                if key in MESSAGE_KEYS or (key == 'id' and any(k in value for k in MESSAGE_SHAPE)):
+                    for v in item if isinstance(item, list) else [item]:
+                        if not isinstance(v, bool) and str(v).lstrip('-').isdigit():
+                            seen.add(int(v))
+                stack.append(item)
+    return bool(seen & event_ids) if seen else None
+
+
+GOING = ('starting', 'running', 'recovering')  # a profile run still going (retention.clear_evidence leaves it too)
+
+
+def _tied(db, event_ids):
+    """Exact links: the Do it jobs of to-dos made from these messages, and the runs and to-dos whose prompt read one
+    (memory_use, kind signal). Returns the job and run ids."""
+    runs, cards = set(), set()
+    if _has(db, 'memory_use'):
+        part = json.dumps([str(e) for e in sorted(event_ids)])
+        for run, card in db.execute("SELECT DISTINCT run_id,suggestion_id FROM memory_use WHERE kind='signal' "
+                                    'AND row_id IN (SELECT value FROM json_each(?))', (part,)):
+            runs |= {run} if run else set()
+            cards |= {card} if card else set()
+    if _has(db, 'suggestions'):
+        cards |= {r[0] for r in db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) e WHERE json_valid(s.event_ids) '
+                                           'AND e.value IN (SELECT value FROM json_each(?))', (json.dumps([*sorted(event_ids), *map(str, sorted(event_ids))]),))}
+    return jobs(db, cards) | runs
+
+
+def forget_messages(db, found, unlinked=True):
+    """Messages that go (found: messages(), read before they went): their verdicts and memory-use lines, and the tool
+    calls and run evidence tied to them (the module's notes). unlinked: rows that name no message at all go too when
+    they started after one of the messages was sent or came in (the safe side; a profile run still going keeps them);
+    False when the caller judges those rows by other means. Returns {'calls', 'evidence', 'lines'}."""
+    import retention  # it imports this module
+    found = found or {}
+    event_ids, names = set(found), {n for f in found.values() for n in f['names']}
+    if not event_ids:
+        return {'calls': 0, 'evidence': 0, 'lines': 0}
+    times = [f['since'] for f in found.values() if f['since']]
+    first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
+    tied, gone = _tied(db, event_ids), {'calls': [], 'evidence': []}
+    tables = (('calls', 'preparation_calls', 'job_id', "''", 'params,result,error'),
+              ('evidence', 'profile_runs', 'run_id', 'status', 'evidence'))
+    for name, table, key, status, columns in tables:
+        if not _has(db, table) or columns.split(',')[0] not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+            continue
+        rest = []
+        for rowid, owner, state, started in db.execute(f'SELECT rowid,{key},{status},started_at FROM {table}').fetchall():
+            when = _when(started)
+            if first is not None and when is not None and when < first:
+                continue  # it ran before any of them existed
+            if owner in tied:
+                gone[name].append(rowid)
+            else:
+                rest.append((rowid, state))
+        for i in range(0, len(rest), 500):
+            part = {r[0]: r for r in rest[i:i + 500]}
+            for row in db.execute(f"SELECT rowid,{columns} FROM {table} WHERE rowid IN ({','.join('?' * len(part))})", list(part)):
+                texts = [t for t in tuple(row)[1:] if isinstance(t, str) and t]
+                named = _named(texts, event_ids, names) if texts else False  # nothing stored: nothing to quote
+                if named or (named is None and unlinked and part[row[0]][1] not in GOING):  # it started after one came in
+                    gone[name].append(row[0])
+    preparation_state.forget_calls(db, rowids=gone['calls'])
+    cleared = retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0
+    return {'calls': len(gone['calls']), 'evidence': cleared, 'lines': forget_events(db, event_ids)}
 
 
 def forget_facts(db, fact_ids):
