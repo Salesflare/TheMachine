@@ -77,7 +77,10 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                          (account, source_id)).fetchone()
         if row:
             removed.add(row['id'])
-            db.execute('DELETE FROM events WHERE id=?', (row['id'],))
+    taken_out = reason != 'notification_update_merged'  # taken out, not merged into a newer reading of itself
+    found = experience.messages(db, removed) if removed and taken_out else {}  # what ties run detail to them, read before they go
+    for event_id in removed:
+        db.execute('DELETE FROM events WHERE id=?', (event_id,))
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.
@@ -89,8 +92,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
                         item['excluded'] = reason
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), review['id']))
                 review_whys.drop(db, review['id'], removed)
-        if reason != 'notification_update_merged':  # taken out, not merged into a newer reading of itself
-            experience.forget_events(db, removed)  # their first-pass verdicts and memory-use lines, which no clock clears
+        if taken_out:  # their first-pass verdicts, memory-use lines, and the tool calls and run evidence tied to them, which no clock clears
+            experience.forget_messages(db, found)
             proposals.events_gone(db, removed)  # what was proposed from them loses its words
     return len(removed)
 
