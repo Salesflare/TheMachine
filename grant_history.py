@@ -534,4 +534,3 @@ def note_restore(db, config, basis='backup.restore'):
     """After a restore applied a journal: every database source noted, by the owner."""
     for source in DB_SOURCES:
         note(db, source, 'owner', basis, config)
-
