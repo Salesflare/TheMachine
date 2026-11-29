@@ -8,7 +8,9 @@ assistant.App (APP_MIXINS); docs/configuration.md#backup, docs/help/backup.md.
 - backup_key: a new recovery key in place of the current one, answered once the same way, with a snapshot after;
 - backup_now: a snapshot now, in a thread.
 
-On a hosted Machine the backup is the server's (cloud/backups.py): backup_status says so and the rest refuse."""
+On a hosted Machine the backup is the server's (cloud/backups.py): backup_status gives its recovery key's id and
+whether the server has added it yet, backup_key makes one (backup.hosted_key: here, so the server never sees it), and
+setup and Back up now refuse."""
 import json
 import logging
 import shutil
@@ -30,10 +32,10 @@ class BackupApp:
     def _backup_hosted(self):
         return bool((getattr(self, 'config', None) or {}).get('manage_url'))
 
-    def _backup_owner(self, owner_dashboard):
+    def _backup_owner(self, owner_dashboard, hosted_too=False):
         if not owner_dashboard:
             raise OwnerError('Backup is only in your own dashboard.')
-        if self._backup_hosted():
+        if self._backup_hosted() and not hosted_too:
             raise OwnerError('Your server backs up this Machine every night by itself.')
         if not getattr(self, 'config_path', None):
             raise OwnerError('Backup needs a Machine with its own settings file.')
@@ -53,10 +55,10 @@ class BackupApp:
         threading.Thread(target=run, name='backup-now', daemon=True).start()
 
     def backup_status_action(self, name, args, owner_dashboard):
-        if owner_dashboard and self._backup_hosted():
-            return {'hosted': True}
-        self._backup_owner(owner_dashboard)
+        self._backup_owner(owner_dashboard, hosted_too=True)
         config = self._backup_config()
+        if self._backup_hosted():
+            return backup.hosted_status(config['database'])
         found = backup.status(config, config['database'])
         return {**found, 'hosted': False, 'restic': bool(shutil.which(backup.settings(config)['restic'])),
                 'running': backup.RUNNING.locked()}
@@ -76,7 +78,13 @@ class BackupApp:
         return {**self.backup_status_action(name, args, owner_dashboard), 'running': True, 'new_key': made['key']}
 
     def backup_key_action(self, name, args, owner_dashboard):
-        self._backup_owner(owner_dashboard)
+        self._backup_owner(owner_dashboard, hosted_too=True)
+        if self._backup_hosted():
+            try:
+                made = backup.hosted_key(self.config_path)
+            except backup.BackupError as error:
+                raise OwnerError(str(error)) from None
+            return {**self.backup_status_action(name, args, owner_dashboard), 'new_key': made['key']}
         if backup.RUNNING.locked():
             raise OwnerError('A backup is running. Try again when it’s done.')
         try:

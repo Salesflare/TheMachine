@@ -5,16 +5,18 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, General, Export, Backup (dashboard/settings-backup.js, machine/app/backup_settings.py): first in the Export
-// section on a self-hosted Machine, never on a hosted one. Without restic it says so; Set up asks where, and Turn on
+// section. Self-hosted: without restic it says so; Set up asks where, and Turn on
 // shows the recovery key once with Print, Save as file and I saved it, after which the page holds it no more. On:
-// the last backup, Back up now, and New key behind a short confirm. At 1440x900 and 390x844, light and dark. A made-up
+// the last backup, Back up now, and New key behind a short confirm. Hosted: the server backs up by itself, and Make a
+// recovery key shows one made on the Machine the same way, then says it goes into tonight's backup. At 1440x900 and 390x844, light and dark. A made-up
 // key only. Set SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage();
 const FAKE_KEY=['K7QM','2XVP','RT4N','8WJD','L3HC','9FYB','PZ6E','MA5U','Q2TK'].join('-');  // made up: opens nothing
 const hours={days:[0,1,2,3,4],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
 const off={hosted:false,on:false,restic:true,running:false,nightly:null,last_failure:null,recovery_key:null};
 const on={...off,on:true,recovery_key:'a1b2c3d4',nightly:{kind:'nightly',ok:true,at:'2026-11-29T02:12:00+00:00'}};
-const views={off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
+const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},hostedMade={hosted:true,recovery_key:'a1b2c3d4',made_at:'2026-11-29T13:00:00+00:00',waiting:true};
+const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
 let mode='off',hosted=false;const calls=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';
@@ -25,6 +27,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
   if(r.action==='export_status'){res.end(JSON.stringify({hosted,export:null,import:null,commands:[]}));return}
   if(r.action==='backup_status'){res.end(JSON.stringify(views[mode]));return}
+  if(r.action==='backup_key'&&hosted){mode='hostedMade';res.end(JSON.stringify({...hostedMade,new_key:FAKE_KEY}));return}
   if(r.action==='backup_setup'||r.action==='backup_key'){mode='on';res.end(JSON.stringify({...on,nightly:r.action==='backup_key'?on.nightly:null,running:true,new_key:FAKE_KEY}));return}
   if(r.action==='backup_now'){res.end(JSON.stringify({...on,running:true}));return}
   res.end('{}');return}
@@ -47,7 +50,7 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await context.addInitScript(()=>{window.print=()=>{self.printed=document.querySelector('#backup-print')?.innerText||'';dispatchEvent(new Event('afterprint'))}});
   page.on('pageerror',e=>errors.push(e.message));
-  const open=async m=>{mode=m;hosted=false;await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator(`#export-list ${row} small`).filter({hasNotText:'Checking'}).waitFor();
+  const open=async m=>{mode=m;hosted=m.startsWith('hosted');await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator(`#export-list ${row} small`).filter({hasNotText:'Checking'}).waitFor();
    await page.locator('#settings-export').scrollIntoViewIfNeeded()};
   // Off, without restic: no Set up, it says what is missing
   await open('norestic');
@@ -94,11 +97,18 @@ try{
   // A failed night says so, without what restic printed
   await open('failed');
   assert.equal(await page.locator(`${row} small`).first().innerText(),'The last backup didn’t finish. It tries again tonight.');
-  // Hosted: the server backs it up; no row, no status asked
-  const asked=calls.filter(c=>c[0]==='backup_status').length;
-  hosted=true;await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator('#export-list [data-export-option="everything"]').waitFor();
-  assert.equal(await page.locator(row).count(),0);
-  assert.equal(calls.filter(c=>c[0]==='backup_status').length,asked);
+  // Hosted: the server backs it up; the key is made on the Machine and shown once the same way
+  await open('hostedNone');
+  assert.ok((await page.locator(`${row} small`).first().innerText()).startsWith('Your server backs up every night.'));
+  assert.equal(await page.locator('[data-export-go="backup:form"],[data-export-go="backup:now"]').count(),0);
+  assert.ok(await fits(page),tag);await shot(page,`backup-hosted-${tag}`);
+  await page.locator('[data-export-go="backup:key"]').click();
+  assert.equal(await page.locator('.backup-key code').innerText(),FAKE_KEY);
+  await page.locator('[data-export-go="backup:done"]').click();
+  assert.ok((await page.locator(`${row} small`).first().innerText()).endsWith('It goes into tonight’s backup.'));
+  assert.ok(await fits(page),tag);await shot(page,`backup-hosted-made-${tag}`);
+  await page.locator('[data-export-go="backup:ask"]').click();
+  assert.equal(await page.locator('.export-ask small').innerText(),'The current key stops opening your backup.');
   await context.close();
  }
  assert.deepEqual(errors,[]);

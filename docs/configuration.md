@@ -290,6 +290,14 @@ snapshot it puts back.
 each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
 snapshot's database is restored into a private folder and read, then shredded.
 
+**A hosted Machine** is backed up by its server every night (the cloud repository's `cloud/backups.py`), with a
+password the control plane keeps. Its owner can hold a recovery key of their own (Make a recovery key in Settings,
+General, Export; `backup.hosted_key`): it is made on the Machine and shown once, so the server never sees it. The
+Machine seals the message key with it next to the database, where the nightly backup takes it, and leaves the
+repository password derived from it in `.<data folder>.backup/owner-key.password` for the server's agent, which adds it
+to the repository as a restic key of its own before its next backup and removes the file. A new key replaces the one
+before it; the control plane keeps only the newest owner key when it thins the backups out.
+
 | Command | Does |
 |---|---|
 | `assistant backup status` | On or off, the recovery key's id, the last runs and the last failure (no content) |
