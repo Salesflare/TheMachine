@@ -320,6 +320,7 @@ def main():
     p.add_argument('--cap', type=int, default=1_000_000)
     p.add_argument('--machines', default='')
     p.add_argument('--out', default='')
+    p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm)')
     a = p.parse_args()
     folder = HERE / 'held-out'
     if not frozen_ok(folder):
@@ -332,7 +333,7 @@ def main():
         machines = [m for m in machines if m['machine'] in a.machines.split(',')]
     random.Random(7).shuffle(machines)
     spend = Spend(a.cap)
-    arms = ('agent', 'batched', 'control')
+    arms = tuple(x for x in ('agent', 'batched', 'control') if x in a.arms.split(','))
     results = {arm: [] for arm in arms}
     per_machine = []
     for machine in machines:

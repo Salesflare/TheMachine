@@ -714,6 +714,8 @@ class ReviewApp:
                 db.execute("UPDATE review_runs SET status='running',updated_at=?,error=NULL,error_phase=NULL,retry_at=NULL,unavailable_since=NULL WHERE run_id=?", (now(), run['run_id']))
             elif result in REVIEW_TERMINAL:
                 getattr(self, 'model_usage_wake', threading.Event()).set()  # read the limits again after a run
+                if batch is None:  # an agent turn ended, as it went: the next run may be batched again (batch_review.py)
+                    self.__dict__.pop('_batch_agent_next', None)
                 # A review that still ends with NO_REPLY (older instructions, or a model that says it anyway): on a CLI
                 # runtime (Claude Code) OpenClaw fails that silent ending as an empty response, after the work: a run
                 # whose batch finish_analysis saved is a finished review.

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import unittest.mock
 
 import run_stamp
 from seams import patch_everywhere
@@ -222,6 +223,119 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
         self.assertFalse(self.app.batch_review_on())  # the next one is the agent's
         self.assertEqual(self.rows("SELECT count(*) n FROM events WHERE analyzed_version<version")[0]['n'], 1)
+
+    def test_after_a_failure_one_agent_turn_runs_and_then_runs_are_batched_again(self):
+        self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+        self.review(Model('no json here', 'still none'))
+        self.assertFalse(self.app.batch_review_on())
+        self.app.config['review_worker']['gap_seconds'] = 0
+        later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
+        with patch_everywhere(a, 'now', return_value=later.isoformat()):
+            result, runner = self.review(Model(), Runner('admitted'))  # the agent turn resumes the claim
+        self.assertEqual((result, len(runner.requests)), ('admitted', 1))
+        with patch_everywhere(a, 'now', return_value=(later + dt.timedelta(minutes=2)).isoformat()):
+            result, runner = self.review(Model(), Runner('error'))  # and ends, here with an error: batching still comes back
+        self.assertEqual(runner.requests[0]['action'], 'status')
+        self.assertTrue(self.app.batch_review_on())
+        self.commit(message('two', 'Lunch', 'Lunch on Friday?', at=(later + dt.timedelta(minutes=3)).isoformat()))
+        model = Model(lambda prompt: {'defer': []})
+        with patch_everywhere(a, 'now', return_value=(later + dt.timedelta(hours=2)).isoformat()):
+            result, runner = self.review(model, Runner())
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertEqual(len(model.prompts), 1)
+
+    def test_a_refund_is_asked_for_and_kept_on_its_promise(self):
+        ids = self.commit(message('one', 'Your refund', 'We refunded EUR 42 for order A-1001. It reaches your account within 5-10 business days.',
+                                  sender='help@shop.example'))
+        import refunds
+        due = refunds._day(self.rows('SELECT occurred_at FROM events')[0]['occurred_at'])
+        for _ in range(10):  # the 10th business day after the message's day
+            due += dt.timedelta(days=1)
+            while due.weekday() >= 5:
+                due += dt.timedelta(days=1)
+        model = Model(lambda prompt: {'promises': [{'direction': 'theirs', 'event_id': ids['one'], 'who': 'Shop', 'what': 'Refund EUR 42 for order A-1001',
+                                                    'due': due.isoformat(), 'refund': {'amount': '42', 'currency': 'EUR', 'ref': 'A-1001',
+                                                                                    'contact': 'help@shop.example'}}],
+                                      'no_todo': [{'event_id': ids['one'], 'why': 'Refund on its way'}]}, {}, {})
+        self.review(model)
+        self.assertEqual(len(model.prompts), 1, model.prompts[-1][-600:])
+        self.assertIn('Refunds:', model.prompts[0])
+        self.assertIn('"refund"', model.prompts[0])
+        saved = self.rows('SELECT refund FROM promises')
+        self.assertEqual(refunds.load(saved[0]['refund'])['ref'], 'A-1001')
+        self.assertIn('paid:true', prompts.instructions())  # a refund in closes its chase to-do (looks_handled paid)
+
+    def test_a_done_check_is_asked_for_and_saved_on_the_to_do(self):
+        ids = self.commit(message('one', 'Listing', 'We will add you to our tools page at https://blog.example.org/tools next week.'))
+        model = Model(lambda prompt: {'todos': [{'event_ids': [ids['one']], 'title': 'Check the listing on the tools page', 'body': 'They add you next week.',
+                                                 'done_when': 'They listed the owner on the tools page',
+                                                 'done_check': {'url': 'https://blog.example.org/tools', 'expect': ['Example']}}]})
+        self.review(model)
+        self.assertIn('"done_check"', model.prompts[0])
+        self.assertIn('done_check with that url exactly as written', model.prompts[0])
+        row = self.rows('SELECT * FROM suggestions')[0]
+        self.assertIn('https://blog.example.org/tools', json.dumps(row))
+
+    def test_meeting_notes_get_the_meeting_rule(self):
+        notes = {**message('m1', 'Notes: weekly sync', 'Next steps: owner sends the proposal to Sam.'), 'kind': 'meeting.notes'}
+        ids = self.commit(notes)
+        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['m1'], 'why': 'Notes read'}]})
+        self.review(model)
+        self.assertIn(prompts.MEETING_RULE, model.prompts[0])
+        self.assertIn('meeting.transcript', prompts.MEETING_RULE)
+        self.assertIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message', 'meeting': {'id': 'x'}}], {}, {}))
+        self.assertNotIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {}, {}))
+
+    def test_a_role_a_message_shows_is_set_in_the_graph(self):
+        import graph
+        ids = self.commit(message('one', 'Your tax return', 'Here is your draft return.\n\nAnn Lee, accountant at Lee & Co', sender='Ann Lee <ann@lee.example>'))
+        with self.store.connect() as db:
+            graph.build(db, {'accounts': self.app.config['accounts'], 'embeddings': {'enabled': False}}, a.now())
+        self.store.role_text = lambda run_id: ''  # people to find roles for go to the agent turn; this run has none
+        model = Model(lambda prompt: {'roles': [{'event_id': ids['one'], 'role': 'accountant', 'quote': 'Ann Lee, accountant at Lee & Co'}],
+                                      'no_todo': [{'event_id': ids['one'], 'why': 'Draft return to read'}]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertIn('Roles:', model.prompts[0])
+        with self.store.connect() as db:
+            self.assertEqual(json.loads(graph.resolve(db, 'email:ann@lee.example')['info'])['role'], 'accountant')
+
+    def test_signals_a_long_first_page_left_out_are_reviewed_in_the_same_run(self):
+        ids = self.commit(message('one', 'A', 'first'), message('two', 'B', 'the one left out'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            got = original(name, args, owner_dashboard)
+            if name == 'begin_analysis' and got.get('events'):  # as claim_reply.fit does when a page is too long
+                moved = got['events'].pop()['id']
+                got['left_out'] = f'Left out to keep this reply whole: signals [{moved}] of this page (read them with events, their account and event_ids, before finishing).'
+            return got
+        self.app.action = apply
+        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['one'], 'why': 'Nothing'}, {'event_id': ids['two'], 'why': 'Nothing'}]})
+        self.review(model)
+        self.assertIn('the one left out', model.prompts[0])
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+
+    def test_calls_per_run_are_capped_and_the_rest_waits_for_the_next_run(self):
+        ids = self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'), message('three', 'C', 'c'))
+        model = Model(*[lambda prompt: {}] * 3)
+        with unittest.mock.patch.object(batch_review, 'chunks', lambda views: [[v] for v in views]), \
+                unittest.mock.patch.object(batch_review, 'MAX_CHUNKS', 2):
+            result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('ok', 2))
+        left = self.rows('SELECT id FROM events WHERE analyzed_version<version')
+        self.assertEqual(len(left), 1)
+        self.assertIn(left[0]['id'], ids.values())
+
+    def test_no_call_starts_after_the_runs_deadline(self):
+        self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
+        times = iter([0, 10, 5000, 5000, 5000, 5000])  # the deadline is set, the first call goes, then time is up
+        model = Model(lambda prompt: {})
+        with unittest.mock.patch.object(batch_review, 'chunks', lambda views: [[v] for v in views]), \
+                unittest.mock.patch.object(batch_review, 'clock', lambda: next(times)):
+            result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('ok', 1))
+        self.assertEqual(len(self.rows('SELECT id FROM events WHERE analyzed_version<version')), 1)
 
     def test_runs_that_need_lookups_go_to_the_agent_turn(self):
         for key in batch_review.AGENT_PARTS:

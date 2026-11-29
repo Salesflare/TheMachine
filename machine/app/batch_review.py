@@ -5,21 +5,27 @@ An agent turn carries a long agent prompt and pages through the batch with tool 
 resends the whole conversation. Here the service claims the batch itself (begin_analysis, every analysis_page, the
 review's light status, the rest of clipped bodies), asks the model once per BATCH_SIGNALS messages with a lean prompt
 (machine/prompts/batch_review.py) for one JSON answer, and applies it through the very actions an agent turn calls:
-suggest, looks_handled, promise, remember_fact, handoff_on_it and finish_analysis, each under the run's stamp
-(run_stamp.bound), so dedupe, the newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the
-proposal log and the run record stay the one place they are. What a check told back goes to the model in at most
-FOLLOW_UPS short calls more, with the newer messages it names.
+suggest, looks_handled, promise (a refund too), remember_fact, handoff_on_it, graph (a role a message shows) and
+finish_analysis, each under the run's stamp (run_stamp.bound), so dedupe, the newer-message and automated-mail checks,
+Work or Personal, Work Fleet sharing, the proposal log and the run record stay the one place they are. What a check
+told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. Signals the
+claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
-through the history, project organizations to check, roles, unnamed work, possibly slipped mail and drafts to learn
-from go to the agent turn as before. Anything that fails here (no model, an answer that can't be read twice, a finish
-still refused) ends the run with an error: its claim goes back, unreviewed, and the next run is an agent turn
-(AGENT_AFTER_FAILURE), which resumes it. Bounded: one claim per run (at most 120 messages), at most
-ceil(120 / BATCH_SIGNALS) * (1 + FOLLOW_UPS) calls, each asked once more when unreadable (model_reply.ask)."""
+through the history, project organizations to check, roles to find, unnamed work, possibly slipped mail and drafts to
+learn from go to the agent turn as before. Anything that fails here (no model, an answer that can't be read twice, a
+finish still refused) ends the run with an error: its claim goes back, unreviewed, and the next run is an agent turn,
+which resumes it; once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
+most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLLOW_UPS more, each asked once more when
+unreadable (model_reply.ask); no call starts after the run's deadline (review_worker timeout_seconds less
+CALL_TIMEOUT). Messages past either bound are deferred: the next run reviews them."""
+import json
 import logging
 import re
 import sqlite3
+import time
 
+import graph
 import help_chat
 import memory_use
 import model_service
@@ -39,6 +45,9 @@ BATCH_CHARS = 90000  # and characters of messages per call
 FOLLOW_UPS = 2       # calls more for what the service told back, per batch
 CLIPPED_CHARS = 30000  # the rest of clipped bodies read for a claim, at most
 CALL_TIMEOUT = 300
+MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
+RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
+clock = time.monotonic
 # What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
 AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped')
 # Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
@@ -154,14 +163,14 @@ class BatchReviewApp:
             LOG.warning('batch review error=%s', type(error).__name__)
             self._batch_agent_next = True  # the next run is an agent turn, which resumes this claim
             receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
-        if receipt.get('status') == 'ok':
-            self._batch_agent_next = False
         with self.store.connect() as db:
             run_record.capture(db, self.config, sent, receipt, self.store.code_version, now())
         return receipt
 
     def batch_review_claim(self, run_id, session, model, parts, extras):
         host = {'_review_session': session, '_review_run': run_id}
+        timeout = int((self.config.get('review_worker') or {}).get('timeout_seconds') or RUN_TIMEOUT)
+        deadline = clock() + max(60, timeout - CALL_TIMEOUT)  # the last call still ends within the run's time
         accounts = [a['id'] for a in self.config['accounts']]
         claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
         if claim.get('busy') or not claim.get('analysis_id'):
@@ -173,6 +182,7 @@ class BatchReviewApp:
                 got = self.action('analysis_page', {'analysis_id': claim['analysis_id'], 'page': page, 'row_offset': offset})
                 views += got.get('events') or []
                 offset = got.get('next_row_offset')
+        views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         self.batch_whole_bodies(views, accounts)
         status = self.action('status', {'_review_session': session})
         answers = Answers()
@@ -181,24 +191,30 @@ class BatchReviewApp:
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look)
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
-        for part in chunks(views):
+        for n, part in enumerate(chunks(views)):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+            if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: these wait for the next run, unreviewed
+                answers.defer |= batch
+                continue
             prompt = batch_prompt(accounts, part, status, claim, **context)
-            self.batch_round(prompt, model, batch, answers, run_id, session, accounts)
+            self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
             done = self.action('finish_analysis', args)
         except ValueError as refusal:  # a board reply or a waiting to-do left as it was: told back once
+            if clock() >= deadline:
+                raise
             named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
             part = [v for v in views if v.get('id') in named] or views[:BATCH_SIGNALS]
             prompt = batch_prompt(accounts, part, status, claim, **context)
-            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)])
+            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
 
-    def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None):
-        """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back."""
+    def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
+        """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while
+        the run's deadline allows."""
         rounds, newer = 0, []
         if told:
             answer = self.batch_ask(prompt + follow_up(told), model)
@@ -207,7 +223,7 @@ class BatchReviewApp:
         while True:
             answers.add(answer, batch)
             told, newer = self.batch_apply(answer, batch, run_id, session)
-            if not told or rounds >= FOLLOW_UPS:
+            if not told or rounds >= FOLLOW_UPS or (deadline is not None and clock() >= deadline):
                 break
             rounds += 1
             shown = self.batch_events(accounts, newer) if newer else []
@@ -254,7 +270,51 @@ class BatchReviewApp:
             call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
         for entry in answer.get('handoffs_taken') or ():
             call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id') if isinstance(entry, dict) else ''}")
+        for entry in answer.get('roles') or ():  # who someone is to the owner, as a message of the batch shows it
+            if not isinstance(entry, dict) or not str(entry.get('event_id') or '').isdigit() or int(entry['event_id']) not in batch:
+                continue
+            node = self.batch_role_node(int(entry['event_id']), entry.get('who'))
+            if node and str(entry.get('role') or '').strip():
+                call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
+                               'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch)
+
+    def batch_role_node(self, event_id, who=None):
+        """The Graph node a role is for: who (an address or graph identifier the message names), else the message's
+        sender; None when the Graph has no person or organization for it."""
+        try:
+            with self.store.connect() as db:
+                if who:
+                    ident = str(who).strip()
+                    ident = ident if graph.PERSON_ID.fullmatch(ident) or ':' in ident else 'email:' + ident.lower()
+                else:
+                    row = db.execute('SELECT kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+                    if not row:
+                        return None
+                    meta = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
+                    ident, _ = graph.event_parties(row['kind'], meta, graph.Owner(self.config, db))
+                node = graph.resolve(db, ident) if ident else None
+        except (sqlite3.Error, ValueError, TypeError):
+            return None
+        return node['id'] if node and node['kind'] in ('person', 'org') else None
+
+    def batch_left_out(self, claim, accounts, have):
+        """The signals a claim's first page left out for its size (claim_reply.fit: "signals [ids] of this page"),
+        read with events as an agent turn does, so this run reviews them too."""
+        found = re.search(r'signals \[([\d, ]*)\] of this page', str(claim.get('left_out') or ''))
+        wanted = [int(i) for i in re.findall(r'\d+', found.group(1))] if found else []
+        wanted, out = [i for i in wanted if i not in have], []
+        while wanted:
+            asked, wanted = wanted[:20], wanted[20:]
+            try:
+                got = self.action('events', {'account_ids': accounts, 'event_ids': asked})
+            except ValueError:
+                continue
+            shown = [v for v in got.get('events') or () if v.get('id') in asked]
+            out += shown
+            if shown:  # the rest of what was asked, when one reply couldn't hold it; one not read stays unreviewed
+                wanted = [i for i in asked if i not in {v['id'] for v in shown} and i in (got.get('remaining_event_ids') or ())] + wanted
+        return out
 
     def batch_events(self, accounts, ids):
         """The messages a check named (what came after a to-do's evidence), as the events action shows them."""

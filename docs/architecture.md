@@ -173,13 +173,17 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   sender's signals then go to the review without the small model.
 - **Batched calls instead of an agent turn (off by default).** With `review_worker.batch: true`, a review run with
   nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
-  bodies) and asks the model once per 40 messages with a lean prompt (`machine/prompts/batch_review.py`) for one JSON
-  answer. The answer goes through the actions an agent turn calls (suggest, looks_handled, promise, remember_fact,
-  handoff_on_it, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
-  or Personal, Work Fleet sharing, the proposal log and the run record stay where they are; what a check tells back
-  goes to the model in at most two short calls more. A run with boards to sort, a board's look through the history,
-  organizations or roles to check, unnamed work, possibly slipped mail, or drafts and notes on how to write goes to the
-  agent turn as before, and so does the run after a batched one failed (its claim goes back unreviewed)
+  bodies, and the signals a long first page left out) and asks the model once per 40 messages or about 90,000
+  characters with a lean prompt (`machine/prompts/batch_review.py`) for one JSON answer. The answer goes through the
+  actions an agent turn calls (suggest with done_check, looks_handled, promise with a refund, remember_fact,
+  handoff_on_it, graph for a role a message shows, finish_analysis) under the run's stamp, so dedupe, the
+  newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the proposal log and the run record
+  stay where they are; a batch with a meeting's notes or transcript gets the meeting notes rule. What a check tells
+  back goes to the model in at most two short calls more. A run makes at most 6 calls of messages and starts none
+  after its deadline (`timeout_seconds` less 5 minutes): the messages past either wait for the next run. A run with
+  boards to sort, a board's look through the history, organizations or people with no role to check, unnamed work,
+  possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before, and so does the run
+  after a batched one failed (its claim goes back unreviewed); once that agent turn ends, runs are batched again
   (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly

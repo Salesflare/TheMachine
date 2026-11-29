@@ -63,8 +63,23 @@ item means: two French words became "brochures" (m1, 3 times) and "planning" (m5
 says "canceled" (m4). FROZEN was updated to match. Snoozed and done to-dos are now seeded through
 Store.decide, as the owner's own snooze or done, with no note.
 
+### The batched arm again, after the review fixes (2026-11-29)
+
+The batched prompt then gained refunds, done_check, roles and the meeting notes rule, with the left-out signals, a
+cap on calls and a run deadline. Only the batched arm ran again, on the set as it is now (the words above changed),
+same models, 90,551 tokens:
+
+| Arm | Agreement | Usefulness (0-5) | Promises | Work/Personal | Tokens per message | Seconds per message |
+|---|---|---|---|---|---|---|
+| batched, after the fixes | 51 of 60 (0.85) | 3.94 | 11 of 13 | all right | 1,204 | 1.1 |
+
+Still at the agent's quality (51 of 60, 3.61) and within the control's noise of the first batched run (one item), at
+about 8% more tokens than that run for the longer prompt. The misses are the same kinds: waiting read as handled,
+and notices that need nothing.
+
 ## Run
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
 
-`--cap` is a hard token cap for the round: no Machine starts once the next would pass it.
+`--cap` is a hard token cap for the round: no Machine starts once the next would pass it. `--arms batched` reruns one
+arm.
