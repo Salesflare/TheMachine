@@ -63,6 +63,29 @@ class Frames(unittest.TestCase):
             x.read_frame(lambda n, d=[too_long]: d.pop() if d else b'')
 
 
+class Ended(unittest.TestCase):
+    def test_a_socket_another_thread_uses_is_ended_there_and_closed_only_by_its_own_thread(self):
+        # a close from the tunnel's thread freed the browser socket's number while the listener's thread was about to
+        # wait on it; a new connection took the number and that thread waited on it instead, past the test
+        browser, other = socket.socketpair()
+        self.addCleanup(other.close)
+        self.addCleanup(browser.close)
+        tunnel = x.Tunnel(lambda n: b'', None)
+        tunnel.streams[1] = x.Stream(browser)
+        tunnel.drop(1)
+        self.assertNotEqual(browser.fileno(), -1)  # still the listener thread's to close
+        self.assertEqual(browser.recv(1), b'')  # but ended: its read returns at once
+        listener = x.Listener(0, {})
+        self.addCleanup(listener.server_close)
+        mine, theirs = socket.socketpair()
+        self.addCleanup(theirs.close)
+        self.addCleanup(mine.close)
+        listener.open.add(mine)
+        listener.server_close()
+        self.assertNotEqual(mine.fileno(), -1)
+        self.assertEqual(mine.recv(1), b'')
+
+
 class Sites(unittest.TestCase):
     def test_a_site_and_its_subdomains_and_nothing_that_looks_like_it(self):
         suffixes = x.sites({})
@@ -203,7 +226,7 @@ class Peer:
                 elif kind == x.DATA and sid in self.outs:
                     self.outs[sid].sendall(payload)
                 elif kind == x.END and sid in self.outs:
-                    self.outs.pop(sid).close()
+                    x._end(self.outs.pop(sid))  # its pump closes it
                 elif kind == x.PING:
                     self.send(x.PONG, 0, payload)
         except (OSError, ValueError):
@@ -216,6 +239,8 @@ class Peer:
             self.send(x.END, sid)
         except OSError:
             pass
+        finally:
+            out.close()  # only here: closed by another thread, its number could go to a new socket this one then reads
 
     def close(self, bye=None):
         if bye:
@@ -224,13 +249,11 @@ class Peer:
             except OSError:
                 pass
         for s in [*self.outs.values(), self.sock]:
-            try:
-                s.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-            s.close()
+            x._end(s)
         if getattr(self, 'thread', None):
             self.thread.join(5)
+        self.reader.close()
+        self.sock.close()
 
 
 class Seen(http.server.BaseHTTPRequestHandler):
