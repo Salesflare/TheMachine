@@ -736,46 +736,51 @@ def restrict(store, config_path):
     """A restored Machine with no journal it can read: what the owner took away after the snapshot is unknown, so what
     acts or shares for them without asking waits for them, through the same setters as Settings: connected AIs Off,
     Send without asking off for follow-ups and learnings, and a Fleet's questions answered by themselves (Always)
-    asked first. Nothing is deleted and nothing else changes (Do it, its tools and coding agents stay as they were): the
-    owner turns back on what they still want. Returns those kinds, as `kind:setting` words."""
+    asked first (one that follows the Team Graph held there: Fleet.hold_for_restore). Nothing is deleted and nothing
+    else changes (Do it, its tools and coding agents stay as they were). Returns what it restricted, each with its
+    value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (backup_review.py)."""
     import ai_access  # noqa: PLC0415
+    import backup_review  # noqa: PLC0415
     import fleet as fleet_module  # noqa: PLC0415
     import follow_ups  # noqa: PLC0415
     import team_learnings  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
     config = json.loads(Path(config_path).read_text())
-    out = set()
+    out = []
     with store.connect() as db:
-        for (ref,) in db.execute("SELECT id FROM ai_connections WHERE level!='off'").fetchall() if _has(db, 'ai_connections') else ():
-            ai_access.change(db, ref, level='off')
-            out.add('ai_connection:level')
+        for ref, level in db.execute("SELECT id,level FROM ai_connections WHERE level!='off'").fetchall() if _has(db, 'ai_connections') else ():
+            ai_access.change(db, ref, level='off')  # its tokens stay, unusable while Off: Put back needs no new sign-in
+            out.append({'kind': 'ai_connection', 'ref': ref, 'setting': 'level', 'now': 'off', 'back': level})
         for scope, ref, raw in db.execute('SELECT scope,ref,settings FROM follow_up_rules').fetchall() if _has(db, 'follow_up_rules') else ():
             with contextlib.suppress(ValueError, TypeError):
                 settings = json.loads(raw or '{}')
                 if isinstance(settings, dict) and settings.get('auto') is True:
                     with contextlib.suppress(follow_ups.OwnerError):  # its board or project is gone
                         follow_ups.save(db, scope, ref, {**settings, 'auto': False}, timeutil.stamp())
-                        out.add(f'{scope}:follow_ups_auto')
+                        out.append({'kind': scope, 'ref': str(ref), 'setting': 'follow_ups_auto', 'now': 'off', 'back': 'on'})
         for key in ('auto', 'auto_personal') if _has(db, 'team_learning_prefs') else ():
-            if team_learnings.pref(db, key) not in (None, 'off'):
+            was = team_learnings.pref(db, key)
+            if was not in (None, 'off'):
                 team_learnings.set_pref(db, key, 'off')
-                out.add('machine:learnings')
-    if not _has_tables(store, 'fleet_rules') or not _has_tables(store, 'fleet_meta'):
-        return sorted(out)
-    found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
-    with store.connect() as db:
-        always = [(ref, fleet_module.ALL, kind) for ref in found.fleets() for kind in fleet_module.RULE_KINDS.get(found.kind_of(ref), ())
-                  if found.rule(db, ref, fleet_module.ALL, kind, raw=True)[0] == 'always']
-        always += [tuple(r) for r in db.execute("SELECT fleet,member_id,kind FROM fleet_rules WHERE rule='always' AND member_id!=?", (fleet_module.ALL,))]
-    for ref, member, kind in always:
-        for rule in ('ask', 'never'):  # a kind that follows the Team Graph takes Always or Never only
-            try:
-                found.set_rule(ref, member, kind, rule=rule)
-            except (OwnerError, ValueError):
-                continue
-            out.add('fleet:rule')
-            break
-    return sorted(out)
+                out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
+    if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
+        found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+        with store.connect() as db:
+            always = [(ref, fleet_module.ALL, kind) for ref in found.fleets() for kind in fleet_module.RULE_KINDS.get(found.kind_of(ref), ())
+                      if found.rule(db, ref, fleet_module.ALL, kind, raw=True)[0] == 'always']
+            always += [tuple(r) for r in db.execute("SELECT fleet,member_id,kind FROM fleet_rules WHERE rule='always' AND member_id!=?", (fleet_module.ALL,))]
+        for ref, member, kind in always:
+            if member == fleet_module.ALL and found.follows_graph(ref, kind):
+                found.hold_for_restore(ref, kind)  # Always or Never only while it follows the Team Graph: held at Ask me first
+            for rule in ('ask', 'never'):  # one that takes no Ask me first at all (brief facts, a teammate's own) goes to Never
+                try:
+                    found.set_rule(ref, member, kind, rule=rule)
+                except (OwnerError, ValueError):
+                    continue
+                out.append({'kind': 'fleet', 'ref': ref, 'setting': f'rule:{kind}:{member}', 'now': rule, 'back': 'always'})
+                break
+    backup_review.add(config['database'], out, 'restricted', timeutil.stamp())
+    return out
 
 
 # ------------------------------------------------------------------ making a snapshot

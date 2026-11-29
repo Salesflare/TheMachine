@@ -745,6 +745,7 @@ def _person(db, address):
 
 # -- a rule's scope: what it is about. Every kind can use it; a kind lists itself in SCOPED once its answers apply it.
 SCOPED = ['relationships', 'meeting', 'handling']
+RESTORE_HOLD = 'restore_hold'  # fleet_meta: {fleet: [kinds]} a restore holds at Ask me first (Fleet.hold_for_restore)
 ALL = '*'  # the member_id of a Fleet's own rule for a kind of question; a teammate's row is their exception
 SCOPE_TERMS, SCOPE_CHARS = 20, 80
 
@@ -1824,7 +1825,22 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         otherwise, so they keep the rules they had). Who handles a shared email only says what both already got."""
         if kind not in TEAM_ASKS or self.kind_of(fleet) != 'work' or self.level(fleet) == 'careful':
             return False
+        if kind in ((self.meta(RESTORE_HOLD) or {}).get(self.ref(fleet)) or ()):
+            return False  # held at Ask me first by a restore that couldn't know the owner's rules (hold_for_restore)
         return kind == 'handling' or self.team_sharing(fleet)
+
+    def hold_for_restore(self, fleet, kind):
+        """A restore with no journal it can read (backup.restrict): this kind of ask stops following the Team Graph, so
+        it takes Ask me first, until the owner picks Always or Never for it (set_rule lets it go)."""
+        ref, held = self.ref(fleet), dict(self.meta(RESTORE_HOLD) or {})
+        if kind not in (held.get(ref) or []):
+            self.set_meta(RESTORE_HOLD, {**held, ref: sorted({*(held.get(ref) or []), kind})})
+
+    def _let_go(self, fleet, kind):
+        held = dict(self.meta(RESTORE_HOLD) or {})
+        if kind in (held.get(fleet) or []):
+            kinds = [k for k in held[fleet] if k != kind]
+            self.set_meta(RESTORE_HOLD, {**{k: v for k, v in held.items() if k != fleet}, **({fleet: kinds} if kinds else {})})
 
     def kind_rules(self, fleet, kind, member_id=ALL):
         """The rules a kind takes in one Fleet: an ask that follows the Team Graph takes Always or Never, no Ask me first;
@@ -2494,6 +2510,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)
             scope = self.scope(db, fleet, member_id, kind)
         if rule in ('always', 'never'):
+            if member_id == ALL:
+                self._let_go(fleet, kind)  # the owner chose: a restore's hold on Ask me first is over
             self.settle_waiting(fleet, None if member_id == ALL else member_id, kind)
         return {'rule': rule, 'details': details, 'scope': scope}
 

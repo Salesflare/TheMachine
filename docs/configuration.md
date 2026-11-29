@@ -289,8 +289,10 @@ go in as snapshots of their own, and only the newest of each kind stays on the d
 
 **No journal to read:** when a restore finds no journal, one from a newer version, or a newer one it can't read, it
 can't know what was taken away since, so the Machine starts restricted: connected AIs are Off, follow-ups and
-learnings wait for you instead of going out by themselves, and a Fleet's Always rules ask first. Nothing is deleted,
-and Do it keeps what you set. The restore lists these to check in Settings.
+learnings wait for you instead of going out by themselves, and a Fleet's Always rules ask first. One that follows the
+Team Graph is held at Ask me first until you pick Always or Never (`fleet.py`, `restore_hold`); brief facts, which
+have no Ask me first, go to Never. Nothing is deleted, and Do it keeps what you set. Settings, General, Export, Backup
+lists each one by name with its value before, to keep as it is or put back.
 
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and
