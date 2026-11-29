@@ -38,8 +38,9 @@ const TOOL_ACTIONS = ['status', 'events', 'begin_analysis', 'analysis_page', 'fi
 // A to-do's run lets these wait on the Machine for its Slack reads (_wait, machine/sources/slack.py call_wait) instead
 // of sleeping with exec and asking again, each turn resending the whole session. The HTTP call waits as long, plus 30 s.
 const CALL_WAIT_SECONDS = 240;
-// The calls whose rows name the run that wrote them (run_stamp.py): the proposal log's, from a review's suggest.
-const STAMPED_ACTIONS = ['suggest'];
+// The calls whose rows name the run that wrote them (run_stamp.py): the proposal log's from a review's suggest, and the
+// facts, promises, roles, organizations and relations a review's, a to-do run's or a profile turn's calls write.
+const STAMPED_ACTIONS = ['suggest', 'remember_fact', 'promise', 'graph'];
 const WAITING_ACTIONS = ['slack_read', 'prepare', 'preparation_blocked'];
 // dismiss_handled stays for older cards; the service records that reason as done.
 const DISMISS_REASONS: Record<string,string> = {dismiss_irrelevant:'Not relevant', dismiss_handled:'Already handled', dismiss_wrong:'Wrong facts'};

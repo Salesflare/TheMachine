@@ -12,11 +12,12 @@ import time
 import graph
 import locale_prefs
 from machine import model_reply
-from models import background_model
+from models import background_model, openclaw_model
 import opportunities
 import person_summary
 import project_about
 import project_stall
+import run_stamp
 import timeutil
 from timeutil import now
 
@@ -51,8 +52,11 @@ class SummariesApp:
         """One pass: the people's evidence, one turn, their lines saved (a proposal where the owner edited theirs)."""
         import help_chat
         stand_in = getattr(self, 'summary_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
+        swap = None if stand_in else background_model(self.config)
+        asked = dict(zip(('provider', 'model'), swap or (openclaw_model(self.config) or '').partition('/')[::2])) if not stand_in else None
         with self.store.connect() as db:
             run_id = person_summary.start_run(db, len(people), now(), extra=any(p.get('extra') for p in people))
+            run = run_stamp.direct(db, self.config, 'summary', now(), self.store.code_version, asked)  # its lines name this pass (run_stamp.py)
         status, error, written = 'ok', None, 0
         try:
             with self.store.connect() as db:
@@ -63,14 +67,13 @@ class SummariesApp:
             if stand_in:
                 ask = lambda text: stand_in(self.config, text)
             else:
-                swap = background_model(self.config)
                 ask = lambda text: help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.SUMMARY_SECONDS)
             found = self.summary_checked(ask, pages, lang)
             sides = {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for p in people:  # one the turn wrote nothing for waits for newer evidence too
-                    if person_summary.save(db, p['id'], found.get(p['id'], []), p['evidence_at'], sides, cleared=p['id'] in found) != 'nothing':
+                    if person_summary.save(db, p['id'], found.get(p['id'], []), p['evidence_at'], sides, cleared=p['id'] in found, run=run) != 'nothing':
                         written += 1
         except help_chat.Unavailable:
             status, error = 'failed', 'model'
@@ -81,6 +84,7 @@ class SummariesApp:
             status, error = 'failed', type(failure).__name__
         with self.store.connect() as db:
             person_summary.finish_run(db, run_id, status, error, written)
+            run_stamp.ended(db, run[0], 'ok' if status == 'ok' else 'error', now(), error.lower() if error else '')
         if error:
             LOG.warning('person summaries not written error=%s', error)
         return written

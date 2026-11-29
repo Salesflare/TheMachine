@@ -124,6 +124,10 @@ class PersonSummary(unittest.TestCase):
         self.assertEqual([s['id'] for s in now_line['sources']], [self.events[2]])  # an id it wasn't given is dropped
         kinds = {s['type'] for line in view['lines'] for s in line['sources']}
         self.assertEqual(kinds, {'event', 'promise', 'fact'})
+        with self.store.connect() as db:  # the lines name the pass that wrote them: a run of its own, with its try (run_stamp.py)
+            run_id, attempt = db.execute('SELECT run_id,run_attempt FROM person_summaries WHERE node_id=?', (ANN,)).fetchone()
+            run = db.execute('SELECT kind,status FROM runs WHERE id=?', (run_id,)).fetchone()
+        self.assertEqual((tuple(run), attempt), (('summary', 'ok'), 1))
 
     def test_not_on_every_signal(self):
         self.answer = lambda prompt: json.dumps(self.lines())

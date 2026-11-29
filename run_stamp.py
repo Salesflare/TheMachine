@@ -18,9 +18,14 @@ try: what was asked, what the runner reported, a failure code). This module adds
   attempt it was written under.
 - Which run: a review's or a to-do run's calls carry their session and run, set by the plugin from host context
   (openclaw-plugin/index.ts, `_session` and `_run`, never a model-supplied value); the web handler binds them for the
-  call (bound). A signal review's run is the one its session names (review.service_run); another session's run is
-  the one the plugin names. Either must be a run this Machine started (runs, review_runs or preparation_runs), or
-  there is none. A call with neither (the owner's own chat, an older plugin) has no run: its rows stay NULL.
+  call (bound). A signal review's run is the one its session names (review.service_run), and so is a profile,
+  learning or skills turn's (OWN_SESSION_PREFIXES); another session's run is the one the plugin names. Either must be
+  a run this Machine started (runs, review_runs, preparation_runs or profile_runs), or there is none. A call with
+  neither (the owner's own chat, an older plugin) has no run: its rows stay NULL. Work done after a run, outside any
+  call (a learning pass applied, learning_loop.apply), passes its run id. A direct model call with no Gateway job (a
+  pass of person summaries, a photo's description) opens a run of its own (direct) with the model asked and, where
+  the runner says it, the model that ran.
+- The columns: each table with rows the AI writes has run_id and run_attempt (columns), filled by its owner.
 - The model per try of a signal review, from OpenClaw's own record of its session (session_windows and the session's
   assistant messages, read-only, models): a different model inside one run is a second attempt (run_record.report).
 - Why a try failed: the run's failure code goes on its last attempt (failed), not only into the log.
@@ -38,6 +43,7 @@ import logging
 from pathlib import Path
 import re
 import sqlite3
+import uuid
 
 import run_record
 
@@ -48,6 +54,10 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS prompt_parts(hash TEXT PRIMARY KEY,name TE
 NAME = re.compile(r'[a-z0-9_.:-]{1,80}', re.I)
 RUN = re.compile(r'[A-Za-z0-9_.:-]{1,80}')
 REVIEW_PREFIX = 'agent:main:assistant-review-signals-'  # machine/store/review.py REVIEW_SESSION_PREFIX
+# Sessions named after their own run: a signal review's, and a profile, learning or skills turn's (profile_runs: its
+# run id is the job id, machine/app/profile.py). A to-do's run has a session of its own; the plugin names its run.
+OWN_SESSION_PREFIXES = (REVIEW_PREFIX, 'agent:main:assistant-review-profile-', 'agent:main:assistant-review-skills-')
+STAMP_COLUMNS = ('run_id TEXT', 'run_attempt INTEGER')  # on each table whose rows the AI writes (columns)
 MESSAGES_LIMIT = 4000  # assistant messages read from one review session at most (models)
 WINDOWS_LIMIT = 8      # windows of one session (a compaction or reset opens a new one)
 
@@ -161,7 +171,8 @@ def bound(args):
 
 
 def _known(db, run_id):
-    for sql in ('SELECT 1 FROM runs WHERE id=?', 'SELECT 1 FROM review_runs WHERE run_id=?', 'SELECT 1 FROM preparation_runs WHERE job_id=?'):
+    for sql in ('SELECT 1 FROM runs WHERE id=?', 'SELECT 1 FROM review_runs WHERE run_id=?', 'SELECT 1 FROM preparation_runs WHERE job_id=?',
+                'SELECT 1 FROM profile_runs WHERE run_id=?'):
         try:
             if db.execute(sql, (run_id,)).fetchone():
                 return True
@@ -176,8 +187,9 @@ def current(db):
     if not call:
         return None
     session, run = call
-    if session and session.startswith(REVIEW_PREFIX):
-        run = session[len(REVIEW_PREFIX):]  # every turn in a review's session works for the run it names (review.service_run)
+    named = next((p for p in OWN_SESSION_PREFIXES if session and session.startswith(p)), None)
+    if named:
+        run = session[len(named):]  # every turn in such a session works for the run it names (review.service_run, profile_step)
     return run if run and RUN.fullmatch(run) and _known(db, run) else None
 
 
@@ -192,6 +204,42 @@ def stamp(db, run_id=None):
     except sqlite3.OperationalError:
         row = None
     return run_id, (row[0] if row else None)
+
+
+def columns(db, *tables):
+    """The stamp columns (run_id, run_attempt) on tables whose rows the AI writes, added once; old rows stay NULL. A
+    table that isn't there is skipped. Its owner fills them as it writes a row (stamp)."""
+    for table in tables:
+        have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
+        for column in STAMP_COLUMNS:
+            if have and column.split()[0] not in have:
+                db.execute(f'ALTER TABLE {table} ADD COLUMN {column}')
+
+
+def direct(db, config, kind, at, code_version, asked=None, reported=None):
+    """The run of one direct model call that has no Gateway job of its own (a pass of person summaries, a photo's
+    description), opened in run_record with what was asked and what the runner reported: (run id, attempt), the stamp
+    of what it writes. (None, None) with own_transcript off, as for every run. Never raises into the caller."""
+    if not run_record.on(config):
+        return None, None
+    run_id = f'{kind}-{uuid.uuid4().hex}'
+    try:
+        run_record.open_run(db, run_id, kind, at, '', code_version)
+        return run_id, run_record.open_attempt(db, run_id, at, asked, reported)
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=direct', type(error).__name__)
+        return None, None
+
+
+def ended(db, run_id, status, at, code=''):
+    """A direct run ended (direct): ok, or failed with a code. Never raises."""
+    if not run_id:
+        return False
+    try:
+        return run_record.finish(db, run_id, status, at, code)
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=ended', type(error).__name__)
+        return False
 
 
 # What a run ran on, and why it failed ------------------------------------------------------------------------------

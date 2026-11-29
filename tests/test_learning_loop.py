@@ -85,6 +85,9 @@ class LearningLoop(unittest.TestCase):
 
         by = {c['kind']: c for c in changes}
         self.assertEqual(by['fact']['before'], 'Vendor newsletters can wait a week.')
+        with self.store.connect() as db:  # the learned fact names the pass that learned it (run_stamp.py)
+            self.assertEqual(db.execute("SELECT run_id FROM facts WHERE text='Vendor newsletters never need a to-do.'").fetchone()[0],
+                             db.execute("SELECT run_id FROM learning_changes WHERE kind='fact'").fetchone()[0])
         with self.assertRaisesRegex(ValueError, 'Only the owner'):
             self.app.action('learning_undo', {'id': by['voice']['id']})
         self.app.action('learning_undo', {'id': by['voice']['id']}, owner_dashboard=True)

@@ -46,6 +46,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
+import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
 
@@ -115,6 +116,7 @@ def ensure(db):
         db.execute('ALTER TABLE skills ADD COLUMN task TEXT')
     if 'asked' not in have:  # a to-do's proposal the owner asked for in that run's message (skills-propose --asked)
         db.execute('ALTER TABLE skills ADD COLUMN asked INTEGER NOT NULL DEFAULT 0')
+    run_stamp.columns(db, 'skills')  # a proposal's run and try (propose; run_stamp.py, 2026-11-29)
 
 def one_line(value, chars):
     """Text on one line: control and invisible formatting characters out, whitespace collapsed, at most chars."""
@@ -701,13 +703,14 @@ class Skills:
         """Every skill kept here (on or off), a teammate's included: what a proposal is checked against."""
         return [dict(r) for r in db.execute("SELECT id,name,slug,description,origin,body,sha FROM skills WHERE status IN ('on','off') ORDER BY name")]
 
-    def propose(self, name, description, body, why='', update=None, related=None, relation=None, new=False, base=None, task=None, asked=False):
+    def propose(self, name, description, body, why='', update=None, related=None, relation=None, new=False, base=None, task=None, asked=False, job=None):
         """The agent noticed repeated work: a skill for the owner to approve, checked first against the skills here
         (check_against): an update to one of the owner's own, a new one related to another, or a new one. Never on, and
         no skill changed, before the owner's Approve (an update's after the before and after: Update skill).
         task: the to-do whose run proposes it (the owner asked for this skill there). Its card then offers Create skill or
         Update skill, and a newer proposal from that to-do replaces its earlier one (a corrected name, say). asked: the
-        owner asked for it in the message that started that run (checked by the caller)."""
+        owner asked for it in the message that started that run (checked by the caller). job: that run, checked by the
+        caller too: the proposal names it and its try (run_stamp.py)."""
         name, description, body = validate(name if not update else name or 'Update', description if not update else description or 'An update to a skill.', body)
         with self.connect() as db:
             ensure(db)
@@ -731,11 +734,11 @@ class Skills:
                     return {'ok': True, 'duplicate': True}
             stamp, sha = now(), digest(name, description, body)
             skill_id = 'sk_' + secrets.token_hex(8)
-            db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,note,replaces,base_sha,related,task,asked,created_at,updated_at) "
-                       "VALUES(?,?,?,?,?,'proposed','proposed',?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,note,replaces,base_sha,related,task,asked,created_at,updated_at,"
+                       "run_id,run_attempt) VALUES(?,?,?,?,?,'proposed','proposed',?,?,?,?,?,?,?,?,?,?,?)",
                        (skill_id, slug_of(name), name, description, body, sha, one_line(why, NOTE_CHARS) or None, target and target['id'],
                         target and target['sha'], json.dumps({'id': linked['id'], 'name': linked['name'], 'relation': relation}) if linked else None,
-                        task or None, 1 if task and asked else 0, stamp, stamp))
+                        task or None, 1 if task and asked else 0, stamp, stamp, *(run_stamp.stamp(db, job) if task and job else (None, None))))
         return {'ok': True, 'id': skill_id, **({'update': target['name']} if target else {})}
 
     # -- shared over the Network

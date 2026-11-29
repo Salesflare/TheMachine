@@ -114,7 +114,7 @@ class SkillsApp:
                                      'for a skill, propose it with --asked')
             return keeper.propose(args.get('name'), args.get('description'), args.get('body'), args.get('why') or '', args.get('update'),
                                   args.get('related'), args.get('relation'), args.get('new') is True, args.get('base'),
-                                  task=task, asked=asked)
+                                  task=task, asked=asked, job=str(args.get('job_id')) if task else None)
         if name == 'skill_save':  # id: an existing skill; body may be a whole pasted SKILL.md
             return keeper.save(str(args.get('id') or ''), args.get('name') or '', args.get('description') or '', args.get('body') or '')
         if name == 'skill_get':
