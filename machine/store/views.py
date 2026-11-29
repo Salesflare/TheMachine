@@ -1053,7 +1053,7 @@ class ViewsStore(ConversationStore):
     def connector_views(self, db, accounts):
         """Each connection's card on Connections: its sync state, reads and counts. Apart from the rest of the snapshot,
         as these change with each sync round and the rest mostly doesn't (StatusApp.status_kept)."""
-        out = []
+        out, chosen = [], history_store.choices(db)
         for account in accounts:
             row = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
             cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=24)).isoformat()
@@ -1111,5 +1111,6 @@ class ViewsStore(ConversationStore):
                         'covered_by': covered_name(accounts, account),
                         **(dict(row) if row else {}), **dict(counts), **channel_health,
                         **({'error': None} if row and row['last_success'] and short_outage(row['error'], row['failures']) else {}),
-                        **(silent_failure(db, account, row) or {}), 'backfill': history_store.progress(db, [account['id']]).get(account['id'])})
+                        **(silent_failure(db, account, row) or {}), 'backfill': history_store.progress(db, [account['id']]).get(account['id']),
+                        'history_depth': history_store.card(self.config, account, chosen.get(account['id']))})
         return out

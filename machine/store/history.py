@@ -11,18 +11,37 @@ in a meeting briefing (meeting_prep.py, earlier_notes.py); bringing it in is a p
 The backfill's own place is history_backfill: one row per connection, with where its walk back in time is (`state`,
 the source's cursor), how many rows it kept, the oldest one so far, and when it reached its depth (done_at). Each step
 is small and repeatable: a row already here is never touched again, so a step replayed after a restart keeps nothing
-twice."""
+twice.
+
+How far back: config history_days for every connection (DEFAULT_DAYS when unset), and the owner's own choice per
+connection on its card (depth_choice, with when it was made: choose), which wins. "all" goes as far back as the source
+has (ALL_DAYS, never before FLOOR)."""
 import datetime as dt
 import json
 
 SIGNAL = 'history=0'  # in SQL on events: a signal, never history
 DEFAULT_DAYS = 365  # how far back, per connection (config history_days); 0 turns the backfill off
-MAX_DAYS = 730
+ALL = 'all'
+ALL_DAYS = 36500  # "all": as far back as the source has. The walk's target is never before FLOOR
+MAX_DAYS = ALL_DAYS  # 730 until "all" (2026-11-29)
+FLOOR = '1970-01-02T00:00:00+00:00'  # a positive epoch second for every reader's "after:" (Gmail, Outlook, IMAP, Slack)
+OLD_CAP_DAYS = 730  # the depth before "all": a walk reads within it exactly as it did; past it, empty stretches go faster
+CHOICES = ('0', '365', '730', ALL)  # what a connection's card offers (choose)
 # LinkedIn and X are read through the owner's own signed-in browser, with no API: bulk reads could get the account
 # restricted, so their history has its own, shorter depth (config social_history_days; 0 turns it off) and pace.
 SOCIAL = ('linkedin', 'x')
 SOCIAL_DAYS = 90
 SOCIAL_MAX_DAYS = 365
+# The services with history, by how it is read (machine/app/history.py history_<kind>)
+MAIL, CALENDAR, WHATSAPP = ('gmail', 'outlook', 'imap'), ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'), ('whatsapp',)
+CONNECTOR_HISTORY = ('teams', 'linkedin', 'x')  # a connector with its own history_page (connectors/teams.py, ...)
+
+
+def kind(account):
+    """How a connection's history is read ('mail', 'calendar', 'whatsapp', 'slack', 'connector'), None: it has none."""
+    service = account.get('service', 'gmail')
+    return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
+            else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY else None)
 
 
 def ensure(db):
@@ -31,6 +50,11 @@ def ensure(db):
         db.execute('ALTER TABLE events ADD COLUMN history INTEGER NOT NULL DEFAULT 0')
     db.execute('CREATE TABLE IF NOT EXISTS history_backfill(account_id TEXT PRIMARY KEY,state TEXT NOT NULL,'
                'kept INTEGER NOT NULL DEFAULT 0,oldest TEXT,done_at TEXT,depth_days INTEGER,updated_at TEXT NOT NULL)')
+    columns = {r[1] for r in db.execute('PRAGMA table_info(history_backfill)')}
+    if 'depth_choice' not in columns:  # the owner's own depth for this connection, and when (2026-11-29)
+        db.execute('ALTER TABLE history_backfill ADD COLUMN depth_choice TEXT')
+    if 'depth_choice_at' not in columns:
+        db.execute('ALTER TABLE history_backfill ADD COLUMN depth_choice_at TEXT')
     ensure_moved(db)
     indexes(db)
 
@@ -94,24 +118,58 @@ def first_import_done(db, account_id):
     return isinstance(state, dict) and state.get('mode') not in ('bootstrap', 'resync') and not state.get('page_token')
 
 
-def depth(config, account=None):
-    """How many days back history goes: config history_days (0 to MAX_DAYS), DEFAULT_DAYS when unset or not a number.
-    For a LinkedIn or X connection: config social_history_days (0 to SOCIAL_MAX_DAYS), SOCIAL_DAYS by default."""
-    key, default, most = ('social_history_days', SOCIAL_DAYS, SOCIAL_MAX_DAYS) if (account or {}).get('service') in SOCIAL \
-        else ('history_days', DEFAULT_DAYS, MAX_DAYS)
+def depth(config, account=None, choice=None):
+    """How many days back history goes: the connection's own choice (choose; `choice` as choices() has it), else config
+    history_days (0 to MAX_DAYS, or "all": ALL_DAYS), DEFAULT_DAYS when unset or not a number. For a LinkedIn or X
+    connection: config social_history_days (0 to SOCIAL_MAX_DAYS), SOCIAL_DAYS by default; their cards offer no choice."""
+    social = (account or {}).get('service') in SOCIAL
+    key, default, most = ('social_history_days', SOCIAL_DAYS, SOCIAL_MAX_DAYS) if social else ('history_days', DEFAULT_DAYS, MAX_DAYS)
+    value = (config or {}).get(key, default) if social or choice is None else choice
+    if str(value).strip().lower() == ALL:
+        return most
     try:
-        value = int((config or {}).get(key, default))
+        value = int(value)
     except (TypeError, ValueError):
         return default
     return max(0, min(value, most))
 
 
+def target(stamp, days):
+    """Where a walk of `days` from `stamp` stops: `days` before it, never before FLOOR."""
+    found = dt.datetime.fromisoformat(stamp) - dt.timedelta(days=days)
+    return max(found, dt.datetime.fromisoformat(FLOOR)).isoformat()
+
+
+def wide(stamp, at):
+    """Whether `at` lies past the old cap (OLD_CAP_DAYS before `stamp`), where a walk may skip empty stretches faster."""
+    found = _moment(at)
+    return bool(found) and found < dt.datetime.fromisoformat(stamp) - dt.timedelta(days=OLD_CAP_DAYS)
+
+
+def choose(db, account_id, choice, at):
+    """The owner's depth for one connection: one of CHOICES, kept with when. Deeper walks on from where it stopped, a
+    shallower one keeps what came in. Returns the choice."""
+    choice = str(choice)
+    if choice not in CHOICES:
+        raise ValueError(choice)  # never reaches the owner: history_depth_action asks for one of CHOICES first
+    db.execute("INSERT INTO history_backfill(account_id,state,depth_choice,depth_choice_at,updated_at) VALUES(?,'{}',?,?,'') "
+               'ON CONFLICT(account_id) DO UPDATE SET depth_choice=excluded.depth_choice,depth_choice_at=excluded.depth_choice_at',
+               (account_id, choice, at))
+    return choice
+
+
+def choices(db):
+    """{account id: its owner's depth choice} for the connections that have one."""
+    return dict(db.execute('SELECT account_id,depth_choice FROM history_backfill WHERE depth_choice IS NOT NULL').fetchall())
+
+
 def get(db, account_id):
-    """{'state', 'kept', 'oldest', 'done_at', 'depth_days'} of a connection's backfill, None before its first step."""
-    row = db.execute('SELECT state,kept,oldest,done_at,depth_days FROM history_backfill WHERE account_id=?', (account_id,)).fetchone()
-    if not row:
+    """{'state', 'kept', 'oldest', 'done_at', 'depth_days', 'updated_at'} of a connection's backfill, None before its
+    first step (a row only holding the owner's choice reads as not started)."""
+    row = db.execute('SELECT state,kept,oldest,done_at,depth_days,updated_at FROM history_backfill WHERE account_id=?', (account_id,)).fetchone()
+    if not row or not row[5]:
         return None
-    return {'state': json.loads(row[0]), 'kept': row[1], 'oldest': row[2], 'done_at': row[3], 'depth_days': row[4]}
+    return {'state': json.loads(row[0]), 'kept': row[1], 'oldest': row[2], 'done_at': row[3], 'depth_days': row[4], 'updated_at': row[5]}
 
 
 def save(db, account_id, state, at, kept=0, oldest=None, done=False, depth_days=None):
@@ -134,20 +192,29 @@ def progress(db, account_ids):
     if not account_ids:
         return {}
     return {r[0]: {'back_to': str(r[2])[:7] if r[2] else None, 'done': bool(r[3]), 'kept': r[1]} for r in db.execute(
-        'SELECT account_id,kept,oldest,done_at FROM history_backfill WHERE account_id IN (' + ','.join('?' * len(account_ids)) + ')',
+        "SELECT account_id,kept,oldest,done_at FROM history_backfill WHERE updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
         list(account_ids))}
+
+
+def card(config, account, choice):
+    """A card's History choice: {'choice': what the owner picked (None: the setting's), 'days': the depth in force,
+    'choices': CHOICES}. None for a connection without history, or LinkedIn and X (their own slow setting)."""
+    if not kind(account) or account.get('service') in SOCIAL or account.get('shared'):
+        return None
+    return {'choice': choice, 'days': depth(config, account, choice), 'all': ALL_DAYS, 'choices': list(CHOICES)}
 
 
 def calendar_start(db, account_ids):
     """The first day calendar history reaches, as an ISO date, once every one of these calendars finished its backfill;
-    else None (the Calendar keeps its first-read start)."""
+    else None (the Calendar keeps its first-read start). A walk to "all" (its target the FLOOR) reaches its oldest row."""
     if not account_ids:
         return None
-    rows = db.execute('SELECT done_at,state FROM history_backfill WHERE account_id IN (' + ','.join('?' * len(account_ids)) + ')',
+    rows = db.execute("SELECT done_at,state,oldest FROM history_backfill WHERE updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
                       list(account_ids)).fetchall()
     if len(rows) < len(set(account_ids)) or any(not r[0] for r in rows):
         return None
     targets = [json.loads(r[1]).get('target') for r in rows]
+    targets = [r[2] if t and t[:10] == FLOOR[:10] else t for r, t in zip(rows, targets)]  # "all" with none kept: no start
     return max(t for t in targets if t)[:10] if all(targets) else None
 
 
@@ -155,7 +222,7 @@ def calendar_coming(db, account_ids):
     """True while one of these calendars' backfill started and hasn't reached its depth."""
     if not account_ids:
         return False
-    return bool(db.execute('SELECT 1 FROM history_backfill WHERE done_at IS NULL AND account_id IN (' + ','.join('?' * len(account_ids)) + ')',
+    return bool(db.execute("SELECT 1 FROM history_backfill WHERE done_at IS NULL AND updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
                            list(account_ids)).fetchone())
 
 

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'history-all', 'date': '2026-11-29', 'weight': 2, 'title': 'History as far back as you like',
+     'text': 'Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
     {'id': 'desktop-app', 'date': '2026-11-27', 'weight': 3, 'title': 'The Machine on your desktop',
      'text': 'Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to '
              'add a to-do or ask.',
