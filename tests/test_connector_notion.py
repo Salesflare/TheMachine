@@ -25,6 +25,7 @@ NOW = '2026-11-16T12:00:00+00:00'
 OWNER, OTHER, BOT, THIRD = 'a' * 32, 'b' * 32, 'c' * 32, 'e' * 32
 MINE, THEIRS, TASK, DB, ASKED, D1, D2, D3 = '1' * 32, '3' * 32, '4' * 32, '5' * 32, '6' * 32, '2' * 32, '7' * 32, '8' * 32
 B1, B2 = '9' * 32, 'f' * 32
+DS, DS2 = '0a' * 16, '0b' * 16  # the task database's two data sources
 SIGNIN = {'access_token': 'ntn_fixture_access', 'refresh_token': 'ntn_fixture_refresh', 'expires_at': 4102444800,
           'bot_id': BOT, 'workspace_id': 'd' * 32, 'workspace_name': 'Example Team', 'owner_id': OWNER}
 PEOPLE = {OWNER: ('Owner Example', 'owner@example.com'), OTHER: ('Robin Example', 'robin@partner.example'),
@@ -56,21 +57,29 @@ def comment(cid, discussion, by, runs, at='2026-11-15T11:00:00.000Z'):
             'created_time': at, 'last_edited_time': at, 'rich_text': runs}
 
 
-def task(status='In progress', option='o1'):
-    return page(TASK, 'Write the launch notes', OTHER, parent={'type': 'database_id', 'database_id': notion.dashed(DB)}, props={
+def in_source(source=DS):
+    """A database item's parent as Notion 2025-09-03 and later answer it: its data source, and its database."""
+    return {'type': 'data_source_id', 'data_source_id': notion.dashed(source), 'database_id': notion.dashed(DB)}
+
+
+def task(status='In progress', option='o1', pid=TASK, source=DS, parent=None, title='Write the launch notes'):
+    return page(pid, title, OTHER, parent=parent or in_source(source), props={
         'Assignee': {'type': 'people', 'people': [user(OWNER)]},
         'Due': {'type': 'date', 'date': {'start': '2026-11-20'}},
         'Status': {'type': 'status', 'status': {'id': option, 'name': status}}})
 
 
-SCHEMA = {'object': 'database', 'properties': {'Status': {'type': 'status', 'status': {
-    'options': [{'id': 'o0', 'name': 'Not started'}, {'id': 'o1', 'name': 'In progress'}, {'id': 'o2', 'name': 'Shipped'}],
-    'groups': [{'name': 'To-do', 'option_ids': ['o0']}, {'name': 'In progress', 'option_ids': ['o1']},
-               {'name': 'Complete', 'option_ids': ['o2']}]}}}}
+def schema(source, done_option, done_name):
+    """A data source as GET /v1/data_sources/{id} answers it: its schema, with the database as its parent."""
+    return {'object': 'data_source', 'id': notion.dashed(source), 'parent': {'type': 'database_id', 'database_id': notion.dashed(DB)},
+            'properties': {'Status': {'type': 'status', 'status': {
+                'options': [{'id': 'o0', 'name': 'Not started'}, {'id': 'o1', 'name': 'In progress'}, {'id': done_option, 'name': done_name}],
+                'groups': [{'name': 'To-do', 'option_ids': ['o0']}, {'name': 'In progress', 'option_ids': ['o1']},
+                           {'name': 'Complete', 'option_ids': [done_option]}]}}}}
 
 
 class Notion:
-    """The fake API: what it holds, and every request it got."""
+    """The fake API, as Notion answers version 2026-03-11: what it holds, and every request it got."""
 
     def __init__(self, test):
         self.test = test
@@ -82,6 +91,8 @@ class Notion:
                                                            text('beta', link='https://example.com/beta'), text('.')]}},
                               {'object': 'block', 'id': notion.dashed(B2), 'type': 'heading_2', 'last_edited_time': '2026-11-15T10:00:00.000Z',
                                'heading_2': {'rich_text': [text('Next steps')]}}]}
+        self.sources = {DS: schema(DS, 'o2', 'Shipped')}  # data source -> its schema
+        self.databases = {DB: [DS]}  # database -> its data sources
         self.requests, self.writes, self.refreshes = [], [], []
         self.token = 'ntn_fixture_access'
         self.fail = {}  # (method, path, start_cursor or None) -> the HTTP status Notion answers it with
@@ -131,11 +142,16 @@ class Notion:
             made = comment(notion.dashed('cd' * 16), notion.plain_id(body['discussion_id']), BOT, body['rich_text'], at='2026-11-16T12:00:00.000Z')
             self.comments.setdefault(MINE, []).append(made)
             return made
-        if path.startswith('databases/'):
-            return SCHEMA
+        if path.startswith('databases/'):  # no schema on a database any more: its data sources
+            base = notion.plain_id(path.split('/')[1])
+            return {'object': 'database', 'id': notion.dashed(base),
+                    'data_sources': [{'id': notion.dashed(s), 'name': 'Source ' + s[:2]} for s in self.databases[base]]}
+        if path.startswith('data_sources/'):
+            return self.sources[notion.plain_id(path.split('/')[1])]
         if path.startswith('blocks/') and path.endswith('/children'):
             pid = notion.plain_id(path.split('/')[1])
             if method == 'PATCH':
+                self.test.assertNotIn('after', body)  # 2026-03-11 takes position.after_block only
                 made = [{**b, 'id': notion.dashed(f'{i:032x}')} for i, b in enumerate(body['children'], 100)]
                 self.blocks.setdefault(pid, []).extend(made)
                 return {'results': made}
@@ -214,6 +230,9 @@ class NotionTests(unittest.TestCase):
         self.api.pages['ab' * 16] = page('ab' * 16, 'Partner pricing', OTHER, at='2026-11-16T11:00:00.000Z', edited='2026-11-16T11:00:00.000Z')
         # nor one this connection made itself (an approved new page)
         self.api.pages['ba' * 16] = page('ba' * 16, 'Draft the owner approved', BOT, at='2026-11-16T11:00:00.000Z', edited='2026-11-16T11:00:00.000Z')
+        # nor a new row in a database (its parent is a data source), assigned to someone else
+        self.api.pages['bc' * 16] = page('bc' * 16, 'Someone else’s row', OTHER, at='2026-11-16T11:00:00.000Z',
+                                         edited='2026-11-16T11:00:00.000Z', parent=in_source())
         self.sync()
         added = [e for e in self.events() if e['kind'] == 'notion.page']
         self.assertEqual([e['title'] for e in added], ['Partner pricing'])
@@ -255,7 +274,7 @@ class NotionTests(unittest.TestCase):
         # A page of the owner's, deleted or no longer shared with the integration after the search listed it: reading its
         # blocks answered 404 and raised notion_http:HTTP_404 as the round's failure. Left pending, it failed every round.
         self.api.fail[('GET', f'blocks/{MINE}/children', None)] = 404
-        self.api.fail[('GET', 'databases/' + DB, None)] = 404  # the task's database no longer shared
+        self.api.fail[('GET', 'data_sources/' + DS, None)] = 404  # the task's database no longer shared
         self.api.fail[('GET', 'users/' + OTHER, None)] = 404  # a person who left the workspace
         result = self.sync()
         self.assertFalse(result['more'])
@@ -269,10 +288,38 @@ class NotionTests(unittest.TestCase):
             with self.assertRaises(sources.SourceError):
                 self.sync()
 
-    def test_a_task_in_a_database_with_several_data_sources_is_still_read(self):
-        # Notion refuses such a database to API version 2022-06-28 (400 validation_error). Reading the task's schema
-        # raised notion_http:HTTP_400 as the round's failure, every round the task was listed.
-        self.api.fail[('GET', 'databases/' + DB, None)] = 400
+    def test_a_task_in_a_database_with_several_data_sources_reads_its_own_data_sources_schema(self):
+        # Notion refused such a database to API version 2022-06-28 (400 validation_error), so its status groups were
+        # never known. From 2025-09-03 on, the item's parent names its data source, whose schema is read directly.
+        self.api.databases[DB] = [DS, DS2]
+        self.api.sources[DS2] = schema(DS2, 'o5', 'Released')  # "Released" is no done word: only its group says so
+        self.api.pages[TASK] = task('Released', 'o5', source=DS2)
+        self.assertEqual(self.sync()['events'], 2)  # done already when first seen: no to-do for it
+        self.assertEqual(self.store.checkpoint(self.account['id'])['tasks'][TASK][3], True)
+        self.assertIn(('GET', 'data_sources/' + DS2), self.api.requests)
+        self.assertFalse([p for m, p in self.api.requests if p.startswith('databases/')])  # never the database itself
+        self.api.pages[TASK] = task('In progress', 'o1', source=DS2)
+        self.api.pages[TASK]['last_edited_time'] = '2026-11-16T11:00:00.000Z'
+        self.sync()
+        work = [e for e in self.events() if e['kind'] == 'notion.task'][-1]
+        self.assertEqual((work['metadata']['status'], work['metadata']['done']), ('In progress', False))
+        # marked done after the owner's OK: with that data source's own done status
+        writer = notion.Writer(self.config, self.account, self.helpers)
+        writer.mark_done(TASK)
+        self.assertEqual(self.api.writes[-1], ('PATCH', 'pages/' + TASK, {'properties': {'Status': {'status': {'name': 'Released'}}}}))
+
+    def test_an_item_whose_parent_names_only_its_database_is_read_through_its_one_data_source(self):
+        # the parent shape Notion gave before 2025-09-03: a database with one data source still gives its schema
+        source = notion.Source(self.config, self.account, self.helpers)
+        old = {'type': 'database_id', 'database_id': notion.dashed(DB)}
+        self.assertEqual(source.schema(old, {})['id'], notion.dashed(DS))
+        self.assertEqual(notion.task_of(task('Shipped', 'o2', parent=old), OWNER, source.schema(old, {}))['done'], True)
+        self.api.databases[DB] = [DS, DS2]  # several: which one is unknown, so no schema, and the item's own properties
+        self.assertEqual(source.schema(old, {}), {})
+        self.assertEqual(source.schema({'type': 'page_id', 'page_id': notion.dashed(MINE)}, {}), {})
+
+    def test_a_task_whose_data_source_notion_refuses_is_still_read(self):
+        self.api.fail[('GET', 'data_sources/' + DS, None)] = 400
         self.assertEqual(self.sync()['events'], 3)
         work = next(e for e in self.events() if e['kind'] == 'notion.task')
         self.assertEqual((work['metadata']['status'], work['metadata']['done']), ('In progress', False))  # from its own properties
@@ -345,7 +392,8 @@ class NotionTests(unittest.TestCase):
         self.assertTrue(any(r['text']['content'] == 'June' and r['annotations']['bold'] for r in runs))  # keeps its formatting
         self.assertTrue(any(r['text'].get('link') for r in runs))  # and the link around it
         added = next(b for m, p, b in self.api.writes if p == f'blocks/{MINE}/children')
-        self.assertEqual((added['after'], added['children'][0]['paragraph']['rich_text'][0]['text']['content']), (notion.dashed(B2), 'Tell partners'))
+        self.assertEqual(added['children'][0]['paragraph']['rich_text'][0]['text']['content'], 'Tell partners')
+        self.assertEqual(added['position'], {'type': 'after_block', 'after_block': {'id': notion.dashed(B2)}})
 
     def test_a_new_private_page_and_a_task_marked_done_after_the_owners_ok(self):
         transport = doc_writes.DocWriteTransport(self.config, machine_sources_connectors.load_connector('docs'), self.helpers)

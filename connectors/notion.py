@@ -13,8 +13,12 @@ What comes in (each an event, linked to people like mail), from the pages the in
   heads-up, never a buzz (machine/todo_kinds.py notion_edits).
 The first sync goes back 7 days (bootstrap_days). A 403 or 404 on one page, block, database, comment thread or person
 (GONE: deleted, or no longer shared with the integration) leaves that one out and the rest are read; a search cursor
-kept from an earlier run that Notion no longer takes starts the search over, once. A database Notion refuses to this
-API version (several data sources: 400) gives no schema; its tasks are read from their own properties.
+kept from an earlier run that Notion no longer takes starts the search over, once.
+
+API version VERSION (2026-03-11, after 2025-09-03): a database holds one or more data sources, and a database item's
+parent is its data source ({type: data_source_id, data_source_id, database_id}). A task's schema (its status groups and
+options) is read from that data source (GET data_sources/{id}), so a database with several data sources reads like any
+other. A trashed page or block says in_trash; a block goes after another one by position.after_block.
 
 Two ways in:
 - Sign in with Notion (the usual one): The Machine's public integration, through the hosting control plane, which
@@ -81,7 +85,7 @@ SETUP = {
                'account_identity_mismatch': ('That token is for another Notion workspace', 'add it as another Notion account')},
 }
 API = 'https://api.notion.com/v1/'
-VERSION = '2022-06-28'
+VERSION = '2026-03-11'
 REFRESH_EARLY = 300  # seconds before the access token runs out that it is refreshed
 TOKEN = re.compile(r'[A-Za-z0-9_.~+/=-]{8,2048}')
 PASTED = re.compile(r'(?:secret_|ntn_)[A-Za-z0-9]{20,200}')
@@ -104,7 +108,7 @@ DUE_WORDS = re.compile(r'(?i)due|deadline|date|when')
 # The calls this connector makes, as (method, path pattern). Writes only through Writer and Replier.
 READS = (('GET', r'users/me'), ('GET', r'users/[0-9a-f-]{32,36}'), ('GET', r'users'), ('POST', r'search'),
          ('GET', r'comments'), ('GET', r'blocks/[0-9a-f-]{32,36}/children'), ('GET', r'pages/[0-9a-f-]{32,36}'),
-         ('GET', r'databases/[0-9a-f-]{32,36}'))
+         ('GET', r'databases/[0-9a-f-]{32,36}'), ('GET', r'data_sources/[0-9a-f-]{32,36}'))
 WRITES = (('POST', r'comments'), ('PATCH', r'blocks/[0-9a-f-]{32,36}'), ('PATCH', r'blocks/[0-9a-f-]{32,36}/children'),
           ('PATCH', r'pages/[0-9a-f-]{32,36}'), ('POST', r'pages'))
 # One page, block, database, comment thread or person this integration may no longer read (403) or Notion no longer has
@@ -434,14 +438,28 @@ class Source:
     def page(self, page_id):
         return self.call('GET', 'pages/' + plain_id(page_id))
 
-    def database(self, database_id, cache):
-        """A database's schema (its status groups and options), or {} when Notion won't give it for this one: gone, or
-        a database with several data sources, which Notion refuses to API version VERSION (400 validation_error). The
-        task is still read from its own properties."""
-        key = plain_id(database_id)
+    def schema(self, parent, cache):
+        """The schema (status groups and options) of the data source a database item sits in, or {} when Notion won't
+        give it: gone, or refused (400). The task is then read from its own properties. A parent that names only its
+        database (older answers) is looked up through the database: its one data source, or {} when it has several."""
+        key = plain_id(parent.get('data_source_id'))
+        if not key and parent.get('type') == 'database_id' and plain_id(parent.get('database_id')):
+            base = plain_id(parent['database_id'])
+            if 'db:' + base not in cache:
+                try:
+                    found = self.call('GET', 'databases/' + base)
+                except self.helpers.SourceError as error:
+                    if error.status not in GONE + (400,):
+                        raise
+                    found = {}
+                sources = [plain_id((s or {}).get('id')) for s in (found or {}).get('data_sources') or () if isinstance(s, dict)]
+                cache['db:' + base] = sources[0] if len(sources) == 1 and sources[0] else ''
+            key = cache['db:' + base]
+        if not key:
+            return {}
         if key not in cache:
             try:
-                cache[key] = self.call('GET', 'databases/' + key)
+                cache[key] = self.call('GET', 'data_sources/' + key)
             except self.helpers.SourceError as error:
                 if error.status not in GONE + (400,):
                     raise
@@ -478,9 +496,15 @@ class Source:
 
 # ------------------------------------------------------------------------------------------- tasks
 
+def in_database(page):
+    """The parent of a database item (its data source's, or its database's in answers before 2025-09-03), else None."""
+    parent = (page or {}).get('parent')
+    return parent if isinstance(parent, dict) and parent.get('type') in ('data_source_id', 'database_id') else None
+
+
 def task_of(page, owner, schema):
     """{due, status, done} of a database item a person property assigns to the owner, else None."""
-    if ((page.get('parent') or {}).get('type')) != 'database_id':
+    if not in_database(page):
         return None
     props = page.get('properties') or {}
     if not any(isinstance(p, dict) and p.get('type') == 'people' and any(plain_id((u or {}).get('id')) == owner for u in p.get('people') or ())
@@ -646,10 +670,11 @@ def sync(store, config, account, helpers):
         meta = {'provider': 'notion', 'file_id': page_id, 'doc_title': title, **({'source_url': link} if link.startswith('https://') else {})}
         creator = plain_id((page.get('created_by') or {}).get('id'))
         created = stamp(page.get('created_time'))
-        parent = (page.get('parent') or {}).get('type')
+        table = in_database(page)
         # a task assigned to the owner: new, or its status, due date or title changed
-        schema = source.database((page.get('parent') or {}).get('database_id'), schemas) if parent == 'database_id' else None
-        task = task_of(page, owner, schema) if parent == 'database_id' else None
+        task = task_of(page, owner, None) if table else None
+        if task:  # its schema only for the owner's own tasks: which status counts as done
+            task = task_of(page, owner, source.schema(table, schemas))
         if task:
             mark = [task['status'], task['due'], short_id(title), task['done']]
             before = tasks.get(page_id)
@@ -663,11 +688,11 @@ def sync(store, config, account, helpers):
                                     reviewed=bool(before is not None and (task['done'] or before[3]))))
             elif before is None:
                 tasks[page_id] = mark
-        elif page_id in tasks and parent == 'database_id':
+        elif page_id in tasks and table:
             tasks.pop(page_id)  # no longer the owner's
         # a new page someone else added
         key = short_id(page_id, 'page')
-        if parent != 'database_id' and created and created >= start and creator and creator not in us and key not in seen \
+        if not table and created and created >= start and creator and creator not in us and key not in seen \
                 and (page.get('created_by') or {}).get('object') == 'user' and since is not None:
             seen[key] = 'page'
             name, email = source.person(creator, people)
@@ -812,7 +837,7 @@ def paragraphs(blocks):
         text = ''
         for r in b[kind].get('rich_text') or ():
             text += str((r.get('text') or {}).get('content') or '') if r.get('type') == 'text' else FIXED
-        out.append({'text': text, 'editable': not b.get('archived'), 'id': plain_id(b['id']), 'kind': kind,
+        out.append({'text': text, 'editable': not (b.get('in_trash') or b.get('archived')), 'id': plain_id(b['id']), 'kind': kind,
                     'runs': b[kind].get('rich_text') or []})
     return out
 
@@ -867,7 +892,7 @@ class Writer(Source):
 
     def snapshot(self, file_id):
         page = self.page(file_id)
-        if page.get('archived') or page.get('in_trash'):
+        if page.get('in_trash') or page.get('archived'):
             raise self.helpers.SourceError('notion_http', 404)
         blocks = self.children(file_id)
         return {'version': version_of(page, blocks), 'title': page_title(page), 'url': str(page.get('url') or ''),
@@ -913,7 +938,8 @@ class Writer(Source):
             blocks = new_blocks(text)
             for i in range(0, len(blocks), 100):
                 made = self.call('PATCH', f'blocks/{plain_id(file_id)}/children', write=True,
-                                 body={'children': blocks[i:i + 100], **({'after': dashed(after)} if after else {})})
+                                 body={'children': blocks[i:i + 100],
+                                       **({'position': {'type': 'after_block', 'after_block': {'id': dashed(after)}}} if after else {})})
                 if after:  # the rest of a long insert follows the last block this one made
                     after = plain_id(((made or {}).get('results') or [{}])[-1].get('id')) or None
         return {'message_id': 'docwrite:' + plain_id(file_id)}
@@ -942,7 +968,7 @@ class Writer(Source):
     def task(self, file_id):
         """(page, schema, change) of an assigned task: what marks it done, or None when it is done already."""
         page = self.page(file_id)
-        schema = self.database((page.get('parent') or {}).get('database_id'), {}) if (page.get('parent') or {}).get('type') == 'database_id' else {}
+        schema = self.schema(in_database(page), {}) if in_database(page) else {}
         state = task_of(page, plain_id(self.account.get('member_id')), schema) or {}
         return page, schema, (None if state.get('done') else done_change(page, schema))
 
