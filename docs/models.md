@@ -32,8 +32,8 @@ nothing answered (`model_check.plan_note`).
 
 ### Your ChatGPT plan
 
-GPT-6.2 Sol at thinking `low` is the recommended model with a ChatGPT sign-in. OpenClaw 2026.11.2 does not list it
-yet, so it runs only with its own entry in `openclaw.json` (hosted Machines write it themselves). The entry routes just
+GPT-6.2 Sol at thinking `low` is the recommended model with a ChatGPT sign-in. OpenClaw 2026.11.2 did not list it,
+so The Machine runs it with its own entry in `openclaw.json` (hosted Machines write it themselves). The entry routes just
 this model through the ChatGPT sign-in and leaves every other `openai/` model as it was:
 
 ```json

@@ -163,7 +163,7 @@ class Gate(unittest.TestCase):
         self.assertIn('needs: [plan, tests]', job)
         self.assertIn('if: always()', job)
         self.assertIn('ci_runs.py gate "$PLAN" "$TESTS" "$SHARDS"', job)
-        self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.2"', text)
+        self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.10"', text)
 
 
 class Merge(unittest.TestCase):

@@ -161,7 +161,7 @@ jobs:
       fail-fast: false
       matrix:
         # A pull request, the merge queue and main run the pinned versions only; the weekly run and a manual run add the newest Python, Node and OpenClaw.
-        versions: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push' || inputs.own_runner || github.event.schedule == '23 1 * * *') && '[{"python":"3.12","node":"24.22.1","openclaw":"2026.11.2"}]' || '[{"python":"3.12","node":"24.22.1","openclaw":"2026.11.2"},{"python":"3.14","node":"26","openclaw":"latest"}]') }}
+        versions: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push' || inputs.own_runner || github.event.schedule == '23 1 * * *') && '[{"python":"3.12","node":"24.22.1","openclaw":"2026.11.10"}]' || '[{"python":"3.12","node":"24.22.1","openclaw":"2026.11.10"},{"python":"3.14","node":"26","openclaw":"latest"}]') }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -306,7 +306,7 @@ jobs:
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every
     # shard passed (scripts/ci_runs.py gate). No shards, as when the plan picked no tests, passes; a failed or canceled
-    # plan doesn't.
+    # plan doesn't. The name stays when the OpenClaw pin moves: the ruleset requires exactly this one.
     needs: [plan, tests]
     if: always()
     name: tests (3.12, 24.22.1, 2026.11.2)
@@ -431,7 +431,7 @@ jobs:
         run: python -m pip install --quiet tzdata
       - name: Install OpenClaw and browser
         run: |
-          npm install --global openclaw@2026.11.2
+          npm install --global openclaw@2026.11.10
           node "$(npm root -g)/openclaw/node_modules/playwright-core/cli.js" install chromium
           printf 'OPENCLAW_PACKAGE_DIR=%s/openclaw\n' "$(npm root -g)" >> "$GITHUB_ENV"
       - name: Install the pinned Node packages

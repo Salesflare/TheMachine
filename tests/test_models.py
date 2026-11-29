@@ -76,7 +76,7 @@ class Models(unittest.TestCase):
         self.config['openclaw_package_dir'] = str(package)
         allowed = {'openai/gpt-6-astra': {}, 'openai/gpt-6.2-sol': {}, 'openai/gpt-6.1-sol': {}}
         older, cached = (('openai', 'gpt-6.1-sol'), ('openai', 'gpt-6.1-sol')), (('openai', 'gpt-6.2-sol'), None)
-        cases = (('2026.11.2', older), ('2026.11.9', older),  # hosted Machines today: as before
+        cases = (('2026.11.2', older), ('2026.11.9', older),  # an older OpenClaw: as before
                  ('2026.11.10', cached), ('2026.12.1', cached), ('2027.1.0-beta.1', cached))
         for version, (from_astra, from_sol) in cases:
             (package / 'package.json').write_text(json.dumps({'name': 'openclaw', 'version': version}))
