@@ -129,7 +129,7 @@ class MachineCardsStore:
             key = 'syslog:' + finding['key']
             with self.connect() as db:
                 seen = db.execute("SELECT 1 FROM events e WHERE e.kind='machine.system_log' AND substr(e.source_id,1,?)=? AND (e.ingested_at>=? "
-                                  f"OR EXISTS(SELECT 1 FROM suggestions s, json_each(s.event_ids) i WHERE i.value=e.id AND s.status IN {todo_states.sql(todo_states.PENDING, todo_states.SNOOZED, todo_states.REJECTED)}))",
+                                  f"OR EXISTS(SELECT 1 FROM ref_suggestion_events i JOIN suggestions s ON s.id=i.suggestion_id WHERE i.ref=e.id AND s.status IN {todo_states.sql(todo_states.PENDING, todo_states.SNOOZED, todo_states.REJECTED)}))",
                                   (len(key) + 1, key + ':', since)).fetchone()
             if seen:
                 continue

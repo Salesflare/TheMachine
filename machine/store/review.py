@@ -498,7 +498,7 @@ def board_replies_waiting(db, event_ids, owner_slack_ids=()):
             (r['account_id'], r['kind'], r['occurred_at'], str(m.get('thread_id') or ''))).fetchone()
         if later:
             continue  # a later message in the thread is the one to judge (or the owner answered)
-        if db.execute(f"SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN ({statuses}) "
+        if db.execute(f"SELECT 1 FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref=? AND s.status IN ({statuses}) "
                       "AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards WHERE suggestion_id IS NOT NULL) LIMIT 1",
                       (r['id'], *CARD_OPEN)).fetchone():
             continue

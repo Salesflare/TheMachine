@@ -38,7 +38,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
-from machine.store import action_outcomes, proposals, row_sides, schema_version
+from machine.store import action_outcomes, list_refs, proposals, row_sides, schema_version
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
@@ -673,6 +673,7 @@ class StoreCore:
             moved = self.move_meeting_transcripts(db)
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
+            list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)

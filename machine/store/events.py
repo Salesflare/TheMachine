@@ -32,7 +32,7 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import default_exclusions, excluded_by_rules, first_rule, routine_rules
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store, row_sides
+from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
 from machine import kinds as event_kinds
 from machine.text import encoded, same_text
 import meeting_notes
@@ -301,7 +301,8 @@ class EventsStore:
             if not originals:
                 return {'observations_before':0, 'signals_after':0, 'removed':0}
             original_ids = {row['id'] for row in originals}
-            if any(original_ids & set(json.loads(row['event_ids'])) for row in db.execute('SELECT event_ids FROM suggestions')):
+            narrow, args = list_refs.where(db, 'suggestions', 'event_ids', original_ids)  # by its side table, else every to-do
+            if any(original_ids & set(json.loads(row['event_ids'])) for row in db.execute(f'SELECT event_ids FROM suggestions WHERE {narrow}', args)):
                 raise OwnerError('Notification history has suggestion references; reconcile those before merging')
             queued = []
             for row in originals:
@@ -608,7 +609,8 @@ class EventsStore:
             twins = {o: s for s, o in db.execute('SELECT s.id,o.id FROM events s JOIN events o ON o.account_id=? AND o.source_id=s.source_id '
                                                  'WHERE s.account_id=?', (own_id, shared_id))}
             if twins:
-                for row in db.execute('SELECT id,event_ids FROM suggestions').fetchall():
+                narrow, args = list_refs.where(db, 'suggestions', 'event_ids', twins)  # the to-dos holding one, by its side table
+                for row in db.execute(f'SELECT id,event_ids FROM suggestions WHERE {narrow} ORDER BY rowid', args).fetchall():
                     try:
                         ids = json.loads(row['event_ids'] or '[]')
                     except ValueError:
@@ -626,7 +628,10 @@ class EventsStore:
             for table in sorted(tables):
                 if table not in ('events', *keep_tables) and 'account_id' in tables[table]:
                     db.execute(f'UPDATE OR IGNORE "{table.replace(chr(34), chr(34) * 2)}" SET account_id=? WHERE account_id=?', (own_id, shared_id))
-            for row in db.execute('SELECT id,account_ids FROM suggestions WHERE account_ids LIKE ?', (f'%"{shared_id}"%',)).fetchall():
+            narrow, args = list_refs.where(db, 'suggestions', 'account_ids', [shared_id])  # by its side table
+            if narrow == '1':  # no side table: the scan as before
+                narrow, args = 'account_ids LIKE ?', [f'%"{shared_id}"%']
+            for row in db.execute(f'SELECT id,account_ids FROM suggestions WHERE {narrow} ORDER BY rowid', args).fetchall():
                 try:
                     ids = json.loads(row['account_ids'] or '[]')
                 except ValueError:

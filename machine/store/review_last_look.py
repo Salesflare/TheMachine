@@ -73,7 +73,7 @@ def worth(store, db, row, own, people, owners=None):
 def decided(db, row):
     """The owner decided on this message or its thread already: it's on a to-do, its thread has a dismissed or snoozed
     to-do, or its mail thread is snoozed."""
-    if db.execute('SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? LIMIT 1', (row['id'],)).fetchone():
+    if db.execute('SELECT 1 FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref=? LIMIT 1', (row['id'],)).fetchone():
         return True
     key = thread(meta(row))
     if not key:

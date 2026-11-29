@@ -67,7 +67,7 @@ def _todos(db, event_ids):
     if not event_ids:
         return {}
     found = {}
-    for r in db.execute(f"SELECT s.id,j.value FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN ({','.join('?' * len(event_ids))}) "
+    for r in db.execute(f"SELECT s.id,j.ref FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref IN ({','.join('?' * len(event_ids))}) "
                         'ORDER BY s.created_at', sorted(event_ids)):
         found[r[1]] = r[0]
     return found

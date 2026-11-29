@@ -30,6 +30,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from machine.store import list_refs
+
 PARTS = {
     'messages': 'Messages from all sources',
     'conversations': 'Conversations with your AI',
@@ -67,7 +69,8 @@ _BY_PART = {
         recurring_cards recurring_offers recurring_series routines routine_offers routine_runs routine_changes mail_cleanup_items mail_cleanup_senders facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos task_pages follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
-        runs run_attempts run_inputs run_turns run_imports prompt_parts'''),
+        runs run_attempts run_inputs run_turns run_imports prompt_parts
+        ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered'''),
     'decisions': _names('decisions decision_annotations tool_approval_proposals'),
@@ -87,7 +90,7 @@ _BY_PART = {
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
-        entities entity_identifiers entity_assertions entity_returns'''),
+        entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
     'agents': _names('''agent_jobs agent_result_receipts agent_key_pins agent_relayed chat_models chat_fast_sessions'''),
     'attachments': _names('chat_files whatsapp_photos whatsapp_voice_notes'),
@@ -114,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs')
+REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen ai_activity ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
@@ -517,6 +520,9 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     voice_prefs: settings
 '''.strip().splitlines()}
 LEDGER = _names('analyses events event_versions source_deletions private_gone')
+# The ids of a '[]' list as rows (machine/store/list_refs.py), {side table: (table, column)}: a deletion reaches the
+# list, and the list's triggers take its rows along, so a side table has no line in LINKS of its own
+LIST_ROWS = {mirror: (table, column) for mirror, (table, _keys, column) in list_refs.MIRRORS.items()}
 # Tables whose linked rows a path's own code decides on, by a rule of its own (deletion_reach.py leaves them)
 OWN = {
     'suggestions': "a to-do is the owner's work: Delete permanently takes the person's name and addresses out of it, "
