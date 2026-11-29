@@ -1184,6 +1184,11 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 - **Whether anyone was looking.** For each account the to-do's messages came from, the time from the first message
   until the to-do closed (or the cutoff, or now) is checked against its [coverage spans](#coverage-spans): a pause in
   reading is a gap too.
+- **Deleted at its source** is told, not unknown. A message its source deleted or revoked shows as deleted at its
+  source, with when that was learned and whether it was deleted or revoked (`source_deletions`, see
+  [Deleted at the source](sources.md#deleted-at-the-source)); one that went before this was kept says when is not
+  recorded. Read as of a time before the deletion, it was there, and what it said is a gap: it went with the deletion.
+  A canceled meeting is a change of status, and reads as canceled.
 
 | Gap kind | Means |
 | --- | --- |
@@ -1641,7 +1646,7 @@ Deletion wins over keeping:
 
 | What happens | Earlier readings |
 |---|---|
-| The message is deleted at its source (a deleted mail, deleted for everyone, a disappearing message, notes you removed) | Title, text and details are cleared in every reading. The times and version numbers stay |
+| The message is deleted at its source (a deleted mail, deleted for everyone, a disappearing message, notes you removed) | Title, text and details are cleared in every reading. The times and version numbers stay. The message's own subject and text go too, and so do the evidence of the to-dos built on it and the run detail kept about it; a tombstone without content keeps that it existed and when it went ([Deleted at the source](sources.md#deleted-at-the-source)) |
 | A meeting is canceled | Its text is cleared in every reading; title, time and guests stay, as on the meeting itself |
 | **Delete permanently…** on a person, an exclusion, a sender you chose to forget, Work Fleet removal | Deleted with the message |
 | **Forget** on something learned | The message was never deleted by this, so its readings stay |

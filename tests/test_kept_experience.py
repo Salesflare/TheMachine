@@ -274,6 +274,8 @@ EVERY = {
 }
 ENTITY_STORES = ('entities', 'entity_id')
 DELETES = ('exclusion', 'work_fleet_removal', 'delete_permanently')
+# Its source deleting it (commit_page) reaches every store as an exclusion does: deletion wins over keeping
+LIKE = {'deleted_at_source': 'exclusion'}
 
 
 class EveryDelete(unittest.TestCase):
@@ -345,6 +347,8 @@ class EveryDelete(unittest.TestCase):
             config = {'database': str(self.store.path), 'entity_ids': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'sam@acme.com'},
                                                                      {'id': 'home', 'service': 'gmail', 'email': 'sam@home.example'}]}
             work_removal.purge(config, ['work'], self.store)
+        elif which == 'deleted_at_source':
+            self.store.commit_page('work', None, [self.store.tombstone('work', 'msg-gone-000001')])
         else:
             self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
 
@@ -368,7 +372,8 @@ class EveryDelete(unittest.TestCase):
             return out
 
     def test_every_delete_against_every_kept_store(self):
-        for n, which in enumerate(DELETES):
+        for which in (*DELETES, *LIKE):
+            n = DELETES.index(LIKE.get(which, which))
             with self.subTest(which):
                 self.setUp()
                 gone, other = self.fill()

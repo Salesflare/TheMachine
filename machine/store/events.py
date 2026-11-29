@@ -141,12 +141,14 @@ def signed_in_again(db, account_ids):
 
 
 def tombstone(db, account, source_id):
+    """The stored signal as deleted at its source, its text cleared ('gone': event_versions.gone_kind), or None when it
+    was never kept. A canceled meeting is made from it too, with its status: that is a change, not a deletion."""
     row = db.execute('SELECT * FROM events WHERE account_id=? AND source_id=?', (account, source_id)).fetchone()
     if not row:
         return None
     return {'account_id': account, 'source_id': source_id, 'kind': row['kind'],
             'occurred_at': row['occurred_at'], 'title': row['title'], 'body': '',
-            'metadata': json.loads(row['metadata']), 'deleted': True}
+            'metadata': json.loads(row['metadata']), 'deleted': True, 'gone': 'deleted'}
 
 
 def move_meeting_transcripts(db):
@@ -314,7 +316,13 @@ class EventsStore:
             self.exclude_sources(db, account, excluded_source_ids)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
             keeping = event_versions.keeps(self.config)
+            gone_found = {}  # deleted or revoked at the source just now: what ties run detail to them, read before the text goes
             for event in events:
+                how = event_versions.gone_kind(event)
+                if 'gone' in event:  # the collector's word, not part of what the signal says
+                    event = {k: v for k, v in event.items() if k != 'gone'}
+                if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
+                    event = {**event, 'title': '', 'body': ''}
                 settled = history_store.from_before(event.get('occurred_at'), line)
                 if event['account_id'] != account:
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -365,6 +373,9 @@ class EventsStore:
                 values = (event['kind'], event['occurred_at'], seal(event['title']), seal(event['body']),
                           metadata, int(event['deleted']), digest, now())
                 if old:
+                    if how and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
+                        import experience  # it imports the store's modules
+                        gone_found.update(experience.messages(db, [old['id']]))
                     # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
                     if keeping:
                         event_versions.keep(db, old['id'], values[-1])
@@ -372,19 +383,27 @@ class EventsStore:
                                f'{event_versions.FIRST_SEEN_KEPT},'
                                'analyzed_version=CASE WHEN history=1 THEN version+1 ELSE analyzed_version END WHERE id=?', (*values, old['id']))
                     if event['deleted']:  # deleted at its source: no earlier reading keeps its text; a canceled meeting keeps its frame
-                        event_versions.clear(db, old['id'], text_only=event['kind'] == 'calendar.event' and isinstance(event['metadata'], dict)
-                                             and event['metadata'].get('status') == 'cancelled')
+                        event_versions.clear(db, old['id'], text_only=event_versions.canceled(event))
                     elif keeping and event_versions.ephemeral(event['kind']):
                         event_versions.bound(db, old['id'])
+                    if how:
+                        event_versions.tombstone(db, old['id'], event, values[-1], how)
                 else:
-                    db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at) '
-                               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled), values[-1]))
+                    new_id = db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at) '
+                                        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled), values[-1])).lastrowid
+                    if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
+                        event_versions.tombstone(db, new_id, event, values[-1], how)
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
                 # marks as already reviewed (a watched page's baseline): never a review or a to-do
                 if event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata']):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
+            if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
+                import experience
+                from machine.store import proposals
+                experience.forget_messages(db, gone_found)
+                proposals.events_gone(db, gone_found)
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:

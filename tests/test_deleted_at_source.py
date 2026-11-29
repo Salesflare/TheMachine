@@ -1,0 +1,297 @@
+"""Deleted at the source (the sources guide, "Deleted at the source"): every collector that learns a message was deleted or
+revoked where it lives records it the same way. Its text goes from the event, its earlier readings, the evidence of the
+to-dos built on it and kept run detail; a tombstone without content (source_deletions) keeps that it existed and when it
+went, so the experience reader can say so. A canceled meeting is a change of status, not a deletion. Outlook and IMAP,
+whose change lists never name a deleted message, find them in a bounded hourly check that needs proof, never absence
+alone. Made-up data only."""
+import datetime as dt
+import json
+
+import experience_fixtures as fx
+import test_event_versions as tev
+import test_experience as tx
+import test_imap as ti
+import test_ms_graph as tg
+from connectors import granola, teams
+from machine.export import experience_inspector as experience
+from machine.sources.signal_chats import signal_event
+from machine.sources.telegram import telegram_event
+from machine.sources.whatsapp import whatsapp_event
+import machine.sources.gmail as gmail_source
+import timeutil
+
+CANARY = tev.CANARY
+HOME = {'id': 'home'}
+PERSON = '11111111-1111-4111-8111-111111111111'
+
+
+def mail(source, text=CANARY + ' The offer ends Friday.'):
+    return {'account_id': 'home', 'source_id': source, 'kind': 'gmail.message', 'occurred_at': tev.START, 'title': 'Offer ' + CANARY,
+            'body': text, 'deleted': False, 'metadata': {'from': 'Robin <robin@client.example>', 'thread_id': 'thread-01',
+                                                         'message-id': f'<{source}@client.example>'}}
+
+
+def slack(ts):
+    return {'account_id': 'home', 'source_id': 'C0001:' + ts, 'kind': 'slack.message', 'occurred_at': tev.START, 'title': '#sales',
+            'body': CANARY, 'deleted': False, 'metadata': {'channel_id': 'C0001', 'message_ts': ts}}
+
+
+def teams_raw(**more):
+    return {'id': '1700000000001', 'messageType': 'message', 'createdDateTime': '2026-11-02T08:00:00Z', 'body': {'contentType': 'text', 'content': CANARY},
+            'from': {'user': {'id': 'u-sam', 'displayName': 'Sam Doe'}}, **more}
+
+
+TEAMS_CHAT = {'id': 'chat-01', 'kind': 'oneOnOne', 'name': 'Sam Doe', 'url': None, 'join_url': None}
+
+
+def whatsapp_raw(**more):
+    return {'ChatJID': '32470000001@s.whatsapp.net', 'MsgID': 'MSG0001', 'FromMe': False, 'Timestamp': tev.START, 'Text': CANARY,
+            'ChatName': 'Sam Doe', **more}
+
+
+def telegram_raw(**more):
+    return {'chat_id': '7', 'msg_id': 4, 'from_me': 0, 'text': CANARY, 'occurred_at': tev.START, 'chat_name': 'Sam Doe', **more}
+
+
+def signal_raw(**more):
+    return {'chat_id': PERSON, 'author': PERSON, 'sent_at': 1700000000000, 'from_me': 0, 'text': CANARY, 'occurred_at': tev.START, **more}
+
+
+class Shapes(tev.Base):
+    def gone(self, source):
+        with self.store.connect() as db:
+            row = db.execute('SELECT d.* FROM source_deletions d JOIN events e ON e.id=d.event_id WHERE e.source_id=?', (source,)).fetchone()
+        return dict(row) if row else None
+
+    def stored(self, source):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT * FROM events WHERE source_id=?', (source,)).fetchone())
+
+    def everything(self):
+        """Every row of the tables that hold message text, as text."""
+        with self.store.connect() as db:
+            return json.dumps([[list(map(str, r)) for r in db.execute(f'SELECT * FROM {t}')] for t in ('events', 'event_versions', 'source_deletions')])
+
+    def test_every_source_keeps_a_tombstone_without_its_text(self):
+        notes = {'account_id': 'home', 'source_id': granola.source_id('notes', 'note-01'), 'kind': 'granola.notes', 'occurred_at': tev.START,
+                 'title': 'Pilot call', 'body': CANARY, 'metadata': {}, 'deleted': False}
+        cases = [  # (source, what was read, what it said when it went, kind)
+            ('gmail', mail('msg-0001'), lambda: self.store.tombstone('home', 'msg-0001'), 'deleted'),
+            ('slack', slack('1700000000.000100'), lambda: self.store.tombstone('home', 'C0001:1700000000.000100'), 'deleted'),
+            ('granola', notes, lambda: granola.gone(HOME, 'note-01', timeutil.clock())[0], 'deleted'),
+            ('teams', teams.message_event(HOME, TEAMS_CHAT, teams_raw(), {}, 'u-me'),
+             lambda: teams.message_event(HOME, TEAMS_CHAT, teams_raw(deletedDateTime='2026-11-02T09:00:00Z'), {}, 'u-me'), 'deleted'),
+            ('whatsapp', whatsapp_event(HOME, whatsapp_raw()), lambda: whatsapp_event(HOME, whatsapp_raw(Revoked=True)), 'revoked'),
+            ('telegram', telegram_event(HOME, telegram_raw()), lambda: telegram_event(HOME, telegram_raw(deleted=True)), 'revoked'),
+            ('signal', signal_event(HOME, signal_raw()), lambda: signal_event(HOME, signal_raw(deleted=True)), 'revoked'),
+        ]
+        for name, first, went, how in cases:
+            with self.subTest(name):
+                self.commit({**first, 'body': first['body'] + ' v1'}, first)  # two readings, so an earlier one is kept too
+                self.assertIsNone(self.gone(first['source_id']))
+                self.commit(went())
+                row, tomb = self.stored(first['source_id']), self.gone(first['source_id'])
+                self.assertEqual((row['deleted'], row['body']), (1, ''))
+                self.assertEqual({k: tomb[k] for k in ('account_id', 'source_id', 'kind', 'occurred_at', 'deletion_kind')},
+                                 {'account_id': 'home', 'source_id': first['source_id'], 'kind': first['kind'], 'occurred_at': row['occurred_at'],
+                                  'deletion_kind': how})
+                self.assertEqual(tomb['deleted_at'], timeutil.now())  # when it was learned here, not when the row was last touched
+                self.assertEqual(set(tomb), {'event_id', 'account_id', 'source_id', 'kind', 'occurred_at', 'deleted_at', 'deletion_kind'})
+                self.assertNotIn(CANARY, self.everything())  # deletion wins over keeping: the earlier readings went too
+                self.pin.move(hours=1)
+                self.commit(went())  # told again: the first time stays
+                self.assertEqual(self.gone(first['source_id'])['deleted_at'], tomb['deleted_at'])
+
+    def test_a_canceled_meeting_is_a_change_of_status_and_a_meeting_gone_from_a_full_window_is_deleted(self):
+        def meeting(source):
+            return {'account_id': 'home', 'source_id': source, 'kind': 'calendar.event', 'occurred_at': tev.START, 'title': 'Pilot review',
+                    'body': CANARY, 'deleted': False, 'metadata': {'status': 'confirmed', 'end_at': '2026-11-02T10:00:00+00:00'}}
+        self.commit(meeting('ev-cancel'), meeting('ev-absent'))
+        canceled = self.store.tombstone('home', 'ev-cancel')
+        canceled['metadata']['status'] = 'cancelled'  # as machine/sources/calendar.py makes it
+        absent = self.store.tombstone('home', 'ev-absent')
+        absent['metadata']['removal_reason'] = 'absent_from_complete_window'
+        self.commit(canceled, absent)
+        row = self.stored('ev-cancel')
+        self.assertEqual((row['title'], json.loads(row['metadata'])['status'], row['body']), ('Pilot review', 'cancelled', ''))
+        self.assertIsNone(self.gone('ev-cancel'))
+        self.assertEqual(self.gone('ev-absent')['deletion_kind'], 'deleted')
+
+    def test_a_chat_row_with_nothing_to_read_is_not_a_deletion(self):
+        self.commit(whatsapp_event(HOME, whatsapp_raw(Text='', DisplayText='(message)')))
+        self.assertEqual(self.stored(whatsapp_event(HOME, whatsapp_raw())['source_id'])['deleted'], 1)
+        self.assertEqual(self.everything().count('source_deletions'), 0)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 0)
+
+    def test_revoked_before_it_was_read_keeps_only_that_it_existed(self):
+        event = whatsapp_event(HOME, whatsapp_raw(Revoked=True))
+        self.commit(event)
+        self.assertEqual(self.gone(event['source_id'])['deletion_kind'], 'revoked')
+        self.commit(*granola.gone(HOME, 'never-kept', timeutil.clock()))  # a note deleted before it was read: nothing to keep of it
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 1)
+
+    def test_the_tombstone_goes_with_its_message(self):
+        self.commit(mail('msg-0002'))
+        self.commit(self.store.tombstone('home', 'msg-0002'))
+        with self.store.connect() as db:
+            db.execute("DELETE FROM events WHERE source_id='msg-0002'")
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 0)
+
+
+class TextGoesEverywhere(tx.Case):
+    """A deleted message's text leaves the event, its earlier readings, the evidence of the to-do built on it and the
+    run detail kept about it; the to-do itself stays."""
+
+    def test_deleted_at_the_source_reaches_every_copy(self):
+        def build(w):
+            first, = w.arrive(fx.mail('m1', fx.START, CANARY + ' first wording', **{'message-id': '<offer-0001@client.example>'}))
+            w.tick()
+            w.arrive(fx.mail('m1', fx.START, CANARY + ' The offer ends Friday.', **{'message-id': '<offer-0001@client.example>'}))
+            sid = w.todo('offer', 'Offer ends Friday', 'Robin wrote about an offer.', [first])
+            w.sql("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('run-1',?,'session-1','done',?)",
+                  sid, timeutil.now())
+            w.sql("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('run-1','c1','read_thread',?,?,?)",
+                  json.dumps({'id': '<offer-0001@client.example>'}), CANARY + ' The offer ends Friday.', timeutil.now())
+            w.tick()
+            with w.store.connect() as db:
+                self.assertTrue(db.execute('SELECT COUNT(*) FROM proposal_evidence WHERE event_id=?', (first,)).fetchone()[0])
+            w.store.commit_page('own', {}, [w.store.tombstone('own', 'm1')])
+            return sid
+        world, todo = self.case(build)
+        with world.store.connect() as db:
+            for table in ('events', 'event_versions', 'proposal_evidence', 'proposal_revisions', 'preparation_calls'):
+                rows = json.dumps([list(map(str, r)) for r in db.execute(f'SELECT * FROM {table}')])
+                self.assertNotIn(CANARY, rows, table)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions WHERE id=?', (todo,)).fetchone()[0], 1)
+        found = tx.read(world, todo)
+        item, = found['steps']['seen']
+        self.assertEqual(item['deleted_at_source']['kind'], 'deleted')
+        self.assertIn('Deleted at its source (deleted, ', ' '.join(g['why'] for g in found['gaps']))
+        self.assertNotIn(CANARY, json.dumps(found))
+
+
+class Inspector(tx.Case):
+    def test_read_as_of_before_the_deletion_it_was_there_and_its_text_is_not(self):
+        world, todo = self.case(fx.deleted_at_source)
+        found = tx.read(world, todo, world.as_of)
+        item, = found['steps']['seen']
+        self.assertEqual(item['kind'], 'gmail.message')
+        self.assertNotIn('text', item)
+        self.assertNotIn('REMOVED', json.dumps(found))
+        self.assertIn('Deleted at its source later', ' '.join(g['why'] for g in found['gaps']))
+
+    def test_a_canceled_meeting_reads_as_canceled_not_unknown(self):
+        def build(w):
+            first, = w.arrive({'account_id': 'own', 'source_id': 'ev-1', 'kind': 'calendar.event', 'occurred_at': fx.START, 'title': 'Pilot review',
+                               'body': 'Agenda', 'deleted': False, 'metadata': {'status': 'confirmed', 'end_at': fx.START}})
+            sid = w.todo('review', 'Prepare the pilot review', 'A meeting.', [first])
+            w.tick()
+            canceled = w.store.tombstone('own', 'ev-1')
+            canceled['metadata']['status'] = 'cancelled'
+            w.store.commit_page('own', {}, [canceled])
+            return sid
+        world, todo = self.case(build)
+        found = tx.read(world, todo)
+        item, = found['steps']['seen']
+        self.assertNotIn('deleted_at_source', item)
+        self.assertIn('Canceled at its source', ' '.join(g['why'] for g in found['gaps']))
+
+
+class Outlook(tg.Base):
+    """Outlook's changes never name a deleted message: an hourly check finds the ones deleted for good."""
+
+    def setUp(self):
+        super().setUp()
+        self.fake.folders['recoverableitemsdeletions'] = 'f-purged'
+        listed = self.fake.answer
+
+        def answer(verb, path, query, data):  # Recoverable Items is not among the mailbox's messages, as in Graph
+            found = listed(verb, path, query, data)
+            if verb == 'GET' and path == '/me/messages':
+                found = {**found, 'value': [m for m in found['value'] if m['parentFolderId'] != 'f-purged']}
+            return found
+        self.fake.answer = answer
+        recent = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for mid in ('m1', 'm2', 'm3', 'm4'):
+            self.fake.add(mid, tg.INBOX, recent, recent, tg.mime('Offer', 'Bo <bo@client.test>', 'alex@acme.test', CANARY, f'<{mid}@client.test>'),
+                          internet_id=f'<{mid}@client.test>')
+        gmail_source.sync_gmail(self.store, self.config, self.mail)  # the first look
+        gmail_source.sync_gmail(self.store, self.config, self.mail)  # changes from here, and the first check
+
+    def deleted(self):
+        with self.store.connect() as db:
+            return {r[0]: r[1] for r in db.execute('SELECT e.source_id,d.deletion_kind FROM events e JOIN source_deletions d ON d.event_id=e.id')}
+
+    def check_now(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE checkpoints SET state=json_set(state,'$.gone_checked_at','2000-01-01T00:00:00+00:00') WHERE account_id=?",
+                       (self.mail['id'],))
+
+    def test_deleted_for_good_is_deleted_here_moved_or_in_the_trash_is_not(self):
+        del self.fake.messages['m1']  # deleted for good: reading it answers 404
+        self.fake.messages['m2']['parentFolderId'] = 'f-trash'  # in Deleted Items: still the owner's
+        self.fake.messages['m3']['parentFolderId'] = 'f-purged'  # in Recoverable Items: deleted for good
+        self.fake.messages['m4']['parentFolderId'] = 'f-archive'  # moved to a folder of the owner's own
+        gmail_source.sync_gmail(self.store, self.config, self.mail)
+        self.assertEqual(self.deleted(), {}, 'checked at most once an hour')
+        self.check_now()
+        gmail_source.sync_gmail(self.store, self.config, self.mail)
+        self.assertEqual(self.deleted(), {'m1': 'deleted', 'm3': 'deleted'})
+        with self.store.connect() as db:
+            self.assertNotIn(CANARY, json.dumps([list(map(str, r)) for r in db.execute("SELECT * FROM events WHERE source_id IN ('m1','m3')")]))
+            self.assertEqual(db.execute("SELECT deleted FROM events WHERE source_id='m2'").fetchone()[0], 0)
+
+    def test_a_check_that_fails_proves_nothing(self):
+        del self.fake.messages['m1']
+        self.fake.fail['GET /me/messages/m1'] = 503
+        self.check_now()
+        gmail_source.sync_gmail(self.store, self.config, self.mail)
+        self.assertEqual(self.deleted(), {})
+
+
+class Imap(ti.Base):
+    """IMAP lists what is new, never what was expunged: an hourly check finds a message gone from its folder and from
+    every other folder by its Message-ID."""
+
+    def setUp(self):
+        super().setUp()
+        inbox = self.server.folders['INBOX']
+        self.server.folders['Archive'] = ti.Folder(1700000002)
+        self.uids = {}
+        for name in ('gone', 'archived', 'kept'):
+            self.uids[name] = inbox.add(ti.mime('Offer', 'Bo <bo@client.test>', ti.USER, CANARY, f'<{name}@client.test>', ti.when()), ti.when())
+        machine_sources_gmail = gmail_source
+        machine_sources_gmail.sync_gmail(self.store, self.config, self.account)  # the first look
+        machine_sources_gmail.sync_gmail(self.store, self.config, self.account)  # changes from here, and the first check
+
+    def deleted(self):
+        with self.store.connect() as db:
+            return {json.loads(r[1]).get('message-id'): r[2] for r in db.execute(
+                'SELECT e.source_id,e.metadata,d.deletion_kind FROM events e JOIN source_deletions d ON d.event_id=e.id')}
+
+    def check_now(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE checkpoints SET state=json_set(state,'$.gone_checked_at','2000-01-01T00:00:00+00:00') WHERE account_id=?",
+                       (self.account['id'],))
+
+    def test_expunged_and_in_no_folder_is_deleted_moved_to_another_folder_is_not(self):
+        inbox, archive = self.server.folders['INBOX'], self.server.folders['Archive']
+        inbox.messages.pop(self.uids['gone'])
+        moved = inbox.messages.pop(self.uids['archived'])
+        archive.add(moved['mime'], moved['at'])
+        self.check_now()
+        gmail_source.sync_gmail(self.store, self.config, self.account)
+        self.assertEqual(self.deleted(), {'<gone@client.test>': 'deleted'})
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM events WHERE deleted=0').fetchone()[0], 2)
+            self.assertNotIn(CANARY, json.dumps([list(map(str, r)) for r in db.execute('SELECT * FROM events WHERE deleted=1')]))
+
+    def test_a_renumbered_folder_proves_nothing(self):
+        inbox = self.server.folders['INBOX']
+        inbox.messages.pop(self.uids['gone'])
+        inbox.validity += 1  # every UID read before means nothing now
+        self.check_now()
+        gmail_source.sync_gmail(self.store, self.config, self.account)
+        self.assertEqual(self.deleted(), {})

@@ -586,6 +586,52 @@ def parse_query(query):
     return keys, criteria, literal, after, before
 
 
+GONE_METHOD = ms_graph.GONE_METHOD
+GONE_LOOKUPS = 10  # messages missing from their folder looked for in the others, per check
+GONE_FOLDERS = 100  # a mailbox with more folders than this can't prove a message is nowhere: nothing is concluded
+
+
+def gone(session, account, messages):
+    """Kept messages ([{'id', 'message_id'}]) deleted for good on the server: the ids. A message is deleted for good when
+    its UID is no longer in its folder (same UIDVALIDITY, below UIDNEXT) and its Message-ID is in no folder of the
+    mailbox (moved to Archive or Trash is not deleted, as in Gmail and Outlook). Absence alone proves nothing: a
+    renumbered folder, a message without a Message-ID, a folder that can't be opened or too many folders conclude
+    nothing. Only Message-ID headers are searched in the other folders: no other folder is read."""
+    by_folder = {}
+    for m in messages:
+        match = MESSAGE_ID.match(str(m.get('id') or ''))
+        if match:
+            by_folder.setdefault(match[1], []).append((int(match[2]), int(match[3]), m))
+    missing = []
+    for key, items in sorted(by_folder.items()):
+        if not folders(session, account).get(key):
+            continue
+        validity, upcoming = examine(session, account, key)
+        mine = [(uid, m) for v, uid, m in items if v == validity and uid < upcoming]
+        if not mine:
+            continue
+        present = set(_uids(session.conn.uid('search', 'UID', f'{min(u for u, _ in mine)}:*')))
+        missing += [m for uid, m in mine if uid not in present]
+    wanted = [m for m in missing if str(m.get('message_id') or '').strip().isascii() and str(m.get('message_id') or '').strip()][:GONE_LOOKUPS]
+    if not wanted:
+        return []
+    names = [name for flags, name in parse_list(_ok(session.conn.list('""', '*'))) if '\\noselect' not in flags.lower()]
+    if len(names) > GONE_FOLDERS:
+        return []
+    found = set()
+    try:
+        for name in names:
+            kind, _ = session.conn.select(_quote(name), readonly=True)
+            if kind != 'OK':
+                return []  # a folder it can't look in: nothing is proven
+            for m in wanted:
+                if m['id'] not in found and _uids(session.conn.uid('search', 'HEADER', 'Message-ID', _search_words(m['message_id'].strip()))):
+                    found.add(m['id'])
+    finally:
+        session.selected = None
+    return [m['id'] for m in wanted if m['id'] not in found]
+
+
 def search(session, account, query, limit, offset=0):
     """Messages matching Gmail-style search words, newest first: ([ids], more?)."""
     keys, criteria, literal, after, before = parse_query(query)
@@ -658,10 +704,12 @@ def gmail_call(config, credential, account, method, params):
     if method == 'gmail.users.messages.attachments.get':
         raise ImapError('imap', 404)  # every part's data is already in the message's payload
     if method not in ('gmail.users.getProfile', 'gmail.users.messages.get', 'gmail.users.threads.get',
-                      'gmail.users.messages.list', 'gmail.users.history.list'):
+                      'gmail.users.messages.list', 'gmail.users.history.list', GONE_METHOD):
         raise ImapError('unsupported_gmail_method')
     try:
         with _Use(config, credential, account) as session:
+            if method == GONE_METHOD:  # not Gmail's: IMAP's changes don't say what was deleted (machine/sources/gmail.py)
+                return {'gone': gone(session, account, params.get('messages') or [])}
             if method == 'gmail.users.getProfile':
                 return {'emailAddress': email_address, 'historyId': cursor(session, account)}
             if method == 'gmail.users.messages.get':

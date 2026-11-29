@@ -762,10 +762,60 @@ def send_as(me):
     return {'sendAs': out}
 
 
+# Not one of Gmail's: which kept messages were deleted for good, for a mailbox whose changes don't say (here and
+# imap_mail.py; machine/sources/gmail.py asks). Gmail's history does say (messagesDeleted).
+GONE_METHOD = 'machine.messages.gone'
+GONE_PAGES = 5  # pages of 1,000 message ids listed per check
+GONE_READS = 25  # messages missing from that list read one by one per check, to prove each is gone
+
+
+def gone(config, credential, account, messages, after):
+    """Kept messages ([{'id', 'at'}], received since `after`) that Outlook deleted for good: the ids. A message is
+    deleted for good when it is missing from the list of the mailbox's messages received since then (every folder,
+    Deleted Items too: moved is not deleted) and reading it answers 404, or finds it among the Recoverable Items
+    deletions. Absence from a list alone proves nothing. A list longer than GONE_PAGES pages is judged only down to
+    the oldest message it reached."""
+    listed, oldest, link = set(), None, None
+    for _ in range(GONE_PAGES):
+        page = call(config, credential, account, 'messages.list', {'$link': link} if link else {
+            '$filter': f'receivedDateTime ge {_iso(after)}', '$orderby': 'receivedDateTime desc',
+            '$select': 'id,receivedDateTime', '$top': 1000})
+        for m in page.get('value', []):
+            listed.add(m.get('id'))
+            if m.get('receivedDateTime'):
+                oldest = _stamp(m['receivedDateTime'])
+        link = page.get('@odata.nextLink')
+        if not link:
+            break
+    missing = [m for m in messages if m.get('id') and m['id'] not in listed
+               and (not link or (oldest is not None and m.get('at') and _stamp(m['at']) > oldest))]
+    found, purged = [], ()
+    for m in missing[:GONE_READS]:
+        try:
+            where = call(config, credential, account, 'messages.get', {'id': m['id'], '$select': 'id,parentFolderId'}).get('parentFolderId')
+        except GraphError as error:
+            if error.status != 404:
+                raise
+            found.append(m['id'])
+            continue
+        if purged == ():  # looked up once, only when a missing message still reads
+            try:
+                purged = call(config, credential, account, 'folders.get', {'id': 'recoverableitemsdeletions', '$select': 'id'}).get('id')
+            except GraphError as error:
+                if error.status != 404:
+                    raise
+                purged = None
+        if where and where == purged:
+            found.append(m['id'])
+    return found
+
+
 def gmail_call(config, credential, account, method, params):
     """The Gmail reads the app makes, answered from Graph. The history cursor is a time: messages changed since."""
     import timeutil
     params = dict(params or {})
+    if method == GONE_METHOD:
+        return {'gone': gone(config, credential, account, params.get('messages') or [], _stamp(params['after']))}
     if method == 'gmail.users.getProfile':
         key = _connection_key(config, account)
         with _lock:

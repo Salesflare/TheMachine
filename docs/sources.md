@@ -4,7 +4,7 @@
 
 ## Sources
 
-Collectors read existing source content. The optional Salesflare `join_pipelines` setting also adds your own user to matching CRM accounts; it is empty by default. Each collector runs in its own thread with its own checkpoint, so a slow or failing source never blocks the others. Absence from a later read is never treated as deletion.
+Collectors read existing source content. The optional Salesflare `join_pipelines` setting also adds your own user to matching CRM accounts; it is empty by default. Each collector runs in its own thread with its own checkpoint, so a slow or failing source never blocks the others. Absence from a later read is never treated as deletion on its own: see [Deleted at the source](#deleted-at-the-source).
 
 | `service` | Needs | Account keys |
 |---|---|---|
@@ -43,6 +43,18 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 
 Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `granola`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
 
+### Deleted at the source
+
+A message, note or event deleted or revoked where it lives is deleted here too, and stays deleted: its subject and text go from the message, from its earlier readings, from the evidence of the to-dos built on it (their earlier wordings lose their words) and from the run detail kept about it. A tombstone without content keeps that it existed: the account, its id, its kind, when it was sent and when the deletion was learned here, and whether it was deleted or revoked for everyone (`source_deletions`). The experience behind a to-do then says "deleted at its source" and when, instead of not knowing. A tombstone goes with its message when you delete that one yourself.
+
+- **Gmail:** history's deleted messages, and a message that answers 404 when it is read. Moved to the Trash is not deleted.
+- **Outlook and IMAP:** their changes never name a deleted message, so once an hour the messages kept from the last 30 days (at most 2,000) are compared with the mailbox. One missing there counts only with proof: Outlook answers 404 for it or has it among Recoverable Items' deletions; IMAP no longer has its UID in its folder (same `UIDVALIDITY`) and finds its `Message-ID` in no folder. Moved to another folder or to Deleted Items or the Trash is not deleted; a renumbered folder, a message without a `Message-ID` or a folder that can't be opened proves nothing, and a check that fails waits for the next one.
+- **Slack, Microsoft Teams and Granola:** a deleted message or note.
+- **WhatsApp, Telegram and Signal:** a message revoked for everyone or deleted. A row with nothing to read (a notice or placeholder) is not a deletion.
+- **Calendars:** an event gone from a complete read of the window is deleted. A canceled meeting is a change of status, not a deletion: its title and time stay, its status becomes canceled and its description is cleared.
+
+There is no per-source choice to keep deleted text.
+
 ## How each source reads
 
 ### Gmail and Calendar through a token broker
@@ -75,7 +87,7 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 - A reply goes out as the exact message (threading headers kept).
 - Snoozing moves the thread's Inbox messages to a `Snoozed` folder and back, unread, unless someone already replied.
-- Not matched: messages deleted for good rather than moved to Deleted Items.
+- Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - Shared calendars sync by delta like the main one.
 
 **Signing in right after connecting:** Microsoft can refuse a new sign-in for a few minutes while it takes the permissions. A broker account whose `connected_at` is less than 15 minutes old retries with backoff (`microsoft_signin_pending`), and a broker that answers 503 or 429 is asked again after its `Retry-After` (`microsoft_broker_busy`). Later refusals show `microsoft_signin_expired` and retry hourly, or as soon as you connect the account again.
@@ -84,8 +96,8 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet provider's mail (Telenet), a hosting company's mail on your own domain (OVHcloud, one.com, Combell) or a company's own server. `imap_mail.py` reads it with Python's own `imaplib`, nothing to install, and answers the same reads as Gmail, so its mail is stored like Gmail's (`gmail.message`) and to-dos, threads, History and the first look work the same.
 
-- **Read-only.** Folders are opened with EXAMINE and bodies fetched with `BODY.PEEK`, so nothing is marked read. INBOX and the Sent folder are read: the one the server marks `\Sent` (RFC 6154), else one with a usual name (Sent, Sent Items, Verzonden items, Gesendet…). Other folders are not. The one change it makes is the copy of an email it sent, put in the Sent folder (below).
-- **Changes:** each folder's `UIDVALIDITY` and next UID are the cursor. New messages come in every five minutes. When a folder's `UIDVALIDITY` changes (the server renumbered it), the last seven days are read again, as when Gmail's history expires. Deleted messages and flag changes aren't followed.
+- **Read-only.** Folders are opened with EXAMINE and bodies fetched with `BODY.PEEK`, so nothing is marked read. INBOX and the Sent folder are read: the one the server marks `\Sent` (RFC 6154), else one with a usual name (Sent, Sent Items, Verzonden items, Gesendet…). Other folders are not read: the hourly check for deleted messages only searches them for a missing message's `Message-ID`. The one change it makes is the copy of an email it sent, put in the Sent folder (below).
+- **Changes:** each folder's `UIDVALIDITY` and next UID are the cursor. New messages come in every five minutes. When a folder's `UIDVALIDITY` changes (the server renumbered it), the last seven days are read again, as when Gmail's history expires. Flag changes aren't followed; deleted messages are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - **Threads:** a conversation is the first message its `References` (or `In-Reply-To`) names, else the message itself.
 - **Connections:** TLS only, implicit (993) or STARTTLS; a plaintext server is refused. Certificates are checked, except for a server on the same computer (`127.0.0.1`, Proton Mail Bridge). One connection per account is kept between reads.
 - **Settings:** the Connections form asks the address and password. Server settings come from a short built-in list of providers, then the provider's own autoconfig file, Mozilla's ISPDB, and the domain's MX records (looked up over DNS over HTTPS). Anything found only fills in the form's **Server settings**, which you can always change. Gmail and Microsoft addresses, also on your own domain, are sent to their own connection instead. While the form is open, an address whose MX is Microsoft 365's (`*.mail.protection.outlook.com`) or Outlook.com swaps the password for **Sign in with Microsoft** (`connect_address_signin`, at most a few seconds; no answer keeps the password form).

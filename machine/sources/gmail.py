@@ -3,17 +3,20 @@
 import base64
 import datetime as dt
 import html
+import json
 import re
 import time
 import urllib.parse
 
 import bookings
 import bounces
+from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.sources.rows import SKIPPED, Skips
 from machine.text import QUOTED_HISTORY_KEPT, _address, mail_people, message_body, trim_quoted_history
 import ms_graph
 from sources import MICROSOFT_SERVICES, SourceError, gog_read, transient
+import timeutil
 from timeutil import now
 import verified_sender
 
@@ -277,6 +280,50 @@ class Round:
         self.done.add(source_id)
 
 
+GONE_EVERY = 3600  # seconds between checks for mail deleted for good, in Outlook and IMAP (their changes don't say)
+GONE_DAYS = 30  # how far back that check looks
+GONE_ROWS = 2000  # kept messages it compares, newest first
+
+
+def deleted_for_good(store, config, account, state):
+    """Outlook and IMAP mail deleted for good at its source, as tombstones (events.tombstone): their changes list what
+    is new or changed, never what was deleted, as Gmail's history does. At most once every GONE_EVERY seconds the
+    messages kept from the last GONE_DAYS days are compared with the mailbox: one missing there and proven gone
+    (ms_graph.gone, imap_mail.gone) is deleted here too (the sources guide, "Deleted at the source"). Moved to another
+    folder or the trash is not deleted. Sets state['gone_checked_at']; a check that fails waits for the next one."""
+    if (account.get('service') not in (*MICROSOFT_SERVICES, 'imap') or not account.get('email')
+            or state.get('mode') != 'incremental'):  # a mailbox read in Gmail's shapes (sync_gmail), its changes followed
+        return []
+    clock = timeutil.clock()
+    try:
+        last = dt.datetime.fromisoformat(str(state.get('gone_checked_at')))
+    except ValueError:
+        last = None
+    if last is not None and last.tzinfo and dt.timedelta(0) <= clock - last < dt.timedelta(seconds=GONE_EVERY):
+        return []
+    state['gone_checked_at'] = clock.isoformat()
+    after = clock - dt.timedelta(days=GONE_DAYS)
+    with store.connect() as db:
+        rows = db.execute("SELECT source_id,occurred_at,metadata FROM events WHERE account_id=? AND kind='gmail.message' AND deleted=0 "
+                          'AND occurred_at>=? ORDER BY occurred_at DESC LIMIT ?', (account['id'], after.isoformat(), GONE_ROWS)).fetchall()
+    kept = []
+    for row in rows:
+        try:
+            meta = json.loads(row['metadata'] or '{}')
+        except ValueError:
+            meta = {}
+        kept.append({'id': row['source_id'], 'at': row['occurred_at'], 'message_id': (meta if isinstance(meta, dict) else {}).get('message-id') or ''})
+    if not kept:
+        return []
+    try:
+        found = gog_read(config, account, 'gmail', 'v1', ms_graph.GONE_METHOD, {'messages': kept, 'after': after.isoformat()},
+                         'https://www.googleapis.com/auth/gmail.readonly').get('gone') or []
+    except SourceError as error:
+        LOG.info('mail deletion check skipped for %s: %s', account.get('service'), error)
+        return []
+    return [e for e in (store.tombstone(account['id'], source_id) for source_id in found[:GONE_ROWS]) if e]
+
+
 def sync_gmail(store, config, account):
     microsoft = account.get('service') in MICROSOFT_SERVICES and bool(account.get('email'))
     if not microsoft:
@@ -415,6 +462,9 @@ def _sync_mail(store, config, account, microsoft):
         if turn.error and not (listed or turn.answered):  # nothing from Graph this round: a failure, keeping what waits
             store.commit_page(account['id'], next_state, events, record_sync=False, excluded_source_ids=excluded)
             raise turn.error
+    if not (microsoft and (turn.error or turn.stopped())):  # a round Graph failed or that used its time: the next one checks
+        taken = {e['source_id'] for e in events}
+        events += [e for e in deleted_for_good(store, config, account, next_state) if e['source_id'] not in taken]
     store.commit_page(account['id'], next_state, events, excluded_source_ids=excluded)
     result = {'mode': next_state['mode'], 'events': len(events), 'filtered': len(excluded), 'skipped': sum(skipped.values())}
     if turn.waiting:

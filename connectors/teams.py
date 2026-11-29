@@ -329,6 +329,9 @@ def message_event(account, chat, raw, members, me):
     subject = ' '.join(str(raw.get('subject') or '').split())
     if subject:
         body = subject + '\n' + body
+    gone = bool(raw.get('deletedDateTime'))  # deleted in Teams: its text goes here too (the sources guide, "Deleted at the source")
+    if gone:
+        body = ''
     email = (members.get(uid) or ('', ''))[1] or str(((raw.get('from') or {}).get('user') or {}).get('userPrincipalName') or '').lower()
     mine = uid == me
     others = [e for u, (_, e) in members.items() if u != me and e]
@@ -345,7 +348,7 @@ def message_event(account, chat, raw, members, me):
                 **({'join_url': chat['join_url']} if chat.get('join_url') else {})}
     return {'account_id': account['id'], 'source_id': 'teams:' + hashlib.sha256((chat['id'] + ':' + str(raw['id'])).encode()).hexdigest()[:40],
             'kind': 'teams.message', 'occurred_at': at.isoformat(), 'title': f'{chat["name"]}: {first}'[:1000],
-            'body': body[:BODY_CHARS], 'metadata': metadata, 'deleted': bool(raw.get('deletedDateTime'))}
+            'body': body[:BODY_CHARS], 'metadata': metadata, 'deleted': gone, **({'gone': 'deleted'} if gone else {})}
 
 
 def chat_info(source, chat):

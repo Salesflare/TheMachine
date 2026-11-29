@@ -320,7 +320,7 @@ def events_for(account, found, mine, helpers):
 def gone(account, note_id, now):
     """A note deleted in Granola: both its signals go too."""
     return [{'account_id': account['id'], 'source_id': source_id(kind, note_id), 'kind': 'granola.' + kind, 'occurred_at': now.isoformat(),
-             'title': '', 'body': '', 'metadata': {}, 'deleted': True} for kind in ('notes', 'transcript')]
+             'title': '', 'body': '', 'metadata': {}, 'deleted': True, 'gone': 'deleted'} for kind in ('notes', 'transcript')]
 
 
 def sync(store, config, account, helpers):
