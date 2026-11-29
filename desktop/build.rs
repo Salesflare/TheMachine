@@ -8,7 +8,9 @@ fn main() {
         "robot_notify", "app_state", "app_retry", "app_account", "settings_state", "settings_set", "settings_fit", "update_apply",
     ];
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
-        // libgtk-layer-shell.so.0 from the system, or from lib/ next to the program
+        // libgtk-layer-shell.so.0 from the system, or from lib/ next to the program. Called directly (windows.rs): pkg-config
+        // says where to link it from, as its old Rust crate did.
+        pkg_config::Config::new().atleast_version("0.6").probe("gtk-layer-shell-0").expect("gtk-layer-shell 0.6 or newer (README.md)");
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,$ORIGIN/lib");
     }
     tauri_build::try_build(

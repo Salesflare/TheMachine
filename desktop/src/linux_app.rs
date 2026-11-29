@@ -52,7 +52,7 @@ pub fn front(window: &WebviewWindow) {
     gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
         let shown = window.window().filter(|w| w.is_visible()).and_then(|w| w.downcast::<gdkx11::X11Window>().ok());
         if let Some(shown) = shown.filter(|_| !window.is_active()) {
-            window.present_with_time(gdkx11::functions::x11_get_server_time(&shown));
+            window.present_with_time(gdkx11::x11_get_server_time(&shown));
         }
     });
 }

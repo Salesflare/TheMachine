@@ -646,25 +646,126 @@ fn layer_shell_knows(layer: (u32, u32, u32), gtk: (u32, u32, u32)) -> bool {
 pub mod linux {
     use super::{Corner, Rect, Screen, ROBOT};
     use gtk::{cairo, gdk, prelude::*};
-    use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+    use layer::{Edge, KeyboardMode, Layer, LayerShell};
     use std::cell::RefCell;
     use tauri::{AppHandle, Manager, WebviewWindow};
+
+    /// gtk-layer-shell (libgtk-layer-shell.so.0, 0.6 or newer), called directly: only what the windows here use.
+    mod layer {
+        use gtk::glib::translate::{from_glib_none, IntoGlib, ToGlibPtr};
+        use gtk::{ffi::GtkWindow, gdk, prelude::*};
+        use std::ffi::{c_char, c_int, c_uint, CString};
+
+        #[derive(Clone, Copy)]
+        #[repr(i32)]
+        pub enum Edge {
+            Right = 1,
+            Bottom = 3,
+        }
+
+        #[derive(Clone, Copy)]
+        #[repr(i32)]
+        pub enum Layer {
+            Top = 2,
+            Overlay = 3,
+        }
+
+        #[derive(Clone, Copy)]
+        #[repr(i32)]
+        pub enum KeyboardMode {
+            None = 0,
+            OnDemand = 2,
+        }
+
+        #[link(name = "gtk-layer-shell")]
+        extern "C" {
+            pub fn gtk_layer_get_major_version() -> c_uint;
+            pub fn gtk_layer_get_minor_version() -> c_uint;
+            pub fn gtk_layer_get_micro_version() -> c_uint;
+            fn gtk_layer_is_supported() -> gtk::glib::ffi::gboolean;
+            fn gtk_layer_init_for_window(window: *mut GtkWindow);
+            fn gtk_layer_set_namespace(window: *mut GtkWindow, name_space: *const c_char);
+            fn gtk_layer_set_layer(window: *mut GtkWindow, layer: c_int);
+            fn gtk_layer_set_monitor(window: *mut GtkWindow, monitor: *mut gdk::ffi::GdkMonitor);
+            fn gtk_layer_get_monitor(window: *mut GtkWindow) -> *mut gdk::ffi::GdkMonitor;
+            fn gtk_layer_set_anchor(window: *mut GtkWindow, edge: c_int, anchor_to_edge: gtk::glib::ffi::gboolean);
+            fn gtk_layer_set_margin(window: *mut GtkWindow, edge: c_int, margin_size: c_int);
+            fn gtk_layer_set_exclusive_zone(window: *mut GtkWindow, exclusive_zone: c_int);
+            fn gtk_layer_set_keyboard_mode(window: *mut GtkWindow, mode: c_int);
+        }
+
+        /// Whether the compositor has the layer shell. After GTK started.
+        pub fn is_supported() -> bool {
+            // SAFETY: no arguments; the library asks the display GTK opened.
+            unsafe { gtk_layer_is_supported() != 0 }
+        }
+
+        /// The calls take a GtkWindow that is alive for the call: `self` holds a reference to it.
+        pub trait LayerShell: IsA<gtk::Window> {
+            fn raw(&self) -> *mut GtkWindow {
+                self.as_ref().to_glib_none().0
+            }
+            fn init_layer_shell(&self) {
+                // SAFETY: a live window, not yet realized (prepare() unrealizes it first).
+                unsafe { gtk_layer_init_for_window(self.raw()) }
+            }
+            fn set_namespace(&self, name: &str) {
+                let name = CString::new(name).unwrap_or_default();
+                // SAFETY: the library copies the string.
+                unsafe { gtk_layer_set_namespace(self.raw(), name.as_ptr()) }
+            }
+            fn set_layer(&self, layer: Layer) {
+                // SAFETY: a live window and a value of the library's enum.
+                unsafe { gtk_layer_set_layer(self.raw(), layer as c_int) }
+            }
+            fn set_monitor(&self, monitor: &gdk::Monitor) {
+                // SAFETY: both live; the library takes its own reference to the monitor.
+                unsafe { gtk_layer_set_monitor(self.raw(), monitor.to_glib_none().0) }
+            }
+            fn monitor(&self) -> Option<gdk::Monitor> {
+                // SAFETY: the library keeps the monitor it returns (transfer none), or returns null.
+                unsafe { from_glib_none(gtk_layer_get_monitor(self.raw())) }
+            }
+            fn set_anchor(&self, edge: Edge, anchor: bool) {
+                // SAFETY: a live window and values of the library's types.
+                unsafe { gtk_layer_set_anchor(self.raw(), edge as c_int, anchor.into_glib()) }
+            }
+            fn set_layer_shell_margin(&self, edge: Edge, margin: i32) {
+                // SAFETY: as set_anchor.
+                unsafe { gtk_layer_set_margin(self.raw(), edge as c_int, margin) }
+            }
+            fn set_exclusive_zone(&self, zone: i32) {
+                // SAFETY: a live window.
+                unsafe { gtk_layer_set_exclusive_zone(self.raw(), zone) }
+            }
+            fn set_keyboard_mode(&self, mode: KeyboardMode) {
+                // SAFETY: as set_layer.
+                unsafe { gtk_layer_set_keyboard_mode(self.raw(), mode as c_int) }
+            }
+        }
+
+        impl<W: IsA<gtk::Window>> LayerShell for W {}
+
+        #[cfg(test)]
+        #[test]
+        fn values_are_the_library_s() {
+            // gtk-layer-shell.h: GtkLayerShellEdge, GtkLayerShellLayer, GtkLayerShellKeyboardMode
+            assert_eq!((Edge::Right as i32, Edge::Bottom as i32), (1, 3));
+            assert_eq!((Layer::Top as i32, Layer::Overlay as i32), (2, 3));
+            assert_eq!((KeyboardMode::None as i32, KeyboardMode::OnDemand as i32), (0, 2));
+        }
+    }
 
     /// Layer-shell when this is Wayland, its compositor has it and the library knows this GTK. GNOME has not: there main()
     /// picks XWayland, as it does for a library that doesn't know this GTK.
     pub fn has_layer_shell() -> bool {
-        layer_shell_fits() && gtk_layer_shell::is_supported()
-    }
-
-    extern "C" {
-        fn gtk_layer_get_major_version() -> std::ffi::c_uint;
-        fn gtk_layer_get_minor_version() -> std::ffi::c_uint;
-        fn gtk_layer_get_micro_version() -> std::ffi::c_uint;
+        layer_shell_fits() && layer::is_supported()
     }
 
     /// Whether the gtk-layer-shell that was loaded (lib/ next to the program, or the system's) knows the GTK that was.
     /// Before GTK starts: neither library is started by it.
     pub fn layer_shell_fits() -> bool {
+        use layer::{gtk_layer_get_major_version, gtk_layer_get_micro_version, gtk_layer_get_minor_version};
         // SAFETY: plain getters of the library's version, which the program is linked to; no arguments and no state.
         let layer = unsafe { (gtk_layer_get_major_version(), gtk_layer_get_minor_version(), gtk_layer_get_micro_version()) };
         super::layer_shell_knows(layer, (gtk::major_version(), gtk::minor_version(), gtk::micro_version()))
