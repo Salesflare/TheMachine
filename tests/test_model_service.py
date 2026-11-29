@@ -1,13 +1,12 @@
 """model_service: every one-shot model turn on OpenClaw (search answers, Help and the background passes) goes through
 one long-running helper, not a new OpenClaw process per turn. One process serves turn after turn and many at once; a
 model that fails says so in the CLI's words; the Gateway waits no longer than the CLI let it; a helper that can't start,
-stops, hangs, can't reach the Gateway or is out of date leaves the turn to the CLI, once; a turn the CLI would rewrite
-first (a mixed-case model, a thinking alias, an agent list) goes to the CLI. A registry-wide check fails when a new
-place starts the CLI for a turn itself. The helper is a stand-in script here; nothing reaches a Gateway."""
-import ast
+stops before it sent the turn, can't reach the Gateway or is out of date leaves the turn to the CLI, once; a turn it
+already sent never runs twice; a hung turn is stopped alone; a turn the CLI would rewrite first (a mixed-case model, a
+thinking alias) or answer on another agent goes to the CLI. The registry-wide check that no place starts the CLI
+itself is in tests/test_architecture.py. The helper is a stand-in script here; nothing reaches a Gateway."""
 import json
 import os
-import re
 import sys
 import tempfile
 import threading
@@ -29,17 +28,25 @@ starts = os.environ['FAKE_STARTS']
 open(starts, 'a').write('start\n')
 print(json.dumps({'ready': True}), flush=True)
 lock = threading.Lock()
+prompts = {}
+def say(line):
+    with lock:
+        print(json.dumps(line), flush=True)
 def answer(req):
     p = req['prompt']
+    if p == 'die':  # before the turn went to the Gateway
+        os._exit(1)
+    say({'id': req['id'], 'sent': True})
     if p == 'slow':
         time.sleep(0.4)
-    if p == 'die':
+    if p == 'drop':  # after it went
+        time.sleep(0.1)
         os._exit(1)
-    if p == 'hang':
+    if p in ('hang', 'wedge'):  # a hung turn; 'hang' stops on {cancel}, 'wedge' takes the helper down with it
         return
     if p.startswith('many'):
         time.sleep(0.05)
-    errors = {'late': 'timeout', 'fail': 'unavailable', 'gateway': 'gateway', 'invalid': 'invalid', 'stale': 'stale'}
+    errors = {'late': 'timeout', 'fail': 'unavailable', 'gateway': 'gateway', 'invalid': 'invalid', 'stale': 'stale', 'lost': 'lost'}
     if p in errors:
         reply = {'id': req['id'], 'error': errors[p]}
     elif p == 'blank':
@@ -48,29 +55,20 @@ def answer(req):
         reply = {'id': req['id'], 'ok': True, 'text': str(req['timeout_ms'])}
     else:
         reply = {'id': req['id'], 'ok': True, 'text': 'Said: ' + p + (' with ' + req['model'] if req.get('model') else '') + (' at ' + req['thinking'] if req.get('thinking') else '')}
-    with lock:
-        print(json.dumps(reply), flush=True)
+    say(reply)
 for line in sys.stdin:
-    threading.Thread(target=answer, args=(json.loads(line),)).start()
+    req = json.loads(line)
+    if 'cancel' in req:
+        if prompts.get(req['cancel']) == 'hang':
+            say({'id': req['cancel'], 'error': 'cancelled'})
+        elif prompts.get(req['cancel']) == 'wedge':
+            open(starts, 'a').write('wedged\n')
+            while True:
+                time.sleep(1)  # reads nothing more: the whole helper hangs
+        continue
+    prompts[req['id']] = req['prompt']
+    threading.Thread(target=answer, args=(req,)).start()
 '''
-
-# Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (the PR's inventory).
-# A new place adds itself here; one that starts the CLI itself fails test_no_place_starts_the_cli_itself.
-SITES = {
-    'bring_in_app.py': 2, 'bug_gate.py': 1, 'history_notes_app.py': 1, 'kept_lessons.py': 1, 'learned_skills_app.py': 1,
-    'mail_cleanup_app.py': 2, 'memory_import_app.py': 1, 'missed_work.py': 1, 'reading_digest_app.py': 1,
-    'reorder_app.py': 1, 'secondhand_app.py': 1, 'stay_in_touch_app.py': 1, 'subscriptions_app.py': 1,
-    'machine/app/family_questions.py': 1, 'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 1,
-    'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1,
-    'machine/app/promise_checks.py': 2, 'machine/app/result_checks.py': 1, 'machine/app/search_ask.py': 2,
-    'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
-}
-# The only places that may still start `openclaw infer model run` themselves, and why
-CLI_ALLOWED = {
-    'help_chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
-    'model_fallback.py': 'the model and fallback checks read the provider error and attempts the CLI prints',
-    'missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
-}
 
 
 class ModelService(unittest.TestCase):
@@ -83,7 +81,7 @@ class ModelService(unittest.TestCase):
         self.service = model_service.Service([sys.executable, str(self.script)], env)
         self.addCleanup(self.stop)
         for patch in (mock.patch.object(model_service, 'service', lambda config: self.service),
-                      mock.patch.object(model_service, 'one_agent', return_value=True),
+                      mock.patch('onboarding.openclaw_settings', return_value={}),  # OpenClaw's implicit agent `main`
                       mock.patch.object(claude_print, 'ref', return_value=None)):
             patch.start(); self.addCleanup(patch.stop)
 
@@ -171,33 +169,84 @@ class ModelService(unittest.TestCase):
             self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
 
-    def test_a_crash_wakes_every_turn_on_it_and_each_goes_to_the_cli_once(self):
-        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+    def outcomes(self, prompts, delay=0.2, timeout=10):
+        """Each prompt's answer, or its error's text, run at once (each `delay` after the one before); and the CLI's."""
         out, cli = {}, []
         def by_cli(config, text, model=None, thinking=None, timeout=None):
             cli.append(text)
             return 'CLI: ' + text
+        def one(p):
+            try:
+                out[p] = model_service.run({}, p, timeout=timeout)
+            except help_chat.Unavailable as error:
+                out[p] = str(error)
         with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=by_cli):
-            threads = [threading.Thread(target=lambda p=p: out.__setitem__(p, model_service.run({}, p, timeout=10))) for p in ('hang', 'die')]
-            threads[0].start()
-            time.sleep(0.2)
-            threads[1].start()
+            threads = [threading.Thread(target=one, args=(p,)) for p in prompts]
+            for th in threads:
+                th.start()
+                time.sleep(delay)
             for th in threads:
                 th.join(20)
-        self.assertEqual(out, {'hang': 'CLI: hang', 'die': 'CLI: die'})
-        self.assertEqual(sorted(cli), ['die', 'hang'])
+        return out, sorted(cli)
 
-    def test_a_hung_helper_is_stopped_and_the_next_turn_starts_a_fresh_one(self):
+    def test_a_crash_wakes_every_turn_on_it_and_only_those_never_sent_go_to_the_cli(self):
+        """A turn that already went to the Gateway may still be answered and paid there: it ends as the CLI's would
+        when its connection dropped, never runs twice. One the helper hadn't sent yet goes to the CLI once."""
+        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+        out, cli = self.outcomes(('wedge', 'die'))
+        self.assertEqual(out, {'wedge': 'Help can’t reach your model right now.', 'die': 'CLI: die'})
+        self.assertEqual(cli, ['die'])
+
+    def test_a_connection_dropped_after_the_turn_went_is_not_run_again(self):
+        for prompt in ('lost', 'drop'):
+            with self.subTest(prompt):
+                out, cli = self.outcomes((prompt,))
+                self.assertEqual(out, {prompt: 'Help can’t reach your model right now.'})  # the CLI's own words for it
+                self.assertEqual(cli, [])
+
+    def test_a_hung_turn_is_stopped_alone_and_the_others_go_on(self):
+        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+        proc = self.service.proc
+        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), \
+                mock.patch.object(model_service, 'gateway_wait', side_effect=lambda t: 0.3 if t == 60 else 5):
+            start = time.monotonic()
+            out = {}
+            other = threading.Thread(target=lambda: out.__setitem__('slow', model_service.run({}, 'slow', timeout=30)))
+            with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI: its time is up')):
+                other.start()
+                with self.assertRaisesRegex(help_chat.Unavailable, 'took too long'):
+                    model_service.run({}, 'hang', timeout=60)
+                other.join(10)
+            self.assertLess(time.monotonic() - start, 5)
+        self.assertEqual(out, {'slow': 'Said: slow'})
+        self.assertIs(self.service.proc, proc)  # the same helper goes on
+        self.assertIsNone(proc.poll())
+        self.assertEqual(model_service.run({}, 'next'), 'Said: next')
+        self.assertEqual(self.started(), 1)
+
+    def test_a_hung_helper_is_stopped_its_other_turns_are_not_run_twice_and_the_next_starts_a_fresh_one(self):
         self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
         old = self.service.proc
-        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), \
-                mock.patch.object(model_service, 'gateway_wait', return_value=0.3), \
-                mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI: its time is up')):
-            start = time.monotonic()
-            with self.assertRaisesRegex(help_chat.Unavailable, 'took too long'):
-                model_service.run({}, 'hang', timeout=60)
+        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), mock.patch.object(model_service, 'CANCEL_SECONDS', 0.3), \
+                mock.patch.object(model_service, 'gateway_wait', side_effect=lambda t: 0.3 if t == 60 else 5):
+            out, cli = {}, []
+            def others():
+                try:
+                    out['hang'] = model_service.run({}, 'hang', timeout=30)  # sent, waiting on the Gateway
+                except help_chat.Unavailable as error:
+                    out['hang'] = str(error)
+            other = threading.Thread(target=others)
+            with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=lambda *a, **k: cli.append(a[1])):
+                other.start()
+                time.sleep(0.1)
+                start = time.monotonic()
+                with self.assertRaisesRegex(help_chat.Unavailable, 'took too long'):
+                    model_service.run({}, 'wedge', timeout=60)
+                other.join(10)
             self.assertLess(time.monotonic() - start, 5)
         old.wait(5)  # stopped
+        self.assertEqual(out, {'hang': 'Help can’t reach your model right now.'})
+        self.assertEqual(cli, [])
         self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
 
@@ -228,7 +277,7 @@ class ModelService(unittest.TestCase):
                     mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI') as cli:
                 self.assertEqual(model_service.run({}, 'hello', model, thinking, timeout=60), 'From the CLI')
                 cli.assert_called_once_with({}, 'hello', model, thinking, timeout=60)
-        with mock.patch.object(model_service, 'one_agent', return_value=False), \
+        with mock.patch('onboarding.openclaw_settings', return_value={'agents': {'entries': {'ops': {}}}}), \
                 mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI'):
             self.assertEqual(model_service.run({}, 'hello'), 'From the CLI')
         with mock.patch.object(claude_print, 'ref', return_value='claude-cli/claude-sonnet-5'), \
@@ -239,21 +288,58 @@ class ModelService(unittest.TestCase):
             self.assertTrue(model_service.takes({}, 'work-api/gpt-6.1-sol', level), level)
 
 
-class OneAgent(unittest.TestCase):
-    def test_only_the_implicit_main_agent(self):
+class Agent(unittest.TestCase):
+    """The agent the CLI answers on without --agent, as OpenClaw 2026.11.10 picks it (resolveAgentOperationAgentId:
+    the `entries` roster before `list`, explicit ownership's system agent, the one marked default, the only one, else
+    implicit `main`). The helper names `main`, so it takes a turn only when that is the CLI's agent too; None (the CLI
+    refuses, or this can't be sure) leaves the turn to the CLI."""
+    CASES = [
+        (None, 'main'), ({}, 'main'), ({'agents': {'defaults': {'model': {'primary': 'openai/gpt-5.5'}}}}, 'main'),
+        ({'agents': {'defaults': {'systemAgent': {'agentId': 'ops'}}}}, 'main'),  # only with explicit ownership
+        ({'agents': {'ownership': 'explicit'}}, 'main'),
+        ({'agents': {'ownership': 'explicit', 'defaults': {'systemAgent': {'agentId': 'ops'}}}}, 'main'),  # not on the roster
+        # entries: read before list
+        ({'agents': {'entries': {'main': {}}}}, 'main'),
+        ({'agents': {'entries': {'ops': {'model': 'x/y'}}}}, 'ops'),
+        ({'agents': {'entries': {'main': {}, 'ops': {'default': True}}}}, 'ops'),
+        ({'agents': {'entries': {'Main': {}}}}, 'main'),
+        ({'agents': {'entries': {'ops': {}, 'work': {}}}}, None),  # no single agent: the CLI refuses
+        ({'agents': {'entries': {}}}, None),
+        ({'agents': {'entries': None}}, None),
+        ({'agents': {'entries': {'ops': {}}, 'list': [{'id': 'main'}]}}, 'ops'),
+        ({'agents': {'entries': {'main': {}, 'ops': {}}, 'ownership': 'explicit', 'defaults': {'systemAgent': {'agentId': 'ops'}}}}, 'ops'),
+        ({'agents': {'entries': {'main': {}, 'ops': {}}, 'ownership': 'explicit', 'defaults': {'systemAgent': {'agentId': 'main'}}}}, 'main'),
+        ({'agents': {'entries': {'main': {'default': True}, 'ops': {'default': True}}}}, None),
+        ({'agents': {'entries': {'main': {}, 'ops': {'default': 'yes'}}}}, None),  # only `true` marks it
+        # list
+        ({'agents': {'list': [{'id': 'main'}]}}, 'main'),
+        ({'agents': {'list': [{'id': 'ops'}]}}, 'ops'),
+        ({'agents': {'list': [{'id': 'main'}, {'id': 'ops', 'default': True}]}}, 'ops'),
+        ({'agents': {'list': [{'id': 'main', 'default': True}, {'id': 'ops'}]}}, 'main'),
+        ({'agents': {'list': []}}, None),
+        # not plain enough to be sure: the CLI decides
+        ({'agents': {'list': [{'id': 'ma in'}]}}, None),
+        ({'agents': {'list': [{'name': 'no id'}]}}, None),
+        ({'agents': {'$include': './agents.json'}}, None),
+        ({'$include': './more.json'}, None),
+    ]
+
+    def test_the_agent_is_picked_as_the_cli_picks_it(self):
+        for settings, expected in self.CASES:
+            with self.subTest(settings):
+                self.assertEqual(model_service.agent_id(settings), expected)
+
+    def test_the_helper_takes_a_turn_only_on_the_cli_s_own_agent(self):
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         path = Path(temp.name) / 'openclaw.json'
-        cases = [(None, True), ({}, True), ({'agents': {'defaults': {'model': {'primary': 'openai/gpt-5.5'}}}}, True),
-                 ({'agents': {'list': [{'id': 'main'}]}}, False), ({'agents': {'list': []}}, False),
-                 ({'agents': {'ownership': 'explicit'}}, False), ({'agents': {'defaults': {'systemAgent': {'agentId': 'ops'}}}}, False)]
-        for settings, expected in cases:
+        for settings, expected in self.CASES:
             with self.subTest(settings):
                 if settings is None:
                     path.unlink(missing_ok=True)
                 else:
                     path.write_text(json.dumps(settings))
                 with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(path)}):
-                    self.assertIs(model_service.one_agent(), expected)
+                    self.assertIs(model_service.takes({}, 'openai/gpt-5.5', 'low'), expected == 'main')
 
 
 class Wiring(unittest.TestCase):
@@ -270,46 +356,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT)', (ROOT / 'machine/app/search_ask.py').read_text())
         self.assertIn('run=run or model_service.run', (ROOT / 'support_app.py').read_text())
 
-    def test_every_one_shot_place_goes_through_the_helper(self):
-        """The inventory: each place calls model_service.run as often as it makes a turn, never the CLI path."""
-        found = {}
-        for path in code_files('.py'):
-            n = path.read_text().count('model_service.run(')
-            if n and path.name != 'model_service.py':
-                found[path.relative_to(ROOT).as_posix()] = n
-        self.assertEqual(found, SITES)
-
-    def test_no_place_starts_the_cli_itself(self):
-        """Registry-wide: a new one-shot turn that calls help_chat.openclaw_model_run, or starts `openclaw infer model
-        run` (Python or JavaScript), fails here; it goes through model_service.run instead."""
-        direct, starts = [], []
-        for path in code_files('.py'):
-            rel = path.relative_to(ROOT).as_posix()
-            tree = ast.parse(path.read_text())
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Attribute) and node.attr == 'openclaw_model_run' and rel not in ('model_service.py',):
-                    direct.append(f'{rel}:{node.lineno}')
-                if isinstance(node, ast.List):
-                    words = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-                    if any(words[i:i + 3] == ['infer', 'model', 'run'] for i in range(len(words))) and rel not in CLI_ALLOWED:
-                        starts.append(f'{rel}:{node.lineno}')
-        for path in code_files('.mjs', '.ts', '.js'):
-            text = path.read_text()
-            for m in re.finditer(r"""['"]infer['"]\s*,\s*['"]model['"]\s*,\s*['"]run['"]""", text):
-                starts.append(f'{path.relative_to(ROOT).as_posix()}:{text.count(chr(10), 0, m.start()) + 1}')
-        self.assertEqual(direct, [], 'call model_service.run instead of help_chat.openclaw_model_run')
-        self.assertEqual(starts, [], 'a one-shot turn goes through model_service.run, not its own `infer model run`')
-        for rel in CLI_ALLOWED:
-            self.assertIn("'infer', 'model', 'run'", (ROOT / rel).read_text(), rel)  # the list stays true
-
-
-def code_files(*suffixes):
-    """The app's own code: no tests, dependencies, docs or build output."""
-    skip = {'tests', 'node_modules', 'docs', '.git', 'dist', 'build', 'scripts', 'site'}
-    for suffix in suffixes:
-        for path in ROOT.rglob('*' + suffix):
-            if not skip.intersection(path.relative_to(ROOT).parts[:-1]):
-                yield path
+    # The registry-wide checks (every one-shot place goes through model_service.run, none starts the CLI itself) look
+    # over the whole repository, so they run on every change: tests/test_architecture.py, OneShotModelTurns.
 
 
 if __name__ == '__main__':

@@ -4,13 +4,15 @@
 // modelRun, no prompt of its own, its own one-off session), with the same client identity and scopes, so nothing about
 // access changes.
 //
-// The service writes requests as JSON lines on stdin: {id, prompt, model?, thinking?, timeout_ms?}. Each answer is one
+// The service writes requests as JSON lines on stdin: {id, prompt, model?, thinking?, timeout_ms?}, or {cancel: id} to
+// stop a turn it gave up on. Just before a turn goes to the Gateway this writes {id, sent: true}; its answer is one
 // JSON line on stdout: {id, ok: true, text}, or {id, error} with error one of 'timeout', 'unavailable' (the Gateway
-// answered without a reply, as the CLI then fails too), 'gateway' (the Gateway couldn't be reached), 'invalid' (a
-// request this helper doesn't take) or 'stale' (OpenClaw or its settings changed since this process loaded them). The
-// service runs a turn answered 'gateway', 'invalid' or 'stale' through the CLI instead. Several can run at once. It
-// exits when stdin closes (after the turns still running), after IDLE_MS without a request, or once it is stale and
-// idle (the service starts it again when needed).
+// answered without a reply, as the CLI then fails too), 'gateway' (the Gateway couldn't be reached: the request never
+// went), 'lost' (the connection dropped after the request went: the model may still be answering it), 'cancelled',
+// 'invalid' (a request this helper doesn't take) or 'stale' (OpenClaw or its settings changed since this process loaded
+// them). The service runs a turn answered 'gateway', 'invalid' or 'stale' through the CLI instead, never a 'lost' one.
+// Several can run at once. It exits when stdin closes (after the turns still running and their answers are written),
+// after IDLE_MS without a request, or once it is stale and idle (the service starts it again when needed).
 import {randomUUID} from 'node:crypto';
 import {statSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -60,13 +62,18 @@ export function text(response) {
   return texts.length ? texts.join('\n').trim() : null;
 }
 
-// What a failed call says: 'timeout', 'gateway' when it didn't get through to the Gateway (not running, restarting,
-// the connection dropped), 'stale' when this process's OpenClaw files are gone (an update), 'unavailable' otherwise.
+// What a failed call says: 'timeout'; 'gateway' when the request never reached the Gateway (not running, restarting,
+// refused: OpenClaw's requestDispatched false); 'lost' when the connection dropped and the request may have gone
+// (requestDispatched true, or not known), so running it again could pay for it twice; 'stale' when this process's
+// OpenClaw files are gone (an update); 'unavailable' otherwise.
 export function failure(error, isTransport = () => false) {
   const message = String(error?.message || '');
+  const said = `${error?.code || ''} ${message}`;
   if (error?.code === 'ERR_MODULE_NOT_FOUND') return 'stale';
   if (/timeout|timed out/i.test(message)) return 'timeout';
-  if (isTransport(error) || /ECONNREFUSED|ECONNRESET|gateway closed|socket hang up/i.test(`${error?.code || ''} ${message}`)) return 'gateway';
+  if (error?.requestDispatched === true) return 'lost';
+  if (error?.requestDispatched === false || /ECONNREFUSED|ENOENT|EHOSTUNREACH|unreachable/i.test(said)) return 'gateway';
+  if (isTransport(error) || /ECONNRESET|gateway closed|socket hang up/i.test(said)) return 'lost';
   return 'unavailable';
 }
 
@@ -88,9 +95,14 @@ export async function serve({runtime = gatewayRuntime, input = process.stdin, ou
   const {callGatewayFromCli, isGatewayTransportError} = await runtime();
   const isTransport = typeof isGatewayTransportError === 'function' ? isGatewayTransportError : () => false;
   const write = line => output.write(JSON.stringify(line) + '\n');
+  // Exit once everything written has reached the service: on a pipe stdout may be asynchronous (macOS), and an exit
+  // before then lost the last answers.
+  let leaving = false;
+  const leave = () => { if (leaving) return; leaving = true; clearTimeout(idle); output.write('', () => exit(0)); };
+  const turns = new Map();  // id: AbortController, for {cancel: id}
   let idle, running = 0, closed = false, stale = false;
-  const done = () => { if (closed && !running) { clearTimeout(idle); exit(0); } };
-  const rest = () => { clearTimeout(idle); idle = setTimeout(() => exit(0), idleMs); };
+  const done = () => { if (closed && !running) leave(); };
+  const rest = () => { clearTimeout(idle); idle = setTimeout(leave, idleMs); };
   rest();
   write({ready: true});
   const lines = createInterface({input});
@@ -98,20 +110,25 @@ export async function serve({runtime = gatewayRuntime, input = process.stdin, ou
     rest();
     let given;
     try { given = JSON.parse(line); } catch { return; }
+    if (typeof given?.cancel === 'string') { turns.get(given.cancel)?.abort(); return; }
     const req = request(given);
     if (!req) { if (typeof given?.id === 'string') write({id: given.id, error: 'invalid'}); return; }
     stale = stale || now() !== loaded;
     if (stale) { write({id: req.id, error: 'stale'}); closed = true; done(); return; }
     const [params, extra] = call(req);
+    const stop = new AbortController();
+    turns.set(req.id, stop);
     running += 1;
     try {
-      const said = text(await callGatewayFromCli('agent', {json: true}, params, extra));
+      write({id: req.id, sent: true});
+      const said = text(await callGatewayFromCli('agent', {json: true}, params, {...extra, signal: stop.signal}));
       write(said === null ? {id: req.id, error: 'unavailable'} : {id: req.id, ok: true, text: said});
     } catch (error) {
-      const said = failure(error, isTransport);
+      const said = stop.signal.aborted ? 'cancelled' : failure(error, isTransport);
       if (said === 'stale') { stale = true; closed = true; }
       write({id: req.id, error: said});
     } finally {
+      turns.delete(req.id);
       running -= 1;
       done();
     }
