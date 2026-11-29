@@ -361,7 +361,9 @@ OTHER_WRITERS = {
     'event_projects': {'graph_board_reviews.py', 'project_split.py'},  # Split up moves threads between projects (graph.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
-    'facts': {'learning_loop.py', 'skills_app.py'},
+    # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
+    # connection at service start (work_removal.prune), where there is no Store to ask
+    'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py'},
     'fault_versions': {'machine/store/faults.py'},
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
@@ -416,7 +418,9 @@ OTHER_WRITERS = {
     'recaps': {'machine/app/recap.py'},
     'record_owners': {'crm_import.py'},
     'review_runs': {'machine/app/review.py', 'sandbox/load.py'},
-    'rule_changes': {'learning_loop.py', 'machine/app/recap.py', 'skills_app.py'},
+    # kept_lessons: only deletes the 'Draft rule' line of a held rule that is removed or expires (it holds the rule's
+    # text), also on a plain connection at service start (work_removal.prune), where there is no Store to ask
+    'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'skills_app.py'},
     'skill_clusters': {'skills_app.py'},
     'skills': {'sandbox/load.py'},
     'suggestions': {'fleet.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',

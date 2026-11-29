@@ -71,6 +71,7 @@ from machine.store.review import own_message, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
 import bring_in
+import kept_lessons
 import missed_work
 import next_actions
 import own_addresses
@@ -1038,6 +1039,9 @@ class ViewsStore(ConversationStore):
         notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page
             result['bring_in'] = notes
+        left = kept_lessons.status(self.connect)  # the owner's own lessons that wait after leaving a Work Fleet (kept_lessons.py)
+        if left:
+            result['kept_lessons'] = left
         return result
 
     def connector_views(self, db, accounts):
