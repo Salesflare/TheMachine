@@ -83,7 +83,7 @@ def covered_by(accounts, account):
 
 
 # Rows that keep a connection's history of its own reads: they stay with the share (it may read again one day)
-OWN_HISTORY = ('checkpoints', 'sync_activity', 'sync_daily', 'activity_accounts', 'history_backfill')
+OWN_HISTORY = ('checkpoints', 'sync_activity', 'sync_daily', 'activity_accounts', 'history_backfill', 'coverage_spans', 'coverage_span_counts')
 
 
 def merge_covered(accounts, store):

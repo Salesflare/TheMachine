@@ -109,7 +109,8 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'email_bounce_scan', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'fact_vectors', 'fleet_learn_vectors',
                 'gateway_starts', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_revisions', 'proposal_evidence', 'record_changes',
-                'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'talk_lines', 'team_blobs', 'team_files', 'team_mail')
+                'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
+                'team_blobs', 'team_files', 'team_mail')
 # What only the connections' cards read (connector_views): a sync round writes these, and only the cards are made again.
 SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'sync_activity')
 # Tables the status reads only a part of, kept by that part's own counter (stamps): activity_seen's opens of a to-do

@@ -24,7 +24,12 @@ def routine_recurring_instance(metadata):
 
 
 def excluded_by_rules(rules, event):
-    """Owner-chosen noise that is never stored (account config `exclude`; a routine_recurring rule only skips the review, see
+    return first_rule(rules, event) is not None
+
+
+def first_rule(rules, event):
+    """The position in `rules` of the first rule that leaves this event out, None for none (excluded_by_rules).
+    Owner-chosen noise that is never stored (account config `exclude`; a routine_recurring rule only skips the review, see
     routine_rules). A rule matches when
     all its conditions hold: `channels` (Slack channel names), `bots_only`, `packages`
     (Android package names), `chats` (WhatsApp or Telegram chat IDs), `senders` (email address substrings)
@@ -32,7 +37,7 @@ def excluded_by_rules(rules, event):
     usually combined with `titles` (exact event titles, case-insensitive), or `text`
     (case-insensitive regular expressions searched in the title and body)."""
     metadata = event.get('metadata') or {}
-    for rule in rules or []:
+    for index, rule in enumerate(rules or []):
         if 'channels' in rule and metadata.get('channel_name') not in rule['channels']:
             continue
         if rule.get('bots_only') and not (metadata.get('bot_id') or metadata.get('subtype') == 'bot_message'):
@@ -49,8 +54,8 @@ def excluded_by_rules(rules, event):
             continue
         if 'senders' in rule and not any(s.lower() in str(metadata.get('from', '')).lower() for s in rule['senders']):
             continue
-        return True
-    return False
+        return index
+    return None
 
 
 # Noise every owner has, on top of their own `exclude` rules. An account's `"default_exclude": false` turns these off.
@@ -77,6 +82,10 @@ def routine_rules(rules):
 # `default_exclude`: it holds for every owner.
 ANDROID_CHAT_APPS = {'packages': ['com.discord', 'com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger',
                                   'org.telegram.messenger.web', 'org.thunderdog.challegram', 'org.thoughtcrime.securesms']}
+
+
+# The default rules by name, for what a sync counts as left out by which rule (machine/store/coverage_spans.py)
+DEFAULT_RULES = {'android_status_notices': ANDROID_STATUS_NOTICES, 'routine_calendar': ROUTINE_CALENDAR, 'android_chat_apps': ANDROID_CHAT_APPS}
 
 
 def default_exclusions(config, account):

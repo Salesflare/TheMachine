@@ -1150,6 +1150,9 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 - **Today's access rules hold.** A to-do that is gone is not found, and nothing kept about it elsewhere is read. A
   message that is gone, from an account that left, under an exclusion or from someone deleted permanently is a gap
   without its text. A fact the owner removed is not shown.
+- **Whether anyone was looking.** For each account the to-do's messages came from, the time from the first message
+  until the to-do closed (or the cutoff, or now) is checked against its [coverage spans](#coverage-spans): a pause in
+  reading is a gap too.
 
 | Gap kind | Means |
 | --- | --- |
@@ -1615,6 +1618,33 @@ Deletion wins over keeping:
 
 `"keep_versions": false` in config.json stops new readings from being kept. What was kept stays until its message is
 deleted, and deletions keep reaching it.
+
+## Coverage spans
+
+A connection's checkpoint holds one state that every read overwrites, and its sync history goes after 30 days. So
+The Machine also keeps which periods of each account it read (`machine/store/coverage_spans.py`): each successful
+read extends a dated span of its account, taken from the checkpoint before it is overwritten, in the same transaction
+as the page. No message is ever "not there" without a way to tell whether anyone was looking.
+
+- **A span** (`coverage_spans`) is one stretch of reading without a pause longer than 6 hours (or three polls, for an
+  account polled less often). It keeps when the reads happened (`started_at`, `ended_at`), the times of the oldest and
+  newest message read in it, how many reads and new or changed messages, and how many were set aside or left out. A
+  read that follows within the pause extends the span, so a year of steady reading is one row per account. A
+  connection that was off for a week is two spans with the week between them. A backfill of older mail has its own
+  spans (`mode` `history`).
+- **Set aside and left out, by what** (`coverage_span_counts`): one row per cause, as a reference with a kind, an id
+  and a version, and a count. Kinds: `skip_reason` (a row a source could not take, from the checkpoint's own count),
+  `owner_rule` (your exclusion rule, by its place in the account's list, with a hash of the rule as its version, so a
+  changed rule counts apart), `default_rule` (one of The Machine's own, by name), `source_filter` (a source's own
+  filter, such as calendar invite answers) and `forgotten_person` (someone you deleted permanently, never named).
+  Numbers only: no message, title, sender or rule text.
+- **No timer.** Spans are the record of when The Machine was looking, and stay small.
+- **Deletion.** Work Fleet removal deletes the spans of the accounts it removes. Deleting your account or Machine
+  deletes the database they are in. Removing a connection keeps them, as it keeps its checkpoint and what it brought
+  in. An exclusion or a person deleted permanently leaves only a count, which names neither.
+- `assistant experience` labels what the spans do not cover between a to-do's first message and its end: a pause is
+  `never_recorded` (nothing was read then), the time since the last read is `not_yet`, a time before spans were kept is
+  `never_recorded`, and a time before an account's first kept read is `unknown`. At most the latest five per account.
 
 ## The proposal log
 
