@@ -1,6 +1,7 @@
 // One web search on a ChatGPT sign-in (openclaw-plugin/web-search.ts): the hosted search goes into that one request only.
 import './test-env.mjs';
 import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
 import {mkdtemp, readFile, readdir, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -19,15 +20,58 @@ try {
     prepareSimpleCompletionModelForAgent: async params => { calls.push(['prepare', params]); return prepared; },
     completeWithPreparedSimpleCompletionModel: async params => { calls.push(['complete', params]); return reply; },
   });
-  const search = params => webSearch(api, params, sdk);
+  // The app's key in its data folder (machine/signin_search._key), signing each call as the app does
+  const database = join(folder, 'events.sqlite'), key = 'k'.repeat(64);
+  await writeFile(join(folder, 'web-search.key'), key);
+  // each call its own second, counting back from the start, as no two of the app's are the same: a repeat is refused
+  const start = Math.floor(Date.now() / 1000);
+  let signedCalls = 0;
+  const sign = (params, at = start - signedCalls++, secret = key) =>
+    ({...params, at, mac: createHmac('sha256', secret).update(`${at}\n${params.model || ''}\n${params.prompt}`).digest('hex')});
+  // the same vector as tests/test_signin_search.py: what the app signs is what this checks
+  assert.equal(sign({prompt: 'Search once.', model: 'openai/gpt-6.1-sol'}, 1700000000).mac, 'b7056e14985513661bcfcd978a73fe38a549641424418a7608eb496c0d9a857d');
+  let lookups = true;
+  const asked = [];
+  const app = async (action, args) => { asked.push([action, args]); return {people: {on: lookups}}; };
+  const search = params => webSearch(api, sign(params), sdk, app);
+  const setConfig = extra => writeFile(config, JSON.stringify({database, ...extra}));
 
-  // Off unless the owner's config says so: nothing is even prepared.
+  // Off when the owner's config says false, or can't be read: nothing is even prepared.
   assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
-  await writeFile(config, '{"meeting_prep_signin_search":"true"}');
-  assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
+  for (const off of [JSON.stringify({database, meeting_prep_signin_search: false}), 'null', '{']) {
+    await writeFile(config, off);
+    assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
+  }
   assert.equal(calls.length, 0);
-  await writeFile(config, '{"meeting_prep_signin_search":true}');
+  // On by default: a config without the key (an owner who never touched it) searches.
+  await setConfig({});
   for (const prompt of ['', '  ', 'x'.repeat(2001), 5, undefined]) assert.equal((await search({prompt})).reason, 'invalid');
+  assert.deepEqual(await search({prompt: 'Search once.'}), {ok: true, text: '{"results":[]}'});
+  assert.deepEqual(asked, [['enrich', {}]]);  // Look up work contacts, as the app decides it (enrichment.people_on)
+
+  // Only the app's own call: any other Gateway client (a turn's shell with `openclaw gateway call`) is refused before
+  // anything is prepared, whatever it sends: no signature, another key, an old or a reused one, a changed prompt.
+  calls.length = 0;
+  const now = Math.floor(Date.now() / 1000), good = sign({prompt: 'Search twice.'}, now);
+  for (const params of [{prompt: 'Search once.'}, sign({prompt: 'x'}, now, 'z'.repeat(64)), sign({prompt: 'x'}, now - 600),
+    {...good, prompt: 'Something else.'}, {...good, mac: 'nothex'}, {...good, at: 'soon'}]) {
+    assert.deepEqual(await webSearch(api, params, sdk, app), {ok: false, reason: 'unsigned'});
+  }
+  assert.equal((await webSearch(api, good, sdk, app)).ok, true);
+  assert.deepEqual(await webSearch(api, good, sdk, app), {ok: false, reason: 'unsigned'});  // once only
+  await rm(join(folder, 'web-search.key'));
+  assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'unsigned'});  // no key: nothing is the app's
+  await writeFile(join(folder, 'web-search.key'), key);
+  assert.equal(calls.length, 2);  // the one good call
+  // Look up work contacts off, or the app can't say: no search
+  lookups = false;
+  assert.deepEqual(await search({prompt: 'off 1'}), {ok: false, reason: 'off'});
+  assert.deepEqual(await webSearch(api, sign({prompt: 'off 2'}), sdk, async () => { throw new Error('down'); }), {ok: false, reason: 'off'});
+  assert.deepEqual(await webSearch(api, sign({prompt: 'off 3'}), sdk), {ok: false, reason: 'off'});  // no way to ask the app
+  assert.equal(calls.length, 2);
+  lookups = true;
+  calls.length = 0;
+  await setConfig({meeting_prep_signin_search: true});
 
   // One request: the prompt alone, one tool, no session; the model asked for, or the main one.
   assert.deepEqual(await search({prompt: 'Search once.', model: 'openai/gpt-6.1-sol'}), {ok: true, text: '{"results":[]}'});
@@ -57,7 +101,40 @@ try {
   assert.equal((await search({prompt: 'x'})).reason, 'failed');
   reply = {stopReason: 'stop', content: []};
   assert.equal((await search({prompt: 'x'})).reason, 'empty');
-  assert.deepEqual(await webSearch(api, {prompt: 'x'}, async () => { throw new Error('secret detail'); }), {ok: false, reason: 'failed'});
+  assert.deepEqual(await webSearch(api, sign({prompt: 'x'}), async () => { throw new Error('secret detail'); }, app), {ok: false, reason: 'failed'});
+
+  // A turn can read the key (same account, no sandbox), so what it can spend is bounded on disk: a signature is taken
+  // once also across a Gateway restart, and at most PER_DAY searches a day go out, whoever asks.
+  reply = {stopReason: 'stop', content: [{type: 'text', text: '{"results":[]}'}]};
+  const taken = sign({prompt: 'before the restart'});
+  assert.equal((await webSearch(api, taken, sdk, app)).ok, true);
+  const restarted = await import('../openclaw-plugin/web-search.ts?restarted');
+  assert.deepEqual(await restarted.webSearch(api, taken, sdk, app), {ok: false, reason: 'unsigned'});
+  // The file gone or garbled after this Gateway wrote it: the day counts as full
+  const state = join(folder, 'web-search-state.json');
+  await rm(state);
+  assert.deepEqual(await webSearch(api, sign({prompt: 'after it went'}), sdk, app), {ok: false, reason: 'limit'});
+  await writeFile(state, '{garbled');
+  assert.deepEqual(await webSearch(api, sign({prompt: 'after it broke'}), sdk, app), {ok: false, reason: 'limit'});
+
+  // A Gateway that wrote nothing yet counts from the file: PER_DAY a day, then none
+  await rm(state);
+  const gateway = await import('../openclaw-plugin/web-search.ts?fresh');
+  const day = Date.UTC(2026, 10, 30, 12), atDay = (n, when = day) => sign({prompt: `search ${n}`}, Math.floor(when / 1000));
+  calls.length = 0;
+  for (let n = 0; n < gateway.PER_DAY; n++) assert.equal((await gateway.webSearch(api, atDay(n), sdk, app, day)).ok, true, `search ${n}`);
+  const used = atDay('used');
+  assert.deepEqual(await gateway.webSearch(api, used, sdk, app, day), {ok: false, reason: 'limit'});
+  assert.deepEqual(await webSearch(api, atDay('elsewhere'), sdk, app, day), {ok: false, reason: 'limit'});  // kept on disk
+  assert.equal(calls.length, 2 * gateway.PER_DAY);  // nothing prepared past the cap
+  // The file alone written back lower (no count, no signatures): the memory's higher count and its signatures hold
+  await writeFile(state, JSON.stringify({day: '2026-11-30', count: 0, used: {}}));
+  assert.deepEqual(await gateway.webSearch(api, atDay('lowered'), sdk, app, day), {ok: false, reason: 'limit'});
+  const next = day + 24 * 3600 * 1000, tomorrow = atDay('next day', next);
+  assert.equal((await gateway.webSearch(api, tomorrow, sdk, app, next)).ok, true);
+  await writeFile(state, JSON.stringify({day: '2026-12-01', count: 0, used: {}}));
+  assert.deepEqual(await gateway.webSearch(api, tomorrow, sdk, app, next), {ok: false, reason: 'unsigned'});  // taken, in memory
+  assert.equal(gateway.PER_DAY, 24);
 
   // Only the Gateway's own operator clients, no agent tool; an older Gateway goes without.
   const methods = [];

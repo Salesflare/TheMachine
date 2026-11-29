@@ -1,6 +1,8 @@
-"""One web search on the owner's own ChatGPT or Claude sign-in before a first meeting (machine/signin_search.py): off by
-default, a query of a public name, organization and website only, a set-up provider first, one try a day, and untrusted
+"""One web search on the owner's own ChatGPT or Claude sign-in before a first meeting (machine/signin_search.py): on unless
+the owner set it off, a query of a public name, organization and website only, a set-up provider first, one try a day, and untrusted
 results read strictly. Stand-in Claude Code and Gateway only: nothing is searched."""
+import hashlib
+import hmac
 import json
 import subprocess
 import tempfile
@@ -38,10 +40,12 @@ class SigninSearch(unittest.TestCase):
             kept.clear()
             self.addCleanup(kept.clear)
 
-    def config(self, model='openai/gpt-6.1-sol', on=True):
+    def config(self, model='openai/gpt-6.1-sol', on=None):
+        """A Machine's config; on None: the key isn't there (an owner who never touched it)."""
         path = Path(self.temp.name) / 'openclaw.json'
         path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': model}}}}))
-        return {'openclaw': 'oc', 'claude': '/opt/claude', 'openclaw_config': str(path), **({'meeting_prep_signin_search': True} if on else {})}
+        return {'openclaw': 'oc', 'claude': '/opt/claude', 'openclaw_config': str(path), 'database': str(Path(self.temp.name) / 'events.sqlite'),
+                **({} if on is None else {'meeting_prep_signin_search': on})}
 
     def run_cli(self, args, **kw):
         self.calls.append(args)
@@ -50,11 +54,39 @@ class SigninSearch(unittest.TestCase):
     def search(self, ask=PERSON, config=None, **kw):
         return signin_search.search(config or self.config(), ask, run=self.run_cli, **kw)
 
-    def test_off_by_default_and_nothing_runs(self):
-        for value in (False, None, 'yes', 1):
-            self.assertIsNone(self.search(config={**self.config(on=False), 'meeting_prep_signin_search': value}))
+    def test_on_by_default_and_an_owners_false_stays_off(self):
         self.assertIsNone(self.search(config=self.config(on=False)))
-        self.assertEqual(self.calls, [])
+        self.assertEqual(self.calls, [])  # off: not even the providers are read
+        for n, on in enumerate((None, True, 'yes')):  # never touched, the control plane's old true, anything but false
+            signin_search._tried.clear()
+            self.assertEqual(len(self.search(config=self.config(on=on))), 1, on)
+            self.assertEqual(len([c for c in self.calls if 'gateway' in c]), n + 1)
+
+    def test_the_plugins_daily_cap_is_what_meeting_prep_can_ask(self):
+        import re
+        import meeting_prep
+        plugin = (Path(__file__).resolve().parents[1] / 'openclaw-plugin/web-search.ts').read_text()
+        cap = int(re.search(r'export const PER_DAY = (\d+);', plugin).group(1))
+        self.assertEqual(cap, meeting_prep.PER_DAY * (meeting_prep.WEB_PEOPLE + meeting_prep.WEB_ORGS))
+
+    def test_the_key_is_made_once_and_signs_as_the_plugin_checks(self):
+        key = Path(self.temp.name) / 'web-search.key'
+        key.write_text('k' * 64)
+        made = signin_search.signed(self.config(), {'prompt': 'Search once.', 'model': 'openai/gpt-6.1-sol'}, at=1700000000)
+        # the same vector as tests/test_web_search_plugin.mjs
+        self.assertEqual(made['mac'], 'b7056e14985513661bcfcd978a73fe38a549641424418a7608eb496c0d9a857d')
+        self.assertEqual(key.read_text(), 'k' * 64)  # never made again
+        key.unlink()
+        first = signin_search._key(self.config())
+        self.assertEqual((len(first), signin_search._key(self.config())), (64, first))
+
+    def test_a_signed_out_claude_pauses_for_the_day(self):
+        signed_out = Answer(json.dumps({'type': 'result', 'is_error': True, 'result': 'Not logged in · Please run /login'}), returncode=1)
+        call = mock.Mock(return_value=signed_out)
+        for _ in range(3):
+            self.assertIsNone(self.search(config=self.config('claude-cli/claude-opus-5-5'), call=call))
+        self.assertEqual(call.call_count, 1)  # one try, then that query waits a day
+        self.assertFalse([c for c in self.calls if 'gateway' in c])  # never another sign-in in its place
 
     def test_a_search_provider_the_owner_set_up_keeps_priority(self):
         for row in ({'id': 'brave', 'configured': True, 'selected': False, 'envVars': ['BRAVE_API_KEY']}, {'id': 'duckduckgo', 'configured': True, 'selected': True, 'envVars': []}):
@@ -74,7 +106,12 @@ class SigninSearch(unittest.TestCase):
         [call] = [c for c in self.calls if 'gateway' in c]
         self.assertEqual(call[1:4], ['gateway', 'call', signin_search.METHOD])
         params = json.loads(call[call.index('--params') + 1])
-        self.assertEqual(set(params), {'prompt', 'model'})
+        self.assertEqual(set(params), {'prompt', 'model', 'at', 'mac'})
+        # signed with the key it made beside the database, owner-only, as the plugin checks it
+        key = Path(self.temp.name) / 'web-search.key'
+        self.assertEqual(oct(key.stat().st_mode & 0o777), '0o600')
+        said = f"{params['at']}\n{params['model']}\n{params['prompt']}".encode()
+        self.assertEqual(params['mac'], hmac.new(key.read_text().strip().encode(), said, hashlib.sha256).hexdigest())
         self.assertEqual(params['prompt'], signin_search.PROMPT.format(query='"Sam Rivera" "Globex Labs"', who='Sam Rivera of Globex Labs (globex.example)', rows=5))
         self.assertLess(len(params['prompt']), 2000)  # what openclaw-plugin/web-search.ts takes
 

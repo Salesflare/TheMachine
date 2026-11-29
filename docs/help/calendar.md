@@ -125,7 +125,7 @@ A work briefing reads no personal notes, and nothing from someone else's Machine
 
 It uses what is already on your Machine. For a first meeting with someone at a company, it also reads the home page of the company's website.
 
-It also does a short web search on their name and company. On a hosted Machine the search runs on your own ChatGPT or Claude sign-in and takes a little of that plan. On your own computer it uses the search provider you set up in OpenClaw, or your sign-in once you turn that on (`meeting_prep_signin_search` in `config.json`). A provider you set up always comes first.
+It also does a short web search on their name and company. It uses the search provider you set up in OpenClaw, else your own ChatGPT or Claude sign-in, which takes a little of that plan. With an OpenAI API key or another model and no provider, nothing is searched. To keep only the sign-in search off, set `meeting_prep_signin_search` to `false` in `config.json`.
 
 Only their public name, company name and website go to the search, never your messages. What it found comes with a link and is reused for 30 days. On ChatGPT the model names the link and nothing checks it: open it before you rely on what it says. The to-do's chat shows **Searched the web**.
 

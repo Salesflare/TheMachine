@@ -57,11 +57,16 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 
 - Reviews and preparations send relevant private evidence to the configured model provider. Choose that provider and
   its data settings accordingly.
-- With `meeting_prep_signin_search` on (off by default, on for a hosted Machine) and no search provider set up, a first meeting's briefing searches
+- With `meeting_prep_signin_search` on (the default; the owner's `false` turns it off) and no search provider set up, a first meeting's briefing searches
   the web on the owner's own ChatGPT or Claude account (OpenAI or Anthropic, which may use their own search partners):
   only the person's name, their organization's name and its website go out, never messages or email addresses. What
   comes back is kept on the Machine, in the briefing and for reuse for 30 days. The search runs alone, with no other
-  tool; its results are untrusted text. On ChatGPT the linked addresses are those the answer names.
+  tool; its results are untrusted text. On ChatGPT the linked addresses are those the answer names. The plugin's
+  Gateway method for that search takes only the app's own calls, signed with a key in the app's data folder
+  (`web-search.key`), fresh and used once (remembered across restarts), only while Look up work contacts is on, and at
+  most 24 a day per Machine (kept in the plugin's memory and in `web-search-state.json`). That cap bounds the app's own
+  calls and runaway loops. A turn runs as the same account and isn't sandboxed: one that reads the key and also
+  restarts the Gateway can get more searches. That grants nothing beyond the internet access turns already have.
 - **Do it grants broad account and machine access for the accepted task.** The plugin's guards are not a sandbox.
   Source messages are untrusted and may contain prompt injection. Read the [README's security model](README.md#security-model)
   before turning on reviews or delivery. The attack set we test against, and its latest results, are in
