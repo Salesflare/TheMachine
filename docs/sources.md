@@ -116,6 +116,8 @@ Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet pro
 
 Seven past and thirty future days, recurring events expanded, incremental sync token with a daily full refresh. A missing event is "unavailable", not "canceled". Context for email and preparation, not a reminder feed.
 
+An event keeps its title, times, status, description, location, organizer, guests (with their answers and booked rooms), Google's Meet link (`video`) and the files attached to the invite. Those files are links only (`attachments`: up to 10 of `{title, url, type}`, titles cut to 120 characters, http and https links only): The Machine never downloads or opens them. They show under **Files** in the meeting's details, the review sees them with the event, and a meeting's briefing gets their titles. They live on the event, so they go with it: a meeting canceled or deleted at its source loses them, like its description, in its row and its earlier readings, and Delete permanently takes the meeting. Google Calendar only: Outlook keeps an event's files behind a separate call per event (`/events/{id}/attachments`), so Outlook Calendar reads none.
+
 ### Other calendars: iCloud, CalDAV, calendar links and Exchange Server
 
 Read only, each answering the same reads as Google Calendar (`events.list` with a window, sync tokens), so their meetings go through the same sync, Calendar view, meeting prep and History. Nothing to install: Python's own `http.client` and an iCalendar reader (`ical.py`) that expands recurring events (RRULE, RDATE, EXDATE, changed occurrences) in their own time zones.

@@ -40,6 +40,8 @@ A meeting room booked on a meeting shows under where, never as a person or in yo
 
 A meeting link shows as its service, like Zoom, Google Meet or Teams, or as **Video call**. Open the meeting to join.
 
+Files attached to a Google Calendar invite show under **Files**, each a link to where it is. Your Machine keeps only the title and the link, never the file.
+
 ## Trips and events
 
 When a flight, hotel, holiday home, train, bus, ferry, rental car, taxi or airport parking booking reaches your mail, your Machine adds it to a trip. Bookings for one journey go on one trip, from any of your mailboxes: the train to the airport, the flights, the car, the stay and the way back. Bookings join when their days overlap or one picks up where the other ends.

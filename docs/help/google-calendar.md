@@ -9,7 +9,7 @@ order: 11
 ---
 ## What it reads
 
-Your events from 7 days back to 30 days ahead, with repeating events filled in. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting.
+Your events from 7 days back to 30 days ahead, with repeating events filled in. They show in the [Calendar](calendar.md) tab and help to-dos about a meeting. Files attached to an invite are kept as their title and link only.
 
 ## What it can do
 

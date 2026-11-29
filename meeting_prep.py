@@ -83,6 +83,7 @@ import graph
 import mail_senders
 import timeutil
 from machine import kinds, model_reply, todo_states
+from machine.sources.calendar import event_files
 from machine.store import graph_history, graph_promises, message_view
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import conversation_of
@@ -916,6 +917,7 @@ def prompt(meeting, found, tz, lang_rule, note=''):
     local = meeting['start'].astimezone(tz)
     about = {'title': meeting['title'], 'starts': local.strftime('%A %Y-%m-%d %H:%M'),
              'description': re.sub(r'\s+', ' ', meeting['body'].split('\nParticipants:')[0])[:600],
+             **({'files': [f['title'] for f in files]} if (files := event_files(meeting.get('meta') or {})) else {}),  # attached to the invite: titles only
              **({'colleagues': found['team']} if found.get('internal') else {'outside_guests': found['people'], 'organizations': found.get('organizations') or []})}
     web = found.get('web') or {}
     if web:

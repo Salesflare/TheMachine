@@ -56,6 +56,43 @@ def calendar_time(value, timezone):
     return stamp.astimezone(dt.timezone.utc).isoformat()
 
 
+ATTACHMENTS = 10  # an event's file links kept, at most (event_attachments)
+
+
+def attachment_url(value):
+    """A file link as given, when it is an http(s) address (never javascript: or data:); '' otherwise."""
+    url = str(value or '').strip()
+    if re.search(r'[\s\x00-\x1f\x7f]', url):
+        return ''
+    try:
+        parts = urllib.parse.urlsplit(url)
+        return url if parts.scheme.lower() in ('http', 'https') and parts.hostname and len(url) <= 1000 else ''
+    except ValueError:
+        return ''
+
+
+def event_attachments(raw):
+    """The files on an invite as links only, [{title, url, type}]: Google Calendar's attachments (a Drive file's title,
+    its link and its type). Never the file itself; up to ATTACHMENTS, titles cut short."""
+    found = []
+    for a in raw.get('attachments') or [] if isinstance(raw.get('attachments'), list) else []:
+        url = attachment_url(a.get('fileUrl')) if isinstance(a, dict) else ''
+        if url and url not in {f['url'] for f in found}:
+            title = ' '.join(str(a.get('title') or '').split())[:120] or urllib.parse.urlsplit(url).hostname
+            found.append({'title': title, 'url': url, **({'type': str(a['mimeType'])[:100]} if a.get('mimeType') else {})})
+        if len(found) >= ATTACHMENTS:
+            break
+    return found
+
+
+def event_files(metadata):
+    """An event's file links as its details show them, [{title, url}]: each link checked again when read, whatever
+    wrote the row, so only an http(s) one ever reaches the page or a prompt."""
+    kept = metadata.get('attachments') if isinstance(metadata.get('attachments'), list) else []
+    return [{'title': str(a.get('title') or '')[:120] or urllib.parse.urlsplit(url).hostname, 'url': url}
+            for a in kept[:ATTACHMENTS] if isinstance(a, dict) and (url := attachment_url(a.get('url')))]
+
+
 def calendar_event(account, raw, timezone):
     start, end = raw['start'], raw['end']
     # resource: a room or other thing booked on the invite (Google's flag), never a person
@@ -84,6 +121,8 @@ def calendar_event(account, raw, timezone):
         metadata['created'] = raw['created']
     if raw.get('hangoutLink'):  # Google's own call: its link is in no text of the event (meet.video_link, VIDEO_LINKS)
         metadata['video'] = str(raw['hangoutLink'])[:300]
+    if attachments := event_attachments(raw):  # the files on the invite, as links (Google's; Outlook's need a call per event)
+        metadata['attachments'] = attachments
     if raw.get('transparency') == 'transparent':  # shown as free: never a clash (calendar_clashes.py)
         metadata['transparency'] = 'transparent'
     elif 'date' in start and raw.get('busy', raw.get('eventType') not in ('birthday', 'workingLocation')):

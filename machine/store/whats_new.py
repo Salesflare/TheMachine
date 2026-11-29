@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'meeting-files', 'date': '2026-11-29', 'weight': 1, 'title': 'Files on a meeting',
+     'text': 'Files attached to a Google Calendar invite now show in the meeting’s details, one tap away. Only their links are kept.',
+     'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
     {'id': 'claude-photos', 'date': '2026-11-29', 'weight': 1, 'title': 'Photos read with Claude too',
      'text': 'With Claude as your AI, The Machine now reads WhatsApp photos and second-hand listing photos, and runs its '
              'weekly check for missed work.',

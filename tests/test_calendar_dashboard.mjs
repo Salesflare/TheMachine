@@ -22,7 +22,8 @@ const iso=d=>d.toISOString(),now=iso(new Date());
 const meetings=[
  {id:101,account_id:'cal',title:'Team standup',start:iso(at(0,0,0)),end:iso(at(0,0,1)),all_day:false,location:'',guests:6,url:'https://calendar.google.com/calendar/event?eid=standup'},
  {id:102,account_id:'cal',title:'Pilot review with Northwind',start:iso(soon),end:iso(new Date(soon.getTime()+45*6e4)),all_day:false,location:'Zoom',guests:3,url:'https://calendar.google.com/calendar/event?eid=pilot'},
- {id:103,account_id:'cal',title:'Quarterly planning',start:iso(at(1,14)),end:iso(at(1,15,30)),all_day:false,location:'Main Street 14',rooms:['Falcon Heavy Meeting Room'],guests:8,with:[{name:'Andrea',email:'andrea@client.example'},{name:'',email:'kim@client.example'}],url:'https://calendar.google.com/calendar/event?eid=planning'},
+ {id:103,account_id:'cal',title:'Quarterly planning',start:iso(at(1,14)),end:iso(at(1,15,30)),all_day:false,location:'Main Street 14',rooms:['Falcon Heavy Meeting Room'],guests:8,with:[{name:'Andrea',email:'andrea@client.example'},{name:'',email:'kim@client.example'}],url:'https://calendar.google.com/calendar/event?eid=planning',
+  files:[{title:'Q4 plan',url:'https://docs.example/q4-plan'},{title:'Budget sheet',url:'https://docs.example/budget'}]},
  {id:104,account_id:'cal',title:'Team offsite',start:iso(at(3,0)),end:iso(at(5,0)),all_day:true,location:'Lakeside',guests:0,url:null},
  {id:105,account_id:'cal',title:'Intro call with Example Ltd',start:iso(at(4,11)),end:iso(at(4,11,30)),all_day:false,location:'',guests:1,url:'https://calendar.google.com/calendar/event?eid=intro'},
  {id:106,account_id:'cal',title:'Dentist',start:iso(at(6,8,30)),end:iso(at(6,8,30)),all_day:false,location:'',guests:0,url:null},  // no end time: ends when it starts
@@ -151,6 +152,7 @@ try{
   const vrows=await page.locator('#cal-v-rows div').evaluateAll(els=>els.map(e=>e.querySelector('dt').textContent+': '+e.querySelector('dd').textContent));
   // A booked room is where it is, after the location, never a person under With
   assert.ok(vrows.includes('Where: Main Street 14 · Falcon Heavy Meeting Room'),vrows.join(' / '));assert.ok(!vrows.some(r=>r.startsWith('With:')&&r.includes('Falcon')),vrows.join(' / '));assert.ok(!vrows.some(r=>r==='With: 8 guests'),vrows.join(' / '));
+  assert.ok(vrows.includes('Files: Q4 planBudget sheet'),vrows.join(' / '));
   const who=await page.locator('#cal-v-rows .cal-v-who').evaluateAll(n=>n.map(e=>[e.textContent,e.title]));
   assert.deepEqual(who,[['Andrea andrea@client.example','andrea@client.example'],['kim@client.example','kim@client.example'],['and 6 more','']]);
   // A meeting link reads as its service in the row, never a raw address; the meeting's details open it
@@ -160,6 +162,12 @@ try{
   const link=await page.evaluate(()=>{const v=$('#cal-view');v.close();calView({id:'v1',title:'Sync',start:'2026-11-13T12:30:00Z',end:'2026-11-13T13:00:00Z',location:'https://meet.google.com/abc-defg-hij'});
    const a=document.querySelector('#cal-v-rows a.cal-v-link'),out=a&&[a.closest('dd').textContent,a.href,a.target,a.rel];v.close();return out});
   assert.deepEqual(link,['Google Meet','https://meet.google.com/abc-defg-hij','_blank','noopener noreferrer']);
+  // The invite's files: one titled link a line under Files, the title as text; a link that isn't http(s) goes nowhere
+  const files=await page.evaluate(()=>{const v=$('#cal-view');v.close();calView({id:'v2',title:'Sync',start:'2026-11-13T12:30:00Z',end:'2026-11-13T13:00:00Z',
+    files:[{title:'Plan <b>v2</b>',url:'https://docs.example/plan'},{title:'Odd',url:'javascript:alert(1)'}]});
+   const d=[...document.querySelectorAll('#cal-v-rows div')].find(x=>x.querySelector('dt').textContent==='Files')?.querySelector('dd'),
+    out=d&&[...d.querySelectorAll('a')].map(a=>[a.textContent,a.getAttribute('href'),a.target,a.rel,a.children.length]);v.close();return out});
+  assert.deepEqual(files,[['Plan <b>v2</b>','https://docs.example/plan','_blank','noopener noreferrer',0],['Odd','#','_blank','noopener noreferrer',0]]);
   await page.locator('#calendar-view [data-cal-view="103"]').click();await view.waitFor();
   if(process.env.CALENDAR_SHOT){await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-1440-detail.png`});await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(300);
    await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-1440-light-detail.png`});await page.emulateMedia({colorScheme:'dark'})}

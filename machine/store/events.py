@@ -26,6 +26,7 @@ from machine.sources.calendar import (
     calendar_owner_name,
     calendar_room,
     calendar_rooms,
+    event_files,
     room_name,
 )
 from machine.sources.exclusions import excluded_by_rules, first_rule, routine_rules
@@ -325,6 +326,9 @@ class EventsStore:
                     event = {k: v for k, v in event.items() if k != 'gone'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
                     event = {**event, 'title': '', 'body': ''}
+                if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
+                    # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
+                    event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
                 settled = history_store.from_before(event.get('occurred_at'), line)
                 if event['account_id'] != account:
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -386,6 +390,8 @@ class EventsStore:
                                'analyzed_version=CASE WHEN history=1 THEN version+1 ELSE analyzed_version END WHERE id=?', (*values, old['id']))
                     if event['deleted']:  # deleted at its source: no earlier reading keeps its text; a canceled meeting keeps its frame
                         event_versions.clear(db, old['id'], text_only=event_versions.canceled(event))
+                        if event_versions.canceled(event):  # its frame stays in earlier readings, the invite's files don't
+                            event_versions.without(db, old['id'], 'attachments', *((self.sealer.open_json, self.sealer.seal_json) if self.protected else ()))
                     elif keeping and event_versions.ephemeral(event['kind']):
                         event_versions.bound(db, old['id'])
                     if how:
@@ -674,6 +680,7 @@ class EventsStore:
                 **({'rooms': [n[:120] for n in where if n.casefold() not in str(m.get('location') or '').casefold()][:4]} if where else {}),
                 'people': list(dict.fromkeys(people))[:20], 'with': met, 'shared': ((names or {}).get(r['account_id']) or calendar_owner_name(m)) if theirs else None,
                 'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
+                **({'files': files} if (files := event_files(m)) else {}),  # the invite's files, as links
                 **({'edit': dict(zip(('start', 'end', 'all_day'), calendar_edit_times(m)))}
                    if r['account_id'] in writable and not calendar_guests(m, owner) else {})}))
         # Who it's with, by name: the invite's name, else the Graph's for that address, else the address

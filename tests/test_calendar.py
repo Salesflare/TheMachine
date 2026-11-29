@@ -42,10 +42,14 @@ class Calendar(unittest.TestCase):
             meeting('ongoing', {'dateTime': '2026-10-22T23:30:00+02:00'}, {'dateTime': '2026-10-23T00:30:00+02:00'}, 'Late call'),
             meeting('pilot', {'dateTime': '2026-10-23T18:00:00+02:00'}, {'dateTime': '2026-10-23T18:45:00+02:00'}, location='Zoom',
                     attendees=[{'email': 'owner@example.com', 'self': True, 'responseStatus': 'accepted'},
-                               {'email': 'sam@client.example'}, {'email': 'kim@client.example'}]),
+                               {'email': 'sam@client.example'}, {'email': 'kim@client.example'}],
+                    attachments=[{'fileUrl': 'https://drive.google.com/open?id=plan1', 'title': 'Pilot plan', 'mimeType': 'application/vnd.google-apps.document',
+                                  'iconLink': 'https://drive-thirdparty.googleusercontent.com/16/type/doc', 'fileId': 'plan1'},
+                                 {'fileUrl': 'javascript:alert(1)', 'title': 'Not a file'}]),
             meeting('declined', {'dateTime': '2026-10-24T09:00:00+02:00'}, {'dateTime': '2026-10-24T10:00:00+02:00'}, 'Said no',
                     attendees=[{'email': 'owner@example.com', 'self': True, 'responseStatus': 'declined'}]),
-            meeting('cancelled', {'dateTime': '2026-10-24T11:00:00+02:00'}, {'dateTime': '2026-10-24T12:00:00+02:00'}, 'Off', status='cancelled'),
+            meeting('cancelled', {'dateTime': '2026-10-24T11:00:00+02:00'}, {'dateTime': '2026-10-24T12:00:00+02:00'}, 'Off', status='cancelled',
+                    attachments=[{'fileUrl': 'https://drive.google.com/open?id=off1', 'title': 'Off agenda'}]),
             meeting('offsite', {'date': '2026-10-26'}, {'date': '2026-10-28'}, 'Team offsite'),
             meeting('later', {'dateTime': '2026-11-02T09:00:00+01:00'}, {'dateTime': '2026-11-02T10:00:00+01:00'}, 'Next month'),
             odd])
@@ -149,7 +153,9 @@ class Calendar(unittest.TestCase):
         rows = self.store.calendar(['cal'], *self.week)
         self.assertEqual([r['title'] for r in rows], ['Late call', 'Pilot review', 'Odd link', 'Team offsite'])
         pilot = rows[1]
-        self.assertEqual(set(pilot), {'id', 'account_id', 'title', 'start', 'end', 'all_day', 'location', 'guests', 'people', 'with', 'url', 'shared'})
+        self.assertEqual(set(pilot), {'id', 'account_id', 'title', 'start', 'end', 'all_day', 'location', 'guests', 'people', 'with', 'url', 'shared', 'files'})
+        self.assertEqual(pilot['files'], [{'title': 'Pilot plan', 'url': 'https://drive.google.com/open?id=plan1'}])  # links only, http(s) only
+        self.assertNotIn('files', rows[0])  # none on the invite: no key
         self.assertEqual((pilot['people'], pilot['shared']), (['sam@client.example', 'kim@client.example'], None))
         self.assertEqual(pilot['with'], [{'name': '', 'email': 'sam@client.example'}, {'name': '', 'email': 'kim@client.example'}])
         self.assertEqual((pilot['start'], pilot['end'], pilot['location'], pilot['guests']),
