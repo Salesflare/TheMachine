@@ -237,6 +237,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     be read (`ask`), and the rest and cap after that (`waiting`, in memory, no table). Used where an unreadable reply
     would otherwise stand as an answer: briefings, the checks that close to-dos and promises, person summaries; the first
     pass only reads with it. A new small turn that keeps a verdict uses it too.
+    Native structured output was measured in its place and not used (`evals/structured-output`): OpenClaw's one-shot
+    turn takes no schema, and on Claude Code it doubled the input with no unreadable reply to save.
   - `machine/upkeep/agent_workspaces.py`: the nightly cleanup of Claude Code and Codex job folders nothing needs any
     more (retention.py runs it; it only reads `agent_jobs`, `suggestions` and `agent_relayed`).
   - `machine/upkeep/memory_rebuild.py`: an OpenClaw memory index rebuild that never ends by itself (the installer
