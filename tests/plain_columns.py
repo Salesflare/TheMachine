@@ -41,7 +41,7 @@ memory_use.purpose memory_use.how merge_effects.operation milestones.name missed
 missed_audit_items.what missed_audit_items.label missed_audits.result ms_photo_accounts.scopes ms_photo_accounts.offered
 ms_photo_asks.outcome network_outbox.method network_outbox.path network_people.relation network_pins.keys note_page_links.target
 note_pages.area note_pages.starts note_pages.ends note_writeups.basis notify_app_devices.platform notify_desks.desk notify_digests.channels
-opportunity_items.threads
+opportunity_items.threads openclaw_import_state.value
 notify_queue.batch notify_queue.channel notify_queue.delivery notify_queue.ref org_aliases.alias org_aliases.target org_apart.a org_apart.b
 own_addresses.sources pacing_starts.win person_facts.field person_orgs.via person_photos.type
 preparations.use_events preparations.connect preparations.update_retry preparations.move_to

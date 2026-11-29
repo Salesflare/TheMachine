@@ -12,6 +12,8 @@ Where a skill comes from:
 - learned: how a site or workflow was done on the owner's own Do it task that went well (learned_skills.py), with
   personal details taken out and checked by meaning; on without a tap, kept up to date and retired by itself. The
   owner's edit makes it theirs (mine), and learning never changes one of theirs.
+- openclaw: a copy of a skill OpenClaw has of its own (its workspace folders, its skill workshop), kept as a record
+  (status 'record', openclaw_records.py): never written to the folder, offered to a run or listed here.
 
 Safety: a skill is instructions, nothing else. Only name, description and instructions travel and get written; no
 OpenClaw metadata (no environment, install steps, tool dispatch or allowed tools), no scripts. So a skill can't widen
@@ -61,7 +63,7 @@ CREATE TABLE IF NOT EXISTS skill_task_decided(task TEXT PRIMARY KEY,name TEXT NO
 CREATE TABLE IF NOT EXISTS skill_hints(id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,skill TEXT NOT NULL,kind TEXT NOT NULL,name TEXT NOT NULL,
   summary TEXT,why TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
 '''
-STATUSES = ('on', 'off', 'proposed', 'incoming')
+STATUSES = ('on', 'off', 'proposed', 'incoming')  # and 'record': a copy of one of OpenClaw's own, never acted on (openclaw_records.py)
 FOLDER = 'the-machine'          # under <workspace>/skills
 MARKER = '.managed-by-the-machine'
 NAME_CHARS, DESCRIPTION_CHARS, BODY_CHARS, NOTE_CHARS = 60, 300, 16000, 300
@@ -373,6 +375,53 @@ def drop_task_proposal(db, task):
         pass
 
 
+# -- Records of OpenClaw's own skills (openclaw_records.py reads them from OpenClaw; this writes their rows) ----------
+RECORD, RECORD_ORIGIN, RECORDS_MAX = 'record', 'openclaw', 200
+
+
+def record_id(key):
+    return 'sk_oc_' + hashlib.sha256(str(key).encode()).hexdigest()[:16]
+
+
+def keep_record(db, key, folder, name, description, body, imported, stamp):
+    """One of OpenClaw's skills as a record (status 'record', origin 'openclaw'), in the caller's transaction:
+    'new', 'changed' (its file's hash, imported['file_sha'], changed: the earlier words are kept first, change_log) or
+    None (the same file, more than RECORDS_MAX records, or a row that is not a record)."""
+    row = db.execute('SELECT * FROM skills WHERE id=?', (record_id(key),)).fetchone()
+    text = json.dumps(imported, sort_keys=True)
+    if row is None:
+        if db.execute('SELECT count(*) FROM skills WHERE origin=? AND status=?', (RECORD_ORIGIN, RECORD)).fetchone()[0] >= RECORDS_MAX:
+            return None
+        db.execute('INSERT INTO skills(id,slug,name,description,body,status,origin,sha,imported,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                   (record_id(key), slug_of(folder), name, description, body, RECORD, RECORD_ORIGIN, digest(name, description, body), text, stamp, stamp))
+        return 'new'
+    if row['origin'] != RECORD_ORIGIN or row['status'] != RECORD:
+        return None
+    before = json.loads(row['imported'] or '{}')
+    if before.get('file_sha') == imported.get('file_sha'):
+        if before != imported:  # back after it went, or the workshop's log moved on
+            db.execute('UPDATE skills SET imported=? WHERE id=?', (text, row['id']))
+        return None
+    change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, RECORD_ORIGIN, why='import')
+    db.execute('UPDATE skills SET name=?,description=?,body=?,sha=?,imported=?,version=version+1,updated_at=? WHERE id=?',
+               (name, description, body, digest(name, description, body), text, stamp, row['id']))
+    return 'changed'
+
+
+def records(db):
+    """OpenClaw's skills kept as records: {id: imported}."""
+    return {r['id']: json.loads(r['imported'] or '{}') for r in db.execute('SELECT id,imported FROM skills WHERE origin=? AND status=?', (RECORD_ORIGIN, RECORD))}
+
+
+def record_gone(db, skill_id, stamp):
+    """A record whose file is not in OpenClaw any more: kept, marked gone. True when it was marked now."""
+    imported = records(db).get(skill_id)
+    if imported is None or imported.get('gone'):
+        return False
+    db.execute('UPDATE skills SET imported=? WHERE id=? AND status=?', (json.dumps({**imported, 'gone': stamp}, sort_keys=True), skill_id, RECORD))
+    return True
+
+
 def task_of(db, skill_id):
     """The to-do whose run proposed this skill, if any."""
     try:
@@ -593,8 +642,8 @@ class Skills:
         return slug
 
     def row(self, db, skill_id):
-        row = db.execute('SELECT * FROM skills WHERE id=?', (str(skill_id or ''),)).fetchone()
-        if not row:
+        row = db.execute('SELECT * FROM skills WHERE id=? AND status!=?', (str(skill_id or ''), RECORD)).fetchone()
+        if not row:  # an OpenClaw record is not the owner's to act on: it stays as found
             raise OwnerError('That skill is gone')
         return row
 
@@ -723,7 +772,7 @@ class Skills:
             if db.execute("SELECT COUNT(*) FROM skills WHERE status='proposed'").fetchone()[0] >= OPEN_PROPOSALS:
                 raise OwnerError(f'{OPEN_PROPOSALS} proposed skills already wait for the owner')
             on_hand = self.on_hand(db)
-            if not update and db.execute('SELECT 1 FROM skills WHERE sha=? OR (name=? AND status IN (\'on\',\'off\',\'proposed\'))',
+            if not update and db.execute('SELECT 1 FROM skills WHERE (sha=? AND status!=\'record\') OR (name=? AND status IN (\'on\',\'off\',\'proposed\'))',
                                          (digest(name, description, body), name)).fetchone():
                 return {'ok': True, 'duplicate': True}
             target, linked, relation = check_against(on_hand, update, related, relation, new)
@@ -891,7 +940,7 @@ class Skills:
         with self.connect() as db:
             ensure(db)
             notes_kept = 'merged_into' in {c[1] for c in db.execute('PRAGMA table_info(facts)')}
-            rows = db.execute("SELECT * FROM skills ORDER BY CASE status WHEN 'incoming' THEN 0 WHEN 'proposed' THEN 1 ELSE 2 END, name COLLATE NOCASE").fetchall()
+            rows = db.execute("SELECT * FROM skills WHERE status!='record' ORDER BY CASE status WHEN 'incoming' THEN 0 WHEN 'proposed' THEN 1 ELSE 2 END, name COLLATE NOCASE").fetchall()
             items = []
             for r in rows:
                 item = {'id': r['id'], 'name': r['name'], 'description': r['description'], 'status': r['status'], 'origin': r['origin'],

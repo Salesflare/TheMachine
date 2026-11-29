@@ -1468,6 +1468,25 @@ Learning, and saves only the ones the owner ticks.
   fact about a Personal person stays out of Work prompts and out of the learnings sent to the team, like any fact about
   them. One entry under Learning, Changes undoes it all.
 
+## OpenClaw skills and jobs as records
+
+On a Machine next to OpenClaw, what the owner built there is kept once as a record (`openclaw_records.py`), so it
+outlives OpenClaw and a later step can learn from it. At most once a day, from the background worker, and only reading:
+
+- Skills: each skill folder in the workspace outside `skills/the-machine/`, and each workshop skill, becomes one
+  `skills` row with origin `openclaw` and status `record`: name, description and body from its SKILL.md, the file's
+  hash and path in `imported`. A record is never synced to the workspace, listed, counted, offered to runs or exported
+  as knowledge; skills work exactly as before. Only a changed hash brings it in again, through kept changes, and one
+  that went is marked gone, not removed.
+- Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
+  `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version; a job
+  Routines take later loses its record. No job is run, changed or made a routine. A command job keeps its command with
+  secrets taken out and never its environment.
+
+OpenClaw's state database is opened read-only and may read only `cron_jobs` and `skill_workshop_changes`; its
+credential tables are never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a
+person's name from job records.
+
 ## Notes from your older email
 
 History brings in a year of older mail after the first look, and on its own no model reads it. Once a mailbox's history
@@ -2153,7 +2172,7 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md); the
+  versions of USER.md and MEMORY.md, OpenClaw job records); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

@@ -60,6 +60,7 @@ import graph_publish
 import help_search
 import lookalike
 import mail_senders
+import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import stamps, todo_states
@@ -4087,6 +4088,7 @@ def delete_person(db, node_id, config, now):
     experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
     change_log.forget_mentions(db, functools.partial(mentions, needles=needles), change_log.nodes('facts', facts),  # their notes' and to-dos' old words
                                dict(zip(change_log.nodes('suggestions', about_them), about_them.values())))
+    openclaw_records.forget_person(db, functools.partial(mentions, needles=needles), functools.partial(_scrub, needles=needles))  # an OpenClaw job's words
     # Every other row tied to them, their messages or their notes (inventory.LINKS)
     for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
         deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)
