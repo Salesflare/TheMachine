@@ -187,8 +187,13 @@ class KeyringKey:
         self.backend.store(self._attributes(ident), base64.b64encode(key))
         if base64.b64decode(self.backend.read(self._attributes(ident))) != key:  # read it back before relying on it
             raise VaultError('the keyring did not keep the vault key')
-        write_private(self.mark, json.dumps({'id': ident, 'check': message_keyring.check_value(key)}).encode())
-        return key
+        mark = json.dumps({'id': ident, 'check': message_keyring.check_value(key)}).encode()
+        if create_private(self.mark, mark):
+            return key
+        # another first run made its key first: that one is the vault's key, this one goes
+        with contextlib.suppress(message_keyring.Unavailable, OSError):
+            self.backend.clear(self._attributes(ident))
+        return self._load(create=False)
 
 
 def choose_key(base, key_path, prefer_keyring=True, backend=None):

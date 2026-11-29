@@ -188,7 +188,7 @@ class Broker:
         """One refresh of `name` when it is due (or forced). Returns 'rotated', 'not_due', 'waiting', 'retry',
         'revoked' or 'rejected'. Holds the vault lock for the whole exchange: one refresher, across processes."""
         with self.vault.locked():
-            if self.unsaved is not None and not self._keep(self.unsaved):
+            if self.unsaved is not None and not self._flush_unsaved():
                 return 'unsaved'  # memory holds the only copy of the newest pair: nothing goes out until it is on disk
             doc = self.vault.read()  # a newer pair another process wrote wins over what memory holds
             record = doc['credentials'].get(name)
@@ -215,7 +215,7 @@ class Broker:
             record['pending'] = {'since': int(now), 'generation': record.get('generation', 0)}
             self.vault.write(doc)  # the mark first (no secret), so a crash from here on is known at the next start
             try:
-                raw, skew_seen = self.exchange(record, now=now)
+                raw, skew_seen = self._exchange_or_previous(doc, record, now)
             except refresh.RefreshError as error:
                 if error.kind == 'revoked' and self._adopt_peer(doc, name, now):  # spent by OpenClaw, not revoked
                     outcome = 'adopted'
@@ -234,6 +234,21 @@ class Broker:
         if outcome == 'rotated':
             self.hand_on(name)
         return outcome
+
+    def _exchange_or_previous(self, doc, record, now):
+        """The exchange with the record's refresh token; when OpenAI says that one was already used and the record
+        still knows the token before it (`previous_refresh`, e.g. the live one before a wrong adoption), that one once
+        more, before anything counts as signed out. The record then holds the token that worked."""
+        try:
+            return self.exchange(record, now=now)
+        except refresh.RefreshError as error:
+            previous = record.get('previous_refresh')
+            if error.code != 'refresh_token_reused' or not previous or previous == record['refresh_token']:
+                raise
+            answer = self.exchange({**record, 'refresh_token': previous}, now=now)
+            self._event(doc, kind='previous_token_used', generation=record.get('generation', 0))
+            record['previous_refresh'], record['refresh_token'] = record['refresh_token'], previous
+            return answer
 
     def _apply_answer(self, doc, name, now):
         """The pending answer of `name` (written ahead) made its new record. Returns 'rotated', or 'retry' when the
@@ -286,6 +301,8 @@ class Broker:
         expires = int(found['expires']) // 1000 if isinstance(found.get('expires'), (int, float)) else None
         fresh = refresh.record_from_tokens(found['access'], found['refresh'], found.get('idToken'),
                                            found.get('accountId') or record.get('account_id'), now, expires=expires)
+        if not refresh.newer(fresh, record):  # an older pair (a store restored from a backup): never taken
+            return False
         fresh.update({'client_id': fresh.get('client_id') or record.get('client_id'), 'from': record.get('from'),
                       'openclaw_profile': record.get('openclaw_profile'), 'copy_refresh': found['refresh'],
                       'copy_expires_at': fresh['expires_at'], 'previous_refresh': record.get('refresh_token'),
@@ -370,7 +387,34 @@ class Broker:
             return
         with self.vault.locked():
             change(self.unsaved)
-            self._keep(self.unsaved)
+            self._flush_unsaved()
+
+    def _flush_unsaved(self):
+        """The newest pairs kept in memory while the vault could not be written, merged into the vault as it is on disk
+        now (call it holding the vault lock). A move made meanwhile (another owner, or a move under way) wins: memory's
+        copy is dropped, never written over it, so there is never a second refresher. Returns whether nothing is
+        left unsaved."""
+        pending = self.unsaved
+        try:
+            disk = self.vault.read()
+        except VaultError:
+            return False
+        if (disk.get('owner'), disk.get('handover')) != (pending.get('owner'), pending.get('handover')):
+            self.unsaved = None
+            self._event(disk, kind='unsaved_dropped', why='moved meanwhile')
+            self._alert('unsaved_dropped', '-', 'The sign-in moved while the vault was full; the newer move stands')
+            self._keep(disk)
+            self._serve(disk)
+            return self.unsaved is None
+        for name, record in pending['credentials'].items():
+            current = disk['credentials'].get(name)
+            if record.get('kind') == 'oauth' and (not current or record.get('generation', 0) >= current.get('generation', 0)):
+                disk['credentials'][name] = record
+        disk['skew'] = pending.get('skew', disk.get('skew', 0))
+        seen = {json.dumps(event, sort_keys=True) for event in disk.get('events', [])}
+        disk.setdefault('events', []).extend(e for e in pending.get('events', []) if json.dumps(e, sort_keys=True) not in seen)
+        del disk['events'][:-EVENTS_KEPT]
+        return self._keep(disk)
 
     def _copy_urgent(self, record):
         """OpenClaw's copy holds an access token that ends within URGENT: it must get the new pair now, window or not,
@@ -546,6 +590,7 @@ def socket_alive(path):
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128  # many callers connecting at once wait in the backlog, not on a full queue
 
     def __init__(self, path, broker):
         path = Path(path)

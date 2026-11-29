@@ -33,7 +33,6 @@ REVOKED = {'invalid_grant', 'refresh_token_reused', 'refresh_token_expired', 're
 SKEW_TRUST = 30  # seconds of clock difference ignored (network time)
 UNKNOWN_LIFE = 2 * 86400  # an access token whose end is unknown counts as ending this soon: refreshed within a day
 PROBE_URL = 'https://chatgpt.com/backend-api/codex/responses'  # the ChatGPT route's model endpoint (OpenClaw's too)
-PROBE_MODEL = 'gpt-6.1-sol'  # the ChatGPT sign-in's background model (models.py)
 
 
 class RefreshError(RuntimeError):
@@ -72,6 +71,17 @@ def record_from_tokens(access, refresh, id_token=None, account=None, now=0, skew
             'client_id': claims.get('client_id'), 'expires_at': int(end if known else now + skew + UNKNOWN_LIFE),
             'expiry_unknown': not known, 'issued_at': int(issued), 'refreshed_at': int(now), 'state': 'ok',
             'failures': 0, 'retry_at': 0, 'last_error': None}
+
+
+def newer(candidate, record):
+    """Whether `candidate` was issued after `record`: its access token's `iat` when both carry one, else a known
+    expiry that is later. An unknown or equal time is never newer (an older pair must never replace a live one)."""
+    first, second = jwt_claims(candidate.get('access_token')), jwt_claims(record.get('access_token'))
+    if all(isinstance(c.get('iat'), (int, float)) for c in (first, second)) and first['iat'] != second['iat']:
+        return first['iat'] > second['iat']
+    if candidate.get('expiry_unknown'):
+        return False
+    return candidate['expires_at'] > record.get('expires_at', 0)
 
 
 def due(record, now, skew=0):
@@ -178,9 +188,10 @@ def rotated(record, answer, now, skew):
     return fresh
 
 
-def probe(record, url=PROBE_URL, model=PROBE_MODEL, opener=urllib.request.urlopen):
+def probe(record, model, url=PROBE_URL, opener=urllib.request.urlopen):
     """(ok, code): one tiny model call on the ChatGPT route with this record's own access token, shaped as OpenClaw's
-    (the Codex responses endpoint, the account header, a streamed answer). Reads only the start of the answer."""
+    (the Codex responses endpoint, the account header, a streamed answer). Reads only the start of the answer.
+    `model` is the one the app runs there (openclaw_side.chatgpt_model_name, from models.py)."""
     body = {'model': model, 'instructions': 'Reply with OK.', 'store': False, 'stream': True,
             'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'OK'}]}]}
     headers = {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'originator': 'the-machine',

@@ -33,6 +33,7 @@ from machine.credentials.openclaw_side import OpenClawError, Side
 from machine.credentials import vault as vault_mod
 from machine.credentials.vault import FileKey, Vault, VaultError
 import message_keyring
+import models
 
 DAY = 86400
 CLIENT = 'app_fake_client'
@@ -103,7 +104,8 @@ class FakeOAuth:
         self.server.server_close()
 
     def pair(self):
-        now = int(time.time() + self.clock_offset)
+        with self.lock:  # each pair issued after the one before, as a real server's clock would
+            now = self.issued = max(int(time.time() + self.clock_offset), getattr(self, 'issued', 0) + 1)
         access = fake_jwt({'exp': now + self.life, 'iat': now, 'client_id': CLIENT, 'jti': secrets.token_hex(4),
                            'https://api.openai.com/auth': {'chatgpt_account_id': 'acct-fake'}})
         rt = 'rt_fake_' + secrets.token_hex(12)
@@ -253,7 +255,7 @@ class Base(unittest.TestCase):
         return self.tmp / 'keys' / 'credential-broker.key'  # apart from the vault's folder, as key_file()
 
     def prove(self, record):
-        return refresh.probe(record, url=self.oauth.model_url)
+        return refresh.probe(record, self.openclaw.side.chatgpt_model().partition('/')[2], url=self.oauth.model_url)
 
     def take_over(self):
         self.assertEqual(handover.take_over(self.broker, self.openclaw.side, self.prove, now=lambda: self.clock[0]),
@@ -983,7 +985,7 @@ class ReviewTest(Base):
         self.assertNotIn('openclaw-node.service', json.dumps(self.openclaw.commands))
         side.resume()
         self.assertTrue(self.openclaw.running)
-        self.assertEqual(side.chatgpt_model(), 'openai/' + refresh.PROBE_MODEL)
+        self.assertEqual(side.chatgpt_model(), 'openai/' + models.SMALL_MODELS['openai'])  # no openclaw.json here
 
     # MED 5: no older vault kept; the key apart from the vault
     def test_no_older_vault_copy_is_kept(self):
@@ -1004,14 +1006,14 @@ class ReviewTest(Base):
     # MED 6: the take-over proves the service's own copy with a model call on the ChatGPT route
     def test_take_over_proves_its_own_copy_on_the_chatgpt_route(self):
         self.take_over()
-        self.assertEqual(self.oauth.model_calls, [{'model': refresh.PROBE_MODEL, 'account': 'acct-fake'}])
+        self.assertEqual(self.oauth.model_calls, [{'model': models.SMALL_MODELS['openai'], 'account': 'acct-fake'}])
         handover.hand_back(self.broker, self.openclaw.side)
         self.assert_rolled_back(lambda: handover.take_over(self.broker, self.openclaw.side,
                                                            lambda record: (False, 'http_401')))
         self.assertEqual(handover.owner(self.broker), 'openclaw')
         self.assertIsNone(self.record())
-        self.assertEqual(refresh.probe({'access_token': 'dead', 'account_id': 'acct-fake'}, url=self.oauth.model_url),
-                         (False, 'http_401'))
+        self.assertEqual(refresh.probe({'access_token': 'dead', 'account_id': 'acct-fake'}, 'gpt-fake',
+                                       url=self.oauth.model_url), (False, 'http_401'))
 
     # LOW 7: the key created once; a live socket kept; a locked keyring waited for
     def test_key_is_created_exclusively(self):
@@ -1065,6 +1067,129 @@ class ReviewTest(Base):
         thread.join(5)
         self.assertEqual(done, [0])
         self.assertEqual(vault_mod.read_status(self.tmp / 'locked')['line'], vault_mod.KEYRING_LOCKED)
+
+
+class FakeKeyring:
+    """A Secret Service in memory. `on_store` runs once, at the next store (another first run racing this one)."""
+
+    def __init__(self):
+        self.items, self.on_store = {}, None
+
+    def ready(self):
+        pass
+
+    def store(self, attributes, value):
+        hook, self.on_store = self.on_store, None
+        if hook:
+            hook()
+        self.items[json.dumps(attributes, sort_keys=True)] = value
+
+    def read(self, attributes):
+        try:
+            return self.items[json.dumps(attributes, sort_keys=True)]
+        except KeyError:
+            raise message_keyring.Unavailable('missing') from None
+
+    def clear(self, attributes):
+        self.items.pop(json.dumps(attributes, sort_keys=True), None)
+
+
+class ReReviewTest(Base):
+    """The second review's findings, each a case that went wrong before the fix."""
+
+    def rotate(self, times=1):
+        for _ in range(times):
+            self.clock[0] += 6 * DAY
+            self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+
+    # HIGH 1: an older pair in OpenClaw's store (a restored backup) is never adopted
+    def test_restored_older_pair_is_not_adopted(self):
+        self.take_over()
+        old_store = self.openclaw.store()
+        self.rotate(2)
+        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:  # OpenClaw's store from a backup
+            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(old_store),))
+            db.commit()
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assertEqual(self.record()['state'], 'ok')
+        self.assertEqual(self.oauth.reused, 0)
+        self.assertNotIn('adopted_from_openclaw', [e['kind'] for e in self.doc()['events']])
+
+    def test_reused_token_tries_the_previous_one_before_signing_out(self):
+        self.take_over()
+        live = self.record()['refresh_token']
+        self.oauth.spent.add('rt_fake_spent_one')
+
+        def wrongly_adopted(doc):  # the state an older broker's wrong adoption left behind
+            doc['credentials'][CHATGPT].update(refresh_token='rt_fake_spent_one', previous_refresh=live)
+        self.broker._commit(wrongly_adopted)
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'rotated')
+        self.assertEqual(self.record()['state'], 'ok')
+        self.assertIn('previous_token_used', [e['kind'] for e in self.doc()['events']])
+        self.assertEqual(self.openclaw.chatgpt()['refresh'], self.record()['refresh_token'])
+        self.assertEqual(self.openclaw.probe(), (True, None))
+
+    # MED 2: memory's unsaved copy never undoes a move made meanwhile
+    def test_unsaved_pair_never_overwrites_a_hand_back(self):
+        self.take_over()
+        alerts = []
+        self.broker.alert = lambda *a: alerts.append(a[0])
+        real_write = vault_mod.write_private
+
+        def full(path, data):
+            if Path(path).name == 'vault.sealed':
+                raise OSError(28, 'No space left on device')
+            return real_write(path, data)
+        self.clock[0] += 6 * DAY
+        exchange = self.broker.exchange
+        patcher = unittest.mock.patch.object(vault_mod, 'write_private', full)
+
+        def exchange_then_full(record, now):
+            answer = exchange(record, now=now)
+            patcher.start()  # the disk fills up right after OpenAI answered
+            self.addCleanup(patcher.stop)
+            return answer
+        self.broker.exchange = exchange_then_full
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        patcher.stop()
+        self.broker.exchange = exchange
+        self.assertIsNotNone(self.broker.unsaved)
+        self.assertEqual(handover.hand_back(self.make(), self.openclaw.side), 'done')  # another process, disk free
+        self.broker.tick()
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+        self.assertIsNone(self.record())
+        self.assertIn('unsaved_dropped', alerts)
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'not_due')
+        self.assert_signed_in()
+
+    # LOW-MED 3: the check's model comes from models.py
+    def test_check_model_follows_models_py(self):
+        with unittest.mock.patch.object(models, 'background_model', return_value=('openai', 'gpt-fake-next')):
+            self.assertEqual(self.openclaw.side.chatgpt_model(), 'openai/gpt-fake-next')
+            prove = cli.prover({'credential_broker_probe_url': self.oauth.model_url}, self.openclaw.side)
+            self.take_over_with(prove)
+        self.assertEqual(self.oauth.model_calls[-1]['model'], 'gpt-fake-next')
+        config = {**self.openclaw.config, 'openclaw_config': str(self.tmp / 'openclaw.json')}
+        (self.tmp / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-fake-main'}}}))
+        self.assertEqual(Side(config).chatgpt_model(), 'openai/gpt-fake-main')
+
+    def take_over_with(self, prove):
+        self.assertEqual(handover.take_over(self.broker, self.openclaw.side, prove, now=lambda: self.clock[0]), 'done')
+
+    # LOW 4: two first runs never make two keyring keys
+    def test_keyring_key_is_created_exclusively(self):
+        base = self.tmp / 'keyring-vault'
+        base.mkdir(mode=0o700)
+        backend = FakeKeyring()
+        first, second = vault_mod.KeyringKey(base, backend), vault_mod.KeyringKey(base, backend)
+        won = []
+        backend.on_store = lambda: won.append(first.load(create=True))  # the other run finishes first
+        self.assertEqual(second.load(create=True), won[0])
+        self.assertEqual(len(backend.items), 1)  # the loser's key was taken out again
+        self.assertEqual(vault_mod.KeyringKey(base, backend).load(create=False), won[0])
 
 
 if __name__ == '__main__':

@@ -51,11 +51,11 @@ def in_window(config, local=None):
     return first <= minute < last if first <= last else minute >= first or minute < last
 
 
-def prover(config):
-    """The take-over's proof: one model call on the ChatGPT route with the service's own copy of the sign-in."""
+def prover(config, side):
+    """The take-over's proof: one model call on the ChatGPT route with the service's own copy of the sign-in, on the
+    model the app runs there (models.py, through side.chatgpt_model)."""
     url = config.get('credential_broker_probe_url') or refresh.PROBE_URL
-    model = config.get('credential_broker_probe_model') or refresh.PROBE_MODEL
-    return lambda record: refresh.probe(record, url=url, model=model)
+    return lambda record: refresh.probe(record, side.chatgpt_model().partition('/')[2], url=url)
 
 
 def build(config, side=None, say=None, key_source=None):
@@ -147,7 +147,7 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
     try:
         broker.load()
         if args.command == 'take-over':
-            print(f'take-over: {handover.take_over(broker, side, prove or prover(config))}')
+            print(f'take-over: {handover.take_over(broker, side, prove or prover(config, side))}')
         elif args.command == 'hand-back':
             print(f'hand-back: {handover.hand_back(broker, side)}')
         elif args.command == 'add-caller':

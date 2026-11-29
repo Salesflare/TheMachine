@@ -129,7 +129,7 @@
 | `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, `03:30-05:00` | The sign-in service's sealed vault, and the local hours when it may pause OpenClaw to hand it a new ChatGPT pair |
 | `credential_broker_key` | `~/.local/share/the-machine/credential-broker.key` | The vault's key file when there is no keyring; kept outside the vault's folder |
 | `credential_broker_pause`, `credential_broker_resume`, `credential_broker_is_active` | `systemctl --user stop/start/is-active` on the Gateway units, found as onboarding finds them | The commands that pause, resume and check OpenClaw's Gateway around a write into its auth store. A write happens only when the check says inactive or failed |
-| `credential_broker_probe_model`, `credential_broker_probe_url` | `gpt-6.1-sol`, ChatGPT's Codex responses endpoint | The model call on the ChatGPT route that proves a take-over worked |
+| `credential_broker_probe_model`, `credential_broker_probe_url` | the model the app runs on the ChatGPT sign-in (models.py), ChatGPT's Codex responses endpoint | The model call on the ChatGPT route that proves a take-over worked |
 | `gog_keyring_dir` | gog's own data folder | gog's file keyring, where a Google account's refresh token is |
 | `attachment_root`, `open_attachment_dir` | the workspace's `data/assistant-attachments`; the user's runtime folder | Where email attachments are kept, and where runs get readable copies of them |
 | `fleet`, `network_urls` | the Network, once paired | A hosted setup's `{"url": ...}` for [The Machine Network](network.md), and more addresses to fail over to |

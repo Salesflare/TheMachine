@@ -33,10 +33,11 @@ import subprocess
 import time
 from pathlib import Path
 
+import models
+
 PROVIDERS = ('openai', 'openai-codex')
 TABLE, ROW = 'auth_profile_store', 'primary'
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
-PROBE_MODEL = 'gpt-6.1-sol'  # the ChatGPT sign-in's background model (models.py), for the checks after a move
 
 
 class OpenClawError(RuntimeError):
@@ -227,7 +228,9 @@ class Side:
                  timeout=120)
 
     def chatgpt_model(self):
-        """The ChatGPT route's model for a check: provider of OpenClaw's ChatGPT profile, the background model."""
+        """The ChatGPT route's model for a check, as 'provider/name': the provider of OpenClaw's ChatGPT profile, and
+        the model the app itself runs there (models.py: the background model, else OpenClaw's own ChatGPT model, else
+        the small one), so a model retired there is retired here too. `credential_broker_probe_model` overrides it."""
         provider = 'openai'
         try:
             path, pid = self.locate()
@@ -236,7 +239,7 @@ class Side:
                     provider = _chatgpt(_profiles(db))[1].get('provider') or provider
         except (OpenClawError, sqlite3.Error, ValueError, TypeError):
             pass
-        return f'{provider}/{self.config.get("credential_broker_probe_model") or PROBE_MODEL}'
+        return f'{provider}/{self.config.get("credential_broker_probe_model") or chatgpt_model_name(self.config)}'
 
     def answers(self):
         """(ok, error): one tiny model call through OpenClaw on the ChatGPT route (model_check.probe on that model,
@@ -245,6 +248,17 @@ class Side:
             return self._probe()
         import model_check  # the app's own check; loaded here so the broker's import stays small
         return model_check.probe(self.config, model=self.chatgpt_model())
+
+
+def chatgpt_model_name(config):
+    """The model the app runs on the ChatGPT sign-in, from models.py (never a name of this module's own)."""
+    picked = models.background_model(config)
+    if picked and picked[0] in models.CHATGPT_PROVIDERS:
+        return picked[1]
+    provider, _, name = (models.openclaw_model(config) or '').partition('/')
+    if provider in models.CHATGPT_PROVIDERS and name:
+        return name
+    return models.SMALL_MODELS['openai']
 
 
 def _ms():

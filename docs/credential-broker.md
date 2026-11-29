@@ -49,17 +49,20 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
   token at the next start; an answer written ahead but never applied is applied at the next start; a pair written but
   not handed on is caught up at the next start.
 - **A full disk loses nothing.** When the vault can't be written, the new pair stays in memory, is served from there and
-  handed on to OpenClaw (a second copy), an alert says so (`vault_write_failed`), no other refresh goes out, and the
-  vault is written again at every tick until it takes it.
+  handed on to OpenClaw (a second copy), an alert says so (`vault_write_failed`), no other refresh goes out, and at
+  every tick it is merged into the vault as it is on disk then, until the vault takes it. A move made meanwhile (a
+  hand-back by another process) wins: memory's copy is dropped (`unsaved_dropped`), never written over the move.
 - **An unknown expiry is no error.** An access token that does not say when it ends (no `exp`) gets OpenAI's
   `expires_in`, else counts as ending in two days, so it is refreshed early.
 - **The refresher never stops on an error.** Any error in a tick is said (redacted), alerted (`broker_error`) and tried
   again a minute later. `serve` ends only on SIGTERM (exit 0); a thread that died, or a second `serve` while one already
   answers, is exit 1 with a line saying why, so systemd starts it again and nothing ends quietly.
 - **OpenClaw's own refresh is taken, never a sign-out.** Before every refresh, and before reading OpenAI's "already
-  used" as a sign-out, the service looks at OpenClaw's store. A pair there it never had means OpenClaw refreshed itself
-  (the service was stopped, or its copy ran out): the service takes that pair and refreshes on from it
-  (`openclaw_refreshed`).
+  used" as a sign-out, the service looks at OpenClaw's store. A pair there it never had, issued later than its own
+  (the access token's `iat`, else a later known end), means OpenClaw refreshed itself (the service was stopped, or its
+  copy ran out): the service takes that pair and refreshes on from it (`openclaw_refreshed`). An older pair (a store
+  restored from a backup) is never taken. And when OpenAI says the token was already used while the service still
+  knows the one before it, that one is tried once before anything counts as signed out.
 - **Refreshed ahead of time**: half way through the access token's life, at the latest two days before its end, and an
   idle sign-in at least every 7 days, so its refresh token never lapses unused.
 - **The server's clock**, from the Date header of each answer, corrects a wrong local clock.
@@ -121,7 +124,7 @@ holds a valid pair the whole time, so no failure leaves anyone signed out.
 
 - `python3 -m machine.credentials take-over` (flag on): marks the move, pauses OpenClaw, reads its ChatGPT sign-in and
   API keys, stores them, resumes OpenClaw, proves the service's own copy with one tiny model call on the ChatGPT route
-  (the Codex responses endpoint, the background model, its own access token), checks OpenClaw answers on that route too
+  (the Codex responses endpoint, the model the app runs there per models.py, its own access token), checks OpenClaw answers on that route too
   (model_check.probe on the ChatGPT model, never the main model), then makes the service the owner. OpenClaw's store is
   left as it was: its pair stays valid as the copy a move back starts from.
 - While the service owns the sign-in, OpenClaw's copy follows every rotation (pause, write, resume), so a move back never
