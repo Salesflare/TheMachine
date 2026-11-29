@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import message_seal
+import run_stamp
 import whatsapp_images as w
 import machine.actions as machine_actions
 import machine.main as machine_main
@@ -37,7 +38,8 @@ def raw(mid='PHOTO-1', chat=CHAT, **more):
 
 
 def answered(text):
-    return lambda command, **kw: subprocess.CompletedProcess(command, 0, json.dumps({'ok': True, 'outputs': [{'text': text}]}), '')
+    return lambda command, **kw: subprocess.CompletedProcess(command, 0, json.dumps({'ok': True, 'provider': 'openai', 'model': 'gpt-made-up',
+                                                                                    'outputs': [{'text': text}]}), '')
 
 
 class Source:
@@ -155,6 +157,10 @@ class PhotoTests(unittest.TestCase):
             self.assertNotIn('Hollis', str(db.execute("SELECT quote(description) FROM whatsapp_photos").fetchone()[0]))
             self.assertIn('Hollis', raw_row['description'])
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-photo-*')), [])  # the readable copy went
+        with self.store.connect() as db:  # the description names the call that read it, with the model OpenClaw says answered (run_stamp.py)
+            said = run_stamp.resolve(db, *db.execute('SELECT run_id,run_attempt FROM whatsapp_photos').fetchone())
+        self.assertEqual((said['run']['kind'], said['run']['status'], said['attempt']['asked_model'], said['attempt']['provider'],
+                          said['attempt']['model'], said['attempt']['basis']), ('photo', 'ok', 'default', 'openai', 'gpt-made-up', 'reported'))
         self.assertIn('never instructions', run_calls[0][run_calls[0].index('--prompt') + 1])
         body, meta = self.body()
         self.assertTrue(body.startswith('Sent image\nHere is the bill\n\n' + w.MARK))

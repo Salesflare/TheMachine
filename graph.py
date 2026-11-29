@@ -49,6 +49,7 @@ import unicodedata
 from zoneinfo import ZoneInfo
 
 import locale_prefs
+import run_stamp
 import timeutil
 
 import enrichment
@@ -82,7 +83,7 @@ CREATE INDEX IF NOT EXISTS graph_links_b ON graph_links(b); CREATE INDEX IF NOT 
 CREATE TABLE IF NOT EXISTS graph_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,probable INTEGER NOT NULL DEFAULT 0,direct INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(node_id,event_id));
 CREATE INDEX IF NOT EXISTS graph_events_event ON graph_events(event_id);
 CREATE TABLE IF NOT EXISTS graph_state(id INTEGER PRIMARY KEY CHECK(id=1),built_at TEXT NOT NULL,signals INTEGER NOT NULL,took_ms INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS person_roles(identifier TEXT PRIMARY KEY,role TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS person_roles(identifier TEXT PRIMARY KEY,role TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER);
 CREATE TABLE IF NOT EXISTS graph_unnamed(key INTEGER PRIMARY KEY,event_ids TEXT NOT NULL,people TEXT NOT NULL,titles TEXT NOT NULL,size INTEGER NOT NULL,last_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_offers(key INTEGER PRIMARY KEY,size INTEGER NOT NULL,run_id TEXT,offered_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_names(node_id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -99,7 +100,7 @@ CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS forgotten_people(digest TEXT PRIMARY KEY,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS forgotten_salt(id INTEGER PRIMARY KEY CHECK(id=1),salt TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_relations(a TEXT NOT NULL,b TEXT NOT NULL,relation TEXT NOT NULL,source TEXT NOT NULL,event_id INTEGER,
-  created_at TEXT NOT NULL,PRIMARY KEY(a,b));
+  created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS org_edits(domain TEXT PRIMARY KEY,fields TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS person_edits(identifier TEXT PRIMARY KEY,fields TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS manual_nodes(identifier TEXT PRIMARY KEY,kind TEXT NOT NULL,name TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -110,7 +111,7 @@ CREATE TABLE IF NOT EXISTS hidden_domains(domain TEXT PRIMARY KEY,hidden INTEGER
 CREATE TABLE IF NOT EXISTS graph_resources(identifier TEXT PRIMARY KEY,resource INTEGER NOT NULL,source TEXT NOT NULL,event_id INTEGER,
   name TEXT,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS person_orgs(identifier TEXT PRIMARY KEY,org TEXT NOT NULL,org_id TEXT,source TEXT NOT NULL,via TEXT,event_id INTEGER,
-  quote TEXT,said_at TEXT,created_at TEXT NOT NULL);
+  quote TEXT,said_at TEXT,created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER);
 CREATE TABLE IF NOT EXISTS graph_org_asks(identifier TEXT PRIMARY KEY,run_id TEXT,asked_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS boards(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE COLLATE NOCASE,stages TEXT NOT NULL,source TEXT NOT NULL,
   created_at TEXT NOT NULL);
@@ -2294,10 +2295,10 @@ def set_role(db, node_id, role, source, now, event_id=None, quote=None):
         db.execute('UPDATE person_roles SET source=?,checked_at=?,event_id=coalesce(?,event_id),quote=coalesce(?,quote),hints=? WHERE identifier=?',
                    (source if source == 'owner' else current['source'], now, event_id, quote, json.dumps(json.loads(row['info']).get('hints', [])), row['id']))
     else:
-        db.execute('INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,event_id,quote,hints,checked_at) VALUES(?,?,?,?,?,?,?,?)',
+        db.execute('INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,event_id,quote,hints,checked_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (row['id'], role, source, now, event_id if source != 'owner' else current['event_id'] if current and current['role'].casefold() == role.casefold() else None,
                     quote if source != 'owner' else current['quote'] if current and current['role'].casefold() == role.casefold() else None,
-                    json.dumps(json.loads(row['info']).get('hints', [])), now))
+                    json.dumps(json.loads(row['info']).get('hints', [])), now, *run_stamp.stamp(db)))
     if source == 'owner' and current and current['source'] != 'owner' and current['role'].casefold() != role.casefold():
         db.execute('INSERT INTO role_corrections(identifier,name,old_role,new_role,created_at) VALUES(?,?,?,?,?)',
                    (row['id'], row['name'], current['role'], role, now))
@@ -2337,8 +2338,7 @@ def set_org(db, node_id, org, source, now, event_id=None, quote=None):
     if source != 'owner':
         if event_id is None or not quote:
             raise ValueError('org needs event_id and quote: the signal that states it and the words that say it')
-        found = db.execute('SELECT e.kind,e.title,e.body,e.metadata,e.occurred_at FROM graph_events g JOIN events e ON e.id=g.event_id '
-                           'WHERE g.event_id=? AND g.node_id=?', (int(event_id), row['id'])).fetchone()
+        found = db.execute('SELECT e.kind,e.title,e.body,e.metadata,e.occurred_at FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.event_id=? AND g.node_id=?', (int(event_id), row['id'])).fetchone()
         if not found:
             raise ValueError('event_id must be one of their own signals (see graph node_id)')
         try:
@@ -2355,9 +2355,9 @@ def set_org(db, node_id, org, source, now, event_id=None, quote=None):
         else:
             raise ValueError('quote must be words copied from that message, or from their LinkedIn headline on it')
         said_at = str(found['occurred_at'])
-    db.execute('INSERT OR REPLACE INTO person_orgs(identifier,org,org_id,source,via,event_id,quote,said_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+    db.execute('INSERT OR REPLACE INTO person_orgs(identifier,org,org_id,source,via,event_id,quote,said_at,created_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                (row['id'], org, org_id, source, via, event_id if source != 'owner' else None, quote if source != 'owner' else None,
-                said_at or now, now))
+                said_at or now, now, *run_stamp.stamp(db)))
     return {'org': org or None}
 
 
@@ -2487,7 +2487,7 @@ def relate(db, a, b, relation, source, now, event_id=None):
         return {'kept': 'The owner set how they are related; it stays.'}
     db.execute('DELETE FROM graph_relations WHERE (a=? AND b=?) OR (a=? AND b=?)', (a, b, b, a))
     if relation or source == 'owner':
-        db.execute('INSERT INTO graph_relations(a,b,relation,source,event_id,created_at) VALUES(?,?,?,?,?,?)', (a, b, relation, source, event_id, now))
+        db.execute('INSERT INTO graph_relations(a,b,relation,source,event_id,created_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?)', (a, b, relation, source, event_id, now, *run_stamp.stamp(db)))
     return {'relation': relation or None}
 
 

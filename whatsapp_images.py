@@ -43,6 +43,7 @@ import file_text
 import graph
 import mail_attachments
 import message_seal
+import run_stamp
 from machine.owner_error import OwnerError
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)
@@ -68,6 +69,7 @@ def ensure(db):
         status TEXT NOT NULL,mime TEXT,size INTEGER,description TEXT,text TEXT,tries INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(account_id,source_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_photos_status ON whatsapp_photos(status)')
+    run_stamp.columns(db, 'whatsapp_photos')  # the call that read it (read_done; run_stamp.py, 2026-11-29)
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
 
@@ -235,9 +237,10 @@ def failed(db, row, stamp, gone=False):
     return status
 
 
-def read_done(db, row, description, text, stamp):
-    db.execute("UPDATE whatsapp_photos SET status='read',description=?,text=?,tries=0,updated_at=? WHERE id=?",
-               (description, text, stamp, row['id']))
+def read_done(db, row, description, text, stamp, run=(None, None)):
+    """A photo read: its description and text, and run, the (run id, attempt) of the call that read it (run_stamp.direct)."""
+    db.execute("UPDATE whatsapp_photos SET status='read',description=?,text=?,tries=0,updated_at=?,run_id=?,run_attempt=? WHERE id=?",
+               (description, text, stamp, *run, row['id']))
 
 
 def add_read(db, config, account_id, source_id, chat_id, message_id, data, description, text, stamp, photo_id=None):
@@ -267,8 +270,9 @@ def data_of(db, config, photo_id):
     return data, row['mime']
 
 
-def describe(config, path, model=None, run=subprocess.run):
-    """What the Machine's model reads in one photo: (description, text), or None when it didn't answer."""
+def describe(config, path, model=None, run=subprocess.run, seen=None):
+    """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
+    that gets the provider and model OpenClaw says answered (its --json answer names them)."""
     command = [str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', PROMPT,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:
@@ -277,6 +281,8 @@ def describe(config, path, model=None, run=subprocess.run):
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None
+    if outputs and isinstance(seen, dict):
+        seen.update({key: answer.get(key) for key in ('provider', 'model') if isinstance(answer.get(key), str)})
     said = ' '.join(str(o.get('text') or '').strip() for o in outputs or [] if isinstance(o, dict)).strip()
     return parse(said) if said else None
 

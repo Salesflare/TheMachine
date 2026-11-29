@@ -22,6 +22,7 @@ from machine.store.voices import OWN_KINDS
 from machine.mail_quotes import PREFIX
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 import memory_use
+import run_stamp
 import todo_areas
 from timeutil import local_tz, now
 from machine import todo_states
@@ -485,10 +486,11 @@ class PromisesStore:
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
             # From a sender the owner doesn't know: kept, marked unverified (their word only), never dropped
             unverified = int(direction == 'theirs' and unknown_sender(db, dict(event), self.review_own_addresses(db)))
-            cursor = db.execute('INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,watch,status,created_at,updated_at,owner_step,unverified,refund,area) '
-                                "VALUES(?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
+            cursor = db.execute('INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,watch,status,created_at,updated_at,owner_step,unverified,refund,area,'
+                                "run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
                                 (direction, who, what, due, check_at, event['id'], event['account_id'], encoded({**watch, 'promise': True}) if watch else None, stamp, stamp,
-                                 int(direction == 'mine' and args.get('owner_step') is True), unverified, encoded(refund) if refund else None, area))
+                                 int(direction == 'mine' and args.get('owner_step') is True), unverified, encoded(refund) if refund else None, area,
+                                 *run_stamp.stamp(db)))  # the review that read it (run_stamp.py)
             card = cursor.rowcount and direction == 'mine' and refund is None and owed_unsure_card(db, dict(event))
             if card:
                 # The sent reply of a to-do kept open after an edit (keep_owed, UNSURE) promises this: the promise is that

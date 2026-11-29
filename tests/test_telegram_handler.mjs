@@ -260,7 +260,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',_owner_chat:true}]);
  for(const c of [review,todo]){
   await toolFactory(c).execute('t',{action:'remember_fact',args:{text:'The office moved to Ghent.',_owner_chat:true,decision_id:'n1'}});
-  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',decision_id:'n1'}]);  // a spoofed mark is dropped
+  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',decision_id:'n1',_session:c.sessionKey}]);  // a spoofed mark is dropped; its session names its run (run_stamp.py)
  }
  await toolFactory(own).execute('t',{action:'status',args:{_owner_chat:true}});assert.deepEqual(calls.pop(),['status',{}]);
  assert.equal(toolFactory({...own,nativeChannelId:'1000002'}),null);  // someone else's Telegram chat has no such tool

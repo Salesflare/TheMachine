@@ -10,6 +10,7 @@ import subprocess
 
 import message_seal
 import models
+import run_stamp
 import whatsapp_images
 from machine.faults import loop_failed
 from sources import SourceError
@@ -109,12 +110,19 @@ class WhatsAppImagesApp:
             path.chmod(0o600)
             swap = models.background_model(self.config)
             fallback = '/'.join(swap) if swap else models.openclaw_model(self.config)
-            said = whatsapp_images.describe(self.config, path, None, run) or (
-                whatsapp_images.describe(self.config, path, fallback, run) if fallback else None)
+            seen, asked = {}, None  # what answered, as OpenClaw says, and what was asked (None: its own image routing)
+            said = whatsapp_images.describe(self.config, path, None, run, seen)
+            if not said and fallback:
+                seen, asked = {}, fallback
+                said = whatsapp_images.describe(self.config, path, fallback, run, seen)
         finally:
             whatsapp_images.drop(folder)
         with self.store.connect() as db:
             if not said or not any(said):
                 return {**row, 'status': whatsapp_images.failed(db, row, now())}
-            whatsapp_images.read_done(db, row, said[0], said[1], now())
+            # the description names the call that read it, with the model that answered (run_stamp.py)
+            stamp = run_stamp.direct(db, self.config, 'photo', now(), self.store.code_version,
+                                     dict(zip(('provider', 'model'), asked.partition('/')[::2])) if asked else None, seen)
+            run_stamp.ended(db, stamp[0], 'ok', now())
+            whatsapp_images.read_done(db, row, said[0], said[1], now(), stamp)
         return {**row, 'status': 'read', 'description': said[0], 'text': said[1]}

@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -478,8 +479,8 @@ def apply(db, run_id, voice_check, link=None):
                     old = said if said and not said['kept_at'] else None
                 if not old:  # as for a note's fact: only a runaway list drops another AI's, never a lesson
                     facts.keep_in_bounds(db, facts.general_count(db))
-                fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,scope,side) VALUES(?,?,NULL,?,?,?,?)',
-                                     (text, 'tune:' + run_id, now(), kind, scope, side)).lastrowid
+                fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,scope,side,run_id,run_attempt) VALUES(?,?,NULL,?,?,?,?,?,?)',
+                                     (text, 'tune:' + run_id, now(), kind, scope, side, *run_stamp.stamp(db, run_id))).lastrowid
                 if node:  # it holds for one person or organization: on their page, and only for their to-dos
                     facts.link_fact(db, fact_id, [node], 'learning')
                 if old:

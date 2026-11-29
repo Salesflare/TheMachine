@@ -17,6 +17,7 @@ from machine.text import quoted_in
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 import memory_use
 import run_record
+import run_stamp
 from timeutil import now
 import todo_areas
 from machine.owner_error import OwnerError
@@ -350,10 +351,10 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
         return None
     if not node:
         keep_in_bounds(db, general_count(db))
-    fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,side,quote,scope) '
-                         'VALUES(?,?,NULL,?,?,?,?,?,?,?)',
+    fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,side,quote,scope,run_id,run_attempt) '
+                         'VALUES(?,?,NULL,?,?,?,?,?,?,?,?,?)',
                          (text, f'history:{day}:{event_id}', now(), 'draft' if rule else 'fact', None if rule else ('preference' if preference else 'fact'),
-                          HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area')).lastrowid
+                          HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area', *run_stamp.stamp(db))).lastrowid
     if node:
         link_fact(db, fact_id, [node], 'history')
     return fact_id
@@ -702,8 +703,9 @@ class FactsStore:
             if existing:  # condensed into one that already says it
                 fact_id = existing['id']
             else:
-                fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,source,side,quote) '
-                                     'VALUES(?,?,?,?,?,?,?,?,?,?)', (text, decision_id, note['suggestion_id'], now(), storage, sort, until, source, side, quote)).lastrowid
+                fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,source,side,quote,run_id,run_attempt) '
+                                     'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (text, decision_id, note['suggestion_id'], now(), storage, sort, until, source, side, quote,
+                                                                         *run_stamp.stamp(db))).lastrowid
                 if storage == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
             if storage == 'fact':

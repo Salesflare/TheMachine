@@ -1229,16 +1229,23 @@ and the fixed instructions it was given, with their text (`run_stamp.resolve`).
   it stays in `run_turns` as above.
 - **Which run.** A review's or a to-do run's tool calls carry their session and run, set by the plugin, never by the
   model (`_session`, `_run`); the service takes them out of the call before any action sees them. A signal review's
-  run is the one its session names. A run this Machine did not start binds nothing.
+  run is the one its session names, and so is a profile, learning or skills turn's. A run this Machine did not start
+  binds nothing. A call to the model with no Gateway run of its own (a pass of person summaries, a WhatsApp photo's
+  description) opens a run of its own (kind `summary` or `photo`) with the model asked and, for a photo, the model
+  OpenClaw says answered.
 - **What is stamped today.** Each revision in the proposal log (`proposal_revisions.run_id` and `attempt`), from a
-  review as from a to-do's run. Facts, promises, the Graph's writers, summaries and other runs follow in a later step.
-  `suggestions` is the current view and is not stamped: its revisions are.
+  review as from a to-do's run. `run_id` and `run_attempt` on: facts a review, a to-do's run or a learning pass saves;
+  promises; roles, organizations and relations in the Graph; person summaries (the pass that wrote the lines or the
+  proposal); WhatsApp photo descriptions; skills a to-do's run proposes. `suggestions` is the current view and is not
+  stamped: its revisions are. Facts a connected AI saves, imported skills and the owner's own edits have no run.
 - **Models per try.** When a signal review ends, the models it ran on are read from OpenClaw's own record of its
   session (read-only, at most 4,000 messages, once per run): a second model is a second try with `fallback` set. Why a
   run failed goes on its last try, also when the end itself carried no code (a to-do's run past its deadline).
 - **Old rows stay empty.** Rows written before, with an older plugin or outside a run (the owner's own chat) have no
   stamp; nothing is filled in by guess.
-- **Deletes.** A stamp is two columns on its row and goes with it. `prompt_parts` holds release text only, nothing
+- **Deletes.** A stamp is two columns on its row and goes with it (a person's delete takes their roles, organization
+  and relations with their stamps). A summary's or a photo's run holds ids and model names only, and goes with the
+  other runs (keep_experience off: after their days). `prompt_parts` holds release text only, nothing
   about a person, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
   no run names any more goes in the nightly pass. Account deletion wipes the Machine. Every security level keeps them
   the same, Careful too.
