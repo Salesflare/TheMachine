@@ -51,7 +51,8 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
 - **A full disk loses nothing.** When the vault can't be written, the new pair stays in memory, is served from there and
   handed on to OpenClaw (a second copy), an alert says so (`vault_write_failed`), no other refresh goes out, and at
   every tick it is merged into the vault as it is on disk then, until the vault takes it. A move made meanwhile (a
-  hand-back by another process) wins: memory's copy is dropped (`unsaved_dropped`), never written over the move.
+  hand-back by another process, also one followed by a new take-over: the vault counts finished moves) wins: memory's
+  copy is dropped (`unsaved_dropped`), never written over the move.
 - **An unknown expiry is no error.** An access token that does not say when it ends (no `exp`) gets OpenAI's
   `expires_in`, else counts as ending in two days, so it is refreshed early.
 - **The refresher never stops on an error.** Any error in a tick is said (redacted), alerted (`broker_error`) and tried
@@ -61,8 +62,10 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
   used" as a sign-out, the service looks at OpenClaw's store. A pair there it never had, issued later than its own
   (the access token's `iat`, else a later known end), means OpenClaw refreshed itself (the service was stopped, or its
   copy ran out): the service takes that pair and refreshes on from it (`openclaw_refreshed`). An older pair (a store
-  restored from a backup) is never taken. And when OpenAI says the token was already used while the service still
-  knows the one before it, that one is tried once before anything counts as signed out.
+  restored from a backup) is never taken. A pair whose age can't be told (an opaque token without an end) is tried
+  first, before the service's own token, which it may have spent. When OpenAI says the token was already used,
+  OpenClaw's store is looked at again first, and only then is the token before it tried, once, before anything counts
+  as signed out.
 - **Refreshed ahead of time**: half way through the access token's life, at the latest two days before its end, and an
   idle sign-in at least every 7 days, so its refresh token never lapses unused.
 - **The server's clock**, from the Date header of each answer, corrects a wrong local clock.

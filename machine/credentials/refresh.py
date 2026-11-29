@@ -75,12 +75,13 @@ def record_from_tokens(access, refresh, id_token=None, account=None, now=0, skew
 
 def newer(candidate, record):
     """Whether `candidate` was issued after `record`: its access token's `iat` when both carry one, else a known
-    expiry that is later. An unknown or equal time is never newer (an older pair must never replace a live one)."""
+    expiry that is later. None when that can't be told (no `iat` to compare and an unknown end): the caller decides,
+    never as if it were newer (an older pair must never replace a live one blindly)."""
     first, second = jwt_claims(candidate.get('access_token')), jwt_claims(record.get('access_token'))
     if all(isinstance(c.get('iat'), (int, float)) for c in (first, second)) and first['iat'] != second['iat']:
         return first['iat'] > second['iat']
-    if candidate.get('expiry_unknown'):
-        return False
+    if candidate.get('expiry_unknown') or record.get('expiry_unknown'):
+        return None
     return candidate['expires_at'] > record.get('expires_at', 0)
 
 

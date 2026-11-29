@@ -198,7 +198,9 @@ class Broker:
                 self._serve(doc)
                 return 'not_owner'
             now = self.now()
-            if self._adopt_peer(doc, name, now):  # OpenClaw refreshed on its own: its pair is the live one
+            peer, verdict = self._peer_pair(doc, name, now)
+            if verdict:  # OpenClaw refreshed on its own: its pair is the live one
+                self._take(doc, name, peer)
                 self._keep(doc)
                 self._serve(doc)
                 return 'adopted'
@@ -214,16 +216,29 @@ class Broker:
                 self._event(doc, kind='resumed_after_crash', credential=name, generation=record.get('generation', 0))
             record['pending'] = {'since': int(now), 'generation': record.get('generation', 0)}
             self.vault.write(doc)  # the mark first (no secret), so a crash from here on is known at the next start
+            raw, skew_seen, tried = None, 0, set()
+            if peer is not None and verdict is None:
+                # OpenClaw holds a pair the service never had and whose age can't be told (an opaque token, no
+                # expiry): its own token may be spent already, so OpenClaw's pair is tried first, never a blind reuse
+                tried.add(peer['refresh_token'])
+                raw, skew_seen, record = self._try_peer(doc, name, record, peer, now)
             try:
-                raw, skew_seen = self._exchange_or_previous(doc, record, now)
+                if raw is None:
+                    raw, skew_seen = self.exchange(record, now=now)
             except refresh.RefreshError as error:
-                if error.kind == 'revoked' and self._adopt_peer(doc, name, now):  # spent by OpenClaw, not revoked
-                    outcome = 'adopted'
-                else:
-                    outcome = self._failed(doc, name, record, error, now)
-                self._keep(doc)
-                self._serve(doc)
-                return outcome
+                # OpenClaw's store first (it may have spent the token: its pair is then the live one), and only then
+                # the token before this one: a second reuse may end the whole sign-in
+                if error.kind == 'revoked' and self._adopt_peer(doc, name, now, unclear=True, tried=tried):
+                    self._keep(doc)
+                    self._serve(doc)
+                    return 'adopted'
+                try:
+                    raw, skew_seen = self._previous(doc, record, error, now)
+                except refresh.RefreshError as last:
+                    outcome = self._failed(doc, name, record, last, now)
+                    self._keep(doc)
+                    self._serve(doc)
+                    return outcome
             # write-ahead: the answer as it came, on disk before anything parses it (a crash or a parse error from
             # here on never loses the only copy of the new single-use refresh token)
             record['pending'].update(answer=raw, skew=skew_seen)
@@ -235,20 +250,29 @@ class Broker:
             self.hand_on(name)
         return outcome
 
-    def _exchange_or_previous(self, doc, record, now):
-        """The exchange with the record's refresh token; when OpenAI says that one was already used and the record
-        still knows the token before it (`previous_refresh`, e.g. the live one before a wrong adoption), that one once
-        more, before anything counts as signed out. The record then holds the token that worked."""
+    def _previous(self, doc, record, error, now):
+        """After OpenAI said the record's token was already used (`error`), and OpenClaw's store held nothing newer:
+        the token before it (`previous_refresh`, e.g. the live one before a wrong adoption), once, before anything
+        counts as signed out. The record then holds the token that worked. Raises `error` when there is none."""
+        previous = record.get('previous_refresh')
+        if error.code != 'refresh_token_reused' or not previous or previous == record['refresh_token']:
+            raise error
+        answer = self.exchange({**record, 'refresh_token': previous}, now=now)
+        self._event(doc, kind='previous_token_used', generation=record.get('generation', 0))
+        record['previous_refresh'], record['refresh_token'] = record['refresh_token'], previous
+        return answer
+
+    def _try_peer(self, doc, name, record, peer, now):
+        """One exchange with OpenClaw's pair. Works: that pair becomes the record (with the pending mark) and its
+        answer is returned. Refused: noted, and the record's own token is next. Returns (raw, skew, record)."""
         try:
-            return self.exchange(record, now=now)
+            raw, skew = self.exchange(peer, now=now)
         except refresh.RefreshError as error:
-            previous = record.get('previous_refresh')
-            if error.code != 'refresh_token_reused' or not previous or previous == record['refresh_token']:
-                raise
-            answer = self.exchange({**record, 'refresh_token': previous}, now=now)
-            self._event(doc, kind='previous_token_used', generation=record.get('generation', 0))
-            record['previous_refresh'], record['refresh_token'] = record['refresh_token'], previous
-            return answer
+            self._event(doc, kind='openclaw_pair_refused', credential=name, code=str(error.code)[:60])
+            return None, 0, record
+        peer['pending'] = record.get('pending')
+        self._take(doc, name, peer)
+        return raw, skew, doc['credentials'][name]
 
     def _apply_answer(self, doc, name, now):
         """The pending answer of `name` (written ahead) made its new record. Returns 'rotated', or 'retry' when the
@@ -285,31 +309,45 @@ class Broker:
         self.unsaved = None
         return True
 
-    def _adopt_peer(self, doc, name, now):
-        """When OpenClaw's own store holds a pair the service never had, OpenClaw refreshed it itself (the service was
-        off, or its copy ran out): that pair is the live one and the service takes it, never "sign in again"."""
+    def _peer_pair(self, doc, name, now, tried=()):
+        """(record, verdict) for a pair in OpenClaw's own store the service never had: verdict True when it was issued
+        later than the service's (OpenClaw refreshed itself: the service was off, or its copy ran out), False when
+        earlier (a store restored from a backup: never taken), None when that can't be told. (None, False) when
+        there is no such pair."""
         if name != CHATGPT or not self.peer:
-            return False
+            return None, False
         try:
             found = self.peer()
         except Exception:  # noqa: BLE001 - OpenClaw's store unreadable now: nothing to adopt
-            return False
+            return None, False
         record = doc['credentials'][name]
-        known = {record.get('refresh_token'), record.get('copy_refresh'), record.get('previous_refresh')}
+        known = {record.get('refresh_token'), record.get('copy_refresh'), record.get('previous_refresh'), *tried}
         if not found or not found.get('refresh') or not found.get('access') or found['refresh'] in known:
-            return False
+            return None, False
         expires = int(found['expires']) // 1000 if isinstance(found.get('expires'), (int, float)) else None
         fresh = refresh.record_from_tokens(found['access'], found['refresh'], found.get('idToken'),
                                            found.get('accountId') or record.get('account_id'), now, expires=expires)
-        if not refresh.newer(fresh, record):  # an older pair (a store restored from a backup): never taken
-            return False
-        fresh.update({'client_id': fresh.get('client_id') or record.get('client_id'), 'from': record.get('from'),
-                      'openclaw_profile': record.get('openclaw_profile'), 'copy_refresh': found['refresh'],
-                      'copy_expires_at': fresh['expires_at'], 'previous_refresh': record.get('refresh_token'),
-                      'generation': record.get('generation', 0) + 1, 'openclaw_behind': None})
+        fresh['client_id'] = fresh.get('client_id') or record.get('client_id')
+        return fresh, refresh.newer(fresh, record)
+
+    def _take(self, doc, name, fresh):
+        """OpenClaw's pair (from _peer_pair) as the service's record."""
+        record = doc['credentials'][name]
+        fresh.update({'from': record.get('from'), 'openclaw_profile': record.get('openclaw_profile'),
+                      'copy_refresh': fresh['refresh_token'], 'copy_expires_at': fresh['expires_at'],
+                      'previous_refresh': record.get('refresh_token'), 'generation': record.get('generation', 0) + 1,
+                      'openclaw_behind': None})
         doc['credentials'][name] = fresh
         self._event(doc, kind='adopted_from_openclaw', credential=name, generation=fresh['generation'])
         self._alert('openclaw_refreshed', name, 'OpenClaw refreshed the ChatGPT sign-in itself; the service took its pair')
+
+    def _adopt_peer(self, doc, name, now, unclear=False, tried=()):
+        """Take OpenClaw's pair when it is newer (or, with `unclear`, when that can't be told: after the service's own
+        token was found spent). Returns whether it did."""
+        fresh, verdict = self._peer_pair(doc, name, now, tried)
+        if fresh is None or not (verdict or (unclear and verdict is None)):
+            return False
+        self._take(doc, name, fresh)
         return True
 
     def adopt(self, name=CHATGPT):
@@ -399,7 +437,9 @@ class Broker:
             disk = self.vault.read()
         except VaultError:
             return False
-        if (disk.get('owner'), disk.get('handover')) != (pending.get('owner'), pending.get('handover')):
+        # a move finished meanwhile (`moves` only grows; generations start again at a take-over), or one is under way
+        if ((disk.get('owner'), disk.get('handover'), disk.get('moves', 0))
+                != (pending.get('owner'), pending.get('handover'), pending.get('moves', 0))):
             self.unsaved = None
             self._event(disk, kind='unsaved_dropped', why='moved meanwhile')
             self._alert('unsaved_dropped', '-', 'The sign-in moved while the vault was full; the newer move stands')

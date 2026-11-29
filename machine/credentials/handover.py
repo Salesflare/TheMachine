@@ -59,6 +59,7 @@ def _finish(broker, direction, new_owner, drop=None):
     def change(doc):
         doc['handover'] = None
         doc['owner'] = new_owner
+        doc['moves'] = doc.get('moves', 0) + 1  # only grows: a copy from before a move never counts as current
         if drop:
             for name in [n for n, r in doc['credentials'].items() if drop(n, r)]:
                 del doc['credentials'][name]

@@ -1192,5 +1192,77 @@ class ReReviewTest(Base):
         self.assertEqual(vault_mod.KeyringKey(base, backend).load(create=False), won[0])
 
 
+class ThirdReviewTest(Base):
+    """The third review's findings: each an edge that could still end in "sign in again"."""
+
+    def refresh_then_disk_full(self):
+        """One rotation whose new pair the vault can't take (the disk fills right after OpenAI answered)."""
+        real_write = vault_mod.write_private
+
+        def full(path, data):
+            if Path(path).name == 'vault.sealed':
+                raise OSError(28, 'No space left on device')
+            return real_write(path, data)
+        patcher = unittest.mock.patch.object(vault_mod, 'write_private', full)
+        exchange = self.broker.exchange
+
+        def exchange_then_full(record, now):
+            answer = exchange(record, now=now)
+            patcher.start()
+            return answer
+        self.broker.exchange = exchange_then_full
+        try:
+            self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'rotated')
+        finally:
+            patcher.stop()
+            self.broker.exchange = exchange
+        self.assertIsNotNone(self.broker.unsaved)
+
+    def test_reused_checks_openclaws_store_before_the_previous_token(self):
+        self.take_over()
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')  # now the record knows a previous token
+
+        def openclaw_first():
+            self.oauth.on_request = None
+            self.openclaw.openclaw_refreshes()  # OpenClaw spent the service's token just before its request
+        self.oauth.on_request = openclaw_first
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'adopted')
+        self.assertEqual(self.oauth.reused, 1)  # only the one reuse that could not be avoided: no second one
+        self.assertEqual(self.record()['refresh_token'], self.openclaw.chatgpt()['refresh'])
+        self.assertEqual(self.openclaw.probe(), (True, None))
+
+    def test_unsaved_pair_from_before_a_hand_back_and_take_over_never_wins(self):
+        self.take_over()
+        self.refresh_then_disk_full()
+        other = self.make()  # another process, with the disk free again
+        self.assertEqual(handover.hand_back(other, self.openclaw.side), 'done')
+        self.assertEqual(self.openclaw.openclaw_refreshes(), 200)  # OpenClaw refreshes its own sign-in meanwhile
+        self.assertEqual(handover.take_over(other, self.openclaw.side, self.prove), 'done')
+        self.broker.peer = None  # OpenClaw's store not readable at this moment: no adoption to fall back on
+        self.broker.tick()
+        self.assertEqual(handover.owner(self.broker), 'broker')
+        self.assertEqual(self.record()['refresh_token'], self.openclaw.chatgpt()['refresh'])  # the live pair stays
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assert_signed_in()
+
+    def test_newer_opaque_pair_without_expiry_is_tried_before_a_blind_reuse(self):
+        self.take_over()
+        self.assertEqual(self.openclaw.openclaw_refreshes(), 200)  # spends the service's token
+        opaque = 'opaque_fake_' + secrets.token_hex(8)
+        self.oauth.valid_access.add(opaque)
+        store = self.openclaw.store()
+        store['profiles']['openai:default'].update(access=opaque, expires=None)  # nothing to tell its age by
+        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
+            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
+            db.commit()
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assertEqual(self.record()['state'], 'ok')
+        self.assertEqual(self.oauth.reused, 0)  # the spent token was never sent
+        self.assertEqual(self.openclaw.probe(), (True, None))
+
+
 if __name__ == '__main__':
     unittest.main()
