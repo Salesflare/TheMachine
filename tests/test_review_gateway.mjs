@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-// Run the actual helper with only the SDK import replaced. No live Gateway calls.
-const source=(await readFile(new URL('../preparation-run.mjs',import.meta.url),'utf8')).replace(/^import \{gatewayRuntime\}.*;\nconst \{callGatewayFromCli\}=await gatewayRuntime\(\);$/m,'');
-const execute=new (Object.getPrototypeOf(async function(){}).constructor)('callGatewayFromCli','process',source);
+// Run the actual helper (its handle(), what the program and the status service both call) with a stand-in Gateway. No
+// live Gateway calls.
+import {handle} from '../preparation-run.mjs';
 const id='a'.repeat(32);
 async function run(request,replies){
-  const calls=[];let output='',described;
-  await execute(async(method,options,args,scope)=>{
+  const calls=[];let described;
+  const result=await handle(request,async(method,options,args,scope)=>{
     calls.push({method,options,args,scope});
     // Like the real Gateway (OpenClaw 2026.11.2 sessions-patch-admission): a lifecycle patch (archived) needs the
     // session's current sessionId as expectedSessionId, the one its row (sessions.describe) shows.
@@ -18,8 +17,8 @@ async function run(request,replies){
     const value=replies.shift();
     if(method==='sessions.describe'&&!(value instanceof Error))described=(value?.session??value)?.sessionId;
     if(value instanceof Error)throw value;return value;
-  },{stdin:{async *[Symbol.asyncIterator](){yield JSON.stringify(request)}},stdout:{write(value){output+=value}}});
-  return {calls,result:JSON.parse(output)};
+  });
+  return {calls,result:JSON.parse(JSON.stringify(result))};  // as it goes over the wire
 }
 let r=await run({kind:'review',job_id:id,action:'stop'},[{ok:true,status:'no-active-run',abortedRunId:null}]);
 assert.equal(r.result.status,'lost');

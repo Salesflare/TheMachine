@@ -38,6 +38,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
+from machine import run_status
 from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
@@ -891,12 +892,17 @@ class PreparationApp:
             if start_message.too_long(sent.get('message'),PROMPT_LIMIT):  # the runner would refuse it on every retry
                 LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
-        try:
-            result=subprocess.run([node_bin(self.config),str(ROOT/'preparation-run.mjs')],env=node_env(self.config),
-                                  input=encoded({k:v for k,v in sent.items() if not k.startswith('_')}),capture_output=True,text=True,timeout=30)
-            receipt=json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
-        except ValueError:receipt={'status':'unavailable','reason':'runner_failed'}
-        except subprocess.TimeoutExpired:receipt={'status':'unavailable','reason':'runner_timeout'}
+        payload={k:v for k,v in sent.items() if not k.startswith('_')}
+        def program(timeout=30):
+            try:
+                result=subprocess.run([node_bin(self.config),str(ROOT/'preparation-run.mjs')],env=node_env(self.config),
+                                      input=encoded(payload),capture_output=True,text=True,timeout=timeout)
+                return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
+            except ValueError:return {'status':'unavailable','reason':'runner_failed'}
+            except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
+        # In the running service (App.serve), a status check goes to one long-running helper with the same handler
+        # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
+        receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.note_unavailable(request,receipt)
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
