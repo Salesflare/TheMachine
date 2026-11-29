@@ -34,6 +34,22 @@ def created_tables():
     return found
 
 
+# A time limit: rows whose time column is before a cut go. The table may be an f-string's {table} (network.py names
+# them in a loop): those are read from the tuple next to it.
+PRUNE = re.compile(r"DELETE FROM (\w+|\{table\}) WHERE [^;\"\n]*?\b\w*(?:at|day|created|time|until)\s*<=?\s*(?:[?']|date\(|datetime\()")
+LOOP = re.compile(r"for table in \(([^)]*)\):\s*\n\s*db\.execute\(f'DELETE FROM \{table\} WHERE \w*at<")
+
+
+def time_prunes():
+    found = {}
+    for path, text in sources():
+        names = [m.group(1) for m in PRUNE.finditer(text) if m.group(1) != '{table}']
+        names += [n for m in LOOP.finditer(text) for n in re.findall(r"'(\w+)'", m.group(1))]
+        for name in names:
+            found.setdefault(name, set()).add(str(path.relative_to(ROOT)))
+    return found
+
+
 def home_paths():
     found = {}
     for path, text in sources():
@@ -60,6 +76,28 @@ class ExportComplete(unittest.TestCase):
         made = created_tables()
         stale = sorted(name for name in inventory.TABLES if name not in made)
         self.assertEqual([], stale, 'these tables are in the inventory but no code creates them any more')
+
+    def test_every_table_has_a_retention_class(self):
+        self.assertEqual(set(inventory.TABLES), set(inventory.RETENTION))
+        self.assertEqual(set(inventory.RETENTION.values()) - {'keep', 'regenerable', 'operational', 'ephemeral'}, set())
+        named = [*inventory.REGENERABLE, *inventory.OPERATIONAL, *inventory.EPHEMERAL, *inventory.OWNER_LIMIT]
+        self.assertEqual(sorted(set(named) - set(inventory.TABLES)), [], 'a retention list names a table no code creates')
+        self.assertEqual(len(named), len(set(named)), 'a table has one retention class')
+        self.assertEqual({inventory.RETENTION[t] for t in inventory.OWNER_LIMIT}, {'keep'})
+
+    def test_only_what_may_go_by_a_clock_does(self):
+        """Each `DELETE FROM <table> WHERE ... <time column> < ...` in the code is a time limit: its table is
+        operational, ephemeral or a regenerable cache, or kept with a period the owner sets (OWNER_LIMIT)."""
+        found = time_prunes()
+        self.assertGreater(len(found), 20, 'the time prunes the code has')
+        wrong = {t: where for t, where in found.items() if inventory.RETENTION.get(t) == 'keep' and t not in inventory.OWNER_LIMIT}
+        self.assertEqual({}, wrong, 'a kept table goes by a clock: say why it may in machine/export/inventory.py (RETENTION), '
+                                    'or keep its rows (docs/operations.md, Retention)')
+
+    def test_the_prune_check_sees_a_time_limit(self):
+        self.assertEqual(['facts'], [m.group(1) for m in PRUNE.finditer("db.execute('DELETE FROM facts WHERE created_at<?', (cut,))")])
+        self.assertEqual(['notify_queue'], [m.group(1) for m in PRUNE.finditer("\"DELETE FROM notify_queue WHERE channel='once' AND created<?\"")])
+        self.assertEqual([], [m.group(1) for m in PRUNE.finditer("'DELETE FROM facts WHERE id=?'")])
 
     def test_parts_have_labels(self):
         self.assertEqual(set(), set(inventory.TABLES.values()) - set(inventory.PARTS))

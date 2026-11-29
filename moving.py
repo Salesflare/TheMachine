@@ -377,7 +377,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     name = f'the-machine-export-{now:%Y-%m-%d}.tar.gz.enc'
     work = Path(portable.private_dir(out_dir, '.the-machine-export-'))
-    files, tables, emptied = {}, {}, []
+    files, tables, emptied, versions = {}, {}, [], {}
     try:
         sealed = work / name
         env = {**os.environ, PASSPHRASE_ENV: passphrase or code}
@@ -408,10 +408,12 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
                             _open_messages(copy, path)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))
+                            with closing(sqlite3.connect(copy)) as db:  # its schema version (machine/store/schema_version.py)
+                                versions[str(Path(entry).relative_to('data'))] = db.execute('PRAGMA user_version').fetchone()[0]
                         files[entry] = {'bytes': copy.stat().st_size, 'sha256': _add_file(archive, copy, entry)}
                     finally:
                         portable.shred(copy)
-                manifest.update(files=files, tables=tables, parts=parts(files, tables),
+                manifest.update(files=files, tables=tables, schema_versions=versions, parts=parts(files, tables),
                                 not_exported=not_exported(config, secrets_too, emptied))
                 _add_bytes(archive, 'manifest.json', json.dumps(manifest, indent=2).encode())  # last: it has the checksums
             proc.stdin.close()

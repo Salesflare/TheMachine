@@ -4,6 +4,8 @@ for another AI, say) read from, so none of them misses a table, a folder or a co
 - PARTS: the parts an export's manifest lists, in the owner's words.
 - TABLES: every table The Machine creates, with its part. tests/test_export_complete.py fails when the code creates a
   table that is not in it, so a new table can't be left out of an export by accident.
+- RETENTION: every table's retention class (keep, regenerable, operational, ephemeral), checked against the code's
+  time prunes. A change to the set of tables raises the schema version (machine/store/schema_version.py).
 - DATA_FILES: what sits in the data folder by name, with its part (the whole folder moves; this only names it).
 - HOME_AREAS: what lives outside the data folder, under the home folder (OpenClaw's conversations, the send logs).
 - NOT_EXPORTED: what can't move, and why. An export's manifest carries it, with what is true on that install.
@@ -97,11 +99,28 @@ _BY_PART = {
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days
     'activity': _names('''r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
-        store_fixes plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions'''),
+        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
     'settings': _names('grant_history action_grants'),  # what was allowed and when (grant_history.py): no credential in it
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
+
+# The retention class of every table (docs/intelligence.md, "Retention classes"). `keep`, the default: what was seen,
+# said, decided and done, and what was learned from it. `regenerable`: built again from kept rows (the index part, a
+# cache of a page's or a model's answer). `operational`: queues, leases, sign-in codes, health and counters the code
+# needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
+# regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
+# tests/test_export_complete.py checks each time prune in the code against these lists.
+REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs')
+OPERATIONAL = _names('''activity_seen ai_activity ai_clients ai_codes ai_event_outbox ai_event_seen ai_event_verified ai_tokens
+    ai_writes android_receipts board_fit_undo digest_spend error_feed fault_versions faults fleet_notices gateway_starts
+    help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
+    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks retention_runs secondhand_spend
+    sync_activity''')
+EPHEMERAL = _names('notify_app_lines')
+OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
+RETENTION = {table: ('regenerable' if part == 'index' else 'keep') for table, part in TABLES.items()}
+RETENTION.update({t: 'regenerable' for t in REGENERABLE} | {t: 'operational' for t in OPERATIONAL} | {t: 'ephemeral' for t in EPHEMERAL})
 
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own
 INNER = re.compile(r'^sqlite_|_(?:data|idx|docsize|config|content)$')
