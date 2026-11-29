@@ -1051,10 +1051,8 @@ class ChangesKept(unittest.TestCase):
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
-    # Writers whose own step comes later (the plan's steps 9 and 10 work in these files): (file, function). This list
-    # only gets shorter.
-    LATER = {('learning_loop.py', 'set_fact'), ('learning_loop.py', 'apply'), ('learning_loop.py', 'undo'), ('machine/store/facts.py', 'fact_restore'),
-             ('machine/store/facts.py', 'reword_fact'), ('machine/store/facts.py', 'unquote'), ('machine/store/facts.py', 'unmerge_fact')}
+    # Writers whose own step comes later: (file, function). Empty now; it only gets shorter, so nothing is added here.
+    LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
         import change_log

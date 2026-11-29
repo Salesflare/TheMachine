@@ -8,6 +8,7 @@ import math
 import re
 import unicodedata
 
+import change_log
 import contact_facts
 import embeddings
 import fact_links
@@ -304,6 +305,7 @@ def fact_restore(db, kept):
         db.execute('DELETE FROM facts WHERE id=?', (fact_id,))
         return
     f = kept['fact']
+    change_log.change(db, 'facts', (fact_id,), {'text': f['text']}, now(), 'owner', 'undo')  # what it said, kept first
     db.execute('UPDATE facts SET text=?,kind=?,fact_kind=?,valid_until=?,confirmed_at=?,removed_at=?,merged_into=? WHERE id=?',
                (f['text'], f['kind'], f['fact_kind'], f['valid_until'], f['confirmed_at'], f['removed_at'], f['merged_into'], fact_id))
     db.executemany('INSERT INTO fact_about(fact_id,node_id,by,created_at,removed_at) VALUES(?,?,?,?,?)', [(fact_id, *a) for a in kept['about']])
@@ -413,8 +415,11 @@ def unlink_named(db, pairs):
 def reword_fact(db, fact_id, old, new):
     """A fact in other words with the same meaning (notes_people.py, and its undo), only while it still reads old: an
     edit since stays. Its vector goes, to be embedded again. True when changed."""
-    if not db.execute('UPDATE facts SET text=? WHERE id=? AND text=?', (new, int(fact_id), old)).rowcount:
+    row = db.execute('SELECT text FROM facts WHERE id=?', (int(fact_id),)).fetchone()
+    if not row or row['text'] != old:
         return False
+    change_log.change(db, 'facts', (int(fact_id),), {'text': new}, now(), 'notes_people')  # what it said, kept first
+    db.execute('UPDATE facts SET text=? WHERE id=?', (new, int(fact_id)))
     db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))
     return True
 
@@ -806,6 +811,7 @@ class FactsStore:
                 text = unquoted(r['text'])
                 if text != r['text'] and len(text) >= 5 and not db.execute(
                         'SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?) AND id!=?', ('fact', text, r['id'])).fetchone():
+                    change_log.change(db, 'facts', (r['id'],), {'text': text}, now(), 'import')  # what it said, kept first
                     db.execute('UPDATE facts SET text=? WHERE id=?', (text, r['id']))
                     db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (r['id'],))  # embedded again by the next pass
                     changed.append(r['id'])
@@ -964,6 +970,7 @@ class FactsStore:
                 # Undo the learned merge, not a subsequent owner edit of this channel.
                 if saved and current and current['text'] == saved['merged_text'] and current['ref'] == saved['merged_ref']:
                     previous = json.loads(saved['previous']) if saved['previous'] else None
+                    change_log.replace(db, 'voices', (channel,), previous['text'] if previous else None, now(), 'owner', 'undo')  # kept first
                     if previous:
                         db.execute('UPDATE voices SET text=?,source=?,ref=?,updated_at=? WHERE channel=?',
                                    (previous['text'], previous['source'], previous['ref'], now(), channel))
@@ -1049,7 +1056,6 @@ class FactsStore:
                 return {'id': int(fact_id), 'unchanged': True}
             if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?) AND id!=?', (row['kind'], text, int(fact_id))).fetchone():
                 raise OwnerError('That is already in what I’ve learned')
-            import change_log  # here: this module's other writers wait for their own step (change_log.py)
             change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'owner')  # what it said, kept first
             db.execute('UPDATE facts SET text=?,kept_at=? WHERE id=?', (text, now(), int(fact_id)))  # in their words: kept
             db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))  # it means something else now

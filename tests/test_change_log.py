@@ -11,8 +11,9 @@ import change_log
 import crm_fields
 import enrichment
 import graph
+import learning_loop
 import machine.main as machine_main
-from machine.store import outcomes
+from machine.store import facts, outcomes
 from machine.store.review import REVIEW_SESSION_PREFIX
 import person_summary
 import run_record
@@ -172,6 +173,44 @@ class OtherStoresTests(unittest.TestCase):
             self.assertEqual(change_log.prune(db), 0)
         self.assertEqual(self.node('todo:s1'), [])
         self.assertEqual(len(self.node(f'fact:{fact}')), 1)
+
+    def test_the_learning_writers_keep_what_they_replace(self):
+        """A correction, a rewording, an Undo of a connected AI's fact, the one-time unquote, and the learning loop's
+        own voice writes and their undos: each keeps the old words first."""
+        now = timeutil.now()
+        with self.store.connect() as db:
+            fact = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Quotes go out as PDF','d1',?)", (now,)).lastrowid
+            learning_loop.set_fact(db, fact, 'Quotes go out as a signed PDF', None, 'fix:1')
+            self.assertTrue(facts.reword_fact(db, fact, 'Quotes go out as a signed PDF', 'Quotes are sent as a signed PDF'))
+            self.assertFalse(facts.reword_fact(db, fact, 'Not what it says', 'Anything'))  # an edit since stays: nothing kept
+            kept = facts.fact_state(db, fact)
+            db.execute("UPDATE facts SET text='Quotes go by mail' WHERE id=?", (fact,))  # not a change: this test's own setup
+            facts.fact_restore(db, kept)
+            imported = db.execute("INSERT INTO facts(text,decision_id,created_at,kind,source) VALUES('\"Ann prefers calls\"','import:x:1',?,'fact','import:x')",
+                                  (now,)).lastrowid
+        self.store.imports_unquoted_once()
+        self.assertEqual(self.node(f'fact:{fact}'), [
+            ('text', 'Quotes go out as PDF', 'Quotes go out as a signed PDF', 'owner', 'set'),
+            ('text', 'Quotes go out as a signed PDF', 'Quotes are sent as a signed PDF', 'notes_people', 'set'),
+            ('text', 'Quotes go by mail', 'Quotes are sent as a signed PDF', 'owner', 'undo')])
+        self.assertEqual(self.node(f'fact:{imported}'), [('text', '"Ann prefers calls"', 'Ann prefers calls', 'import', 'set')])
+
+        with self.store.connect() as db:  # the loop's voice change, put back by its Undo
+            db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('Email','Short.','learned','tune:r0',?)", (now,))
+            db.execute("INSERT INTO profile_runs(run_id,kind,status,started_at,updated_at,draft,evidence) VALUES('r1','tune','ok',?,?,?,'{}')",
+                       (now, now, json.dumps({'changes': [{'kind': 'voice', 'channel': 'Email', 'text': 'Short and warm.', 'why': 'edits'}]})))
+            self.assertEqual(learning_loop.apply(db, 'r1', lambda channel, text, current: (channel, text)), 1)
+            change = db.execute("SELECT id FROM learning_changes WHERE run_id='r1'").fetchone()[0]
+            learning_loop.undo(db, change)
+            # a condensed voice taken back (unmerge_fact)
+            db.execute("UPDATE voices SET text='Merged words.',ref='condense:1' WHERE channel='Email'")  # not a change: this test's own setup
+            db.execute("INSERT INTO voice_merges(channel,previous,merged_text,merged_ref) VALUES('Email',?,'Merged words.','condense:1')",
+                       (json.dumps({'text': 'Short.', 'source': 'learned', 'ref': 'tune:r0'}),))
+            db.execute("INSERT INTO facts(text,decision_id,created_at,removed_at,merged_into) VALUES('Signs off with Cheers','d2',?,?,'voice:Email')", (now, now))
+        self.store.unmerge_fact(channel='Email')
+        self.assertEqual([(o, n, a, w) for _, o, n, a, w in self.node('voice:Email')],
+                         [('Short.', 'Short and warm.', 'learned', 'set'), ('Short and warm.', 'Short.', 'owner', 'undo'),
+                          ('Merged words.', 'Short.', 'owner', 'undo')])
 
 
 if __name__ == '__main__':
