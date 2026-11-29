@@ -1,40 +1,40 @@
 ---
-title: Personaliseren
+title: Stel je Machine op jou af
 area: getting-started
-summary: Hij leert vanzelf hoe je schrijft en wat je wilt. Wat je kunt instellen, en de snelste manieren om hem iets te leren.
+summary: Je Machine leert vanzelf hoe je schrijft en wat je wilt. Dit kun je instellen en zo leer je het sneller iets bij.
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
 code: learning_loop.py, authorship.py, dashboard.html
 order: 5
-translated: 05455d7e4b5fc29a
+translated: 5813e0629bec7b3c
 ---
-Het meeste gebeurt vanzelf. Je Machine leert van wat je doet, dus er is weinig in te stellen en niets te bouwen.
+Het meeste gaat vanzelf. Je Machine leert van wat je doet, dus je hoeft weinig in te stellen en niets op te bouwen.
 
-## Hij leert vanzelf
+## Het leert vanzelf
 
-- **Hoe je schrijft**: uit de berichten die je zelf verstuurt, per kanaal, zodat een e-mail klinkt als je e-mails en een chat als je chats. Concepten volgen dat.
-- Wat je wilt: uit de to-do's die je afrondt, wegklikt of snoozet, en waarom.
-- Feiten en gewoontes: uit wat je zegt in de chat van een to-do of tegen je eigen Telegram-bot, zoals "Ik bel nooit op vrijdag".
+- **Hoe je schrijft**: van de berichten die je zelf verstuurt, per kanaal. Zo klinkt een e-mail als jouw e-mails en een chat als jouw chats. Concepten volgen die stijl.
+- Wat je wilt: van de to-do's die je afrondt, als niet nodig markeert of snoozet, en waarom.
+- Feiten en gewoontes: van wat je zegt in de chat bij een to-do of tegen je eigen Telegram-bot, zoals "Ik bel nooit op vrijdag".
 
-Ongeveer twee keer per dag maakt hij hieruit een paar kleine aanpassingen. **Leren**, **Wijzigingen** toont ze allemaal, met **Ongedaan maken**. Zie [Schrijven](writing.md#it-keeps-learning).
+Ongeveer twee keer per dag brengt het op basis hiervan een paar kleine wijzigingen aan. Bij **Leren** > **Wijzigingen** zie je ze allemaal, met **Ongedaan maken**. Zie [Schrijven](writing.md#it-keeps-learning).
 
-## Leer het hem sneller
+## Leer het sneller iets bij
 
-- Bewerk een concept voor je het verstuurt. Hij leert van wat je veranderde.
-- Zeg wat je wilt in de **Chat** van de to-do, of tik op **Wijzigingen vragen** bij een concept.
+- Bewerk een concept voordat je het verstuurt. Het leert van wat je hebt gewijzigd.
+- Vertel wat je wilt in de **Chat** bij de to-do, of tik bij een concept op **Wijzigingen vragen**.
 - Tik op **Niet nodig** en kies waarom.
-- Zeg het in de chat van een to-do: "korter, en geen uitroeptekens". Hij toont **Bewaard in Hoe je schrijft** als hij het overnam.
+- Vertel het in de chat bij een to-do: "korter, en geen uitroeptekens". Als het is opgeslagen, zie je **Opgeslagen bij Hoe je schrijft**.
 
 ## Wat je kunt instellen
 
-In **Instellingen**:
+Ga naar **Instellingen**:
 
-- **Schrijven**: je handtekeningen, en de regels over hoe je schrijft per kanaal. Pas elke regel aan in je eigen woorden. Zie [Schrijven](writing.md).
-- **Meldingen**: wat je bereikt, waar, en in welke **Werkuren**. Zie [Meldingen](notifications.md) en [Werkuren](work-hours.md).
-- **Beveiliging**: Standaard of Voorzichtig, voor hoeveel er op je telefoon verschijnt en hoe lang dingen bewaard blijven. Zie [Beveiligingsniveaus](security-levels.md).
-- **Taal en regio**: de taal die hij met je gebruikt, en hoe datums eruitzien. Zie [Instellingen](settings.md#general).
+- **Schrijven**: je handtekeningen en de regels voor hoe je per kanaal schrijft. Je kunt elke regel in je eigen woorden aanpassen. Zie [Schrijven](writing.md).
+- **Meldingen**: wat je ontvangt, waar en tijdens welke **Werkuren**. Zie [Meldingen](notifications.md) en [Werkuren](work-hours.md).
+- **Beveiliging**: Standaard of Voorzichtig, voor hoeveel er op je telefoon wordt getoond en gedeeld. In beide gevallen blijft je hele geschiedenis bewaard. Zie [Beveiligingsniveaus](security-levels.md).
+- **Taal en regio**: de taal die het met je gebruikt en de manier waarop datums worden weergegeven. Zie [Instellingen](settings.md#general).
 
-Wat je team ziet, staat in [Deelregels](sharing-rules.md) en [Beveiliging en privacy](security-and-privacy.md).
+Wat je team kan zien, lees je bij [Deelregels](sharing-rules.md) en [Beveiliging en privacy](security-and-privacy.md).
 
-## Skills, voor je eigen stappen
+## Skills voor je eigen stappen
 
-Een skill is voor een taak met je eigen stappen, zoals "hoe we vragen over prijzen beantwoorden". Voor je schrijfstijl of voorkeuren heb je er geen nodig: die leert hij vanzelf. Zie [Skills](skills.md).
+Een skill is bedoeld voor een taak met eigen stappen, zoals "hoe we vragen over prijzen beantwoorden". Je hebt er geen nodig voor je schrijfstijl of voorkeuren: die leert het vanzelf. Zie [Skills](skills.md).

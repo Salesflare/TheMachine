@@ -17,7 +17,7 @@ Funciona con el modelo propio de tu Machine en un chat breve e independiente. De
 
 Adapta las respuestas a tu nivel: usa palabras sencillas para la mayoría de la gente y añade más detalles si tus preguntas son técnicas. Calcula tu nivel según tu configuración, tu función y cómo formulas las preguntas. Solo se incluye esa estimación.
 
-Primero te indica lo que The Machine ya puede hacer y solo sugiere una habilidad si no hay nada integrado que sirva. Consulta [Personalizar](personalize.md).
+Primero te indica lo que The Machine ya puede hacer y solo sugiere una habilidad si no hay nada integrado que sirva. Consulta [Hazla tuya](personalize.md).
 
 ## Qué ve el equipo
 

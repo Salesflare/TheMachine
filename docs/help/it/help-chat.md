@@ -17,7 +17,7 @@ Funziona con il modello della tua Machine, in una chat breve e separata. Sotto l
 
 Le risposte si adattano al tuo livello: usa parole semplici per la maggior parte delle persone e dà più dettagli quando le domande sono tecniche. Stima il tuo livello in base alla configurazione, al ruolo e a come fai le domande. Al modello viene inviata solo la stima.
 
-Prima ti indica cosa può già fare The Machine e suggerisce una skill solo se nessuna funzione integrata è adatta. Vedi [Personalizza](personalize.md).
+Prima ti indica cosa può già fare The Machine e suggerisce una skill solo se nessuna funzione integrata è adatta. Vedi [Rendila tua](personalize.md).
 
 ## Cosa vede il team
 

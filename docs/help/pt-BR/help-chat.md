@@ -17,7 +17,7 @@ Ela funciona no modelo da sua própria Machine, em um chat curto e separado. Aba
 
 A resposta é adequada ao seu nível: usa palavras simples para a maioria das pessoas e dá mais detalhes quando suas perguntas são técnicas. A Ajuda estima seu nível com base na configuração, na sua função e no jeito como você pergunta. Só essa estimativa é incluída.
 
-Ela primeiro indica o que a The Machine já faz e só sugere uma habilidade quando nenhum recurso integrado resolve a questão. Consulte [Personalizar](personalize.md).
+Ela primeiro indica o que a The Machine já faz e só sugere uma habilidade quando nenhum recurso integrado resolve a questão. Consulte [Personalize sua Machine](personalize.md).
 
 ## O que a equipe vê
 

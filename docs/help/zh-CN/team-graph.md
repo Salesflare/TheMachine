@@ -34,7 +34,7 @@ translated: 9788be6d2d5e3fa6
 - 组织标志和联系人工作照片的小尺寸副本，来源包括搜索结果、Slack、LinkedIn、X、Salesflare或Microsoft。Google通讯录、WhatsApp、Telegram或Facebook上的图片不会分享，你更改或删除过的图片也不会分享。
 - 团队看板上的项目会议、Zoom笔记、Intercom对话和聊天。商机等敏感内容和仅限同事的聊天不会分享。
 - 队友[团队简报](fleet.md#brief-requests)的数量和日期。
-- 队友询问谁认识某人或想了解会议背景时给出的答案。参见[Fleet](fleet.md#answered-by-itself-in-a-work-fleet)。
+- 队友询问谁认识某人或想了解会议背景时给出的答案。参见[Fleets](fleet.md#answered-by-itself-in-a-work-fleet)。
 - [团队心得](fleet.md#team-learnings)：团队的工作方式，不包含姓名或客户详情。
 
 ## 不会自动分享的内容
@@ -113,4 +113,4 @@ Machine通知你一小时后，会自动进行首次分享。在这段时间内�
 
 在**你的连接**中关闭连接，Fleet要求必须启用的连接除外。已分享的内容会被撤回。
 
-另请参阅[Fleet](fleet.md)和[安全与隐私](security-and-privacy.md)。
+另请参阅[Fleets](fleet.md)和[安全与隐私](security-and-privacy.md)。
