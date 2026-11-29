@@ -45,6 +45,7 @@ import datetime as dt
 import json
 import re
 
+import change_log
 import locale_prefs
 from machine.store import graph_promises
 from machine.store.graph_history import live
@@ -543,6 +544,7 @@ def save(db, node_id, lines, evidence_at, account_sides, current=None, cleared=F
               'sides': sorted(set(sides_of(db, line['sources'], account_sides)) | set(line.get('ai_sides') or ()))} for line in lines]
     row = _row(db, node_id)
     if not lines and cleared and row and row['by'] != 'owner':
+        change_log.keep(db, 'person_summaries', row, '[]', stamp, 'machine', 'cleared')  # what it said, kept first (change_log.py)
         db.execute("UPDATE person_summaries SET lines='[]',written_at=?,evidence_at=?,proposal=NULL,proposed_at=NULL,run_id=?,run_attempt=? WHERE node_id=?",
                    (stamp, evidence_at, run_id, attempt, row['node_id']))
         return 'cleared'
@@ -556,6 +558,7 @@ def save(db, node_id, lines, evidence_at, account_sides, current=None, cleared=F
         db.execute('UPDATE person_summaries SET proposal=?,proposed_at=?,evidence_at=?,run_id=?,run_attempt=? WHERE node_id=?',
                    (json.dumps(lines, ensure_ascii=False), stamp, evidence_at, run_id, attempt, row['node_id']))
         return 'proposed'
+    change_log.keep(db, 'person_summaries', row, json.dumps(lines, ensure_ascii=False), stamp, 'machine')
     if row and row['node_id'] != node_id:
         db.execute('DELETE FROM person_summaries WHERE node_id=?', (row['node_id'],))
     db.execute("INSERT INTO person_summaries(node_id,lines,by,written_at,evidence_at,run_id,run_attempt) VALUES(?,?,'machine',?,?,?,?) ON CONFLICT(node_id) DO UPDATE SET "
@@ -580,6 +583,7 @@ def edit(db, node_id, texts, person_side=None, current=None):
     side = [person_side] if person_side in ('work', 'personal') else []
     lines = [before[t] if t in before else {'kind': 'now', 'text': t, 'sources': ['owner'], 'sides': side} for t in texts]
     stamp = current or now()
+    change_log.keep(db, 'person_summaries', row, json.dumps(lines, ensure_ascii=False), stamp, 'owner')  # kept first (change_log.py)
     if row and row['node_id'] != node_id:
         db.execute('DELETE FROM person_summaries WHERE node_id=?', (row['node_id'],))
     db.execute("INSERT INTO person_summaries(node_id,lines,by,written_at,evidence_at,edited_at) VALUES(?,?,'owner',?,?,?) ON CONFLICT(node_id) DO UPDATE SET "
@@ -604,6 +608,7 @@ def add_line(db, node_id, text, side=None, by=None, current=None):
         raise ValueError('The summary is full')
     lines.append({'kind': 'now', 'text': line, 'sources': ['ai'], 'sides': [side] if side in ('work', 'personal') else [], 'by': by or 'a connected AI'})
     if row:
+        change_log.keep(db, 'person_summaries', row, json.dumps(lines, ensure_ascii=False), current or now(), 'ai')  # kept first (change_log.py)
         db.execute('UPDATE person_summaries SET lines=? WHERE node_id=?', (json.dumps(lines, ensure_ascii=False), row['node_id']))
     else:
         db.execute("INSERT INTO person_summaries(node_id,lines,by,written_at) VALUES(?,?,'machine',?)",
@@ -624,6 +629,9 @@ def state(db, node_id):
 
 def restore(db, kept):
     """Put a person's summary back exactly as state() found it."""
+    back, at = {str(r['node_id']): r.get('lines') for r in kept['rows']}, now()
+    for i in kept['ids']:
+        change_log.replace(db, 'person_summaries', (i,), back.get(str(i)), at, 'owner', 'undo')  # kept first (change_log.py)
     db.executemany('DELETE FROM person_summaries WHERE node_id=?', [(i,) for i in kept['ids']])
     db.executemany(f"INSERT INTO person_summaries({','.join(COLUMNS)}) VALUES({','.join('?' * len(COLUMNS))})",
                    [tuple(row.get(c) for c in COLUMNS) for row in kept['rows']])
@@ -633,6 +641,7 @@ def use_proposal(db, node_id, current=None):
     row = _row(db, node_id)
     if not row or not row['proposal']:
         raise OwnerError('There is no suggested update')
+    change_log.keep(db, 'person_summaries', row, row['proposal'], current or now(), 'owner')  # their own lines, kept first
     db.execute("UPDATE person_summaries SET lines=proposal,by='machine',written_at=?,proposal=NULL,proposed_at=NULL,edited_at=NULL WHERE node_id=?",
                (current or now(), row['node_id']))
     return {'used': True}
@@ -642,13 +651,16 @@ def dismiss_proposal(db, node_id):
     """Keep the owner's own: the proposal goes; the next one comes only with newer evidence."""
     row = _row(db, node_id)
     if row and row['proposal']:
+        # not a change: the lines stay; only the suggestion beside them goes
         db.execute('UPDATE person_summaries SET proposal=NULL WHERE node_id=?', (row['node_id'],))
     return {'dismissed': True}
 
 
 def reset(db, node_id):
     """Back to The Machine's: the owner's edit goes, and the person is due for a rewrite."""
+    at = now()
     for i in identifiers(db, node_id):
+        change_log.replace(db, 'person_summaries', (i,), None, at, 'owner')  # the owner's lines, kept first (change_log.py)
         db.execute('DELETE FROM person_summaries WHERE node_id=?', (i,))
     return {'reset': True}
 
@@ -656,6 +668,7 @@ def reset(db, node_id):
 def forget(db, ids):
     """A person deleted for good (graph.delete_person): their summary goes with them."""
     if _table(db, 'person_summaries'):
+        # not a change: deleted for good, and what it said before goes too (graph.delete_person: change_log.forget)
         db.executemany('DELETE FROM person_summaries WHERE node_id=?', [(i,) for i in ids])
 
 

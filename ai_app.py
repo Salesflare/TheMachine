@@ -956,7 +956,7 @@ class AiApp:
             if fields or add or drop:
                 before = crm_fields.state(db, row['id'])
                 for name, value in fields.items():
-                    crm_fields.set_value(db, row['id'], own[str(name).casefold()]['id'], value)
+                    crm_fields.set_value(db, row['id'], own[str(name).casefold()]['id'], value, actor='ai')
                 for label in add:
                     crm_fields.tag(db, row['id'], label, True)
                 for label in drop:

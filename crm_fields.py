@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import re
 import sqlite3
+import change_log
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -110,8 +111,9 @@ def save_field(db, args, now=None):
         db.execute('UPDATE crm_fields SET name=?,choices=? WHERE id=?', (name, json.dumps(choices) if choices else None, row['id']))
         if choices:
             keep = {c.casefold() for c in choices}
-            for v in db.execute('SELECT node_id,value FROM crm_values WHERE field_id=?', (row['id'],)).fetchall():
+            for v in db.execute('SELECT * FROM crm_values WHERE field_id=?', (row['id'],)).fetchall():
                 if str(v['value'] or '').casefold() not in keep:
+                    change_log.keep(db, 'crm_values', v, None, now, 'owner')  # kept first (change_log.py)
                     db.execute('DELETE FROM crm_values WHERE node_id=? AND field_id=?', (v['node_id'], row['id']))
         field_id = row['id']
     else:
@@ -125,6 +127,7 @@ def delete_field(db, field_id):
     row = db.execute('SELECT id FROM crm_fields WHERE id=?', (int(field_id or 0),)).fetchone()
     if not row:
         raise OwnerError('That field is gone')
+    change_log.keep_rows(db, 'crm_values', db.execute('SELECT * FROM crm_values WHERE field_id=?', (row['id'],)), _now(), 'owner')
     db.execute('DELETE FROM crm_values WHERE field_id=?', (row['id'],))
     db.execute('DELETE FROM crm_fields WHERE id=?', (row['id'],))
     return {'deleted': row['id']}
@@ -167,7 +170,8 @@ def _ids(db, row):
     return sorted(ids)
 
 
-def set_value(db, node_id, field_id, value, now=None):
+def set_value(db, node_id, field_id, value, now=None, actor='owner'):
+    """actor: who sets it, for the change kept (change_log.py): the owner, or `ai` for a connected AI."""
     import crm
     row = crm.node_row(db, node_id)
     f = db.execute('SELECT * FROM crm_fields WHERE id=?', (int(field_id or 0),)).fetchone()
@@ -175,10 +179,12 @@ def set_value(db, node_id, field_id, value, now=None):
         raise OwnerError('That field is gone')
     field = _field(f)
     clean = clean_value(field, value)
-    ids = _ids(db, row)
+    ids, now = _ids(db, row), now or _now()
+    for before in db.execute('SELECT * FROM crm_values WHERE field_id=? AND node_id IN (SELECT value FROM json_each(?))', (f['id'], json.dumps(ids))).fetchall():
+        change_log.keep(db, 'crm_values', before, clean, now, actor)  # what it replaces, kept first
     db.execute('DELETE FROM crm_values WHERE field_id=? AND node_id IN (SELECT value FROM json_each(?))', (f['id'], json.dumps(ids)))
     if clean is not None:
-        db.execute('INSERT INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)', (row['id'], f['id'], clean, now or _now()))
+        db.execute('INSERT INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)', (row['id'], f['id'], clean, now))
     return {'node_id': row['id'], 'field_id': f['id'], 'value': clean}
 
 
@@ -247,6 +253,9 @@ def restore(db, node_id, kept):
     """Put a record's values and tags back exactly as state() found them, and its node's tags with them."""
     import crm
     within = json.dumps(kept['ids'])
+    back = {(str(v[0]), int(v[1])): v[2] for v in kept['values']}
+    for before in db.execute('SELECT * FROM crm_values WHERE node_id IN (SELECT value FROM json_each(?))', (within,)).fetchall():
+        change_log.keep(db, 'crm_values', before, back.get((str(before['node_id']), int(before['field_id']))), _now(), 'owner', 'undo')
     db.execute('DELETE FROM crm_values WHERE node_id IN (SELECT value FROM json_each(?))', (within,))
     db.execute('DELETE FROM crm_tags WHERE node_id IN (SELECT value FROM json_each(?))', (within,))
     db.executemany('INSERT INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)', [tuple(v) for v in kept['values']])

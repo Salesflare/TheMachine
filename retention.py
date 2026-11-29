@@ -38,6 +38,7 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import change_log
 import experience
 import learned_skills
 import memory_use
@@ -389,6 +390,11 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['prompt_parts'] = run_stamp.nightly(connect)  # a fixed prompt text no run names any more (run_stamp.py)
     except sqlite3.Error as error:  # tried again tomorrow
         report['run_record'] = {'failed': type(error).__name__}
+    try:  # what a to-do, note, promise, skill or project was before, once that record is gone (change_log.py)
+        with connect() as db:
+            report['changes'] = change_log.prune(db)
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['changes'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most
         report['learned_drafts'] = learned_skills.prune(connect, now)
     except sqlite3.Error as error:  # tried again tomorrow

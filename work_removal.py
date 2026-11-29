@@ -243,7 +243,8 @@ def purge(config, account_ids, store=None, keep=()):
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
-        change_log.forget_events(db, events)  # replaced values that rested on a message that goes, as old or new
+        # replaced values that rested on a message that goes, as old or new, and the to-dos' that go
+        change_log.forget(db, change_log.nodes('suggestions', cards), events)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
             kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
         entities.leaving(db, events, config, timeutil.stamp())  # a permanent id someone known personally too gets back on the rebuild below
@@ -271,6 +272,7 @@ def purge(config, account_ids, store=None, keep=()):
                     db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items, separators=(',', ':')), review['id']))
                     review_whys.drop(db, review['id'], events)
             _chunks(db, 'DELETE FROM events WHERE id IN ({})', events)
+        change_log.prune(db)  # what the notes and promises that went said before (a lesson held back keeps its own)
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)
     if 'graph_nodes' in tables:

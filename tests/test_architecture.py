@@ -1030,19 +1030,40 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
                            r'|\bINSERT\s+INTO\s+(\w+)\b.*\bON\s+CONFLICT\b.*\bDO\s+UPDATE\b', re.I | re.S)
 
 
+def _writes_kept(sql, match):
+    """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
+    that sets it, or a whole-row replace; a SET built in code counts too)."""
+    import change_log
+    table = match.group(1) or match.group(2)
+    if table in change_log.TABLES:
+        return True
+    if table not in change_log.COLUMNS or re.match(r'DELETE', match.group(0), re.I):
+        return False
+    if re.match(r'(INSERT\s+OR\s+REPLACE|REPLACE)\b', match.group(0), re.I):
+        return True
+    sets = re.split(r'\bSET\b', sql, maxsplit=1, flags=re.I)[1] if re.search(r'\bSET\b', sql, re.I) else ''
+    sets = re.split(r'\bWHERE\b', sets, maxsplit=1, flags=re.I)[0]
+    return '{}' in sets or any(re.search(rf'\b{c}\s*=', sets) for c in change_log.COLUMNS[table][1])
+
+
 class ChangesKept(unittest.TestCase):
     """Log before overwrite (change_log.py): every function that replaces, updates or deletes a row of a table in
-    change_log.TABLES also calls change_log (keep, replace, forget...), or says in one line why it is not a change
-    (`# not a change: ...` on the statement's line or just above it). A new writer fails here."""
+    change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
+    change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
+    just above it). A new writer fails here."""
+    # Writers whose own step comes later (the plan's steps 9 and 10 work in these files): (file, function). This list
+    # only gets shorter.
+    LATER = {('learning_loop.py', 'set_fact'), ('learning_loop.py', 'apply'), ('learning_loop.py', 'undo'), ('machine/store/facts.py', 'fact_restore'),
+             ('machine/store/facts.py', 'reword_fact'), ('machine/store/facts.py', 'unquote'), ('machine/store/facts.py', 'unmerge_fact')}
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
         import change_log
-        bare, kept, exempt = [], 0, 0
+        bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
             if path == 'change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
-            if not any(t in text for t in change_log.TABLES):
+            if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):
                 continue
             lines = text.split('\n')
             tree = ast.parse(text, path)
@@ -1052,7 +1073,7 @@ class ChangesKept(unittest.TestCase):
                    for i in range(n.lineno, (n.end_lineno or n.lineno) + 1)}
             for line, sql in sql_strings(nodes(path)):
                 match = CHANGE_WRITES.search(sql)
-                if not match or (match.group(1) or match.group(2)) not in change_log.TABLES:
+                if not match or not _writes_kept(sql, match):
                     continue
                 inside = [f for f in functions if f.lineno <= line <= f.end_lineno]
                 function = min(inside, key=lambda f: f.end_lineno - f.lineno) if inside else None
@@ -1060,11 +1081,24 @@ class ChangesKept(unittest.TestCase):
                     kept += 1
                 elif any('# not a change: ' in lines[i] for i in range(max(0, min(line, top.get(line, line)) - 4), min(len(lines), line + 1))):
                     exempt += 1
+                elif function and (path, function.name) in self.LATER:
+                    later.add((path, function.name))
                 else:
-                    bare.append(f'{path}:{line}')
-        self.assertEqual(bare, [], 'keep the old value first (change_log.replace or keep) or say why it is not a change')
+                    bare.append(f'{path}:{line} {function.name if function else ""}')
+        self.assertEqual(bare, [], 'keep the old value first (change_log.replace, keep or change) or say why it is not a change')
+        self.assertEqual(self.LATER - later, set(), 'kept now, or gone: take it out of LATER')
         self.assertGreaterEqual(kept, 44)  # the Graph's writers, seen
-        self.assertEqual(exempt, 4)  # the import's Undo statements; a new exemption is counted here on purpose
+        # the import's Undo statements (4), a summary's dismissed suggestion and Delete permanently (2), the sandbox's
+        # skills (1); a new exemption is counted here on purpose
+        self.assertEqual(exempt, 7)
+
+    def test_which_writes_count(self):
+        """A COLUMNS table counts for its kept columns only: a promise's check time or status alone is bookkeeping."""
+        for sql, counts in (('UPDATE promises SET due=?,check_at=? WHERE id=?', True), ('UPDATE promises SET check_at=? WHERE id=?', False),
+                            ("UPDATE promises SET status='kept',note=? WHERE id=?", True), ('DELETE FROM promises WHERE id=?', False),
+                            ('UPDATE project_success SET {} WHERE project_id=?', True), ('UPDATE suggestions SET done_when=? WHERE id=?', True),
+                            ('UPDATE suggestions SET done_when_by=? WHERE id=?', False), ('DELETE FROM voices WHERE channel=?', True)):
+            self.assertEqual(_writes_kept(sql, CHANGE_WRITES.search(sql)), counts, sql)
 
     def test_the_writes_it_looks_for(self):
         for sql in ('INSERT OR REPLACE INTO person_roles(identifier) VALUES(?)', 'REPLACE INTO graph_names VALUES(?)',

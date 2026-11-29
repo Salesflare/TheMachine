@@ -762,6 +762,7 @@ def load_skills(db, states, fixture, base):
                      'incoming', 'shared', team['team'][0]['name'], team['id'], 'Saved me an hour a day on demo prep.'))
     for skill_id, s, status, origin, author, fleet_id, note in rows:
         at = stamp(60 * 24, base)
+        # not a change: the sandbox's own made-up skills, written fresh on each load
         db.execute('INSERT OR REPLACE INTO skills(id,slug,name,description,body,status,origin,version,sha,author,fleet,member_id,note,created_at,updated_at) '
                    'VALUES(?,?,?,?,?,?,?,1,?,?,?,?,?,?,?)',
                    (skill_id, skills.slug_of(s['name']), s['name'], s['description'], s['body'], status, origin,

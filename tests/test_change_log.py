@@ -8,10 +8,13 @@ import tempfile
 import unittest
 
 import change_log
+import crm_fields
 import enrichment
 import graph
 import machine.main as machine_main
+from machine.store import outcomes
 from machine.store.review import REVIEW_SESSION_PREFIX
+import person_summary
 import run_record
 import run_stamp
 import timeutil
@@ -113,6 +116,62 @@ class ChangeLogTests(unittest.TestCase):
             graph.set_role(db, ANN, 'Head of Sales', 'owner', timeutil.now())
             graph.set_role(db, ANN, 'Intern', 'review', timeutil.now(), 1)  # the owner's word stays: nothing replaced
         self.assertEqual(self.changes(), [])
+
+
+class OtherStoresTests(unittest.TestCase):
+    """The stores beyond the Graph (change_log.COLUMNS and the rest of TABLES): a custom field, a voice, a person's
+    summary, a to-do's done-when, a promise's date and note, a note's words. Each through its real writer."""
+    setUp = ChangeLogTests.setUp
+
+    def node(self, node):
+        with self.store.connect() as db:
+            return [(r['field'], r['old'], r['new'], r['actor'], r['why']) for r in change_log.history(db, [node])]
+
+    def test_a_custom_field_set_changed_and_cleared(self):
+        with self.store.connect() as db:
+            field = crm_fields.save_field(db, {'kind': 'person', 'name': 'Budget', 'type': 'number'})['id']
+            for value in ('100', '100', '250', ''):
+                crm_fields.set_value(db, ANN, field, value, timeutil.now())
+            crm_fields.set_value(db, ANN, field, '300', timeutil.now(), actor='ai')
+        self.assertEqual(self.node(ANN), [(f'field:{field}', '100', '250', 'owner', 'set'), (f'field:{field}', '250', None, 'owner', 'cleared')])
+
+    def test_a_voice_and_a_summary(self):
+        self.store.save_voice('Email', 'Short and warm.', 'owner')
+        self.store.save_voice('Email', 'Short and warm. Signs off with Cheers.', 'owner')
+        self.store.save_voice('Email', '', 'owner')
+        with self.store.connect() as db:
+            person_summary.edit(db, ANN, ['Leads sales at Example Corp.'])
+            person_summary.edit(db, ANN, ['Runs sales at Example Corp.'])
+            person_summary.reset(db, ANN)
+        self.assertEqual([(o, n, w) for _, o, n, _, w in self.node('voice:Email')],
+                         [('Short and warm.', 'Short and warm. Signs off with Cheers.', 'set'), ('Short and warm. Signs off with Cheers.', None, 'cleared')])
+        lines = [(json.loads(o)[0]['text'], n and json.loads(n)[0]['text']) for f, o, n, _, _ in self.node(ANN) if f == 'lines']
+        self.assertEqual(lines, [('Leads sales at Example Corp.', 'Runs sales at Example Corp.'), ('Runs sales at Example Corp.', None)])
+
+    def test_a_todos_done_when_a_promises_date_and_a_notes_words(self):
+        now = timeutil.now()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES('s1','k1','Send the quote','',?,?,?)",
+                       ('[1]', '["work"]', now))
+            outcomes.set_done_when(db, 's1', 'Quote sent', 'run')
+            outcomes.set_done_when(db, 's1', 'Quote signed', 'run')
+            promise = db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) "
+                                 "VALUES('mine','Ann','send the quote','2026-12-01',?,1,'work','open',?,?)", (now, now, now)).lastrowid
+            fact = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Quotes go out as PDF',?,?)", ('d1', now)).lastrowid
+        self.store.update_promise({'id': promise, 'due': '2026-12-20'}, source='dashboard')
+        self.store.edit_fact(fact, 'Quotes go out as a signed PDF')
+        self.assertEqual(self.node('todo:s1'), [('done_when', 'Quote sent', 'Quote signed', 'run', 'set')])
+        with self.store.connect() as db:
+            todo = change_log.history(db, ['todo:s1'])[0]
+            self.assertEqual(set(json.loads(todo['old_row'])), {'id', 'done_when', 'done_when_by', 'status'})  # not the to-do's words
+        self.assertEqual(self.node(f'promise:{promise}'), [('due', '2026-12-01', '2026-12-20', 'owner', 'set')])
+        self.assertEqual(self.node(f'fact:{fact}'), [('text', 'Quotes go out as PDF', 'Quotes go out as a signed PDF', 'owner', 'set')])
+        with self.store.connect() as db:  # a to-do that goes, by whichever road: its changes go the next night
+            db.execute("DELETE FROM suggestions WHERE id='s1'")
+            self.assertEqual(change_log.prune(db), 1)
+            self.assertEqual(change_log.prune(db), 0)
+        self.assertEqual(self.node('todo:s1'), [])
+        self.assertEqual(len(self.node(f'fact:{fact}')), 1)
 
 
 if __name__ == '__main__':
