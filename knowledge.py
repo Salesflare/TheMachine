@@ -186,7 +186,7 @@ PRIVATE_GONE = 'CREATE TABLE IF NOT EXISTS private_gone(event_id INTEGER PRIMARY
 
 
 def mark_private_gone(db, event_ids, at):
-    """Before these messages go (an exclusion, Delete permanently, leaving a Work Fleet): the ids of those held back
+    """Before these messages go (an exclusion, Delete permanently; leaving a Work Fleet takes the marks too): the ids of those held back
     (held), in private_gone. Their thread's privacy marks go with them, and what stays that rested on them (a to-do, a
     fact) must stay held back in the knowledge export. Content-free: an id and when, nothing else. Returns how many."""
     ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
