@@ -283,7 +283,9 @@ def session_models(session_key, agent_db):
     return found
 
 
-def _message(text, packed):
+def event(text, packed):
+    """One event of OpenClaw's transcript as it stores it (plain, or packed with zstd), as a dict; None when it can't
+    be read (no zstd before Python 3.14, damaged)."""
     if text is None and packed is not None:
         try:
             from compression import zstd
@@ -291,10 +293,15 @@ def _message(text, packed):
         except Exception:
             return None
     try:
-        event = json.loads(text) if text else None
+        found = json.loads(text) if text else None
     except ValueError:
         return None
-    message = event.get('message') if isinstance(event, dict) and isinstance(event.get('message'), dict) else None
+    return found if isinstance(found, dict) else None
+
+
+def _message(text, packed):
+    found = event(text, packed)
+    message = found.get('message') if found and isinstance(found.get('message'), dict) else None
     return message if message and message.get('role') == 'assistant' else None
 
 

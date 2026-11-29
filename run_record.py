@@ -55,6 +55,10 @@ ROLES = ('start', 'owner', 'reply', 'asked', 'stopped')
 # there is none for this kind of turn; a later release will keep it.
 GAPS = ('not_captured', 'expired', 'redacted', 'unknown', 'not_applicable', 'not_yet')
 UNKNOWN = 'unknown'
+# The Gateway session of each kind of run, as the runner names it (preparation-run.mjs): this prefix and the session's job id
+SESSIONS = {'preparation': 'agent:main:assistant-review-preparation-', 'review': 'agent:main:assistant-review-signals-',
+            'profile': 'agent:main:assistant-review-profile-', 'skills': 'agent:main:assistant-review-skills-',
+            'routine': 'agent:main:assistant-review-routine-'}
 TEXT_LIMIT = 400_000   # one turn's text at most (a start is under the runner's own limit already)
 EVENTS_LIMIT = 200     # messages of one to-do linked as inputs
 CODE = re.compile(r'[a-z0-9_.:-]{1,60}')
@@ -233,7 +237,7 @@ def _owner_turns(db, run_id, suggestion_id, at):
 def _started(db, request, code_version, at):
     run_id, kind = str(request['job_id']), request.get('kind') or 'preparation'
     suggestion_id, decision_id = _todo(db, run_id) if kind == 'preparation' else ('', '')
-    session = 'agent:main:assistant-review-' + kind + '-' + str(request.get('session_job_id') or run_id)
+    session = SESSIONS.get(kind, 'agent:main:assistant-review-' + kind + '-') + str(request.get('session_job_id') or run_id)
     if not open_run(db, run_id, kind, at, session, code_version, suggestion_id, decision_id):
         return False  # a start sent again under the same id: kept the first time
     open_attempt(db, run_id, at, {'provider': request.get('provider'), 'model': request.get('model'), 'effort': request.get('thinking')})
@@ -269,7 +273,7 @@ def _adopt(db, run_id, at):
     row = db.execute('SELECT suggestion_id,session_job_id,started_at FROM preparation_runs WHERE job_id=?', (str(run_id),)).fetchone()
     if not row:
         return False
-    open_run(db, run_id, 'preparation', row[2] or at, 'agent:main:assistant-review-preparation-' + str(row[1] or run_id), None, row[0],
+    open_run(db, run_id, 'preparation', row[2] or at, SESSIONS['preparation'] + str(row[1] or run_id), None, row[0],
              _todo(db, run_id)[1])
     open_attempt(db, run_id, row[2] or at, {'provider': UNKNOWN, 'model': UNKNOWN, 'effort': UNKNOWN})
     add_turn(db, run_id, 'start', None, row[2] or at, 'start', 'service', 'not_captured', row[0])
@@ -394,6 +398,25 @@ def stopped(db, config, run_id, suggestion_id, text, via, at):
             db, run_id, 'stopped', text or '', at, 'stop', 'browser' if via == 'browser' else 'chat', '' if str(text or '').strip() else 'not_applicable', suggestion_id))
 
 
+def filled(db, turn_id, text, gap, source):
+    """A start kept `not_captured` gets what a later read found (run_import.py): the text, scrubbed, or why not."""
+    text = str(text)[:TEXT_LIMIT] if text else None
+    return db.execute("UPDATE run_turns SET text=?,gap=?,chars=?,source=? WHERE id=? AND gap='not_captured'",
+                      (journal_scrub.kept(db, text), '' if text else gap, len(text or ''), source, turn_id)).rowcount
+
+
+def heard_at(db, run_id, at):
+    """A run's replies and models were taken in (heard, run_import.py): not again."""
+    db.execute('UPDATE runs SET heard_at=? WHERE id=?', (at, run_id))
+
+
+def renamed_reviews(db):
+    """A review's run named before its session key matched the runner's (SESSIONS) gets the runner's."""
+    old = 'agent:main:assistant-review-review-'
+    db.execute("UPDATE runs SET session_key=?||substr(session_key,?) WHERE kind='review' AND session_key LIKE ?",
+               (SESSIONS['review'], len(old) + 1, old + '%'))
+
+
 # Reading it back.
 
 def conversation(db, suggestion_id, starts=False):
@@ -404,7 +427,7 @@ def conversation(db, suggestion_id, starts=False):
     turns = [dict(zip(('run_id', 'role', 'text', 'at', 'source', 'gap', 'id'), r)) for r in db.execute(
         'SELECT run_id,role,text,at,source,gap,id FROM run_turns WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,))]
     saved = {t['run_id'] for t in turns if t['source'] == 'result' and t['role'] in ('reply', 'asked')}
-    out = [t for t in turns if (starts or t['role'] != 'start') and not (t['source'] == 'history' and t['run_id'] in saved)]
+    out = [t for t in turns if (starts or t['role'] != 'start') and not (t['source'] in ('history', 'import') and t['run_id'] in saved)]
     answered = {t['run_id'] for t in out if t['role'] in ('reply', 'asked', 'stopped')}
     for run_id, run in runs.items():
         if run_id not in answered:
