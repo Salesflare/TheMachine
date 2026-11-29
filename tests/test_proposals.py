@@ -418,14 +418,17 @@ class Deletion(unittest.TestCase):
 
 
 class NothingElseReadsIt(unittest.TestCase):
-    """Old versions reach no search, no sharing, no connected AI and not the knowledge export. That nothing but its own
-    module names the tables is checked over the whole repository in tests/test_architecture.py (ProposalLog)."""
+    """Old versions reach no search, no sharing and no connected AI. The knowledge export carries them through history()
+    only. That nothing but its own module names the tables is checked over the whole repository in
+    tests/test_architecture.py (ProposalLog)."""
 
-    def test_the_knowledge_export_leaves_it_out(self):
+    def test_the_knowledge_export_reads_it_through_history(self):
         from machine.export import coverage
-        self.assertTrue(set(TABLES) <= set().union(*coverage.LEFT_OUT.values()))
-        self.assertFalse(set(TABLES) & (set(coverage.EXPORTED) | set(coverage.READ) | set(coverage.FOLDED)))
-        self.assertNotIn('proposal', (ROOT / 'machine/export/knowledge.py').read_text(encoding='utf-8'))
+        self.assertTrue(set(TABLES) <= set(coverage.EXPORTED))
+        export = ROOT / 'machine/export'
+        for path in export.glob('*.py'):
+            if path.name not in ('coverage.py', 'inventory.py'):
+                self.assertNotRegex(path.read_text(encoding='utf-8'), 'proposal_revisions|proposal_evidence', path.name)
 
 
 if __name__ == '__main__':

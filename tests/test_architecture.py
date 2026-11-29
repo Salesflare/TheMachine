@@ -1132,7 +1132,9 @@ class ProposalLog(unittest.TestCase):
         named = {name for name, text in self.sources({'.py', '.js', '.mjs', '.ts', '.html', '.sh'}) if re.search('proposal_revisions|proposal_evidence', text)}
         self.assertEqual(named - self.REGISTERS, set(), 'the proposal log is read only through machine/store/proposals.py')
         users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|talk_live\.showings\(', text)}
-        self.assertEqual(users - {'machine/store/proposals.py'}, set(), 'history() feeds no prompt, search, share or export yet: say in the pull request what reads it and why')
+        # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out
+        self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py'}, set(),
+                         'history() feeds no prompt, search or share yet: say in the pull request what reads it and why')
 
     def test_writers_with_no_hook_only_get_fewer(self):
         writes = re.compile(r"UPDATE suggestions SET[^'\"]*\b(title|body|next_action)=")

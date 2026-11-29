@@ -44,6 +44,9 @@ ORG = 'org:lumen.example'
 TOKEN = '-'.join(('xoxb', '1111111111', '2222222222', 'abcdefghijklmnop'))  # a made-up token, built here so scanners skip it: never in the export
 SECRET_BODY = 'BODY-SENTINEL the pricing sheet comes Monday'
 PRIVATE_BODY = 'PRIVATE-SENTINEL about the quiet merger'
+REPLY_BODY = 'REPLY-SENTINEL thanks, got the sheet'
+ELSEWHERE_BODY = 'ELSEWHERE-SENTINEL answered from my own mail'
+BEFORE, AFTER = 'Hi Avery, the sheet is attached.', 'Hi Avery, here is the pricing sheet. Cheers'
 
 
 # Past facts and rules (text, kind, sort, about, to-do, until, removed days ago, how): merged_into is '<how>:<own id>'
@@ -69,6 +72,62 @@ class FakeFleet:
                 'f2': {'text': 'CAREFUL-SENTINEL brief', 'built_at': '2026-11-02T08:00:00+00:00'}}
 
 
+def experience(db, events, todos, project, quiet, ago, lines):
+    """What happened on the pricing to-do: The Machine proposed a draft (shown on screen), the owner edited it and
+    approved it, it was sent, and Avery replied. Plus what must stay out: a version, an outcome and a change resting on
+    the private thread, a teammate's words under a Careful Fleet, a change to the Only-you project. The old to-do was
+    closed as done, after the owner answered it from their own mail. A learning loop wrote one fact."""
+    sid = todos['pricing']
+    draft = lambda rev, body: json.dumps({'kind': 'email', 'revision': rev, 'to': ['avery@lumen.example'], 'subject': 'Pricing sheet', 'body': body})
+    for rev, said, made_by, body, evidence in ((1, 'machine', 'review', BEFORE, 'pricing'), (2, 'owner', 'dashboard', AFTER, None),
+                                               (3, 'machine', 'review', 'MERGER-PROPOSAL-SENTINEL', 'merger')):
+        db.execute('INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,made_at,logged_at,title,body,next_action) '
+                   'VALUES(?,?,?,?,?,?,?,?,?,?,?)', (f'{sid}#{rev}', sid, rev, 'pending', made_by, said, ago(5 - rev), ago(5 - rev),
+                                                       'Send Avery the pricing sheet', 'From the thread with Avery.', draft(f'r{rev}', body)))
+        if evidence:
+            db.execute('INSERT INTO proposal_evidence(proposal_id,suggestion_id,revision,event_id,event_version) VALUES(?,?,?,?,1)',
+                       (f'{sid}#{rev}', sid, rev, events[evidence]))
+    shown = int((NOW - dt.timedelta(days=4)).timestamp() * 1000)
+    db.execute("INSERT INTO draft_seen(suggestion_id,revision,digest,seen_at,proposal_revision,signal_kind,times) VALUES(?,'r1','x',?,1,'draft_on_screen',2)", (sid, shown))
+    db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) "
+               "VALUES('e1',?,'r1','r2','email','Pricing sheet',?,'Pricing sheet',?,'dashboard',?)", (sid, BEFORE, AFTER, ago(3)))
+    db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) "
+               "VALUES('e2',?,'r0',?,'email',NULL,'A draft never used',NULL,?,'elsewhere',?)", (todos['done'], f"elsewhere:{events['own']}", ELSEWHERE_BODY, ago(4)))
+    for did, todo, choice, words, actor, surface, on, days in (('d-send', sid, 'send', 'Sounds right', 'owner', 'dashboard', 2, 3),
+                                                              ('d-team', sid, 'other', 'TEAMMATE-SENTINEL looks fine', 'teammate', 'fleet', 2, 3),
+                                                              ('d-done', todos['done'], 'complete', '', 'owner', 'telegram', None, 4),
+                                                              ('d-merger', todos['merger'], 'snooze', 'DECISION-MERGER-SENTINEL', 'owner', 'dashboard', None, 2)):
+        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at,on_revision,actor,surface) VALUES(?,?,?,?,?,?,?,?,?)',
+                   (did, todo, choice, words, surface, ago(days), on, actor, surface))
+    db.execute("UPDATE suggestions SET closed_decision_id='d-done' WHERE id=?", (todos['done'],))
+    db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+               "VALUES('j1',?,'r2',?,'sent',?,?,'d-send','dashboard','<j1@owner.example>')", (sid, draft('r2', AFTER), ago(3), ago(3)))
+    for state in ('queued', 'sending', 'sent'):
+        db.execute("INSERT INTO action_states(job_id,suggestion_id,at,state) VALUES('j1',?,?,?)", (sid, ago(3), state))
+    db.execute("INSERT INTO action_effects(job_id,suggestion_id,at,kind,effect_key,provider_id,rfc_message_id,url) "
+               "VALUES('j1',?,?,'email','k-1','gm-sent-1','<j1@owner.example>','https://mail.example.com/sent-1')", (sid, ago(3)))
+    for oid, of_kind, of_id, kind, certainty, links, todo in (
+            ('delivery:j1', 'action_job', 'j1', 'sent_after_edit', 'proven',
+             [('action_job', 'j1', None), ('decision', 'd-send', None), ('draft_edit', 'e1', None), ('proposal_first', sid, '1'), ('proposal', sid, '2')], sid),
+            ('reply:j1', 'action_job', 'j1', 'replied', 'proven', [('action_job', 'j1', None), ('event', str(events['reply']), None)], sid),
+            ('result:pricing', 'todo', sid, 'result', 'likely', [('event', str(events['merger']), None)], sid),
+            ('done:merger', 'todo', todos['merger'], 'done', 'proven', [], todos['merger'])):
+        db.execute("INSERT INTO outcomes(id,at,of_kind,of_id,kind,latency,judged_by,certainty,suggestion_id) VALUES(?,?,?,?,?,60,'machine',?,?)",
+                   (oid, ago(1), of_kind, of_id, kind, certainty, todo))
+        for kind_, id_, version in links:
+            db.execute('INSERT INTO outcome_links(outcome_id,kind,id,version) VALUES(?,?,?,?)', (oid, kind_, id_, version))
+    before = [lines[0], lines[2]]  # the who line, and the open one from the private thread
+    for node, field, old, new, actor, event in ((AVERY, 'lines', json.dumps(before), json.dumps(lines[:2]), 'machine', None),
+                                                (f'project:{project}', 'stage', 'Contacted', 'Proposal', 'owner', events['stage']),
+                                                (f'project:{quiet}', 'stage', 'QUIET-CHANGE-SENTINEL', 'Talks', 'owner', None),
+                                                (AVERY, 'title', 'MERGER-CHANGE-SENTINEL', 'Head of Operations', 'machine', events['merger'])):
+        table = 'person_summaries' if field == 'lines' else 'graph_nodes'
+        db.execute('INSERT INTO changes(at,tbl,node_id,field,old,new,actor,why,event_id) VALUES(?,?,?,?,?,?,?,?,?)',
+                   (ago(2), table, node, field, old, new, actor, 'review', event))
+    db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind) VALUES('Answers pricing questions within a day.','tune:run-1',NULL,?,'fact','preference')",
+               (ago(1),))
+
+
 def build(folder):
     """A small Machine: three people, an organization, two projects (one Only you), facts, a rule, writing style, a
     signature, a skill, summary lines, a promise, open to-dos, team briefs, chat notes and a private thread."""
@@ -88,7 +147,8 @@ def build(folder):
         crm_fields.ensure(db)
         events = {}
         for key, days, account, body, thread in (('pricing', 6, 'work', SECRET_BODY, 't-1'), ('intro', 20, 'work', 'Bo helps Avery with the calendar.', 't-2'),
-                                                 ('stage', 3, 'work', 'Proposal is with their team.', 't-3'), ('merger', 2, 'work', PRIVATE_BODY, 't-9')):
+                                                 ('stage', 3, 'work', 'Proposal is with their team.', 't-3'), ('merger', 2, 'work', PRIVATE_BODY, 't-9'),
+                                                 ('reply', 1, 'work', REPLY_BODY, 't-1'), ('own', 4, 'work', ELSEWHERE_BODY, 't-2')):
             events[key] = db.execute("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
                                      "VALUES(?,?,?,?,?,?,?,'h',?)", (account, 'gm-' + key, 'gmail.message', ago(days), 'Re: ' + key, body,
                                                                     json.dumps({'from': 'Avery <avery@lumen.example>', 'thread_id': thread}), ago(days))).lastrowid
@@ -175,6 +235,7 @@ def build(folder):
         db.execute("INSERT INTO crm_tags(node_id,tag,at) VALUES(?,'vip',?)", (AVERY, ago(9)))
         db.execute("INSERT OR REPLACE INTO fleet_meta(key,value) VALUES('directory',?)",
                    (json.dumps({'fleets': [{'id': 'f1', 'kind': 'work', 'name': 'Owner Co'}, {'id': 'f2', 'kind': 'work', 'name': 'Strict Co', 'security': {'level': 'careful'}}]}),))
+        experience(db, events, todos, open_project, quiet, ago, lines)
     (folder / 'signatures.json').write_text(json.dumps({'work': {'html': '<div>Sam Owner<br>Owner Co</div>', 'source': 'owner', 'updated_at': ago(5)}}))
     space = folder / 'workspace'
     (space / 'memory').mkdir(parents=True)
@@ -225,7 +286,7 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual({e['kind'] for e in self.bundle['entities']}, set(brain.KINDS))
         self.assertEqual({r['kind'] for r in self.bundle['relationships']}, set(knowledge.LINKS))
         for key in ('entities', 'relationships', 'facts', 'rules', 'fact_history', 'writing_style', 'signatures', 'skills', 'summaries', 'promises',
-                    'todos', 'team_briefs', 'notes', 'sources'):
+                    'todos', 'team_briefs', 'notes', 'sources', *knowledge.experience_records.FILES):
             self.assertTrue(self.bundle[key], key)
             self.assertIn(f'records/{key}.jsonl', self.files) if key != 'notes' else None
 
@@ -271,6 +332,81 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual(got['Who is Avery, in short?'], ['Runs operations at Lumen Works.', 'Waiting on the pricing sheet.'])
         for question in ("Does Avery's page say where they work?", "Does Bo's page say how they relate to Avery?", 'Does the README tell an AI where to start?'):
             self.assertIs(got[question], True, question)
+        self.assertEqual(got['What did the owner change in the pricing sheet draft, and what happened next?'],
+                         [{'before': BEFORE, 'after': AFTER, 'approved': ['approve and send'], 'status': ['sent'], 'then': ['sent_after_edit', 'replied']}])
+        self.assertEqual(got['What did The Machine first propose for the pricing sheet, and was it seen?'], [[BEFORE], 'shown'])
+        self.assertEqual(got['Which to-dos were closed, and how?'], [['An old one', 'completed', 'done']])
+        self.assertEqual(got['Who wrote the learning about pricing questions?'], ['the-machine'])
+        self.assertEqual(got["How did Harbor Rollout's stage change?"], [['Contacted', 'Proposal', 'owner']])
+
+    def test_a_version_1_folder_still_reads(self):
+        """Schema version 2 only adds files: a reader that tolerates their absence reads a version 1 folder."""
+        old = Path(self.temp.name) / 'v1'
+        knowledge.write(self.bundle, old)
+        for name in knowledge.experience_records.FILES:
+            (old / 'records' / f'{name}.jsonl').unlink()
+        manifest = json.loads((old / 'manifest.json').read_text())
+        (old / 'manifest.json').write_text(json.dumps({**manifest, 'schema_version': 1}))
+        done = subprocess.run([sys.executable, '-I', str(ROOT / 'tests/knowledge_export_eval.py'), str(old)], capture_output=True, text=True,
+                              cwd=old, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        got = json.loads(done.stdout)
+        self.assertEqual(got['Where does Avery work?'], ['Lumen Works'])
+        self.assertEqual((got['What did the owner change in the pricing sheet draft, and what happened next?'], got['Which to-dos were closed, and how?']), ([], []))
+
+    # -- the experience (schema version 2) -----------------------------------------------------------------------------
+
+    def test_one_todo_from_proposal_to_outcome(self):
+        b = self.bundle
+        ids = {r['id'] for key in knowledge.experience_records.FILES for r in b[key]} | {t['id'] for t in b['todos']}
+        for key in knowledge.experience_records.FILES[1:-1]:
+            for row in b[key]:
+                self.assertIn(row['todo'], ids, (key, row['id']))
+        first, second = b['proposals']
+        self.assertEqual((first['said_by'], first['revision'], first['shown'][0]['surface'], first['evidence'][0]['source']),
+                         ('the-machine', 1, 'dashboard', knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-pricing')))
+        self.assertEqual((second['said_by'], second['shown_state']), ('owner', 'unknown'))  # unknown, never "not shown"
+        send = next(d for d in b['decisions'] if d['choice'] == 'send')
+        self.assertEqual((send['said_by'], send['on_proposal'], send['words']), ('owner', second['id'], 'Sounds right'))
+        action, = b['actions']
+        self.assertEqual((action['approved_by'], action['draft'], action['states'][-1]['state'], action['receipt']['provider_id']),
+                         (send['id'], 'r2', 'sent', 'gm-sent-1'))
+        delivered, replied = b['outcomes']
+        self.assertEqual(delivered['proof'], [action['id'], send['id'], 'edit-e1', first['id'], second['id']])
+        self.assertTrue(set(delivered['proof']) <= ids)
+        self.assertEqual((replied['kind'], replied['sources']), ('replied', [knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-reply')]))
+        self.assertIn(replied['sources'][0], {s['id'] for s in b['sources']})
+        closed, = b['closed_todos']
+        self.assertEqual((closed['closed_by'], closed['closed_at'][:10]), ('decision-d-done', self.day(4)))
+        summary = next(c for c in b['changes'] if c['table'] == 'person_summaries')
+        self.assertEqual((summary['old'], summary['said_by']), (['Runs operations at Lumen Works.'], 'the-machine'))
+        manifest = json.loads(self.files['manifest.json'])
+        for key in knowledge.experience_records.FILES:
+            self.assertEqual(manifest['counts'][key], len(b[key]), key)
+            self.assertIn(f'records/{key}.jsonl', self.files)
+        self.assertIn('Absence is never proof', self.files['README.md'].decode())
+
+    def test_loop_facts_are_said_by_the_machine(self):
+        fact = next(f for f in self.bundle['facts'] if 'pricing questions' in f['text'])
+        self.assertEqual(fact['said_by'], 'the-machine')
+        reader = self.reader
+
+        class Kept(knowledge.StoreReader):
+            def facts(self):
+                return [{**f, 'kept_at': 'x'} if 'pricing questions' in f['text'] else f for f in reader.facts()]
+
+        kept = knowledge.collect(Kept(self.store, self.config, FakeFleet(), self.space))['facts']
+        self.assertEqual(next(f for f in kept if 'pricing questions' in f['text'])['said_by'], 'owner')  # the owner kept it: theirs
+
+    def test_message_text_in_the_experience_only_when_asked(self):
+        for left in (ELSEWHERE_BODY, 'mail.example.com/sent-1', REPLY_BODY):
+            self.assertNotIn(left, self.text)
+        elsewhere = next(e for e in self.bundle['draft_edits'] if e['how'] == 'written_elsewhere')
+        self.assertEqual((elsewhere['said_by'], elsewhere.get('after')), ('owner', None))
+        self.assertIn(AFTER, self.text)  # draft words are not a message: they go in
+        texts = knowledge.collect(self.reader, knowledge.Options(messages=True))
+        self.assertEqual(next(e for e in texts['draft_edits'] if e['how'] == 'written_elsewhere')['after'], {'text': ELSEWHERE_BODY})
+        self.assertEqual((texts['actions'][0]['text'], texts['actions'][0]['receipt']['url']), (AFTER, 'https://mail.example.com/sent-1'))
 
     @staticmethod
     def day(days):
@@ -350,14 +486,18 @@ class KnowledgeExport(unittest.TestCase):
         self.assertIn('The message text is included.', with_text['README.md'].decode())
 
     def test_private_and_careful_content_only_when_asked(self):
+        experience = ('MERGER-PROPOSAL-SENTINEL', 'TEAMMATE-SENTINEL', 'DECISION-MERGER-SENTINEL', 'QUIET-CHANGE-SENTINEL', 'MERGER-CHANGE-SENTINEL')
         for left in ('Quiet Merger', 'Wants the merger kept quiet.', 'Reply about the quiet merger', 'Share the merger terms', 'Asked about the quiet merger',
-                     'CAREFUL-SENTINEL', PRIVATE_BODY):
+                     'CAREFUL-SENTINEL', PRIVATE_BODY, *experience):
             self.assertNotIn(left, self.text)
         self.assertEqual(self.bundle['left_out'], {'private_projects': 1, 'private_facts': 1, 'private_fact_history': 1, 'private_summary_lines': 1,
-                                                   'private_promises': 1, 'private_todos': 1, 'careful_team_briefs': 1})
+                                                   'private_promises': 1, 'private_todos': 1, 'careful_team_briefs': 1, 'private_proposals': 1,
+                                                   'careful_decision_words': 1, 'private_outcomes': 1, 'private_changes': 1, 'changes_elsewhere': 1})
+        self.assertNotIn('todo-s-merger', self.text)  # a private to-do keeps its experience out
         self.assertIn('Private threads, Only-you projects and Careful team content are left out', self.files['README.md'].decode())
         everything = '\n'.join(d.decode() for d in knowledge.render(knowledge.collect(self.reader, knowledge.Options(messages=True, private=True))).values())
-        for found in ('Quiet Merger', 'Wants the merger kept quiet.', 'Reply about the quiet merger', 'Share the merger terms', 'CAREFUL-SENTINEL', PRIVATE_BODY):
+        for found in ('Quiet Merger', 'Wants the merger kept quiet.', 'Reply about the quiet merger', 'Share the merger terms', 'CAREFUL-SENTINEL', PRIVATE_BODY,
+                      *experience):
             self.assertIn(found, everything)
 
     # -- files and the dashboard ---------------------------------------------------------------------------------------
