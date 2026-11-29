@@ -477,7 +477,7 @@ why; with new terms, the message updates and you tap again. A decision made else
 
 These updates go after 30 days. Your decision on a request stays in the Fleet log: what you chose, when, and what came
 of it. [Leaving a Work Fleet with your Machine](#leaving-a-work-fleet-with-your-machine) removes your decisions on
-Work Fleet requests; those on friend and Family Fleet requests stay.
+that Fleet's requests; those on another Work Fleet's, friend and Family Fleet requests stay.
 
 ## Safe by construction
 
@@ -546,6 +546,8 @@ personal sources stay. The invite page says so before you join, and the confirma
 - **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
   are deleted with them, except the few that are only about how you work, which wait for you to decide on; see
   [below](#lessons-about-how-you-work).
+- **That Fleet's records:** the history of what you allowed that Fleet and your decisions on its requests go. Another
+  Work Fleet's stay. Records from before Fleets had ids go with any Work Fleet you leave.
 - **First a safety copy:** config.json and the database go into `work-removal-backups/` next to the database, readable
   only by you, deleted after 7 days.
 - **How it arrives:** a hosted Machine gets it from the control plane; a self-hosted one asks the Network every 10

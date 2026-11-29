@@ -142,6 +142,21 @@ class NoticeDecisions(unittest.TestCase):
         work_removal.purge({**CONFIG, 'database': str(self.path)}, ['work'], self.store)
         self.assertEqual([(n, s) for n, _, _, s, _ in self.lines()], [(FRIEND, 'personal'), (family, 'personal')])
 
+    def test_leaving_one_work_fleet_keeps_another_work_fleets_decisions(self):
+        left, stays, unnamed = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16, 'fn_' + '8' * 16
+        for nid, fleet_id in ((SEAT, left), (ELSEWHERE, stays)):
+            self.fleet.take_notice({**seat(nid), 'fleet_id': fleet_id})
+            self.fleet.take_notice({**seat(nid, 2, 'confirmed', outcome='Confirmed on your Account page.'), 'fleet_id': fleet_id})
+        self.fleet.take_notice(seat(unnamed))  # from a relay before Fleet ids: its line names no Fleet
+        self.fleet.take_notice(seat(unnamed, 2, 'declined'))
+        with self.store.connect() as db:
+            fleets = dict(db.execute('SELECT notice_id,fleet FROM fleet_log WHERE notice_id IS NOT NULL').fetchall())
+        self.assertEqual((fleets[SEAT], fleets[ELSEWHERE]), (left, stays))  # the line names its Fleet
+        work_removal.purge({**CONFIG, 'database': str(self.path)}, ['work'], self.store, fleets=work_removal.fleet_ids(left))
+        self.assertEqual([n for n, *_ in self.lines()], [ELSEWHERE])  # the other Work Fleet's stays; the unnamed one goes, as before
+        self.assertIsNone(work_removal.fleet_ids('work'))  # a name or kind is no id: every Work Fleet's, as before
+        self.assertIsNone(work_removal.fleet_ids(None))
+
 
 if __name__ == '__main__':
     unittest.main()

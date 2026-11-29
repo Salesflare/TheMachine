@@ -12,8 +12,10 @@ Decline or Block on it is experience, so it is a line of its own (keep) with:
 decide_notice writes it at the tap, take_notice when it was decided elsewhere (the account page, a tap whose answer
 came too late), and keep_all before notices go and once at start, for requests decided before lines named them.
 
-Deletion: Work Fleet removal takes the kept decisions on Work requests (forget_work, work_removal.purge), as it takes
-what Work Fleets were allowed (grant_history.forget_work). Deleting the account deletes the database."""
+The line's fleet is the Fleet's id (fl_...), or its kind from a relay before ids.
+
+Deletion: leaving a Work Fleet takes the kept decisions on that Fleet's requests, and those whose line names no Fleet id
+(forget_work, work_removal.purge), as it takes what that Fleet was allowed (grant_history.forget_work). Deleting the account deletes the database."""
 from __future__ import annotations
 
 import json
@@ -111,10 +113,14 @@ def keep_all(db, before=None):
     return sum(keep(db, row) for row in db.execute(sql, args).fetchall())
 
 
-def forget_work(db):
-    """Work Fleet removal: the owner's kept decisions on Work requests go. Returns how many."""
+def forget_work(db, fleets=None):
+    """Work Fleet removal: the owner's kept decisions on Work requests go, those of the Fleets left (their ids) when
+    given, and every Work one whose line names no Fleet id (from a relay before ids); None: every Work one. Returns how many."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_log'").fetchone():
         return 0
     if 'scope' not in {r[1] for r in db.execute('PRAGMA table_info(fleet_log)')}:
         return 0
-    return db.execute("DELETE FROM fleet_log WHERE notice_id IS NOT NULL AND scope='work'").rowcount
+    sql, args = "DELETE FROM fleet_log WHERE notice_id IS NOT NULL AND scope='work'", []
+    if fleets is not None:
+        sql, args = sql + f" AND (fleet NOT GLOB 'fl_*' OR fleet IN ({','.join('?' * len(fleets)) or 'NULL'}))", list(fleets)
+    return db.execute(sql, args).rowcount
