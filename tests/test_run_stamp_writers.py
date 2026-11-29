@@ -99,6 +99,19 @@ class RunStampWriterTests(unittest.TestCase):
         for needle in ('Ann', 'Example Corp', 'customer', 'colleague'):  # the run says which run and model, nothing about the person
             self.assertNotIn(needle, kept)
 
+    def test_stamp_columns_only_on_the_listed_tables(self):
+        """columns adds the stamp to a listed table once and refuses any other name, so no caller's string reaches SQL."""
+        with self.store.connect() as db:
+            have = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
+            self.assertTrue({'run_id', 'run_attempt'} <= have)
+            run_stamp.columns(db, 'facts')  # a second time adds nothing
+            self.assertEqual({r[1] for r in db.execute('PRAGMA table_info(facts)')}, have)
+            for bad in ('events', 'facts; DROP TABLE events', 'facts"--', None):
+                with self.assertRaises(ValueError):
+                    run_stamp.columns(db, bad)
+            self.assertTrue(db.execute("SELECT 1 FROM sqlite_master WHERE name='events'").fetchone())
+            self.assertNotIn('run_id', {r[1] for r in db.execute('PRAGMA table_info(events)')})
+
 
 if __name__ == '__main__':
     unittest.main()
