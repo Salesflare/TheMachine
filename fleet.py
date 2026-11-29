@@ -54,6 +54,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import grant_history
 import graph
 from fleet_brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
@@ -1726,6 +1727,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             timing.get('fleet_meta', {}).pop((id(self), key), None)
         with self.connect() as db:
             db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, json.dumps(value)))
+            grant_history.meta_saved(db, key)  # a record only, for the keys that are a permission (grant_history.py)
         if key == 'directory':
             self._directory_gen = getattr(self, '_directory_gen', 0) + 1  # every thread's round reads it again
         self._sharing = (0, {})  # whether the Team Graph is shared is read again (team_sharing)
@@ -1987,6 +1989,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         """One member's own rule for a kind, from the owner's choice on their question."""
         db.execute('INSERT OR REPLACE INTO fleet_rules(fleet,member_id,kind,rule,details,updated_at) VALUES(?,?,?,?,?,?)',
                    (fleet, member_id, kind, rule, int(self.rule(db, fleet, member_id, kind)[1]), now()))
+        grant_history.note(db, 'fleet', 'owner', 'fleet.set_member_rule')
 
     def compute(self, db, kind, question, details, fleet=None, scope=None, only=True, ok=None):
         """ok: who knows someone and meeting context answered by themselves in a Work Fleet, from only what the Team
@@ -2202,6 +2205,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 _, details = self.rule(db, row['fleet'], row['member_id'], row['kind'])
                 db.execute('INSERT OR REPLACE INTO fleet_rules(fleet,member_id,kind,rule,details,updated_at) VALUES(?,?,?,?,?,?)',
                            (row['fleet'], row['member_id'], row['kind'], choice, int(details), now()))
+                grant_history.note(db, 'fleet', 'owner', 'fleet.decide')
             if choice in ('once', 'always') and answer is None:
                 answer = self.compute(db, row['kind'], question, self.rule(db, row['fleet'], row['member_id'], row['kind'])[1], row['fleet'],
                                       self.scope(db, row['fleet'], row['member_id'], row['kind']) if row['kind'] in SCOPED else None, only=False)
@@ -2468,6 +2472,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if clear and member_id != ALL:  # an exception goes: they follow the Fleet's rule again
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (fleet, member_id, kind))
                 db.execute('DELETE FROM fleet_scopes WHERE fleet=? AND member_id=? AND kind=?', (fleet, member_id, kind))
+                grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')
                 rule, details = self.rule(db, fleet, member_id, kind)
                 return {'rule': rule, 'details': details, 'scope': self.scope(db, fleet, member_id, kind)}
             current, current_details = self.rule(db, fleet, member_id, kind, raw=True)
@@ -2486,6 +2491,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if member_id == ALL:  # an exception that now says what the Fleet's rule says is no exception any more
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND kind=? AND member_id!=? AND rule=? AND details=? AND member_id NOT IN '
                            '(SELECT member_id FROM fleet_scopes WHERE fleet=? AND kind=?)', (fleet, kind, ALL, rule, int(details), fleet, kind))
+            grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)
             scope = self.scope(db, fleet, member_id, kind)
         if rule in ('always', 'never'):
             self.settle_waiting(fleet, None if member_id == ALL else member_id, kind)

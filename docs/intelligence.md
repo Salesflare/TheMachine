@@ -1313,6 +1313,37 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 Adding a store is one function with `@reads(...)` in the module. Adding a case is one `@fixture(...)` function in the
 corpus, with the chain and the gaps a reading must give.
 
+<a id="grant-history"></a>
+## Grant history
+
+What The Machine was allowed to do, and since when, is kept as it changes (`grant_history.py`). It is a record only:
+today's settings stay the only authority, nothing reads it to allow or refuse anything, and it adds no check, no
+question and no model call. It answers one thing later: was that allowed at the time, and who allowed it.
+
+- **One row per change**, never rewritten: when, what kind (`connection`, `sharing`, `ai`, `security`, `standing`),
+  what it is about (an account, a Fleet, a connected AI, a board, this Machine) and which setting, the value before
+  and after, who did it (`owner`, `admin`, `system`, or `unknown`), Work or Personal where that is known, and when it
+  ends by itself (a connected AI's expiry).
+- **What is covered**: a connection added, removed, set Work or Personal, its signals or actions turned off, shared
+  with a Fleet; a Fleet's sharing rules per kind of question, a Team Graph's switches, the Network's two discovery
+  switches; each connected AI's access, area, Messages and events; the security settings and the level they add up to,
+  and a Work Fleet's level; Send without asking for follow-ups, the self-fix and prepare-ahead switches, and where
+  coding agents run.
+- **Never a secret**: no credential, token, key or name. Values are short codes (`on`, `ask`, `read`); anything longer
+  is stored as `set`, and a rule's Only about list as counts.
+- **What was not seen is labeled**: what already held when recording started is `baseline`, and a change nobody
+  reported (a `config.json` edited by hand) is `found` at the next start. Both say `unknown` for who.
+- **Each outbox step names its grants**: when a send or a step is approved, `action_grants` links it to the rows in
+  force then (its account, the security level, and the standing approval behind a step nobody tapped), each as a row
+  with the grant's id and version. Turning a setting off later adds a row; the link still points at the one that held.
+- **Deletion**: a Work Fleet removal deletes the rows of the accounts that go, the links of their to-dos, and the rows
+  about Work Fleets. Deleting the account deletes the database. The full export carries both tables; Knowledge for
+  another AI leaves them out.
+
+Not covered yet: a Team Graph's rules per person or record (Keep private, Share with), which hold addresses.
+A new writer of a covered setting must report its change (`grant_history.note`): `tests/test_grant_history.py` fails
+when one doesn't.
+
 <a id="bring-these-in"></a>
 ## Bring these in
 

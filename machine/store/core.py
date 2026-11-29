@@ -27,6 +27,7 @@ import follow_ups
 import graph
 import graph_boards
 import handoff_mail
+import grant_history
 import help_topics
 import learned_skills
 import learning_loop
@@ -622,6 +623,7 @@ class StoreCore:
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
+            grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (learned_skills.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only

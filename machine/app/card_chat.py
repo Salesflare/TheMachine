@@ -19,6 +19,7 @@ import chat_model
 import contact_facts
 import corrections
 import fleet_reviews
+import grant_history
 import i18n
 import meeting_prep
 from machine import names as display_names
@@ -83,6 +84,7 @@ def save_hours(path, values):
         with os.fdopen(fd, 'w') as handle:
             handle.write(content)
         os.replace(temp, target)
+    grant_history.config_saved(text, config, 'owner', 'save_hours')  # a record only (grant_history.py)
 
 
 class CardChatApp:

@@ -30,6 +30,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
+import grant_history
 import message_seal
 import portable
 import service
@@ -728,11 +729,14 @@ def load(path):
         raise SetupError(f'{path} is not valid JSON: {error}', 'fix the file, or restore config.json.bak') from None
 
 
-def save(path, config):
+def save(path, config, by='owner'):
+    """by: who made this change (owner, admin, system), for the record of permission changes only (grant_history.py)."""
     path = Path(path)
-    if path.exists():
-        write_private(path.with_name(path.name + '.bak'), path.read_text())
+    before = path.read_text() if path.exists() else None
+    if before is not None:
+        write_private(path.with_name(path.name + '.bak'), before)
     write_private(path, json.dumps(config, indent=2) + '\n')
+    grant_history.config_saved(before, config, by, 'onboarding.save')
 
 
 def set_telegram(config_path, owner=None, remove_bot=False, restart=True, runner=None):

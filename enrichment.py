@@ -28,6 +28,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import change_log
+import grant_history
 import security_levels
 import timeutil
 
@@ -616,6 +617,7 @@ def set_pref(db, key, value):
 def set_people(db, on):
     db.execute('INSERT INTO enrich_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
                ('people', 'on' if on else 'off'))
+    grant_history.note(db, 'security', 'owner', 'enrichment.set_people')  # a record only (grant_history.py)
     return {'people': bool(on)}
 
 

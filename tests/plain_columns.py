@@ -29,6 +29,7 @@ fleet_learn_removed.fp fleet_learn_seen.fp fleet_learn_used.fp fleet_learn_vecto
 fleet_out.context fleet_questions.hold fleet_splits.meeting fleet_reviews.scope fleet_reviews.decided fleet_rules.rule fleet_scopes.scope folder_overviews.basis
 follow_up_basis.basis follow_up_cards.channel follow_up_cards.why follow_up_holds.why follow_up_pauses.scope follow_up_rules.scope
 follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_people.digest forgotten_salt.salt
+grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
 gbrain_pages.section graph_imports.counts graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
 graph_relations.relation graph_same.a graph_same.b history_backfill.oldest learned_drafts.claim
 learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what

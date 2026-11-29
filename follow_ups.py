@@ -115,6 +115,7 @@ import re
 
 import activity_log
 import bounces
+import grant_history
 import mail_senders
 from machine import kinds, todo_states
 from machine.store import decision_rows, todo_moves
@@ -334,6 +335,7 @@ def save(db, scope, ref, raw, now):
         raise OwnerError('That board is gone' if scope == 'board' else 'That project is gone')
     if scope == 'project' and isinstance(raw, dict) and raw.get('inherit') is True:
         db.execute("DELETE FROM follow_up_rules WHERE scope='project' AND ref=?", (ref,))
+        grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')
         return None
     names = [s['name'] for s in json.loads(row['stages'])] if scope == 'board' else ()
     settings = clean(raw, names)
@@ -341,6 +343,7 @@ def save(db, scope, ref, raw, now):
         settings['stages'] = {}
     db.execute('INSERT INTO follow_up_rules(scope,ref,settings,updated_at) VALUES(?,?,?,?) ON CONFLICT(scope,ref) DO UPDATE SET '
                'settings=excluded.settings,updated_at=excluded.updated_at', (scope, ref, json.dumps(settings, sort_keys=True), now))
+    grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')  # a record only (grant_history.py)
     if not settings['on']:
         resume(db, scope, ref, now)  # turned off: a pause doesn't wait to surprise them when it's turned on again
     return settings

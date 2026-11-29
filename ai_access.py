@@ -33,6 +33,7 @@ import urllib.parse
 import activity_log
 import ai_events
 import fleet
+import grant_history
 import i18n
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -559,6 +560,7 @@ def approve(db, req, level, area, expiry, issuer, messages=False):
         cid = 'aic_' + secrets.token_hex(8)
         db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages) VALUES(?,?,'oauth',?,?,?,?,?,?)",
                    (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages))))
+    grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (grant_history.py), before a fold's own
     code = secrets.token_urlsafe(32)
     db.execute('INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at) VALUES(?,?,?,?,?,?)',
                (digest(code), cid, req['client_id'], req['redirect_uri'], req['challenge'], stamp(at + dt.timedelta(seconds=CODE_SECONDS))))
@@ -614,6 +616,7 @@ def fold(db, connection_id, into_id):
     for sql in ('DELETE FROM ai_codes WHERE connection_id=?', 'DELETE FROM ai_connections WHERE id=?'):
         db.execute(sql, (row['id'],))
     _drop_unused_clients(db)
+    grant_history.note(db, 'ai', 'system', 'ai_access.fold')
 
 
 def _drop_unused_clients(db):
@@ -899,6 +902,7 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         said.append(i18n.t('Events: {}', ', '.join(i18n.t(ai_events.EVENTS[e][0]) for e in events)) if events else i18n.t('Events: off'))
     if said:
         log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
+        grant_history.note(db, 'ai', 'owner', 'ai_access.change')
 
 
 def turn_off(db, connection_id):
@@ -908,6 +912,7 @@ def turn_off(db, connection_id):
     db.execute('DELETE FROM ai_tokens WHERE connection_id=?', (row['id'],))
     ai_events.end(db, row['id'])
     log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
+    grant_history.note(db, 'ai', 'owner', 'ai_access.turn_off')
 
 
 def remove(db, connection_id):
@@ -921,6 +926,7 @@ def remove(db, connection_id):
         db.execute('DELETE FROM ai_clients WHERE id=?', (row['client_id'],))
     _drop_unused_clients(db)  # the registrations of what folded into it
     ai_events.end(db, row['id'])
+    grant_history.note(db, 'ai', 'owner', 'ai_access.remove')
 
 
 def new_key(db, name, level, area, expiry):
@@ -932,6 +938,7 @@ def new_key(db, name, level, area, expiry):
     db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at) VALUES(?,?,'key',?,?,?,?,?)",
                (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at)))
     log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry])))
+    grant_history.note(db, 'ai', 'owner', 'ai_access.new_key')
     return {'id': cid, 'key': key}
 
 
