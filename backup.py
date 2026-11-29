@@ -59,6 +59,9 @@ TIMEOUT = 6 * 3600    # one restic command at most
 PASSWORD_NAME = 'repository.password'
 ENV_NAME = 'restic.env'
 STATE_NAME = 'state.json'
+# A hosted Machine's: the repository password derived from the owner's recovery key, waiting for the server's agent to
+# add it to this Machine's repository (restic key add), which then removes it (hosted_key)
+OWNER_KEY_NAME = 'owner-key.password'
 RUNNING = threading.Lock()  # one snapshot at a time in this process: the ten-minute look and the dashboard's Back up now
 NIGHTLY, BEFORE, JOURNAL = 'nightly', 'before-change', 'journal'
 FORMAT = 1
@@ -719,6 +722,33 @@ def new_key(config_path, now=None, restic=None, snapshot=True, **where):
     message_seal.seal_with_recovery(database, key, at=now.isoformat(timespec='seconds'))
     run = nightly(config_path, now, restic=restic, **where) if snapshot else {}  # the dashboard takes it in a thread
     return {'key': key, 'id': message_seal.recovery_id(key), 'snapshot': bool(run.get('ok'))}
+
+
+def hosted_key(config_path, now=None):
+    """A hosted Machine's own recovery key, made here and shown once, so the server and the control plane never see
+    it. The message key is sealed with it next to the database (message_seal.RECOVERY_NAME), so the server's nightly
+    backup holds that copy from then on. The repository password derived from it waits in OWNER_KEY_NAME until the
+    server's agent adds it to this Machine's repository as a key of its own (before its next backup) and removes the
+    file; the control plane keeps only the newest owner key when it thins the backups out (cloud/backups.py). A new
+    key replaces the one before it the same way. Returns {'key', 'id'} once."""
+    now = now or timeutil.clock()
+    config = json.loads(Path(config_path).expanduser().read_text())
+    if not config.get('manage_url'):
+        raise BackupError('This is for a hosted Machine: assistant backup setup --repository <where>')
+    database = Path(config['database']).expanduser()
+    key = message_seal.new_recovery_key()
+    if not message_seal.seal_with_recovery(database, key, at=now.isoformat(timespec='seconds')):
+        raise BackupError('Message protection is off on this Machine, so there is no message key to keep with it')
+    _write_private(folder(database) / OWNER_KEY_NAME, message_seal.repository_password(key) + '\n')
+    return {'key': key, 'id': message_seal.recovery_id(key)}
+
+
+def hosted_status(database):
+    """A hosted Machine's recovery key: its id and when it was made (never the key), and whether the server has
+    still to add it to the repository."""
+    info = message_seal.recovery_info(database) or {}
+    return {'hosted': True, 'recovery_key': info.get('id'), 'made_at': info.get('at') or None,
+            'waiting': (folder(database) / OWNER_KEY_NAME).exists()}
 
 
 def _open_key(sealed, recovery_key, earlier_key=None):

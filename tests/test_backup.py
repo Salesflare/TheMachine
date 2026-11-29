@@ -439,17 +439,46 @@ class Settings(Machine):
         self.assertTrue(self.app.backup_now_action('backup_now', {}, True)['running'])
         snapshot_done()
 
-    def test_only_the_owner_and_never_on_a_hosted_machine(self):
+    def test_only_the_owner_and_no_setup_on_a_hosted_machine(self):
         for action in backup_settings.BackupApp.ACTIONS.values():
             with self.assertRaises(OwnerError):
                 getattr(self.app, action)(action, {'repository': str(self.repo)}, False)
-        hosted = Dashboard({'manage_url': 'https://manage.example.test'}, self.config_path, {})
-        self.assertEqual(hosted.backup_status_action('backup_status', {}, True), {'hosted': True})
-        for action in ('backup_setup_action', 'backup_key_action', 'backup_now_action'):
+        with self.assertRaises(backup.BackupError):
+            backup.hosted_key(self.config_path)  # a self-hosted Machine sets up its own backup instead
+        hosted = self.hosted()
+        for action in ('backup_setup_action', 'backup_now_action'):
             with self.assertRaises(OwnerError):
                 getattr(hosted, action)(action, {'repository': str(self.repo)}, True)
         with self.assertRaises(OwnerError):
             self.app.backup_now_action('backup_now', {}, True)  # off: nothing to back up to yet
+
+    def hosted(self):
+        config = {**self.config, 'manage_url': 'https://manage.example.test'}
+        self.config_path.write_text(json.dumps(config))
+        return Dashboard(config, self.config_path, {})
+
+    def test_a_hosted_machine_makes_its_own_key_for_the_server_to_add(self):
+        """The key is made on the Machine and shown once: the server only gets the repository password derived from
+        it (to add as a restic key) and the message key's copy sealed with it, which its nightly backup takes."""
+        hosted = self.hosted()
+        self.assertEqual(hosted.backup_status_action('backup_status', {}, True),
+                         {'hosted': True, 'recovery_key': None, 'made_at': None, 'waiting': False})
+        key = hosted.backup_key_action('backup_key', {}, True)['new_key']
+        later = hosted.backup_status_action('backup_status', {}, True)
+        self.assertEqual((later['recovery_key'], later['waiting']), (message_seal.recovery_id(key), True))
+        waiting = backup.folder(self.db) / backup.OWNER_KEY_NAME
+        self.assertEqual(waiting.read_text().strip(), message_seal.repository_password(key))
+        self.assertEqual(waiting.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn(key, json.dumps(later) + self.kept())
+        sealed = message_seal.recovery_path(self.db)
+        self.assertEqual(message_seal.open_with_recovery(sealed, key), message_seal.load_key(self.db))
+        # The server adds it and removes the file; a new key replaces it and the old one opens nothing new
+        waiting.unlink()
+        self.assertFalse(hosted.backup_status_action('backup_status', {}, True)['waiting'])
+        new = hosted.backup_key_action('backup_key', {}, True)['new_key']
+        self.assertEqual(waiting.read_text().strip(), message_seal.repository_password(new))
+        with self.assertRaises(message_seal.RecoveryError):
+            message_seal.open_with_recovery(sealed, key)
 
 
 @unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC, 'openssl or restic not installed')
