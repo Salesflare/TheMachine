@@ -1751,6 +1751,28 @@ Deletion wins over keeping:
 `"keep_versions": false` in config.json stops new readings from being kept. What was kept stays until its message is
 deleted, and deletions keep reaching it.
 
+## Changes kept
+
+A person's role, organization, name, relations, merges, connector facts and your own details on a person or
+organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
+there into `changes`, in the same transaction (`change_log.py`), so "what was their role in March" has an answer.
+
+- **One row per replaced value:** the table, the record (and the other person, for a relation or a merge), the field,
+  the old and new value, and the whole old row with its own source, quote and time.
+- **Who and why:** the writer in its own word (`owner`, `review`, `agent`, a connector's name) and the kind of change:
+  set, cleared, confirmed (the same value, now your word), merged, split, undo or import. The message the new value
+  rests on and the one the old value rested on, and the run and try that wrote it when there is one
+  ([Run stamps](#run-stamps)).
+- **Not a change:** a value written where none was, and the same value again from the same writer. Nothing is pruned
+  by time.
+- **Sealed** like the rows they come from (old, new and the old row).
+- A test fails for a function that replaces, updates or deletes a row of these tables without keeping it, unless the
+  code says why it is not a change (`# not a change: ...`).
+
+Deletion wins over keeping: **Delete permanently…** takes every change about the person, naming them, or resting on
+their messages. Deleting an organization, and an import's Undo of a record it added, take its changes. Work Fleet
+removal takes every change resting on one of the company's messages, as new or old value.
+
 ## Coverage spans
 
 A connection's checkpoint holds one state that every read overwrites, and its sync history goes after 30 days. So
@@ -1911,6 +1933,7 @@ it.
 - their graph entry, links, aliases and addresses, looked-up details and saved photo, relationship scores, and
   with `entity_ids` on their [permanent id](#permanent-ids) with its history, also on rows that stay;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
+- every [change kept](#changes-kept) about them, or naming them in a relation or a merge, or resting on one of those messages;
 - the notes learned about them (also the lines in the agent's memory notes that name them).
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those

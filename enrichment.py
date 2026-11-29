@@ -27,7 +27,9 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+import change_log
 import security_levels
+import timeutil
 
 REFRESH_DAYS = 90
 RETRY_HOURS = 24        # after an error (timeout, rate limit)
@@ -1623,6 +1625,7 @@ LINKEDIN_PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{1
 
 def fact_tables(db):
     db.execute(FACT_SCHEMA)
+    change_log.ensure(db)  # what a fact replaces is kept first (change_log.py)
 
 
 def clean_fact(field, value):
@@ -1670,6 +1673,7 @@ def drop_fact(db, identifier, field, source, value):
     row = db.execute('SELECT value,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
     if not row or row['source'] != source or row['value'] != value:
         return False
+    change_log.replace(db, 'person_facts', (identifier, field), None, timeutil.stamp(), source, 'undo')
     db.execute('DELETE FROM person_facts WHERE identifier=? AND field=?', (identifier, field))
     return True
 
@@ -1696,6 +1700,7 @@ def offer_facts(db, offers, source, now):
                 row = db.execute('SELECT value,rank,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
                 if value is None:
                     if row and row[2] == source and raw is not None:
+                        change_log.replace(db, 'person_facts', (identifier, field), None, now, source, 'cleared')
                         db.execute('DELETE FROM person_facts WHERE identifier=? AND field=?', (identifier, field))
                         changed += 1
                     continue
@@ -1703,6 +1708,7 @@ def offer_facts(db, offers, source, now):
                     if row[0] == value:
                         db.execute('UPDATE person_facts SET seen_at=? WHERE identifier=? AND field=?', (now, identifier, field))
                     continue
+                change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
                 db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
                            'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at',
                            (identifier, field, value, int(rank), source, now))
@@ -1713,6 +1719,7 @@ def offer_facts(db, offers, source, now):
 def put_fact(db, identifier, field, value, rank, source, now):
     """Keeps one fact as given, whatever was there: the owner's own word (person_birthday.py), an empty one included."""
     fact_tables(db)
+    change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
     db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
                'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at', (identifier, field, value, int(rank), source, now))
 
@@ -1720,6 +1727,9 @@ def put_fact(db, identifier, field, value, rank, source, now):
 def drop_facts(db, identifiers, field, source, keep=None):
     """Removes a source's facts of a field under these identifiers (all but keep)."""
     fact_tables(db)
+    change_log.keep_rows(db, 'person_facts', db.execute('SELECT * FROM person_facts WHERE field=? AND source=? AND identifier IN (SELECT value FROM json_each(?)) '
+                                                        'AND identifier IS NOT ?', (field, source, json.dumps(sorted(identifiers)), keep)),
+                         timeutil.stamp(), source)
     db.execute('DELETE FROM person_facts WHERE field=? AND source=? AND identifier IN (SELECT value FROM json_each(?)) AND identifier IS NOT ?',
                (field, source, json.dumps(sorted(identifiers)), keep))
 

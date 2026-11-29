@@ -24,6 +24,7 @@ import io
 import json
 import re
 
+import change_log
 import crm
 import crm_fields
 import crm_fixes
@@ -422,6 +423,7 @@ def preview(db, kind, text, mapping=None, limit=200, fixes=None, ai=None, region
 # What an import can change, and how each goes back: fixed statements per table (no table or column names from data)
 PROJECT_COLUMNS = ('org', 'org_by', 'value', 'close_date', 'notes', 'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at',
                    'outcome', 'outcome_reason', 'sort_run', 'sort_tries', 'sort_note')
+# not a change: run only by _restore, which keeps what it replaces first (change_log.py)
 STATEMENTS = {
     'person_edits': ('SELECT * FROM person_edits WHERE identifier=?', 'DELETE FROM person_edits WHERE identifier=?',
                      'INSERT INTO person_edits(identifier,fields,updated_at) VALUES(:identifier,:fields,:updated_at)'),
@@ -445,12 +447,14 @@ def _snapshot(db, table, key):
     return dict(row) if row else None
 
 
-def _restore(db, table, key, row):
+def _restore(db, table, key, row, now):
     read, delete, write = STATEMENTS[table]
     if table == 'projects':  # only what an import can change goes back; the project itself stays
         if row:
             db.execute(write, {**{c: row.get(c) for c in PROJECT_COLUMNS}, 'id': key})
         return
+    if table in change_log.TABLES:  # what the Undo replaces, kept first
+        change_log.replace(db, table, (key,), (row or {}).get(change_log.TABLES[table][1]), now, 'owner', 'undo')
     db.execute(delete, (key,))
     if row:
         db.execute(write, row)
@@ -493,6 +497,8 @@ def _person(db, rec, node_id, now, undo):
 def details_made(db, ids, fields, now):
     """The owner's details (person_edits fields) on people just made (graph.create_record): the graph has no node for
     them until the rebuild, so they go on their identity directly. For an import, and Facebook's Add button."""
+    for identifier in ids:  # one kept there from before is kept first (change_log.py)
+        change_log.replace(db, 'person_edits', (identifier,), json.dumps(fields), now, 'owner', 'import')
     db.executemany('INSERT OR REPLACE INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', [(i, json.dumps(fields), now) for i in ids])
 
 
@@ -509,6 +515,7 @@ def _org(db, rec, node_id, now, undo):
         undo['made'].append(node_id)
         if fields:
             key = node_id if node_id.startswith('org:named:') else node_id[4:]
+            change_log.replace(db, 'org_edits', (key,), json.dumps(fields), now, 'owner', 'import')
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key, json.dumps(fields), now))
         return node_id, True
     key = node_id if node_id.startswith('org:named:') else node_id[4:]
@@ -673,13 +680,13 @@ def undo(db, import_id, now):
         if item['kind'] == 'person':
             for table, key in (('person_edits', 'edits'), ('person_orgs', 'orgs'), ('graph_names', 'name')):
                 for ident, snap in item[key].items():
-                    _restore(db, table, ident, snap)
+                    _restore(db, table, ident, snap, now)
         elif item['kind'] == 'org':
-            _restore(db, 'org_edits', item['key'], item['edits'])
+            _restore(db, 'org_edits', item['key'], item['edits'], now)
         else:
             pid = int(item['id'].split(':', 1)[1])
             if item['row']:
-                _restore(db, 'projects', pid, item['row'])
+                _restore(db, 'projects', pid, item['row'], now)
             db.execute('DELETE FROM project_moves WHERE project_id=? AND id>?', (pid, item['moves']))
     for node_id in plan_['made']:
         if node_id.startswith('project:'):
@@ -703,3 +710,4 @@ def drop_made(db, node_id):
     db.execute('DELETE FROM record_owners WHERE node_id=?', (node_id,))
     if node_id.startswith('org:'):
         db.execute('DELETE FROM org_edits WHERE domain=?', (node_id if node_id.startswith('org:named:') else node_id[4:],))
+    change_log.forget(db, [node_id])  # taken back as if never added: what was kept about it before goes too

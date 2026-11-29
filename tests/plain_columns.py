@@ -44,7 +44,7 @@ own_addresses.sources pacing_starts.win person_facts.field person_orgs.via perso
 preparations.use_events preparations.connect preparations.update_retry preparations.move_to
 project_org_checks.verdict project_splits.made project_success.proof promises.area projects.outcome projects.about_sources
 projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subscriptions.computer purchases.price purchases.currency
-purchases.area recap_items.week recap_items.ref recaps.week record_changes.field recurring_offers.rule recurring_offers.anchor recurring_series.rule
+purchases.area recap_items.week recap_items.ref recaps.week record_changes.field changes.tbl changes.field changes.actor changes.why recurring_offers.rule recurring_offers.anchor recurring_series.rule
 recurring_series.anchor recurring_series.last_done recurring_series.method recurring_series.method_prev recurring_series.method_card
 retention_runs.report review_misses.origin routines.rule routines.anchor routines.origin routines.old_job routines.name_check
 prompt_parts.name rule_changes.ref run_attempts.asked_provider run_attempts.provider run_attempts.asked_effort run_attempts.effort run_attempts.basis

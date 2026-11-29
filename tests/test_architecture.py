@@ -1025,6 +1025,58 @@ class DecisionRows(unittest.TestCase):
         self.assertEqual(required, ['who'], 'who has no default: leaving it out is an error, not an unknown row')
 
 
+# A replace, update or delete of a row in a table whose old values are kept (change_log.TABLES)
+CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+(\w+)'
+                           r'|\bINSERT\s+INTO\s+(\w+)\b.*\bON\s+CONFLICT\b.*\bDO\s+UPDATE\b', re.I | re.S)
+
+
+class ChangesKept(unittest.TestCase):
+    """Log before overwrite (change_log.py): every function that replaces, updates or deletes a row of a table in
+    change_log.TABLES also calls change_log (keep, replace, forget...), or says in one line why it is not a change
+    (`# not a change: ...` on the statement's line or just above it). A new writer fails here."""
+
+    def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
+        import change_log
+        bare, kept, exempt = [], 0, 0
+        for path in python_files(tests=False):
+            if path == 'change_log.py':
+                continue
+            text = (ROOT / path).read_text(encoding='utf-8')
+            if not any(t in text for t in change_log.TABLES):
+                continue
+            lines = text.split('\n')
+            tree = ast.parse(text, path)
+            functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+            # a statement at the top of the module (a table of fixed statements) says it once, above itself
+            top = {i: n.lineno for n in tree.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                   for i in range(n.lineno, (n.end_lineno or n.lineno) + 1)}
+            for line, sql in sql_strings(nodes(path)):
+                match = CHANGE_WRITES.search(sql)
+                if not match or (match.group(1) or match.group(2)) not in change_log.TABLES:
+                    continue
+                inside = [f for f in functions if f.lineno <= line <= f.end_lineno]
+                function = min(inside, key=lambda f: f.end_lineno - f.lineno) if inside else None
+                if function and any(isinstance(n, ast.Attribute) and getattr(n.value, 'id', None) == 'change_log' for n in ast.walk(function)):
+                    kept += 1
+                elif any('# not a change: ' in lines[i] for i in range(max(0, min(line, top.get(line, line)) - 4), min(len(lines), line + 1))):
+                    exempt += 1
+                else:
+                    bare.append(f'{path}:{line}')
+        self.assertEqual(bare, [], 'keep the old value first (change_log.replace or keep) or say why it is not a change')
+        self.assertGreaterEqual(kept, 44)  # the Graph's writers, seen
+        self.assertEqual(exempt, 4)  # the import's Undo statements; a new exemption is counted here on purpose
+
+    def test_the_writes_it_looks_for(self):
+        for sql in ('INSERT OR REPLACE INTO person_roles(identifier) VALUES(?)', 'REPLACE INTO graph_names VALUES(?)',
+                    'UPDATE person_orgs SET org=?', 'DELETE FROM org_edits WHERE domain=?',
+                    'INSERT INTO person_facts(identifier) VALUES(?) ON CONFLICT(identifier,field) DO UPDATE SET value=excluded.value'):
+            match = CHANGE_WRITES.search(sql)
+            self.assertTrue(match and (match.group(1) or match.group(2)), sql)
+        for sql in ('INSERT INTO person_facts(identifier) VALUES(?)', 'SELECT role FROM person_roles', 'INSERT OR IGNORE INTO graph_names VALUES(?)'):
+            match = CHANGE_WRITES.search(sql)
+            self.assertFalse(match and (match.group(1) or match.group(2)), sql)
+
+
 class ProposalLog(unittest.TestCase):
     """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
     connected AI, because nothing names its tables but its own module and the lists that register them."""

@@ -2,8 +2,87 @@
 unnamed work."""
 
 import collections
+import datetime as dt
+import math
 
-from graph import HALF_LIFE, fade, load_vectors, probable_projects, thread_key, unnamed_work
+from graph import HALF_LIFE, Union, cosine, fade, load_vectors, thread_key
+
+# Cosine between local embeddings (see embeddings.py). Meaning alone groups by genre (every partnership
+# email reads alike), so a probable link also needs a shared person; tried on live data, 2026-10-18.
+PROBABLE = 0.72
+UNNAMED = 0.75
+UNNAMED_DAYS = 45
+UNNAMED_KINDS = {'gmail.message', 'calendar.event', 'salesflare.email', 'salesflare.meeting', 'intercom.conversation', 'github.notification'}
+
+
+def probable_projects(labelled, event_people, vectors, times, current, open_projects, kinds=None):
+    """Signals that read like a labeled one (cosine >= PROBABLE) and share a person with it:
+    {event_id: {project ids}}. Only for open projects and signals no label reached, and not for
+    meetings: a bare calendar title reads like every other one with the same people."""
+    by_person = collections.defaultdict(list)
+    for event_id, ids in labelled.items():
+        ids = ids & open_projects
+        if ids and event_id in vectors:
+            for node in event_people.get(event_id, ()):
+                by_person[node].append((event_id, ids))
+    found = {}
+    for event_id, people in event_people.items():
+        if event_id in labelled or event_id not in vectors or times.get(event_id, current) > current or (kinds or {}).get(event_id) == 'calendar.event':
+            continue
+        vector, best = vectors[event_id], set()
+        for node in people:
+            for other, ids in by_person.get(node, ()):
+                if not ids <= best and cosine(vector, vectors[other]) >= PROBABLE:
+                    best |= ids
+        if best:
+            found[event_id] = best
+    return found
+
+
+def unnamed_work(per_event, event_people, owner_events, labelled, vectors, current):
+    """Threads from the last weeks that read alike and share a person, with no project: possibly one
+    piece of work nobody named. [(event ids, people by weight, last time)]. Chats are left out (they
+    read alike per person, whatever the topic), and so are groups of only meetings (a calendar reads
+    alike too); the owner must have written or met in at least one."""
+    since = current - dt.timedelta(days=UNNAMED_DAYS)
+    threads = collections.defaultdict(list)
+    for event_id, (kind, at, account_id, m, _) in per_event.items():
+        if kind in UNNAMED_KINDS and since <= at <= current and event_id not in labelled and event_id in vectors:
+            key, exact = thread_key(kind, m)
+            threads[(account_id, key) if key and exact else ('event', event_id)].append(event_id)
+    units = []
+    for key, ids in threads.items():
+        total = [sum(values) for values in zip(*(vectors[e] for e in ids))]
+        size = math.sqrt(sum(v * v for v in total)) or 1.0
+        people = {p for e in ids for p in event_people.get(e, ())}
+        units.append({'ids': ids, 'vector': [v / size for v in total], 'people': people,
+                      'meeting': all(per_event[e][0] == 'calendar.event' for e in ids), 'mine': any(e in owner_events for e in ids)})
+    by_person = collections.defaultdict(list)
+    for index, unit in enumerate(units):
+        for node in unit['people']:
+            by_person[node].append(index)
+    union = Union()
+    compared = set()
+    for indexes in by_person.values():
+        if len(indexes) > 150:
+            continue  # someone on everything says nothing about which work
+        for i, a in enumerate(indexes):
+            for b in indexes[i + 1:]:
+                if (a, b) not in compared:
+                    compared.add((a, b))
+                    if cosine(units[a]['vector'], units[b]['vector']) >= UNNAMED:
+                        union.join(str(a), str(b))
+    groups = collections.defaultdict(list)
+    for index in range(len(units)):
+        groups[union.find(str(index))].append(units[index])
+    out = []
+    for members in groups.values():
+        if len(members) < 3 or sum(not u['meeting'] for u in members) < 2 or not any(u['mine'] for u in members):
+            continue
+        ids = sorted(e for u in members for e in u['ids'])
+        weight = collections.Counter(p for e in ids for p in event_people.get(e, ()))
+        out.append((ids, [p for p, _ in weight.most_common()], max(per_event[e][1] for e in ids)))
+    return sorted(out, key=lambda g: g[2], reverse=True)
 
 
 def place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events):
