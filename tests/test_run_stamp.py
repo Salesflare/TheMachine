@@ -12,7 +12,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from compression import zstd
+try:  # OpenClaw compresses some events with zstd; Python has it from 3.14 (an older one reads the plain events only)
+    from compression import zstd
+except ImportError:
+    zstd = None
 
 import experience
 import machine.main as machine_main
@@ -77,7 +80,7 @@ class Rig(unittest.TestCase):
             for n, (role, provider, model) in enumerate(said):
                 event = json.dumps({'type': 'message', 'message': {'role': role, 'provider': provider, 'model': model, 'usage': {'input': 1000, 'output': 50},
                                                                    'content': [{'type': 'text', 'text': 'MADE-UP REPLY TEXT'}]}})
-                packed = n % 2 == 1
+                packed = n % 2 == 1 and zstd is not None
                 db.execute('INSERT INTO transcript_events VALUES(?,?,?,?,?,?)', ('w-' + key[-6:], n, None if packed else event,
                                                                                  zstd.compress(event.encode()) if packed else None, n, role))
             db.commit()
