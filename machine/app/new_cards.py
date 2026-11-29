@@ -254,12 +254,13 @@ class NewCardsApp:
             row = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         return bool(row) and self.is_work(row['account_ids'])
 
-    def ai_card(self, who, text, area, due=None, draft=None):
+    def ai_card(self, who, text, area, due=None, draft=None, connection_id=None):
         """A to-do a connected AI added (ai_app.py, docs/ai-connections.md), made like a Fleet request's (fleet_card): its
         first evidence is an event on one of the owner's accounts in that area, marked reviewed so no review or
         preparation reads it by itself, and it says which AI it is from. With a draft, an email draft from one of the
         owner's mail accounts in that area, which goes out only with the owner's own Send. The draft is checked as a
-        preparation's is (next_actions.check) before anything is made, and its problems are said to the AI."""
+        preparation's is (next_actions.check) before anything is made, and its problems are said to the AI.
+        connection_id: the connection's id, kept on the event (ai_connection_id) next to its name, which can change."""
         accounts = [a for a in self.config.get('accounts', []) if area is None or graph.account_side(a) == area]
         if draft:
             accounts = [a for a in accounts if mail_account(a)]
@@ -280,7 +281,8 @@ class NewCardsApp:
         title = owner_title(text)
         body = (body_after_title(title, text) or text) if not draft else i18n.t('{} wrote this email for you. Read it, change it if you like, and send it yourself.', name) + (
             '\n\n' + text if text != draft['subject'] else '')
-        meta = {'sender_display': i18n.t('{} (connected AI)', name), 'ai_connection': name}
+        meta = {'sender_display': i18n.t('{} (connected AI)', name), 'ai_connection': name,
+                **({'ai_connection_id': str(connection_id)} if connection_id else {})}
         event_id = self.store.add_ai_request(account, key, stamp, title, text, meta)
         card = self.store.suggest(key, (i18n.t('Email to {}: {}', ', '.join(draft['to'])[:60], draft['subject']) if draft else title)[:90],
                                   body[:700], [event_id], when='now', work=(graph.account_side(accounts[0]) or area) == 'work', due=due)

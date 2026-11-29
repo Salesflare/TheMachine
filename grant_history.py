@@ -30,7 +30,8 @@ without calling note().
 
 `action_grants` links each outbox step (action_jobs) to the rows in force when it was approved: the account it goes
 through, the security level, and the standing approval behind a step nobody tapped. A reference is a row with
-(grant_kind, grant_id, grant_version), never a JSON list (door-open rule).
+(grant_kind, grant_id, grant_version), never a JSON list (door-open rule). A connected AI's ledger line (ai_ledger,
+ai_access.py) names the connection's access row in force the same way (link_ai_call).
 
 Deletion: an account's rows and links go with its Work Fleet removal (the `account_id` and `suggestion_id` columns,
 work_removal.purge), and so do the rows about Work Fleets (forget_work). Account deletion deletes the database."""
@@ -416,6 +417,21 @@ def _in_force(db, target_kind, target_id, settings=None):
     rows = db.execute('SELECT id,kind,version,change,setting,account_id FROM grant_history WHERE id IN (SELECT max(id) FROM grant_history '
                       'WHERE target_kind=? AND target_id=? GROUP BY setting)', (str(target_kind), str(target_id))).fetchall()
     return [r for r in rows if r[3] != 'removed' and (settings is None or r[4] in settings)]
+
+
+def link_ai_call(db, connection_id, link):
+    """A connected AI's call got its ledger line (ai_access.py, ai_ledger): hand the connection's access row in force
+    now to `link(grant_id, grant_version)`, which ai_access writes on the line (it owns the table). None recorded (or
+    removed): no call, unknown stays unknown. Record only, never a check: nothing comes back to the caller; never
+    raises."""
+    try:
+        if not _has(db, 'grant_history'):
+            return
+        found = _in_force(db, 'ai_connection', connection_id, ('level',))
+        if found:
+            link(found[0][0], found[0][2])
+    except sqlite3.Error as error:  # a record only: it never stops the call
+        LOG.warning('grant history ai link error=%s', type(error).__name__)
 
 
 def link_action(db, job_id, suggestion_id, action, basis, at=None):

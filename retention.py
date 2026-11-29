@@ -14,6 +14,8 @@ run), the service:
 - deletes the log of what prompts read of memory (`memory_use`, ids and numbers only) older than 60 days;
 - deletes The Machine's own record of runs (run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
   either way a run in it with no ending after two days reads `unknown`;
+- deletes a connected AI's activity detail (`ai_activity`, `ai_writes`) after 90 days; its content-free ledger lines
+  (`ai_ledger`, ai_access.py) stay;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
 - compacts what it keeps, losslessly, once its run is done (compact_tick, never in the 01:30-03:30 window, paced and
   at most COMPACT_ROWS tool calls and PACK_RUNS runs a night): the bodies of tool calls older than 90 days whose run
@@ -46,6 +48,7 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import ai_access
 import change_log
 import experience
 import learned_skills
@@ -522,6 +525,11 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
             report['changes'] = change_log.prune(db)
     except sqlite3.Error as error:  # tried again tomorrow
         report['changes'] = {'failed': type(error).__name__}
+    try:  # a connected AI's activity detail, 90 days (ai_access.KEEP_DAYS); its content-free ledger lines stay
+        with connect() as db:
+            report['ai_activity'] = ai_access.prune(db, now)
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['ai_activity'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most
         report['learned_drafts'] = learned_skills.prune(connect, now)
     except sqlite3.Error as error:  # tried again tomorrow

@@ -267,7 +267,7 @@ class Linked(Base):
 
 class NotAnAuthority(Base):
     """Current policy stays the only authority: the history is written and never read to decide."""
-    WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'forget_work'}
+    WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'link_ai_call', 'forget_work'}
 
     def test_no_code_reads_the_history_or_uses_what_a_write_returns(self):
         problems = []

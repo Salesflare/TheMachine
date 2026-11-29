@@ -89,8 +89,9 @@ Each AI that connects is one connection, with:
   extends it or the AI signs in again.
 - **Turn off now**: Off, and every token of it revoked at once.
 - **Activity**: every call, refused ones included, with the tool, the time and the outcome ("3 to-dos", "Refused: this
-  connection can only read"). Kept 90 days, at most 2000 lines per connection. The line's detail is sealed at rest with
-  the message key (`ai_activity.detail` in `message_seal.DERIVED`).
+  connection can only read"). Kept 90 days (the nightly retention run, `ai_access.prune`), at most 2000 lines per
+  connection, and removed with the connection. The line's detail is sealed at rest with the message key
+  (`ai_activity.detail` in `message_seal.DERIVED`). Each line also has a [ledger](#the-ledger) line, kept for good.
 
 The Activity lines are kind `ai` in Settings, **Activity** (`activity_log.register('ai', ai_access.activity_lines)`,
 actor the connection), so they show with everything else The Machine did. A connection's own activity is that list
@@ -118,6 +119,29 @@ which opens access, area, Extend, Activity, **Turn off now** (a pause: Off, its 
 **Work Fleet data.** Only what the owner already sees: their own to-dos (a Fleet request they took is one), and the team
 brief their Fleet tab shows. Teammates' Team Graph records and threads never go to an outside AI, the same rule as
 [GBrain](gbrain.md)'s sync.
+
+<a id="the-ledger"></a>
+### The ledger
+
+Next to each Activity line, a content-free line is kept for good (`ai_ledger`, config `ai_ledger`, on unless
+`false`): when, the connection's id, the tool, the outcome (`ok`, `again`, `refused`, `error`), and the grant in force
+at the call: the connection's access row in [grant history](intelligence.md#grant-history) and its version (none when
+nothing was recorded yet). A tool or outcome that is not one of ours is stored as `other`. It holds no detail, name,
+address, to-do, message, argument or token, so it is plain (not sealed).
+
+- **Detail goes, the line stays.** While its Activity line lasts, `activity_id` points at it. When that line goes (90
+  days, or Remove) the link is cleared and the ledger line stays, so what an AI did and under which access can be read
+  back after the connection is gone. A folded connection's lines keep its own id (`ai_folded` says where it went).
+  The day the ledger starts, the Activity lines still there each get a line, with no grant (it was not recorded).
+- **Deletion.** Delete permanently, Forget, an exclusion and a Work Fleet removal have nothing in it to reach: it names
+  no person, message, to-do or company. Deleting the account deletes it. The full export carries it; Knowledge for
+  another AI leaves it out.
+- **A record only.** Nothing reads it to allow or refuse a call. With `"ai_ledger": false` nothing new is added; what
+  is there stays.
+
+A to-do a connected AI added keeps the connection's id on its first event (`ai_connection_id`, next to the name), and
+a Graph change it makes is kept in [changes](intelligence.md#changes-kept) with `ai:<connection id>` as its author, so
+who changed a record outlives the 90 days of Undo.
 
 ## What an AI can do
 

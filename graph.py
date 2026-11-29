@@ -2686,9 +2686,10 @@ def org_domain(db, node_id):
     return json.loads(row['info'])['domain']
 
 
-def org_edit(db, node_id, fields, now):
+def org_edit(db, node_id, fields, now, actor='owner'):
     """The owner's own details for an organization. They win over what an enrichment service says and survive
-    every refresh; an empty field gives that one back to the service."""
+    every refresh; an empty field gives that one back to the service. actor: who wrote it, for the change kept
+    (change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     domain, fields = org_domain(db, node_id), fields if isinstance(fields, dict) else {}
@@ -2710,7 +2711,7 @@ def org_edit(db, node_id, fields, now):
             kept[field] = text
         else:
             kept.pop(field, None)
-    change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, 'owner')
+    change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, actor)
     if kept:
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
     else:
@@ -2865,9 +2866,9 @@ def person_edits_for(db, group):
     return kept
 
 
-def person_edit(db, node_id, fields, now):
+def person_edit(db, node_id, fields, now, actor='owner'):
     """Save the owner's details for a person: only the fields given change; an empty field gives that one back to the
-    looked-up value (or, for phones and emails, the list back to what the messages show)."""
+    looked-up value (or, for phones and emails, the list back to what the messages show). actor: as org_edit's."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     node_id, fields = str(node_id or ''), fields if isinstance(fields, dict) else {}
@@ -2924,7 +2925,7 @@ def person_edit(db, node_id, fields, now):
             mine[field] = value
     rows[node_id] = mine
     for identifier, kept in rows.items():
-        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, 'owner')
+        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, actor)
         if kept:
             db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                        'fields=excluded.fields,updated_at=CASE WHEN identifier=? THEN excluded.updated_at ELSE person_edits.updated_at END',

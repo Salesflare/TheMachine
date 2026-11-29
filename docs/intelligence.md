@@ -1362,6 +1362,8 @@ question and no model call. It answers one thing later: was that allowed at the 
 - **Each outbox step names its grants**: when a send or a step is approved, `action_grants` links it to the rows in
   force then (its account, the security level, and the standing approval behind a step nobody tapped), each as a row
   with the grant's id and version. Turning a setting off later adds a row; the link still points at the one that held.
+- **Each connected-AI call names its grant**: its content-free [ledger](ai-connections.md#the-ledger) line, kept for
+  good, holds the id and version of the connection's access row in force at the call.
 - **Deletion**: a Work Fleet removal deletes the rows of the accounts that go, the links of their to-dos, and the rows
   about Work Fleets. Deleting the account deletes the database. The full export carries both tables; Knowledge for
   another AI leaves them out.
