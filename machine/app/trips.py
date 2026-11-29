@@ -52,9 +52,9 @@ class TripsApp:
         stand_in = getattr(self, 'trip_extract_model', None)  # tests and the sandbox: (prompt) -> reply
         if stand_in:
             return stand_in(text)
-        import help_chat
+        import model_service
         swap = background_model(self.config)  # never the costliest model for background work
-        return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=EXTRACT_TURN_SECONDS)
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=EXTRACT_TURN_SECONDS)
 
     def trip_extract_run(self):
         """One call over the newest mails waiting; what it reads is kept and the trips follow (trip_notes_step).

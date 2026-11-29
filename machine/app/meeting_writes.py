@@ -87,8 +87,9 @@ class MeetingWritesApp:
         """One turn on the owner's model for notes: the cheaper background model when there is one."""
         swap = background_model(self.config)
         import help_chat
+        import model_service
         try:
-            return help_chat.openclaw_model_run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS)
+            return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS)
         except help_chat.Unavailable:
             raise OSError from None
 

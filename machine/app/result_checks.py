@@ -47,6 +47,7 @@ class ResultChecksApp:
     def result_check_run(self, job):
         """One turn for one check; its answer kept. None when the turn failed (asked again by a later step, then back)."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'result_check_model', None)
 
         def turn(text):
@@ -55,7 +56,7 @@ class ResultChecksApp:
             if not openclaw_model(self.config):
                 raise help_chat.Unavailable
             swap = background_model(self.config)
-            return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS)
         answer = None
         try:
             answer = model_reply.ask(turn, result_check_prompt(job), model_reply.read)

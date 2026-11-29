@@ -33,6 +33,7 @@ import urllib.request
 import browser_login
 import claude_print
 import help_chat
+import model_service
 import i18n
 import model_check
 import models
@@ -332,7 +333,7 @@ class SecondhandTemplate(routine_templates.Template):
                 text = self.secondhand_photo_ask(prompt, *pic)
             else:
                 model = models.background_model(self.config)
-                text = help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=CHECK_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=CHECK_TIMEOUT)
         except help_chat.Unavailable:
             text = None
         return secondhand.check_reply(text) if text else None

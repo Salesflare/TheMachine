@@ -12,6 +12,7 @@ import threading
 import time
 
 import help_chat
+import model_service
 import memory_import
 from models import background_model
 from machine.owner_error import OwnerError
@@ -46,7 +47,7 @@ class MemoryImportApp:
             return ask(text)
         model = background_model(self.config)
         try:
-            return help_chat.openclaw_model_run(self.config, text, '/'.join(model) if model else None, timeout=memory_import.TIMEOUT)
+            return model_service.run(self.config, text, '/'.join(model) if model else None, timeout=memory_import.TIMEOUT)
         except help_chat.Unavailable:
             return None
 

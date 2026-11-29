@@ -24,6 +24,7 @@ import logging
 
 import graph
 import help_chat
+import model_service
 import i18n
 import routine_templates
 import routines
@@ -148,7 +149,7 @@ class SubscriptionsTemplate(routine_templates.Template):
             if ask:
                 return ask(prompt)
             model = background_model(self.config)
-            return help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=SUBS_TIMEOUT)
+            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SUBS_TIMEOUT)
         except help_chat.Unavailable:
             return None
 

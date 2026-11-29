@@ -106,8 +106,8 @@ def preview(action):
 def ask(config):
     """The second check's model turn: the main model, in a session of its own with no tools (help_chat)."""
     def run(page):
-        import help_chat
-        return help_chat.openclaw_model_run(config, page, timeout=CHECK_SECONDS)
+        import model_service
+        return model_service.run(config, page, timeout=CHECK_SECONDS)
     return run
 
 

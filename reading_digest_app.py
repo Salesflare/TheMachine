@@ -14,6 +14,7 @@ import datetime as dt
 import logging
 
 import help_chat
+import model_service
 import i18n
 import reading_digest
 import routine_templates
@@ -134,7 +135,7 @@ class DigestTemplate(routine_templates.Template):
                 text = ask(prompt)
             else:
                 model = background_model(self.config)
-                text = help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=DIGEST_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=DIGEST_TIMEOUT)
         except help_chat.Unavailable:
             text = None
         answer = reading_digest.reply(text)

@@ -153,9 +153,10 @@ def choose(rows, config, ask=None):
     try:
         if ask is None:
             import help_chat
+            import model_service
             from models import background_model
             model = background_model(config)
-            reply = help_chat.openclaw_model_run(config, page(rows), '/'.join(model) if model else None, timeout=TIMEOUT)
+            reply = model_service.run(config, page(rows), '/'.join(model) if model else None, timeout=TIMEOUT)
         else:
             reply = ask(page(rows))
     except Exception as error:  # noqa: BLE001 - no judge, no lesson kept

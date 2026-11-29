@@ -18,6 +18,7 @@ import logging
 
 import graph
 import help_chat
+import model_service
 import i18n
 import routine_templates
 import routines
@@ -99,7 +100,7 @@ class StayInTouch(routine_templates.Template):
                 text = ask(prompt)
             else:
                 model = background_model(self.config)
-                text = help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=TOUCH_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TOUCH_TIMEOUT)
         except help_chat.Unavailable:
             text = None
         found = stay_in_touch.reply(text, picked)
