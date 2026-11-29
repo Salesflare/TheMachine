@@ -16,8 +16,13 @@ What comes back is untrusted: rows of title, address and text, read here, quoted
 (meeting_prep.relevant, one_person). On Claude an address counts only when the search itself returned it. On
 ChatGPT the addresses are those the answer names: OpenClaw's completion drops what the search returned, so they aren't
 checked against it."""
+import hashlib
+import hmac
 import json
+import os
+from pathlib import Path
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -32,6 +37,7 @@ from models import background_model, openclaw_model
 
 LAYER = 1
 METHOD = 'assistant.web_search'  # openclaw-plugin/web-search.ts
+KEY_FILE = 'web-search.key'      # signs the app's calls to it (_key)
 SECONDS = 90
 ROWS = 5
 NAME_WORDS = 8  # a "name" with more words is a sentence someone put there: not looked up
@@ -125,9 +131,31 @@ def rows(reply, links=None):
     return out[:ROWS]
 
 
+def _key(config):
+    """The key that signs a call to the plugin's search, so no other Gateway client (a turn's shell) can make one: made
+    once, 0600, beside the database (a data folder turns can't read), or config.json's credentials.web-search-key."""
+    config = config or {}
+    database = Path(config.get('database') or '~/.local/share/personal-assistant/events.sqlite').expanduser()
+    path = Path((config.get('credentials') or {}).get('web-search-key') or database.parent / KEY_FILE).expanduser()
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as handle:
+            handle.write(secrets.token_hex(32))
+    except FileExistsError:
+        pass
+    return path.read_text().strip()
+
+
+def signed(config, params, at=None):
+    """params with the call's time and its HMAC over (time, model, prompt), as openclaw-plugin/web-search.ts checks it."""
+    at = int(time.time()) if at is None else at
+    said = f"{at}\n{params.get('model') or ''}\n{params['prompt']}".encode()
+    return {**params, 'at': at, 'mac': hmac.new(_key(config).encode(), said, hashlib.sha256).hexdigest()}
+
+
 def _chatgpt(config, text, model, run):
     """The reply's text of one hosted search through the Gateway (openclaw-plugin/web-search.ts), or None."""
-    params = json.dumps({'prompt': text, **({'model': model} if model else {})})
+    params = json.dumps(signed(config, {'prompt': text, **({'model': model} if model else {})}))
     result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', METHOD, '--json', '--timeout', str(SECONDS * 1000),
                   '--params', params], capture_output=True, text=True, timeout=SECONDS + 15)
     reply = json.loads(result.stdout or '{}')

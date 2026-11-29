@@ -215,7 +215,7 @@ export default definePluginEntry({
     registerReviewRecovery(api, call);
     registerHeartbeatFailureGate(api);
     registerSecretRedaction(api);
-    registerWebSearch(api);
+    registerWebSearch(api, call);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);
       if (context.agentId !== 'main' || context.sandboxed || (!privateMain && !isolatedReview)) return null;
