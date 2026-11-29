@@ -40,6 +40,7 @@ Nothing reads these rows into a prompt, a draft, search, the similarity index or
 for the owner's own Machine. The portable copy for another AI (machine/export/knowledge.py) reads only the version
 numbers and times of a non-private source's earlier readings, never what they said. `"keep_versions": false` in config.json stops new
 rows (`keeps`); clearing and deleting go on regardless."""
+import json
 
 # A phone notification's updates, and the Machine's own lines about itself (gateway.alert, machine.system_log,
 # machine.fault and the like): no one's message, re-read from its logs, and updated as a count goes up
@@ -135,6 +136,19 @@ def clear(db, event_id, text_only=False):
     else:
         db.execute("UPDATE event_versions SET title='',body='',metadata='{}',content_hash='',state='cleared' "
                    "WHERE event_id=? AND state IN ('kept','text_cleared')", (event_id,))
+
+
+def without(db, event_id, key, opened=str, sealed=str):
+    """An event's earlier readings without one metadata key (a canceled meeting's files: calendar.py), each opened and
+    sealed again as stored (opened, sealed: the store's sealer when protected)."""
+    for version, metadata in db.execute('SELECT version,metadata FROM event_versions WHERE event_id=?', (event_id,)).fetchall():
+        try:
+            meta = json.loads(opened(metadata) or '{}')
+        except ValueError:
+            continue
+        if isinstance(meta, dict) and meta.pop(key, None) is not None:
+            text = json.dumps(meta, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+            db.execute('UPDATE event_versions SET metadata=? WHERE event_id=? AND version=?', (sealed(text), event_id, version))
 
 
 def first_seen(row):

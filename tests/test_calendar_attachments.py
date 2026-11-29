@@ -90,6 +90,35 @@ class Deletion(unittest.TestCase):
         self.add(gone)
         self.assertEqual(self.store.calendar(['work'], *week), [])
 
+    def stored(self, store):
+        """Every reading of e1 as stored (the row and its earlier versions), opened: what the database keeps of it."""
+        with store.connect() as db:
+            rows = [r[0] for r in db.execute("SELECT metadata FROM events WHERE source_id='e1' UNION ALL "
+                                             "SELECT v.metadata FROM event_versions v JOIN events e ON e.id=v.event_id WHERE e.source_id='e1'")]
+        return [store.sealer.open_json(m) if store.protected else m for m in rows]
+
+    def test_a_canceled_or_deleted_meeting_keeps_no_links_in_its_row_or_earlier_readings(self):
+        for how in ('cancelled', 'deleted'):
+            with self.subTest(how), tempfile.TemporaryDirectory() as temp:
+                store = machine_main.Store(Path(temp) / 'e.sqlite', protect=True)
+                first = calendar.calendar_event(ACCOUNT, raw_event(attachments=[drive(1)]), 'UTC')
+                store.commit_page('work', {}, [first])
+                moved = calendar.calendar_event(ACCOUNT, {**raw_event(attachments=[drive(1), drive(2)]), 'summary': 'Pilot review, moved'}, 'UTC')
+                store.commit_page('work', {}, [moved])  # an earlier reading now kept (event_versions)
+                self.assertEqual(sum('drive.google.com' in m for m in self.stored(store)), 2)
+                gone = store.tombstone('work', 'e1')  # as sync_calendar takes a cancellation, or a meeting gone from a full read
+                if how == 'cancelled':
+                    gone['metadata']['status'] = 'cancelled'
+                store.commit_page('work', {}, [gone])
+                kept = self.stored(store)
+                self.assertEqual(len(kept), 3)
+                for m in kept:
+                    self.assertNotIn('drive.google.com', m)
+                    self.assertNotIn('Doc 1', m)
+                    self.assertNotIn('attachments', json.loads(m or '{}'))
+                if how == 'cancelled':  # a canceled meeting keeps its frame: its guests stay
+                    self.assertIn('lee@globex.com', kept[0])
+
     def test_delete_permanently_takes_the_meeting_and_its_links(self):
         meeting = calendar.calendar_event(ACCOUNT, raw_event(attachments=[drive(7, title='Globex plan')]), 'UTC')
         meeting['occurred_at'] = tg.at(2)

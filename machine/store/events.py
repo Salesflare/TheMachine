@@ -326,6 +326,9 @@ class EventsStore:
                     event = {k: v for k, v in event.items() if k != 'gone'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
                     event = {**event, 'title': '', 'body': ''}
+                if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
+                    # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
+                    event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
                 settled = history_store.from_before(event.get('occurred_at'), line)
                 if event['account_id'] != account:
                     raise OwnerError('Event account does not match the checkpoint boundary')
@@ -387,6 +390,8 @@ class EventsStore:
                                'analyzed_version=CASE WHEN history=1 THEN version+1 ELSE analyzed_version END WHERE id=?', (*values, old['id']))
                     if event['deleted']:  # deleted at its source: no earlier reading keeps its text; a canceled meeting keeps its frame
                         event_versions.clear(db, old['id'], text_only=event_versions.canceled(event))
+                        if event_versions.canceled(event):  # its frame stays in earlier readings, the invite's files don't
+                            event_versions.without(db, old['id'], 'attachments', *((self.sealer.open_json, self.sealer.seal_json) if self.protected else ()))
                     elif keeping and event_versions.ephemeral(event['kind']):
                         event_versions.bound(db, old['id'])
                     if how:
