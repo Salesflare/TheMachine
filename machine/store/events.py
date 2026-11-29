@@ -28,10 +28,10 @@ from machine.sources.calendar import (
     calendar_rooms,
     room_name,
 )
-from machine.sources.exclusions import excluded_by_rules, routine_rules
+from machine.sources.exclusions import excluded_by_rules, first_rule, routine_rules
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import event_versions, history as history_store
+from machine.store import coverage_spans, event_versions, history as history_store
 from machine import kinds as event_kinds
 from machine.text import encoded, same_text
 import meeting_notes
@@ -295,10 +295,11 @@ class EventsStore:
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         rules = self.exclusions.get(account)
-        routine = set()
+        routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # read, and left out by what: coverage_spans
         if rules:
             dropping, keeping = routine_rules(rules)
-            dropped = [e['source_id'] for e in events if excluded_by_rules(dropping, e)]
+            hits = {e['source_id']: i for e in events if (i := first_rule(dropping, e)) is not None}
+            dropped, by_rule = list(hits), [rules.index(dropping[i]) for i in hits.values()]
             if dropped:
                 events = [e for e in events if e['source_id'] not in set(dropped)]
                 excluded_source_ids = [*excluded_source_ids, *dropped]
@@ -309,7 +310,7 @@ class EventsStore:
                 dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], e['metadata'], owner, gone)]
                 if dropped:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
-                    excluded_source_ids = [*excluded_source_ids, *dropped]
+                    excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
             self.exclude_sources(db, account, excluded_source_ids)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
             keeping = event_versions.keeps(self.config)
@@ -382,8 +383,10 @@ class EventsStore:
                 # marks as already reviewed (a watched page's baseline): never a review or a to-do
                 if event['source_id'] in routine or (old and settled) or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata']):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
+            if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
+                coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if state is None:
-                pass  # found by a search (keep_found): no cursor moves
+                pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
                 self.record_sync_activity(db, account, 'success', signals=len(changed))
                 self.note_first_import(db, account, state)

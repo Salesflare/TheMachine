@@ -216,7 +216,7 @@ def conversation_only_learning(w):
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision.what_was_on_screen never_recorded', 'decided conversation.machine_side openclaw_only', 'outcome outcome not_yet',
-               'learned fact.earlier_wording unknown', 'learned fact redacted'])
+               'learned fact.earlier_wording unknown', 'learned fact redacted', 'seen coverage.since_last_read not_yet'])
 def corrected_fact(w):
     """Two facts are kept from the owner's notes; they reword one and remove the other."""
     first, = w.arrive(mail('m1', START, 'Is Tuesday fine for the review?'))
@@ -252,7 +252,7 @@ def overwritten_evidence(w):
          gaps=['seen evidence.message redacted', 'proposed proposal.model_and_prompt never_recorded',
                'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded', 'proposed draft unknown',
                'shown todo.opened never_recorded', 'decided decision.what_was_on_screen never_recorded', 'outcome outcome not_yet',
-               'learned learned unknown'])
+               'learned learned unknown', 'seen coverage.since_last_read not_yet'])
 def work_fleet_removal(w):
     """A to-do built from the owner's own mail and a company's. The company removes them: its message is gone, the rest stays."""
     own, = w.arrive(mail('m1', START, 'Dinner on Friday?'))
@@ -285,6 +285,18 @@ def expired_run(w):
     w.tick(days=120)
     w.config['keep_experience'] = False  # the timers run; with it on (the default) nothing expires and the reason is unknown
     return sid
+
+
+@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo']},
+         gaps=['seen coverage.pause never_recorded', 'proposed proposal.model_and_prompt never_recorded',
+               'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded', 'proposed draft unknown',
+               'shown todo.opened never_recorded', 'decided decision not_yet', 'outcome outcome not_yet', 'learned learned unknown'])
+def connection_off_for_a_week(w):
+    """The owner's mail was not read for a week: a message before and one after, and the week between them shows."""
+    first, = w.arrive(mail('m1', START, 'Can we talk about the pilot?'))
+    w.tick(days=7)
+    second, = w.arrive(mail('m2', timeutil.now(), 'Following up on the pilot.'))
+    return w.todo('pilot', 'Answer Robin about the pilot', 'Robin asked twice.', [first, second])
 
 
 @fixture(found=False)

@@ -161,7 +161,8 @@ Right after, a second turn reads the first and latest messages with up to 15 of 
 
 Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first chance after three days without a run) the service cleans up:
 
-- sync history older than 30 days (per source and day, the number of syncs, failures and signals stays in `sync_daily`);
+- sync history older than 30 days (per source and day, the number of syncs, failures and signals stays in `sync_daily`;
+  which periods each account was read stays in its [coverage spans](intelligence.md#coverage-spans), which have no timer);
 - with `keep_experience` off or at the Careful security level only (it is on by default, and then they stay until you
   delete what they are about): the tool calls of preparations older than 90 days, 30 at Careful (not those of a to-do
   that is still open or a run that hasn't ended); what a profile run read, 90 days (Careful: 30) after it ended; the

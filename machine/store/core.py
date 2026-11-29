@@ -33,7 +33,7 @@ import learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
-from machine.store import event_versions, history as history_store
+from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, review_whys, send_later, todo_moves
 from machine.store import proposals
@@ -532,6 +532,7 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_pending_account ON events(account_id,ingested_at,id) WHERE analyzed_version<version')
             history_store.ensure(db)  # after the monotonic-ID rebuild, as its indexes are
             event_versions.ensure(db)  # earlier readings, and their triggers on events (after that rebuild too)
+            coverage_spans.ensure(db)  # which periods of each account were read
             # A thread's messages by its key: a person's page asks which of its threads are automated mail (shared_graph
             # Scope.automated_only), and bounces and replies look up a thread's messages, without a pass over all mail
             db.execute("CREATE INDEX IF NOT EXISTS events_thread_id ON events(json_extract(metadata,'$.thread_id'))")

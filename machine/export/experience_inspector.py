@@ -39,6 +39,7 @@ import timeutil
 from machine import todo_states
 from machine.export import inventory
 from machine.sources.exclusions import default_exclusions, excluded_by_rules, routine_rules
+from machine.store import coverage_spans
 
 STEPS = ('seen', 'proposed', 'shown', 'decided', 'executed', 'outcome', 'learned')
 # Why a piece is not there. The one list: the reader, the coverage counts, the docs and the tests name these.
@@ -290,6 +291,63 @@ def first_pass(r):
             if r.before(verdict['at']):
                 r.add('seen', 'first_pass', verdict['at'], 'machine', 'first_pass', 'recorded', f"event:{row['id']}", verdict=verdict['verdict'],
                       sort=verdict['what'], by=verdict['by'], version=verdict['version'])
+
+
+COVERAGE_GAPS = 5  # per account, the latest; a to-do with years of messages does not list every pause
+
+
+def _coverage_end(r):
+    """Until when the accounts of a to-do's messages matter: the cutoff, else when it closed, else now."""
+    end = r.cutoff or when(r.read_at)
+    if not r.cutoff and r.todo['status'] in todo_states.CLOSED and r.todo['closed_decision_id']:
+        closed = [when(d['created_at']) for d in r.rows('SELECT * FROM decisions WHERE id=?', (r.todo['closed_decision_id'],))]
+        end = min([end, *(c for c in closed if c)])
+    return end
+
+
+@reads('coverage_spans', 'decisions')
+def read_coverage(r):
+    """Whether each account the shown messages came from was read from the first of them until the to-do closed (the
+    cutoff, or now): every stretch its coverage spans do not cover, with its kind. A pause between two spans was not
+    read then: what came in was not seen then (never_recorded). Before spans were kept, which periods were read is
+    not kept (never_recorded); before an account's first span, whether it was connected is not known (unknown).
+    Since its last span: not read so far (not_yet)."""
+    if not r.evidence:
+        return
+    end = _coverage_end(r)
+    if 'kept_since' not in r.memo:
+        first = r.rows("SELECT * FROM coverage_spans WHERE mode='live' ORDER BY started_at LIMIT 1")
+        r.memo['kept_since'] = when(first[0]['started_at']) if first else None
+    since = r.memo['kept_since']
+    starts = {}
+    for row, _ in r.evidence:
+        at = when(row['occurred_at'])
+        if at:
+            starts[row['account_id']] = min(at, starts.get(row['account_id'], at))
+    for account, start in sorted(starts.items()):
+        if start >= end:
+            continue
+        ref, quiet = 'account:' + str(account), coverage_spans.quiet(r.config, account)
+        found = [{**dict(s), 'ended_at': min(when(s['ended_at']), end).isoformat()}  # read until then, as of a cutoff
+                 for s in r.rows("SELECT * FROM coverage_spans WHERE account_id=? AND mode='live' ORDER BY started_at,id", (account,))
+                 if r.before(s['started_at']) and when(s['ended_at'])]
+        for began, ended, where in coverage_spans.gaps(found, start, end, quiet)[-COVERAGE_GAPS:]:
+            until = ended.isoformat(timespec='minutes')
+            stretch = f"{began.isoformat(timespec='minutes')} to {until}"
+            if where == 'between':
+                r.gap('seen', 'coverage.pause', 'never_recorded', f'This account was not read from {stretch}. What came in then '
+                      'was not seen then; a message from then that is here was read later.', ref)
+            elif where == 'since':
+                r.gap('seen', 'coverage.since_last_read', 'not_yet', f'This account was not read from {stretch}. Nothing read '
+                      'so far is not proof that nothing came.', ref)
+            elif since is None or (ended - since).total_seconds() <= quiet:
+                r.gap('seen', 'coverage.before_kept', 'never_recorded', f'Which periods were read was not kept before {until}.', ref)
+            elif not found:
+                r.gap('seen', 'coverage.before_first_read', 'unknown', f'No read of this account is kept up to {until}. '
+                      'Whether it was connected then is not kept.', ref)
+            else:
+                r.gap('seen', 'coverage.before_first_read', 'unknown', f'This account was first read at {until}. '
+                      'Whether it was connected before is not kept.', ref)
 
 
 # ------------------------------------------------------------------ proposed, shown, approved, executed
