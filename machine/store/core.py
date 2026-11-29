@@ -948,6 +948,7 @@ class StoreCore:
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py
         db.accounts = self.accounts  # the side a row is stamped with when written (machine/store/row_sides.py)
+        db.ai_ledger = self.config.get('ai_ledger', True) is not False  # ai_access.py: a connected AI's calls, content-free, for good
         db.keep_outcomes = action_outcomes.keeps(self.config)  # machine/store/action_outcomes.py
         if db.keep_outcomes is not getattr(self, '_outcome_triggers', True):  # the config came after ensure(): its job-state triggers follow once
             with db:

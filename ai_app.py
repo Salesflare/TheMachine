@@ -671,7 +671,7 @@ class AiApp:
                 due = dt.date.fromisoformat(due).isoformat()
             except ValueError:
                 raise ValueError('due is YYYY-MM-DD') from None
-        made = self.ai_card(connection['name'], text, want, due=due)
+        made = self.ai_card(connection['name'], text, want, due=due, connection_id=connection['id'])
         return self.ai_added('create_todo', made), i18n.t('“{}”', text[:80])
 
     def ai_added(self, name, card_id):
@@ -694,7 +694,8 @@ class AiApp:
             raise ValueError('Keep the email under 12000 characters')
         _, want = self.ai_accounts(connection, args.get('area'))
         why = ' '.join(str(args.get('why') or '').split())[:300]
-        made = self.ai_card(connection['name'], why or subject, want, draft={'to': to, 'subject': subject, 'body': body})
+        made = self.ai_card(connection['name'], why or subject, want, draft={'to': to, 'subject': subject, 'body': body},
+                            connection_id=connection['id'])
         return self.ai_added('create_draft', made), \
             i18n.t('To {}: “{}”', ', '.join(to)[:80], subject[:80])
 
@@ -945,18 +946,18 @@ class AiApp:
             missing = [k for k in fields if str(k).casefold() not in own]
             if missing:
                 raise ValueError(f"No field called {', '.join(map(str, missing))[:80]}. Fields are: {', '.join(f['name'] for f in own.values())[:300] or 'none'}")
-            changes = []
+            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (change_log.py)
             if details:
                 before = graph.edits_state(db, row['id'])
                 if row['kind'] == 'person':
-                    graph.person_edit(db, row['id'], details, ai_access.stamp())
+                    graph.person_edit(db, row['id'], details, ai_access.stamp(), actor=actor)
                 else:
-                    graph.org_edit(db, row['id'], details, ai_access.stamp())
+                    graph.org_edit(db, row['id'], details, ai_access.stamp(), actor=actor)
                 changes.append({'part': 'details', 'before': before, 'after': graph.edits_state(db, row['id'])})
             if fields or add or drop:
                 before = crm_fields.state(db, row['id'])
                 for name, value in fields.items():
-                    crm_fields.set_value(db, row['id'], own[str(name).casefold()]['id'], value, actor='ai')
+                    crm_fields.set_value(db, row['id'], own[str(name).casefold()]['id'], value, actor=actor)
                 for label in add:
                     crm_fields.tag(db, row['id'], label, True)
                 for label in drop:
@@ -980,7 +981,8 @@ class AiApp:
             if row['kind'] != 'person':
                 raise ValueError('Only a person has a summary')
             before = person_summary.state(db, row['id'])
-            person_summary.add_line(db, row['id'], args.get('text'), self.ai_side(connection, view), by=connection['name'])
+            person_summary.add_line(db, row['id'], args.get('text'), self.ai_side(connection, view), by=connection['name'],
+                                    actor='ai:' + connection['id'])
             write = ai_access.note_write(db, connection['id'], 'add_summary_line', row['id'], [
                 {'part': 'summary', 'before': before, 'after': person_summary.state(db, row['id'])}])
         line = person_summary.clean_line(args.get('text'))

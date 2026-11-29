@@ -173,6 +173,8 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
   messages it removes, and the rows whose text quotes one of them; other rows stay ([how rows are
   tied](intelligence.md)).
 - a run in that record with no ending after two days reads `unknown` from then on, never `running`.
+- a connected AI's activity detail and Graph changes' Undo after 90 days; its content-free
+  [ledger](ai-connections.md#the-ledger) lines stay.
 
 What is kept for good takes less room as it ages (`compact_experience`, on by default). With message contents
 protected, tool calls older than 90 days on a closed to-do are compressed before they are sealed, and the inputs of a

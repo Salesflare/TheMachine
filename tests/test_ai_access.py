@@ -463,9 +463,11 @@ class Calls(Base):
         with self.db() as db:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (made['id'],)).fetchone()
             event = dict(db.execute('SELECT * FROM events WHERE id=?', (json.loads(card['event_ids'])[0],)).fetchone())
+            connection = db.execute('SELECT id FROM ai_connections').fetchone()
         self.assertTrue(event['source_id'].startswith('ai:'))
         self.assertEqual(event['occurred_at'], event['ingested_at'])
-        self.assertEqual(json.loads(event['metadata']), {'sender_display': 'Claude (connected AI)', 'ai_connection': 'Claude'})
+        self.assertEqual(json.loads(event['metadata']), {'sender_display': 'Claude (connected AI)', 'ai_connection': 'Claude',
+                                                         'ai_connection_id': connection['id']})
         self.assertEqual({k: event[k] for k in ('account_id', 'kind', 'title', 'body', 'deleted', 'content_hash', 'version', 'analyzed_version')},
                          {'account_id': 'w', 'kind': 'ai.request', 'title': a.owner_title(text), 'body': text, 'deleted': 0,
                           'content_hash': hashlib.sha256(text.encode()).hexdigest(), 'version': 1, 'analyzed_version': 1})

@@ -592,10 +592,10 @@ def edit(db, node_id, texts, person_side=None, current=None):
     return {'edited': True}
 
 
-def add_line(db, node_id, text, side=None, by=None, current=None):
+def add_line(db, node_id, text, side=None, by=None, current=None, actor='ai'):
     """One line a connected AI adds below the summary there is (ai_app.py). Not an owner's edit: who wrote the summary
     stays as it was, the line shows "AI: <by>" with source 'ai', in the AI's area (side), and the next pass may keep,
-    revise or drop it (evidence: ai_lines)."""
+    revise or drop it (evidence: ai_lines). actor: who wrote it, for the change kept (`ai:<connection id>`)."""
     ensure(db)
     line = clean_line(text)
     if len(line) < 3:
@@ -608,7 +608,7 @@ def add_line(db, node_id, text, side=None, by=None, current=None):
         raise ValueError('The summary is full')
     lines.append({'kind': 'now', 'text': line, 'sources': ['ai'], 'sides': [side] if side in ('work', 'personal') else [], 'by': by or 'a connected AI'})
     if row:
-        change_log.keep(db, 'person_summaries', row, json.dumps(lines, ensure_ascii=False), current or now(), 'ai')  # kept first (change_log.py)
+        change_log.keep(db, 'person_summaries', row, json.dumps(lines, ensure_ascii=False), current or now(), actor)  # kept first (change_log.py)
         db.execute('UPDATE person_summaries SET lines=? WHERE node_id=?', (json.dumps(lines, ensure_ascii=False), row['node_id']))
     else:
         db.execute("INSERT INTO person_summaries(node_id,lines,by,written_at) VALUES(?,?,'machine',?)",

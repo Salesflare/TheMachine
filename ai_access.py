@@ -11,7 +11,13 @@ tokens. Nothing here touches The Machine's own agent or its permissions.
 
 Messages (a connection's own switch, off unless the owner turns it on): the read-only message tools (MESSAGE_TOOLS)
 work only with it on, and while it is on a Read & edit connection's Graph changes wait for the owner's OK in Activity
-(ai_writes.waiting) instead of applying."""
+(ai_writes.waiting) instead of applying.
+
+The ledger (ai_ledger, config ai_ledger, on unless false): next to each activity line, a content-free line kept for
+good: when, which connection, which tool, the outcome, and the grant in force (grant_history.py: the connection's
+access row and its version). No detail, name, address, to-do, message or token. Activity's detail keeps KEEP_DAYS
+(the nightly retention run calls prune) and goes with Remove; the ledger stays, so what an AI did and under which
+access can be read back after both. A record only: nothing reads it to allow or refuse a call."""
 from __future__ import annotations
 
 import base64
@@ -102,7 +108,14 @@ CREATE TABLE IF NOT EXISTS ai_writes(id INTEGER PRIMARY KEY,connection_id TEXT N
 CREATE INDEX IF NOT EXISTS ai_writes_activity ON ai_writes(activity_id);
 CREATE TABLE IF NOT EXISTS ai_folded(id INTEGER PRIMARY KEY,at TEXT NOT NULL,connection_id TEXT NOT NULL,into_id TEXT NOT NULL,
   saved TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ai_ledger(id INTEGER PRIMARY KEY,at TEXT NOT NULL,connection_id TEXT NOT NULL,tool TEXT NOT NULL,
+  outcome TEXT NOT NULL,grant_id INTEGER,grant_version INTEGER,activity_id INTEGER);
+CREATE INDEX IF NOT EXISTS ai_ledger_connection ON ai_ledger(connection_id,at);
+CREATE INDEX IF NOT EXISTS ai_ledger_activity ON ai_ledger(activity_id) WHERE activity_id IS NOT NULL;
 """
+# ai_ledger: one line per activity line, for good (the module's docstring). grant_id/grant_version: the connection's
+# access row in grant_history in force at the call (NULL: none recorded, unknown stays unknown). activity_id: its
+# activity line while that lasts (NULL once pruned or removed: an id SQLite may hand out again never points elsewhere)
 # Added after the tables first shipped: (table, column, its definition)
 COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_writes', 'waiting', 'INTEGER NOT NULL DEFAULT 0'),
            ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"))
@@ -362,10 +375,16 @@ def digest(secret):
 
 
 def ensure(db):
+    fresh = not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_ledger'").fetchone()
     db.executescript(SCHEMA)
     for table, column, definition in COLUMNS:
         if column not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
             db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {definition}')
+    if fresh:  # the day the ledger starts: the activity lines still here get theirs, with no grant (it was not recorded)
+        db.execute("INSERT INTO ai_ledger(at,connection_id,tool,outcome,activity_id) SELECT at,coalesce(connection_id,''),"
+                   "CASE WHEN tool IN (SELECT value FROM json_each(?)) THEN tool ELSE 'other' END,"
+                   "CASE WHEN outcome IN (SELECT value FROM json_each(?)) THEN outcome ELSE 'other' END,id FROM ai_activity ORDER BY id",
+                   (json.dumps(sorted({*TOOLS, *TOOL_WORDS})), json.dumps(sorted(OUTCOMES))))
     ai_events.ensure(db)
     fold_duplicates(db)
 
@@ -900,9 +919,9 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         db.execute('UPDATE ai_connections SET events=? WHERE id=?', (','.join(events), row['id']))
         ai_events.end(db, row['id'], keep=events)
         said.append(i18n.t('Events: {}', ', '.join(i18n.t(ai_events.EVENTS[e][0]) for e in events)) if events else i18n.t('Events: off'))
-    if said:
-        log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
+    if said:  # recorded first, so the line's ledger names the grant it made
         grant_history.note(db, 'ai', 'owner', 'ai_access.change')
+        log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
 
 
 def turn_off(db, connection_id):
@@ -911,14 +930,15 @@ def turn_off(db, connection_id):
     db.execute("UPDATE ai_connections SET level='off',off_at=? WHERE id=?", (stamp(), row['id']))
     db.execute('DELETE FROM ai_tokens WHERE connection_id=?', (row['id'],))
     ai_events.end(db, row['id'])
-    log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
     grant_history.note(db, 'ai', 'owner', 'ai_access.turn_off')
+    log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
 
 
 def remove(db, connection_id):
-    """Remove: the connection, its tokens and its activity go."""
+    """Remove: the connection, its tokens and its activity go. Its ledger lines stay, content-free (ai_ledger)."""
     row = _connection(db, connection_id)
     for sql in ('DELETE FROM ai_tokens WHERE connection_id=?', 'DELETE FROM ai_codes WHERE connection_id=?',
+                'UPDATE ai_ledger SET activity_id=NULL WHERE activity_id IN (SELECT id FROM ai_activity WHERE connection_id=?)',
                 'DELETE FROM ai_activity WHERE connection_id=?', 'DELETE FROM ai_writes WHERE connection_id=?',
                 'DELETE FROM ai_connections WHERE id=?'):
         db.execute(sql, (row['id'],))
@@ -937,8 +957,8 @@ def new_key(db, name, level, area, expiry):
     cid = 'aic_' + secrets.token_hex(8)
     db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at) VALUES(?,?,'key',?,?,?,?,?)",
                (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at)))
-    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry])))
     grant_history.note(db, 'ai', 'owner', 'ai_access.new_key')
+    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry])))
     return {'id': cid, 'key': key}
 
 
@@ -949,11 +969,28 @@ def log(db, connection_id, tool, outcome, detail='', at=None, write=None, size=2
     line = db.execute('INSERT INTO ai_activity(connection_id,at,tool,outcome,detail,todo_id,args) VALUES(?,?,?,?,?,?,?)',
                       (connection_id, stamp(at), str(tool)[:40], outcome, str(detail or '')[:size],
                        str(todo)[:64] if todo else None, args)).lastrowid
+    if ledger_on(db):
+        _ledger(db, connection_id, tool, outcome, stamp(at), line)
     if args:
         db.execute('UPDATE ai_activity SET args=NULL WHERE args IS NOT NULL AND at<?', (stamp(_now() - dt.timedelta(minutes=AGAIN_MINUTES)),))
     if write:
         db.execute('UPDATE ai_writes SET activity_id=? WHERE id=?', (line, write))
     return line
+
+
+def ledger_on(db):
+    """Whether calls go in the ledger (config ai_ledger, on unless false; StoreCore._connect sets it)."""
+    return getattr(db, 'ai_ledger', True) is not False
+
+
+def _ledger(db, connection_id, tool, outcome, at, activity_id):
+    """The ledger line of one activity line: codes and ids only. A tool or outcome that is not one of ours is `other`,
+    so nothing an AI typed can land here; the grant is linked by grant_history (link_ai_call)."""
+    line = db.execute('INSERT INTO ai_ledger(at,connection_id,tool,outcome,activity_id) VALUES(?,?,?,?,?)',
+                      (at, str(connection_id or '')[:40], tool if tool in TOOLS or tool in TOOL_WORDS else 'other',
+                       outcome if outcome in OUTCOMES else 'other', activity_id)).lastrowid
+    grant_history.link_ai_call(db, connection_id, lambda grant_id, version: db.execute(
+        'UPDATE ai_ledger SET grant_id=?,grant_version=? WHERE id=?', (grant_id, version, line)))
 
 
 def note_write(db, connection_id, tool, node_id, changes, waiting=False):
@@ -1033,9 +1070,12 @@ def added_before(db, connection_id, tool, key):
                       (connection_id, tool, key, stamp(_now() - dt.timedelta(minutes=AGAIN_MINUTES)))).fetchone()
 
 
-def prune(db):
-    """Housekeeping: used or old codes, ended tokens, registrations nobody connected with, old activity."""
-    at = _now()
+def prune(db, at=None):
+    """Housekeeping: used or old codes, ended tokens, registrations nobody connected with, old activity. Runs each
+    night (retention.run, at: its time) and when a new AI registers. The ledger stays; its links to the activity lines
+    that went are cleared. Returns how many activity lines went."""
+    at = (at or _now()).astimezone(dt.timezone.utc)  # stamps are UTC text, compared as text
+    before = db.execute('SELECT count(*) FROM ai_activity').fetchone()[0]
     db.execute('DELETE FROM ai_codes WHERE expires_at<?', (stamp(at - dt.timedelta(hours=1)),))
     db.execute('DELETE FROM ai_tokens WHERE expires_at<?', (stamp(at),))
     _drop_unused_clients(db)
@@ -1048,6 +1088,8 @@ def prune(db):
     for (cid,) in db.execute('SELECT connection_id FROM ai_activity GROUP BY connection_id HAVING count(*)>?', (KEEP_LINES,)).fetchall():
         db.execute('DELETE FROM ai_activity WHERE connection_id IS ? AND id NOT IN (SELECT id FROM ai_activity WHERE connection_id IS ? ORDER BY id DESC LIMIT ?)',
                    (cid, cid, KEEP_LINES))
+    db.execute('UPDATE ai_ledger SET activity_id=NULL WHERE activity_id IS NOT NULL AND activity_id NOT IN (SELECT id FROM ai_activity)')
+    return before - db.execute('SELECT count(*) FROM ai_activity').fetchone()[0]
 
 
 # ------------------------------------------------------------------ metadata
