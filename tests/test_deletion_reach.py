@@ -215,6 +215,10 @@ class Reach(unittest.TestCase):
                 # a ledger line's other columns are its own (a review's receipt covers many messages): no words of what goes
                 self.rows.append((link, self.seed(db, link, self.doomed, OTHER if link.table in inventory.LEDGER else MARK)))
                 self.others.append((link, self.seed(db, link, self.kept, OTHER)))
+            # A list naming both what goes and what stays: it keeps what stays
+            self.mixed = [(link, put(db, link.table, {link.column: json.dumps([self.doomed[link.kind], self.kept[link.kind]]),
+                                                      **dict([link.where] if link.where else [])}, OTHER))
+                          for link in inventory.links() if link.json and link.table not in WORLD and link.table not in inventory.LEDGER]
 
     def value(self, values, link):
         found = values[link.kind][link.form] if link.kind == 'person' else values[link.kind]
@@ -243,9 +247,12 @@ class Reach(unittest.TestCase):
         out = []
         with self.store.connect() as db:
             for link, rowid in self.rows:
-                if not self.reached(path, link):
+                if not self.reached(path, link) or link.keep:
                     continue
                 row, doomed = self.row(db, link, rowid), str(self.value(self.doomed, link))
+                if row is not None and link.unlink and any(MARK in str(row[c]) for c in link.cleared):
+                    out.append((link.table, link.column))  # the link went, the words it quoted stayed
+                    continue
                 if row is None or ((link.unlink or link.form == '~') and doomed not in str(row[link.column])):
                     continue
                 if link.table in inventory.LEDGER and not any(MARK in str(v) for v in tuple(row)) and not (link.json and row[link.column] == doomed):
@@ -262,6 +269,14 @@ class Reach(unittest.TestCase):
                 if row is None or str(row[link.column]) != str(self.value(self.kept, link)):
                     out.append((link.table, link.column))
         return sorted(set(out))
+
+    def assertLists(self, path):
+        """Each row naming both what the path removed and what stays is still there, with only what stays."""
+        with self.store.connect() as db:
+            found = {(link.table, link.column): (json.loads(row[link.column]) if row else None, [self.kept[link.kind]])
+                     for link, row in ((link, self.row(db, link, rowid)) for link, rowid in self.mixed) if self.reached(path, link)}
+        self.assertEqual({'board_backfill_asks', 'card_uses', 'graph_unnamed'} - {t for t, _ in found}, set())
+        self.assertEqual({k: v for k, v in found.items() if v[0] != v[1]}, {})
 
     def test_every_table_has_an_entry_and_every_link_a_column(self):
         named = set(inventory.LINKS) | set(inventory.TEXT)
@@ -293,20 +308,63 @@ class Reach(unittest.TestCase):
         with self.store.connect() as db:
             for link, rowid in self.rows:
                 row = self.row(db, link, rowid)
-                if row is not None and link.form != '~' and str(self.value(self.doomed, link)) == str(row[link.column]):
+                if row is not None and link.form != '~' and not link.keep and str(self.value(self.doomed, link)) == str(row[link.column]):
                     out.append((link.table, link.column))
         return sorted(set(out))
+
+    def bystander(self):
+        """Rows about someone who stays that cite Lee's message: a permanent id first seen there, a role the owner set
+        and one learned from it, a domain the owner hid, the owner's change whose old value it gave."""
+        now, robin, cited = tg.NOW.isoformat(), 'email:robin@hooli.example', self.doomed['message']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO entities(id,kind,created_at) VALUES('ent-robin','person',?)", (now,))
+            db.execute("INSERT INTO entity_identifiers(entity_id,identifier,valid_from,basis,event_id) VALUES('ent-robin',?,?,'seen',?)", (robin, now, cited))
+            db.execute("INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,event_id,quote) VALUES(?,'Head of Ops','owner',?,?,'Robin runs ops now')",
+                       (robin, now, cited))
+            db.execute("INSERT OR REPLACE INTO person_orgs(identifier,org,source,event_id,quote,created_at) VALUES(?,'Hooli','review',?,'Robin at Hooli',?)",
+                       (robin, cited, now))
+            db.execute("INSERT OR REPLACE INTO hidden_domains(domain,hidden,source,event_id,name,created_at) VALUES('hooli.example',1,'warmup',?,'Hooli',?)", (cited, now))
+            db.execute("INSERT INTO changes(at,tbl,node_id,field,old,new,actor,why,old_event_id) "
+                       "VALUES(?,'person_roles',?,'role','Ops lead, as the mail said','Head of Ops','owner','owner',?)", (now, robin, cited))
+        return robin
+
+    def assertBystanderStays(self, robin, change=True):
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT entity_id,event_id,valid_to FROM entity_identifiers WHERE identifier=?', (robin,))],
+                             [('ent-robin', None, None)])
+            self.assertEqual(tuple(db.execute('SELECT role,source,event_id,quote FROM person_roles WHERE identifier=?', (robin,)).fetchone()),
+                             ('Head of Ops', 'owner', None, None))
+            self.assertEqual(tuple(db.execute('SELECT org,event_id,quote FROM person_orgs WHERE identifier=?', (robin,)).fetchone()), ('Hooli', None, None))
+            self.assertEqual(tuple(db.execute("SELECT hidden,event_id FROM hidden_domains WHERE domain='hooli.example'").fetchone()), (1, None))
+            if change:
+                self.assertEqual([tuple(r) for r in db.execute("SELECT new,old,old_row,old_event_id FROM changes WHERE node_id=?", (robin,))],
+                                 [('Head of Ops', None, None, None)])
+
+    def test_an_exclusion_leaves_what_stays_with_its_link_cleared(self):
+        robin = self.bystander()
+        with self.store.connect() as db:
+            self.store.exclude_sources(db, 'acme-gmail', ['lee-1'], reason='owner_exclude_rule')
+        self.assertBystanderStays(robin)
+
+    def test_delete_permanently_leaves_what_stays_with_its_link_cleared(self):
+        """(A change resting on their message goes by the kept changes' own rule, change_log.forget.)"""
+        from machine.app import graph_actions
+        robin = self.bystander()
+        graph_actions.delete_person_everywhere(self.store, self.config, self.doomed['person'][''], workspace=self.dir / 'workspace')
+        self.assertBystanderStays(robin, change=False)
 
     def test_an_exclusion(self):
         with self.store.connect() as db:
             self.store.exclude_sources(db, 'acme-gmail', ['lee-1'], reason='owner_exclude_rule')
         self.assertEqual(self.left('message'), [])
         self.assertEqual(self.lost('message'), [])
+        self.assertLists('message')
 
     def test_delete_permanently(self):
         from machine.app import graph_actions
         graph_actions.delete_person_everywhere(self.store, self.config, self.doomed['person'][''], workspace=self.dir / 'workspace')
         self.assertEqual(self.left('person'), [])
+        self.assertLists('person')
 
     def test_leaving_a_work_fleet(self):
         import fleet
@@ -318,6 +376,7 @@ class Reach(unittest.TestCase):
                        (self.doomed['fleet'], 'm1', 'Kim', '', '', 1, 0, tg.NOW.isoformat()))
         machine._graph_forget([])
         self.assertEqual(self.left('work'), [])
+        self.assertLists('work')
 
     def test_deleted_at_the_source(self):
         gone = {**self.lee, 'title': '', 'body': '', 'deleted': True, 'gone': 'deleted'}

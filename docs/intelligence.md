@@ -2082,6 +2082,11 @@ fills every linked table with made-up rows to check that each path leaves nothin
 
 What stays on purpose:
 
+- What is about someone or something that stays and only cites the message: a permanent id first seen there, a role
+  or organization (also one you set), a domain you hid, your change whose old value the message gave. The row stays;
+  the link to the message goes, with the line it quoted and the old value. A list of messages (what a to-do used, a
+  board's ask, unnamed senders) loses that one, and the row goes only when none are left.
+- A follow-up's to-do and a meeting's notes job keep the bare id of the message they followed, with no words.
 - Ledger lines without words: a review's receipt marks a message as gone, and a deletion at the source keeps that
   the message existed and when it went.
 - A to-do is your own work: Delete permanently takes the person's name and addresses out of it, leaving a Work Fleet

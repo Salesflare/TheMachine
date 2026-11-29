@@ -129,9 +129,12 @@ RETENTION.update({t: 'regenerable' for t in REGENERABLE} | {t: 'operational' for
 # removes, so each deletion path reaches each table by one rule. tests/test_deletion_reach.py fills every link below
 # with made-up rows and runs each path; a table missing here fails it.
 # - LINKS: '<kind>:<column>' for each column that holds one of DELETION_KINDS. After the column: '[]' a JSON list of
-#   them; '/col=value' only rows where col has that value; '-' the column is cleared and the row stays (it belongs to
-#   something else); for a person '@' a plain address and '~' a name in text, else an identifier or graph id; '*'
-#   the row is a copy of the message's own words, which a deletion at the source clears too (D4).
+#   them: the value leaves the list, and the row goes when its list is empty; '/col=value' only rows where col has
+#   that value; '-' the column is cleared and the row stays (it belongs to something else, like a role learned once or
+#   a permanent id first seen there), with the words it quoted from that message (CLEARED_WITH); '=' the row stays as
+#   it is, with the bare id and no words (its key column can't be empty); for a person '@' a plain address and '~' a
+#   name in text, else an identifier or graph id; '*' the row is a copy of the message's own words, which a deletion
+#   at the source clears too (D4).
 # - NO_PERSONAL: why a table holds nothing about a person or a message.
 # - LEDGER: content-free lines that keep the id of what went, with times and the kind of change (D4, D7): a deletion
 #   leaves the line, never text.
@@ -176,7 +179,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     calendar_writes account:account_id
     card_moves todo:suggestion_id decision:decision_id
     card_uses todo:suggestion_id decision:decision_id message:event_ids[]
-    changes person:node_id person:other_id message:event_id message:old_event_id
+    changes person:node_id person:other_id message:event_id message:old_event_id-
     chat_files todo:suggestion_id decision:decision_id
     chat_models todo:suggestion_id
     chat_stops todo:suggestion_id job:job_id
@@ -200,7 +203,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_cc message:event_id person:address@
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
-    entity_identifiers person:identifier message:event_id
+    entity_identifiers person:identifier message:event_id-
     event_passages message:event_id*
     event_projects message:event_id
     event_search message:rowid
@@ -229,7 +232,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     fleet_splits message:event_id
     follow_up_advice todo:suggestion_id
     follow_up_basis todo:suggestion_id
-    follow_up_cards todo:suggestion_id message:after_event
+    follow_up_cards todo:suggestion_id message:after_event=
     follow_up_changes todo:suggestion_id decision:decision_id
     follow_up_ends message:after_event
     follow_up_holds todo:suggestion_id job:job_id
@@ -247,13 +250,13 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_names person:node_id
     graph_nodes person:id
     graph_org_asks person:identifier
-    graph_relations person:a person:b message:event_id
-    graph_resources person:identifier message:event_id
+    graph_relations person:a person:b message:event_id-
+    graph_resources person:identifier message:event_id-
     graph_role_asks person:identifier
     graph_same person:a person:b
     graph_unnamed message:event_ids[]
     handoff_mails todo:card_id
-    hidden_domains message:event_id
+    hidden_domains message:event_id-
     history_backfill account:account_id
     identity_names person:identifier
     learned_drafts todo:suggestion_id
@@ -269,7 +272,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     meet_sessions todo:card_id person:email@
     meeting_moves message:event_id
     meeting_preps message:event_id todo:suggestion_id
-    meeting_writes message:event_id
+    meeting_writes message:event_id=
     memory_use todo:suggestion_id message:row_id/kind=signal fact:row_id/kind=fact
     messages store:chat_id
     missed_audit_items message:event_id
@@ -285,11 +288,11 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     own_address_fetched account:account_id
     person_edits person:identifier
     person_facts person:identifier
-    person_orgs person:identifier message:event_id
+    person_orgs person:identifier message:event_id-
     person_photo_tries person:identifier
     person_photos person:identifier
     person_profiles person:identifier
-    person_roles person:identifier message:event_id
+    person_roles person:identifier message:event_id-
     person_summaries person:node_id
     photo_asks store:user_id
     preparation_calls job:job_id
@@ -507,20 +510,28 @@ OWN = {
     'suggestions': "a to-do is the owner's work: Delete permanently takes the person's name and addresses out of it, "
                    "leaving a Work Fleet deletes the ones made only from the company's sources (work_removal._leaving)",
 }
-Link = collections.namedtuple('Link', 'table kind column json where unlink form words')
+# A '-' link's other columns that quote the message it cites: cleared with it (the learned role or change stays)
+CLEARED_WITH = {
+    ('person_roles', 'event_id'): ('quote',),
+    ('person_orgs', 'event_id'): ('quote',),
+    ('changes', 'old_event_id'): ('old', 'old_row'),  # the owner's change stays; the value it replaced rested on the message
+}
+Link = collections.namedtuple('Link', 'table kind column json where unlink form words keep cleared')
 
 
 def links(kind=None):
-    """LINKS read: [Link], of one kind or all. where: (column, value) or None; form: '', '@' or '~'; words: '*'."""
+    """LINKS read: [Link], of one kind or all. where: (column, value) or None; form: '', '@' or '~'; words: '*';
+    unlink: '-'; keep: '='; cleared: CLEARED_WITH's columns."""
     out = []
     for table, specs in LINKS.items():
         for spec in specs:
-            found = re.fullmatch(r'(\w+):(\w+)([@~]?)(\*?)(\[\])?(?:/(\w+)=(\w+))?(-?)', spec)
+            found = re.fullmatch(r'(\w+):(\w+)([@~]?)(\*?)(\[\])?(?:/(\w+)=(\w+))?([-=]?)', spec)
             if not found:
                 raise ValueError(f'{table}: {spec}')
-            name, column, form, words, many, key, value, unlink = found.groups()
+            name, column, form, words, many, key, value, end = found.groups()
             if kind in (None, name):
-                out.append(Link(table, name, column, bool(many), (key, value) if key else None, bool(unlink), form, bool(words)))
+                out.append(Link(table, name, column, bool(many), (key, value) if key else None, end == '-', form, bool(words), end == '=',
+                                CLEARED_WITH.get((table, column), ())))
     return out
 
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own

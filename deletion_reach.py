@@ -3,7 +3,9 @@
 
 Each deletion path runs its own code first (what it keeps, scrubs or marks, by its own rules), then calls gone() for
 each kind it removes, so a table its code never names is reached too, and a new table only needs its line in LINKS.
-- A row whose link holds a removed value goes; a link marked '-' is cleared and the row stays.
+- A row whose link holds a removed value goes; a link marked '-' is cleared, with the words the row quoted from that
+  message (inventory.CLEARED_WITH), and the row stays; a link marked '=' keeps the bare id (no words) and the row.
+- A list loses the removed values; the row goes only when its list is left empty.
 - Ledger lines (LEDGER) and the tables a path's own code decides on (OWN) are left to that code.
 - A name in text ('~') is the path's own code's: it reads the text.
 - words=True (deleted or revoked at the source, D4): only the links marked '*', the copies of the message's words.
@@ -55,7 +57,7 @@ def gone(db, kind, values, words=False):
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     done, found = 0, []
     for link in inventory.links(kind):
-        if link.form == '~' or link.table in inventory.LEDGER or link.table in inventory.OWN or (words and not link.words):
+        if link.keep or link.form == '~' or link.table in inventory.LEDGER or link.table in inventory.OWN or (words and not link.words):
             continue
         if link.table in tables and link.column in _columns(db, link.table):
             found.append(link)
@@ -66,19 +68,24 @@ def gone(db, kind, values, words=False):
             part = keys[start:start + CHUNK]
             marks = ','.join('?' * len(part))
             # table and column: names from the registry, checked against the schema above
-            if link.json:
-                test = f"EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({link.column}) THEN {link.column} ELSE '[]' END) WHERE value IN ({marks}))"
-            elif link.form == '@':
-                test = f'lower({link.column}) IN ({marks})'
-            else:
-                test = f'{link.column} IN ({marks})'
-            args = list(part)
+            where, extra = '', []
             if link.where:
-                test += f' AND {link.where[0]}=?'
-                args.append(link.where[1])
+                where, extra = f' AND {link.where[0]}=?', [link.where[1]]
+            if link.json:  # the values leave the list; a row whose list is left empty goes
+                c = link.column
+                test = f"EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value IN ({marks})){where}"
+                done += db.execute(f'DELETE FROM "{link.table}" WHERE {test} AND NOT EXISTS '
+                                   f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value NOT IN ({marks}))",
+                                   part + extra + part).rowcount
+                done += db.execute(f'UPDATE "{link.table}" SET {c}='
+                                   f"(SELECT json_group_array(value) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value NOT IN ({marks})) "
+                                   f'WHERE {test}', part + part + extra).rowcount
+                continue
+            test = (f'lower({link.column}) IN ({marks})' if link.form == '@' else f'{link.column} IN ({marks})') + where
             if link.unlink:
-                sql = f'UPDATE "{link.table}" SET {link.column}=NULL WHERE {test}'
+                cleared = ''.join(f',{c}=NULL' for c in link.cleared if c in _columns(db, link.table))
+                sql = f'UPDATE "{link.table}" SET {link.column}=NULL{cleared} WHERE {test}'
             else:
                 sql = f'DELETE FROM "{link.table}" WHERE {test}'
-            done += db.execute(sql, args).rowcount
+            done += db.execute(sql, part + extra).rowcount
     return done
