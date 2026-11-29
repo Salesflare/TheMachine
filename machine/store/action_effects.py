@@ -1,0 +1,171 @@
+"""What an action did in the world, so the same effect can be recognized later: its effect key and its receipt
+(docs/intelligence.md, "Outcomes with proof"; the outcomes themselves are in action_outcomes.py).
+
+`action_effects(job_id, suggestion_id, at, kind, effect_key, anchor_kind, anchor_id, provider_id, rfc_message_id, url,
+earlier_id)`: one row per outbox job (`action_jobs`) the provider confirmed, written as the job is marked sent
+(machine/app/action_runs.py: a send, or a reconcile that found it).
+
+- `effect_key`: a hash of where the action landed and what it answered, never of its words, so another draft for the
+  same effect gets the same key (key()):
+  - a message (kinds.SEND): its kind, the account it goes from, where it goes (recipients, a chat, a conversation, a
+    comment) and what it answers: the email it replies to (In-Reply-To) or the post (X); else, for an email, its
+    subject without Re: or Fwd:; else the newest message the to-do was made from. `anchor_kind` and `anchor_id` say which
+    ('in_reply_to', 'reply_to', 'subject' with no id, 'event' with its id), so the key can be made again from the job.
+  - a change (CHANGES: a calendar change, a Linear change, a doc write): the whole change as approved.
+  - anything else (a merge of The Machine's own fix, a final step, a demo): no key.
+- the receipt: what the provider gave back, kept as it was when the job went: its id for the message or change
+  (`provider_id`), the email's Message-ID, and a link when it gave one (`url`, sealed).
+- `earlier_id`: the job of an earlier action with the same key from another draft, when there was one.
+
+The duplicate warning starts report-only: a repeat is recorded here (`earlier_id`) and logged, and nothing is shown
+yet. It never holds, asks about or cancels a send the owner approved (I10): it runs after the provider confirmed it.
+earlier() is the one lookup, for a draft not sent yet too. The key proves nothing about exactly-once: an unclear
+provider result is still reconciled before any retry (action_runs: uncertain), as before.
+
+Deletion: every row carries suggestion_id (Work Fleet removal deletes by it). A message that goes
+(experience.forget_events: Delete permanently, Work Fleet removal, an exclusion) clears an anchor that names it; the
+key stays, a hash of ids. Nothing is pruned by time. Off with "outcomes": false in config.json: nothing new is written."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+
+import journal_scrub
+from machine import kinds
+from machine.config import LOG
+from machine.store import action_outcomes
+import next_actions
+from timeutil import now
+
+CHANGES = ('calendar', 'linear', 'doc_write')  # approved changes whose whole content is the effect
+WHERE = ('account_id', 'to', 'to_email', 'chat_id', 'conversation_id', 'profile', 'user_id', 'comment_id')  # where a message lands
+ANSWERS = ('in_reply_to', 'reply_to')  # what a message answers, when it names it
+ADDRESSES = ('to', 'to_email')  # compared without case
+NAMES = ('label', 'revision', 'proof', 'finish_result')  # a change's name and marks, not the change
+REPLY_PREFIX = re.compile(r'^(?:\s*(?:re|fwd?|aw|wg|tr|sv|vs)\s*:\s*)+', re.I)
+
+
+def ensure(db):
+    db.execute('CREATE TABLE IF NOT EXISTS action_effects(job_id TEXT PRIMARY KEY, suggestion_id TEXT, at TEXT NOT NULL, kind TEXT NOT NULL, '
+               'effect_key TEXT, anchor_kind TEXT, anchor_id TEXT, provider_id TEXT, rfc_message_id TEXT, url TEXT, earlier_id TEXT)')
+    db.execute('CREATE INDEX IF NOT EXISTS action_effects_key ON action_effects(effect_key)')
+    db.execute('CREATE INDEX IF NOT EXISTS action_effects_todo ON action_effects(suggestion_id)')
+
+
+def _has(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='action_effects'").fetchone())
+
+
+def _where(name, value):
+    if name in ADDRESSES:
+        found = value if isinstance(value, list) else [value]
+        return sorted(str(v).strip().lower() for v in found if str(v or '').strip())
+    return str(value).strip()
+
+
+def newest(db, suggestion_id):
+    """The newest message a to-do was made from (its highest event id), or None."""
+    row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    try:
+        ids = [int(i) for i in json.loads(row[0] or '[]') if str(i).lstrip('-').isdigit()] if row else []
+    except (TypeError, ValueError):
+        ids = []
+    return max(ids) if ids else None
+
+
+def key(action, anchor=None):
+    """(effect key, anchor kind, anchor id) of an action as approved; anchor: the newest message its to-do was made from.
+    (None, None, None) when it has no effect to recognize."""
+    if not isinstance(action, dict):
+        return None, None, None
+    kind = action.get('kind')
+    if kind in kinds.SEND:
+        where = {k: _where(k, action[k]) for k in WHERE if action.get(k) not in (None, '', [])}
+        answered = next((k for k in ANSWERS if str(action.get(k) or '').strip()), None)
+        subject = REPLY_PREFIX.sub('', ' '.join(str(action.get('subject') or '').split())).lower()
+        if answered:
+            ref = (answered, str(action[answered]).strip())
+        elif kind == 'email' and subject:
+            ref = ('subject', subject)
+        elif anchor is not None:
+            ref = ('event', str(anchor))
+        else:
+            return None, None, None
+        said = {'kind': kind, 'where': where, 'answers': list(ref)}
+        anchor_kind, anchor_id = ref[0], None if ref[0] == 'subject' else ref[1]
+    elif kind in CHANGES:
+        said, anchor_kind, anchor_id = {'kind': kind, 'change': {k: v for k, v in action.items() if k not in NAMES}}, None, None
+    else:
+        return None, None, None
+    return hashlib.sha256(next_actions.canonical(said).encode()).hexdigest()[:32], anchor_kind, anchor_id
+
+
+def _earlier(db, effect, but):
+    """The latest carried-out action with this key other than job `but`: {job_id, suggestion_id, at, kind}, or None."""
+    row = db.execute('SELECT job_id,suggestion_id,at,kind FROM action_effects WHERE effect_key=? AND job_id IS NOT ? ORDER BY at DESC,rowid DESC LIMIT 1',
+                     (effect, but)).fetchone()
+    return {k: row[k] for k in row.keys()} if row else None
+
+
+def earlier(db, suggestion_id, action):
+    """The action already carried out for the same effect as this draft, from another draft: {job_id, suggestion_id,
+    at, kind}, or None. For telling the owner only: it never holds, asks about or cancels a send."""
+    if not _has(db):
+        return None
+    effect = key(action, newest(db, suggestion_id))[0]
+    if not effect:
+        return None
+    own = db.execute('SELECT id FROM action_jobs WHERE suggestion_id=? AND revision=?', (suggestion_id, (action or {}).get('revision'))).fetchone()
+    return _earlier(db, effect, own[0] if own else None)
+
+
+def executed(db, job_id, result=None):
+    """The receipt and effect key of a job the provider just confirmed, once per job. Returns the earlier action with the
+    same effect (report-only: recorded and logged, never shown). It never raises: what went out stays sent whatever
+    happens here."""
+    if not action_outcomes.on(db):
+        return None
+    try:
+        return _executed(db, job_id, result if isinstance(result, dict) else {})
+    except Exception as error:  # noqa: BLE001 - a record only: the send it describes already went
+        LOG.warning('action effect not kept job=%s error=%s', job_id, type(error).__name__)
+        return None
+
+
+def _executed(db, job_id, result):
+    if not _has(db):
+        return None
+    job = db.execute('SELECT suggestion_id,payload,message_id,rfc_message_id FROM action_jobs WHERE id=?', (job_id,)).fetchone()
+    if not job:
+        return None
+    try:
+        action = json.loads(job['payload']) if isinstance(job['payload'], str) else {}
+    except (TypeError, ValueError):
+        action = {}
+    action = action if isinstance(action, dict) else {}
+    effect, anchor_kind, anchor_id = key(action, newest(db, job['suggestion_id']))
+    url = str(result.get('url') or '')
+    if not db.execute('INSERT OR IGNORE INTO action_effects(job_id,suggestion_id,at,kind,effect_key,anchor_kind,anchor_id,provider_id,rfc_message_id,url) '
+                      'VALUES(?,?,?,?,?,?,?,?,?,?)',
+                      (job_id, job['suggestion_id'], now(), str(action.get('kind') or ''), effect, anchor_kind, anchor_id,
+                       str(result.get('message_id') or job['message_id'] or '') or None, str(job['rfc_message_id'] or '') or None,
+                       journal_scrub.kept(db, url) if url.startswith('https://') else None)).rowcount:
+        return None
+    found = _earlier(db, effect, job_id) if effect else None
+    if found:
+        db.execute('UPDATE action_effects SET earlier_id=? WHERE job_id=?', (found['job_id'], job_id))
+        LOG.info('action effect repeat kind=%s', action.get('kind'))
+    return found
+
+
+def forget_events(db, event_ids):
+    """Messages that go: an anchor that names one is cleared. Returns how many."""
+    ids = sorted({str(int(i)) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    if not ids or not _has(db):
+        return 0
+    gone = 0
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        gone += db.execute(f"UPDATE action_effects SET anchor_id=NULL WHERE anchor_kind='event' AND anchor_id IN ({','.join('?' * len(part))})", part).rowcount
+    return gone

@@ -86,7 +86,7 @@ LEFT_OUT = {
         'ai_activity', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'checkpoints', 'signal_state', 'decision_annotations', 'decisions', 'deliveries', 'draft_edits', 'draft_saves', 'draft_seen',
-        'proposal_revisions', 'proposal_evidence', 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan',
+        'proposal_revisions', 'proposal_evidence', 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'action_effects',
         'edits_offered', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'fault_versions',
         'faults', 'feedback_prompts', 'first_look_ahead', 'ahead_holds', 'gateway_starts', 'follow_up_advice', 'follow_up_basis', 'follow_up_cards', 'follow_up_changes',
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',

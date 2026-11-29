@@ -18,6 +18,7 @@ import graph
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 from machine import todo_kinds
+from machine.store import action_outcomes
 import sources
 
 NOW = '2026-11-16T12:00:00+00:00'
@@ -244,6 +245,9 @@ class NotionTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()[0], 'completed')
             self.assertEqual([i['text'] for i in app.card_chat_service(db, sid)[0] if i['kind'] == 'event'], ['Done in Notion'])
+            done = action_outcomes.of(db, 'todo', sid)  # the outcome, with the task's message as its proof
+            self.assertEqual([(o['kind'], o['judged_by'], o['certainty']) for o in done], [('done', 'rule:notion_done', 'proven')])
+            self.assertIn(str(event_id), [l['id'] for l in done[0]['links'] if l['kind'] == 'event'])
         self.assertEqual(self.store.decide(sid, 'undo', '', 'u1', 'dashboard')['status'], 'pending')
         self.assertEqual(self.store.close_done_notion(), [])  # the same done never closes it again
 

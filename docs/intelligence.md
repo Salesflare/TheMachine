@@ -1856,7 +1856,7 @@ What happened after you approved something is kept apart from the approval, each
 - **Kinds** are kept apart, so one never stands in for another:
   - delivery: `sent_as_written`, `sent_after_edit`, `sent`, `bounced`
   - reply: `replied`
-  - completion: `done`, `promise_kept`
+  - completion: `done`, `taken` (a teammate took it), `not_needed`, `promise_kept`
   - business result: `result`
 - **Sent as written** only when the words of the approved revision hash the same as the words that went out, and no
   edit by a person sits on the chain of draft edits back to the Machine's revision. Picking a recipient is not an
@@ -1866,14 +1866,25 @@ What happened after you approved something is kept apart from the approval, each
 - **A reply** is a message from someone else in the thread of an email sent from a to-do, after it went, read once as
   messages come in. In-Reply-To or References naming the sent message proves it; the same thread only makes it likely.
 - **A bounce** links the delivery report to the job it names.
-- **A close** (handled, looks done, answered elsewhere, bill paid, a result check) and a kept promise store the
-  messages that showed it.
+- **A close** (handled, looks done, answered elsewhere, bill paid, a result check, done in Notion or Linear, taken by a
+  teammate in Intercom, a plan that changed, a moment that passed, a calendar clash that went away) and a kept promise
+  store the messages that showed it.
+- **What a send did** (`action_effects`, `machine/store/action_effects.py`): each job the provider confirmed keeps its
+  receipt (the provider's id, the email's Message-ID, a link when one came back) and an effect key. The key is a hash
+  of where the action landed and what it answered, never its words: for a message, the account, the recipients or
+  chat and the email it replies to (else the subject without Re:, else the newest message of its to-do); for a
+  calendar, Linear or doc change, the whole change. A merge or final step has none.
+- **The same effect twice**: when a send from another to-do has the same key as an earlier one, the row names the
+  earlier job. For now this is only recorded and logged, nothing is shown. It never holds, asks about or cancels a
+  send you approved, and it proves nothing about exactly-once: an unclear provider result is still checked before any
+  retry, as before.
 
 No outcome row means unknown, never "not replied" or "not done". Nothing reads outcomes yet but their own module and
 your full export. A note on an outcome passes the same scrubber as kept run detail (`journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
 leaves with a Work Fleet, or a person you delete permanently takes the outcome's link to that message and its note;
-the rest of the row stays as a dated marker. A to-do removed with a Work Fleet takes its outcomes. A sent action keeps
-about 0.9 KB (three states, one outcome and its links), about 33 MB a year at 100 a day.
+the rest of the row stays as a dated marker. Such a message also clears an effect key's anchor that names it; the key
+stays, a hash. A to-do removed with a Work Fleet takes its outcomes and effects. A sent action keeps about 1.2 KB
+(three states, one outcome and its links, its receipt and key), about 45 MB a year at 100 a day.
 
 `"outcomes": false` in config.json turns it off: nothing new is kept, what was kept stays, and deletion still reaches
 it.

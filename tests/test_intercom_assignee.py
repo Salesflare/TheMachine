@@ -13,6 +13,7 @@ from connectors import intercom
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import machine.store.review as machine_store_review
+from machine.store import action_outcomes
 import sources
 import timeutil
 
@@ -113,7 +114,9 @@ class Store(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT status FROM deliveries WHERE suggestion_id=?", (sid,)).fetchone()[0], 'cancelled')
             lines = [i for i in self.app.card_chat_service(db, sid)[0] if i['kind'] == 'event']
+            taken = action_outcomes.of(db, 'todo', sid)
         self.assertEqual([i['text'] for i in lines], ['Closed by itself: Sam took it in Intercom'])
+        self.assertEqual([(o['kind'], o['class'], o['judged_by']) for o in taken], [('taken', 'completion', 'rule:intercom_assigned')])
         # Undo brings it back and it stays, for this teammate
         self.assertEqual(self.store.decide(sid, 'undo', '', 'u1', 'dashboard')['status'], 'pending')
         self.assertEqual(self.store.close_taken_intercom(), [])

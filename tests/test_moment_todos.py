@@ -17,6 +17,7 @@ from seams import patch_everywhere  # noqa: E402
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
+from machine.store import action_outcomes
 import zoneinfo
 
 ROOT = Path(__file__).parent.parent
@@ -128,6 +129,8 @@ class Store(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT source FROM decisions WHERE suggestion_id=? AND choice='complete'", (sid,)).fetchone()[0], 'expiry')
             self.assertEqual(db.execute("SELECT status FROM deliveries WHERE suggestion_id=?", (sid,)).fetchone()[0], 'cancelled')
+            self.assertEqual([(o['kind'], o['judged_by'], o['at']) for o in action_outcomes.of(db, 'todo', sid)],
+                             [('not_needed', 'rule:moment_passed', '2026-10-29T08:00:00+00:00')])
         # Telegram keeps the line as written, so it names the day; never "Overdue" or a stored "today"
         self.assertEqual(machine_cards.expired_text(card), 'No longer needed: the meeting with Kevin was on Wed 28 Oct at 13:30.')
         self.assertIn('No longer needed: the meeting with Kevin', machine_cards.card(card))

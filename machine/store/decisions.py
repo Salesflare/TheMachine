@@ -659,6 +659,7 @@ class DecisionsStore:
             if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (suggestion_id,)).fetchone():
                 return {'skipped': 'a send of this to-do is under way'}
             close_by_itself(db, row, decision_id, reason, 'plan', stamp, undo_hours, lapsed=True)
+            action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', 'model:plan_changed', 'likely', ids, note=reason, at=stamp)
         return {'closed': True}
 
     def clash_untouched(self, db, suggestion_id):
@@ -682,6 +683,7 @@ class DecisionsStore:
             return False
         reason = i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all')
         close_by_itself(db, row, decision_id, reason, 'plan', now(), undo_hours, lapsed=True)
+        action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', 'rule:clash_' + str(why), 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
         return True
 
@@ -1009,7 +1011,9 @@ class DecisionsStore:
                 sid = row['id']
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
-                close_by_itself(db, row, 'expired:' + uuid.uuid4().hex, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
+                decision_id = 'expired:' + uuid.uuid4().hex
+                close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
+                action_outcomes.closed(db, sid, decision_id, 'not_needed', 'rule:moment_passed', 'likely', at=stamp)  # the moment a review set
                 closed.append(sid)
         return closed
 
@@ -1038,6 +1042,7 @@ class DecisionsStore:
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
                 close_by_itself(db, row, decision_id, taken[0][1], 'intercom', stamp, undo_hours)
+                action_outcomes.closed(db, sid, decision_id, 'taken', 'rule:intercom_assigned', 'proven', [e['id'] for e in events], at=stamp)
                 closed.append(sid)
         return closed
 
@@ -1077,6 +1082,7 @@ class DecisionsStore:
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
                 close_by_itself(db, row, decision_id, '', 'notion', stamp, undo_hours)
+                action_outcomes.closed(db, sid, decision_id, 'done', 'rule:notion_done', 'proven', json.loads(row['event_ids'] or '[]'), at=stamp)
                 db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
                 closed.append(sid)
         if closed:
@@ -1106,19 +1112,20 @@ class DecisionsStore:
                 if any(not e or json.loads(e['metadata'] or '{}').get('done') is not True for e in latest):
                     continue
                 decision_id = 'linear-done:' + hashlib.sha256(f"{row['id']}:{sorted((e['id'], e['version']) for e in latest)}".encode()).hexdigest()[:32]
-                found.append((row['id'], decision_id))
+                found.append((row['id'], decision_id, [e['id'] for e in latest]))
         closed = []
         if not found:
             return closed
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            for sid, decision_id in found:
+            for sid, decision_id, shown in found:
                 row = db.execute(f"SELECT * FROM suggestions WHERE id=? AND status IN {todo_states.sql(todo_states.OPEN)}", (sid,)).fetchone()
                 if not row or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                     continue  # closed already, or closed for this before and the owner took it back
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a change on its way settles first
                 close_by_itself(db, row, decision_id, '', 'linear', stamp, undo_hours)
+                action_outcomes.closed(db, sid, decision_id, 'done', 'rule:linear_done', 'proven', shown, at=stamp)  # the issue versions that show it
                 db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
                 closed.append(sid)
         if closed:

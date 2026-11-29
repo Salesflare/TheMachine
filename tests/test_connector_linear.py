@@ -20,6 +20,7 @@ import linear_writes
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
+from machine.store import action_outcomes
 from machine.owner_error import OwnerError
 import sources
 
@@ -265,6 +266,9 @@ class LinearTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()[0], 'completed')
             self.assertEqual([i['text'] for i in app.card_chat_service(db, sid)[0] if i['kind'] == 'event'], ['Done in Linear'])
+            done = action_outcomes.of(db, 'todo', sid)  # the outcome, with the issue's message as its proof
+            self.assertEqual([(o['kind'], o['judged_by'], o['certainty']) for o in done], [('done', 'rule:linear_done', 'proven')])
+            self.assertTrue([l for l in done[0]['links'] if l['kind'] == 'event'])
         self.assertEqual(self.store.decide(sid, 'undo', '', 'u1', 'dashboard')['status'], 'pending')
         self.assertEqual(self.store.close_done_linear(), [])  # the same done never closes it again
 

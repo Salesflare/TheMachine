@@ -45,6 +45,7 @@ STORES = {
     'memory_use': None,  # ids, fixed words and numbers (memory_use.Recalled.rows)
     'first_pass': None,  # a verdict, a fixed word (first_pass.WHAT), who and when
     'outcomes': ('note',),  # the reason a check gave, the rest codes, ids and times (machine/store/action_outcomes.write)
+    'action_effects': ('url',),  # the link a provider gave back, the rest codes, ids, hashes and times (machine/store/action_effects.executed)
     'run_turns': ('text',),  # run_record.add_turn: the start message, the owner's chat messages and the replies (kept)
     'run_inputs': None,  # ids, kinds, part names, hashes and sizes (run_record.add_input)
 }
