@@ -13,7 +13,8 @@ What comes in (each an event, linked to people like mail), from the pages the in
   heads-up, never a buzz (machine/todo_kinds.py notion_edits).
 The first sync goes back 7 days (bootstrap_days). A 403 or 404 on one page, block, database, comment thread or person
 (GONE: deleted, or no longer shared with the integration) leaves that one out and the rest are read; a search cursor
-kept from an earlier run that Notion no longer takes starts the search over, once.
+kept from an earlier run that Notion no longer takes starts the search over, once. A page gone, unshared or in the
+trash when a to-do reads, edits, replies on or marks it done is docs_gone (Source.gone), said plainly, never retried.
 
 API version VERSION (2026-03-11, after 2025-09-03): a database holds one or more data sources, and a database item's
 parent is its data source ({type: data_source_id, data_source_id, database_id}). A task's schema (its status groups and
@@ -438,6 +439,24 @@ class Source:
     def page(self, page_id):
         return self.call('GET', 'pages/' + plain_id(page_id))
 
+    def gone(self, error):
+        """A page Notion no longer has or shares with the integration (GONE) as docs_gone, the category every Docs
+        provider gives such a file (doc_writes.CANT_OPEN, machine/app/docs.py): said plainly, never tried again. Any
+        other error as it was."""
+        if error.category == 'notion_http' and error.status in GONE:
+            return self.helpers.SourceError('docs_gone', error.status, route=error.route)
+        return error
+
+    def live(self, page_id):
+        """The page, docs_gone when it is gone, unshared or in the trash."""
+        try:
+            page = self.page(page_id)
+        except self.helpers.SourceError as error:
+            raise self.gone(error) from None
+        if page.get('in_trash') or page.get('archived'):
+            raise self.helpers.SourceError('docs_gone', 404)
+        return page
+
     def schema(self, parent, cache):
         """The schema (status groups and options) of the data source a database item sits in, or {} when Notion won't
         give it: gone, or refused (400). The task is then read from its own properties. A parent that names only its
@@ -467,8 +486,9 @@ class Source:
         return cache[key]
 
     def text(self, page_id):
-        """A page's title, link and text: its blocks, a line each, two levels deep."""
-        page = self.page(page_id)
+        """A page's title, link and text: its blocks, a line each, two levels deep. A page gone, unshared or in the
+        trash: docs_gone."""
+        page = self.live(page_id)
         lines = []
 
         def walk(block_id, depth):
@@ -485,7 +505,10 @@ class Source:
                     walk(b['id'], depth + 1)
                 if sum(len(x) for x in lines) > MAX_TEXT:
                     return
-        walk(page_id, 0)
+        try:
+            walk(page_id, 0)
+        except self.helpers.SourceError as error:
+            raise self.gone(error) from None  # gone since it was read a moment ago
         return {'name': page_title(page), 'webViewLink': page.get('url')}, '\n'.join(lines)
 
     def find(self, words):
@@ -786,7 +809,13 @@ class Replier(Source):
         for c in self.comments(file_id):
             if plain_id(c.get('discussion_id')) == plain_id(discussion):
                 return c
-        for block in self.children(file_id, MAX_BLOCKS):
+        try:
+            blocks = self.children(file_id, MAX_BLOCKS)
+        except self.helpers.SourceError as error:
+            if error.status not in GONE:
+                raise
+            return None  # the page is gone or no longer shared: so is the discussion
+        for block in blocks:
             for c in self.comments(block['id']):
                 if plain_id(c.get('discussion_id')) == plain_id(discussion):
                     return c
@@ -891,10 +920,11 @@ class Writer(Source):
         super().__init__(config, account, helpers)
 
     def snapshot(self, file_id):
-        page = self.page(file_id)
-        if page.get('in_trash') or page.get('archived'):
-            raise self.helpers.SourceError('notion_http', 404)
-        blocks = self.children(file_id)
+        page = self.live(file_id)
+        try:
+            blocks = self.children(file_id)
+        except self.helpers.SourceError as error:
+            raise self.gone(error) from None
         return {'version': version_of(page, blocks), 'title': page_title(page), 'url': str(page.get('url') or ''),
                 'paragraphs': paragraphs(blocks)}
 
@@ -926,22 +956,32 @@ class Writer(Source):
                     inserts.append((None, order, change['append']))
         except ValueError:
             return {'rejected': 409}
-        for k, spans in edits.items():
-            rich = paras[k]['runs']
-            for s, e, new in sorted(spans, reverse=True):
-                rich = replaced_runs(rich, s, e, new)
-            self.call('PATCH', 'blocks/' + paras[k]['id'], write=True, body={paras[k]['kind']: {'rich_text': rich}})
-        # after a paragraph: the later change first, so each lands right after its anchor in the owner's order; at the end:
-        # in order
-        anchored = sorted((x for x in inserts if x[0]), key=lambda x: -x[1])
-        for after, _, text in anchored + [x for x in inserts if not x[0]]:
-            blocks = new_blocks(text)
-            for i in range(0, len(blocks), 100):
-                made = self.call('PATCH', f'blocks/{plain_id(file_id)}/children', write=True,
-                                 body={'children': blocks[i:i + 100],
-                                       **({'position': {'type': 'after_block', 'after_block': {'id': dashed(after)}}} if after else {})})
-                if after:  # the rest of a long insert follows the last block this one made
-                    after = plain_id(((made or {}).get('results') or [{}])[-1].get('id')) or None
+        wrote = False
+        try:
+            for k, spans in edits.items():
+                rich = paras[k]['runs']
+                for s, e, new in sorted(spans, reverse=True):
+                    rich = replaced_runs(rich, s, e, new)
+                self.call('PATCH', 'blocks/' + paras[k]['id'], write=True, body={paras[k]['kind']: {'rich_text': rich}})
+                wrote = True
+            # after a paragraph: the later change first, so each lands right after its anchor in the owner's order; at the
+            # end: in order
+            anchored = sorted((x for x in inserts if x[0]), key=lambda x: -x[1])
+            for after, _, text in anchored + [x for x in inserts if not x[0]]:
+                blocks = new_blocks(text)
+                for i in range(0, len(blocks), 100):
+                    made = self.call('PATCH', f'blocks/{plain_id(file_id)}/children', write=True,
+                                     body={'children': blocks[i:i + 100],
+                                           **({'position': {'type': 'after_block', 'after_block': {'id': dashed(after)}}} if after else {})})
+                    wrote = True
+                    if after:  # the rest of a long insert follows the last block this one made
+                        after = plain_id(((made or {}).get('results') or [{}])[-1].get('id')) or None
+        except self.helpers.SourceError as error:
+            if error.status not in GONE:
+                raise
+            # a block (or the page) gone between the read just before and this write: nothing written yet is the page
+            # having changed since (409, a new draft); after part of it, unclear (reconcile reads the page, never again)
+            return {} if wrote else {'rejected': 409}
         return {'message_id': 'docwrite:' + plain_id(file_id)}
 
     def create(self, title, body, parent=None):
@@ -966,8 +1006,9 @@ class Writer(Source):
         return None
 
     def task(self, file_id):
-        """(page, schema, change) of an assigned task: what marks it done, or None when it is done already."""
-        page = self.page(file_id)
+        """(page, schema, change) of an assigned task: what marks it done, or None when it is done already. A task page
+        gone, unshared or in the trash: docs_gone."""
+        page = self.live(file_id)
         schema = self.schema(in_database(page), {}) if in_database(page) else {}
         state = task_of(page, plain_id(self.account.get('member_id')), schema) or {}
         return page, schema, (None if state.get('done') else done_change(page, schema))
