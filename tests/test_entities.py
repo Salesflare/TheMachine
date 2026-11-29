@@ -409,6 +409,21 @@ class NamesCarryIds(Base):
             core.entity_link(db, 'promises', [('e-other', r[0]) for r in db.execute('SELECT id FROM promises')])
         self.assertEqual(self.carried()['promises'], {'Ann Example': was[ANN_SLACK]})
 
+    def test_whose_runs_fixed_sql_on_the_column_entity_refs_names(self):
+        """graph_promises.whose takes no SQL text: its unlinked query names the promises column core.ENTITY_REFS lists,
+        and a string passed in only switches to it."""
+        from machine.store import graph_promises
+        self.assertIn(('promises', 'who', 'entity_id'), core.ENTITY_REFS)
+        self.assertTrue(graph_promises.UNLINKED_SQL.endswith(' AND p.entity_id IS NULL'))
+        self.seed()
+        self.build()
+        with self.store.connect() as db:
+            linked = graph_promises.whose(db)
+            self.assertTrue(linked)
+            self.assertEqual(graph_promises.whose(db, unlinked=True), {})  # the build set every id it could
+            self.assertEqual(graph_promises.whose(db, "1) OR 1=1 --"), {})
+            self.assertEqual(db.execute('SELECT count(*) FROM promises').fetchone()[0], 4)
+
     def test_delete_permanently_clears_their_id_from_every_row_that_stays(self):
         self.seed()
         self.build()
