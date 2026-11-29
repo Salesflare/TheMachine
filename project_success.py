@@ -28,6 +28,7 @@ import json
 import re
 import sqlite3
 
+import change_log
 import graph
 from machine.owner_error import OwnerError
 
@@ -56,9 +57,10 @@ def ensure(db):
 
 
 def forget(db, project_id):
-    """A deleted project's condition, proof and blocker go with it."""
+    """A deleted project's condition, proof and blocker go with it, and what they were before (change_log.py)."""
     ensure(db)
     db.execute('DELETE FROM project_success WHERE project_id=?', (int(project_id),))
+    change_log.forget(db, change_log.nodes('project_success', [int(project_id)]))
 
 
 def _row(db, project_id):
@@ -66,7 +68,11 @@ def _row(db, project_id):
 
 
 def _put(db, project_id, now, **fields):
+    """Write these fields; what a condition, proof, blocker or evidence replaces is kept first (change_log.py), as the
+    word of whoever set the condition (condition_by), else the review's."""
     db.execute('INSERT OR IGNORE INTO project_success(project_id,updated_at) VALUES(?,?)', (int(project_id), now))
+    change_log.change(db, 'project_success', (int(project_id),), fields, now, fields.get('condition_by') or 'review',
+                      event_id=fields.get('evidence_event_id'))
     if fields:
         db.execute('UPDATE project_success SET ' + ','.join(f'{k}=?' for k in fields) + ',updated_at=? WHERE project_id=?',
                    (*fields.values(), now, int(project_id)))

@@ -9,6 +9,7 @@ import sqlite3
 import uuid
 
 import bounces
+import change_log
 import follow_ups
 import graph
 import i18n
@@ -348,6 +349,7 @@ def keep_owed(db, row, sents, job_id, stamp, digest_at='08:30'):
             same = known[0]  # already a promise of the owner's (a promise to-do): the reply gives it its new date, never a second one
         if same:
             if owed.get('due'):
+                change_log.change(db, 'promises', (same['id'],), {'due': owed['due']}, stamp, 'review')  # the date before, kept first
                 db.execute('UPDATE promises SET due=?,check_at=?,updated_at=? WHERE id=?', (owed['due'], check_at, stamp, same['id']))
                 promise_logged(db, same['id'], 'due', owed['due'])
             continue
@@ -524,8 +526,9 @@ class PromisesStore:
             if status in ('kept', 'dropped'):
                 if source == 'assistant' and len(reason) < 3:
                     raise ValueError('Say in a few words what shows it kept or no longer needed (reason), with the event_ids')
-                db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?',
-                           (status, reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)', now(), row['id']))
+                note = reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)'
+                change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), 'owner' if source == 'dashboard' else source)  # kept first
+                db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?', (status, note, now(), row['id']))
                 promise_logged(db, row['id'], status, source, args.get('event_ids') or ())
                 return {'id': row['id'], 'status': status}
             if args.get('due') and source in ('assistant', 'dashboard'):
@@ -539,18 +542,20 @@ class PromisesStore:
                     if not newer:
                         raise ValueError('event_id is the newer message that gave the new date')
                 note = reason or row['note'] if source == 'dashboard' else reason or None
-                check_at = self.move_promise(db, dict(row), due, newer['id'] if newer else None, digest_at, note)
+                check_at = self.move_promise(db, dict(row), due, newer['id'] if newer else None, digest_at, note, 'owner' if source == 'dashboard' else source)
                 return {'id': row['id'], 'status': row['status'], 'due': due, 'check_at': check_at}
         raise OwnerError("Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date")
 
-    def move_promise(self, db, row, due, event_id=None, digest_at='08:30', note=None):
+    def move_promise(self, db, row, due, event_id=None, digest_at='08:30', note=None, by='review'):
         """A promise given a new date (a later message rescheduled it, or the owner on the dashboard): its date and when
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
-        until the morning after the new date (the check it would have had). Returns the new check_at."""
+        until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
+        replaces (change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)
+        change_log.change(db, 'promises', (row['id'],), {'due': due, 'note': note}, now(), by, event_id=event_id)  # kept first
         db.execute('UPDATE promises SET due=?,check_at=?,note=?,updated_at=? WHERE id=?', (due, check_at, note, now(), row['id']))
         promise_logged(db, row['id'], 'due', due)
         if event_id is not None and event_id != row['event_id']:
@@ -604,6 +609,7 @@ class PromisesStore:
             self.move_promise(db, older, newer['due'], newer['event_id'], digest_at, older['note'])
         else:
             promise_logged(db, older['id'], 'source', newer['event_id'])
+        change_log.change(db, 'promises', (newer['id'],), {'note': f"The same as promise {older['id']}"}, now(), 'review')  # kept first
         db.execute("UPDATE promises SET status='dropped',note=?,updated_at=? WHERE id=?", (f"The same as promise {older['id']}", now(), newer['id']))
         promise_logged(db, newer['id'], 'merged', older['id'])
         return True
@@ -617,8 +623,9 @@ class PromisesStore:
         elif card and {'completed': 'kept', 'rejected': 'dropped'}[card['status']] != status:
             raise OwnerError('Its to-do is closed already. Open the to-do to change that.')
         if not card:
-            db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?',
-                       (status, ('Done' if status == 'kept' else 'Not needed') + ' (you)', now(), row['id']))
+            note = ('Done' if status == 'kept' else 'Not needed') + ' (you)'
+            change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), 'owner')  # the note before, kept first
+            db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?', (status, note, now(), row['id']))
         promise_logged(db, row['id'], status, 'dashboard')
         return {'id': row['id'], 'status': status, **({'card': card['id']} if card else {})}
 
@@ -639,12 +646,15 @@ class PromisesStore:
                           (card['id'], seen_at)).fetchone():
                 continue
             self._decide(db, card['id'], 'complete', line, 'promise-seen:' + uuid.uuid4().hex, 'assistant')
+            change_log.change(db, 'promises', (row['id'],), {'note': line}, now(), 'machine')  # the note before, kept first
             db.execute('UPDATE promises SET note=?,updated_at=? WHERE id=?', (line, now(), row['id']))
             promise_logged(db, row['id'], 'seen', card['id'])
 
     def settle_promises(self, db):
         """Someone else's email promise notes when that sender replies in the same thread (address only when the
         original has no thread) and stays open: their new message is reviewed as usual. A promise whose message was deleted is dropped."""
+        change_log.change_rows(db, 'promises', db.execute("SELECT * FROM promises WHERE status='open' AND event_id IN (SELECT id FROM events WHERE deleted=1)"),
+                               {'note': 'The message was deleted'}, now(), 'machine')  # the notes before, kept first
         db.execute("UPDATE promises SET status='dropped',note='The message was deleted',updated_at=? WHERE status='open' "
                    "AND event_id IN (SELECT id FROM events WHERE deleted=1)", (now(),))
         # The same open promise twice (stored before promise() caught it): keep one, the owner's when both sides said it
@@ -662,6 +672,7 @@ class PromisesStore:
                 promise_logged(db, keep['id'], 'together')
             for r in rows:
                 if r['id'] != keep['id']:
+                    change_log.change(db, 'promises', (r['id'],), {'note': f"The same as promise {keep['id']}"}, now(), 'machine')
                     db.execute("UPDATE promises SET status='dropped',note=?,updated_at=? WHERE id=?", (f"The same as promise {keep['id']}", now(), r['id']))
                     promise_logged(db, r['id'], 'merged', keep['id'])
         # Their reply is no sign it was kept ("Sure", an auto-reply, part of it): it is logged once and the promise stays

@@ -1770,6 +1770,10 @@ deleted, and deletions keep reaching it.
 A person's role, organization, name, relations, merges, connector facts and your own details on a person or
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
 there into `changes`, in the same transaction (`change_log.py`), so "what was their role in March" has an answer.
+The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
+date and note, the words of something learned when you rewrite them, a skill's name, description and steps, and a
+project's done-when, proof, blocker and evidence. For those last ones only these columns count: a check time or a
+status alone is bookkeeping, and a column filled where it was empty replaces nothing.
 
 - **One row per replaced value:** the table, the record (and the other person, for a relation or a merge), the field,
   the old and new value, and the whole old row with its own source, quote and time.
@@ -1780,12 +1784,14 @@ there into `changes`, in the same transaction (`change_log.py`), so "what was th
 - **Not a change:** a value written where none was, and the same value again from the same writer. Nothing is pruned
   by time.
 - **Sealed** like the rows they come from (old, new and the old row).
-- A test fails for a function that replaces, updates or deletes a row of these tables without keeping it, unless the
-  code says why it is not a change (`# not a change: ...`).
+- A test fails for a function that replaces, updates or deletes a row of these tables (or updates one of the counted
+  columns) without keeping it, unless the code says why it is not a change (`# not a change: ...`).
 
 Deletion wins over keeping: **Delete permanently…** takes every change about the person, naming them, or resting on
-their messages. Deleting an organization, and an import's Undo of a record it added, take its changes. Work Fleet
-removal takes every change resting on one of the company's messages, as new or old value.
+their messages, and the old words of their notes and of to-dos about them. Deleting an organization or a project, and
+an import's Undo of a record it added, take its changes. Work Fleet removal takes every change resting on one of the
+company's messages, as new or old value, and those of the to-dos that go. A to-do, note, promise, skill or project
+that is gone by any other road takes its changes with it the next night.
 
 ## Coverage spans
 

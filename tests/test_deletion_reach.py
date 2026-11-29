@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import crm_fields
 import graph
 import machine.main as machine_main
+import person_summary
 import test_graph as tg
 import timeutil
 import work_removal
@@ -56,6 +58,35 @@ class DeletePermanently(unittest.TestCase):
             self.assertNotIn(needle, text)
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT tbl FROM changes')], ['person_edits'])
+
+    def test_what_their_field_summary_notes_and_promises_said_goes(self):
+        self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Quote'),
+                 tg.mail(1, 'Ann Doe <ann@hooli.example>', 'sam@acme.com', title='Planning'))
+        self.build()
+        lee, now = 'email:lee@globex.com', tg.NOW.isoformat()
+        with self.store.connect() as db:
+            field = crm_fields.save_field(db, {'kind': 'person', 'name': 'Budget', 'type': 'number'})['id']
+            crm_fields.set_value(db, lee, field, '100', now)
+            crm_fields.set_value(db, lee, field, '250', now)
+            person_summary.edit(db, lee, ['Asked for a quote.'])
+            person_summary.edit(db, lee, ['Wants the quote by Friday.'])
+            planning = db.execute("SELECT id FROM events WHERE title='Planning'").fetchone()[0]
+            promise = db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,note,created_at,updated_at) "
+                                 "VALUES('mine','Ann','plan the offsite','2026-12-01',?,?,'work','open','Ask Lee Parker first',?,?)",
+                                 (now, planning, now, now)).lastrowid
+            fact = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Lee Parker reads mail at night',?,?)", ('d1', now)).lastrowid
+            mine = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Quotes go out as PDF',?,?)", ('d2', now)).lastrowid
+        self.store.update_promise({'id': promise, 'status': 'kept', 'reason': 'Done'}, source='dashboard')
+        self.store.edit_fact(fact, 'He reads mail late at night')
+        self.store.edit_fact(mine, 'Quotes go out as a signed PDF')  # the owner's own, about no one: stays
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM changes').fetchone()[0], 5)
+        self.app.delete_person(lee, workspace=Path(self.temp.name) / 'workspace')
+        text = dump(self.store.path, 'changes')
+        for needle in ('lee@globex.com', 'Lee Parker', 'quote by Friday', 'Asked for a quote', '250', 'late at night'):
+            self.assertNotIn(needle, text)
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT node_id FROM changes')], [f'fact:{mine}'])
 
 
 class WorkFleetRemoval(unittest.TestCase):

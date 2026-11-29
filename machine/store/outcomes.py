@@ -27,7 +27,9 @@ import json
 import re
 import uuid
 
+import change_log
 import i18n
+import timeutil
 from machine.text import encoded
 from machine import todo_states
 from machine.store import decision_rows, todo_moves
@@ -57,6 +59,7 @@ def set_done_when(db, suggestion_id, text, by):
         return False
     if (row['done_when'] or '') == text:
         return False
+    change_log.change(db, 'suggestions', (suggestion_id,), {'done_when': text or None}, timeutil.stamp(), by)  # kept first (change_log.py)
     db.execute('UPDATE suggestions SET done_when=?,done_when_by=?,done_check=NULL,result_check=NULL WHERE id=?', (text or None, by if text else None, suggestion_id))
     _follow_waiting(db, suggestion_id, row['done_when'], text)
     return True
@@ -195,6 +198,7 @@ def follow_project(db, todo_id, before, after):
     if not row or row['status'] in todo_states.CLOSED or row['done_when_by'] != 'project':
         return False
     after = clean(after)
+    change_log.change(db, 'suggestions', (todo_id,), {'done_when': after or None}, timeutil.stamp(), 'project')  # kept first
     db.execute('UPDATE suggestions SET done_when=?,done_when_by=?,done_check=NULL,result_check=NULL WHERE id=?', (after or None, 'project' if after else None, todo_id))
     _follow_waiting(db, todo_id, row['done_when'], after)
     if after and before and row['body'] == i18n.t('Done when: {}', before)[:690]:

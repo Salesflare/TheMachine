@@ -46,6 +46,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
+import change_log
 import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -613,6 +614,7 @@ class Skills:
                 slug = row['slug'] if row['name'] == name else self._slug(db, name, keep_id=row['id'])
                 saved_id = row['id']
                 # the owner's edit makes a learned skill theirs: learning never changes it again (learned_skills.py)
+                change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, 'owner')  # kept first
                 db.execute("UPDATE skills SET name=?,slug=?,description=?,body=?,sha=?,version=version+1,updated_at=?,"
                            "origin=CASE WHEN origin='learned' THEN 'mine' ELSE origin END,note=CASE WHEN origin='learned' THEN NULL ELSE note END WHERE id=?",
                            (name, slug, description, body, sha, stamp, row['id']))
@@ -663,6 +665,7 @@ class Skills:
                 if not row:
                     return None
                 # on again when learning retired it (note failed:<n>, stuck:3 before); one the owner turned off stays off
+                change_log.change(db, 'skills', (row['id'],), {'description': description, 'body': body}, stamp, 'learning')  # kept first
                 db.execute("UPDATE skills SET description=?,body=?,sha=?,note=NULL,version=version+(sha!=?),updated_at=?,"
                            "status=CASE WHEN status='off' AND coalesce(note,'') NOT LIKE 'failed:%' AND coalesce(note,'')!='stuck:3' THEN 'off' ELSE 'on' END WHERE id=?",
                            (description, body, sha, sha, stamp, row['id']))
@@ -834,6 +837,7 @@ class Skills:
                     raise OwnerError('See the before and after first')
                 if reviewed != shown['review']:
                     raise OwnerError(f"{target['name']} changed since. Look at the before and after again")
+                change_log.change(db, 'skills', (target['id'],), {'body': row['body']}, now(), 'owner')  # what it was, kept first
                 db.execute('UPDATE skills SET body=?,sha=?,version=version+1,updated_at=? WHERE id=?',
                            (row['body'], digest(target['name'], target['description'], row['body']), now(), target['id']))
                 db.execute('DELETE FROM skills WHERE id=?', (row['id'],))
@@ -841,6 +845,7 @@ class Skills:
             elif choice in ('install', 'approve'):
                 self._task_decided(db, row, 'created')
                 if row['replaces'] and db.execute('SELECT 1 FROM skills WHERE id=?', (row['replaces'],)).fetchone():
+                    change_log.change(db, 'skills', (row['replaces'],), {k: row[k] for k in ('name', 'description', 'body')}, now(), 'owner')
                     db.execute('UPDATE skills SET name=?,description=?,body=?,sha=?,version=?,author=?,updated_at=? WHERE id=?',
                                (row['name'], row['description'], row['body'], row['sha'], row['version'], row['author'], now(), row['replaces']))
                     db.execute('DELETE FROM skills WHERE id=?', (row['id'],))
@@ -1883,6 +1888,7 @@ class Importer:
                 with self.keeper.connect() as db:
                     row = self.keeper.row(db, existing['id'])
                     slug = row['slug'] if row['name'] == name else self.keeper._slug(db, name, keep_id=row['id'])
+                    change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, 'owner', 'import')
                     db.execute('UPDATE skills SET name=?,slug=?,description=?,body=?,sha=?,imported=?,version=version+?,updated_at=? WHERE id=?',
                                (name, slug, description, body, sha, json.dumps(imported), 0 if row['sha'] == sha else 1, stamp, row['id']))
                 public.update(done='Replaced', skill_id=row['id'], existing=None)

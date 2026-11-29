@@ -4087,6 +4087,8 @@ def delete_person(db, node_id, config, now):
     experience.forget_messages(db, found)
     experience.forget_facts(db, facts)
     experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
+    change_log.forget_mentions(db, functools.partial(mentions, needles=needles), change_log.nodes('facts', facts),  # their notes' and to-dos' old words
+                               dict(zip(change_log.nodes('suggestions', about_them), about_them.values())))
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
 
 

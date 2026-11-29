@@ -1040,6 +1040,8 @@ class FactsStore:
                 return {'id': int(fact_id), 'unchanged': True}
             if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?) AND id!=?', (row['kind'], text, int(fact_id))).fetchone():
                 raise OwnerError('That is already in what I’ve learned')
+            import change_log  # here: this module's other writers wait for their own step (change_log.py)
+            change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'owner')  # what it said, kept first
             db.execute('UPDATE facts SET text=?,kept_at=? WHERE id=?', (text, now(), int(fact_id)))  # in their words: kept
             db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))  # it means something else now
             if row['kind'] == 'draft':

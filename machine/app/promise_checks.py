@@ -10,6 +10,7 @@ import time
 import uuid
 
 import bounces
+import change_log
 import graph
 import i18n
 from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS
@@ -31,6 +32,13 @@ from machine.owner_error import OwnerError
 
 
 PROMISE_CARDS_PER_DAY = 5
+
+
+def _kept(db, promise_id, reason):
+    """An open promise closes as kept, with what shows it; the note it replaces is kept first (change_log.py). True
+    when it was still open."""
+    change_log.change_rows(db, 'promises', db.execute("SELECT * FROM promises WHERE id=? AND status='open'", (promise_id,)), {'note': reason}, now(), 'review')
+    return db.execute("UPDATE promises SET status='kept',note=?,updated_at=? WHERE id=? AND status='open'", (reason, now(), promise_id)).rowcount
 
 
 def promise_home(db, promise):
@@ -291,7 +299,7 @@ class PromiseChecksApp:
                 reason = i18n.t('The {} refund came in', refunds.money_text(refund))
                 if card:
                     paid.append((card['id'], reason, found))
-                elif db.execute("UPDATE promises SET status='kept',note=?,updated_at=? WHERE id=? AND status='open'", (reason, now(), p['id'])).rowcount:
+                elif _kept(db, p['id'], reason):
                     promise_logged(db, p['id'], 'kept', f'refund:{found}')
         for sid, reason, found in paid:
             self.store.bill_paid(sid, reason, [found])
@@ -441,8 +449,7 @@ class PromiseChecksApp:
                 reason = ' '.join(str(x.get('reason') or '').split())[:200]
                 shown = str(x.get('event_id', '')).isdigit() and int(x['event_id']) in {f['id'] for f in found}
                 same = x.get('todo') if x.get('state') != 'kept' and x.get('todo') in {c['id'] for c in p.get('alike') or ()} else None
-                if x.get('state') == 'kept' and shown and len(reason) >= 3 and db.execute(
-                        "UPDATE promises SET status='kept',note=?,updated_at=? WHERE id=? AND status='open'", (reason, now(), p['id'])).rowcount:
+                if x.get('state') == 'kept' and shown and len(reason) >= 3 and _kept(db, p['id'], reason):
                     promise_logged(db, p['id'], 'kept', f"check:{int(x['event_id'])}")
                     kept += 1
                 elif same and db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status IN ({','.join('?' * len(CARD_OPEN))})", (same, *CARD_OPEN)).fetchone() \
