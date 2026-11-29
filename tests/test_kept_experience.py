@@ -14,7 +14,7 @@ import test_graph as tg
 import experience
 import graph
 import machine.main as machine_main
-from machine.store import core, first_pass
+from machine.store import action_outcomes, core, first_pass
 import retention
 import security_levels
 import work_removal
@@ -54,6 +54,16 @@ def _seed_first_pass(db, key, at, card, event, fact, text):
     db.execute("INSERT INTO first_pass(event_id,version,verdict,what,by,at) VALUES(?,1,'skip','newsletter','rules',?)", (event, at))
 
 
+def _seed_outcome(db, key, at, card, event, fact, text):
+    action_outcomes.write(db, 'out-' + key, 'todo', card, 'done', 'model:handled_check', 'likely', [('event', event, 1)], at=at, note=text, suggestion_id=card)
+
+
+# what reaches the message: the outcome's link to it (records like decisions and the proposal log, no clock: kept with
+# keep_experience off and at Careful too)
+def _left_outcome(db, key):
+    return db.execute("SELECT count(*) FROM outcome_links WHERE outcome_id=? AND kind='event'", ('out-' + key,)).fetchone()[0]
+
+
 KEPT = {
     'preparation_calls': (_seed_calls, lambda db, key: db.execute('SELECT count(*) FROM preparation_calls WHERE job_id=?', ('job-' + key,)).fetchone()[0]),
     'profile_runs.evidence': (_seed_evidence, lambda db, key: db.execute('SELECT count(*) FROM profile_runs WHERE run_id=? AND evidence IS NOT NULL',
@@ -61,6 +71,7 @@ KEPT = {
     'memory_use': (_seed_memory, lambda db, key: db.execute('SELECT count(*) FROM memory_use WHERE run_id=?', ('run-' + key,)).fetchone()[0]),
     'first_pass': (_seed_first_pass, lambda db, key: db.execute("SELECT count(*) FROM first_pass WHERE event_id=(SELECT id FROM events WHERE source_id=?)",
                                                                 ('src-' + key,)).fetchone()[0]),
+    'outcomes': (_seed_outcome, _left_outcome),
 }
 
 
@@ -111,13 +122,13 @@ class Clocks(unittest.TestCase):
         seed(self.store, 'new', ago(1))
         report = self.night({})
         self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), ('kept', 'kept', 'kept'))
-        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
+        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
         report = self.night({'keep_experience': True})
-        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
+        self.assertEqual(left(self.store, 'old'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
         report = self.night({'keep_experience': False})  # the old clocks: 90, 90, 60 and 30 days
         self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), (1, 1, 2))
-        self.assertEqual(left(self.store, 'old'), dict.fromkeys(KEPT, 0))
-        self.assertEqual(left(self.store, 'new'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
+        self.assertEqual(left(self.store, 'old'), {**dict.fromkeys(KEPT, 0), 'outcomes': 1})  # records: no clock
+        self.assertEqual(left(self.store, 'new'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
 
     def careful(self):
         """The Careful level, also with the 30 days it stored before every level kept history the same."""
@@ -134,10 +145,10 @@ class Clocks(unittest.TestCase):
         report = self.night({})
         self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), ('kept', 'kept', 'kept'))
         for key in ('month', 'old'):  # content and the content-free record alike
-            self.assertEqual(left(self.store, key), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1}, key)
+            self.assertEqual(left(self.store, key), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1}, key)
         self.night({'keep_experience': False})  # the owner's own choice: the old clocks, the same as at Standard
-        self.assertEqual(left(self.store, 'old'), dict.fromkeys(KEPT, 0))
-        self.assertEqual(left(self.store, 'month'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 0})
+        self.assertEqual(left(self.store, 'old'), {**dict.fromkeys(KEPT, 0), 'outcomes': 1})  # records: no clock
+        self.assertEqual(left(self.store, 'month'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 0, 'outcomes': 1})
 
     def test_the_days_each_setting_gives(self):
         with self.store.connect() as db:
@@ -177,9 +188,9 @@ class DeletePermanently(unittest.TestCase):
             _seed_first_pass(db, 'lee', at, '', lee_id, about, '')
         self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
         # their message went with its verdict and the line that read it; the note made on that to-do stays, and its line
-        self.assertEqual(left(self.store, 'their'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 1, 'first_pass': 0})
-        self.assertEqual(left(self.store, 'named'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1})
-        self.assertEqual(left(self.store, 'other'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
+        self.assertEqual(left(self.store, 'their'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 1, 'first_pass': 0, 'outcomes': 0})
+        self.assertEqual(left(self.store, 'named'), {'preparation_calls': 0, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
+        self.assertEqual(left(self.store, 'other'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
         with self.store.connect() as db:
             self.assertEqual(KEPT['preparation_calls'][1](db, 'about'), 0)
             self.assertEqual(KEPT['preparation_calls'][1](db, 'about-other'), 1)
@@ -210,7 +221,7 @@ class WorkFleetRemoval(unittest.TestCase):
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence) VALUES('going','running',?,?,'read now')", (NOW.isoformat(),) * 2)
         work_removal.purge(self.config, ['work'], self.store)
         self.assertEqual(left(self.store, 'work'), dict.fromkeys(KEPT, 0))
-        self.assertEqual(left(self.store, 'home'), {'preparation_calls': 1, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1})
+        self.assertEqual(left(self.store, 'home'), {'preparation_calls': 1, 'profile_runs.evidence': 0, 'memory_use': 2, 'first_pass': 1, 'outcomes': 1})
         with self.store.connect() as db:  # a run still going keeps what it reads
             self.assertEqual(db.execute("SELECT evidence FROM profile_runs WHERE run_id='going'").fetchone()[0], 'read now')
 
@@ -271,6 +282,8 @@ EVERY = {
     ('entities', 'other'): (1, 1, 1),
     ('entity_id', 'gone'): (1, 0, 0),
     ('entity_id', 'other'): (1, 1, 1),
+    ('outcomes', 'gone'): (0, 0, 0),   # an outcome's link to it, and the note that outcome had
+    ('outcomes', 'other'): (1, 1, 1),
 }
 ENTITY_STORES = ('entities', 'entity_id')
 DELETES = ('exclusion', 'work_fleet_removal', 'delete_permanently')
@@ -335,6 +348,9 @@ class EveryDelete(unittest.TestCase):
                            [(after, 'preparation', 'job-read', str(gone)), (after, 'tune', 'run-read', str(gone)), (after, 'ask', 'run-other', str(other))])
             first_pass.ensure(db)
             db.executemany("INSERT INTO first_pass(event_id,version,verdict,what,by,at) VALUES(?,1,'skip','newsletter','rules',?)", [(gone, after), (other, after)])
+            for tie, event in (('gone', gone), ('other', other)):  # a to-do of neither: only the message's own delete reaches it
+                action_outcomes.write(db, 'out-' + tie, 'todo', 'card-none', 'done', 'model:handled_check', 'likely', [('event', event, 1)], at=after,
+                                      note='It was answered')
         return gone, other
 
     def delete(self, which):
@@ -363,6 +379,9 @@ class EveryDelete(unittest.TestCase):
                     out[store, tie] = one('SELECT count(*) FROM entities WHERE id=?', self.entity[tie])
                 elif store == 'entity_id':
                     out[store, tie] = min(1, sum(one(f'SELECT count(*) FROM {table} WHERE {column}=?', self.entity[tie]) for table, _, column in core.ENTITY_REFS))
+                elif store == 'outcomes':
+                    out[store, tie] = one("SELECT count(*) FROM outcome_links l JOIN outcomes o ON o.id=l.outcome_id WHERE l.kind='event' AND l.id=? "
+                                          'AND o.note IS NOT NULL', str(gone if tie == 'gone' else other))
                 else:
                     out[store, tie] = one('SELECT count(*) FROM first_pass WHERE event_id=?', gone if tie == 'gone' else other)
             return out

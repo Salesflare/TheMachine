@@ -77,7 +77,7 @@ you pick; an export code alone never carries them. The whole archive is encrypte
 ## Documented differences after a round trip
 
 `tests/test_export_roundtrip.py` exports a fully seeded install, imports it into a fresh one and compares every table
-and file. Apart from the hold above (`action_jobs`, `scheduled_sends`, `suggestions` of those, `deliveries`, `agent_jobs`, `activity_blocks`, `follow_up_pauses`,
+and file. Apart from the hold above (`action_jobs`, `scheduled_sends`, `suggestions` of those, `deliveries`, `agent_jobs`, `activity_blocks`, `action_states` (each held send's new state is added), `follow_up_pauses`,
 `notify_queue`, `ai_tokens`, `ai_codes`, `push_subscriptions`, `moved_in`, the Telegram `outbox`) they are the same.
 Also different by design: message text is opened in the export and sealed again with the new install's own key, and
 OpenClaw's sign-in tables keep the new install's own sign-ins, and `data_stamps` (change counters for answers kept

@@ -36,7 +36,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
-from machine.store import proposals
+from machine.store import action_outcomes, proposals
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
@@ -570,6 +570,7 @@ class StoreCore:
             history_store.ensure(db)  # after the monotonic-ID rebuild, as its indexes are
             event_versions.ensure(db)  # earlier readings, and their triggers on events (after that rebuild too)
             coverage_spans.ensure(db)  # which periods of each account were read
+            action_outcomes.ensure(db, self.config)  # outcomes with proof, and the job states' triggers on action_jobs
             # A thread's messages by its key: a person's page asks which of its threads are automated mail (shared_graph
             # Scope.automated_only), and bounces and replies look up a thread's messages, without a pass over all mail
             db.execute("CREATE INDEX IF NOT EXISTS events_thread_id ON events(json_extract(metadata,'$.thread_id'))")
@@ -933,6 +934,11 @@ class StoreCore:
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py
+        db.keep_outcomes = action_outcomes.keeps(self.config)  # machine/store/action_outcomes.py
+        if db.keep_outcomes is not getattr(self, '_outcome_triggers', True):  # the config came after ensure(): its job-state triggers follow once
+            with db:
+                action_outcomes.triggers(db, db.keep_outcomes)
+            self._outcome_triggers = db.keep_outcomes
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
         try:

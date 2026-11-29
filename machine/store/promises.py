@@ -15,7 +15,7 @@ import i18n
 import locale_prefs
 import mail_senders
 from machine.sources.slack import slack_ids_named, slack_name_table
-from machine.store import decision_rows, graph_identifiers, todo_moves
+from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
 from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.voices import OWN_KINDS
@@ -72,8 +72,13 @@ def before_blocked(db, event_id, check_at, digest_at='08:30', thread=True):
     return target.astimezone(dt.timezone.utc).isoformat() if target < dt.datetime.fromisoformat(check_at) else check_at
 
 
-def promise_logged(db, promise_id, kind, detail=None):
-    db.execute('INSERT INTO promise_log(promise_id,at,kind,detail) VALUES(?,?,?,?)', (promise_id, now(), kind, None if detail is None else str(detail)))
+def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
+    """One line of a promise's history. A promise kept also gets its outcome, with the messages that showed it
+    (action_outcomes.promise_kept: event_ids, or the one its detail names)."""
+    stamp = now()
+    db.execute('INSERT INTO promise_log(promise_id,at,kind,detail) VALUES(?,?,?,?)', (promise_id, stamp, kind, None if detail is None else str(detail)))
+    if kind == 'kept':
+        action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
 
 
 def promise_state(row):
@@ -519,7 +524,7 @@ class PromisesStore:
                     raise ValueError('Say in a few words what shows it kept or no longer needed (reason), with the event_ids')
                 db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?',
                            (status, reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)', now(), row['id']))
-                promise_logged(db, row['id'], status, source)
+                promise_logged(db, row['id'], status, source, args.get('event_ids') or ())
                 return {'id': row['id'], 'status': status}
             if args.get('due') and source in ('assistant', 'dashboard'):
                 try:

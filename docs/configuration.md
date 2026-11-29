@@ -84,6 +84,7 @@
 | `slack_dm_check_minutes` | `10` | How often a direct message is checked for a new message (a cheap call; a history read follows only when there is one) |
 | `preparation_concurrency` | `3` | Do it runs at once |
 | `keep_proposals` | `true` | [The proposal log](intelligence.md#the-proposal-log): every version of a to-do The Machine put forward is kept as it was, with which one was shown to you. `false`: nothing new is logged; what was kept stays and deletion still reaches it |
+| `outcomes` | `true` | [Outcomes with proof](intelligence.md#outcomes-with-proof): every state a sent action passed through, and what came of it (sent as written or after an edit, a reply, a bounce, a close), each with what proves it. `false`: nothing new is kept; what was kept stays and deletion still reaches it |
 | `prepare_ahead`, `prepare_ahead_per_day` | `true`, `10` | [Prepared ahead](usage.md#prepared-ahead): to-dos you'd very likely say yes to arrive done up to their last step; the last 3 of the day are kept for urgent work or work due within 2 days |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |

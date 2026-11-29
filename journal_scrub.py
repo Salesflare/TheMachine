@@ -44,6 +44,7 @@ STORES = {
     'profile_runs.evidence': ('evidence',),  # each run's start, with what it reads (dumps)
     'memory_use': None,  # ids, fixed words and numbers (memory_use.Recalled.rows)
     'first_pass': None,  # a verdict, a fixed word (first_pass.WHAT), who and when
+    'outcomes': ('note',),  # the reason a check gave, the rest codes, ids and times (machine/store/action_outcomes.write)
 }
 
 

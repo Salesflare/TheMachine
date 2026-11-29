@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import uuid
 
 import next_actions
@@ -241,6 +242,18 @@ def read_out(db, suggestion_id, draft_revision):
     said = [r['proposal_revision'] for r in talk_live.showings(db, suggestion_id)
             if r['revision'] == draft_revision and r['signal_kind'] == 'draft_read_aloud' and r['proposal_revision']]
     return said[-1] if said else None
+
+
+def made(db, suggestion_id, revision=None):
+    """A to-do's made revisions that still have their words, oldest first, as (revision, next_action): for
+    machine/store/action_outcomes.py, which names the revision an approved draft came from. One revision with
+    `revision`. Empty when nothing is logged."""
+    try:
+        return [(r['revision'], r['next_action']) for r in db.execute(
+            "SELECT revision,next_action FROM proposal_revisions WHERE suggestion_id=? AND state='made' AND gap_state IS NULL "
+            'AND (? IS NULL OR revision=?) ORDER BY revision', (suggestion_id, revision, revision)).fetchall()]
+    except sqlite3.OperationalError:  # no proposal log on this database
+        return []
 
 
 def history(db, suggestion_id):
