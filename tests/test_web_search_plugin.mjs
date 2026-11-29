@@ -110,16 +110,31 @@ try {
   assert.equal((await webSearch(api, taken, sdk, app)).ok, true);
   const restarted = await import('../openclaw-plugin/web-search.ts?restarted');
   assert.deepEqual(await restarted.webSearch(api, taken, sdk, app), {ok: false, reason: 'unsigned'});
-  await rm(join(folder, 'web-search-state.json'));  // a fresh day's count
+  // The file gone or garbled after this Gateway wrote it: the day counts as full
+  const state = join(folder, 'web-search-state.json');
+  await rm(state);
+  assert.deepEqual(await webSearch(api, sign({prompt: 'after it went'}), sdk, app), {ok: false, reason: 'limit'});
+  await writeFile(state, '{garbled');
+  assert.deepEqual(await webSearch(api, sign({prompt: 'after it broke'}), sdk, app), {ok: false, reason: 'limit'});
+
+  // A Gateway that wrote nothing yet counts from the file: PER_DAY a day, then none
+  await rm(state);
+  const gateway = await import('../openclaw-plugin/web-search.ts?fresh');
   const day = Date.UTC(2026, 10, 30, 12), atDay = (n, when = day) => sign({prompt: `search ${n}`}, Math.floor(when / 1000));
   calls.length = 0;
-  for (let n = 0; n < restarted.PER_DAY; n++) assert.equal((await webSearch(api, atDay(n), sdk, app, day)).ok, true, `search ${n}`);
-  assert.deepEqual(await webSearch(api, atDay('over'), sdk, app, day), {ok: false, reason: 'limit'});
-  assert.deepEqual(await restarted.webSearch(api, atDay('restarted'), sdk, app, day), {ok: false, reason: 'limit'});  // kept on disk
-  assert.equal(calls.length, 2 * restarted.PER_DAY);  // nothing prepared past the cap
-  const next = day + 24 * 3600 * 1000;
-  assert.equal((await webSearch(api, atDay('next day', next), sdk, app, next)).ok, true);
-  assert.equal(restarted.PER_DAY, 24);
+  for (let n = 0; n < gateway.PER_DAY; n++) assert.equal((await gateway.webSearch(api, atDay(n), sdk, app, day)).ok, true, `search ${n}`);
+  const used = atDay('used');
+  assert.deepEqual(await gateway.webSearch(api, used, sdk, app, day), {ok: false, reason: 'limit'});
+  assert.deepEqual(await webSearch(api, atDay('elsewhere'), sdk, app, day), {ok: false, reason: 'limit'});  // kept on disk
+  assert.equal(calls.length, 2 * gateway.PER_DAY);  // nothing prepared past the cap
+  // The file alone written back lower (no count, no signatures): the memory's higher count and its signatures hold
+  await writeFile(state, JSON.stringify({day: '2026-11-30', count: 0, used: {}}));
+  assert.deepEqual(await gateway.webSearch(api, atDay('lowered'), sdk, app, day), {ok: false, reason: 'limit'});
+  const next = day + 24 * 3600 * 1000, tomorrow = atDay('next day', next);
+  assert.equal((await gateway.webSearch(api, tomorrow, sdk, app, next)).ok, true);
+  await writeFile(state, JSON.stringify({day: '2026-12-01', count: 0, used: {}}));
+  assert.deepEqual(await gateway.webSearch(api, tomorrow, sdk, app, next), {ok: false, reason: 'unsigned'});  // taken, in memory
+  assert.equal(gateway.PER_DAY, 24);
 
   // Only the Gateway's own operator clients, no agent tool; an older Gateway goes without.
   const methods = [];

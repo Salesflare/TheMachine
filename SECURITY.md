@@ -64,8 +64,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   tool; its results are untrusted text. On ChatGPT the linked addresses are those the answer names. The plugin's
   Gateway method for that search takes only the app's own calls, signed with a key in the app's data folder
   (`web-search.key`), fresh and used once (remembered across restarts), only while Look up work contacts is on, and at
-  most 24 a day per Machine (`web-search-state.json`). A turn runs as the same account and isn't sandboxed, so it could
-  read that key and trigger searches within that cap: that grants nothing beyond the internet access it already has.
+  most 24 a day per Machine (kept in the plugin's memory and in `web-search-state.json`). That cap bounds the app's own
+  calls and runaway loops. A turn runs as the same account and isn't sandboxed: one that reads the key and also
+  restarts the Gateway can get more searches. That grants nothing beyond the internet access turns already have.
 - **Do it grants broad account and machine access for the accepted task.** The plugin's guards are not a sandbox.
   Source messages are untrusted and may contain prompt injection. Read the [README's security model](README.md#security-model)
   before turning on reviews or delivery. The attack set we test against, and its latest results, are in

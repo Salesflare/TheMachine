@@ -7,9 +7,9 @@
 // Any operator client of the Gateway can call a method, a turn's shell too (`openclaw gateway call`). Only a signed call
 // is taken (the key in the app's data folder), fresh and used once, and only while Look up work contacts is on, as the
 // app itself decides it. A turn runs as the same account and could still read the key: turns are not sandboxed, by
-// design. So what any caller can spend is bounded here, on disk (web-search-state.json beside the key): at most PER_DAY
-// searches a day, and a signature is never taken twice, also after a Gateway restart. A turn that signs its own call
-// gets no more than a search within that cap, which grants nothing beyond the internet access it already has.
+// design. So searches are bounded here, in memory and on disk (web-search-state.json beside the key): at most PER_DAY
+// a day, and a signature is never taken twice. That bounds the app's own calls and runaway loops. A turn that reads the
+// key and also restarts the Gateway can get more, which grants nothing beyond the internet access turns already have.
 import {createHmac, timingSafeEqual} from 'node:crypto';
 import {readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -32,21 +32,33 @@ function dataFolder(found: any = config() || {}): string {
   return dirname(String(found.database || `${homedir()}/.local/share/personal-assistant/events.sqlite`).replace(/^~(?=\/|$)/, homedir()));
 }
 
-// {day (UTC), count: searches that day, used: {signature: when taken}}; unreadable: a fresh one
+// {day (UTC), count: searches that day, used: {signature: when taken}}, on disk and in this Gateway's memory: the higher
+// count and both sets of signatures hold, so deleting or rewriting the file alone resets nothing. A file missing or
+// unreadable after this Gateway wrote it counts as a full day.
 type State = {day: string; count: number; used: Record<string, number>};
 const statePath = () => join(dataFolder(), 'web-search-state.json');
-function readState(): State {
+const memory: State = {day: '', count: 0, used: {}};
+let wrote = false;
+const today = (now: number) => new Date(now).toISOString().slice(0, 10);
+function readFile(): State | null {
   try {
     const found = JSON.parse(readFileSync(statePath(), 'utf8'));
     if (typeof found?.day === 'string' && Number.isInteger(found.count) && found.used && typeof found.used === 'object') return found;
   } catch {}
-  return {day: '', count: 0, used: {}};
+  return null;
 }
-// Written whole, then renamed into place; false when it can't be kept (then nothing goes out)
+function readState(now: number): State {
+  const day = today(now), file = readFile() || (wrote ? {day, count: PER_DAY, used: {}} : {day: '', count: 0, used: {}});
+  const count = Math.max(file.day === day ? file.count : 0, memory.day === day ? memory.count : 0);
+  return {day, count, used: {...file.used, ...memory.used}};
+}
+// Kept in memory, then written whole and renamed into place; false when the file can't be kept (then nothing goes out)
 function writeState(state: State): boolean {
+  Object.assign(memory, {day: state.day, count: state.count, used: {...state.used}});
   try {
     writeFileSync(statePath() + '.tmp', JSON.stringify(state), {mode: 0o600});
     renameSync(statePath() + '.tmp', statePath());
+    wrote = true;
     return true;
   } catch { return false; }
 }
@@ -69,7 +81,7 @@ export function signed(params: any, now = Date.now()): boolean {
   const at = params?.at, mac = typeof params?.mac === 'string' ? params.mac : '', secret = key();
   if (!Number.isInteger(at) || Math.abs(now / 1000 - at) > SIGNED_SECONDS || !/^[0-9a-f]{64}$/.test(mac) || secret.length < 32) return false;
   const want = createHmac('sha256', secret).update(`${at}\n${typeof params.model === 'string' ? params.model : ''}\n${params.prompt}`).digest();
-  const state = readState();
+  const state = readState(now);
   if (!timingSafeEqual(want, Buffer.from(mac, 'hex')) || mac in state.used) return false;
   const kept = Object.entries(state.used).filter(([, when]) => Number.isFinite(when) && Math.abs(now - when) <= 2 * SIGNED_SECONDS * 1000);
   state.used = Object.fromEntries([...kept.slice(-(USED_MAX - 1)), [mac, now]]);
@@ -78,8 +90,7 @@ export function signed(params: any, now = Date.now()): boolean {
 
 // One search of today's PER_DAY taken, or false when they are spent (or the count can't be kept)
 function spend(now = Date.now()): boolean {
-  const state = readState(), day = new Date(now).toISOString().slice(0, 10);
-  if (state.day !== day) Object.assign(state, {day, count: 0});
+  const state = readState(now);  // today's count only
   if (state.count >= PER_DAY) return false;
   state.count += 1;
   return writeState(state);
