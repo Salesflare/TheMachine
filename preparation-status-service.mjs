@@ -11,8 +11,8 @@
 // was updated under it (its files are loaded lazily, so an old process could fail on files that are gone). It writes
 // {bye: true} before it exits, so the service doesn't count a planned exit as a failure.
 //
-// Memory: the service starts it with a small V8 heap (run_status.py), where it stays at about 160 MB over thousands of
-// checks, the size of one `preparation-run.mjs`. With Node's default heap it grew by about 13 MB per 100 checks.
+// Memory: the service starts it with a small V8 heap (run_status.py), where it levels off at about 230 MB over thousands
+// of checks. With Node's default heap it grew by about 13 MB per 100 checks.
 import {statSync} from 'node:fs';
 import {basename} from 'node:path';
 import {createInterface} from 'node:readline';

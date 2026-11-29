@@ -23,8 +23,8 @@ from machine.model_usage import node_bin, node_env
 LAYER = 2  # status checks through one helper, over the Node runner (model_usage)
 
 SCRIPT = ROOT / 'preparation-status-service.mjs'
-# A small V8 heap: the helper then stays at about 120 to 180 MB, the size of one preparation-run.mjs, where the default
-# heap let it grow by about 13 MB per 100 checks. Should it still run out, it stops and the program takes the checks.
+# A small V8 heap: the helper then levels off at about 230 MB, where the default heap let it grow by about 13 MB per
+# 100 checks. Should it still run out, it stops and the program takes the checks.
 NODE_FLAGS = ('--max-semi-space-size=1', '--max-old-space-size=160')
 BUDGET_SECONDS = 30  # one check, helper and program together: what the program alone had (preparation_gateway)
 HELPER_SECONDS = 10  # the helper's share: it answers in about 0.05 s (2 to 3 s when it first loads OpenClaw), so
