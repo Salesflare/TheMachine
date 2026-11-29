@@ -78,7 +78,7 @@ The full walkthrough: [Getting started](docs/getting-started.md).
 | Storage, reviews and promises | [Architecture](docs/architecture.md) |
 | To-dos, Do it, snooze, work hours, sends and the CLI | [Usage](docs/usage.md) |
 | Facts, people, projects, embeddings and enrichment | [Intelligence](docs/intelligence.md) |
-| Model and provider setup | [Models](docs/models.md) |
+| Model and provider setup | [Models](docs/models.md), [Sign-in service](docs/credential-broker.md) (off by default) |
 | Work Fleets, Friends and The Machine Network | [Fleet](docs/fleet.md), [Network](docs/network.md), [Team Graph](docs/shared-graph.md) |
 | Family Fleets: free times, to-dos, plans and questions | [Family](docs/family.md) |
 | Finding a meeting time with another Machine | [Scheduling between Machines](docs/scheduling-between-machines.md) |
