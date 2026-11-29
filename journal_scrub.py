@@ -21,8 +21,8 @@ several languages). Same input, same output, so a call id scrubbed at its start 
 written before stay exactly as they are: `scan` only counts what they hold, read-only (`assistant journal-scan`).
 STORES says how each of experience.STORES is covered; an architecture check (tests/test_architecture.py, JournalScrub)
 fails when a store is added there without saying so here, or when any SQL write to a scrubbed column passes values that
-don't go through this module. A writer for a new kept store (OpenClaw's run turns, when The Machine keeps its own copy)
-calls dumps or kept the same way.
+don't go through this module. A writer for a new kept store calls dumps or kept the same way, as run_record.add_turn does
+for The Machine's own record of a run's conversation (`run_turns.text`).
 
 The OpenClaw plugin journals tool calls through the service (openclaw-plugin/review-recovery.ts sends them to
 preparation_tool_intent and preparation_tool_result), so scrubbing at the service's write covers them, a record the
@@ -45,6 +45,8 @@ STORES = {
     'memory_use': None,  # ids, fixed words and numbers (memory_use.Recalled.rows)
     'first_pass': None,  # a verdict, a fixed word (first_pass.WHAT), who and when
     'outcomes': ('note',),  # the reason a check gave, the rest codes, ids and times (machine/store/action_outcomes.write)
+    'run_turns': ('text',),  # run_record.add_turn: the start message, the owner's chat messages and the replies (kept)
+    'run_inputs': None,  # ids, kinds, part names, hashes and sizes (run_record.add_input)
 }
 
 

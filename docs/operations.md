@@ -166,11 +166,13 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
 - with `keep_experience` off only (it is on by default, and then they stay until you delete what they are about, at
   every security level, Careful too): the tool calls of preparations older than 90 days (not those of a to-do
   that is still open or a run that hasn't ended); what a profile run read, 90 days after it ended; the
-  log of what prompts read of memory after 60 days. The first pass's verdicts follow the same rule, with
+  log of what prompts read of memory after 60 days; The Machine's own record of runs (`own_transcript`: runs,
+  attempts, inputs and turns) 60 days after a run started. The first pass's verdicts follow the same rule, with
   30 days, at each review ([configuration](configuration.md#top-level-keys)). Deleting what they are about means
   Delete permanently, a Work Fleet removal or an exclusion: each takes the tool calls and run evidence tied to the
   messages it removes, and the rows whose text quotes one of them; other rows stay ([how rows are
   tied](intelligence.md)).
+- a run in that record with no ending after two days reads `unknown` from then on, never `running`.
 
 What is kept for good holds no secrets: as a tool call or a run's reading is stored, keys, tokens, passwords, one-time
 codes and the signature of temporary signed links are replaced (`journal_scrub`, on by default; `journal_scrub.py`).

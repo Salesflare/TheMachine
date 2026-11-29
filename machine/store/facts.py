@@ -16,6 +16,7 @@ from machine.config import LOG
 from machine.text import quoted_in
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 import memory_use
+import run_record
 from timeutil import now
 import todo_areas
 from machine.owner_error import OwnerError
@@ -974,6 +975,7 @@ class FactsStore:
             if not row:
                 raise ValueError('Unknown fact')
             db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), int(fact_id)))
+            run_record.forget_facts(db, [int(fact_id)])  # the kept start messages that read it lose their text: Forget wins over keeping
             if undo:
                 db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=?', ('fact:' + str(int(fact_id)),))
             # its vector, and those of what it replaced (forgotten with it), go: nothing reads them, and nothing close in

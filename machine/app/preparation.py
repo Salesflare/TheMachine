@@ -49,6 +49,7 @@ from machine.text import encoded
 import learned_skills
 import meeting_prep
 import memory_use
+import run_record
 import model_budget
 from models import background_model, openclaw_model
 import next_actions
@@ -638,6 +639,7 @@ class PreparationApp:
             try:start.add('agent',self.agent_work(job['suggestion_id']),start_message.OWNER)
             except Exception as error:LOG.error('agent work error=%s',type(error).__name__)
             request['message']=start.text()
+            request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
         if memory:request['_memory'],request['_memory_for']=memory.rows(),memory.purpose  # a retry resends its first start, with that start's list
         result=runner(request)
         if request.get('_memory') and result.get('status')=='admitted':
@@ -894,7 +896,9 @@ class PreparationApp:
         except subprocess.TimeoutExpired:receipt={'status':'unavailable','reason':'runner_timeout'}
         self.note_unavailable(request,receipt)
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
-            with self.store.connect() as db:preparation_state.start_settled(db,request['job_id'])
+            with self.store.connect() as db:
+                preparation_state.start_settled(db,request['job_id'])
+                run_record.capture(db,self.config,request,receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
         self.note_usage_limit(receipt)
         return receipt
 
@@ -949,7 +953,10 @@ class PreparationApp:
     def preparation_tool_action(self, name, args, owner_dashboard=False):
         with self.store.connect() as db:
             if name == 'preparation_tool_intent': return preparation_state.tool_intent(db,args,now())
-            if name == 'preparation_tool_result': return preparation_state.tool_result(db,args,now())
+            if name == 'preparation_tool_result':
+                saved=preparation_state.tool_result(db,args,now())
+                run_record.journaled(db,self.config,args,now())  # a saved result is the run's reply
+                return saved
             found=preparation_state.history(db,args['job_id'],args.get('offset',0),args.get('call_ref'))
         return history_once(self.run_reads,args['job_id'],args,found)  # a page read before in this run: a short note
 

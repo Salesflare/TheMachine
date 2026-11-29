@@ -63,6 +63,7 @@ from machine.text import _address, clamp, encoded, mail_people, quoted_history, 
 from models import background_model, claude_plan_route
 from machine.store import done_checks, message_view, outcomes, promises, result_checks
 import recurring
+import run_record
 import talk_live
 from timeutil import local_tz, now
 import todo_areas
@@ -148,6 +149,8 @@ class CardChatApp:
         result['cursor'] = found['deltaCursor'] + '|' + digest + '+' * own_steps if isinstance(found.get('deltaCursor'), str) else None
         if unchanged:
             return {**result, 'unchanged': True}
+        with self.store.connect() as db:  # the replies of ended runs, kept by The Machine itself the first time they are read
+            run_record.heard(db, self.config, suggestion_id, found.get('messages'), not found.get('hasMore'), now())
         return {**result, 'items': chat_items(found.get('messages'), owner, results), 'more': bool(found.get('hasMore'))}
 
     def chat_models(self, read=True):
@@ -277,6 +280,9 @@ class CardChatApp:
             notes = self.chat_run_notes(own, found.get('messages') if isinstance(found, dict) else None)
             text = chat_reply(chat_text(flight.get('text'), chars=8000))[0] if flight and not notes else ''
         stopped = self.store.stop_chat(suggestion_id, job['job_id'], text, via)
+        if stopped:
+            with self.store.connect() as db:
+                run_record.stopped(db, self.config, job['job_id'], suggestion_id, text, via, now())
         if stopped and via == 'browser':
             self.stop_browser_run(job['job_id'])
         return {'stopped': stopped}

@@ -4,7 +4,9 @@ With `"keep_experience"` on in config.json (the default), no clock deletes these
 - Do it tool calls (`preparation_calls`), which the nightly retention pass deleted after 90 days (retention.py);
 - what a profile or learnings run read (`profile_runs.evidence`), cleared after 90 days (retention.py);
 - the log of what prompts read of memory (`memory_use`, ids and numbers only), deleted after 60 days (retention.py);
-- the first pass's verdicts (`first_pass`, no message text), deleted after 30 days with each review (machine/store/review.py).
+- the first pass's verdicts (`first_pass`, no message text), deleted after 30 days with each review (machine/store/review.py);
+- The Machine's own record of a run (`run_turns`, `run_inputs` and their `runs` and `run_attempts`, run_record.py),
+  which goes 60 days after the run started with the flag off (retention.py).
 Every security level keeps them the same way: Careful too (security_levels.py), with the same sealing at rest
 (message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
 copied and no model is called: the rows simply stay.
@@ -33,10 +35,14 @@ How a row is tied to a message (forget_messages), exact links first:
 Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
 brought in, and no to-do is deleted by the owner (Not needed and Done keep it): none of them deletes data, so none
-reaches these stores. Account deletion wipes the whole Machine. Each store's owner does the delete
-(preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads, first_pass.forget,
-action_outcomes.forget_events). STORES lists
-what is kept; tests/test_kept_experience.py checks each delete against every store in it."""
+reaches these stores.
+Each of the deletes reaches the run record too (run_record.py): the links to the messages go, a turn that names the
+person or whose start was given those messages or notes loses its text, and the runs of the to-dos that go, go
+whole. Forget takes the text of the starts that read the note. Account deletion wipes the whole Machine. Each
+store's owner does the delete (preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads,
+first_pass.forget, action_outcomes.forget_events,
+run_record.forget_*). STORES lists what is kept; tests/test_kept_experience.py checks each delete
+against every store in it."""
 from __future__ import annotations
 
 import datetime as dt
@@ -45,9 +51,10 @@ import re
 
 import memory_use
 import preparation_state
+import run_record
 
 FLAG = 'keep_experience'
-STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass', 'outcomes')
+STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass', 'outcomes', 'run_turns', 'run_inputs')
 
 
 def keeps(config):
@@ -71,7 +78,8 @@ def forget_events(db, event_ids):
     Returns how many rows."""
     from machine.store import action_outcomes, first_pass  # graph.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
-    return first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
+    kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go
+    return kept + first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
 
 
 MESSAGE_KEYS = ('event_id', 'event_ids', 'signal_id', 'signal_ids')  # keys whose numbers are message ids
@@ -225,7 +233,7 @@ def forget_messages(db, found):
 
 def forget_facts(db, fact_ids):
     """Notes that were deleted: the memory-use lines that a prompt read them go. Returns how many."""
-    return memory_use.forget_reads(db, ['fact', 'rule'], fact_ids)
+    return run_record.forget_facts(db, fact_ids) + memory_use.forget_reads(db, ['fact', 'rule'], fact_ids)
 
 
 def jobs(db, suggestion_ids):
@@ -245,7 +253,7 @@ def jobs(db, suggestion_ids):
 
 def forget_jobs(db, job_ids):
     """The tool calls of these Do it jobs go. Returns how many."""
-    return preparation_state.forget_calls(db, job_ids=job_ids)
+    return preparation_state.forget_calls(db, job_ids=job_ids) + run_record.forget_runs(db, job_ids)
 
 
 def forget_mentions(db, about, cards=None):
@@ -267,7 +275,7 @@ def forget_mentions(db, about, cards=None):
     preparation_state.forget_calls(db, rowids=calls)
     if evidence:
         retention.clear_evidence(db, evidence)
-    return {'calls': len(calls), 'evidence': len(evidence)}
+    return {'calls': len(calls), 'evidence': len(evidence), 'turns': run_record.forget_mentions(db, about, cards)}
 
 
 def clear_evidence(db):

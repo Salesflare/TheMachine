@@ -45,6 +45,7 @@ import mail_cleanup
 import reading_digest
 import meet_link
 import memory_use
+import run_record
 import message_seal
 import note_pages
 import trip_notes
@@ -612,6 +613,7 @@ class StoreCore:
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (reading_digest.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
+            run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             learned_skills.ensure(db)  # what waits for a learned skill's check (learned_skills.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only
