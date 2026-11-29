@@ -32,14 +32,18 @@ def of_others(db, node_id):
     return {pid for (pid, who), found in others.items() if who and who in found and not own(who)}
 
 
-def whose(db, where='1'):
+WHOSE_SQL = ("SELECT p.id,p.who,n.id AS node,n.name FROM promises p JOIN graph_events g ON g.event_id=p.event_id "
+             "JOIN graph_nodes n ON n.id=g.node_id WHERE n.kind='person'")
+UNLINKED_SQL = WHOSE_SQL + ' AND p.entity_id IS NULL'  # core.ENTITY_REFS: a promise's entity id column
+
+
+def whose(db, unlinked=False):
     """{promise id: the node id of the one person on its message that who names exactly (their name or an identifier)}.
-    A promise whose who fits nobody on the message, or two people, is left out: nothing is guessed. where: SQL on
-    promises p that narrows which are looked at."""
+    A promise whose who fits nobody on the message, or two people, is left out: nothing is guessed. unlinked: only the
+    promises with no entity id yet (entities.link). Fixed SQL: no caller text reaches the query."""
     from machine.store import graph_identifiers  # a node's info can be tens of KB: its identifiers come from the index
     graph_identifiers.ensure(db)
-    rows = db.execute("SELECT p.id,p.who,n.id AS node,n.name FROM promises p JOIN graph_events g ON g.event_id=p.event_id "
-                      f"JOIN graph_nodes n ON n.id=g.node_id WHERE n.kind='person' AND {where}").fetchall()
+    rows = db.execute(UNLINKED_SQL if unlinked else WHOSE_SQL).fetchall()
     known = {}
     people = sorted({r[2] for r in rows})
     for i in range(0, len(people), 500):

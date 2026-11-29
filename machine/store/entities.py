@@ -164,7 +164,7 @@ def link(db):
         if column not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
             continue
         if table == 'promises':
-            nodes = graph_promises.whose(db, f'p.{column} IS NULL')
+            nodes = graph_promises.whose(db, unlinked=True)  # its column is fixed in UNLINKED_SQL (test_entities checks)
             of = dict(db.execute("SELECT id,entity_id FROM graph_nodes WHERE kind='person' AND entity_id IS NOT NULL")) if nodes else {}
             pairs = [(of[node], promise) for promise, node in sorted(nodes.items()) if node in of]
         else:
