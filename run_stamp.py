@@ -7,7 +7,9 @@ try: what was asked, what the runner reported, a failure code). This module adds
 - `prompt_parts`: each fixed prompt text, kept once under its hash (the first 16 hex characters of its SHA-256, the
   same hash run_record.parts uses). Fixed text only, from the release itself: the signal review's instructions
   (machine/prompts/review.py, instructions) and the rule files the plugin puts in front of a run (AGENTS.md for a
-  review, PREPARATION.md for a to-do's run; config.RULE_FILES). Never anything about the owner's people or messages:
+  review, PREPARATION.md for a to-do's run; config.RULE_FILES), read from disk at the run's start, so a self-hosted
+  owner's own edits to a rule file are kept as that file's text (the knowledge export marks it `rule_file`). Never
+  anything about the owner's people or messages:
   USER.md, facts and messages are not fixed and never stored here, so no delete has anything to find in it. A run
   names the parts it was given in run_record's `run_inputs` (kind `instructions`, ref the part's name, version its
   hash): a reference is a row with (kind, id, version) columns, never a list in a text. The same text is one row,

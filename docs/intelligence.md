@@ -1305,8 +1305,8 @@ and the fixed instructions it was given, with their text, and everything the run
   stamp; nothing is filled in by guess.
 - **Deletes.** A stamp is two columns on its row and goes with it (a person's delete takes their roles, organization
   and relations with their stamps). A summary's or a photo's run holds ids and model names only, and goes with the
-  other runs (keep_experience off: after their days). `prompt_parts` holds release text only, nothing
-  about a person, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
+  other runs (keep_experience off: after their days). `prompt_parts` holds release text and the rule files as
+  they were on disk (a self-hosted owner's own AGENTS.md edits included), nothing from messages or people, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
   no run names any more goes in the nightly pass. Account deletion wipes the Machine. Every security level keeps them
   the same, Careful too.
 
@@ -1815,8 +1815,9 @@ signal said before is not lost.
   and The Machine's own log lines (`gateway.*`, `machine.*`) keep the newest 50 readings; one marker row without
   content says how many were dropped and over which time.
 - **Sealed the same way.** A reading is copied as it is stored, so with message protection on it stays sealed.
-- **Not read anywhere else.** Search, the similarity index, prompts, drafts, sharing with a Work Fleet and the
-  [portable copy](knowledge-export.md) read `events` only, so none of them shows an earlier reading. A full export to
+- **Not read anywhere else.** Search, the similarity index, prompts, drafts and sharing with a Work Fleet read
+  `events` only, so none of them shows an earlier reading. The [portable copy](knowledge-export.md) says only that a
+  source had earlier readings and when each was replaced, never what they said. A full export to
   [move a Machine](moving.md) carries the table along.
 - **Not a version:** the same mail whose text is only split differently, the details kept beside a signal (who
   closed a support conversation, a meeting's video link, a notification's counters), and The Machine's own record of
@@ -1963,7 +1964,8 @@ each row also keeps the side it had when it was written (`machine/store/row_side
   the to-dos read on that day: one person (`with:`), an area (`area:work`, `area:personal`), a channel, or `unplaced`
   when its signals share nothing. A fact whose page is gone gets nothing. `facts.scope` stays as it was.
 
-Nothing reads these columns yet: each reader switches to them in a change of its own. Deletion reaches them with their
+Only the [portable copy](knowledge-export.md) reads these columns yet (`written_side` on its sources and facts): each
+other reader switches to them in a change of its own. Deletion reaches them with their
 rows, and a person deleted permanently also leaves no inferred scope that names them.
 
 ## Decisions bound and typed

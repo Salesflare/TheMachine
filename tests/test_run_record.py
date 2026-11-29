@@ -280,7 +280,8 @@ class Flow(Rig):
         self.assertEqual(message_seal.DERIVED['run_turns'], ('text',))
         listed = {name for names in inventory._BY_PART.values() for name in names}
         self.assertTrue(set(run_record.TABLES) <= listed)
-        self.assertTrue(all(any(table in names for names in coverage.LEFT_OUT.values()) for table in run_record.TABLES))  # not in the knowledge export
+        self.assertTrue(any('run_turns' in names for names in coverage.LEFT_OUT.values()))  # a run's conversation: never in the knowledge export
+        self.assertEqual({t for t in run_record.TABLES if t in coverage.EXPORTED or t in coverage.READ}, {'runs', 'run_attempts', 'run_inputs'})
 
 
 class Deletes(Rig):

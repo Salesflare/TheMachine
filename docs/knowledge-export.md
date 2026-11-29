@@ -28,7 +28,7 @@ version 2 folder without those files.
 ```
 the-machine-knowledge/
   README.md              what this is, the layout and how an AI should use it
-  manifest.json          format, schema_version, created_at, options, left_out counts, counts, files
+  manifest.json          format, schema_version, created_at, options, left_out counts, counts, files, ids, references
   owner/profile.md       the owner: preferences, facts, rules, how they write, signatures, their promises
   people/<slug>.md       one page per person
   organizations/<slug>.md
@@ -64,17 +64,27 @@ rule its learning loop wrote that the owner didn't edit), `ai:<name>` (saved by 
 |---|---|---|
 | `entities.jsonl` | a person, organization or project | `id`, `kind` (person, org, project), `name`, `file`, `last_contact`; `tags`, `fields` (custom fields, name to value), `owned_by` (a teammate's record); person: `emails`, `phones`, `organization`, `organization_name`, `role`, `title`, `location`, `side` (work, personal), `closeness`, `next_meeting`, `notes`; org: `domain`, `domains`, `role`, `about`; project: `board`, `stage`, `stage_reason`, `next_step`, `notes`, `state`, `closed`, `value`, `outcome`, `close_date`, `sources`. Empty fields are left out |
 | `relationships.jsonl` | a link between two entities | `from`, `to` (entity ids), `kind` (member, project, together, relation), `label` (reads "from label to": works at, works on, often together with, or the owner's words), `strength`, `last_at`, `said_by`, `sources` |
-| `facts.jsonl` | something known | `id`, `text`, `sort` (fact, preference, commitment, event), `about` (entity ids; empty is the owner), `side`, `said_by`, `said_at`, `learned_at`, `valid_until`, `sources` |
+| `facts.jsonl` | something known | `id`, `text`, `sort` (fact, preference, commitment, event), `about` (entity ids; empty is the owner), `side`, `written_side`, `written_side_by`, `said_by`, `said_at`, `learned_at`, `valid_until`, `sources`, `run`, `attempt` |
 | `rules.jsonl` | a rule the owner's drafts follow | `id`, `text`, `applies_to`, `said_by`, `said_at`, `learned_at`, `sources` |
 | `fact_history.jsonl` | a fact or rule that no longer holds | `id` (`fact-<n>` or `rule-<n>`), `kind` (fact, rule), `status` (ended: past its end day or overturned by a newer message; merged: a newer one took its place; moved: into a skill, a writing style or a person's record), `text`, `sort`, `about`, `side`, `said_by`, `said_at`, `learned_at` (saved), `valid_until`, `ended_at`, `merged_at`, `replaced_by` (the id of what took its place: a fact, rule, skill, writing style or entity; empty when that is not in the export), `sources`. One the owner forgot is never here, nor what was merged into it |
 | `writing_style.jsonl` | how the owner writes on one channel | `id` (`style-<channel>`), `channel`, `text`, `said_by`, `updated_at` |
 | `signatures.jsonl` | a mailbox's signature | `account`, `text`, `html`, `source`, `updated_at` |
 | `skills.jsonl` | a procedure | `id`, `slug`, `name`, `description`, `body` (Markdown steps), `status` (on, off), `origin`, `version`, `updated_at` |
 | `summaries.jsonl` | a summary line about an entity | `id`, `about`, `kind`, `text`, `said_by`, `sources`, `facts`, `promises` |
-| `promises.jsonl` | a promise | `id`, `direction` (mine: the owner promised; theirs: promised to the owner), `who`, `what`, `due`, `state`, `made_at`, `about`, `todo`, `together`, `sources` |
+| `promises.jsonl` | a promise | `id`, `direction` (mine: the owner promised; theirs: promised to the owner), `who`, `what`, `due`, `state`, `made_at`, `about`, `todo` (a to-do id; empty when that to-do is not in the export), `together`, `sources`, `run`, `attempt` |
 | `todos.jsonl` | an open to-do | `id`, `title`, `text`, `status`, `due`, `snoozed_until`, `area`, `project`, `about`, `created_at`, `sources` |
 | `team_briefs.jsonl` | a work team's latest brief | `id`, `fleet`, `text`, `built_at` |
-| `sources.jsonl` | a message something came from | `id`, `kind` (like gmail.message), `at`, `account`, `provider_id`, `thread`, `side`, `about`; `title`, `sender` and `text` only with message text on |
+| `sources.jsonl` | a message something came from | `id`, `kind` (like gmail.message), `at`, `account`, `provider_id`, `thread`, `side` (the mailbox's label now), `written_side` and `written_side_by` (its label when the message came in: `written`, or `inferred` later), `about`, `version` (the reading now), `first_seen_at`, `earlier` (readings it replaced: `version`, `seen_at`, `replaced_at`, `state`; never their words); `title`, `sender` and `text` (of the reading now) only with message text on. A message deleted at its source is a marker with only `id`, `deleted_at_source` (true) and `deleted_at`, whatever the options; one the owner excluded or deleted permanently has none |
+| `runs.jsonl` | a piece of AI work a row names in `run` | `id`, `kind` (review, preparation, profile, skills, routine, summary, photo), `code_version`, `started_at`, `finished_at`, `status`, `attempts` (each model try: `attempt`, `asked_provider`, `asked_model`, `provider`, `model`, `effort`, `basis`, `fallback`, `status`, `fail_reason`), `prompts` (`name`, `hash` into `prompt_parts.jsonl`) |
+| `prompt_parts.jsonl` | a prompt text a run started from | `id` (its hash), `name`, `from`, `first_at`, `text`. `from` `release` is The Machine's own text; `rule_file` is a rule file (AGENTS.md, PREPARATION.md) as it was on disk at the run's start, which on a self-hosted Machine can carry the owner's own edits. Those are the owner's words and go in like their rules; nothing from messages or people |
+
+`fact_history.jsonl` and `rules.jsonl` also carry `run` and `attempt`, and past facts `written_side`. A row with no
+`run` was written outside a run, or before runs were kept.
+
+`manifest.json` says how ids connect, for a reader that knows nothing else: `ids` maps an id prefix (`fact-`, `m-`,
+`proposal-` and the rest below) to the files it can point into, `other_ids` names the rest (entity ids, run ids,
+prompt hashes), and `references` lists, per file, each field that holds ids (`evidence[].source` is a field inside a
+list) and the files it points into. Every reference in an export resolves; the tests check it.
 
 ## The experience (version 2)
 

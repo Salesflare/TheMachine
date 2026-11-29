@@ -201,7 +201,7 @@ class RunStampTests(Rig):
     def test_the_table_is_in_the_data_dictionary(self):
         from machine.export import coverage, inventory
         self.assertIn('prompt_parts', {name for names in inventory._BY_PART.values() for name in names})
-        self.assertTrue(any('prompt_parts' in names for names in coverage.LEFT_OUT.values()))  # not in the knowledge export
+        self.assertIn('prompt_parts', coverage.EXPORTED)  # the knowledge export carries the parts its runs name
 
 
 if __name__ == '__main__':

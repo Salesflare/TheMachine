@@ -36,8 +36,9 @@ No cap on evidence. EPHEMERAL names the only kinds with one: a phone notificatio
 Machine's own log lines, which tick like counters. They keep the newest EPHEMERAL_KEPT readings; what is dropped
 leaves one marker row without content (`state` 'gap', `dropped` readings, from `seen_at` to `replaced_at`).
 
-Nothing reads these rows into a prompt, a draft, search, the similarity index, sharing or the portable copy for
-another AI: only `readings` here does, for the owner's own Machine. `"keep_versions": false` in config.json stops new
+Nothing reads these rows into a prompt, a draft, search, the similarity index or sharing: only `readings` here does,
+for the owner's own Machine. The portable copy for another AI (machine/export/knowledge.py) reads only the version
+numbers and times of a non-private source's earlier readings, never what they said. `"keep_versions": false` in config.json stops new
 rows (`keeps`); clearing and deleting go on regardless."""
 
 # A phone notification's updates, and the Machine's own lines about itself (gateway.alert, machine.system_log,

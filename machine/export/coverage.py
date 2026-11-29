@@ -33,6 +33,12 @@ EXPORTED = {
     'outcomes': 'outcomes',
     'proposal_evidence': 'proposals (evidence), through proposals.history',
     'proposal_revisions': 'proposals, through proposals.history',
+    # how AI work was done, for the runs a row above names: no conversation (run_turns stays out)
+    'event_versions': 'sources (earlier: version numbers and times of earlier readings, never what they said)',
+    'prompt_parts': 'prompt_parts (prompt text by hash: the release\'s, or a rule file as on disk, owner edits included)',
+    'run_attempts': 'runs (attempts: each model try)',
+    'runs': 'runs',
+    'source_deletions': 'sources (a marker for a message deleted at its source: its id and when, nothing else)',
 }
 
 # Read to decide what goes in or to connect it, not exported as such
@@ -41,6 +47,7 @@ READ = {
     'event_projects': 'which messages belong to an Only-you project (left out unless private is on)',
     'fleet_meta': 'which Work Fleets are Careful',
     'graph_events': 'which records a source message is about',
+    'run_inputs': 'which fixed prompt parts a run started from (runs: prompts; kind instructions only)',
     'share_threads': 'threads kept private or judged sensitive (left out unless private is on)',
 }
 
@@ -61,7 +68,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'event_passages', 'event_search', 'event_versions', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox', 'source_deletions',
+        'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'signal_chats', 'signal_messages', 'signal_outbox',
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {
@@ -103,7 +110,7 @@ LEFT_OUT = {
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',
         'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_offers', 'graph_org_asks', 'graph_role_asks',
         'graph_state', 'graph_unnamed', 'handoff_mails', 'help_topics', 'history_backfill', 'learned_drafts', 'learned_fixes', 'learning_changes', 'learning_signals',
-        'learning_state', 'learning_claims', 'learning_change_signals', 'learning_outdated', 'fact_overturns', 'meet_links', 'meet_log', 'meet_pins', 'meet_seen', 'meet_sessions', 'meeting_moves', 'meeting_preps', 'meeting_prep_web', 'meeting_writes', 'memory_use', 'runs', 'run_attempts', 'run_inputs', 'run_turns', 'run_imports', 'prompt_parts',
+        'learning_state', 'learning_claims', 'learning_change_signals', 'learning_outdated', 'fact_overturns', 'meet_links', 'meet_log', 'meet_pins', 'meet_seen', 'meet_sessions', 'meeting_moves', 'meeting_preps', 'meeting_prep_web', 'meeting_writes', 'memory_use', 'run_turns', 'run_imports',
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',

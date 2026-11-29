@@ -19,8 +19,9 @@ messages and what was learned from them would change sides after the fact. So ea
   as the Graph and the to-dos read on that day: `with:<node>`, `area:work`, `area:personal` or `channel:<name>`;
   `unplaced` when its signals share nothing. Inferred by its name.
 
-Nothing reads these columns yet: today's readers still go by config.json and `facts.scope`, and each switches to the
-stamp in a change of its own. Deletion reaches them with their rows; a person deleted permanently also leaves no
+Only the portable copy for another AI reads these columns yet (`written_side` and `written_side_by` on its sources and
+facts, machine/export/knowledge.py): today's other readers still go by config.json and `facts.scope`, and each switches
+to the stamp in a change of its own. Deletion reaches them with their rows; a person deleted permanently also leaves no
 inferred scope that names them (forget).
 
 The backfill runs with the nightly retention (retention.run), in short batches, and touches only rows with no stamp,

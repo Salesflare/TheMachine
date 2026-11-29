@@ -131,6 +131,28 @@ class Reader:
     def said_by(self, words):
         return [f['said_by'] for f in self.rows('facts') if words in f['text'].casefold()]
 
+    def made_by(self, title):
+        """Which model and code version made The Machine's first version, and which try that was (README: runs)."""
+        todo = self.todo(title)
+        first = next((p for p in self.rows('proposals') if todo and p['todo'] == todo['id'] and p['said_by'] == 'the-machine'), None)
+        run = next((r for r in self.rows('runs') if first and r['id'] == first.get('run')), None)
+        if not run:
+            return []
+        attempt = next(a for a in run['attempts'] if a['attempt'] == first['attempt'])
+        return [attempt['model'], run['code_version'], attempt['attempt'], [p['name'] for p in run['prompts']]]
+
+    def read_then(self, title):
+        """Did The Machine's first version read its messages as they read now? [version read, version now, replaced at]."""
+        todo = self.todo(title)
+        first = next((p for p in self.rows('proposals') if todo and p['todo'] == todo['id'] and p['said_by'] == 'the-machine'), None)
+        sources = {s['id']: s for s in self.rows('sources')}
+        out = []
+        for e in (first or {}).get('evidence', []):
+            s = sources[e['source']]
+            out.append([e['version'], s.get('version'), next((r['replaced_at'] for r in s.get('earlier', []) if r['version'] == e['version']), None),
+                        s.get('written_side'), s.get('side')])
+        return out
+
     def changed(self, name, field):
         who = self.find(name)['id']
         return [[c['old'], c['new'], c['said_by']] for c in self.rows('changes') if c['record'] == who and c['field'] == field]
@@ -162,6 +184,8 @@ def answers(root):
         'Which to-dos were closed, and how?': r.closed(),
         'Who wrote the learning about pricing questions?': r.said_by('pricing questions'),
         "How did Harbor Rollout's stage change?": r.changed('Harbor Rollout', 'stage'),
+        'Which model and release made the first pricing sheet version, on which try, from which prompt?': r.made_by('pricing sheet'),
+        'Did the first pricing sheet version read its message as it reads now, and was it Work or Personal then and now?': r.read_then('pricing sheet'),
     }
 
 

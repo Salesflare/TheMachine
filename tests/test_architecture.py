@@ -968,7 +968,8 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # inventory, the portable copy's list of what it leaves out, Delete permanently's list. A new reader of earlier
 # readings is added here on purpose, with its deletion and sharing rules.
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
-                        'machine/export/inventory.py', 'machine/export/coverage.py', 'graph.py'}
+                        'machine/export/inventory.py', 'machine/export/coverage.py', 'graph.py',
+                        'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 
 class EarlierReadings(unittest.TestCase):
@@ -998,7 +999,8 @@ class EarlierReadings(unittest.TestCase):
         self.assertEqual((kept, exempt), (2, 11))  # the sync and the owner's meeting notes keep; a new exemption is counted here on purpose
 
     def test_only_the_store_and_the_full_export_name_the_table(self):
-        # search, the similarity index, prompts, sharing and the portable copy for another AI read `events` only
+        # search, the similarity index, prompts and sharing read `events` only; the portable copy for another AI reads
+        # when earlier readings were replaced, never what they said
         self.assertEqual({rel for rel, text in self.sources() if 'event_versions' in text}, EVENT_VERSIONS_NAMED)
 
 
