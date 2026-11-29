@@ -37,7 +37,7 @@ Uma aba sem conteúdo fica oculta.
 
 A versão que sua Machine está usando. As atualizações são instaladas automaticamente. Quando uma versão mais nova fica pronta em uma Machine hospedada, **Atualizar agora** instala a atualização imediatamente. Isso leva alguns minutos, e seus dados permanecem intactos.
 
-No seu próprio computador, uma tarefa agendada diária instala cada nova versão assinada no Linux. Veja [Rodar no seu próprio computador](self-hosted-setup.md).
+No seu próprio computador, uma tarefa agendada diária instala cada nova versão assinada no Linux. Veja [Rode no seu próprio computador](self-hosted-setup.md).
 
 ## Busca por significado
 
