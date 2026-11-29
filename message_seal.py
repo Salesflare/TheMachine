@@ -49,10 +49,14 @@ import secrets
 import sqlite3
 import time
 import unicodedata
+import zlib
 from contextlib import closing
 from pathlib import Path
 
 MAGIC = b'\x00\xffMC1\x00'
+# A value compressed (zlib) before it was sealed: an old tool call's body, compacted at night (retention.compact).
+# It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
+PACKED_MAGIC = b'\x00\xffMZ1\x00'
 FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (mail_attachments.py)
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
@@ -348,17 +352,27 @@ class Sealer:
     def _stream(self, nonce, size):
         return hashlib.shake_256(self._enc + nonce).digest(size)
 
-    def _tag(self, nonce, sealed):
-        return hashlib.blake2b(MAGIC + nonce + sealed, key=self._mac, digest_size=TAG).digest()
+    def _tag(self, nonce, sealed, magic=MAGIC):
+        return hashlib.blake2b(magic + nonce + sealed, key=self._mac, digest_size=TAG).digest()
+
+    def _xor(self, nonce, data):
+        return (int.from_bytes(data, 'little') ^ int.from_bytes(self._stream(nonce, len(data)), 'little')).to_bytes(len(data), 'little')
 
     def seal(self, value):
         """A str becomes a sealed blob; anything else (None, numbers, blobs already sealed, '') stays as it is."""
         if not isinstance(value, str) or not value:
             return value
-        data = value.encode('utf-8')
         nonce = os.urandom(NONCE)
-        sealed = (int.from_bytes(data, 'little') ^ int.from_bytes(self._stream(nonce, len(data)), 'little')).to_bytes(len(data), 'little')
+        sealed = self._xor(nonce, value.encode('utf-8'))
         return MAGIC + nonce + sealed + self._tag(nonce, sealed)
+
+    def seal_packed(self, value):
+        """A str compressed (zlib), then sealed (PACKED_MAGIC): it opens to the same str. Anything else stays as it is."""
+        if not isinstance(value, str) or not value:
+            return value
+        nonce = os.urandom(NONCE)
+        sealed = self._xor(nonce, zlib.compress(value.encode('utf-8'), 9))
+        return PACKED_MAGIC + nonce + sealed + self._tag(nonce, sealed, PACKED_MAGIC)
 
     def open(self, value):
         if not is_sealed(value):
@@ -366,11 +380,12 @@ class Sealer:
         return self._open_kept(value) if len(value) <= KEEP_OPENED[0] else self._open(value)
 
     def _open(self, value):
+        magic = value[:len(MAGIC)]  # MAGIC or PACKED_MAGIC, the same length
         nonce, sealed, tag = value[len(MAGIC):len(MAGIC) + NONCE], value[len(MAGIC) + NONCE:-TAG], value[-TAG:]
-        if len(nonce) != NONCE or not hmac.compare_digest(tag, self._tag(nonce, sealed)):
+        if len(nonce) != NONCE or not hmac.compare_digest(tag, self._tag(nonce, sealed, magic)):
             raise SealError('A sealed message did not open: wrong key or a damaged database')
-        data = (int.from_bytes(sealed, 'little') ^ int.from_bytes(self._stream(nonce, len(sealed)), 'little')).to_bytes(len(sealed), 'little')
-        return data.decode('utf-8')
+        data = self._xor(nonce, sealed)
+        return (zlib.decompress(data) if magic == PACKED_MAGIC else data).decode('utf-8')
 
     def seal_bytes(self, data):
         """A file's bytes sealed as a whole (FILE_MAGIC): an email attachment at rest. Same key and keystream as
@@ -462,7 +477,12 @@ class Sealer:
 
 
 def is_sealed(value):
-    return type(value) is bytes and value.startswith(MAGIC)
+    return type(value) is bytes and value.startswith((MAGIC, PACKED_MAGIC))
+
+
+def is_packed(value):
+    """A sealed value that was compressed first (Sealer.seal_packed)."""
+    return type(value) is bytes and value.startswith(PACKED_MAGIC)
 
 
 def is_sealed_bytes(data):

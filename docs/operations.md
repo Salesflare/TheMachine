@@ -174,6 +174,14 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
   tied](intelligence.md)).
 - a run in that record with no ending after two days reads `unknown` from then on, never `running`.
 
+What is kept for good takes less room as it ages (`compact_experience`, on by default). With message contents
+protected, tool calls older than 90 days on a closed to-do are compressed before they are sealed, and the inputs of a
+run older than 90 days are packed into one row. Nothing is lost: every reader, delete and export reads both forms. It
+runs after the nightly pass, outside 01:30 to 03:30, at most 5,000 tool calls and 2,000 runs a night, in small steps,
+and only 7 days after the first night it could. The nightly report has a `compaction` entry. Turned off, each night
+undoes it in the same steps; `python3 retention.py expand` undoes it all at once (run it before going back to a
+version from before compaction).
+
 What is kept for good holds no secrets: as a tool call or a run's reading is stored, keys, tokens, passwords, one-time
 codes and the signature of temporary signed links are replaced (`journal_scrub`, on by default; `journal_scrub.py`).
 Rows stored before are left as they are. `assistant journal-scan` counts how many of them hold one of each kind, read-only:

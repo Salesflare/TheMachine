@@ -12,7 +12,8 @@ reply comes in, so they outlive a change of runtime:
 - `run_inputs`: what the prompt was given, one row per reference with (kind, ref, version) columns: the to-do, the
   turn that started it, the to-do's messages at their version, and each part of the start message by name and hash.
   What it read of memory is in `memory_use` under the same run id, not repeated here: inputs() folds the two into
-  one list, so "what did this run have" has one answer;
+  one list, so "what did this run have" has one answer. After 90 days an ended run's rows are packed into one row
+  (pack, from retention.compact), losslessly; input_rows reads both forms;
 - `run_turns`: the conversation in order: the start message as sent, the owner's chat messages, the replies, what
   the run asked, and a Stop. `text` passes journal_scrub as it is written and is sealed at rest. A turn without its text says why in
   `gap` (GAPS). There is no column for model reasoning, and none is ever written: only text the chat shows.
@@ -40,6 +41,7 @@ import json
 import logging
 import re
 import sqlite3
+import zlib
 
 import journal_scrub
 import preparation_state
@@ -89,6 +91,8 @@ TABLES = ('run_turns', 'run_inputs', 'run_attempts', 'runs')
 
 def ensure(db):
     db.executescript(SCHEMA)
+    if 'packed' not in {r[1] for r in db.execute('PRAGMA table_info(run_inputs)')}:  # one row per old run (pack)
+        db.execute('ALTER TABLE run_inputs ADD COLUMN packed BLOB')
 
 
 def on(config):
@@ -419,12 +423,106 @@ def inputs(db, run_id):
     promise, a record, a message...). memory_use stays the one log of memory reads, which every reader of "was this
     ever read" uses; this is the one answer to "what did this run have". [{'kind', 'ref', 'version', 'how', 'chars',
     'at', 'score'}]."""
-    out = [{'kind': r[0], 'ref': r[1], 'version': r[2], 'how': r[3], 'chars': r[4], 'at': r[5], 'score': None}
-           for r in db.execute('SELECT kind,ref,version,how,chars,at FROM run_inputs WHERE run_id=? ORDER BY id', (str(run_id),))] if _has(db) else []
+    out = [{**{k: r[k] for k in ('kind', 'ref', 'version', 'how', 'chars', 'at')}, 'score': None} for r in input_rows(db, run_id)]
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_use'").fetchone():
         out += [{'kind': 'memory.' + r[0], 'ref': r[1], 'version': '', 'how': r[2], 'chars': r[3], 'at': r[4], 'score': r[5]}
                 for r in db.execute("SELECT kind,row_id,how,chars,at,score FROM memory_use WHERE run_id=? AND run_id!='' ORDER BY id", (str(run_id),))]
     return out
+
+
+# Packing: an old run's inputs as one row (retention.compact), lossless. The packed row has kind `packed`; its `packed`
+# column holds zlib-compressed JSON {"v": 1, "columns": PACK_COLUMNS, "rows": [[...], ...]}: every row as it was, in
+# order, with its own id. So that deletes still find it in SQL, the row keeps in the clear only codes: `ref` the JSON
+# list of the message ids it holds, `version` the JSON list of the prompt-part hashes it names (run_stamp keeps those
+# texts while a run names them), `suggestion_id` the one to-do its rows name, `chars` how many rows it holds. Every
+# reader goes through input_rows, which takes both forms; unpack turns a pack back into its rows, byte for byte.
+PACKED = 'packed'
+PACK_COLUMNS = ('id', 'attempt', 'kind', 'ref', 'version', 'how', 'chars', 'event_id', 'suggestion_id', 'at')
+PACK_MIN = 3  # a run with fewer rows stays as it is: a pack would not be smaller
+
+
+def _unpacked(blob):
+    data = json.loads(zlib.decompress(blob))
+    if data.get('v') != 1 or tuple(data.get('columns') or ()) != PACK_COLUMNS:
+        raise ValueError('unknown pack')
+    return [dict(zip(PACK_COLUMNS, row)) for row in data['rows']]
+
+
+def input_rows(db, run_id):
+    """A run's rows in run_inputs, packed or not, in the order they were written: [{column: value}] (PACK_COLUMNS)."""
+    if not _has(db):
+        return []
+    out, cursor = [], db.execute('SELECT * FROM run_inputs WHERE run_id=? ORDER BY id', (str(run_id),))
+    names = [d[0] for d in cursor.description]
+    for row in (dict(zip(names, r)) for r in cursor.fetchall()):
+        out += _unpacked(row['packed']) if row['kind'] == PACKED and row.get('packed') else [{k: row[k] for k in PACK_COLUMNS}]
+    return sorted(out, key=lambda r: r['id'])
+
+
+def pack(db, run_id):
+    """This run's rows as one packed row; rows packed before and loose ones written since go in together. Returns how
+    many rows it holds, or 0 when the run stays as it is (fewer than PACK_MIN rows, or rows that name two to-dos)."""
+    rows = input_rows(db, run_id)
+    loose = db.execute('SELECT count(*) FROM run_inputs WHERE run_id=? AND kind!=?', (str(run_id), PACKED)).fetchone()[0]
+    todos = {r['suggestion_id'] for r in rows} - {''}
+    if len(rows) < PACK_MIN or not loose or len(todos) > 1:
+        return 0
+    blob = zlib.compress(json.dumps({'v': 1, 'columns': PACK_COLUMNS, 'rows': [[r[c] for c in PACK_COLUMNS] for r in rows]},
+                                    ensure_ascii=False, separators=(',', ':')).encode(), 9)
+    if _unpacked(blob) != rows:  # lossless, checked before the rows go
+        return 0
+    events = sorted({r['event_id'] for r in rows if isinstance(r['event_id'], int)})
+    parts = sorted({r['version'] for r in rows if r['kind'] == 'instructions' and r['version']})
+    db.execute('DELETE FROM run_inputs WHERE run_id=?', (str(run_id),))
+    db.execute('INSERT INTO run_inputs(run_id,attempt,kind,ref,version,how,chars,event_id,suggestion_id,at,packed) VALUES(?,1,?,?,?,?,?,NULL,?,?,?)',
+               (str(run_id), PACKED, json.dumps(events), json.dumps(parts), 'zlib', len(rows), next(iter(todos), ''), min(r['at'] for r in rows), blob))
+    return len(rows)
+
+
+def unpack(db, run_ids):
+    """These runs' packs back into their rows, each with its own id where that id is free. Returns how many rows."""
+    count = 0
+    for run_id in sorted({str(r) for r in run_ids or ()}):
+        packs = db.execute('SELECT id,packed FROM run_inputs WHERE run_id=? AND kind=? AND packed IS NOT NULL', (run_id, PACKED)).fetchall()
+        for pack_id, blob in packs:
+            rows = _unpacked(blob)
+            db.execute('DELETE FROM run_inputs WHERE id=?', (pack_id,))
+            for row in rows:
+                taken = db.execute('SELECT 1 FROM run_inputs WHERE id=?', (row['id'],)).fetchone()
+                columns = PACK_COLUMNS[1:] if taken else PACK_COLUMNS
+                db.execute(f"INSERT INTO run_inputs(run_id,{','.join(columns)}) VALUES(?{',?' * len(columns)})", (run_id, *(row[c] for c in columns)))
+            count += len(rows)
+    return count
+
+
+def _packs(db, column, values):
+    """Runs with a pack that names one of these to-dos (column suggestion_id) or messages (column event_id)."""
+    if column == 'event_id':
+        sql = ("SELECT DISTINCT i.run_id FROM run_inputs i, json_each(CASE WHEN i.kind='packed' THEN i.ref ELSE '[]' END) j "
+               "WHERE i.kind='packed' AND j.value IN ({})")
+    else:
+        sql = "SELECT DISTINCT run_id FROM run_inputs WHERE kind='packed' AND suggestion_id IN ({})"
+    return _ids(db, sql, values)
+
+
+def packable(db, cutoff, closed, after='', limit=100):
+    """Runs to pack tonight, by id after `after`: started before `cutoff`, ended, of no to-do or of a closed one
+    (`closed`: its states), with rows not packed yet."""
+    if not _has(db):
+        return []
+    marks = ','.join('?' * len(closed))
+    return [r[0] for r in db.execute(
+        f"""SELECT r.id FROM runs r WHERE r.id>? AND r.started_at<? AND (r.finished_at IS NOT NULL OR r.status!='running')
+            AND (r.suggestion_id='' OR EXISTS(SELECT 1 FROM suggestions s WHERE s.id=r.suggestion_id AND s.status IN ({marks})))
+            AND EXISTS(SELECT 1 FROM run_inputs i WHERE i.run_id=r.id AND i.kind!='packed') ORDER BY r.id LIMIT ?""",
+        (str(after), cutoff, *closed, int(limit)))]
+
+
+def packed_runs(db, after='', limit=100):
+    """Runs with a pack, by id after `after` (to unpack them all: compact_experience off)."""
+    if not _has(db):
+        return []
+    return [r[0] for r in db.execute("SELECT DISTINCT run_id FROM run_inputs WHERE kind='packed' AND run_id>? ORDER BY run_id LIMIT ?", (str(after), int(limit)))]
 
 
 def size(db):
@@ -480,6 +578,7 @@ def forget_todos(db, suggestion_ids):
     if not _has(db):
         return 0
     gone = forget_runs(db, _ids(db, 'SELECT id FROM runs WHERE suggestion_id IN ({})', suggestion_ids))
+    unpack(db, _packs(db, 'suggestion_id', suggestion_ids))  # a pack that names them: its rows, so only theirs go
     return gone + sum(_marks(db, f'DELETE FROM {table} WHERE suggestion_id IN ({{}})', suggestion_ids) for table in ('run_turns', 'run_inputs'))
 
 
@@ -512,6 +611,7 @@ def forget_events(db, event_ids):
     if not _has(db):
         return 0
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
+    unpack(db, _packs(db, 'event_id', ids))  # a pack that holds them: its rows, so the links below go and the rest stay
     runs = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN ({})', ids) | _readers(db, ['signal'], ids)
     return _marks(db, 'DELETE FROM run_inputs WHERE event_id IN ({})', ids) + _redact(db, 'starts', runs)
 

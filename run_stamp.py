@@ -148,7 +148,10 @@ def nightly(connect):
     with connect() as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='prompt_parts'").fetchone():
             return 0
-        return db.execute("DELETE FROM prompt_parts WHERE hash NOT IN (SELECT version FROM run_inputs WHERE kind='instructions')").rowcount
+        # a run's packed inputs (run_record.pack) name their parts in the pack's version: a JSON list of hashes
+        return db.execute("DELETE FROM prompt_parts WHERE hash NOT IN (SELECT version FROM run_inputs WHERE kind='instructions') "
+                          "AND hash NOT IN (SELECT j.value FROM run_inputs i, json_each(CASE WHEN i.kind='packed' THEN i.version ELSE '[]' END) j "
+                          "WHERE i.kind='packed')").rowcount
 
 
 # Which run a write is in -------------------------------------------------------------------------------------------
@@ -325,8 +328,8 @@ def resolve(db, run_id, attempt):
         return None
     keys = ('attempt', 'asked_provider', 'asked_model', 'asked_effort', 'provider', 'model', 'effort', 'basis', 'fallback', 'status', 'fail_reason')
     try_row = db.execute(f"SELECT {','.join(keys)} FROM run_attempts WHERE run_id=? AND attempt=?", (str(run_id), attempt)).fetchone()
-    parts = [{'name': r[0], 'hash': r[1], 'text': r[2]} for r in db.execute(
-        "SELECT i.ref,i.version,p.text FROM run_inputs i LEFT JOIN prompt_parts p ON p.hash=i.version WHERE i.run_id=? AND i.kind='instructions' ORDER BY i.id",
-        (str(run_id),))]
+    named = [r for r in run_record.input_rows(db, run_id) if r['kind'] == 'instructions']  # packed or not
+    texts = dict(db.execute(f"SELECT hash,text FROM prompt_parts WHERE hash IN ({','.join('?' * len(named))})", [r['version'] for r in named]).fetchall()) if named else {}
+    parts = [{'name': r['ref'], 'hash': r['version'], 'text': texts.get(r['version'])} for r in named]
     return {'run': dict(zip(('id', 'kind', 'code_version', 'status', 'started_at', 'finished_at'), run)),
             'attempt': dict(zip(keys, try_row)) if try_row else None, 'instructions': parts, 'inputs': run_record.inputs(db, run_id)}

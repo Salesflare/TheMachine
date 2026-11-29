@@ -15,6 +15,14 @@ run), the service:
 - deletes The Machine's own record of runs (run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
   either way a run in it with no ending after two days reads `unknown`;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
+- compacts what it keeps, losslessly, once its run is done (compact_tick, never in the 01:30-03:30 window, paced and
+  at most COMPACT_ROWS tool calls and PACK_RUNS runs a night): the bodies of tool calls older than 90 days whose run
+  ended and whose to-do is closed are compressed in place (zlib, then sealed: message_seal.Sealer.seal_packed; only
+  on a sealed database), and the inputs of such a run (run_record.pack) become one row. Every reader takes both forms
+  and gets the same bytes back; the owner's deletes reach them as before. The first COMPACT_SOAK_DAYS after this
+  release it only notes the date, so a quick rollback finds nothing compacted. `"compact_experience": false` turns
+  it the other way: each night expands what was compacted, and `retention.py expand` does all of it at once, before
+  going back to a release without compaction;
 - gives the freed space back: the first time with one VACUUM, which also switches the database to incremental
   vacuuming, then each night `PRAGMA incremental_vacuum` in small steps. The VACUUM only runs when no review,
   preparation or profile run is going on, and deletes go in small batches, so the service keeps working meanwhile;
@@ -42,6 +50,8 @@ import change_log
 import experience
 import learned_skills
 import memory_use
+import message_seal
+import preparation_state
 import run_record
 import run_stamp
 from machine import todo_states
@@ -63,6 +73,15 @@ PAUSE = 0.05                 # between batches, so other writers get their turn
 VACUUM_MAX_BYTES = 2 * 1024 ** 3   # a bigger database would hold the write lock too long for one VACUUM
 INCREMENTAL_PAGES = 2000     # pages given back per step of the nightly incremental vacuum
 CLOSED_CARDS = todo_states.CLOSED
+COMPACT_FLAG = 'compact_experience'
+COMPACT_DAYS = 90            # tool calls and runs older than this, ended, on a closed to-do, are compacted
+COMPACT_MIN = 512            # bytes: a shorter sealed body stays as it is
+COMPACT_ROWS = 5000          # tool calls compacted (or expanded) in one night at most; the rest the next night
+PACK_RUNS = 2000             # runs whose inputs are packed (or unpacked) in one night at most
+COMPACT_BATCH = 100          # rows or runs per short write transaction
+COMPACT_SCAN = 1000          # tool calls looked at per query while picking a batch (only their first bytes and size)
+COMPACT_SOAK_DAYS = 7        # after this code first ran: nothing is compacted before, so a rollback finds none
+HEAVY = ((1, 30), (3, 30))   # local time: no compaction in this window (nightly setup timings run then)
 
 SQLITE_HEADER = b'SQLite format 3\x00'
 COMPANIONS = ('-wal', '-shm', '-journal')
@@ -142,18 +161,22 @@ def prune_preparations(connect, now, days=PREPARATION_DAYS):
     with connect() as db:
         if not {'preparation_calls', 'preparation_runs'} <= _tables(db):
             return 0
-    closed = ','.join(f"'{s}'" for s in CLOSED_CARDS)
-    select = f'''SELECT c.rowid FROM preparation_calls c WHERE c.started_at<?
-        AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE (r.job_id=c.job_id OR r.session_job_id=c.job_id)
-                       AND (r.finished_at IS NULL OR r.finished_at>=?))
-        AND NOT EXISTS(SELECT 1 FROM preparations p WHERE (p.job_id=c.job_id OR p.session_job_id=c.job_id)
-                       AND p.status IN ('starting','running'))
-        AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
-                       WHERE (r.job_id=c.job_id OR r.session_job_id=c.job_id) AND s.status NOT IN ({closed}))
-        AND NOT EXISTS(SELECT 1 FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-                       WHERE (p.job_id=c.job_id OR p.session_job_id=c.job_id) AND s.status NOT IN ({closed}))'''
-    return _batches(connect, select, (cutoff, cutoff),
+    return _batches(connect, 'SELECT c.rowid FROM preparation_calls c WHERE ' + OLD_CALLS, (cutoff, cutoff),
                     lambda db, ids: db.execute('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', (ids,)))
+
+
+_CLOSED = ','.join(f"'{s}'" for s in CLOSED_CARDS)
+# Tool calls (c) that started before a cutoff (the first ?) whose run ended before it (the second ?) and whose to-do
+# is closed: what prune_preparations deletes with keep_experience off, and what compaction compresses with it on.
+OLD_CALLS = f'''c.started_at<?
+    AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE (r.job_id=c.job_id OR r.session_job_id=c.job_id)
+                   AND (r.finished_at IS NULL OR r.finished_at>=?))
+    AND NOT EXISTS(SELECT 1 FROM preparations p WHERE (p.job_id=c.job_id OR p.session_job_id=c.job_id)
+                   AND p.status IN ('starting','running'))
+    AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
+                   WHERE (r.job_id=c.job_id OR r.session_job_id=c.job_id) AND s.status NOT IN ({_CLOSED}))
+    AND NOT EXISTS(SELECT 1 FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
+                   WHERE (p.job_id=c.job_id OR p.session_job_id=c.job_id) AND s.status NOT IN ({_CLOSED}))'''
 
 
 def prune_profile_evidence(connect, now, days=PROFILE_EVIDENCE_DAYS):
@@ -176,6 +199,110 @@ def clear_evidence(db, rowids=None):
         return db.execute("UPDATE profile_runs SET evidence=NULL WHERE evidence IS NOT NULL "
                           "AND status NOT IN ('starting','running','recovering')").rowcount
     return db.execute('UPDATE profile_runs SET evidence=NULL WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps(sorted(rowids)),)).rowcount
+
+
+def compact(connect, now, config=None, cap_rows=COMPACT_ROWS, cap_runs=PACK_RUNS):
+    """Old run detail compacted in place, losslessly (see the module's docstring): tool call bodies compressed, a run's
+    inputs packed into one row. With compact_experience off, the other way: what was compacted is expanded again.
+    Returns {'calls': values changed, 'runs': runs changed}, each bounded by its cap."""
+    on = (config or {}).get(COMPACT_FLAG, True) is not False
+    cutoff = _iso(now - dt.timedelta(days=COMPACT_DAYS))
+    report = {}
+    with connect() as db:
+        tables = _tables(db)
+    if {'preparation_calls', 'preparation_runs'} <= tables:
+        if on:  # sealed bodies (MAGIC) of at least COMPACT_MIN bytes; compact_calls checks each one again
+            find = lambda db, after, limit: _calls(db, after, limit, OLD_CALLS, (cutoff, cutoff),
+                                                   lambda head, size: head == message_seal.MAGIC and size >= COMPACT_MIN)
+            work = lambda db, ids: preparation_state.compact_calls(db, json.dumps(ids), COMPACT_MIN)
+        else:
+            find = lambda db, after, limit: _calls(db, after, limit, '1', (), lambda head, size: head == message_seal.PACKED_MAGIC)
+            work = lambda db, ids: preparation_state.expand_calls(db, json.dumps(ids))
+        report['calls'] = _paced(connect, find, work, cap_rows)
+    if 'run_inputs' in tables:
+        if on:
+            find = lambda db, after, limit: run_record.packable(db, cutoff, CLOSED_CARDS, after or '', limit)
+            work = lambda db, ids: sum(1 for run in ids if run_record.pack(db, run))
+        else:
+            find = lambda db, after, limit: run_record.packed_runs(db, after or '', limit)
+            work = lambda db, ids: run_record.unpack(db, ids) and len(ids)  # runs, not rows
+        report['runs'] = _paced(connect, find, work, cap_runs)
+    return report
+
+
+def _calls(db, after, limit, where, params, pick):
+    """Up to `limit` tool call rowids after `after`, in order, matching `where`, with a body whose first bytes and size
+    pass `pick(head, size)`. The heads are compared here, not in SQL: SQL never compares a sealed text
+    (tests/test_message_seal.py)."""
+    cursor = db.cursor()
+    cursor.row_factory = None  # the raw heads, not opened
+    width = len(message_seal.MAGIC)
+    sql = (f'SELECT c.rowid,substr(c.params,1,{width}),length(c.params),substr(c.result,1,{width}),length(c.result) '
+           f'FROM preparation_calls c WHERE c.rowid>? AND {where} ORDER BY c.rowid LIMIT ?')
+    found, after = [], after or 0
+    while True:
+        rows = cursor.execute(sql, (after, *params, COMPACT_SCAN)).fetchall()
+        for rowid, head, size, other, other_size in rows:
+            if pick(head, size) or pick(other, other_size):
+                found.append(rowid)
+                if len(found) >= limit:
+                    return found
+        if len(rows) < COMPACT_SCAN:
+            return found
+        after = rows[-1][0]
+
+
+def _paced(connect, find, work, cap):
+    """`work(db, ids)` on what `find(db, after, limit)` returns (keys in order, after the last batch's), COMPACT_BATCH
+    at a time, each in a short transaction with a pause between, at most `cap` in all. Returns what work counted."""
+    seen = changed = 0
+    after = None
+    while seen < cap:
+        with connect() as db:
+            ids = find(db, after, min(COMPACT_BATCH, cap - seen))
+            if ids:
+                changed += work(db, ids)
+        seen += len(ids)
+        if len(ids) < COMPACT_BATCH:
+            break
+        after = ids[-1]
+        time.sleep(PAUSE)
+    return changed
+
+
+def heavy(now, zone):
+    """Whether it is the 01:30-03:30 window (HEAVY) in local time, when compaction waits."""
+    local = now.astimezone(zone)
+    return HEAVY[0] <= (local.hour, local.minute) < HEAVY[1]
+
+
+def soaked(connect, now):
+    """Whether compaction may run: COMPACT_SOAK_DAYS have passed since a night's report first said anything of it."""
+    with connect() as db:
+        first = db.execute("SELECT min(at) FROM retention_runs WHERE instr(report,'\"compaction\"')").fetchone()[0]
+    return bool(first) and now - dt.datetime.fromisoformat(first) >= dt.timedelta(days=COMPACT_SOAK_DAYS)
+
+
+def compact_tick(connect, now, zone, config=None):
+    """After tonight's run (the service checks every ten minutes): compaction once, in its report, outside the HEAVY
+    window. A run in the last 20 hours whose report has no `compaction` yet gets it. Returns what it did, or None."""
+    with connect() as db:
+        if 'retention_runs' not in _tables(db):
+            return None
+        row = db.execute('SELECT at,report FROM retention_runs WHERE report!=? ORDER BY at DESC LIMIT 1', (WAITING,)).fetchone()
+    if not row or now - dt.datetime.fromisoformat(row[0]) >= dt.timedelta(hours=20) or heavy(now, zone):
+        return None
+    report = json.loads(row[1])
+    if 'compaction' in report:
+        return None
+    on = (config or {}).get(COMPACT_FLAG, True) is not False
+    try:
+        done = compact(connect, now, config) if soaked(connect, now) or not on else 'soak'
+    except sqlite3.Error as error:  # tried again tomorrow
+        done = {'failed': type(error).__name__}
+    with connect() as db:
+        db.execute('UPDATE retention_runs SET report=? WHERE at=?', (json.dumps({**report, 'compaction': done}), row[0]))
+    return done
 
 
 def give_back_space(connect, database, busy=None):
@@ -427,6 +554,8 @@ def main(argv=None):
     rotate.add_argument('--list', action='store_true', help='also list what goes')
     every = sub.add_parser('run', help='prune old log rows, give space back and rotate copies, now')
     every.add_argument('--config', default='~/.local/share/personal-assistant/config.json')
+    expand = sub.add_parser('expand', help='expand everything compaction compacted (before going back to a release without it)')
+    expand.add_argument('--config', default='~/.local/share/personal-assistant/config.json')
     args = parser.parse_args(argv)
     if args.command == 'rotate-backups':
         data_dir = Path(args.data_dir).expanduser()
@@ -445,6 +574,9 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from machine.main import Store  # the service's own connection: sealed columns stay sealed
     store = Store(database)
+    if args.command == 'expand':  # all of it, in the same paced batches
+        print(json.dumps(compact(store.connect, utc_now(), {**config, COMPACT_FLAG: False}, cap_rows=10 ** 12, cap_runs=10 ** 12), indent=1))
+        return 0
     zone = ZoneInfo(config.get('timezone') or 'Europe/Amsterdam')
     print(json.dumps(run(store.connect, database, local_tz=zone, config=config), indent=1))
     return 0

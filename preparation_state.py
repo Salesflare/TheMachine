@@ -4,6 +4,7 @@ import json
 import hashlib
 import re
 import journal_scrub
+import message_seal
 from machine import action_basis, todo_states
 
 TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
@@ -157,6 +158,52 @@ def forget_calls(db, job_ids=(), rowids=()):
             part = values[i:i + 500]
             gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
     return gone
+
+
+BODIES = ('params', 'result')  # what compaction compresses; `error` is a short line
+
+
+def compact_calls(db, rowids, smallest=0):
+    """These tool calls' bodies compressed in place (retention.compact): each sealed value of at least `smallest` bytes
+    is opened, compressed and sealed again (message_seal.Sealer.seal_packed) when that makes it smaller. Lossless:
+    the new value is opened and compared with the old text before it is written, and every reader gets the same text
+    back. Only on a sealed database; plain values stay as they are. Returns how many values changed."""
+    sealer = getattr(db, 'sealer', None)
+    if not sealer or not getattr(db, 'protected', False):
+        return 0
+    changed = 0
+    for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
+        for column, value in zip(BODIES, values):
+            if type(value) is not bytes or message_seal.is_packed(value) or not message_seal.is_sealed(value) or len(value) < smallest:
+                continue
+            text = sealer.open(value)
+            packed = sealer.seal_packed(text)
+            if len(packed) < len(value) and sealer.open(packed) == text:
+                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (packed, rowid))
+                changed += 1
+    return changed
+
+
+def expand_calls(db, rowids):
+    """The other way (compact_experience off, or before going back to a release without compaction): compressed bodies
+    sealed again as they were before. Returns how many values changed."""
+    sealer = getattr(db, 'sealer', None)
+    if not sealer:
+        return 0
+    changed = 0
+    for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
+        for column, value in zip(BODIES, values):
+            if message_seal.is_packed(value):
+                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (sealer.seal(sealer.open(value)), rowid))
+                changed += 1
+    return changed
+
+
+def _raw(db, sql, *params):
+    """Rows as stored, not opened by the connection's row factory."""
+    cursor = db.cursor()
+    cursor.row_factory = None
+    return cursor.execute(sql, params).fetchall()
 
 
 def tool_intent(db, args, stamp):
