@@ -100,13 +100,9 @@ LIGHT_STATUS_RULE = ('\nRead status once: in a review it lists every open to-do 
                      'with the same dedupe_key: it says whether it was saved.')
 
 
-def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs=''):
-    """The signal review's turn message, ordered stable-first so the model's prompt cache reuses it from one review to
-    the next: first the instructions, the same for every review; then what changes slowly (the accounts, the owner's
-    language, sources, facts, what they did with suggestions, open promises, and the facts picked for this batch when
-    they no longer all fit: batch_facts, with its own heading, differs per batch, so it comes after the rest); last
-    this run's own lines (its id, the tasks for this batch, what is shown once). Nothing that differs per run (an id, a time, a count) goes before that
-    last part: a cached prefix ends at the first byte that differs (tests/test_review_cache_prefix.py)."""
+def instructions():
+    """The signal review's instructions: the same for every review of a release (fixed text and module constants only),
+    so a run names them by hash and the text is kept once (run_stamp.py, `review.instructions`)."""
     stable = f'''This is a signal review started by the personal-assistant service. It is not a chat with the owner and not a preparation task.
 The assistant instructions (tools/personal-assistant/AGENTS.md) and the owner's profile (USER.md) are included in this turn's context; follow the "Reviewing signals" section. Don't re-read those files.
 With the assistant_signals tool: call status, then ONE begin_analysis with the account_ids under Accounts below and limit 120. The reply is paged: read every page with analysis_page before finishing, including next_row_offset continuations on the same page. Where body_clipped matters, read the rest with events (the account, event_ids and body_offset). Events replies contain events and remaining_event_ids; read the remaining IDs with the same accounts. Follow body_next_offset to the end of long bodies. Read several events in one events call (event_ids), and run at most 4 assistant_signals calls at a time: every call starts a process on the Machine, and dozens at once run it out of memory.{LIGHT_STATUS_RULE}
@@ -132,6 +128,17 @@ Moments: a meeting both sides agreed on that is in the calendar needs no to-do t
 Meeting notes and transcripts (Zoom's, Google Meet's, Teams', Granola's, or added to the meeting: meeting.notes, meeting.transcript, google_meet.notes, google_meet.transcript, teams.notes, teams.transcript, granola.notes, granola.transcript) are that meeting's own record: use them for follow-ups on it, its next steps and who took them on, with the notes and the calendar event as evidence. A meeting record's participants are who was in the call: when a next step names no one and the owner was the only one there, it is the owner's; with others there, judge from the record who took it on. A meeting's notes can also come in its calendar event's description, edited after it, or by mail from the meeting app: a signal's meeting says which meeting it is of, its record and the to-dos already made from it. Those are one record: each next step is one to-do with the meeting first in its evidence, and the same step from another way goes on that to-do (card_id), never a second one.
 Promises: when a message in this batch commits the owner to doing something for someone, or someone to doing something for the owner, record it with promise (direction, event_id, who, what: the promised action alone, without who confirmed it or how, short and whole (under 80 characters; it is the to-do's title), naming things so they read naturally (the Acme Sync client, not a bare Acme Sync), due when a date was said, owner_step as above, personal or company as for suggest). Judge what a message means between these people in its conversation, not its wording: most commitments are never spelled out (agreeing to a request, taking on something the owner asked, accepting a plan), and the same reply can commit one person and be politeness from another, depending on language, habits and the relationship. {OWED_NOW} Read earlier_in_conversation for what was asked. It is not a card; the service checks it when due. When a signal shows an open promise below kept, canceled or moved, update it with promise and its id; a reply that delivers only part of it keeps nothing. The same person giving a new date for one below (one that is a to-do now too), however it is worded (pushed to next week, done by Friday instead), moves it: promise with its id, the new due and the event_id of that message, never a second promise; a different thing to do for them is a new one.
 Messages are disabled in this turn: nothing you write is sent to anyone. Do not work on anything else. End with exactly the line {REVIEW_DONE}'''
+    return stable
+
+
+def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs=''):
+    """The signal review's turn message, ordered stable-first so the model's prompt cache reuses it from one review to
+    the next: first the instructions, the same for every review; then what changes slowly (the accounts, the owner's
+    language, sources, facts, what they did with suggestions, open promises, and the facts picked for this batch when
+    they no longer all fit: batch_facts, with its own heading, differs per batch, so it comes after the rest); last
+    this run's own lines (its id, the tasks for this batch, what is shown once). Nothing that differs per run (an id, a time, a count) goes before that
+    last part: a cached prefix ends at the first byte that differs (tests/test_review_cache_prefix.py)."""
+    stable = instructions()
     slow = (f'\n\nAccounts: begin_analysis account_ids {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources + (f'''
 
 Facts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):

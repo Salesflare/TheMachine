@@ -30,6 +30,7 @@ import graph
 import graph_updates
 import locale_prefs
 import login_import
+import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
 from machine import browser_exit
@@ -1217,7 +1218,9 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')):
+                # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
+                with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
+                        run_stamp.bound(None if dashboard else request.get('args')):
                     result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
                 # what a review, preparation or other agent reads names Slack members, never their ids
                 self.output(200, result if dashboard else app.store.slack_named_out(result))

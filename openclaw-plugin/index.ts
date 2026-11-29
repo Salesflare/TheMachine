@@ -38,6 +38,8 @@ const TOOL_ACTIONS = ['status', 'events', 'begin_analysis', 'analysis_page', 'fi
 // A to-do's run lets these wait on the Machine for its Slack reads (_wait, machine/sources/slack.py call_wait) instead
 // of sleeping with exec and asking again, each turn resending the whole session. The HTTP call waits as long, plus 30 s.
 const CALL_WAIT_SECONDS = 240;
+// The calls whose rows name the run that wrote them (run_stamp.py): the proposal log's, from a review's suggest.
+const STAMPED_ACTIONS = ['suggest'];
 const WAITING_ACTIONS = ['slack_read', 'prepare', 'preparation_blocked'];
 // dismiss_handled stays for older cards; the service records that reason as done.
 const DISMISS_REASONS: Record<string,string> = {dismiss_irrelevant:'Not relevant', dismiss_handled:'Already handled', dismiss_wrong:'Wrong facts'};
@@ -233,7 +235,7 @@ export default definePluginEntry({
         const args = {...flat, ...(given && typeof given === 'object' ? given : {})};
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
-        delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait;
+        delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._session; delete args._run;
         if (WAITING_ACTIONS.includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key) && currentReviewRun(key)) args._wait=CALL_WAIT_SECONDS;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {
@@ -279,6 +281,12 @@ export default definePluginEntry({
           args._review_session = key;
           const run = currentReviewRun(key);
           if (run) args._review_run = run;
+        }
+        // The run a review's or a to-do run's call works for, so what it writes names its run (run_stamp.py; host-owned).
+        if (isolatedReview && STAMPED_ACTIONS.includes(params.action)) {
+          args._session = key;
+          const run = currentReviewRun(key);
+          if (run) args._run = run;
         }
         return { content: [{ type: 'text', text: JSON.stringify(await call(params.action, args)) }] };
       },

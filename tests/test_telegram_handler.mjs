@@ -227,6 +227,15 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
                          ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.',_wait:240}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
+// A review's suggest names its session and run (run_stamp.py), never ones the model gives; the owner's chat names none.
+{
+ const saved=globalThis.fixtureCall,calls=[];const run='e'.repeat(32),key='agent:main:assistant-review-signals-'+run;
+ globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {id:'s1'};};
+ await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'suggest',args:{title:'Reply',_run:'spoof',_session:'spoof'}});
+ await toolFactory({agentId:'main',sessionKey:'agent:main:main',messageChannel:'telegram',nativeChannelId:'1000001'}).execute('t',{action:'suggest',args:{title:'Reply',_run:'spoof',_session:'spoof'}});
+ assert.deepEqual(calls,[['suggest',{title:'Reply',_session:key,_run:run}],['suggest',{title:'Reply'}]]);
+ globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
+}
 // A to-do's run reads each message once (prep_reads.py): its events and related carry its own run, never one the model
 // gives; other chats' reads carry none.
 {

@@ -161,9 +161,20 @@ def finish(db, run_id, status, at, fail_reason=''):
     status = _word(status, UNKNOWN)
     if not db.execute('UPDATE runs SET status=?,finished_at=? WHERE id=? AND finished_at IS NULL', (status, at, str(run_id))).rowcount:
         return False
-    db.execute('UPDATE run_attempts SET status=?,fail_reason=?,finished_at=? WHERE run_id=? AND finished_at IS NULL',
-               (status, fail_reason if CODE.fullmatch(str(fail_reason or '')) else ('other' if fail_reason else ''), at, str(run_id)))
+    # a receipt without a code keeps the one already known (run_stamp.failed: a preparation past its deadline)
+    db.execute("UPDATE run_attempts SET status=?,fail_reason=CASE WHEN ?='' THEN fail_reason ELSE ? END,finished_at=? WHERE run_id=? AND finished_at IS NULL",
+               (status, *[fail_reason if CODE.fullmatch(str(fail_reason or '')) else ('other' if fail_reason else '')] * 2, at, str(run_id)))
     return True
+
+
+def failed(db, run_id, code):
+    """Why a run failed, on its last attempt, when that attempt has no code yet (the receipt that ended it may carry
+    none: a to-do's run past its deadline). Fixed codes only. Returns whether it was written."""
+    code = str(code or '')
+    if not run_id or not CODE.fullmatch(code) or not _has(db):
+        return False
+    return db.execute("UPDATE run_attempts SET fail_reason=? WHERE run_id=? AND fail_reason='' AND attempt=(SELECT max(attempt) FROM run_attempts WHERE run_id=?)",
+                      (code, str(run_id), str(run_id))).rowcount == 1
 
 
 def add_input(db, run_id, kind, ref, at, version='', how='', event_id=None, suggestion_id='', attempt=1, chars=0):
