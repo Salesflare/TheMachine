@@ -179,12 +179,13 @@ class Service:
     def cancel(self, proc, rid, slot):
         """Stop the hung turn `rid` on `proc`. A helper that doesn't confirm within CANCEL_SECONDS is hung itself: it
         is stopped, the next turn starts a fresh one, and its other turns end as the CLI's would when its connection
-        dropped (those it had sent), or go to the CLI (those it hadn't): none runs twice."""
+        dropped (those it had sent), or go to the CLI (those it hadn't): none runs twice. True when it was stopped."""
         start = time.monotonic()
         if self.delivered(self.put(proc, {'cancel': rid}), CANCEL_SECONDS) and \
                 slot[0].wait(max(0, CANCEL_SECONDS - (time.monotonic() - start))):
-            return
+            return False
         self.stop(proc)
+        return True
 
     def run(self, text, model=None, thinking=None, timeout=60):
         """The reply's text. Raises Down when the helper can't take the turn, help_chat.Unavailable when the model
@@ -210,8 +211,11 @@ class Service:
                     slot[1] = {'down': True, 'sent': slot[3]}
             elif not slot[0].wait(wait + LATE_SECONDS):
                 # Hung: the Gateway's own wait is over and no answer came. This turn alone is stopped, and ends as a
-                # CLI that ran out of time would; the others on the helper go on.
-                self.cancel(proc, rid, slot)
+                # CLI that ran out of time would; the others on the helper go on. When the helper itself was hung and
+                # stopped, a turn it never said it sent (its prompt may sit unread in the pipe: the write returned)
+                # never reached the Gateway: the CLI takes it, once. read() has every line it wrote once it wakes.
+                if self.cancel(proc, rid, slot) and slot[0].wait(CANCEL_SECONDS) and not slot[3]:
+                    raise Down()
                 raise late(timeout)
             reply = slot[1]
         finally:

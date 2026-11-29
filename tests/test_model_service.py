@@ -254,6 +254,38 @@ class ModelService(unittest.TestCase):
         self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
 
+    def test_a_turn_a_frozen_helper_never_took_goes_to_the_cli_once(self):
+        """A short prompt fits the pipe, so its write returns, yet the frozen helper never reads it: it never says it
+        sent it. When the turn's time is up and the helper doesn't confirm the stop, it is stopped, and the turn goes to
+        the CLI once (it never reached the Gateway) instead of ending as "took too long". The sent one is not rerun."""
+        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+        old = self.service.proc
+        self.addCleanup(lambda: old.poll() is None and old.kill())
+        out, cli = {}, []
+        def by_cli(config, text, model=None, thinking=None, timeout=None):
+            cli.append(text)
+            return 'CLI: ' + text
+        def one(p, timeout):
+            try:
+                out[p] = model_service.run({}, p, timeout=timeout)
+            except help_chat.Unavailable as error:
+                out[p] = str(error)
+        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), mock.patch.object(model_service, 'CANCEL_SECONDS', 0.3), \
+                mock.patch.object(help_chat, 'openclaw_model_run', side_effect=by_cli):
+            frozen = threading.Thread(target=one, args=('freeze', 60), daemon=True)
+            frozen.start()
+            time.sleep(0.3)
+            start = time.monotonic()
+            one('small', 1)
+            frozen.join(10)
+            took = time.monotonic() - start
+        self.assertEqual(out, {'freeze': 'Help can’t reach your model right now.', 'small': 'CLI: small'})
+        self.assertEqual(cli, ['small'])
+        self.assertLess(took, 5)
+        old.wait(5)
+        self.assertEqual(model_service.run({}, 'next'), 'Said: next')
+        self.assertEqual(self.started(), 2)
+
     def test_a_helper_that_stops_reading_holds_up_no_turn(self):
         """Its event loop froze: it reads no more prompts, so a long one fills the pipe and its write blocks. That
         write waits WRITE_SECONDS at most, and holds up no other turn: the helper counts as dead then. The turn it had
