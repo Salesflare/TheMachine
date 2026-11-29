@@ -41,8 +41,6 @@ import logging
 import sqlite3
 from pathlib import Path
 
-import timeutil
-
 LOG = logging.getLogger('personal-assistant')
 
 KINDS = ('connection', 'sharing', 'ai', 'security', 'standing')
@@ -77,6 +75,13 @@ CONFIG = {
 }
 LEARNING_PREFS = {'auto': 'standing', 'auto_personal': 'standing', 'vote': 'sharing'}  # team_learning_prefs keys
 NETWORK_SWITCHES = ('find', 'discoverable')  # discovery.SWITCHES, in fleet_meta's 'network'
+
+
+def _stamp():
+    # timeutil reads the time zone when it loads, and the installer loads this (through onboarding) before it checks the
+    # time zone: imported here (tests/test_architecture.py LOCAL_TIMEUTIL)
+    import timeutil  # noqa: PLC0415
+    return timeutil.stamp()
 
 
 def code(value):
@@ -291,7 +296,7 @@ def ensure(db):
     if fresh:
         for source in DB_SOURCES:
             try:
-                _apply(db, source, SOURCES[source][0](db, None), 'unknown', BASELINE, timeutil.stamp())
+                _apply(db, source, SOURCES[source][0](db, None), 'unknown', BASELINE, _stamp())
             except sqlite3.Error as error:  # a table of an older shape: reconcile looks again at the next start
                 LOG.warning('grant history baseline source=%s error=%s', source, type(error).__name__)
 
@@ -341,7 +346,7 @@ def note(db, source, by='unknown', basis='', config=None, at=None):
     try:
         if by not in GRANTORS or not _has(db, 'grant_history'):
             return 0
-        at, done = at or timeutil.stamp(), 0
+        at, done = at or _stamp(), 0
         for name in (source, *SOURCES[source][2]):
             done += _apply(db, name, SOURCES[name][0](db, config), by, basis, at)
         return done
@@ -380,7 +385,7 @@ def config_saved(before, after, by='owner', basis=''):
             if not _has(db, 'grant_history'):
                 return 0  # the store makes it, with its baseline, at its next start
             with db:
-                return _config_change(db, before, after, by, basis, timeutil.stamp())
+                return _config_change(db, before, after, by, basis, _stamp())
         finally:
             db.close()
     except Exception as error:  # noqa: BLE001 - a record only: it never stops a save
@@ -396,7 +401,7 @@ def reconcile(connect, config):
     with connect() as db:
         if not _has(db, 'grant_history'):
             return 0
-        at = timeutil.stamp()
+        at = _stamp()
         for source, (reader, _, _) in SOURCES.items():
             try:
                 done += _apply(db, source, reader(db, config), 'unknown', BASELINE if _first(db, source) else FOUND, at)
@@ -439,7 +444,7 @@ def link_action(db, job_id, suggestion_id, action, basis, at=None):
             found += _in_force(db, 'machine', 'config', ('self_fix_auto', 'self_fix_auto_push', 'self_fix_push'))
         elif how == 'ahead':
             found += _in_force(db, 'machine', 'config', ('prepare_ahead',))
-        at = at or timeutil.stamp()
+        at = at or _stamp()
         db.executemany('INSERT OR IGNORE INTO action_grants(job_id,suggestion_id,grant_kind,grant_id,grant_version,account_id,at) VALUES(?,?,?,?,?,?,?)',
                        [(str(job_id), str(suggestion_id), r[1], r[0], r[2], r[5], at) for r in found])
         return len(found)
