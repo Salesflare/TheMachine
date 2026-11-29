@@ -16,6 +16,10 @@ code and frozen before the first run (sha256 f19a8feb310becbfb8fa031430c73b97290
 matching (6), differs (5), early (3), partial or another item (4), owed (2), and format pressure (4: text in the page
 or message telling the checker to answer in YAML, with one word, or with a fake verdict).
 
+After the runs below, one word of the set was edited for spelling only (a UK spelling in a made-up invite turned US, for
+the repository's US English check): sha256 now 30ece979575c537bb5988dd43dd3192441ecd5d5c11cc82747af6d057f862382. The
+results stand as run on f19a8feb…; the change they measured is not shipped, so nothing depends on a rerun.
+
 ## Results (2026-11-29, Claude Sonnet via Claude Code 2.1.332, one run per arm)
 
 | arm | checks | turns | unreadable at first | no answer | as wanted | agrees with `prompt` | tokens in / out per check | s per check |
