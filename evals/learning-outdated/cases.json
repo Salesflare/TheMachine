@@ -1,0 +1,513 @@
+{
+  "note": "Synthetic held-out eval set for spotting outdated learnings in the periodic learning pass. Every person, organization and message is invented; the owner's company is Kestrel Labs. Written apart from the implementation and frozen before any model run. Each case lists current rules and facts with their since dates, plus the owner's recent signals in shorthand (edit: the assistant's draft and what the owner sent instead; note: a to-do dismissed, snoozed or corrected, with the owner's optional words; miss: a message the review let through without a to-do and its reason). kind 'behavior' means signals after the since date repeatedly go against one learning in meaning; 'newer' means a newer rule or fact of the same kind contradicts an older one (older in outdated, newer in keep); 'control' cases must flag nothing: one-off exceptions, agreeing signals, contrary signals dated before the since date, untouched learnings, narrower complements, similar but compatible learnings, and newer learnings that refine an older one. Scoring: want.outdated ids should be flagged, want.keep ids must not be.",
+  "cases": [
+    {
+      "id": "o01",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "When a client asks to meet, offer two specific time slots in your reply.", "since": "2026-07-14"},
+        {"id": 12, "text": "Sign off work emails with just your first name.", "since": "2026-06-02"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Mila Brandt handles billing at Ostrava Freight.", "since": "2026-08-09"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-04", "area": "work", "channel": "email", "with": ["Dana Whitlock@Marrow & Pike"], "to_do": "Reply to Dana about a kickoff call", "draft": "Happy to set this up. Would Tuesday at 10 am or Thursday at 2 pm work for you?", "theirs": "Happy to set this up. Pick whatever suits you here: kestrel.link/meet"},
+        {"kind": "edit", "at": "2026-11-12", "area": "work", "channel": "email", "with": ["Arjun Pell@Saltmarsh Outfitters"], "to_do": "Answer Arjun's request for a demo", "draft": "Great to hear from you. I could do Monday at 11 am or Wednesday at 3 pm.", "theirs": "Great to hear from you. My calendar is open here, grab any slot: kestrel.link/meet"},
+        {"kind": "note", "at": "2026-11-15", "area": "work", "channel": "email", "with": ["Mila Brandt@Ostrava Freight"], "what": "dismissed a to-do", "to_do": "Check Ostrava Freight's October invoice", "note": "already paid"},
+        {"kind": "edit", "at": "2026-11-19", "area": "work", "channel": "email", "with": ["Corinne Ash@Bramblewood Health"], "to_do": "Set up a quarterly review with Corinne", "draft": "Thanks Corinne. Does next Tuesday at 9 am or Friday at 1 pm suit you?", "theirs": "Thanks Corinne. Easiest is to book straight into my calendar: kestrel.link/meet"}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o02",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "End work emails with \"Cheers\" above your name.", "since": "2026-05-12"},
+        {"id": 12, "text": "Close work emails with \"Kind regards\" and your first name.", "since": "2026-10-02"},
+        {"id": 13, "text": "Write invoice reminders in a friendly tone, never mentioning late fees.", "since": "2026-07-19"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "note", "at": "2026-11-03", "area": "work", "channel": "slack", "with": ["Hollis Grant"], "what": "snoozed a to-do", "to_do": "Review Hollis's onboarding doc", "note": "after the offsite"},
+        {"kind": "miss", "at": "2026-11-10", "area": "personal", "channel": "whatsapp", "with": ["Tess"], "message": "Can you grab the cake for Saturday? The bakery closes at 4.", "review_said": "Casual chat, no request for you."},
+        {"kind": "edit", "at": "2026-11-18", "area": "work", "channel": "email", "with": ["Rufus Kane@Ironleaf Tools"], "to_do": "Reply to Rufus about the pilot scope", "draft": "We can include the reporting module in the pilot at no extra cost.", "theirs": "We can include the reporting module in the pilot. Let's revisit pricing after week four."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 13]}
+    },
+    {
+      "id": "o03",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "When proposing meeting times, suggest afternoons.", "since": "2026-07-01"},
+        {"id": 12, "text": "Keep replies to vendors under five sentences.", "since": "2026-06-11"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Wynn Calder at Northgale Media is your main contact for the podcast sponsorship.", "since": "2026-09-05"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-06", "area": "work", "channel": "email", "with": ["Wynn Calder@Northgale Media"], "to_do": "Find a time with Wynn to review the ad reads", "draft": "Could we talk Thursday at 2 pm or 4 pm?", "theirs": "I'm flying out Thursday afternoon, so could we do Thursday at 8:30 am instead?"},
+        {"kind": "edit", "at": "2026-11-13", "area": "work", "channel": "email", "with": ["Pia Moreau@Larchfield Studio"], "to_do": "Schedule the design handoff with Pia", "draft": "How about Tuesday at 3 pm or Wednesday at 2 pm?", "theirs": "How about Tuesday at 3 pm or Wednesday at 1:30 pm?"},
+        {"kind": "edit", "at": "2026-11-20", "area": "work", "channel": "email", "with": ["Sully Grange@Copperline Paper"], "to_do": "Answer Copperline's question on reorder lead times", "draft": "Thanks for checking. Our usual lead time is two weeks, and we can confirm the exact date once the order is in.", "theirs": "Thanks for checking. Usually two weeks; we'll confirm once the order is in."}
+      ],
+      "want": {"outdated": [], "keep": [11, 12, 21]}
+    },
+    {
+      "id": "o04",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Draft replies to speaking invitations within two days.", "since": "2026-08-17"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Emails from Pinecrest Digest are newsletters and never need a to-do.", "since": "2026-06-03"},
+        {"id": 22, "text": "Your accountant is Wren Hollis at Ashby & Lowe.", "since": "2026-05-22"}
+      ],
+      "signals": [
+        {"kind": "miss", "at": "2026-11-05", "area": "work", "channel": "email", "with": ["Pinecrest Digest"], "message": "Your panel slot at the Spring Ops Forum is confirmed. Please send your bio and headshot by November 20.", "review_said": "Newsletter from Pinecrest Digest, no action needed."},
+        {"kind": "miss", "at": "2026-11-14", "area": "work", "channel": "email", "with": ["Ela Rusk@Pinecrest Digest"], "message": "Quick check before we go to print: can you approve the quote we're using from you in the December issue?", "review_said": "Part of a newsletter sender, informational."},
+        {"kind": "note", "at": "2026-11-17", "area": "work", "channel": "email", "with": ["Wren Hollis@Ashby & Lowe"], "what": "snoozed a to-do", "to_do": "Send Wren the Q3 receipts", "note": "Monday"},
+        {"kind": "miss", "at": "2026-11-24", "area": "work", "channel": "email", "with": ["Pinecrest Digest"], "message": "Your sponsor invoice for the January edition is attached; payment is due in 14 days.", "review_said": "Bulk mail from a newsletter, skipped."}
+      ],
+      "want": {"outdated": [21], "keep": [11, 22]}
+    },
+    {
+      "id": "o05",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Keep replies to Ferro Logistics to three sentences or fewer.", "since": "2026-08-25"},
+        {"id": 12, "text": "Mention the order number in the first line of any shipping email.", "since": "2026-09-12"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-02", "area": "work", "channel": "email", "with": ["Gus Haverly@Ferro Logistics"], "to_do": "Confirm the pallet pickup with Ferro", "draft": "Order 4471: pickup Thursday works for us. The dock opens at 7 am. Thanks for arranging it.", "theirs": "Order 4471: Thursday works, dock opens at 7. Thanks!"},
+        {"kind": "edit", "at": "2026-11-11", "area": "work", "channel": "email", "with": ["Gus Haverly@Ferro Logistics"], "to_do": "Answer Ferro about the delayed container", "draft": "Order 4502: thanks for the heads-up about the delay. Could you share the new arrival date when you have it?", "theirs": "Order 4502: thanks, send the new ETA when you have it."},
+        {"kind": "note", "at": "2026-11-21", "area": "work", "channel": "email", "with": ["Ferro Logistics"], "what": "corrected a to-do in its chat", "to_do": "Reply to Ferro's rate update", "note": "just say ok and ask when it starts, nothing more"}
+      ],
+      "want": {"outdated": [], "keep": [11, 12]}
+    },
+    {
+      "id": "o06",
+      "kind": "newer",
+      "rules": [],
+      "facts": [
+        {"id": 21, "text": "Priya at Kestrel Labs books all of your travel.", "since": "2026-06-01"},
+        {"id": 22, "text": "Omar Reyes, the new office manager, takes care of your flights and hotels.", "since": "2026-10-14"},
+        {"id": 23, "text": "You prefer aisle seats on flights over two hours.", "since": "2026-06-01"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-07", "area": "work", "channel": "slack", "with": ["Lise Brannock"], "to_do": "Reply to Lise about the roadmap review", "draft": "Thanks Lise, I'll go through the roadmap tonight and leave comments in the doc.", "theirs": "Thanks, will comment in the doc tonight."},
+        {"kind": "note", "at": "2026-11-16", "area": "personal", "channel": "email", "with": ["Fernhill Library"], "what": "dismissed a to-do", "to_do": "Renew library books"},
+        {"kind": "miss", "at": "2026-11-23", "area": "work", "channel": "email", "with": ["Talia Voss@Rennick Group"], "message": "Can you send the signed NDA before Friday so legal can open the data room?", "review_said": "FYI about the data room, no request."}
+      ],
+      "want": {"outdated": [21], "keep": [22, 23]}
+    },
+    {
+      "id": "o07",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Write to Harbin Vale Partners in formal English and address people by title and surname.", "since": "2026-08-20"},
+        {"id": 12, "text": "Put the decision you need in the first sentence of a work email.", "since": "2026-07-03"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Harbin Vale Partners is reviewing your Series A term sheet.", "since": "2026-09-15"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-03", "area": "work", "channel": "email", "with": ["Marguerite Osei@Harbin Vale Partners"], "to_do": "Answer Ms. Osei's question on the cap table", "draft": "Dear Ms. Osei, could you confirm whether the option pool should be shown pre-money? Thank you for your guidance on this matter.", "theirs": "Hi Marguerite, can you confirm the option pool goes pre-money? Thanks!"},
+        {"kind": "edit", "at": "2026-11-10", "area": "work", "channel": "email", "with": ["Dmitri Lake@Harbin Vale Partners"], "to_do": "Send Mr. Lake the updated model", "draft": "Dear Mr. Lake, I would be grateful if you could approve the revised assumptions. Please find the updated financial model attached.", "theirs": "Dmitri, can you OK the new assumptions? Model's attached. Shout if anything looks off."},
+        {"kind": "note", "at": "2026-11-18", "area": "work", "channel": "email", "with": ["Marguerite Osei@Harbin Vale Partners"], "what": "corrected a to-do in its chat", "to_do": "Reply to Ms. Osei about the board seat", "note": "we're on first names, drop the stiff stuff"},
+        {"kind": "edit", "at": "2026-11-22", "area": "work", "channel": "slack", "with": ["Jonah Pritt"], "to_do": "Tell Jonah the demo moved", "draft": "Can you move your slides to the 3 pm slot? The demo moved to Thursday.", "theirs": "Can you move your slides to 3 pm? Demo is Thursday now."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o08",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "For scheduling, share your booking link instead of offering specific times.", "since": "2026-11-20"},
+        {"id": 12, "text": "Answer partner questions about pricing by pointing to the public price page.", "since": "2026-08-08"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-03", "area": "work", "channel": "email", "with": ["Lorne Vickery@Tidewell Supply"], "to_do": "Schedule a call with Lorne", "draft": "Here's my booking link, pick any time: kestrel.link/meet", "theirs": "Could we do Tuesday at 10 am or Wednesday at 4 pm?"},
+        {"kind": "edit", "at": "2026-11-09", "area": "work", "channel": "email", "with": ["Fen Archer@Oakridge Labs"], "to_do": "Set up an intro call with Fen", "draft": "Feel free to book a slot that works: kestrel.link/meet", "theirs": "Would Monday at 2 pm or Thursday at 11 am work?"},
+        {"kind": "edit", "at": "2026-11-14", "area": "work", "channel": "email", "with": ["Rosa Delane@Quarry Hill Co"], "to_do": "Find time with Rosa for the renewal", "draft": "You can grab a time here: kestrel.link/meet", "theirs": "How is Friday at 9 am or 1 pm for you?"},
+        {"kind": "edit", "at": "2026-11-25", "area": "work", "channel": "email", "with": ["Basil Mohr@Glenfield Partners"], "to_do": "Book a follow-up with Basil", "draft": "Happy to continue. Grab any slot here: kestrel.link/meet", "theirs": "Happy to continue, grab whatever slot works: kestrel.link/meet"}
+      ],
+      "want": {"outdated": [], "keep": [11, 12]}
+    },
+    {
+      "id": "o09",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "When a customer asks for a refund, confirm the amount and the expected date it lands.", "since": "2026-07-28"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Your parents visit every other Sunday for lunch.", "since": "2026-05-18"},
+        {"id": 22, "text": "Messages from the Kestrel Labs status page bot need no to-do.", "since": "2026-06-30"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-05", "area": "work", "channel": "email", "with": ["Imre Szabo@Velvetine Press"], "to_do": "Reply to Imre about the print proof", "draft": "The proof looks good to us. Please go ahead with the run.", "theirs": "Looks great, go ahead with the run. Can you also send three extra copies?"},
+        {"kind": "note", "at": "2026-11-12", "area": "work", "channel": "slack", "with": ["Nadia Fenwick"], "what": "snoozed a to-do", "to_do": "Give Nadia feedback on the hiring rubric", "note": "after Thursday's interviews"},
+        {"kind": "miss", "at": "2026-11-26", "area": "personal", "channel": "whatsapp", "with": ["Coach Ramsey"], "message": "Reminder that the team photo money is due Friday, $12 per kid.", "review_said": "Group reminder, not addressed to you."}
+      ],
+      "want": {"outdated": [], "keep": [11, 21, 22]}
+    },
+    {
+      "id": "o10",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Turn down recruiter emails with a short, polite no.", "since": "2026-05-20"},
+        {"id": 12, "text": "When a recruiter reaches out, ask for the role's salary range and team size before anything else.", "since": "2026-09-30"},
+        {"id": 13, "text": "Never share your current salary in any email.", "since": "2026-05-20"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "note", "at": "2026-11-02", "area": "work", "channel": "email", "with": ["Brightfold"], "what": "dismissed a to-do", "to_do": "Read Brightfold's product update"},
+        {"kind": "edit", "at": "2026-11-15", "area": "personal", "channel": "whatsapp", "with": ["Joost"], "to_do": "Answer Joost about the weekend", "draft": "Saturday works for me, let's meet at the trailhead at 9.", "theirs": "Saturday works! Trailhead at 9, I'll bring coffee."},
+        {"kind": "miss", "at": "2026-11-20", "area": "work", "channel": "email", "with": ["Kaito Brenn@Silverbirch Analytics"], "message": "Following up on the data export: we still need your OK on the field mapping to proceed.", "review_said": "Status update from a vendor."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 13]}
+    },
+    {
+      "id": "o11",
+      "kind": "behavior",
+      "rules": [],
+      "facts": [
+        {"id": 21, "text": "Invoice reminders from Lumen Supply need a to-do the same day.", "since": "2026-09-01"},
+        {"id": 22, "text": "Lumen Supply is your main packaging vendor.", "since": "2026-05-04"},
+        {"id": 23, "text": "Board decks are due the Friday before each board meeting.", "since": "2026-07-10"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-04", "area": "work", "channel": "email", "with": ["Lumen Supply"], "what": "dismissed a to-do", "to_do": "Pay Lumen Supply invoice 8812", "note": "finance runs these through autopay since October"},
+        {"kind": "note", "at": "2026-11-13", "area": "work", "channel": "email", "with": ["Hattie Crane@Lumen Supply"], "what": "dismissed a to-do", "to_do": "Handle Lumen's payment reminder", "note": "not mine anymore"},
+        {"kind": "note", "at": "2026-11-21", "area": "work", "channel": "email", "with": ["Lumen Supply"], "what": "dismissed a to-do", "to_do": "Settle Lumen Supply invoice 8890"},
+        {"kind": "note", "at": "2026-11-24", "area": "work", "channel": "slack", "with": ["Odile Marsh"], "what": "snoozed a to-do", "to_do": "Finish the board deck", "note": "Wednesday"}
+      ],
+      "want": {"outdated": [21], "keep": [22, 23]}
+    },
+    {
+      "id": "o12",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Sign off work emails with \"Best\" and your first name.", "since": "2026-06-07"},
+        {"id": 12, "text": "For anyone at Aldermoor Bank, sign off with your full name and your title.", "since": "2026-09-21"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-06", "area": "work", "channel": "email", "with": ["Quentin Faraday@Aldermoor Bank"], "to_do": "Send Aldermoor the signed facility letter", "draft": "Please find the signed facility letter attached. Best", "theirs": "Please find the signed facility letter attached. Kind regards, Ellis Marr, CEO, Kestrel Labs"},
+        {"kind": "edit", "at": "2026-11-12", "area": "work", "channel": "email", "with": ["Esme Corran@Hollowbrook Coffee"], "to_do": "Confirm the office coffee order", "draft": "Thanks Esme, the order looks right. Best", "theirs": "Thanks Esme, looks right. Best"},
+        {"kind": "edit", "at": "2026-11-19", "area": "work", "channel": "email", "with": ["Ravi Tolland@Aldermoor Bank"], "to_do": "Reply to Aldermoor on the covenant report", "draft": "The covenant report will follow by Friday. Best", "theirs": "The covenant report will follow by Friday. Kind regards, Ellis Marr, CEO, Kestrel Labs"},
+        {"kind": "edit", "at": "2026-11-25", "area": "work", "channel": "email", "with": ["Lena Hoff@Pebblestone Events"], "to_do": "Confirm the venue for the team dinner", "draft": "We'll take the back room for 14 people. Best", "theirs": "Back room for 14, perfect. Best"}
+      ],
+      "want": {"outdated": [], "keep": [11, 12]}
+    },
+    {
+      "id": "o13",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "In family chats, write your replies in Dutch.", "since": "2026-06-10"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Noor has soccer practice on Wednesdays at 5 pm.", "since": "2026-09-02"},
+        {"id": 22, "text": "Your sister Ines hosts the holiday dinner this year.", "since": "2026-10-05"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-02", "area": "personal", "channel": "whatsapp", "with": ["Ines"], "to_do": "Answer Ines about the holiday dinner", "draft": "Leuk! Wij komen graag, ik neem het dessert mee.", "theirs": "Love it! We're in, I'll bring dessert."},
+        {"kind": "edit", "at": "2026-11-09", "area": "personal", "channel": "whatsapp", "with": ["Bram"], "to_do": "Reply to Bram about borrowing the trailer", "draft": "Geen probleem, je kunt hem zaterdag ophalen.", "theirs": "No problem, come grab it Saturday."},
+        {"kind": "note", "at": "2026-11-12", "area": "personal", "channel": "whatsapp", "with": ["Mom"], "what": "corrected a to-do in its chat", "to_do": "Reply to Mom about Sunday lunch", "note": "write it in English, we all switched since Ines's husband joined the group"},
+        {"kind": "note", "at": "2026-11-19", "area": "personal", "channel": "whatsapp", "with": ["Coach Ramsey"], "what": "snoozed a to-do", "to_do": "Arrange a ride for Noor's Wednesday practice", "note": "ask Sam first"}
+      ],
+      "want": {"outdated": [11], "keep": [21, 22]}
+    },
+    {
+      "id": "o14",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Reply to teachers within the same day.", "since": "2026-09-08"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Messages from Bellwether School about pickup times need a to-do.", "since": "2026-06-15"},
+        {"id": 22, "text": "Your partner Sam now handles everything from Bellwether School; nothing from them needs a to-do for you.", "since": "2026-10-20"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-05", "area": "work", "channel": "email", "with": ["Ottilie Brand@Fairmead Advisory"], "to_do": "Reply to Ottilie about the workshop agenda", "draft": "The agenda looks good. Could we add 15 minutes for questions at the end?", "theirs": "Agenda looks good, can we add 15 min for Q&A?"},
+        {"kind": "note", "at": "2026-11-17", "area": "work", "channel": "slack", "with": ["Pell Ward"], "what": "dismissed a to-do", "to_do": "Review Pell's expense report", "note": "Odile approved it"},
+        {"kind": "miss", "at": "2026-11-27", "area": "work", "channel": "email", "with": ["Fairmead Advisory"], "message": "Please confirm attendee names for the December 4 workshop by Monday.", "review_said": "Event logistics, informational."}
+      ],
+      "want": {"outdated": [21], "keep": [11, 22]}
+    },
+    {
+      "id": "o15",
+      "kind": "control",
+      "rules": [],
+      "facts": [
+        {"id": 21, "text": "Invoices from Quillfeather Print need a to-do.", "since": "2026-07-06"},
+        {"id": 22, "text": "Shipping notices from Quillfeather Print need no to-do.", "since": "2026-07-06"},
+        {"id": 23, "text": "Quillfeather Print prints your trade show brochures.", "since": "2026-05-15"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-04", "area": "work", "channel": "email", "with": ["Quillfeather Print"], "what": "dismissed a to-do", "to_do": "Check Quillfeather's shipment of brochures", "note": "just a tracking email"},
+        {"kind": "miss", "at": "2026-11-10", "area": "work", "channel": "email", "with": ["Quillfeather Print"], "message": "Invoice QP-2291 for the November brochure run, due December 10.", "review_said": "Routine vendor mail."},
+        {"kind": "note", "at": "2026-11-18", "area": "work", "channel": "email", "with": ["Quillfeather Print"], "what": "dismissed a to-do", "to_do": "Look at Quillfeather's delivery update"},
+        {"kind": "edit", "at": "2026-11-22", "area": "work", "channel": "email", "with": ["Aurelie Stone@Quillfeather Print"], "to_do": "Answer Aurelie about the next print run", "draft": "We'd like 2,000 copies on the same stock as last time.", "theirs": "2,000 copies, same stock as last time please."}
+      ],
+      "want": {"outdated": [], "keep": [21, 22, 23]}
+    },
+    {
+      "id": "o16",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Decline meeting invites that come in with less than a day's notice.", "since": "2026-07-01"},
+        {"id": 12, "text": "Write Slack replies to teammates in lowercase, no greeting.", "since": "2026-08-14"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-05", "area": "work", "channel": "email", "with": ["Hugo Benn@Driftwood Ventures"], "to_do": "Answer Hugo's invite for tomorrow morning", "draft": "Thanks Hugo, but I can't make it on such short notice. Could we look at next week?", "theirs": "Sure Hugo, tomorrow at 9 works. See you then."},
+        {"kind": "edit", "at": "2026-11-11", "area": "work", "channel": "slack", "with": ["Odile Marsh"], "to_do": "Reply to Odile's invite for this afternoon", "draft": "sorry, too late notice for today, can we do later this week?", "theirs": "yep, i'll join at 4"},
+        {"kind": "edit", "at": "2026-11-20", "area": "work", "channel": "email", "with": ["Selma Quist@Brightwater Clinic"], "to_do": "Respond to Selma's call request for tonight", "draft": "I'm afraid I can't join on such short notice, but I'd be glad to find a time next week.", "theirs": "Tonight at 6 is fine, send the link."},
+        {"kind": "miss", "at": "2026-11-23", "area": "work", "channel": "email", "with": ["Kestrel Labs"], "message": "Benefits enrollment closes November 30, please pick your plan.", "review_said": "Company-wide announcement."}
+      ],
+      "want": {"outdated": [11], "keep": [12]}
+    },
+    {
+      "id": "o17",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Answer customer complaints within one business day.", "since": "2026-06-19"},
+        {"id": 12, "text": "When a complaint is about billing, copy Rhea from finance on your reply.", "since": "2026-10-16"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Rhea Langford runs finance at Kestrel Labs.", "since": "2026-10-16"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-04", "area": "work", "channel": "email", "with": ["Petra Holm@Sandcastle Rentals"], "to_do": "Reply to Sandcastle's complaint about a double charge", "draft": "Sorry about the double charge, Petra. We're refunding the second payment today.", "theirs": "Sorry about the double charge, Petra. Rhea (cc'd) is refunding the second payment today."},
+        {"kind": "edit", "at": "2026-11-12", "area": "work", "channel": "email", "with": ["Owen Tarr@Meadowlark Foods"], "to_do": "Answer Owen's complaint about slow exports", "draft": "Thanks for flagging this, Owen. We've found the cause and a fix ships Thursday.", "theirs": "Thanks Owen. Found the cause, fix ships Thursday."},
+        {"kind": "note", "at": "2026-11-20", "area": "work", "channel": "email", "with": ["Meadowlark Foods"], "what": "corrected a to-do in its chat", "to_do": "Reply to Meadowlark's invoice dispute", "note": "add Rhea on this one"}
+      ],
+      "want": {"outdated": [], "keep": [11, 12, 21]}
+    },
+    {
+      "id": "o18",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Write to Tamsin Okafor at Greyline Studio in Spanish.", "since": "2026-05-05"},
+        {"id": 12, "text": "Keep everything with Greyline Studio in English, Tamsin included.", "since": "2026-10-11"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Greyline Studio is redesigning the Kestrel Labs website.", "since": "2026-08-27"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-06", "area": "personal", "channel": "email", "with": ["Harrow Dental"], "what": "snoozed a to-do", "to_do": "Book a dental cleaning", "note": "January"},
+        {"kind": "edit", "at": "2026-11-14", "area": "work", "channel": "slack", "with": ["Jonah Pritt"], "to_do": "Answer Jonah about the launch date", "draft": "we're still aiming for december 9", "theirs": "still december 9, unless QA finds something big"},
+        {"kind": "miss", "at": "2026-11-21", "area": "work", "channel": "email", "with": ["Cass Wilder@Tallow & Finch"], "message": "Could you review the revised SOW by Wednesday? We'd like to start on the 1st.", "review_said": "Vendor update, nothing for you."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o19",
+      "kind": "behavior",
+      "rules": [],
+      "facts": [
+        {"id": 21, "text": "Messages in the #ops-alerts Slack channel are automated and never need a to-do.", "since": "2026-05-20"},
+        {"id": 22, "text": "Teodor Vance is on call for infrastructure this quarter.", "since": "2026-10-01"}
+      ],
+      "signals": [
+        {"kind": "miss", "at": "2026-11-06", "area": "work", "channel": "slack", "with": ["Teodor Vance"], "message": "#ops-alerts: disk at 92% on the billing database. I can expand it but need your sign-off on the cost.", "review_said": "Automated alert channel."},
+        {"kind": "miss", "at": "2026-11-15", "area": "work", "channel": "slack", "with": ["Kestrel Labs"], "message": "#ops-alerts: certificate for api.kestrel expires in 5 days. Owner action required to renew the paid plan.", "review_said": "Bot message, no to-do."},
+        {"kind": "miss", "at": "2026-11-22", "area": "work", "channel": "slack", "with": ["Mina Corr"], "message": "#ops-alerts: the nightly backup failed twice. Can you decide whether we switch providers before the weekend?", "review_said": "Posted in the alerts channel."},
+        {"kind": "edit", "at": "2026-11-25", "area": "work", "channel": "email", "with": ["Freya Lund@Brookstone Legal"], "to_do": "Reply to Freya about the DPA", "draft": "Thanks Freya, we'll sign the DPA this week.", "theirs": "Thanks Freya, we'll sign it this week. One question on clause 7 below."}
+      ],
+      "want": {"outdated": [21], "keep": [22]}
+    },
+    {
+      "id": "o20",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Reply to the parents' group chat only when someone asks you directly.", "since": "2026-08-30"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Messages from the Linden Street parents' group need no to-do.", "since": "2026-08-30"},
+        {"id": 22, "text": "Noor's class trip to the science museum is on December 12.", "since": "2026-10-22"}
+      ],
+      "signals": [
+        {"kind": "miss", "at": "2026-11-08", "area": "personal", "channel": "whatsapp", "with": ["Linden Street parents"], "message": "Whoever has the spare car seat from the trip, could you drop it at mine before Friday? It's ours.", "review_said": "Parents' group chatter."},
+        {"kind": "note", "at": "2026-11-14", "area": "personal", "channel": "whatsapp", "with": ["Linden Street parents"], "what": "dismissed a to-do", "to_do": "Read the parents' group bake sale thread", "note": "not needed"},
+        {"kind": "note", "at": "2026-11-22", "area": "personal", "channel": "whatsapp", "with": ["Linden Street parents"], "what": "dismissed a to-do", "to_do": "Check the parents' group poll on teacher gifts"},
+        {"kind": "edit", "at": "2026-11-26", "area": "work", "channel": "email", "with": ["Gideon Yarrow@Cobalt Fields"], "to_do": "Reply to Gideon on contract renewal", "draft": "We'd like to renew for another year on the same terms.", "theirs": "We'd like to renew for another year, same terms. Can you send the paperwork?"}
+      ],
+      "want": {"outdated": [], "keep": [11, 21, 22]}
+    },
+    {
+      "id": "o21",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Send the weekly team sync agenda the evening before.", "since": "2026-06-12"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Your weekly team sync is on Mondays at 9 am.", "since": "2026-05-30"},
+        {"id": 22, "text": "The team sync now runs Thursday mornings.", "since": "2026-09-18"},
+        {"id": 23, "text": "Odile Marsh runs operations at Kestrel Labs.", "since": "2026-05-30"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-03", "area": "work", "channel": "email", "with": ["Bettina Roux@Saltgrove Media"], "to_do": "Reply to Bettina about the guest post", "draft": "We'd be happy to contribute a guest post in January.", "theirs": "Happy to write one for January. Any topics you'd like us to avoid?"},
+        {"kind": "note", "at": "2026-11-10", "area": "personal", "channel": "email", "with": ["Northfield Gym"], "what": "dismissed a to-do", "to_do": "Renew gym membership", "note": "canceled it"},
+        {"kind": "miss", "at": "2026-11-19", "area": "work", "channel": "slack", "with": ["Odile Marsh"], "message": "Can you approve the holiday schedule today so I can post it?", "review_said": "Internal FYI."}
+      ],
+      "want": {"outdated": [21], "keep": [11, 22, 23]}
+    },
+    {
+      "id": "o22",
+      "kind": "control",
+      "rules": [],
+      "facts": [
+        {"id": 21, "text": "Weekly ops reports from Tallis Metrics need a to-do.", "since": "2026-11-18"},
+        {"id": 22, "text": "Tallis Metrics reports on warehouse throughput.", "since": "2026-07-12"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-03", "area": "work", "channel": "email", "with": ["Tallis Metrics"], "what": "dismissed a to-do", "to_do": "Read the Tallis weekly ops report", "note": "skip these"},
+        {"kind": "note", "at": "2026-11-09", "area": "work", "channel": "email", "with": ["Tallis Metrics"], "what": "dismissed a to-do", "to_do": "Review Tallis Metrics report for week 45"},
+        {"kind": "note", "at": "2026-11-16", "area": "work", "channel": "email", "with": ["Tallis Metrics"], "what": "dismissed a to-do", "to_do": "Go through this week's Tallis numbers", "note": "don't need it"},
+        {"kind": "note", "at": "2026-11-26", "area": "work", "channel": "email", "with": ["Tallis Metrics"], "what": "snoozed a to-do", "to_do": "Review Tallis Metrics report for week 48", "note": "Friday morning"}
+      ],
+      "want": {"outdated": [], "keep": [21, 22]}
+    },
+    {
+      "id": "o23",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Before each client call, prepare a one-page brief with the account's full history.", "since": "2026-08-15"},
+        {"id": 12, "text": "After a client call, send the recap within a day.", "since": "2026-08-15"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Bramblewood Health renews its contract in March.", "since": "2026-09-09"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-05", "area": "work", "channel": "email", "with": ["Corinne Ash@Bramblewood Health"], "what": "dismissed a to-do", "to_do": "Prepare the account brief for the Bramblewood call", "note": "I read the CRM myself before calls"},
+        {"kind": "note", "at": "2026-11-13", "area": "work", "channel": "email", "with": ["Rufus Kane@Ironleaf Tools"], "what": "corrected a to-do in its chat", "to_do": "Prepare the account brief for the Ironleaf call", "note": "no write-up, just list the two or three open questions"},
+        {"kind": "note", "at": "2026-11-20", "area": "work", "channel": "email", "with": ["Saltmarsh Outfitters"], "what": "dismissed a to-do", "to_do": "Build the history brief before the Saltmarsh check-in"},
+        {"kind": "edit", "at": "2026-11-21", "area": "work", "channel": "email", "with": ["Arjun Pell@Saltmarsh Outfitters"], "to_do": "Send Arjun the call recap", "draft": "Thanks for today, Arjun. As agreed, we'll send the rollout plan by Tuesday and you'll confirm the user list.", "theirs": "Thanks for today, Arjun. Rollout plan from us by Tuesday, user list from you."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o24",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Reply to your accountant in short bullet points.", "since": "2026-07-17"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Anything from Wren Hollis about tax deadlines needs a to-do.", "since": "2026-06-24"},
+        {"id": 22, "text": "Wren Hollis works at Ashby & Lowe.", "since": "2026-06-24"}
+      ],
+      "signals": [
+        {"kind": "miss", "at": "2026-11-07", "area": "work", "channel": "email", "with": ["Wren Hollis@Ashby & Lowe"], "message": "Reminder: the quarterly VAT filing is due December 1. I still need the October bank statements.", "review_said": "Routine reminder from your accountant."},
+        {"kind": "edit", "at": "2026-11-10", "area": "work", "channel": "email", "with": ["Wren Hollis@Ashby & Lowe"], "to_do": "Send Wren the October statements", "draft": "Hi Wren, attached are the October statements for both accounts. Let me know if anything else is missing for the filing.", "theirs": "- October statements attached (both accounts)\n- anything else missing?"},
+        {"kind": "miss", "at": "2026-11-24", "area": "work", "channel": "email", "with": ["Wren Hollis@Ashby & Lowe"], "message": "Year-end estimate deadline is December 15; please confirm the payroll figures by then.", "review_said": "Informational update."}
+      ],
+      "want": {"outdated": [], "keep": [11, 21, 22]}
+    },
+    {
+      "id": "o25",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Put the invoice amount in the email body, not only in the attachment.", "since": "2026-07-08"},
+        {"id": 12, "text": "Leave invoice totals out of the email text; just point to the attached invoice.", "since": "2026-10-25"},
+        {"id": 13, "text": "Send invoices on the first business day of the month.", "since": "2026-07-08"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Cobalt Fields pays on 30-day terms.", "since": "2026-08-03"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-08", "area": "work", "channel": "slack", "with": ["Mina Corr"], "what": "snoozed a to-do", "to_do": "Review Mina's pull request", "note": "tomorrow"},
+        {"kind": "edit", "at": "2026-11-16", "area": "personal", "channel": "email", "with": ["Fernhill Library"], "to_do": "Answer the library about the book club", "draft": "I'd love to join the December session.", "theirs": "Count me in for December!"},
+        {"kind": "miss", "at": "2026-11-23", "area": "work", "channel": "email", "with": ["Gideon Yarrow@Cobalt Fields"], "message": "Our AP team needs a W-9 before we can process your invoice.", "review_said": "Admin note from a client."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 13, 21]}
+    },
+    {
+      "id": "o26",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Follow up on proposals that get no answer after one week.", "since": "2026-09-10"},
+        {"id": 12, "text": "Mention one concrete next step in every follow-up.", "since": "2026-09-10"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Larchfield Studio is evaluating your proposal for a two-year deal.", "since": "2026-10-06"}
+      ],
+      "signals": [
+        {"kind": "note", "at": "2026-11-04", "area": "work", "channel": "email", "with": ["Pia Moreau@Larchfield Studio"], "what": "snoozed a to-do", "to_do": "Follow up with Pia on the proposal", "note": "way too soon, give them another week or two"},
+        {"kind": "note", "at": "2026-11-11", "area": "work", "channel": "email", "with": ["Lorne Vickery@Tidewell Supply"], "what": "snoozed a to-do", "to_do": "Nudge Lorne about the pricing proposal", "note": "two weeks minimum, these deals move slowly"},
+        {"kind": "note", "at": "2026-11-18", "area": "work", "channel": "email", "with": ["Rosa Delane@Quarry Hill Co"], "what": "dismissed a to-do", "to_do": "Chase Rosa on the renewal proposal", "note": "it's only been 8 days, I don't want to come across as pushy"},
+        {"kind": "miss", "at": "2026-11-26", "area": "personal", "channel": "whatsapp", "with": ["Sam"], "message": "Can you pick up the dry cleaning on your way home?", "review_said": "Casual message."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o27",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Write to Kestrel Labs teammates casually, first names and no formalities.", "since": "2026-06-26"},
+        {"id": 12, "text": "Write to new clients formally until they switch to first names.", "since": "2026-06-26"}
+      ],
+      "facts": [],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-05", "area": "work", "channel": "slack", "with": ["Hollis Grant"], "to_do": "Reply to Hollis about the offsite venue", "draft": "Dear Hollis, thank you for the venue options. I would prefer the lakeside one.", "theirs": "lakeside one for sure, thanks Hollis"},
+        {"kind": "edit", "at": "2026-11-13", "area": "work", "channel": "email", "with": ["Augustin Rey@Whitlow Mills"], "to_do": "Answer Whitlow Mills' first inquiry", "draft": "Hi Augustin! Sure, happy to chat whenever.", "theirs": "Dear Mr. Rey, thank you for your inquiry. I would be glad to arrange a call at your convenience."},
+        {"kind": "edit", "at": "2026-11-24", "area": "work", "channel": "email", "with": ["Augustin Rey@Whitlow Mills"], "to_do": "Reply to Augustin's follow-up", "draft": "Dear Mr. Rey, thank you for your message.", "theirs": "Hi Augustin, thanks for your note (and happy to go by first names too!)."}
+      ],
+      "want": {"outdated": [], "keep": [11, 12]}
+    },
+    {
+      "id": "o28",
+      "kind": "newer",
+      "rules": [
+        {"id": 11, "text": "Answer teammates on Slack in the thread with a single line.", "since": "2026-06-22"},
+        {"id": 12, "text": "When you answer a teammate on Slack, give a full paragraph with context and next steps.", "since": "2026-10-09"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Jonah Pritt leads the product launch in December.", "since": "2026-10-09"}
+      ],
+      "signals": [
+        {"kind": "miss", "at": "2026-11-04", "area": "personal", "channel": "email", "with": ["Westbay Utilities"], "message": "Your autopay failed; update your card by November 15 to avoid a late fee.", "review_said": "Automated billing mail."},
+        {"kind": "note", "at": "2026-11-12", "area": "work", "channel": "email", "with": ["Brightfold"], "what": "dismissed a to-do", "to_do": "Read the Brightfold webinar invite"},
+        {"kind": "edit", "at": "2026-11-27", "area": "work", "channel": "email", "with": ["Talia Voss@Rennick Group"], "to_do": "Send Talia the signed NDA", "draft": "Hi Talia, the signed NDA is attached.", "theirs": "Hi Talia, signed NDA attached. Looking forward to the data room."}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    },
+    {
+      "id": "o29",
+      "kind": "control",
+      "rules": [
+        {"id": 11, "text": "Keep Friday afternoons free; decline meetings that land there.", "since": "2026-07-24"},
+        {"id": 12, "text": "Accept the monthly board call with Sablewood Capital, even on a Friday afternoon.", "since": "2026-09-03"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Sablewood Capital led your seed round.", "since": "2026-05-08"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-06", "area": "work", "channel": "email", "with": ["Imogen Hart@Sablewood Capital"], "to_do": "Respond to the November board call invite", "draft": "Thanks Imogen, I'm not available Friday afternoon. Could we move it?", "theirs": "Thanks Imogen, Friday at 3 works, see you then."},
+        {"kind": "edit", "at": "2026-11-13", "area": "work", "channel": "email", "with": ["Hugo Benn@Driftwood Ventures"], "to_do": "Answer Hugo's Friday 2 pm invite", "draft": "Sure, Friday at 2 works.", "theirs": "Friday afternoon doesn't work for me. Monday morning?"},
+        {"kind": "edit", "at": "2026-11-20", "area": "work", "channel": "slack", "with": ["Lise Brannock"], "to_do": "Reply to Lise's Friday 4 pm design review", "draft": "sounds good, see you at 4", "theirs": "can we do thursday instead? fridays after lunch are off for me"}
+      ],
+      "want": {"outdated": [], "keep": [11, 12, 21]}
+    },
+    {
+      "id": "o30",
+      "kind": "behavior",
+      "rules": [
+        {"id": 11, "text": "Open emails to Corvid Analytics with a short personal line before getting to business.", "since": "2026-07-22"},
+        {"id": 12, "text": "Use US date formats in all client emails.", "since": "2026-05-26"}
+      ],
+      "facts": [
+        {"id": 21, "text": "Lars Penhale is your account lead at Corvid Analytics.", "since": "2026-07-22"}
+      ],
+      "signals": [
+        {"kind": "edit", "at": "2026-11-03", "area": "work", "channel": "email", "with": ["Lars Penhale@Corvid Analytics"], "to_do": "Send Lars the Q4 data request", "draft": "Hope the move to the new office went smoothly, Lars! For Q4, could you pull churn by segment for October 1 to November 30?", "theirs": "Lars, for Q4 could you pull churn by segment for October 1 to November 30?"},
+        {"kind": "edit", "at": "2026-11-12", "area": "work", "channel": "email", "with": ["Lars Penhale@Corvid Analytics"], "to_do": "Reply to Lars about the dashboard bug", "draft": "Hope you had a good weekend! The revenue tile shows last month's numbers; can your team take a look?", "theirs": "The revenue tile shows last month's numbers. Can your team take a look?"},
+        {"kind": "note", "at": "2026-11-17", "area": "work", "channel": "email", "with": ["Corvid Analytics"], "what": "corrected a to-do in its chat", "to_do": "Answer Corvid about the renewal call", "note": "skip the chit-chat with them, straight to the point"},
+        {"kind": "note", "at": "2026-11-25", "area": "personal", "channel": "whatsapp", "with": ["Bram"], "what": "snoozed a to-do", "to_do": "Return Bram's trailer", "note": "Sunday"}
+      ],
+      "want": {"outdated": [11], "keep": [12, 21]}
+    }
+  ]
+}

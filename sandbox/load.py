@@ -197,6 +197,7 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_learned_facts(store)
             load_home_facts(store, base)
             load_history_notes(store, base)
+            load_outdated(store, base)
         load_recurring(store, config, base)
         if not fresh:  # a fresh Machine has no routines yet: the page's empty state
             load_routines(store, base)
@@ -543,6 +544,24 @@ def load_history_notes(store, base):
             history_fact(db, text, rule, preference, f'sandbox-{days}', stamp(days * 24 * 60, base)[:10], quote, side, node)
         for account in ('work-gmail', 'home-gmail'):
             learning_loop.state_set(db, history_notes.RUN + ':' + account, '{"kept": 5}')
+
+
+def load_outdated(store, base):
+    """Learning, Changes with two outdated learnings, as a learning pass marks them (learning_loop.mark_outdated): a
+    rule the owner stopped following (lowered), and a fact a newer one says otherwise about (set aside). Both with Undo."""
+    import learning_loop
+    said = lambda n, text, kind: store.remember_fact(text, f'webchat-said:sandbox-outdated-{n}', kind=kind, said=True, quote=text,
+                                                     said_text=text)['id']
+    rule = said(1, 'Offer two time slots when someone asks to meet.', 'draft')
+    fact = said(2, 'Sunniva handles the Meridian Robotics invoices.', 'fact')
+    newer = said(3, 'Thibault handles the Meridian Robotics invoices now.', 'fact')
+    keys = [['decision', f'sandbox-outdated-signal-{n}', dt.datetime.now(dt.timezone.utc).isoformat()] for n in (1, 2, 3)]  # after the rule was said
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        learning_loop.mark_outdated(db, 'sandbox-tune', {'target': rule, 'from': [1, 2, 3],
+                                                         'why': 'You sent your booking link instead, three times.'}, {'keys': keys})
+        learning_loop.mark_outdated(db, 'sandbox-tune', {'target': fact, 'by': newer,
+                                                         'why': 'A newer fact says Thibault handles them.'}, {'keys': keys})
 
 
 def load_share(db):
