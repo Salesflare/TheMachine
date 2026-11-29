@@ -256,6 +256,8 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link
         # them go below.
         facts = _learned(db, tables, cards, decisions)
+        import knowledge  # which were private, before their thread's marks go (the knowledge export: a to-do that stays)
+        knowledge.mark_private_gone(db, events, timeutil.stamp())
         jobs = experience.jobs(db, cards)
         experience.forget_jobs(db, jobs)
         experience.forget_messages(db, experience.messages(db, events))
@@ -269,7 +271,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
-            if table in ('events', 'suggestions', 'decisions', 'analyses'):
+            if table in ('events', 'suggestions', 'decisions', 'analyses', 'private_gone'):  # private_gone: a content-free ledger
                 continue
             for column, values in (('decision_id', decisions), ('suggestion_id', cards), ('event_id', events), ('account_id', gone_accounts)):
                 if column in columns and values:

@@ -83,6 +83,9 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
             removed.add(row['id'])
     taken_out = reason != 'notification_update_merged'  # taken out, not merged into a newer reading of itself
     found = experience.messages(db, removed) if removed and taken_out else {}  # what ties run detail to them, read before they go
+    if removed and taken_out:  # which were private, before their thread's marks go with them (the knowledge export)
+        import knowledge
+        knowledge.mark_private_gone(db, removed, now())
     for event_id in removed:
         db.execute('DELETE FROM events WHERE id=?', (event_id,))
     if removed:

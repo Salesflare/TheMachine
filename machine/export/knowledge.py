@@ -18,8 +18,8 @@ Personal as it was when written (`written_side`), and manifest.json `ids` and `r
 points (a test resolves each one). Never in:
 credentials (the export never reads a key, token or password; a last pass removes anything that looks like one),
 message text unless Options.messages, and unless Options.private: threads kept private or judged sensitive, Only-you
-projects and boards (graph.hidden_project_ids) with what came from them, what rests on a message that is gone
-(excluded or forgotten: its privacy can't be checked), and a Careful Work Fleet's brief and teammates' records. A
+projects and boards (graph.hidden_project_ids) with what came from them, what rests on a message that was private
+when it went (excluded or forgotten: private_gone), and a Careful Work Fleet's brief and teammates' records. A
 version that rested on a gone or deleted message has no words, as proposals.events_gone leaves it. coverage.py says for every table of the database where it goes, or why it stays out."""
 from __future__ import annotations
 
@@ -406,6 +406,18 @@ class StoreReader:
                                                          (json.dumps(sorted(event_ids)),))}
         return set(event_ids) - set(have), [r for r in have.values() if r['deleted']]
 
+    def private_gone(self, event_ids):
+        """The ids among these that were held back when they went (knowledge.mark_private_gone, private_gone): an
+        exclusion or a delete takes the thread's privacy marks with the message, this keeps only that it was private."""
+        if not event_ids:
+            return set()
+        with self.store.connect() as db:
+            try:
+                return {r[0] for r in db.execute('SELECT event_id FROM private_gone WHERE event_id IN (SELECT value FROM json_each(?))',
+                                                 (json.dumps(sorted(event_ids)),))}
+            except sqlite3.OperationalError:
+                return set()  # nothing went private here yet
+
     def held(self, rows):
         """Event ids kept private: Only-you projects' and boards' messages, threads kept private or judged sensitive
         (knowledge.held, as for a connected AI)."""
@@ -523,12 +535,13 @@ def collect(reader, options=Options(), now=None):
         refs.update(e for e in ((v.get('place') or {}).get('stage_event_id'), v.get('org_event_id')) if isinstance(e, int))
     events = reader.events(refs)
     gone = reader.deleted_at_source(set(refs) - set(events))  # deleted at the source: a marker, never what it said
-    # Excluded or forgotten messages took their privacy marks with them, so what rests on them can't be checked and
-    # stays out unless private is on; one deleted at its source is checked on the metadata it keeps. A proposal
-    # resting on any of them loses its words either way, as in the app (proposals.events_gone).
+    # An excluded or forgotten message took its thread's privacy marks with it: one that was private when it went
+    # (private_gone) keeps what rests on it held back; any other is just a reference that no longer resolves. One
+    # deleted at its source is checked on the metadata it keeps. A proposal resting on any of them loses its words
+    # either way, as in the app (proposals.events_gone).
     absent, deleted = reader.gone(set(refs) - set(events))
     went = absent | {r['id'] for r in deleted}
-    held = set() if options.private else reader.held([*events.values(), *gone.values(), *deleted]) | absent
+    held = set() if options.private else reader.held([*events.values(), *gone.values(), *deleted]) | reader.private_gone(absent)
     linked = reader.event_nodes(set(events) - held)
 
     def private(event_ids):

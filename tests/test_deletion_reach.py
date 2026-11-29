@@ -153,6 +153,8 @@ def make_tables(db):
     ms_photos.tables(db)
     db.executescript(agent_jobs.SCHEMA)
     db.execute(meeting_writer.TABLE)
+    import knowledge
+    db.execute(knowledge.PRIVATE_GONE)
     for name in ('whatsapp_photo_asks', 'telegram_photo_asks'):
         db.execute(enrichment.PHOTO_ASKS_SQL[name]['create'])
 

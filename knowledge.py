@@ -182,6 +182,25 @@ def held(db, rows, area=None):
     return out
 
 
+PRIVATE_GONE = 'CREATE TABLE IF NOT EXISTS private_gone(event_id INTEGER PRIMARY KEY,at TEXT NOT NULL)'
+
+
+def mark_private_gone(db, event_ids, at):
+    """Before these messages go (an exclusion, Delete permanently, leaving a Work Fleet): the ids of those held back
+    (held), in private_gone. Their thread's privacy marks go with them, and what stays that rested on them (a to-do, a
+    fact) must stay held back in the knowledge export. Content-free: an id and when, nothing else. Returns how many."""
+    ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    if not ids:
+        return 0
+    rows = [dict(r) for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))]
+    private = held(db, rows) if rows else set()
+    if not private:
+        return 0
+    db.execute(PRIVATE_GONE)
+    db.executemany('INSERT OR IGNORE INTO private_gone(event_id,at) VALUES(?,?)', [(i, at) for i in sorted(private)])
+    return len(private)
+
+
 def readable(store, config, caller, rows):
     """rows as this caller may read them: on its accounts, without what is held back for it."""
     allowed = set(caller.account_ids(config))

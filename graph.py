@@ -4005,6 +4005,9 @@ def delete_person(db, node_id, config, now):
                 dropped.append(e['id'])
                 origins[e['id']] = e['account_id']
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
+    if dropped and _table(db, 'events'):  # which were private, before their thread's marks go with them (the knowledge export)
+        import knowledge
+        knowledge.mark_private_gone(db, dropped, timeutil.now())
     marks = ','.join('?' * len(ids))
     for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
         if _table(db, table):
