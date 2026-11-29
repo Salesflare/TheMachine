@@ -91,6 +91,50 @@ class Reader:
         who = self.find(name)['id']
         return [s['text'] for s in self.records['summaries'] if s['about'] == who]
 
+    # The experience (schema version 2, README "What happened on a to-do"). A version 1 folder has none of these
+    # files: every answer is then empty, never an error.
+
+    def rows(self, name):
+        return self.records.get(name, [])
+
+    def todo(self, title):
+        return next((t for t in [*self.rows('todos'), *self.rows('closed_todos')] if title.casefold() in t['title'].casefold()), None)
+
+    def draft_story(self, title):
+        """What the owner changed in this to-do's draft, and what happened next: draft_edits, then the action that sent
+        the edited draft, then the outcomes of that action."""
+        todo = self.todo(title)
+        if not todo:
+            return []
+        story = []
+        for edit in self.rows('draft_edits'):
+            if edit['todo'] != todo['id'] or edit['said_by'] != 'owner':
+                continue
+            sent = [a for a in self.rows('actions') if a['todo'] == todo['id'] and a.get('draft') == edit.get('to_draft')]
+            approved = {d['id']: d for d in self.rows('decisions')}
+            story.append({'before': edit.get('before', {}).get('text'), 'after': edit.get('after', {}).get('text'),
+                          'approved': [approved[a['approved_by']]['meaning'] for a in sent if a.get('approved_by') in approved],
+                          'status': [a['status'] for a in sent],
+                          'then': [o['kind'] for o in self.rows('outcomes') if o['of'] in {a['id'] for a in sent}]})
+        return story
+
+    def proposed_first(self, title):
+        """What The Machine first put forward, and whether the owner saw it."""
+        todo = self.todo(title)
+        found = [p for p in self.rows('proposals') if todo and p['todo'] == todo['id'] and p['said_by'] == 'the-machine']
+        return [[d.get('text') for d in found[0].get('drafts', [])], found[0]['shown_state']] if found else []
+
+    def closed(self):
+        meaning = {d['id']: d['meaning'] for d in self.rows('decisions')}
+        return [[t['title'], t['status'], meaning.get(t.get('closed_by'))] for t in self.rows('closed_todos')]
+
+    def said_by(self, words):
+        return [f['said_by'] for f in self.rows('facts') if words in f['text'].casefold()]
+
+    def changed(self, name, field):
+        who = self.find(name)['id']
+        return [[c['old'], c['new'], c['said_by']] for c in self.rows('changes') if c['record'] == who and c['field'] == field]
+
 
 def answers(root):
     r = Reader(root)
@@ -113,6 +157,11 @@ def answers(root):
         "Does Avery's page say where they work?": 'Lumen Works' in r.page('Avery'),
         "Does Bo's page say how they relate to Avery?": 'assistant of' in r.page('Bo'),
         'Does the README tell an AI where to start?': 'owner/profile.md' in r.readme and 'How to use it' in r.readme,
+        'What did the owner change in the pricing sheet draft, and what happened next?': r.draft_story('pricing sheet'),
+        'What did The Machine first propose for the pricing sheet, and was it seen?': r.proposed_first('pricing sheet'),
+        'Which to-dos were closed, and how?': r.closed(),
+        'Who wrote the learning about pricing questions?': r.said_by('pricing questions'),
+        "How did Harbor Rollout's stage change?": r.changed('Harbor Rollout', 'stage'),
     }
 
 

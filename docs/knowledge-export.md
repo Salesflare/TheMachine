@@ -6,16 +6,22 @@ Markdown for reading, JSONL for records, CSV for tables. This page is the schema
 [docs/help/knowledge-export.md](help/knowledge-export.md). The full export to move a Machine is a different thing
 (`assistant export`, [operations.md](operations.md#moving-to-another-computer)).
 
-Code: `machine/export/knowledge.py` (collect, render, zip, encrypt), `machine/export/coverage.py` (where every table
+Code: `machine/export/knowledge.py` (collect, render, zip, encrypt), `machine/export/experience_records.py` (the
+experience: proposals, decisions, draft edits, actions, outcomes, changes), `machine/export/coverage.py` (where every table
 goes, or why it stays out), `machine/app/knowledge_export.py` (the dashboard action and its one-time download),
 `cli.py` (`export-knowledge`). Tests: `tests/test_knowledge_export.py`, with `tests/knowledge_export_eval.py`, a reader
 that knows nothing of The Machine and answers questions from the folder alone.
 
 ## Version
 
-`manifest.json` has `"format": "the-machine-knowledge"` and `"schema_version": 1`. A change that removes or renames a
+`manifest.json` has `"format": "the-machine-knowledge"` and `"schema_version": 2`. A change that removes or renames a
 field, or changes what one means, raises the version. Adding a field or a file does not; readers ignore what they don't
 know. Dates are ISO 8601 (`2026-11-03`, or `2026-11-03T09:15:00+00:00` with a time, UTC).
+
+Version 2 adds the experience files (closed to-dos, proposals, decisions, draft edits, actions, outcomes, changes) and
+changes one meaning: a fact or rule the learning loop wrote from messages, and the owner didn't edit, now reads
+`said_by: the-machine` (it read `owner`). Everything else is as in version 1, so a version 1 folder reads as a
+version 2 folder without those files.
 
 ## Layout
 
@@ -45,11 +51,14 @@ Every record has a stable `id`; records point at each other by id.
 - Entities: `email:<address>` or another identity for a person, `org:<domain>` for an organization, `project:<n>` for a project.
 - Sources: `m-` and 16 hex characters, the same for the same message in every export.
 - Others: `fact-<n>`, `rule-<n>` (one keeps its id when it moves to `fact_history.jsonl`), `style-<channel>`, `promise-<n>`, `todo-<id>`, `skill-<slug>`, `brief-<fleet>`, `summary-<entity>-<n>`.
+- The experience: `proposal-<to-do>#<revision>`, `decision-<id>`, `edit-<id>`, `action-<id>`, `outcome-<id>`, `change-<n>`.
+  A to-do keeps its `todo-<id>` when it closes.
 
 ## Records
 
-`said_by` is `owner` (the owner said or wrote it), `the-machine` (learned by the owner's Machine) or `ai:<name>` (saved
-by a connected AI). `sources` is a list of source ids.
+`said_by` is `owner` (the owner said or wrote it), `the-machine` (learned by the owner's Machine, including a fact or
+rule its learning loop wrote that the owner didn't edit), `ai:<name>` (saved by a connected AI) and, in the experience,
+`teammate` (a Work Fleet teammate) or `unknown` (from before who was kept). `sources` is a list of source ids.
 
 | File | One line is | Fields |
 |---|---|---|
@@ -66,6 +75,22 @@ by a connected AI). `sources` is a list of source ids.
 | `todos.jsonl` | an open to-do | `id`, `title`, `text`, `status`, `due`, `snoozed_until`, `area`, `project`, `about`, `created_at`, `sources` |
 | `team_briefs.jsonl` | a work team's latest brief | `id`, `fleet`, `text`, `built_at` |
 | `sources.jsonl` | a message something came from | `id`, `kind` (like gmail.message), `at`, `account`, `provider_id`, `thread`, `side`, `about`; `title`, `sender` and `text` only with message text on |
+
+## The experience (version 2)
+
+What happened on each to-do the export has, open or closed: what The Machine proposed, what the owner decided and
+changed, what was done and what came of it. Every line names its to-do (`todo`) and whose it is (`said_by`), and points
+at the others by id. Absence is never proof: no edit is not approval, no reply is not a no.
+
+| File | One line is | Fields |
+|---|---|---|
+| `closed_todos.jsonl` | a to-do marked done or not needed | as `todos.jsonl`, plus `closed_at` and `closed_by` (a decision id) |
+| `proposals.jsonl` | one version of a to-do, as put forward | `id`, `todo`, `revision`, `state`, `said_by`, `made_by`, `run`, `attempt`, `made_at`, `logged_at`, `title`, `text`, `drafts` (`draft`, `kind`, `to`, `subject`, `text`), `reason`, `gap` (redacted: its words were deleted), `evidence` (`source`, `version`), `shown` (`surface`, `draft`, `first_at`, `last_at`, `times`), `shown_state` (shown or unknown, never "not shown") |
+| `decisions.jsonl` | a move on a to-do | `id`, `todo`, `choice`, `meaning`, `words`, `said_by`, `actor`, `surface`, `on_proposal`, `until`, `at` |
+| `draft_edits.jsonl` | a draft changed | `id`, `todo`, `kind`, `how` (edited, or written_elsewhere: the owner answered in their own mail or chat), `said_by`, `from_draft`, `to_draft`, `before` and `after` (`subject`, `text`), `at`, `sources`. A written_elsewhere `after` is the sent message: only with message text on |
+| `actions.jsonl` | something The Machine did | `id`, `todo`, `draft`, `approved_by` (a decision id), `kind`, `to`, `subject`, `status`, `queued_by`, `created_at`, `updated_at`, `error`, `states` (`state`, `at`, `detail`), `receipt` (`effect_key`, `provider_id`, `message_id`, `repeat_of`; `url` only with message text on); `text` only with message text on |
+| `outcomes.jsonl` | what came of an action, to-do or promise | `id`, `of`, `todo`, `kind` (sent_as_written, sent_after_edit, sent, bounced, replied, done, promise_kept, taken, not_needed, result), `class` (delivery, reply, completion, result), `at`, `latency_seconds`, `judged_by`, `certainty` (proven, likely, unknown), `note`, `proof` (ids of proposals, decisions, edits, actions, promises), `sources` |
+| `changes.jsonl` | a value replaced on a record | `id`, `at`, `record` (any id above), `other`, `table`, `field`, `old`, `new` (a summary's lines as a list), `why`, `actor`, `said_by`, `run`, `attempt`, `source`, `old_source` |
 
 ## Tables
 
@@ -89,6 +114,9 @@ Several values in one cell are separated by `; `.
 - Private and Careful: off by default. Then Only-you projects and what is only on them, private or sensitive threads
   and what came only from them, and teammates' records and briefs of Careful Fleets are left out. `manifest.json`
   `left_out` counts them.
-- Out always: other Machines' and teammates' data, settings, photos, proposals the owner has not taken on, and how
-  The Machine runs (queues, logs, caches). `machine/export/coverage.py` lists every table with where it goes or why it
+- The experience follows the same rules: only on to-dos and records the export has; a version, outcome, change or
+  edit that rests on a private message is left out and counted; a teammate's words on a decision stay out while a
+  Careful Fleet exists. What the owner deleted is gone from these records before the export reads them.
+- Out always: other Machines' and teammates' data, settings, photos, proposals the owner has not taken on (skill and
+  board ideas, team learnings), and how The Machine runs (queues, logs, caches). `machine/export/coverage.py` lists every table with where it goes or why it
   stays out, and `tests/test_knowledge_export.py` fails on a new table that is in neither.

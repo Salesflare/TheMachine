@@ -1885,8 +1885,9 @@ front of you.
   at every decision, at every approval and when it is shown, with who made it and when left unknown.
 
 No model is asked anything for this, and nothing reads the log but its own module and [outcomes](#outcomes-with-proof),
-which asks it which revision put an approved draft forward: not search, not sharing with a Work
-Fleet, not a connected AI and not the knowledge export. Your own full export has it, as it has every table. The words
+which asks it which revision put an approved draft forward, and the [knowledge export](knowledge-export.md), which
+carries the versions of the to-dos it has: not search, not sharing with a Work Fleet and not a connected AI. Your own
+full export has it, as it has every table. The words
 are sealed at rest like the to-do's own.
 
 Deletion wins. A to-do removed with a Work Fleet takes its revisions along. Messages you exclude, or that leave with a

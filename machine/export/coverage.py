@@ -20,12 +20,24 @@ EXPORTED = {
     'projects': 'entities (a project\'s stage, next step, value)',
     'promises': 'promises',
     'skills': 'skills',
-    'suggestions': 'todos (open ones)',
+    'suggestions': 'todos (open ones), closed_todos',
     'voices': 'writing_style',
+    # the experience (schema version 2, experience_records.py), on the to-dos and records the export has
+    'action_effects': 'actions (receipt)',
+    'action_jobs': 'actions',
+    'action_states': 'actions (states)',
+    'changes': 'changes',
+    'decisions': 'decisions',
+    'draft_edits': 'draft_edits',
+    'outcome_links': 'outcomes (proof, sources)',
+    'outcomes': 'outcomes',
+    'proposal_evidence': 'proposals (evidence), through proposals.history',
+    'proposal_revisions': 'proposals, through proposals.history',
 }
 
 # Read to decide what goes in or to connect it, not exported as such
 READ = {
+    'draft_seen': 'when a proposal\'s draft was shown (proposals: shown)',
     'event_projects': 'which messages belong to an Only-you project (left out unless private is on)',
     'fleet_meta': 'which Work Fleets are Careful',
     'graph_events': 'which records a source message is about',
@@ -82,11 +94,10 @@ LEFT_OUT = {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
     'how The Machine runs: queues, runs, logs, caches and checks': {
-        'action_jobs', 'activity_accounts', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
+        'activity_accounts', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
         'ai_activity', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
-        'chat_stops', 'checkpoints', 'signal_state', 'decision_annotations', 'decisions', 'deliveries', 'draft_edits', 'draft_saves', 'draft_seen',
-        'proposal_revisions', 'proposal_evidence', 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'action_effects',
+        'chat_stops', 'checkpoints', 'signal_state', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan',
         'edits_offered', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'fault_versions',
         'faults', 'feedback_prompts', 'first_look_ahead', 'ahead_holds', 'gateway_starts', 'follow_up_advice', 'follow_up_basis', 'follow_up_cards', 'follow_up_changes',
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',
@@ -95,7 +106,7 @@ LEFT_OUT = {
         'learning_state', 'learning_claims', 'learning_change_signals', 'learning_outdated', 'fact_overturns', 'meet_links', 'meet_log', 'meet_pins', 'meet_seen', 'meet_sessions', 'meeting_moves', 'meeting_preps', 'meeting_prep_web', 'meeting_writes', 'memory_use', 'runs', 'run_attempts', 'run_inputs', 'run_turns', 'prompt_parts',
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
-        'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'changes', 'review_misses',
+        'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
         'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'recurring_series', 'mail_cleanup_items', 'mail_cleanup_senders', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'first_pass','rule_changes', 'self_record_backups',
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'plain_key_pass', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_pages',
         'thread_snoozes', 'voice_merges',

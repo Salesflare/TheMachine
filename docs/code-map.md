@@ -239,7 +239,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/upkeep/memory_rebuild.py`: an OpenClaw memory index rebuild that never ends by itself (the installer
     stops waiting for it) and the quiet night that lets it finish (the retention worker runs it, `background_pause` holds).
   - `machine/app/knowledge_export.py` (`KnowledgeExportApp`): Knowledge for another AI (Settings, General, Export) and its
-    one-time download; the format is `machine/export/knowledge.py` ([knowledge-export.md](knowledge-export.md)).
+    one-time download; the format is `machine/export/knowledge.py`, with the experience records in
+    `machine/export/experience_records.py` ([knowledge-export.md](knowledge-export.md)).
 - **A question about a person, organization or project** (who they are, their latest messages, what is open with them,
   when the owner last talked to them), from any surface: through `knowledge.py` with the caller's `Caller`
   (`knowledge.owner()`, or `knowledge.connection(config, area)` for a connected AI), never a query of its own. Add a
