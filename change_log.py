@@ -116,10 +116,38 @@ def _keys(table):
     return (TABLES.get(table) or COLUMNS[table])[0]
 
 
+# Fixed statements, one per kept table: no table or column name is joined into SQL at run time (tests/test_change_log.py
+# checks each matches TABLES, COLUMNS, PREFIX and RECORDS).
+ROW_SQL = {
+    'person_roles': 'SELECT * FROM person_roles WHERE identifier=?',
+    'person_orgs': 'SELECT * FROM person_orgs WHERE identifier=?',
+    'graph_relations': 'SELECT * FROM graph_relations WHERE a=? AND b=?',
+    'graph_merges': 'SELECT * FROM graph_merges WHERE a=? AND b=?',
+    'graph_names': 'SELECT * FROM graph_names WHERE node_id=?',
+    'person_facts': 'SELECT * FROM person_facts WHERE identifier=? AND field=?',
+    'person_edits': 'SELECT * FROM person_edits WHERE identifier=?',
+    'org_edits': 'SELECT * FROM org_edits WHERE domain=?',
+    'crm_values': 'SELECT * FROM crm_values WHERE node_id=? AND field_id=?',
+    'voices': 'SELECT * FROM voices WHERE channel=?',
+    'person_summaries': 'SELECT * FROM person_summaries WHERE node_id=?',
+    'promises': 'SELECT * FROM promises WHERE id=?',
+    'suggestions': 'SELECT * FROM suggestions WHERE id=?',
+    'facts': 'SELECT * FROM facts WHERE id=?',
+    'project_success': 'SELECT * FROM project_success WHERE project_id=?',
+    'skills': 'SELECT * FROM skills WHERE id=?',
+}
+PRUNE_SQL = {
+    'promises': "DELETE FROM changes WHERE tbl='promises' AND substr(node_id,9) NOT IN (SELECT CAST(id AS TEXT) FROM promises)",
+    'suggestions': "DELETE FROM changes WHERE tbl='suggestions' AND substr(node_id,6) NOT IN (SELECT CAST(id AS TEXT) FROM suggestions)",
+    'facts': "DELETE FROM changes WHERE tbl='facts' AND substr(node_id,6) NOT IN (SELECT CAST(id AS TEXT) FROM facts)",
+    'project_success': "DELETE FROM changes WHERE tbl='project_success' AND substr(node_id,9) NOT IN (SELECT CAST(id AS TEXT) FROM projects)",
+    'skills': "DELETE FROM changes WHERE tbl='skills' AND substr(node_id,7) NOT IN (SELECT CAST(id AS TEXT) FROM skills)",
+}
+
+
 def row(db, table, *key):
-    """The row as it stands, a dict, or None."""
-    columns = _keys(table)
-    cursor = db.execute(f"SELECT * FROM {table} WHERE {' AND '.join(c + '=?' for c in columns)}", key)
+    """The row as it stands, a dict, or None. table: one of TABLES or COLUMNS (KeyError otherwise)."""
+    cursor = db.execute(ROW_SQL[table], key)
     found = cursor.fetchone()
     return dict(zip((d[0] for d in cursor.description), tuple(found))) if found else None
 
@@ -252,11 +280,9 @@ def prune(db):
     if not _there(db):
         return 0
     gone = 0
-    for table, (records, column) in RECORDS.items():
+    for table, (records, _column) in RECORDS.items():
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (records,)).fetchone():
-            start = len(PREFIX[table]) + 1
-            gone += db.execute(f'DELETE FROM changes WHERE tbl=? AND substr(node_id,{start}) NOT IN (SELECT CAST({column} AS TEXT) FROM {records})',
-                               (table,)).rowcount
+            gone += db.execute(PRUNE_SQL[table]).rowcount
     return gone
 
 

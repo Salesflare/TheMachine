@@ -213,5 +213,30 @@ class OtherStoresTests(unittest.TestCase):
                           ('Merged words.', 'Short.', 'owner', 'undo')])
 
 
+class FixedSqlTests(unittest.TestCase):
+    """row() and prune() run fixed statements: no table or column name is joined into SQL at run time."""
+
+    def test_each_statement_matches_its_table(self):
+        tables = {**change_log.TABLES, **change_log.COLUMNS}
+        self.assertEqual(set(change_log.ROW_SQL), set(tables))
+        for table, (keys, _) in tables.items():
+            self.assertEqual(change_log.ROW_SQL[table], f'SELECT * FROM {table} WHERE ' + ' AND '.join(k + '=?' for k in keys))
+        self.assertEqual(set(change_log.PRUNE_SQL), set(change_log.RECORDS))
+        for table, (records, column) in change_log.RECORDS.items():
+            self.assertEqual(change_log.PRUNE_SQL[table], f"DELETE FROM changes WHERE tbl='{table}' AND substr(node_id,"
+                             f"{len(change_log.PREFIX[table]) + 1}) NOT IN (SELECT CAST({column} AS TEXT) FROM {records})")
+
+    def test_a_table_name_from_outside_never_reaches_sql(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE voices(channel TEXT, text TEXT)')
+        db.execute("INSERT INTO voices VALUES('Email','Short.')")
+        self.assertEqual(change_log.row(db, 'voices', 'Email'), {'channel': 'Email', 'text': 'Short.'})
+        for table in ('voices WHERE 1=1 --', 'sqlite_master', 'voices; DROP TABLE voices'):
+            with self.assertRaises(KeyError):
+                change_log.row(db, table, 'Email')
+        self.assertEqual(db.execute('SELECT count(*) FROM voices').fetchone()[0], 1)
+
+
 if __name__ == '__main__':
     unittest.main()
