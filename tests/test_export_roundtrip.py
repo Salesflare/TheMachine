@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 import message_seal  # noqa: E402
 import moving  # noqa: E402
 from machine.export import hold, home as elsewhere, inventory  # noqa: E402
+from machine.store import schema_version  # noqa: E402
 
 PASSPHRASE = 'a synthetic passphrase for tests'
 # What an import changes on purpose, by table: the rows are compared without these columns, and each change is
@@ -174,6 +175,8 @@ class RoundTrip(unittest.TestCase):
         events = manifest['tables']['events.sqlite/events']
         self.assertEqual(len(self.before['events.sqlite']['events']), events['rows'])
         self.assertEqual(64, len(events['sha256']))
+        self.assertEqual(manifest['schema_versions']['events.sqlite'], schema_version.SCHEMA_VERSION)
+        self.assertLessEqual({key.rsplit('/', 1)[0] for key in manifest['tables']}, set(manifest['schema_versions']))
         for entry, found in manifest['files'].items():
             self.assertEqual(64, len(found['sha256']), entry)
         whats = ' '.join(x['what'] for x in manifest['not_exported'])

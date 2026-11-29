@@ -75,7 +75,8 @@ WORDS = {
     'a role someone has, learned or set by the owner': 'person_roles.role role_corrections.old_role role_corrections.new_role',
     'a short name for a kind of conversation, grouped in SQL': 'share_threads.grp',
     "the code's own fixed lines (a source's coverage, why an address is the owner's, how a promise was kept), or formatted for reading": '''
-        checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint prompt_parts.text''',
+        checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint prompt_parts.text
+        schema_migrations.name schema_migrations.note''',
     'errors: the code\'s own line, or what a service answered': '''
         action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error
         feedback_prompts.error faults.message faults.frames faults.location error_feed.message error_feed.location meeting_writes.error

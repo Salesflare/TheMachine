@@ -201,6 +201,20 @@ The same run rotates copies of the database next to it: `events.sqlite.bak-*` an
 The same run clears the work folders of Claude Code and Codex jobs nothing needs any more ([agents.md](agents.md#the-job)).
 - `python3 retention.py run` runs the whole nightly pass now.
 
+Every table has a retention class in `machine/export/inventory.py` (`RETENTION`): `keep` (the default: what was seen,
+said, decided and done), `regenerable` (indexes and caches built again from kept rows), `operational` (queues,
+codes, health and counters) or `ephemeral` (phone notification lines). Only operational and ephemeral rows and
+regenerable caches go by a clock; a kept table only after a period you set. A test checks each time limit in the code
+against these classes.
+
+### Schema version
+
+The database says which schema it is at: `PRAGMA user_version`, with a `schema_migrations` row per step that brought
+it there (when, and what it did). It is set at start-up, after every table is made, and goes up when a release adds,
+renames or drops a table (`machine/store/schema_version.py`). A database from a newer release keeps its number after
+a rollback; nothing is undone. An export's manifest carries it. Version 1 also drops `network_sent`, a table no code
+has used since October 2026, when it is empty.
+
 ### Moving to another computer
 
 `assistant export` writes one encrypted archive with everything The Machine knows and has done ([docs/moving.md](moving.md) lists it part by part):
