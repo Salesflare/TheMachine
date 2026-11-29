@@ -238,7 +238,7 @@ def _access(r):
     return check
 
 
-@reads('events', 'analyses')
+@reads('events', 'analyses', 'source_deletions')
 def evidence(r):
     ids = [i for i in _json(r.todo['event_ids'], []) if isinstance(i, int) and not isinstance(i, bool)]
     if not ids:
@@ -264,6 +264,16 @@ def evidence(r):
             r.gap('seen', 'evidence.message', 'redacted', why, ref)
             continue
         first = row['version'] == 1
+        gone = next(iter(r.rows('SELECT * FROM source_deletions WHERE event_id=?', (i,))), None) if row['deleted'] else None
+        seen_at = row['first_seen_at'] if 'first_seen_at' in row.keys() else None
+        if gone and r.cutoff and seen_at and r.before(seen_at) and not r.before(gone['deleted_at']):
+            # seen by then and deleted at its source since: what it said then went with it (deletion wins over keeping).
+            # When is after the cutoff, so it is not told
+            r.add('seen', 'evidence', seen_at, 'observed', 'events', 'recorded', ref, kind=row['kind'], account=row['account_id'],
+                  occurred_at=row['occurred_at'])
+            r.evidence.append((row, _json(row['metadata'], {})))
+            r.gap('seen', 'evidence.text', 'redacted', 'Deleted at its source later, so what it said then is gone here too.', ref)
+            continue
         if not r.before(row['ingested_at']):
             if not first:  # read again since: was it there then, and how did it read? One row, so neither is kept
                 r.gap('seen', 'evidence.reading', 'overwritten', 'A message keeps its latest reading only. This one was read '
@@ -277,7 +287,16 @@ def evidence(r):
         r.evidence.append((row, meta))
         if row['deleted']:
             item.pop('text', None)
-            r.gap('seen', 'evidence.text', 'redacted', 'Deleted at its source, so its text was blanked here.', ref)
+            if meta.get('status') == 'cancelled' and row['kind'] == 'calendar.event':
+                r.gap('seen', 'evidence.text', 'redacted', 'Canceled at its source, a change of status: its title and time stay, '
+                      'its text was cleared here.', ref)
+            elif gone:
+                item['deleted_at_source'] = {'at': gone['deleted_at'], 'kind': gone['deletion_kind']}
+                r.gap('seen', 'evidence.text', 'redacted', f"Deleted at its source ({gone['deletion_kind']}, {gone['deleted_at']}), "
+                      'so its text was cleared here.', ref)
+            else:
+                r.gap('seen', 'evidence.text', 'redacted', 'Deleted at its source, so its text was blanked here. When is not '
+                      'recorded: it went before deletions were.', ref)
         if not first:
             r.gap('seen', 'evidence.earlier_readings', 'overwritten', 'A change replaces the reading before it and the '
                   'time it was first seen. Only the latest version is kept.', ref)

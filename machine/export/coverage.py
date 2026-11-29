@@ -49,7 +49,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'event_passages', 'event_search', 'event_versions', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
+        'chat_files', 'chats', 'event_passages', 'event_search', 'event_versions', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox', 'source_deletions',
         'talk_lines', 'team_mail', 'android_inbox', 'signal_chats', 'signal_messages', 'signal_outbox',
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {

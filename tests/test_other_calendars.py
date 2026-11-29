@@ -445,7 +445,8 @@ class CalDAV(Base):
         self.fake.calendars['work']['token'] = 'https://caldav.acme.test/sync/2'
         self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'resync')
         machine_sources_calendar.sync_calendar(self.store, self.config, account)
-        self.assertEqual(self.titles(account, deleted=1), {'Lunch with Bo': 1})
+        self.assertEqual(self.titles(account, deleted=1), {'': 1})  # deleted at its source: its title goes too
+        self.assertNotIn('Lunch with Bo', self.titles(account))
         # a calendar without a sync-token or ctag: its etags tell the change
         self.fake.calendars['family']['objects']['dentist.ics'] = ('"e3b"', self.fake.calendars['family']['objects']['dentist.ics'][1])
         self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'resync')
@@ -523,7 +524,7 @@ class CalendarLink(Base):
         self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'resync')
         machine_sources_calendar.sync_calendar(self.store, self.config, account)
         self.assertEqual(self.titles(account), {'Team sync': 1, 'Team sync (moved)': 1})
-        self.assertEqual(self.titles(account, deleted=1), {'Team sync': 3})
+        self.assertEqual(self.titles(account, deleted=1), {'': 3})  # deleted at its source: their titles go too
         # the link stops working: a fixed label, without the link
         self.fake.feed_status = 404
         ics_feed._seen[account['id']]['at'] -= ics_feed.POLL_SECONDS + 1
@@ -586,7 +587,8 @@ class Exchange(Base):
         self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'resync')
         machine_sources_calendar.sync_calendar(self.store, self.config, account)
         machine_sources_calendar.sync_calendar(self.store, self.config, account)
-        self.assertEqual(self.titles(account, deleted=1), {'Quarterly plan': 1})
+        self.assertEqual(self.titles(account, deleted=1), {'': 1})  # deleted at its source: its title goes too
+        self.assertNotIn('Quarterly plan', self.titles(account))
         self.assertEqual(self.store.checkpoint(account['id'])['sync_token'], 'state-2')
         self.assertFalse(self.fake.basic_used)  # NTLM: the password itself never went over the wire
         bodies = ' '.join(r[4] for r in self.fake.requests)

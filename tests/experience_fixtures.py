@@ -310,3 +310,19 @@ def work_fleet_removal_whole_todo(w):
     w.config['accounts'] = [dict(OWN)]
     work_removal.purge(w.config, ['team'], store=w.store)
     return sid
+
+
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo']},
+         gaps=['seen evidence.text redacted', 'seen evidence.list overwritten', 'proposed todo.text overwritten',
+               'proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
+               'proposed proposal.options_left_out never_recorded', 'shown todo.opened never_recorded',
+               'decided decision unknown', 'decided todo.status never_recorded', 'outcome outcome unknown', 'outcome result.state overwritten',
+               'learned learned unknown'])
+def deleted_at_source(w):
+    """The message behind a to-do is deleted at its source afterward. Read as of before that, it was there, its text is not."""
+    first, = w.arrive(mail('m1', START, 'REMOVED The offer ends on Friday.'))
+    sid = w.todo('offer', 'Offer ends Friday', 'Robin wrote about an offer.', [first])
+    w.tick()
+    w.cut()
+    w.store.commit_page('own', {}, [w.store.tombstone('own', 'm1')])
+    return sid

@@ -22,6 +22,13 @@ Deletion wins over keeping:
 - An event that is deleted (Delete permanently, an exclusion, a forgotten sender, Work Fleet removal, a merged twin)
   takes its readings with it: a trigger on `events`, so no way of deleting an event can leave them behind.
 
+Deleted or revoked at the source (the sources guide, "Deleted at the source"): one rule for every source. The text is
+cleared, as above, and a tombstone keeps that it existed and when it went, without content: one `source_deletions`
+row per event (its id, account, source id, kind, when it happened, when the deletion was seen, and `deletion_kind`,
+'deleted' or 'revoked'; the first one seen stays). A collector says a signal is gone with `gone` on the event
+(`gone_kind`); a chat message marked `revoked` counts too. A canceled meeting is not one: it is a change of status
+and keeps its title and time. The tombstone goes with its event (a trigger), as the readings do.
+
 Every UPDATE of what an event says either calls `keep` first or says in one line why it is not a version
 (`# not a version: ...`); tests/test_architecture.py (EarlierReadings) fails for one that does neither.
 
@@ -58,6 +65,35 @@ def ensure(db):
     db.execute('CREATE TRIGGER IF NOT EXISTS events_first_seen_kept BEFORE UPDATE OF first_seen_at ON events '
                'WHEN old.first_seen_at IS NOT NULL AND new.first_seen_at IS NOT old.first_seen_at BEGIN '
                "SELECT RAISE(ABORT,'events.first_seen_at is set once'); END")
+    db.execute('CREATE TABLE IF NOT EXISTS source_deletions(event_id INTEGER PRIMARY KEY,account_id TEXT NOT NULL,source_id TEXT NOT NULL,'
+               'kind TEXT NOT NULL,occurred_at TEXT,deleted_at TEXT NOT NULL,deletion_kind TEXT NOT NULL)')
+    db.execute('CREATE TRIGGER IF NOT EXISTS source_deletions_gone AFTER DELETE ON events BEGIN '
+               'DELETE FROM source_deletions WHERE event_id=old.id; END')
+
+
+GONE = ('deleted', 'revoked')  # what a source can say of a signal: deleted (a mail, a Slack message, a note), revoked (for everyone)
+
+
+def canceled(event):
+    """A canceled meeting: a change of status, never a deletion (it keeps its title, time and guests)."""
+    return event.get('kind') == 'calendar.event' and isinstance(event.get('metadata'), dict) and event['metadata'].get('status') == 'cancelled'
+
+
+def gone_kind(event):
+    """'deleted' or 'revoked' when the source deleted or revoked this signal, else None: a canceled meeting, and a chat
+    row kept deleted only because it has nothing to read (a placeholder, a notice), are not deletions."""
+    if not event.get('deleted') or canceled(event):
+        return None
+    if event.get('gone') in GONE:
+        return event['gone']
+    meta = event.get('metadata')
+    return 'revoked' if isinstance(meta, dict) and meta.get('revoked') is True else None
+
+
+def tombstone(db, event_id, event, at, how):
+    """That this signal existed and when its source deleted it, without what it said; the first one seen stays."""
+    db.execute('INSERT OR IGNORE INTO source_deletions(event_id,account_id,source_id,kind,occurred_at,deleted_at,deletion_kind) '
+               'VALUES(?,?,?,?,?,?,?)', (event_id, event['account_id'], event['source_id'], event['kind'], event.get('occurred_at'), at, how))
 
 
 def keeps(config):
