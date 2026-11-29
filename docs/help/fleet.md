@@ -25,6 +25,8 @@ Under each Fleet's name, **What it costs** shows its seats, who pays for your Ma
 
 Each opens that step of your account, and a change in price shows the amount to confirm first. On a self-hosted Machine they open your account in a new tab, where you sign in.
 
+When you leave a Work Fleet, your Machine removes that company's work data and what it learned from it. Lessons only about how you work, naming nothing of the company, wait 7 days under **From work you left** in Learning: keep them or remove them. Unsure ones are deleted with the rest.
+
 ## Ask your Fleet
 
 Ask "who knows someone at Acme?" from the Fleet tab, or **Ask the Fleet** on an organization in the [Graph](graph.md). Each teammate's Machine answers by their own sharing rules, and asks them first when the rule says so.
