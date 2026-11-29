@@ -4,6 +4,7 @@ readings in order; first_seen_at never moves and is never made up for an older r
 cap, with a marker for what was dropped. Deletion wins: every way an event or its text goes takes the earlier readings'
 text along (DeletionReach, one row per way). Nothing else reads the table. Temporary stores with made-up data."""
 import json
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -196,7 +197,9 @@ class NotExposed(Base):
     def test_the_full_export_carries_it_and_the_portable_copy_does_not(self):
         # which files may name the table at all: tests/test_architecture.py (EarlierReadings)
         self.assertEqual(inventory.TABLES['event_versions'], 'messages')  # it moves with a full export of the owner's own Machine
-        self.assertNotIn('event_versions', (ROOT / 'machine/export/knowledge.py').read_text())
+        # the portable copy reads only numbers and times of earlier readings, never what they said
+        reads = re.findall(r'SELECT ([^"\']*?) FROM event_versions', (ROOT / 'machine/export/knowledge.py').read_text())
+        self.assertEqual(reads, ['event_id,version,seen_at,replaced_at,state'])
 
 
 def earlier(source, account='home', **over):

@@ -473,6 +473,136 @@ class KnowledgeExport(unittest.TestCase):
         with_text = knowledge.render(knowledge.collect(self.reader, knowledge.Options(messages=True, private=True)))
         for text in (self.text, '\n'.join(d.decode() for d in with_text.values())):
             self.assertNotIn('EARLIER-SENTINEL', text)  # an earlier reading's words never go in, with message text on or not
+        self.assertEqual({p['from'] for p in self.bundle['prompt_parts']}, {'release'})
+
+    def test_every_id_field_is_in_the_manifest(self):
+        """Apart from the references the code lists: every exported field whose name says it holds an id, or whose value
+        is the id of an exported row, is a row's own `id`, a field manifest.json `references` lists, or an outside id
+        named here (a provider's, not a row of the export)."""
+        bundle = knowledge.collect(self.reader, knowledge.Options(messages=True, private=True))
+        files = knowledge.render(bundle)
+        manifest = json.loads(files['manifest.json'])
+        rows = {key: [json.loads(line) for line in files[f'records/{key}.jsonl'].decode().splitlines()] for key in knowledge.RECORDS}
+        ids = {r['id'] for found in rows.values() for r in found if isinstance(r.get('id'), str)}
+        named = re.compile(r'(^|_)(id|ids|run|runs|todo|todos|of|source|sources|proof|about|hash|record|other|from|to|replaced|organization)$')
+        outside = {'sources.provider_id', 'actions.receipt.provider_id', 'actions.receipt.message_id',  # a provider's ids
+                   'actions.to', 'proposals.drafts[].to',  # addresses a draft goes to
+                   'rules.applies_to', 'signatures.source', 'prompt_parts.from'}  # named like one, but words: drafts, owner, release
+
+        def walk(value, path):
+            if isinstance(value, dict):
+                for k, v in value.items():
+                    yield from walk(v, f'{path}.{k}' if path else k)
+            elif isinstance(value, list):
+                for v in value:
+                    yield from walk(v, path + '[]')
+            else:
+                yield path, value
+
+        missing = set()
+        for key, found in rows.items():
+            listed = set(manifest['references'].get(key, {}))
+            for row in found:
+                for path, value in walk(row, ''):
+                    field = path.removesuffix('[]')
+                    if field == 'id' or field in listed or value is None:
+                        continue
+                    if (isinstance(value, str) and value in ids) or named.search(field.rsplit('.', 1)[-1].replace('[]', '')):
+                        missing.add(f'{key}.{field}')
+        self.assertEqual(missing - outside, set(), 'an id field manifest.json references does not list')
+        self.assertTrue(rows['runs'] and rows['proposals'] and rows['outcomes'])  # the scan saw rows that hold ids
+
+    def test_a_run_gone_leaves_no_id_behind(self):
+        """With keep_experience off the nightly pass drops old runs; rows that named one keep no dangling id."""
+        import run_record
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store, config, space = build(temp.name)
+        run_record.nightly(store.connect, NOW + dt.timedelta(days=400), 30)
+        bundle = knowledge.collect(knowledge.StoreReader(store, config, FakeFleet(), space), knowledge.Options(messages=True, private=True))
+        self.assertEqual((bundle['runs'], bundle['prompt_parts']), ([], []))
+        self.assertEqual([r['id'] for key in ('facts', 'rules', 'fact_history', 'promises', 'proposals', 'changes') for r in bundle[key] if r.get('run')], [])
+        fact = next(f for f in bundle['facts'] if f['text'].startswith('Needs the pricing sheet'))
+        self.assertEqual((fact['run'], fact['attempt']), (None, None))
+        first = bundle['proposals'][0]
+        self.assertNotIn('run', first)
+        self.assertNotIn('attempt', first)
+        self.assertNotIn('run-7', '\n'.join(d.decode() for d in knowledge.render(bundle).values()))
+
+    def test_many_runs_read_in_linear_time(self):
+        """Each run's tries and prompt parts are grouped once, not scanned per run (8k runs once took minutes)."""
+        import time
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store, config, space = build(temp.name)
+        names = [f'run-big-{i}' for i in range(6000)]
+        with store.connect() as db:
+            db.executemany("INSERT INTO runs(id,kind,code_version,started_at,finished_at,status) VALUES(?,'review','r',?,?,'done')",
+                           [(n, self.at(1), self.at(1)) for n in names])
+            db.executemany("INSERT INTO run_attempts(run_id,attempt,provider,model,basis,fallback,status,started_at) VALUES(?,?,'azure','m','reported',0,'done',?)",
+                           [(n, a, self.at(1)) for n in names for a in (1, 2)])
+            db.executemany("INSERT INTO run_inputs(run_id,attempt,kind,ref,version,at) VALUES(?,1,'instructions','review','0123456789abcdef',?)",
+                           [(n, self.at(1)) for n in names])
+        reader = knowledge.StoreReader(store, config, FakeFleet(), space)
+        start = time.perf_counter()
+        runs, texts = reader.runs(set(names))
+        elapsed = time.perf_counter() - start
+        self.assertEqual((len(runs), {len(r['attempts']) for r in runs}, {len(r['prompts']) for r in runs}, set(texts)),
+                         (6000, {2}, {1}, {'0123456789abcdef'}))
+        self.assertLess(elapsed, 5, 'reading runs grows faster than the number of runs')
+
+    def deleted_at_source(self, *sources):
+        """A Machine of its own where these messages (source ids) were deleted at their source, as the sync leaves them:
+        the event marked deleted with its words cleared, and a tombstone."""
+        from machine.store import event_versions
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store, config, space = build(temp.name)
+        with store.connect() as db:
+            event_versions.ensure(db)
+            for source in sources:
+                e = dict(db.execute('SELECT * FROM events WHERE source_id=?', (source,)).fetchone())
+                event_versions.tombstone(db, e['id'], e, self.at(1), 'deleted')
+                db.execute("UPDATE events SET deleted=1,title='',body='' WHERE id=?", (e['id'],))  # not a version: the fixture's stand-in for the sync
+        return store, config, space
+
+    def test_a_message_deleted_at_its_source_is_a_marker_without_content(self):
+        store, config, space = self.deleted_at_source('gm-reply', 'gm-own', 'gm-merger')  # the last on a private thread
+        reader = knowledge.StoreReader(store, config, FakeFleet(), space)
+        for options in (knowledge.Options(), knowledge.Options(messages=True, private=True)):
+            bundle = knowledge.collect(reader, options)
+            files = knowledge.render(bundle)
+            text = '\n'.join(d.decode() for d in files.values())
+            reply, own, merger = (knowledge.source_id('gmail.message', 'sam@owner.example', s) for s in ('gm-reply', 'gm-own', 'gm-merger'))
+            self.assertEqual(merger in text, options.private)  # private stays out unless asked, marker and all
+            markers = {s['id']: s for s in bundle['sources'] if s.get('deleted_at_source')}
+            self.assertEqual(markers, {sid: {'id': sid, 'deleted_at_source': True, 'deleted_at': self.at(1)}
+                                       for sid in (reply, own, *([merger] if options.private else []))})
+            replied = next(o for o in bundle['outcomes'] if o['kind'] == 'replied')
+            self.assertEqual(replied['sources'], [reply])  # the outcome still says what it rested on
+            elsewhere = next(e for e in bundle['draft_edits'] if e['how'] == 'written_elsewhere')
+            self.assertEqual((elsewhere['sources'], elsewhere.get('after')), ([own], None))
+            for words in (REPLY_BODY, ELSEWHERE_BODY, 'Re: reply', 'Re: own', 'gm-reply', 'gm-own'):
+                self.assertNotIn(words, text, options)
+            self.assertNotIn(reply, files['manifest.json'].decode() + files['records/runs.jsonl'].decode())
+
+    def test_no_marker_for_an_excluded_message_or_a_person_deleted_permanently(self):
+        from machine.app import graph_actions
+        from machine.store import core
+        store, config, space = self.deleted_at_source('gm-reply', 'gm-pricing')
+        with store.connect() as db:
+            core.exclude_sources(db, 'work', ['gm-reply'], reason='owner_excluded')
+        bundle = knowledge.collect(knowledge.StoreReader(store, config, FakeFleet(), space), knowledge.Options(messages=True, private=True))
+        text = '\n'.join(d.decode() for d in knowledge.render(bundle).values())
+        self.assertNotIn(knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-reply'), text)  # excluded: no marker, no id
+        self.assertIn(knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-pricing'), text)
+        graph_actions.delete_person_everywhere(store, config, AVERY, workspace=space)  # every fixture message is theirs
+        with store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 0)
+        bundle = knowledge.collect(knowledge.StoreReader(store, config, FakeFleet(), space), knowledge.Options(messages=True, private=True))
+        text = '\n'.join(d.decode() for name, d in knowledge.render(bundle).items() if name != 'README.md')  # README explains the field
+        self.assertNotIn('deleted_at_source', text)
+        self.assertNotIn(knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-pricing'), text)
 
     @staticmethod
     def at(days):

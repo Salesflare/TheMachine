@@ -27,7 +27,7 @@ It works the same on a hosted Machine and on your own computer.
 - Skills: your how-tos, on and off.
 - Context: team briefs, summary lines, promises and open to-dos.
 - What happened: closed to-dos, what your Machine proposed, what you changed and decided, what was sent, and what came of it. Message text only when you turn it on.
-- Sources: where each thing came from, by id and date, and when a message changed after it was read.
+- Sources: where each thing came from, by id and date, and when a message changed after it was read. A message deleted where it came from keeps only its id and when it went. Messages you excluded and people you deleted stay out entirely.
 - How it was made: which AI model and which version of your Machine wrote each thing, and the instructions it started from.
 
 Contacts and to-dos also come as spreadsheets (CSV). A README at the top tells the AI how to read it all. Upload the zip to the AI as a knowledge file or project.

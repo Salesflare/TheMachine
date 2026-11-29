@@ -1305,8 +1305,8 @@ and the fixed instructions it was given, with their text, and everything the run
   stamp; nothing is filled in by guess.
 - **Deletes.** A stamp is two columns on its row and goes with it (a person's delete takes their roles, organization
   and relations with their stamps). A summary's or a photo's run holds ids and model names only, and goes with the
-  other runs (keep_experience off: after their days). `prompt_parts` holds release text only, nothing
-  about a person, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
+  other runs (keep_experience off: after their days). `prompt_parts` holds release text and the rule files as
+  they were on disk (a self-hosted owner's own AGENTS.md edits included), nothing from messages or people, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
   no run names any more goes in the nightly pass. Account deletion wipes the Machine. Every security level keeps them
   the same, Careful too.
 

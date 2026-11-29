@@ -35,9 +35,10 @@ EXPORTED = {
     'proposal_revisions': 'proposals, through proposals.history',
     # how AI work was done, for the runs a row above names: no conversation (run_turns stays out)
     'event_versions': 'sources (earlier: version numbers and times of earlier readings, never what they said)',
-    'prompt_parts': 'prompt_parts (fixed prompt text of the release, by hash)',
+    'prompt_parts': 'prompt_parts (prompt text by hash: the release\'s, or a rule file as on disk, owner edits included)',
     'run_attempts': 'runs (attempts: each model try)',
     'runs': 'runs',
+    'source_deletions': 'sources (a marker for a message deleted at its source: its id and when, nothing else)',
 }
 
 # Read to decide what goes in or to connect it, not exported as such
@@ -67,7 +68,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox', 'source_deletions',
+        'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'signal_chats', 'signal_messages', 'signal_outbox',
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {

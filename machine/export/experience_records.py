@@ -107,6 +107,9 @@ def _elsewhere(edit):
     return int(ref[len(ELSEWHERE):]) if ref.startswith(ELSEWHERE) and ref[len(ELSEWHERE):].isdigit() else None
 
 
+written_elsewhere = _elsewhere  # the message id of an answer the owner wrote in their own mail or chat, else None
+
+
 def event_ids(raw):
     """The messages these rows rest on, for the export to read (and to check against what is kept private)."""
     out = set()
