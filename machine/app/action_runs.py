@@ -24,7 +24,7 @@ from machine.sources.connectors import docs_transport, docs_write_transport, int
 from machine.store.decisions import note_first, NOTHING_SENT, settle_sent
 from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
-from machine.store import send_later, todo_moves
+from machine.store import decision_rows, send_later, todo_moves
 from machine.text import encoded
 import next_actions
 import parked_fixes
@@ -93,10 +93,8 @@ def settle_doc_write(store, db, suggestion_id, job_id, action, url=None):
             'Draft it for the owner to approve, never send it; save outcome done only when nothing is left.')
     body = NOTHING_SENT.sub('', row['body'] or '').strip() or row['body']
     stamp = now()
-    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               ('sent:' + job_id, suggestion_id, 'update', note[:200], 'assistant', stamp))
-    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               ('after:' + job_id, suggestion_id, 'continue', step[:2000], 'assistant', stamp))
+    decision_rows.write(db, 'sent:' + job_id, suggestion_id, 'update', note[:200], 'assistant', stamp, who=decision_rows.BY_RULE)
+    decision_rows.write(db, 'after:' + job_id, suggestion_id, 'continue', step[:2000], 'assistant', stamp, who=decision_rows.BY_RULE)
     db.execute('UPDATE suggestions SET body=?,outcome=NULL,early=0,undo_until=NULL WHERE id=?', (body, suggestion_id))
     todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'doc_then_next', at=stamp)
     store.queue_preparation(db, suggestion_id, 'after:' + job_id)

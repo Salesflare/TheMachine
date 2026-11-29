@@ -35,7 +35,7 @@ from machine.config import LOG
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, review_whys, send_later, todo_moves
+from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
 from machine.store import proposals
 from machine.store.views import CARD_TABLES
 from machine import stamps
@@ -557,6 +557,7 @@ class StoreCore:
             voice_input.initialize(db)
             talk_live.initialize(db)
             proposals.ensure(db)
+            decision_rows.ensure(db)
             db.execute('CREATE TABLE IF NOT EXISTS chat_stops(job_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,text TEXT NOT NULL,at TEXT NOT NULL)')
             if 'via' not in {r['name'] for r in db.execute('PRAGMA table_info(chat_stops)')}:  # where Stop was pressed: NULL the chat, 'browser'
                 db.execute('ALTER TABLE chat_stops ADD COLUMN via TEXT')

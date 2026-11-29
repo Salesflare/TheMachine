@@ -158,13 +158,15 @@ function slowPaint(){const on=(netSlow||netWaits>0)&&!netOut&&!(netDown&&netRest
 // A restart during a new owner's setup (the Machine says so, setting_up, or the page sees it: an AI connecting, the
 // first look waiting or running) says "Setting up…", not that the Machine is restarting or offline
 const setupUnderway=()=>{const live=state?.review_live||{};return !!(live.ai_connecting||live.first_look||(live.runs||[]).some(r=>r.auto&&r.preview))};
-const decidePost=(sid,args)=>request('api/action',{method:'POST',restartWait:false,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,...args}})});
+// rev: the to-do's version this page has on screen, so the decision says which one it answered (the status gives it;
+// machine/store/decision_rows.py). A change that waits on the device keeps the one from its tap (decideOrWait).
+const decidePost=(sid,args)=>request('api/action',{method:'POST',restartWait:false,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})});
 const outboxLoaded=localCache.read('outbox').then(hit=>{const kept=Array.isArray(hit?.value)?hit.value.filter(x=>x&&x.id&&x.sid&&Array.isArray(x.steps)&&x.steps.length):[];
  for(const x of kept)if(!outbox.items.some(y=>y.id===x.id))outbox.items.push({...x,sending:false});if(kept.length){netPaint();outboxFlush()}}).catch(()=>{});
 async function outboxSave(){const saved=await localCache.put('outbox',outbox.items.map(({sending,...x})=>x));netPaint();if(state?.suggestions)focusKept(render);return saved}
 // A decision on a to-do: sent now, or, when the Machine can't be reached, kept to go later (true). Anything else
 // (a clear refusal) is thrown as before. Behind changes already waiting it waits too, so the order stays the owner's.
-async function decideOrWait(sid,steps,kind){await outboxLoaded;steps=steps.map(a=>({...a,decision_id:a.decision_id||crypto.randomUUID()}));
+async function decideOrWait(sid,steps,kind){await outboxLoaded;steps=steps.map(a=>({rev:cardOf(sid)?.rev,...a,decision_id:a.decision_id||crypto.randomUUID()}));
  const queue=async rest=>{outbox.items.push({id:crypto.randomUUID(),sid,kind,steps:rest,text:kind==='other'?rest.at(-1).feedback:'',at:Date.now()});const persistent=await outboxSave();if(!persistent)toast(t('Keep this page open. This device couldn’t save your waiting changes.'),true);outboxRetry();return {waiting:true,persistent}};
  if(outbox.items.length||navigator.onLine===false||netDown&&!csrfLive)return queue(steps);
  let r;for(let n=0;n<steps.length;n++){try{r=await decidePost(sid,steps[n])}catch(e){if(e.offline){netSet(true,e.restarting);return queue(steps.slice(n))}throw e}}return r}

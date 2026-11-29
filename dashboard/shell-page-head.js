@@ -33,7 +33,7 @@ function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div><p cla
  return html`<div><p class="page-crumb">Graph</p><h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
 // The browser tab's title follows the page: the card in a chat, the person or pane on the Graph, else the tab's name
 function docTitle(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){
- const node=tab==='people'&&graphNode?document.querySelector('#people-view .graph-crumbs [aria-current]')?.textContent:'',card=tab==='inbox'&&chatId?(state?.suggestions||[]).find(s=>s.id===chatId)?.title:'';
+ const node=tab==='people'&&graphNode?document.querySelector('#people-view .graph-crumbs [aria-current]')?.textContent:'',card=tab==='inbox'&&chatId?(state&&cardOf(chatId))?.title:'';
  const title='The Machine · '+(card||node||t(tab==='inbox'?'To-dos':tab==='people'?GRAPH_SUBS[graphShown]||'Graph':PAGE_TITLES[tab]||'To-dos'));if(document.title!==title)document.title=title}
 // The hello on a new owner's first views (Store.greeting): their first name, and who has waited longest on them, from
 // their own Machine, linked to that to-do. Just the name while nothing is ready; gone after their first day or to-do.
@@ -64,7 +64,7 @@ $('#suggestions').oninput=e=>{if(e.target.tagName==='TEXTAREA')e.target.classLis
 // says when it comes back, which a preset only knows then).
 const atOnceSaving=new Map();
 const atOnceOK=id=>!atOnceSaving.has(id)&&state.suggestions.some(s=>s.id===id&&!closed(s))&&!outbox.items.length&&navigator.onLine!==false&&!(netDown&&!csrfLive);
-async function decideAtOnce(id,step,said){const s=state.suggestions.find(x=>x.id===id),before={status:s.status,closed_at:s.closed_at,snoozed_until:s.snoozed_until};let landed=false,end,saved;
+async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.status,closed_at:s.closed_at,snoozed_until:s.snoozed_until};let landed=false,end,saved;
  // The card goes and the toast shows in this frame; the lists redraw just after it is painted (a long list takes a moment)
  const cards=()=>document.querySelectorAll(`#suggestions article#task-${CSS.escape(id)}`),back=()=>{Object.assign(s,before);localEdits++;for(const n of cards())n.style.display='';focusKept(render)};
  sentWatch.delete(id);  // closed by hand: no "Sent. Moved to Done." over this toast
@@ -80,7 +80,7 @@ async function decideAtOnce(id,step,said){const s=state.suggestions.find(x=>x.id
 // Do it on a to-do that waits for it (no note being typed for it): it shows as being prepared, with its toast, in the
 // frame after the click (the to-dos only; the rest of the page follows once the Machine has it). Should the Machine not
 // take it, it goes back as it was and the error shows.
-async function acceptAtOnce(id,feedback){const s=state.suggestions.find(x=>x.id===id),before=s.status;
+async function acceptAtOnce(id,feedback){const s=cardOf(id),before=s.status;
  s.status='accepted';localEdits++;focusKept(()=>render('view'));toast('I’ll prepare it.');
  let saved;try{saved=await decidePost(id,{choice:'accept',feedback,decision_id:crypto.randomUUID()})}
  catch(err){s.status=before;localEdits++;focusKept(render);refresh().catch(()=>{});throw err}
@@ -89,14 +89,14 @@ async function acceptAtOnce(id,feedback){const s=state.suggestions.find(x=>x.id=
 async function saveDecision(id,choice,feedback='',answer=false,prefix=''){
 if(choice==='undo'&&atOnceSaving.has(id)&&!await atOnceSaving.get(id))return;  // the change it undoes never landed: nothing to undo
 if(['complete','reject'].includes(choice)&&atOnceOK(id)){await decideAtOnce(id,{choice,feedback},choice==='complete'?'Marked done':'Marked not needed');return}
-if(choice==='accept'&&!changing.has(id)&&atOnceOK(id)&&state.suggestions.find(s=>s.id===id).status==='pending'){await acceptAtOnce(id,feedback);return}
+if(choice==='accept'&&!changing.has(id)&&atOnceOK(id)&&cardOf(id).status==='pending'){await acceptAtOnce(id,feedback);return}
 let saved;try{const args={choice,feedback,decision_id:prefix+crypto.randomUUID()};saved=OUTBOX_CHOICES.includes(choice)?await decideOrWait(id,[args],choice):await decidePost(id,args)}
 catch(err){refresh().catch(()=>{});throw err}  // the card may be stale: redraw it
 // Offline: it waits on the device, so the editor closes
 if(choice!=='undo')self.keptBoxGone?.('ask|'+id);
 if(saved?.waiting){changing.delete(id);dismissing.delete(id);focusKept(render);return}
 // Its new status shows with the toast, theirs from here on (early, Store._decide); the full status follows
-changing.delete(id);const s=/^(pe|ac|pr|in|sn)/.test(saved?.status)&&state.suggestions.find(x=>x.id===id);if(s)s.status=saved.status,s.early=0;
+changing.delete(id);const s=/^(pe|ac|pr|in|sn)/.test(saved?.status)&&cardOf(id);if(s)s.status=saved.status,s.early=0;
 localEdits++;focusKept(render);refresh().catch(()=>{});
 // Try again on a to-do that already carried on: say so.
 if(saved?.already){toast({done:'Already done. See the to-do.',closed:'Nothing is waiting to try again here.'}[saved.already]||'Already carrying on with it.');return}
@@ -110,7 +110,7 @@ if(b.dataset.ldExpand){const k=b.dataset.ldExpand;lookExpanded.has(k)?lookExpand
 if(b.dataset.ldNot){lookNotDone(b);return}
 if(['change','reject'].includes(b.dataset.choice))tipDone('change');if(b.dataset.smart)tipDone('send');
 if(b.dataset.unmerge){b.disabled=true;try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'undo_merge',args:{suggestion_id:id,approval_id:crypto.randomUUID()}})});toast('Undoing the merge…');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
-if(b.dataset.smart){const a=taskActions(state.suggestions.find(s=>s.id===id)).find(a=>a.revision===b.dataset.smart);if(!a){toast('That result changed. Use its current buttons.',true);return}if(SEND_KINDS.includes(a.kind)){if(b.dataset.sendAll)openSendAll(id);else openSend(id,b.dataset.smart);return}b.disabled=true;try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'confirm_action',args:{suggestion_id:id,revision:b.dataset.smart,approval_id:crypto.randomUUID()}})});toast('I’ll prepare that next.');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
+if(b.dataset.smart){const a=taskActions(cardOf(id)).find(a=>a.revision===b.dataset.smart);if(!a){toast('That result changed. Use its current buttons.',true);return}if(SEND_KINDS.includes(a.kind)){if(b.dataset.sendAll)openSendAll(id);else openSend(id,b.dataset.smart);return}b.disabled=true;try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'confirm_action',args:{suggestion_id:id,revision:b.dataset.smart,approval_id:crypto.randomUUID()}})});toast('I’ll prepare that next.');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.original){openEmail(id).catch(e=>toast(e.message,true));return}
 if(b.dataset.heldRead){openEvent(b.dataset.heldRead,'');return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)

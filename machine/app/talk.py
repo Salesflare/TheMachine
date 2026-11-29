@@ -27,7 +27,7 @@ from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
 from machine.store.decisions import handoff_wait
 from machine.store.promises import promise_state
-from machine.store import proposals
+from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
 import security_levels
@@ -281,8 +281,11 @@ class TalkApp:
         for item in asked['items']:
             approval = 'voice:' + uuid.uuid4().hex
             action = self.talk_draft(item['sid'], item['revision']) or {}
+            with self.store.connect() as db:
+                said = proposals.read_out(db, item['sid'], item['revision'])
             try:
-                self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', hold=talk_live.UNDO_SECONDS)
+                with decision_rows.tapped({'suggestion_id': item['sid'], 'rev': said}, surface='talk'):
+                    self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', hold=talk_live.UNDO_SECONDS)
             except ValueError:
                 continue
             sent.append({'suggestion_id': item['sid'], 'approval_id': approval, 'to': self.talk_who(action)[1] if action else '',

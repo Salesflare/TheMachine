@@ -511,13 +511,16 @@ def decisions(r):
     rows = [d for d in r.rows('SELECT * FROM decisions WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,)) if r.before(d['created_at'])]
     notes = {} if r.cutoff else {a['decision_id']: a for a in r.rows('SELECT * FROM decision_annotations WHERE decision_id IN (SELECT id FROM decisions WHERE suggestion_id=?)', (sid,))}
     bound = {j['approval_id'] for j in r.rows('SELECT * FROM action_jobs WHERE suggestion_id=?', (sid,)) if r.before(j['created_at'])}
+    typed = lambda d, name: d[name] if name in d.keys() else None  # a database from before these columns has none
     for d in rows:
         note = notes.get(d['id'])
         r.add('decided', 'decision', d['created_at'], voice_of(d['source']), 'decisions', 'recorded', 'decision:' + d['id'],
-              choice=d['choice'], words=d['feedback'], source=d['source'], marked=note['status'] if note else None)
+              choice=d['choice'], words=d['feedback'], source=d['source'], marked=note['status'] if note else None,
+              actor=typed(d, 'actor'), surface=typed(d, 'surface'), until=typed(d, 'until'),
+              on_revision=f"{sid}#{typed(d, 'on_revision')}" if typed(d, 'on_revision') else None)
     owners = [d for d in rows if voice_of(d['source']) == 'owner']
-    if any(d['id'] not in bound for d in owners):
-        r.gap('decided', 'decision.what_was_on_screen', 'never_recorded', 'A decision does not name the to-do text or the draft the owner was looking at.')
+    if any(d['id'] not in bound and not typed(d, 'on_revision') for d in owners):
+        r.gap('decided', 'decision.what_was_on_screen', 'never_recorded', 'This decision does not name the version of the to-do or the draft the owner was looking at.')
     if any(d['choice'] == 'other' and d['feedback'] for d in owners):
         r.gap('decided', 'conversation.machine_side', 'openclaw_only', "The Machine's side of this to-do's chat is kept only in OpenClaw's session store.")
     if not owners:

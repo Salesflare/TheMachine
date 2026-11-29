@@ -898,7 +898,7 @@ class Requests(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(nudge), card))
             db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
                        "VALUES('j1',?,'r1',?,'sent',?,?,'ap1','dashboard','')", (card, json.dumps(nudge), NOW.isoformat(), NOW.isoformat()))
-            db.execute("INSERT INTO decisions VALUES('ap1',?,'send','','dashboard',?)", (card, NOW.isoformat()))
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('ap1',?,'send','','dashboard',?)", (card, NOW.isoformat()))
             self.assertTrue(settle_sent(self.store, db, card, 'j1'))
         row = self.card_row(card)
         self.assertEqual(row['status'], 'snoozed')  # waiting on Kim again, until the next check-in

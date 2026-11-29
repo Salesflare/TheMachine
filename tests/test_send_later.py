@@ -23,7 +23,7 @@ import machine.sources.gmail as machine_sources_gmail
 from machine import kinds
 from machine.export import hold as export_hold
 from machine.owner_error import OwnerError
-from machine.store import send_later
+from machine.store import decision_rows, proposals, send_later
 from machine.store.decisions import draft_saved
 import sources
 
@@ -113,6 +113,33 @@ class SendLater(unittest.TestCase):
         app = app or self.app()
         app.send_later_step()
         return app.action_step(self.transport)
+
+    def test_the_decision_written_at_its_time_names_what_was_on_screen_at_the_approval(self):
+        self.prepared()
+        with self.store.connect() as db:
+            rev = proposals.note(db, self.sid, 'preparation')  # the to-do with its draft, as a run logs it
+        with decision_rows.tapped({'suggestion_id': self.sid, 'rev': rev}, 'Mozilla/5.0 (Linux; Android 16) TheMachineApp/1'):
+            self.schedule()
+        self.assertEqual((self.row()['on_revision'], self.row()['surface']), (rev, 'phone_app'))
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM decisions WHERE id='a1'").fetchone())  # none until it goes
+            db.execute("UPDATE suggestions SET body='A review rewrote it in the meantime.' WHERE id=?", (self.sid,))
+            proposals.note(db, self.sid, 'review')
+        self.run_step(LATER)
+        with self.store.connect() as db:
+            made = dict(db.execute("SELECT * FROM decisions WHERE id='a1'").fetchone())
+        self.assertEqual((made['on_revision'], made['actor'], made['surface'], made['choice']), (rev, 'owner', 'phone_app', 'send'))
+
+    def test_a_schedule_from_before_these_columns_still_goes(self):
+        self.scheduled()
+        with self.store.connect() as db:
+            for name in ('on_revision', 'surface'):
+                db.execute(f'ALTER TABLE scheduled_sends DROP COLUMN {name}')
+        self.store = machine_main.Store(self.path)  # the next start adds them, empty
+        self.run_step(LATER)
+        with self.store.connect() as db:
+            made = dict(db.execute("SELECT * FROM decisions WHERE id='a1'").fetchone())
+        self.assertEqual((made['on_revision'], made['actor'], made['surface']), (None, 'owner', 'dashboard'))
 
     def sync(self, at, *events, account='work'):
         self.at(at)

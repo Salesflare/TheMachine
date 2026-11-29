@@ -117,7 +117,7 @@ import activity_log
 import bounces
 import mail_senders
 from machine import kinds, todo_states
-from machine.store import todo_moves
+from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 
 SCHEMA = '''
@@ -1322,8 +1322,7 @@ def bounced(db, event_id, address, now):
         if not same:
             continue
         db.execute("UPDATE follow_up_cards SET why='bounced' WHERE suggestion_id=?", (r['suggestion_id'],))
-        db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('follow-up-bounced:' + r['suggestion_id'], r['suggestion_id'], 'bounced', WHY['bounced'], 'assistant', now))
+        decision_rows.write(db, 'follow-up-bounced:' + r['suggestion_id'], r['suggestion_id'], 'bounced', WHY['bounced'], 'assistant', now, who=decision_rows.BY_RULE, ignore=True)
         marked.append(r['suggestion_id'])
     return marked
 
@@ -1550,8 +1549,7 @@ def bring_back(db, suggestion_id, decision_id, now):
     reopen(db, suggestion_id)
     db.execute('UPDATE suggestions SET undo_until=NULL,closed_decision_id=NULL,feedback_until=NULL WHERE id=?', (suggestion_id,))
     todo_moves.transition(db, suggestion_id, todo_states.PREPARED, 'follow_up_back', at=now)
-    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (decision_id, suggestion_id, 'reopen', SKIP_BACK, 'dashboard', now))
+    decision_rows.write(db, decision_id, suggestion_id, 'reopen', SKIP_BACK, 'dashboard', now, who=decision_rows.AS_NAMED)
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
     return {'id': suggestion_id, 'status': 'prepared'}
 
@@ -1665,8 +1663,7 @@ def close(db, suggestion_id, why, now, state='stopped', source='assistant', deci
     db.execute("UPDATE suggestions SET closed_from=CASE WHEN ? THEN status ELSE closed_from END,early=0 "
                f"WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}", (int(source == 'dashboard'), suggestion_id))
     if todo_moves.transition(db, suggestion_id, todo_states.REJECTED, 'follow_up_' + why, only=todo_states.OPEN, at=now):
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   (decision_id or 'follow-up-' + why + ':' + suggestion_id, suggestion_id, 'reject', WHY.get(why, why), source, now))
+        decision_rows.write(db, decision_id or 'follow-up-' + why + ':' + suggestion_id, suggestion_id, 'reject', WHY.get(why, why), source, now, who=decision_rows.AS_NAMED)
         db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','starting','running','blocked')",
                    (now, suggestion_id))
         db.execute("UPDATE deliveries SET status='cancelled',reminder=0,needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=? "

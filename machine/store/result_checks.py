@@ -28,7 +28,7 @@ import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.prompts.result_check import verdict as kept_verdict
-from machine.store import done_checks, message_view, outcomes, todo_moves
+from machine.store import decision_rows, done_checks, message_view, outcomes, todo_moves
 from machine.text import encoded
 
 LEASE = dt.timedelta(minutes=15)
@@ -146,8 +146,7 @@ def claim(db, stamp, limit=1, mine=None):
 
 
 def _line(db, sid, text, stamp, key):
-    db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (PREFIX + hashlib.sha256(f'{sid}:{key}'.encode()).hexdigest()[:32], sid, 'update', text[:200], 'assistant', stamp))
+    decision_rows.write(db, PREFIX + hashlib.sha256(f'{sid}:{key}'.encode()).hexdigest()[:32], sid, 'update', text[:200], 'assistant', stamp, who=decision_rows.BY_MACHINE, ignore=True)
 
 
 def _come_back(db, row, line, stamp, owed):

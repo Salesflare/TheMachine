@@ -121,6 +121,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/app/export.py` (`ExportApp`): Settings, Export: an export in the background, its download, an upload
     to import and its Import now (`EXPORT_ACTIONS`; `machine/export/staged.py` marks a staged import confirmed). Another
     way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`.
+  - `machine/store/decision_rows.py`: the one writer of `decisions` (`write()`): who decided (`actor`), where
+    (`surface`), which version of the to-do was on screen (`on_revision`, the status's `rev` sent back with the tap)
+    and until when a snooze runs (`until`). Record only, never a check
+    ([intelligence.md](intelligence.md#decisions-bound-and-typed), `tests/test_decision_rows.py`).
   - `machine/action_basis.py`: what allowed each outward step (a tap, Do it, the owner's words, a setting), recorded
     with the step in `action_jobs.basis` and `preparation_runs.basis` and said in Settings, Activity. Record only,
     never a check (`tests/test_action_basis.py`).
