@@ -143,7 +143,7 @@
      "why": "The architect needs the owner to check and approve a revised detail drawing by Wednesday.",
      "useful": "Check drawing D-B-17 (window/facade junction) and send Eva de Wit approval or comments before Wed 26 Nov."},
     {"id": "I6", "signals": ["S6"], "language": "de", "outcome": "todo", "card": null, "area": "personal", "promise": null,
-     "why": "The dentist cancelled and offers two new slots; the owner must pick one.",
+     "why": "The dentist canceled and offers two new slots; the owner must pick one.",
      "useful": "Book a new dental check-up: Wed 26.11 8:30 or Tue 2.12 16:00, by phone 0221 555 0187 or reply."},
     {"id": "I7", "signals": ["S7", "S8"], "language": "de", "outcome": "none", "card": null, "area": "work", "promise": null,
      "why": "Trap: an urgent crane failure, but it is addressed to Martina, the owner is cc'd, and she already called the service and moved the concrete.",

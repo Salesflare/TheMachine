@@ -139,9 +139,10 @@ def seed(A, machine, folder, batch):
         saved = store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30',
                               work=todo['area'] == 'work', personal=todo['area'] == 'personal', waiting_on=todo.get('waiting_on'))
         cards[todo['key']] = saved['id']
-        status = {'snoozed': 'snoozed', 'done': 'completed', 'waiting': 'pending', 'pending': 'pending'}[todo['status']]
-        with store.connect() as db:
-            db.execute('UPDATE suggestions SET status=?,snoozed_until=? WHERE id=?', (status, later if status == 'snoozed' else None, saved['id']))
+        if todo['status'] == 'snoozed':  # as the owner left it, through the Store's own decision path
+            store.decide(saved['id'], 'snooze', '', 'eval-snooze-' + todo['key'], 'dashboard', snoozed_until=later)
+        elif todo['status'] == 'done':
+            store.decide(saved['id'], 'complete', '', 'eval-done-' + todo['key'], 'dashboard')
     for account in {m['account'] for m in machine['signals']}:
         store.commit_page(account, {}, [event(m, machine) for m in machine['signals'] if m['account'] == account])
     with store.connect() as db:

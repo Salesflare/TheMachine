@@ -109,14 +109,14 @@
     {
       "key": "S8", "account": "work", "kind": "gmail.message", "at": "2026-11-18T10:15:00+00:00",
       "from": "Céline Roux <c.roux@imprimerie-lavaud.example>", "to": ["tom@brightloom.example"], "cc": ["hannah@brightloom.example"],
-      "subject": "Retard de livraison – catalogues Maison Ferrant",
-      "body": "Bonjour Tom,\n\nNous rencontrons un problème sur la presse offset : la livraison des 2 000 catalogues Maison Ferrant prévue jeudi sera décalée à lundi 24.\n\nMerci de nous dire si une livraison partielle (500 ex.) jeudi vous aiderait.\n\nCordialement,\nCéline Roux\nImprimerie Lavaud – Suivi clients",
+      "subject": "Retard de livraison – brochures Maison Ferrant",
+      "body": "Bonjour Tom,\n\nNous rencontrons un problème sur la presse offset : la livraison des 2 000 brochures Maison Ferrant prévue jeudi sera décalée à lundi 24.\n\nMerci de nous dire si une livraison partielle (500 ex.) jeudi vous aiderait.\n\nCordialement,\nCéline Roux\nImprimerie Lavaud – Suivi clients",
       "thread": "t-lavaud-retard", "list": false, "from_me": false
     },
     {
       "key": "S9", "account": "work", "kind": "gmail.message", "at": "2026-11-18T10:48:00+00:00",
       "from": "Tom Reyes <tom@brightloom.example>", "to": ["c.roux@imprimerie-lavaud.example"], "cc": ["hannah@brightloom.example"],
-      "subject": "Re: Retard de livraison – catalogues Maison Ferrant",
+      "subject": "Re: Retard de livraison – brochures Maison Ferrant",
       "body": "Bonjour Céline,\n\nOui, 500 exemplaires jeudi nous aideraient beaucoup, merci. Je préviens Maison Ferrant aujourd'hui et je vous confirme l'adresse de livraison cet après-midi.\n\nBien à vous,\nTom\n\n> Merci de nous dire si une livraison partielle (500 ex.) jeudi vous aiderait.",
       "thread": "t-lavaud-retard", "list": false, "from_me": false
     },

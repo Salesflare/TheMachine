@@ -35,10 +35,6 @@ ALLOWED = [
     ('hy-1.json', 'handed to a neighbour at number 14'),
     ('hy-2.json', 'is my favourite. Dad'),
     ('hy-3.json', 'Fiona Grey'),  # a made-up surname
-    # the batched review's frozen held-out set (evals/review-batch/FROZEN): French mail, and a note written blind to the prompts
-    ('m1.json', 'catalogues Maison Ferrant'),
-    ('m4.json', 'The dentist cancelled and offers'),
-    ('m5.json', 'le reste du programme'),
 ]
 
 

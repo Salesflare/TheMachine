@@ -57,6 +57,12 @@ sixteenth of the tokens and a third of the time. Both arms miss the same kind of
 read as handled instead of waiting, and one or two notices that need nothing. The agent arm leaves out OpenClaw's own
 system prompt, so its real tokens are higher.
 
+These results were produced on the set as first frozen, and on seeding that set snoozed and done to-dos' status
+directly. After the run, for the US English check, three words with a UK spelling changed without changing what an
+item means: two French words became "brochures" (m1, 3 times) and "planning" (m5), and an expected-outcome note now
+says "canceled" (m4). FROZEN was updated to match. Snoozed and done to-dos are now seeded through
+Store.decide, as the owner's own snooze or done, with no note.
+
 ## Run
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
