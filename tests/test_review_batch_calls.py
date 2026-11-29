@@ -323,19 +323,65 @@ class BatchedReview(unittest.TestCase):
                 unittest.mock.patch.object(batch_review, 'MAX_CHUNKS', 2):
             result, _ = self.review(model)
         self.assertEqual((result, len(model.prompts)), ('ok', 2))
-        left = self.rows('SELECT id FROM events WHERE analyzed_version<version')
+        left = self.rows('SELECT id,deferrals FROM events WHERE analyzed_version<version')
         self.assertEqual(len(left), 1)
         self.assertIn(left[0]['id'], ids.values())
+        self.assertEqual(left[0]['deferrals'], 0)  # released, not deferred: no step toward being set aside, its place kept
+
+    @staticmethod
+    def clock(*times):
+        """A run's clock: these readings in turn, then the last one for good."""
+        left = list(times)
+        return lambda: left.pop(0) if len(left) > 1 else left[0]
 
     def test_no_call_starts_after_the_runs_deadline(self):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
-        times = iter([0, 10, 5000, 5000, 5000, 5000])  # the deadline is set, the first call goes, then time is up
         model = Model(lambda prompt: {})
+        # the deadline is set, the first call goes, then time is up
         with unittest.mock.patch.object(batch_review, 'chunks', lambda views: [[v] for v in views]), \
-                unittest.mock.patch.object(batch_review, 'clock', lambda: next(times)):
+                unittest.mock.patch.object(batch_review, 'clock', self.clock(0, 10, 10, 5000)):
             result, _ = self.review(model)
         self.assertEqual((result, len(model.prompts)), ('ok', 1))
-        self.assertEqual(len(self.rows('SELECT id FROM events WHERE analyzed_version<version')), 1)
+        left = self.rows('SELECT deferrals FROM events WHERE analyzed_version<version')
+        self.assertEqual([r['deferrals'] for r in left], [0])
+
+    def test_no_re_ask_or_follow_up_starts_after_the_deadline(self):
+        ids = self.commit(message('one', 'A', 'a'))
+        model = Model('no json here')  # unreadable: the re-ask would come after the deadline
+        with unittest.mock.patch.object(batch_review, 'clock', self.clock(0, 10, 10, 5000)):
+            result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('ok', 1))
+        self.assertEqual(self.rows('SELECT deferrals FROM events WHERE analyzed_version<version'), [{'deferrals': 0}])
+        self.commit(message('two', 'Order form', 'Can you sign the order form?'))
+        calls = []
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            calls.append(name)
+            if name == 'suggest':
+                raise ValueError('Give a body')  # told back: a follow-up would come after the deadline
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        self.app.config['review_worker']['gap_seconds'] = 0
+        model = Model(lambda prompt: {'todos': [{'event_ids': [ids['one']], 'title': 'Sign it'}]})
+        later = (dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)).isoformat()
+        with unittest.mock.patch.object(batch_review, 'clock', self.clock(0, 10, 10, 5000)), patch_everywhere(a, 'now', return_value=later):
+            result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('ok', 1))
+
+    def test_each_call_ends_by_the_runs_deadline(self):
+        ids = self.commit(message('one', 'A', 'a'))
+        timeouts = []
+
+        def run(config, text, model, thinking, timeout=None):
+            timeouts.append(timeout)
+            return json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Nothing'}]})
+        self.app.batch_turn = None
+        start = 1500 - batch_review.FINISH_RESERVE - 40  # 40 s of the run left when the call starts
+        with unittest.mock.patch.object(batch_review.model_service, 'run', run), \
+                unittest.mock.patch.object(batch_review, 'clock', self.clock(0, start)):
+            self.assertEqual(self.app.review_step(Runner()), 'ok')
+        self.assertEqual(timeouts, [40])
 
     def test_runs_that_need_lookups_go_to_the_agent_turn(self):
         for key in batch_review.AGENT_PARTS:

@@ -17,8 +17,10 @@ learn from go to the agent turn as before. Anything that fails here (no model, a
 finish still refused) ends the run with an error: its claim goes back, unreviewed, and the next run is an agent turn,
 which resumes it; once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
 most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLLOW_UPS more, each asked once more when
-unreadable (model_reply.ask); no call starts after the run's deadline (review_worker timeout_seconds less
-CALL_TIMEOUT). Messages past either bound are deferred: the next run reviews them."""
+unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
+(review_worker timeout_seconds less FINISH_RESERVE), and each call's timeout is what is left of it. Messages past
+either bound are released (finish_analysis _released_ids): unreviewed, with no deferral counted, so the next run
+takes them in their place."""
 import json
 import logging
 import re
@@ -47,7 +49,12 @@ CLIPPED_CHARS = 30000  # the rest of clipped bodies read for a claim, at most
 CALL_TIMEOUT = 300
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
+FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
 clock = time.monotonic
+
+
+class TimeUp(ValueError):
+    """The run's deadline came before a call could start."""
 # What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
 AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped')
 # Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
@@ -93,6 +100,7 @@ class Answers:
     def __init__(self):
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
+        self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
 
     def add(self, answer, batch):
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
@@ -117,7 +125,10 @@ class Answers:
 
     def finish(self, analysis_id, ids, host):
         projects = {n: sorted(set(v)) for n, v in self.projects.items() if v}
-        return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.', 'reviewed_ids': [i for i in ids if i not in self.defer],
+        released = sorted(set(ids) & self.released - self.defer)
+        return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.',
+                'reviewed_ids': [i for i in ids if i not in self.defer and i not in self.released],
+                **({'_released_ids': released} if released else {}),
                 'no_todo': list(self.no_todo.values()), **({'replies': list(self.replies.values())} if self.replies else {}),
                 **({'projects': projects} if projects else {}), **({'stages': self.stages} if self.stages else {}),
                 **({'team': list(self.team.values())} if self.team else {}), **({'read': self.read} if self.read else {}), **host}
@@ -139,9 +150,18 @@ class BatchReviewApp:
         swap = tuple(over.split('/', 1)) if over else background_model(self.config)
         return ('/'.join(swap) if swap else None), None
 
-    def batch_ask(self, prompt, model):
-        """One call's JSON answer (a dict); asked once more when it can't be read (model_reply.ask)."""
-        turn = self.__dict__.get('batch_turn') or (lambda text: model_service.run(self.config, text, model[0], model[1], timeout=CALL_TIMEOUT))
+    def batch_ask(self, prompt, model, deadline=None):
+        """One call's JSON answer (a dict); asked once more when it can't be read (model_reply.ask). No call, the
+        second one included, starts after the deadline (TimeUp), and none may run past it."""
+        given = self.__dict__.get('batch_turn')
+
+        def turn(text):
+            left = CALL_TIMEOUT if deadline is None else deadline - clock()
+            if left < 1:
+                raise TimeUp  # never shown: batch_round releases the batch or stops its follow-ups
+            if given:
+                return given(text)
+            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)))
         return model_reply.ask(turn, prompt, model_reply.read)
 
     def batch_review(self, run, request, memory, parts, extras=''):
@@ -170,7 +190,7 @@ class BatchReviewApp:
     def batch_review_claim(self, run_id, session, model, parts, extras):
         host = {'_review_session': session, '_review_run': run_id}
         timeout = int((self.config.get('review_worker') or {}).get('timeout_seconds') or RUN_TIMEOUT)
-        deadline = clock() + max(60, timeout - CALL_TIMEOUT)  # the last call still ends within the run's time
+        deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
         accounts = [a['id'] for a in self.config['accounts']]
         claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
         if claim.get('busy') or not claim.get('analysis_id'):
@@ -193,8 +213,8 @@ class BatchReviewApp:
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         for n, part in enumerate(chunks(views)):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
-            if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: these wait for the next run, unreviewed
-                answers.defer |= batch
+            if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
+                answers.released |= batch
                 continue
             prompt = batch_prompt(accounts, part, status, claim, **context)
             self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
@@ -216,21 +236,27 @@ class BatchReviewApp:
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while
         the run's deadline allows."""
         rounds, newer = 0, []
-        if told:
-            answer = self.batch_ask(prompt + follow_up(told), model)
-        else:
-            answer = self.batch_ask(prompt, model)
+        try:
+            answer = self.batch_ask(prompt + follow_up(told) if told else prompt, model, deadline)
+        except TimeUp:
+            if told:  # the finish's retry: it ends the run, the claim goes back
+                raise
+            answers.released |= batch  # never asked: released for the next run, in their place
+            return []
         while True:
             answers.add(answer, batch)
             told, newer = self.batch_apply(answer, batch, run_id, session)
-            if not told or rounds >= FOLLOW_UPS or (deadline is not None and clock() >= deadline):
+            if not told or rounds >= FOLLOW_UPS:
                 break
             rounds += 1
             shown = self.batch_events(accounts, newer) if newer else []
             batch |= {v['id'] for v in shown if isinstance(v.get('id'), int)} & set(newer)
             again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
                 '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
-            answer = self.batch_ask(again, model)
+            try:
+                answer = self.batch_ask(again, model, deadline)
+            except TimeUp:  # what was applied stays; what was told back is left as the service left it
+                break
         return told
 
     def batch_apply(self, answer, batch, run_id, session):

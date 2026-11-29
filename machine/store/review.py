@@ -1381,8 +1381,12 @@ class ReviewStore:
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
-                        no_todo=None):
+                        no_todo=None, released_ids=None):
+        """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
+        machine/app/batch_review.py): unreviewed like deferred ones, but not the review's choice to wait, so they count
+        no deferral and keep their place in the queue. Host-owned: the plugin never takes it from a model."""
         owner_run = service_run(owner_session, owner_run)
+        released = set(released_ids or ())
         # A move to a board's last stage proven by a live page: opened here, before the write transaction (project_success.py)
         checked = project_success.check_links(self.connect, self.accounts, stages if isinstance(stages, list) else [])
         with self.connect() as db:
@@ -1496,7 +1500,9 @@ class ReviewStore:
                     continue
                 if item['id'] not in reviewed:
                     item['deferred'] = True
-                    if item['id'] not in not_saved:  # a failed save is not the review's choice to wait: it never sets a message aside
+                    if item['id'] in released:
+                        item['released'] = True
+                    elif item['id'] not in not_saved:  # a failed save is not the review's choice to wait: it never sets a message aside
                         db.execute('UPDATE events SET deferrals=deferrals+1 WHERE id=? AND version=?', (item['id'], item['version']))
                     continue
                 db.execute('UPDATE events SET analyzed_version=? WHERE id=? AND version=?',

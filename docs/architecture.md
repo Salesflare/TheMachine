@@ -179,8 +179,10 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   handoff_on_it, graph for a role a message shows, finish_analysis) under the run's stamp, so dedupe, the
   newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the proposal log and the run record
   stay where they are; a batch with a meeting's notes or transcript gets the meeting notes rule. What a check tells
-  back goes to the model in at most two short calls more. A run makes at most 6 calls of messages and starts none
-  after its deadline (`timeout_seconds` less 5 minutes): the messages past either wait for the next run. A run with
+  back goes to the model in at most two short calls more. A run makes at most 6 calls of messages and starts no call,
+  re-asks and follow-ups included, after its deadline (`timeout_seconds` less a minute), each call's timeout capped
+  by the time left: the messages past either go back unreviewed with no deferral counted, in their place for the next
+  run. A run with
   boards to sort, a board's look through the history, organizations or people with no role to check, unnamed work,
   possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before, and so does the run
   after a batched one failed (its claim goes back unreviewed); once that agent turn ends, runs are batched again
