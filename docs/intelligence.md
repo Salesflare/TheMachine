@@ -2061,3 +2061,39 @@ stay.
 What stays is a keyed hash of their addresses and other identifiers, so they are not added, looked up or learned about
 again: new messages from them, or only to them, are not kept. On a hosted Machine the control plane keeps nothing about
 people to delete.
+
+## Deletion reach
+
+Every table has a line in one registry (`machine/export/inventory.py`, next to the retention classes): the columns that
+tie its rows to a message, a to-do, a decision, a Do it job, a note, a person, an account or a Fleet, or why it holds
+nothing about a person or a message. Each way of deleting runs its own code first, then one shared rule
+(`deletion_reach.py`): every row tied to what goes is deleted, or loses that link when the row belongs to
+something that stays. A new table only needs its line. `tests/test_deletion_reach.py` fails when a table has none, and
+fills every linked table with made-up rows to check that each path leaves nothing behind and reaches no further.
+
+| Path | Code | What it clears |
+|---|---|---|
+| Excluding a message or thread | `exclude_sources` in `machine/store/core.py` | everything tied to the message |
+| Delete permanently on a person | `delete_person_everywhere` in `machine/app/graph_actions.py` | the person, their messages, the notes about them |
+| Leaving a Work Fleet | `work_removal.purge`, then the Fleet's own forget | the company's messages, to-dos made only from them, their decisions and jobs, the accounts, what the Fleet shared |
+| Deleted or revoked at the source | the tombstone in `machine/store/events.py` | the message's text, its earlier readings and the copies of its words (search vectors and passages) |
+| Disconnecting an account | `onboarding.disconnect` | only a chat source's own copy (Telegram, Signal); what the account brought in stays |
+| Deleting the account | the control plane | the server and its disk, whole; the keys of its backups, so none can be read |
+
+What stays on purpose:
+
+- What is about someone or something that stays and only cites the message: a permanent id first seen there, a role
+  or organization (also one you set), a domain you hid, your change whose old value the message gave. The row stays;
+  the link to the message goes, with the line it quoted and the old value. The row keeps the message's account, so
+  leaving that Work Fleet later still takes it. A list of messages (what a to-do used, a board's ask, unnamed work)
+  loses that one, and the row goes only when none are left; unnamed work also loses that message's title.
+- A follow-up's to-do and a meeting's notes job keep the bare id of the message they followed, with no words.
+- Ledger lines without words: a review's receipt marks a message as gone, and a deletion at the source keeps that
+  the message existed and when it went.
+- A to-do is your own work: Delete permanently takes the person's name and addresses out of it, leaving a Work Fleet
+  deletes only the to-dos made from the company's sources alone.
+- After a deletion at the source, what was learned from the message (a role, where someone works, a promise) stays,
+  with any short quote it keeps. Whether that goes too is an open decision.
+- Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
+  says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail); the
+  others are listed in the registry (`TEXT`) and keep their words.

@@ -51,6 +51,7 @@ import locale_prefs
 import run_stamp
 import timeutil
 
+import deletion_reach
 import enrichment
 import experience
 import forgotten_people
@@ -230,6 +231,10 @@ def ensure(db):
     for column in ('event_id INTEGER', 'quote TEXT', 'hints TEXT', 'checked_at TEXT'):  # a role's evidence and when it was last read
         if column.split()[0] not in have:
             db.execute('ALTER TABLE person_roles ADD COLUMN ' + column)
+    for table in ('person_roles', 'person_orgs', 'graph_relations', 'graph_resources', 'hidden_domains'):
+        # the account of the message it cited, kept when that message goes and the link is cleared (deletion_reach.py)
+        if 'account_id' not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+            db.execute(f'ALTER TABLE {table} ADD COLUMN account_id TEXT')
     if 'people_shown' not in {r[1] for r in db.execute('PRAGMA table_info(graph_role_asks)')}:  # the ask showed an organization's people with their roles
         db.execute('ALTER TABLE graph_role_asks ADD COLUMN people_shown INTEGER NOT NULL DEFAULT 0')
     have = {r[1] for r in db.execute('PRAGMA table_info(projects)')}
@@ -2219,8 +2224,9 @@ def set_role(db, node_id, role, source, now, event_id=None, quote=None):
     if not role:
         db.execute('INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,checked_at) VALUES(?,?,?, ?,?)', (row['id'], '', 'owner', now, now))
     elif same:
-        db.execute('UPDATE person_roles SET source=?,checked_at=?,event_id=coalesce(?,event_id),quote=coalesce(?,quote),hints=? WHERE identifier=?',
-                   (source if source == 'owner' else current['source'], now, event_id, quote, json.dumps(json.loads(row['info']).get('hints', [])), row['id']))
+        db.execute('UPDATE person_roles SET source=?,checked_at=?,event_id=coalesce(?,event_id),quote=coalesce(?,quote),hints=?,'
+                   'account_id=CASE WHEN ? IS NULL THEN account_id END WHERE identifier=?',  # read again from a message: it rests on that one
+                   (source if source == 'owner' else current['source'], now, event_id, quote, json.dumps(json.loads(row['info']).get('hints', [])), event_id, row['id']))
     else:
         db.execute('INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,event_id,quote,hints,checked_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (row['id'], role, source, now, event_id if source != 'owner' else current['event_id'] if current and current['role'].casefold() == role.casefold() else None,
@@ -3949,6 +3955,16 @@ def _scrub(text, needles):
     return text
 
 
+def unnamed_lost_messages(db, rowids):
+    """Unnamed work that lost some of its messages (deletion_reach.py): its titles and size again, from those it still has."""
+    from machine.graph import rows
+    for rowid in rowids:
+        found = db.execute('SELECT event_ids FROM graph_unnamed WHERE rowid=?', (rowid,)).fetchone()
+        if found:
+            ids = [i for i in json.loads(found[0]) if isinstance(i, int)]
+            db.execute('UPDATE graph_unnamed SET titles=?,size=? WHERE rowid=?', (json.dumps(rows.unnamed_titles(db, ids)), len(ids), rowid))
+
+
 def mentions(text, needles):
     return isinstance(text, str) and any(re.search(r'(?<![\w@.])' + re.escape(n) + r'(?![\w@])', text, re.IGNORECASE) for n in needles)
 
@@ -3978,15 +3994,16 @@ def delete_person(db, node_id, config, now):
     gone = forgotten(db)
     owner = Owner(config or {}, db)
     # Messages they sent, or only between them and the owner.
-    dropped = []
+    dropped, origins = [], {}
     if _table(db, 'events'):
-        for e in db.execute('SELECT id,kind,metadata FROM events').fetchall():
+        for e in db.execute('SELECT id,kind,metadata,account_id FROM events').fetchall():
             try:
                 m = json.loads(e['metadata'])
             except (TypeError, ValueError):
                 continue
             if isinstance(m, dict) and from_forgotten(e['kind'], m, owner, gone):
                 dropped.append(e['id'])
+                origins[e['id']] = e['account_id']
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
     marks = ','.join('?' * len(ids))
     for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
@@ -4062,6 +4079,9 @@ def delete_person(db, node_id, config, now):
     experience.forget_mentions(db, functools.partial(mentions, needles=needles), about_them)
     change_log.forget_mentions(db, functools.partial(mentions, needles=needles), change_log.nodes('facts', facts),  # their notes' and to-dos' old words
                                dict(zip(change_log.nodes('suggestions', about_them), about_them.values())))
+    # Every other row tied to them, their messages or their notes (inventory.LINKS)
+    for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
+        deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
 
 

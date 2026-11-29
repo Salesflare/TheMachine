@@ -39,6 +39,7 @@ import time
 from pathlib import Path
 
 import change_log
+import deletion_reach
 import experience
 import fleet_log
 import grant_history
@@ -255,7 +256,8 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link
         # them go below.
         facts = _learned(db, tables, cards, decisions)
-        experience.forget_jobs(db, experience.jobs(db, cards))
+        jobs = experience.jobs(db, cards)
+        experience.forget_jobs(db, jobs)
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
@@ -263,7 +265,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         change_log.forget(db, change_log.nodes('suggestions', cards), events)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
             kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
-        entities.leaving(db, events, config, timeutil.stamp())  # a permanent id someone known personally too gets back on the rebuild below
+        entities.leaving(db, events, config, timeutil.stamp(), gone_accounts)  # a permanent id someone known personally too gets back on the rebuild below
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
@@ -290,6 +292,9 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                     db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items, separators=(',', ':')), review['id']))
                     review_whys.drop(db, review['id'], events)
             _chunks(db, 'DELETE FROM events WHERE id IN ({})', events)
+        # Every other row the registry ties to what goes (inventory.LINKS), by a column the loop above doesn't know
+        for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
+            deletion_reach.gone(db, kind, values)
         change_log.prune(db)  # what the notes and promises that went said before (a lesson held back keeps its own)
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)

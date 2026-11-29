@@ -651,10 +651,10 @@
   "graph_org_asks": {"columns": ["identifier", "run_id", "asked_at"], "rows": [
 
   ]},
-  "graph_relations": {"columns": ["a", "b", "relation", "source", "event_id", "created_at", "run_id", "run_attempt"], "rows": [
-    ["email:thibault@meridianrobotics.example", "email:oskar@meridianrobotics.example", "colleague of", "review", 110, "2026-03-09T03:30:00+00:00", null, null]
+  "graph_relations": {"columns": ["a", "b", "relation", "source", "event_id", "created_at", "run_id", "run_attempt", "account_id"], "rows": [
+    ["email:thibault@meridianrobotics.example", "email:oskar@meridianrobotics.example", "colleague of", "review", 110, "2026-03-09T03:30:00+00:00", null, null, null]
   ]},
-  "graph_resources": {"columns": ["identifier", "resource", "source", "event_id", "name", "created_at"], "rows": [
+  "graph_resources": {"columns": ["identifier", "resource", "source", "event_id", "name", "created_at", "account_id"], "rows": [
 
   ]},
   "graph_role_asks": {"columns": ["identifier", "run_id", "asked_at", "people_shown"], "rows": [
