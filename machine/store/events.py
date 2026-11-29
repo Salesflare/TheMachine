@@ -29,7 +29,7 @@ from machine.sources.calendar import (
     event_files,
     room_name,
 )
-from machine.sources.exclusions import excluded_by_rules, first_rule, routine_rules
+from machine.sources.exclusions import default_exclusions, excluded_by_rules, first_rule, routine_rules
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, row_sides
@@ -43,18 +43,84 @@ import verified_sender
 from machine.owner_error import OwnerError
 
 
-# A message's earlier readings, for the owner's own read-only experience reader (`assistant experience`), which names
-# no table of theirs itself: today's access rules hold there, and a cleared or deleted reading keeps no text.
-VERSIONS = 'event_versions'
+def message_check(db, config):
+    """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
+    shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
+    someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
+    board or project (knowledge.held). A check that cannot run hides."""
+    import knowledge  # knowledge.py reads the store's modules
+    config = config if isinstance(config, dict) else {}
+    accounts = {a['id']: a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id')}
+    rules = {i: routine_rules((a.get('exclude') or []) + default_exclusions(config, a))[0] for i, a in accounts.items()}
+    gone = owner = None
+    broken = False
+    try:
+        if graph.anyone_forgotten(db):
+            gone, owner = graph.forgotten(db), graph.Owner(config, db)
+    except sqlite3.Error:
+        broken = True
+    held = {}
+
+    def check(row):
+        meta = row['metadata'] if isinstance(row['metadata'], dict) else _meta(row['metadata'])
+        if row['account_id'] not in accounts:
+            return 'Its account is no longer on this Machine.'
+        if excluded_by_rules(rules.get(row['account_id']), {'title': row['title'], 'body': row['body'], 'metadata': meta}):
+            return 'An exclusion rule covers it.'
+        if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
+            return 'It is from someone deleted permanently.'
+        if row['id'] not in held:
+            try:
+                held[row['id']] = bool(knowledge.held(db, [{'id': row['id'], 'kind': row['kind'], 'metadata': meta}]))
+            except sqlite3.Error:
+                held[row['id']] = True
+        if held[row['id']]:
+            return 'It is kept private.'
+        return None
+    return check
 
 
-def readings(db, event_id):
-    """Every reading of a message the Machine still has, oldest first, the current one last."""
-    return event_versions.readings(db, event_id)
+def _meta(value):
+    try:
+        found = json.loads(value) if isinstance(value, str) and value else {}
+    except ValueError:
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+WITHHELD = {'title': None, 'body': None, 'metadata': '{}'}
+
+
+def readings(db, event_id, config):
+    """Every reading of a message the Machine still has, oldest first, the current one last, holding only what may be
+    shown today: [] for a message that is gone. A reading that a deletion at the source cleared, that an exclusion
+    rule of today covers, that is from someone deleted permanently, from an account that left or kept private keeps
+    its version and times only, with 'withheld': why. Every earlier reading of a deleted message is withheld; its
+    current one keeps what the row keeps (its title), never its text."""
+    row = db.execute('SELECT * FROM events WHERE id=?', (int(event_id),)).fetchone()
+    if row is None:
+        return []
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_versions'").fetchone():
+        found = event_versions.readings(db, row['id'])
+    else:
+        found = [{**{k: row[k] for k in ('version', 'kind', 'occurred_at', 'title', 'body', 'metadata', 'deleted')}, 'seen_at': row['ingested_at'],
+                  'replaced_at': None, 'state': 'kept', 'dropped': 0, 'current': True}]
+    check, out = message_check(db, config), []
+    for x in found:
+        why = check({**dict(row), **{k: v for k, v in x.items() if k in ('kind', 'title', 'body', 'metadata')}})
+        if not why and row['deleted']:
+            why = None if x['current'] else 'Deleted at its source, so what its earlier readings said went with it.'
+            x = {**x, 'body': None} if x['current'] else x
+        if not why and x['state'] == 'text_cleared':  # canceled at its source: its title and time stay
+            x = {**x, 'body': None}
+        elif not why and x['state'] not in ('kept', 'gap'):
+            why = 'Cleared at its source.'
+        out.append({**x, **WITHHELD, 'withheld': why} if why else {**x, 'withheld': None})
+    return out
 
 
 def first_seen(row):
-    """When The Machine first had this message, None when that is not provable."""
+    """When The Machine first had this message, None when that is not provable. A time only, never words."""
     return event_versions.first_seen(row)
 
 

@@ -4,6 +4,7 @@ reading writes nothing, and what today's access rules took out stays out. Made-u
 import contextlib
 import datetime as dt
 import hashlib
+import inspect
 import io
 import json
 import sqlite3
@@ -15,7 +16,10 @@ from unittest import mock
 import experience_fixtures as fx
 import cli
 import run_record
+import shared_graph
 import machine.main as machine_main
+from machine.export import experience_records
+from machine.store import events as event_store
 import timeutil
 from machine.export import experience_inspector as experience
 from pinned import pinned
@@ -402,6 +406,86 @@ class Situation(Case):
             found = self.situation(world, first)
         self.assertEqual(len(found['runs']), 2)
         self.assertIn(('proposed', 'situation.runs', 'unknown'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
+
+
+class Helpers(Case):
+    """The named helpers that read earlier readings and the proposal log are safe for any caller: they apply today's
+    rules themselves (deletion, deleted at the source, exclusion, an account that left, a thread kept private) and
+    return no words of what the app may not show. No flag turns that off."""
+
+    def readings(self, world, event_id, config=None):
+        db = experience.connect(world.path)
+        try:
+            return event_store.readings(db, event_id, world.config if config is None else config)
+        finally:
+            db.close()
+
+    def revisions(self, world, todo=None, events=None, config=None):
+        db = experience.connect(world.path)
+        try:
+            config = world.config if config is None else config
+            return experience_records.history(db, todo, config) if todo else experience_records.resting_on(db, events, config)
+        finally:
+            db.close()
+
+    def test_no_raw_flag_and_no_table_name_to_go_around_them(self):
+        for helper in (event_store.readings, experience_records.history, experience_records.resting_on):
+            with self.subTest(helper.__name__):
+                params = inspect.signature(helper).parameters
+                self.assertIs(params['config'].default, inspect.Parameter.empty)
+                self.assertFalse({'raw', 'private', 'all', 'unsafe'} & set(params))
+        self.assertFalse(hasattr(event_store, 'VERSIONS'))
+
+    def test_readings_of_a_message_changed_then_excluded_deleted_or_private(self):
+        world, todo = self.case(fx.overwritten_evidence)
+        first = world.sql("SELECT id FROM events WHERE source_id='m1'")[0][0]
+        found = self.readings(world, first)
+        self.assertEqual([(x['body'], x['withheld']) for x in found], [('The meeting is at ten.', None), (f'{fx.LATER} The meeting is at two, not ten.', None)])
+        # a rule of today on the earlier wording only
+        earlier, now = self.readings(world, first, {'accounts': [{**fx.OWN, 'exclude': [{'text': [r'is at ten\.']}]}]})
+        self.assertEqual((earlier['body'], earlier['title'], bool(earlier['withheld']), now['withheld']), (None, None, True, None))
+        # an account that left, a thread kept private: nothing of it
+        for config, private in (({}, False), (None, True)):
+            if private:
+                with world.store.connect() as db:
+                    shared_graph.ensure(db)
+                    shared_graph.set_hand(db, first, 'private')
+            found = self.readings(world, first, config)
+            self.assertTrue(all(x['withheld'] for x in found))
+            self.assertNotIn('meeting', json.dumps(found).lower())
+        self.assertIn('private', self.readings(world, first)[0]['withheld'])
+        # deleted at its source: no reading keeps its text
+        with world.store.connect() as db:
+            db.execute('DELETE FROM share_threads')
+        with pinned(world.read_at):
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        found = self.readings(world, first)
+        self.assertNotIn('meeting', json.dumps([{k: x[k] for k in ('body', 'metadata')} for x in found]).lower())
+        self.assertTrue(all(x['withheld'] for x in found[:-1]))
+        self.assertEqual(self.readings(world, 999999), [])
+
+    def test_revisions_resting_on_an_excluded_private_or_deleted_message_have_no_words(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        contract = world.sql("SELECT id FROM suggestions WHERE title='Send Robin the contract'")[0][0]
+        self.assertIn('Send Robin the contract', json.dumps(self.revisions(world, contract)))
+        self.assertEqual(self.revisions(world, events=[first + 2])[0]['reason'], 'A thank-you needs no to-do.')
+        for config in ({'accounts': [{**fx.OWN, 'exclude': [{'text': ['contract too', 'good weekend']}]}]}, {}):
+            with self.subTest(config=config):
+                made, = self.revisions(world, contract, config=config)
+                weighed, = self.revisions(world, events=[first + 2], config=config)
+                for v in (made, weighed):
+                    self.assertEqual((v['gap'], v['title'], v['body'], v['reason']), ('redacted', None, None, None))
+                    self.assertTrue(v['withheld'])
+                self.assertEqual(made['evidence'], [[first + 1, 1]])  # where it stood stays: ids only
+        with world.store.connect() as db:
+            shared_graph.ensure(db)
+            shared_graph.set_hand(db, first + 2, 'private')
+        weighed, = self.revisions(world, events=[first + 2])
+        self.assertEqual((weighed['reason'], weighed['withheld']), (None, 'It is kept private.'))
+        with pinned(world.read_at):
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm2')])
+        made, = self.revisions(world, contract)
+        self.assertNotIn('contract', json.dumps({k: made[k] for k in ('title', 'body', 'reason', 'next_action', 'drafts')}).lower())
 
 
 class ReadOnly(Case):

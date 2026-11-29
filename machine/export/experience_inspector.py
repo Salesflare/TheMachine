@@ -29,7 +29,6 @@ import json
 import sqlite3
 
 import experience as kept
-import graph
 import memory_use
 import message_seal
 import next_actions
@@ -40,7 +39,6 @@ import timeutil
 import change_log
 from machine import todo_states
 from machine.export import experience_records, inventory
-from machine.sources.exclusions import default_exclusions, excluded_by_rules, routine_rules
 from machine.store import action_outcomes, coverage_spans, proposals
 from machine.store import events as event_store
 
@@ -213,39 +211,19 @@ def _receipts(r):
 
 
 def _access(r):
-    """Today's rules for a kept message, as a check: row -> why it is not shown, or None. An account that left this
-    Machine (a Work Fleet removal takes it out of the configuration before its rows), an exclusion rule of today
-    (machine/sources/exclusions.py), someone deleted permanently (graph.from_forgotten). A check that cannot run hides."""
-    if 'access' in r.memo:
-        return r.memo['access']
-    accounts = {a['id']: a for a in r.config.get('accounts') or [] if isinstance(a, dict) and a.get('id')}
-    rules = {i: routine_rules((a.get('exclude') or []) + default_exclusions(r.config, a))[0] for i, a in accounts.items()}
-    gone = owner = None
-    broken = False
-    if graph.anyone_forgotten(r.db):
-        try:
-            gone, owner = graph.forgotten(r.db), graph.Owner(r.config, r.db)
-        except sqlite3.Error:
-            broken = True
-
-    def check(row):
-        meta = _json(row['metadata'], {})
-        if row['account_id'] not in accounts:
-            return 'Its account is no longer on this Machine.'
-        if excluded_by_rules(rules.get(row['account_id']), {'title': row['title'], 'body': row['body'], 'metadata': meta}):
-            return 'An exclusion rule covers it.'
-        if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
-            return 'It is from someone deleted permanently.'
-        return None
-    r.memo['access'] = check
-    return check
+    """Today's rules for a kept message, as a check: row -> why it is not shown, or None (events.message_check: an
+    account that left, an exclusion rule of today, someone deleted permanently, a thread kept private). A Work Fleet
+    removal takes the account out of the configuration before its rows. A check that cannot run hides."""
+    if 'access' not in r.memo:
+        r.memo['access'] = event_store.message_check(r.db, r.config)
+    return r.memo['access']
 
 
 def revisions(r):
     """The to-do's revisions in the proposal log (experience_records.history), oldest first, as far as the cutoff
     reaches: one made by then, or logged by then when who made it and when are not known."""
     if 'revisions' not in r.memo or r.memo['revisions'][0] != r.todo['id']:
-        found = (experience_records.history(r.db, r.todo['id']) or []) if proposals.TABLES[0] in r.memo['tables'] else []
+        found = (experience_records.history(r.db, r.todo['id'], r.config) or []) if proposals.TABLES[0] in r.memo['tables'] else []
         r.memo['revisions'] = (r.todo['id'], found)
     return [v for v in r.memo['revisions'][1] if r.before(v['made_at'] or v['logged_at'])]
 
@@ -263,7 +241,7 @@ def as_it_read(r):
         return None, ('unknown', 'A later revision was logged without when it was made, so whether the to-do still read '
                       'as the one before is not known.')
     if made[-1]['gap']:
-        return None, ('redacted', 'What it rested on was deleted, so its words went with it.')
+        return None, ('redacted', made[-1].get('withheld') or 'What it rested on was deleted, so its words went with it.')
     return made[-1], None
 
 
@@ -273,11 +251,9 @@ def _first_seen(row):
 
 
 def _readings(r, row):
-    """Every reading of a message this Machine keeps, oldest first, the current one last (event_store.readings)."""
-    if event_store.VERSIONS in r.memo['tables']:
-        return event_store.readings(r.db, row['id'])
-    return [{**{k: row[k] for k in ('version', 'kind', 'occurred_at', 'title', 'body', 'metadata', 'deleted')}, 'seen_at': row['ingested_at'],
-             'replaced_at': None, 'state': 'kept', 'dropped': 0, 'current': True}]
+    """Every reading of a message this Machine keeps, oldest first, the current one last, holding only what may be
+    shown today (event_store.readings: a withheld one keeps its times and why)."""
+    return event_store.readings(r.db, row['id'], r.config)
 
 
 def _reading_then(readings, cutoff):
@@ -305,8 +281,9 @@ def _earlier(r, row, readings, then, ref, hidden):
         if x['state'] != 'kept' or row['deleted']:
             r.gap('seen', 'evidence.earlier_readings', 'redacted', 'Deleted or canceled at its source, so what its earlier '
                   'readings said went with it.', ref)
-        elif hidden({**dict(row), **x}):
-            r.gap('seen', 'evidence.earlier_readings', 'redacted', 'An exclusion rule covers an earlier reading. What it said is left out.', ref)
+        elif x['withheld'] or hidden({**dict(row), **x}):
+            r.gap('seen', 'evidence.earlier_readings', 'redacted', (x['withheld'] or 'An exclusion rule covers an earlier reading.')
+                  + ' What it said is left out.', ref)
         else:
             found.update({k: v for k, v in (('title', x['title']), ('text', x['body'])) if v})
         out.append(found)
@@ -317,7 +294,7 @@ def _earlier(r, row, readings, then, ref, hidden):
     return out
 
 
-@reads('events', event_store.VERSIONS, 'analyses', 'source_deletions', *proposals.TABLES)
+@reads('events', 'analyses', 'source_deletions', *proposals.TABLES)
 def evidence(r):
     ids = [i for i in _json(r.todo['event_ids'], []) if isinstance(i, int) and not isinstance(i, bool)]
     built_from = {} if r.cutoff else _json(r.todo['evidence_versions'], {})
@@ -375,8 +352,8 @@ def evidence(r):
                   'is not among them.' if then else 'This message was read again later, and how it read then is not kept'
                   + ('.' if seen_at else ', nor whether it had been seen at all.'), ref)
             continue
-        if hidden({**dict(row), **then}):  # today's exclusion rules hold over every reading, not only the latest
-            r.gap('seen', 'evidence.message', 'redacted', 'An exclusion rule covers how it read then.', ref)
+        if (then['withheld'] and not row['deleted']) or hidden({**dict(row), **then}):  # today's rules hold over every reading
+            r.gap('seen', 'evidence.message', 'redacted', then['withheld'] or 'An exclusion rule covers how it read then.', ref)
             continue
         meta = _json(then['metadata'], {})
         kept = row['version'] == 1 or len(readings) > 1  # a later reading with none kept before it: today's value of a rewritten row
@@ -485,7 +462,7 @@ def _withheld(r, revision):
 def _revision(r, v):
     """One revision of the proposal log as it was: who made it, in which run, its words and what it rested on."""
     ref, at = f"proposal:{r.todo['id']}#{v['revision']}", v['made_at'] or v['logged_at']
-    why = 'What it rested on was deleted, so its words went with it.' if v['gap'] else _withheld(r, v)
+    why = (v.get('withheld') or 'What it rested on was deleted, so its words went with it.') if v['gap'] else _withheld(r, v)
     words = {} if why else {'title': v['title'], 'text': v['body'], 'drafts': v['drafts']}
     shown = [s for s in v['shown'] if r.before(s['first_at'])] if not why else []
     r.add('proposed', 'proposal.revision', at, 'owner' if v['said_by'] == 'owner' else 'machine', proposals.TABLES[0], 'recorded', ref,
@@ -1149,13 +1126,14 @@ def situation(db, event_id, as_of=None, config=None, detail=False):
         ids.append(x['id'])
         # its subject and sender as the reading of then had them; none when that reading is not kept, cleared or hidden
         then = _reading_then(_readings(r, x), cutoff)
-        said = then if then and then['state'] == 'kept' and not x['deleted'] and not check({**dict(x), **then}) else None
+        said = then if then and then['state'] == 'kept' and not then['withheld'] and not x['deleted'] and not check({**dict(x), **then}) else None
         if then and not said:
-            r.gap('seen', 'evidence.reading', 'redacted', 'Deleted, cleared or hidden by a rule of today, so what it said then is left out.', f"event:{x['id']}")
+            r.gap('seen', 'evidence.reading', 'redacted', (then['withheld'] or 'Deleted, cleared or hidden by a rule of today.')
+                  + ' What it said then is left out.', f"event:{x['id']}")
         out['thread'].append({k: v for k, v in (('event', x['id']), ('occurred_at', said['occurred_at'] if said else x['occurred_at']), ('kind', x['kind']),
                                                  ('sender', _json(said['metadata'], {}).get('from') if said else None),
                                                  ('title', said['title'] if said else None)) if v})
-    revisions = [v for v in experience_records.resting_on(db, ids) if r.before(v['made_at'] or v['logged_at'])] if proposals.TABLES[0] in memo['tables'] else []
+    revisions = [v for v in experience_records.resting_on(db, ids, config) if r.before(v['made_at'] or v['logged_at'])] if proposals.TABLES[0] in memo['tables'] else []
     if proposals.TABLES[0] not in memo['tables']:
         r.gap('proposed', 'situation.not_made', 'never_recorded', 'What a review weighed and made no to-do of is kept only from the proposal log on.')
     found = r.rows('SELECT * FROM suggestions WHERE EXISTS (SELECT 1 FROM json_each(suggestions.event_ids) WHERE value IN (SELECT value FROM json_each(?))) '
@@ -1170,16 +1148,10 @@ def situation(db, event_id, as_of=None, config=None, detail=False):
             continue  # a to-do that is gone: nothing kept about it is read
         if reading['existed']:
             out['todos'].append(reading)
-    hidden = {}
-    for v in revisions:
+    for v in revisions:  # each as it may be shown today: one that rested on a message gone or hidden now has no words
         if v['state'] == 'made':
             continue
-        rested = [e for e, _ in v['evidence']]
-        if rested and any(e not in hidden for e in rested):
-            rest = {x['id']: x for x in r.rows('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(rested),))}
-            hidden.update({e: e not in rest or bool(check(rest[e])) for e in rested})
-        why = 'What it rested on was deleted, so its words went with it.' if v['gap'] else \
-            ('A message it rested on is gone or hidden now.' if any(hidden.get(e) for e in rested) else None)
+        why = v['withheld'] or ('What it rested on was deleted, so its words went with it.' if v['gap'] else None)
         out['not_made'].append({k: val for k, val in (('at', v['made_at'] or v['logged_at']), ('made_by', v['made_by']), ('kind', v['reason_kind']),
                                                        ('run', v['run']), ('rested_on', None if why else v['evidence']),
                                                        ('reason', None if why else v['reason']), ('title', None if why else v['title'])) if val})

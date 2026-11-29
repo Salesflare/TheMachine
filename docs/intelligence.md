@@ -1863,7 +1863,9 @@ signal said before is not lost.
   `events` only, so none of them shows an earlier reading. The [portable copy](knowledge-export.md) says only that a
   source had earlier readings and when each was replaced, never what they said. A full export to
   [move a Machine](moving.md) carries the table along. The owner's own read-only
-  [`assistant experience`](#the-experience-behind-a-to-do) shows them, under today's access rules.
+  [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
+  today's rules itself: a reading that was deleted, cleared, excluded, kept private, from someone deleted permanently
+  or from an account that left keeps its times only. The proposal log's helpers for it do the same.
 - **Not a version:** the same mail whose text is only split differently, the details kept beside a signal (who
   closed a support conversation, a meeting's video link, a notification's counters), and The Machine's own record of
   a to-do. Each such write says why in the code (`# not a version: ...`), and a test fails for a writer that neither

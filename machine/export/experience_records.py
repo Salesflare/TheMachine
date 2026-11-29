@@ -87,26 +87,59 @@ def read(db, todo_ids):
     for link in _rows(db, 'SELECT * FROM outcome_links ORDER BY rowid'):
         found['links'].setdefault(link['outcome_id'], []).append(link)
     for sid in sorted(todo_ids):
-        revisions = history(db, sid)
-        if revisions is None:
+        try:
+            found['proposals'][sid] = proposals.history(db, sid)
+        except sqlite3.OperationalError:  # no proposal log on this database
             break
-        found['proposals'][sid] = revisions
     return found
 
 
-def history(db, todo_id):
-    """One to-do's revisions in the proposal log, oldest first; None on a database without the log. Also read by the
-    owner's own read-only experience reader (`assistant experience`), with today's access rules applied there."""
+# ------------------------------------------------------------------ shown as the app may show them
+
+REVISION_WORDS = {'title': None, 'body': None, 'next_action': None, 'reason': None, 'drafts': []}
+
+
+def _withheld(db, config, revisions):
+    """The revisions as they may be shown today: one that rested on a message that is gone, deleted at its source,
+    under an exclusion rule of today, from someone deleted permanently, from an account that left or kept private
+    keeps its place, times and message ids, and loses every word ('gap': redacted, 'withheld': why)."""
+    from machine.store import events as event_store  # late: keeps the knowledge export's import as it was
+    ids = sorted({e for v in revisions for e, _ in v['evidence'] if isinstance(e, int) and not isinstance(e, bool)})
+    rows = {}
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        rows.update({r['id']: r for r in db.execute(f"SELECT * FROM events WHERE id IN ({','.join('?' * len(part))})", part)})
+    check, out = event_store.message_check(db, config), []
+    for v in revisions:
+        why = None
+        for e, _ in v['evidence']:
+            row = rows.get(e)
+            why = ('A message it rested on is gone.' if row is None else 'A message it rested on was deleted at its source.'
+                   if row['deleted'] else check(row))
+            if why:
+                break
+        if why or v['gap']:
+            v = {**v, **{k: w for k, w in REVISION_WORDS.items() if k in v}, 'gap': v['gap'] or 'redacted'}
+        out.append({**v, 'withheld': why})
+    return out
+
+
+def history(db, todo_id, config):
+    """One to-do's revisions in the proposal log, oldest first, as they may be shown today (_withheld); None on a
+    database without the log."""
     try:
-        return proposals.history(db, todo_id)
+        return _withheld(db, config, proposals.history(db, todo_id))
     except sqlite3.OperationalError:
         return None
 
 
-def resting_on(db, event_ids, limit=200):
-    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`: for the
-    experience reader's situation across to-dos (what a review weighed and made no to-do of)."""
-    return proposals.resting_on(db, event_ids, limit)
+def resting_on(db, event_ids, config, limit=200):
+    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`, as they
+    may be shown today (_withheld)."""
+    try:
+        return _withheld(db, config, proposals.resting_on(db, event_ids, limit))
+    except sqlite3.OperationalError:
+        return []
 
 
 def _summary_lines(value):
