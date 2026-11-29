@@ -29,7 +29,9 @@ for Gateway runs, and later writers call them the same way. Capture, with the in
 - Stop, with what the reply said so far; and the receipt that ends the run.
 Not captured without a newer plugin, and labeled so: see docs/intelligence.md, "The Machine's own record of a run".
 
-Everything stays on this Machine: in the owner's full export, in no search, share or connected AI's read. Deletes
+Everything stays on this Machine: in the owner's full export, in no search, share or connected AI's read. The
+knowledge export (machine/export/knowledge.py) carries, for each run a row it has names, the run's kind, code version,
+times, status and model tries and the fixed prompt parts it started from; never its inputs or turns. Deletes
 reach it (experience.py): Delete permanently, Forget, an exclusion, Work Fleet removal; forget_todos is for a delete
 of a to-do or its chat. Rows stay while keep_experience is on, at every security level; with it off they go after
 their days (nightly). Never raises into the run: capture() and the others log a code and go on."""

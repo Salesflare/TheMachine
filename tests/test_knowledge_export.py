@@ -46,6 +46,7 @@ SECRET_BODY = 'BODY-SENTINEL the pricing sheet comes Monday'
 PRIVATE_BODY = 'PRIVATE-SENTINEL about the quiet merger'
 REPLY_BODY = 'REPLY-SENTINEL thanks, got the sheet'
 ELSEWHERE_BODY = 'ELSEWHERE-SENTINEL answered from my own mail'
+EARLIER_BODY = 'EARLIER-SENTINEL the pricing sheet comes Friday'  # an earlier reading: its words never go in
 BEFORE, AFTER = 'Hi Avery, the sheet is attached.', 'Hi Avery, here is the pricing sheet. Cheers'
 
 
@@ -126,6 +127,30 @@ def experience(db, events, todos, project, quiet, ago, lines):
                    (ago(2), table, node, field, old, new, actor, 'review', event))
     db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind) VALUES('Answers pricing questions within a day.','tune:run-1',NULL,?,'fact','preference')",
                (ago(1),))
+    # How the first version was made: a review run whose first model try failed and a second model took over, from a
+    # fixed prompt part; it also wrote a fact. The pricing message was edited after that version read it (version 1 is
+    # kept, the message is version 2 now), and its mailbox was labeled Personal when it came in (Work today).
+    import run_record
+    import run_stamp
+    from machine.store import event_versions, row_sides
+    for module in (run_record, run_stamp, event_versions, row_sides):
+        module.ensure(db)
+    db.execute("INSERT INTO runs(id,kind,code_version,started_at,finished_at,status) VALUES('run-7','review','release-20261101-0900',?,?,'done')", (ago(6), ago(6)))
+    for attempt, model, status in ((1, 'model-small', 'failed'), (2, 'model-large', 'done')):
+        db.execute("INSERT INTO run_attempts(run_id,attempt,provider,model,basis,fallback,status,started_at) VALUES('run-7',?,'azure',?,'reported',?,?,?)",
+                   (attempt, model, attempt - 1, status, ago(6)))
+    db.execute("INSERT INTO prompt_parts(hash,name,text,chars,first_at) VALUES('0123456789abcdef','review','Fixed review instructions.',26,?)", (ago(30),))
+    db.execute("INSERT INTO run_inputs(run_id,attempt,kind,ref,version,at) VALUES('run-7',1,'instructions','review','0123456789abcdef',?)", (ago(6),))
+    db.execute("INSERT INTO run_inputs(run_id,attempt,kind,ref,version,at,event_id) VALUES('run-7',1,'event','pricing','1',?,?)", (ago(6), events['pricing']))
+    db.execute("UPDATE proposal_revisions SET run_id='run-7',attempt=2 WHERE id=?", (f'{sid}#1',))
+    # a run named only by rows that stay out (the version resting on the private thread, the private fact)
+    db.execute("INSERT INTO runs(id,kind,code_version,started_at,status) VALUES('run-private','review','release-x',?,'done')", (ago(2),))
+    db.execute("UPDATE proposal_revisions SET run_id='run-private',attempt=1 WHERE id=?", (f'{sid}#3',))
+    db.execute("UPDATE facts SET run_id='run-private',run_attempt=1 WHERE text='Wants the merger kept quiet.'")
+    db.execute("UPDATE facts SET run_id='run-7',run_attempt=2 WHERE text='Needs the pricing sheet before the board meets.'")
+    db.execute("INSERT INTO event_versions(event_id,version,seen_at,replaced_at,kind,occurred_at,title,body,metadata,content_hash) "
+               "SELECT id,1,?,?,kind,occurred_at,title,?,metadata,'h0' FROM events WHERE id=?", (ago(6), ago(2), EARLIER_BODY, events['pricing']))
+    db.execute("UPDATE events SET version=2,side='personal',side_by='written' WHERE id=?", (events['pricing'],))
 
 
 def build(folder):
@@ -286,7 +311,7 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual({e['kind'] for e in self.bundle['entities']}, set(brain.KINDS))
         self.assertEqual({r['kind'] for r in self.bundle['relationships']}, set(knowledge.LINKS))
         for key in ('entities', 'relationships', 'facts', 'rules', 'fact_history', 'writing_style', 'signatures', 'skills', 'summaries', 'promises',
-                    'todos', 'team_briefs', 'notes', 'sources', *knowledge.experience_records.FILES):
+                    'todos', 'team_briefs', 'notes', 'sources', *knowledge.experience_records.FILES, 'runs', 'prompt_parts'):
             self.assertTrue(self.bundle[key], key)
             self.assertIn(f'records/{key}.jsonl', self.files) if key != 'notes' else None
 
@@ -338,6 +363,10 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual(got['Which to-dos were closed, and how?'], [['An old one', 'completed', 'done']])
         self.assertEqual(got['Who wrote the learning about pricing questions?'], ['the-machine'])
         self.assertEqual(got["How did Harbor Rollout's stage change?"], [['Contacted', 'Proposal', 'owner']])
+        self.assertEqual(got['Which model and release made the first pricing sheet version, on which try, from which prompt?'],
+                         ['model-large', 'release-20261101-0900', 2, ['review']])
+        self.assertEqual(got['Did the first pricing sheet version read its message as it reads now, and was it Work or Personal then and now?'],
+                         [[1, 2, self.at(2), 'personal', 'work']])
 
     def test_a_version_1_folder_still_reads(self):
         """Schema version 2 only adds files: a reader that tolerates their absence reads a version 1 folder."""
@@ -385,6 +414,69 @@ class KnowledgeExport(unittest.TestCase):
             self.assertEqual(manifest['counts'][key], len(b[key]), key)
             self.assertIn(f'records/{key}.jsonl', self.files)
         self.assertIn('Absence is never proof', self.files['README.md'].decode())
+
+    def test_every_reference_resolves(self):
+        """manifest.json says where every id points (`ids`) and which fields hold one (`references`): following them on
+        the files alone, every reference lands on a row of a file it may point into, and each kind of reference is
+        tried on this Machine but those it has no case of."""
+        manifest = json.loads(self.files['manifest.json'])
+        rows = {key: [json.loads(line) for line in self.files[f'records/{key}.jsonl'].decode().splitlines()] for key in knowledge.RECORDS}
+        where = {'owner': {'owner/profile.md'}}
+        for key, found in rows.items():
+            for row in found:
+                if 'id' in row:
+                    where.setdefault(row['id'], set()).add(key)
+
+        def values(row, field):
+            head, _, tail = field.partition('.')
+            value = row.get(head.removesuffix('[]'))
+            if head.endswith('[]'):
+                return [v for item in value or [] for v in values(item, tail)]
+            if tail:
+                return values(value or {}, tail)
+            return [v for v in (value if isinstance(value, list) else [value]) if v is not None]
+
+        unchecked = set()
+        for key, fields in manifest['references'].items():
+            for field, targets in fields.items():
+                found = [v for row in rows[key] for v in values(row, field)]
+                unchecked.update([f'{key}.{field}'] if not found else [])
+                for value in found:
+                    self.assertTrue(where.get(value, set()) & set(targets), f'{key}.{field}: {value} is in {where.get(value)}, not {targets}')
+                    prefix = next((p for p in manifest['ids'] if value.startswith(p)), None)
+                    if prefix:
+                        self.assertTrue(where[value] & set(manifest['ids'][prefix]), (prefix, value))
+        self.assertEqual(unchecked, {'actions.receipt.repeat_of', 'changes.other', 'changes.old_source', 'summaries.facts', 'summaries.promises',
+                                     'fact_history.run', 'rules.run', 'promises.run', 'changes.run'})
+        self.assertEqual(set(manifest['references']) - set(knowledge.RECORDS), set())
+        promise, = self.bundle['promises']
+        self.assertEqual(promise['todo'], 'todo-s-pricing')  # the to-do's id in todos.jsonl, not its stored id
+
+    def test_runs_earlier_readings_and_the_side_then(self):
+        run, = self.bundle['runs']  # the private run is named only by rows that stay out
+        self.assertEqual((run['id'], run['kind'], run['code_version'], run['prompts']),
+                         ('run-7', 'review', 'release-20261101-0900', [{'name': 'review', 'hash': '0123456789abcdef'}]))
+        self.assertEqual([(a['attempt'], a['model'], a['fallback'], a['status']) for a in run['attempts']],
+                         [(1, 'model-small', 0, 'failed'), (2, 'model-large', 1, 'done')])
+        self.assertEqual([(p['id'], p['name'], p['text']) for p in self.bundle['prompt_parts']], [('0123456789abcdef', 'review', 'Fixed review instructions.')])
+        first = self.bundle['proposals'][0]
+        self.assertEqual((first['run'], first['attempt'], first['evidence'][0]['version']), ('run-7', 2, 1))
+        fact = next(f for f in self.bundle['facts'] if f['text'].startswith('Needs the pricing sheet'))
+        self.assertEqual((fact['run'], fact['attempt']), ('run-7', 2))
+        self.assertNotIn('run-private', self.text)
+        pricing = next(s for s in self.bundle['sources'] if s['id'] == first['evidence'][0]['source'])
+        self.assertEqual((pricing['version'], pricing['earlier']),
+                         (2, [{'version': 1, 'seen_at': self.at(6), 'replaced_at': self.at(2), 'state': 'kept'}]))
+        self.assertEqual((pricing['side'], pricing['written_side'], pricing['written_side_by']), ('work', 'personal', 'written'))
+        other = next(s for s in self.bundle['sources'] if s['id'] != pricing['id'])
+        self.assertEqual((other['version'], other['earlier'], other['written_side']), (1, [], None))
+        with_text = knowledge.render(knowledge.collect(self.reader, knowledge.Options(messages=True, private=True)))
+        for text in (self.text, '\n'.join(d.decode() for d in with_text.values())):
+            self.assertNotIn('EARLIER-SENTINEL', text)  # an earlier reading's words never go in, with message text on or not
+
+    @staticmethod
+    def at(days):
+        return (NOW - dt.timedelta(days=days)).isoformat(timespec='seconds')
 
     def test_loop_facts_are_said_by_the_machine(self):
         fact = next(f for f in self.bundle['facts'] if 'pricing questions' in f['text'])
