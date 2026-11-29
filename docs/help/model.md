@@ -10,7 +10,7 @@ order: 5
 
 On a hosted Machine with a ChatGPT sign-in, the main model is GPT-6.2 Sol: faster answers than GPT-6.1 Sol at the same price.
 
-On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, checks of new messages wait. **Sign in again** fixes it in one step, and they start again right away.
+On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth login`, it ends about four weeks after you signed in. Three days ahead, **Needs you** says so and one email tells you. Once it ended, you get one notification, and that email if it didn't go yet. Until you sign in again, background work waits. **Sign in again** fixes it in one step, and it starts again right away.
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
