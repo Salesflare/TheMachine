@@ -1,9 +1,9 @@
-"""The owner's own lessons at leaving a Work Fleet (keep_own_lessons, off by default): docs/fleet.md.
+"""The owner's own lessons at leaving a Work Fleet (keep_own_lessons, on by default): docs/fleet.md.
 
 When a company's work data leaves this Machine (work_removal.py), everything learned from notes on its to-dos goes
 with it. That includes lessons that are about the owner and not about the company: how they like to write, that
-they never book meetings on Friday afternoon. With `"keep_own_lessons": true` in config.json such a lesson can stay,
-without anything it came from. Off (the default), nothing here runs and a removal does what it always did.
+they never book meetings on Friday afternoon. Such a lesson can stay, without anything it came from, for the owner
+to keep. With `"keep_own_lessons": false` in config.json nothing here runs and a removal deletes every lesson.
 
 A lesson may stay only when all of this holds; anything else goes, and so does anything unsure:
 - the data says it is the owner's own (candidates): a current fact or rule from their own note, in their own words
@@ -68,8 +68,8 @@ Answer with JSON only, one entry per lesson number, nothing else:
 
 
 def keeps(config):
-    """Whether keep_own_lessons is on. Off unless config.json says true."""
-    return (config or {}).get(FLAG) is True
+    """Whether keep_own_lessons is on. On unless config.json sets it to anything but true (false, "no", 0: off)."""
+    return (config or {}).get(FLAG, True) is True
 
 
 def _has(db, table):

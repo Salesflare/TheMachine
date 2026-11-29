@@ -540,8 +540,8 @@ personal sources stay. The invite page says so before you join, and the confirma
   entries and sync state, and their own secret when no other account uses it. Google and Microsoft access through a
   hosted Machine's account page is revoked.
 - **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
-  are deleted with them. An option that is off, `"keep_own_lessons": true` in config.json, would hold the few that are
-  only about how you work for you to decide on; see [below](#lessons-about-how-you-work-off).
+  are deleted with them, except the few that are only about how you work, which wait for you to decide on; see
+  [below](#lessons-about-how-you-work).
 - **First a safety copy:** config.json and the database go into `work-removal-backups/` next to the database, readable
   only by you, deleted after 7 days.
 - **How it arrives:** a hosted Machine gets it from the control plane; a self-hosted one asks the Network every 10
@@ -551,10 +551,10 @@ personal sources stay. The invite page says so before you join, and the confirma
 
 The code is in `work_removal.py`.
 
-### Lessons about how you work (off)
+### Lessons about how you work
 
-`keep_own_lessons` is off, and nothing above changes while it is. Turned on in config.json, a removal would treat the
-facts and rules learned from that work like this (`kept_lessons.py`):
+A removal treats the facts and rules learned from that work like this (`kept_lessons.py`). With
+`"keep_own_lessons": false` in config.json it deletes them all instead.
 
 - **Which may wait.** Only a lesson you confirmed yourself, about your own habits or preferences, that names no
   person, organization, customer, product, project, price or deal, and that neither quotes nor retells a work message.

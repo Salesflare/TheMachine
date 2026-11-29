@@ -143,12 +143,16 @@ class Leaving(unittest.TestCase):
                                                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%\\_search\\_%' ESCAPE '\\' ORDER BY name")]
             return {t: sorted(repr(tuple(r)) for r in db.execute(f'SELECT * FROM "{t}"')) for t in tables}
 
-    def test_off_by_default_a_removal_does_exactly_what_it_did(self):
+    def test_on_by_default_and_turned_off_a_removal_does_exactly_what_it_did(self):
         def never(page):
             raise AssertionError('no model turn with the flag off')
-        path, config, store, ids = self.install('off')
+        self.assertTrue(kept_lessons.keeps({}))
+        self.assertTrue(kept_lessons.keeps(None))
+        self.assertTrue(kept_lessons.keeps(self.install('default')[1]))  # no key in config.json: on
+        for value in (False, 'no', 0, None, 'false'):  # anything but a plain true turns it off
+            self.assertFalse(kept_lessons.keeps({kept_lessons.FLAG: value}), value)
+        path, config, store, ids = self.install('off', False)
         self.assertFalse(kept_lessons.keeps(config))
-        self.assertFalse(kept_lessons.keeps({kept_lessons.FLAG: 'yes'}))  # only a plain true turns it on
         result = self.leave(path, store, never)
         old_path, _, old_store, _ = self.install('old')
         with mock.patch.object(work_removal, 'own_lessons', lambda *a, **k: []), mock.patch.object(kept_lessons, 'expire', lambda db: 0):
@@ -205,6 +209,41 @@ class Leaving(unittest.TestCase):
         self.assertEqual(self.leave(path, store, judge)['accounts'], [])
         self.assertEqual(len(store.snapshot([])['kept_lessons']['items']), 4)
         self.assertEqual(len(judge.pages), 1)
+
+    def test_a_lesson_naming_a_company_person_organization_product_or_deal_is_never_listed(self):
+        """By default too, and even when the judge would keep every lesson: what the Machine knows by name never
+        reaches the judge; what only the meaning gives away goes on the judge's word."""
+        path, config, store, ids = self.install('names')
+        named = {'person': 'Ask Oskar Lindqvist before quoting anything over a week out.',
+                 'organization': 'Write to Harbor Freightways in a formal tone.',
+                 'deal': 'Mention the Tern Renewal terms in every follow-up.',
+                 'company': 'Open every reply to a Lumen Labs prospect with the case study.',
+                 'company domain': 'Send the deck from lumenlabs first, never a link.'}
+        with store.connect() as db:
+            for node, (kind, name) in {'person:oskar': ('person', 'Oskar Lindqvist'), 'org:harbor': ('org', 'Harbor Freightways'),
+                                       'project:tern': ('project', 'Tern Renewal')}.items():
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,1,?,1,'{}')", (node, kind, name, NOW))
+            for key, text in named.items():
+                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,'lessons-work','other',?,'dashboard',?)",
+                           ('d-' + key, text, NOW))
+        for key, text in named.items():
+            made = store.remember_fact(text, 'd-' + key, kind='draft', quote=text)
+            self.assertIn('id', made, key)
+            ids[key] = made['id']
+        everything = Judge(lambda page: json.dumps({n: {'own': True, 'names': False, 'relays': False, 'sure': True}
+                                                    for n in re.findall(r'Lesson (\d+):', page)}))
+        self.leave(path, store, everything)
+        for key, text in named.items():
+            self.assertNotIn(text, everything.pages[0], key)
+        listed = {i['id'] for i in store.snapshot([])['kept_lessons']['items']}
+        self.assertFalse(listed & {ids[k] for k in named})
+        self.assertFalse(self.left(store, {k: ids[k] for k in named}))  # deleted with the rest
+        # a product, an indirect customer, a price: only the meaning gives them away, and the judge's no deletes them
+        path, config, store, ids = self.install('meaning')
+        self.leave(path, store, Judge())
+        listed = {i['id'] for i in store.snapshot([])['kept_lessons']['items']}
+        self.assertEqual(listed, {ids[k] for k in OWN})
+        self.assertFalse(self.left(store, {k: ids[k] for k in BY_MEANING}))
 
     def test_the_owner_removes_any_of_it_and_keeps_the_rest(self):
         path, config, store, ids = self.install('decide', True)
