@@ -6259,6 +6259,7 @@
  "The details repeat the original email, which never goes on a task page. Leave them out, or shorten them.": "세부 정보에 원본 이메일 내용이 반복되어 있어요. 원본 이메일은 할 일 페이지에 절대 표시되지 않아요. 내용을 빼거나 줄여 주세요.",
  "The digest is read in the dashboard": "요약은 대시보드에서 읽을 수 있어요",
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "초안을 작성한 뒤 문서가 변경됐어요. 아무것도 변경되지 않았어요. 새 초안을 요청해 주세요.",
+ "The doc was deleted or is no longer shared. Nothing was changed.": "문서가 삭제되었거나 더 이상 공유되지 않아요. 변경된 내용은 없어요.",
  "The draft changed since. Changes go in where they still fit.": "초안이 그사이 변경됐어요. 변경사항은 여전히 적용할 수 있는 곳에 반영돼요.",
  "The draft is ready to send:": "초안을 보낼 준비가 됐어요:",
  "The draft is ready. One question: {}": "초안이 준비됐어요. 질문 하나: {}",
