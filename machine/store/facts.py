@@ -995,7 +995,8 @@ class FactsStore:
     def fact_overturned(self, fact_id, reason, event_ids):
         """A newer message says a fact no longer holds (the plan was canceled, the date or place moved, they no longer
         need it): it ends today, like one past its end day ('expired:<id>'), so Learning lists it under Ended with Bring
-        back. Only on messages that came in after it was last said and after the owner last kept it."""
+        back. Only on messages that came in after it was last said and after the owner last kept it. The messages are
+        kept with it (fact_overturns: the fact's and their ids, no text)."""
         reason = ' '.join(str(reason or '').split())
         ids = sorted({int(i) for i in event_ids or []})
         if not 5 <= len(reason) <= 200 or not ids:
@@ -1014,6 +1015,7 @@ class FactsStore:
             db.execute('UPDATE facts SET removed_at=?,merged_into=?,valid_until=? WHERE id=?', (now(), 'expired:' + str(row['id']), now()[:10], row['id']))
             db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",
                        (now(), 'Ended: ' + row['text'][:160] + ' Updated: ' + reason, 'expired:' + str(row['id'])))
+            learning_loop.overturned(db, row['id'], ids)  # the messages that ended it (the trail): a Bring back keeps them
         return {'ended': row['id']}
 
     def edit_fact(self, fact_id, text):

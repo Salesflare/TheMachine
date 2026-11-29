@@ -43,7 +43,7 @@ person or whose start was given those messages or notes loses its text, and the 
 whole. Forget takes the text of the starts that read the note. Account deletion wipes the whole Machine. Each
 store's owner does the delete (preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads,
 first_pass.forget, action_outcomes.forget_events, action_effects.forget_events,
-run_record.forget_*). STORES lists what is kept; tests/test_kept_experience.py checks each delete
+run_record.forget_*, learning_loop.forget_* for the learning trail's links to messages and deleted facts). STORES lists what is kept; tests/test_kept_experience.py checks each delete
 against every store in it."""
 from __future__ import annotations
 
@@ -51,6 +51,7 @@ import datetime as dt
 import json
 import re
 
+import learning_loop
 import memory_use
 import preparation_state
 import run_record
@@ -82,7 +83,7 @@ def forget_events(db, event_ids):
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
     kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go
     return (kept + first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
-            + action_effects.forget_events(db, ids))
+            + action_effects.forget_events(db, ids) + learning_loop.forget_events(db, ids))
 
 
 MESSAGE_KEYS = ('event_id', 'event_ids', 'signal_id', 'signal_ids')  # keys whose numbers are message ids
@@ -236,7 +237,7 @@ def forget_messages(db, found):
 
 def forget_facts(db, fact_ids):
     """Notes that were deleted: the memory-use lines that a prompt read them go. Returns how many."""
-    return run_record.forget_facts(db, fact_ids) + memory_use.forget_reads(db, ['fact', 'rule'], fact_ids)
+    return run_record.forget_facts(db, fact_ids) + memory_use.forget_reads(db, ['fact', 'rule'], fact_ids) + learning_loop.forget_facts(db, fact_ids)
 
 
 def jobs(db, suggestion_ids):

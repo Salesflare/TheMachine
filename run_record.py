@@ -11,7 +11,8 @@ reply comes in, so they outlive a change of runtime:
   reported inside one run is a second attempt marked `fallback`;
 - `run_inputs`: what the prompt was given, one row per reference with (kind, ref, version) columns: the to-do, the
   turn that started it, the to-do's messages at their version, and each part of the start message by name and hash.
-  What it read of memory is in `memory_use` under the same run id, not repeated here;
+  What it read of memory is in `memory_use` under the same run id, not repeated here: inputs() folds the two into
+  one list, so "what did this run have" has one answer;
 - `run_turns`: the conversation in order: the start message as sent, the owner's chat messages, the replies, what
   the run asked, and a Stop. `text` passes journal_scrub as it is written and is sealed at rest. A turn without its text says why in
   `gap` (GAPS). There is no column for model reasoning, and none is ever written: only text the chat shows.
@@ -411,6 +412,19 @@ def conversation(db, suggestion_id, starts=False):
                         'gap': 'not_captured' if run[2] else ('unknown' if run[3] == UNKNOWN else 'not_yet'), 'id': 0})
     out.sort(key=lambda t: (t['at'], t['id'] or 1 << 62))
     return [{k: v for k, v in t.items() if k != 'id'} for t in out]
+
+
+def inputs(db, run_id):
+    """Everything a run was given, as one list of references: its own rows (run_inputs), then what its prompt read of memory (memory_use under the same run id, kind `memory.<kind>`: a fact, a rule, a
+    promise, a record, a message...). memory_use stays the one log of memory reads, which every reader of "was this
+    ever read" uses; this is the one answer to "what did this run have". [{'kind', 'ref', 'version', 'how', 'chars',
+    'at', 'score'}]."""
+    out = [{'kind': r[0], 'ref': r[1], 'version': r[2], 'how': r[3], 'chars': r[4], 'at': r[5], 'score': None}
+           for r in db.execute('SELECT kind,ref,version,how,chars,at FROM run_inputs WHERE run_id=? ORDER BY id', (str(run_id),))] if _has(db) else []
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_use'").fetchone():
+        out += [{'kind': 'memory.' + r[0], 'ref': r[1], 'version': '', 'how': r[2], 'chars': r[3], 'at': r[4], 'score': r[5]}
+                for r in db.execute("SELECT kind,row_id,how,chars,at,score FROM memory_use WHERE run_id=? AND run_id!='' ORDER BY id", (str(run_id),))]
+    return out
 
 
 def size(db):
