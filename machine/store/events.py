@@ -404,9 +404,11 @@ class EventsStore:
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
                 import experience
+                import deletion_reach
                 from machine.store import proposals
                 experience.forget_messages(db, gone_found)
                 proposals.events_gone(db, gone_found)
+                deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:

@@ -6,6 +6,8 @@ for another AI, say) read from, so none of them misses a table, a folder or a co
   table that is not in it, so a new table can't be left out of an export by accident.
 - RETENTION: every table's retention class (keep, regenerable, operational, ephemeral), checked against the code's
   time prunes. A change to the set of tables raises the schema version (machine/store/schema_version.py).
+- Deletion reach (LINKS, TEXT, NO_PERSONAL, LEDGER, OWN): what ties every table's rows to what each deletion path
+  removes, or why it holds nothing about a person or a message. deletion_reach.py deletes by it.
 - DATA_FILES: what sits in the data folder by name, with its part (the whole folder moves; this only names it).
 - HOME_AREAS: what lives outside the data folder, under the home folder (OpenClaw's conversations, the send logs).
 - NOT_EXPORTED: what can't move, and why. An export's manifest carries it, with what is true on that install.
@@ -19,6 +21,7 @@ Reading:
   writes, and holds one row or one file name at a time, so it runs on a small hosted Machine too.
 - digest(db, table): (rows, sha256) of a table in a stable order: what the manifest lists and an import checks."""
 import base64
+import collections
 import hashlib
 import json
 import os
@@ -121,6 +124,404 @@ EPHEMERAL = _names('notify_app_lines')
 OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
 RETENTION = {table: ('regenerable' if part == 'index' else 'keep') for table, part in TABLES.items()}
 RETENTION.update({t: 'regenerable' for t in REGENERABLE} | {t: 'operational' for t in OPERATIONAL} | {t: 'ephemeral' for t in EPHEMERAL})
+
+# Deletion reach (docs/intelligence.md, "Deletion reach"): for every table, what ties its rows to what a deletion
+# removes, so each deletion path reaches each table by one rule. tests/test_deletion_reach.py fills every link below
+# with made-up rows and runs each path; a table missing here fails it.
+# - LINKS: '<kind>:<column>' for each column that holds one of DELETION_KINDS. After the column: '[]' a JSON list of
+#   them; '/col=value' only rows where col has that value; '-' the column is cleared and the row stays (it belongs to
+#   something else); for a person '@' a plain address and '~' a name in text, else an identifier or graph id; '*'
+#   the row is a copy of the message's own words, which a deletion at the source clears too (D4).
+# - NO_PERSONAL: why a table holds nothing about a person or a message.
+# - LEDGER: content-free lines that keep the id of what went, with times and the kind of change (D4, D7): a deletion
+#   leaves the line, never text.
+# Account deletion (the control plane) deletes the server and its disk whole, and the keys of its backups: it reaches every table.
+DELETION_KINDS = {
+    'message': "a message's id (events.id)",
+    'todo': "a to-do's id (suggestions.id)",
+    'decision': "a decision on a to-do (decisions.id)",
+    'job': "a Do it job's id (preparations.job_id)",
+    'fact': "something learned (facts.id)",
+    'person': "a person: an identifier or graph id, '@' an address, '~' a name",
+    'account': "a connected account's id",
+    'fleet': "a Fleet's id, for what it shared here (shared_graph.FLEET_DELETE)",
+    'store': "a chat source's own copy of its chats, in its own database (Telegram, Signal)",
+    'text': 'words with no key that can name someone or quote a message; reached by what they say',
+}
+# Each path: what it is, the code, and the kinds it clears
+DELETION_PATHS = {
+    'message': ('An exclusion takes a message or thread out', 'machine/store/core.py exclude_sources', ('message',)),
+    'person': ('Delete permanently on a person', 'machine/app/graph_actions.py delete_person_everywhere', ('message', 'person', 'fact')),
+    'work': ('Leaving a Work Fleet', 'work_removal.remove, shared_graph._graph_forget',
+             ('message', 'todo', 'decision', 'job', 'account', 'fleet')),
+    'source': ('Deleted or revoked at the source', 'machine/store/events.py commit_page (the tombstone)', ('message',)),
+    'connection': ('Disconnect: it stops reading, what it brought in stays', 'onboarding.disconnect', ('store',)),
+    'account': ('Account deletion: the server and its disk go whole, and the keys of its backups', 'the control plane', tuple(DELETION_KINDS)),
+}
+LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
+    action_effects todo:suggestion_id job:job_id message:anchor_id/anchor_kind=event-
+    action_grants todo:suggestion_id job:job_id account:account_id
+    action_jobs todo:suggestion_id
+    action_states todo:suggestion_id
+    activity_accounts account:account_id
+    agent_jobs todo:suggestion_id
+    ahead_holds todo:suggestion_id
+    ai_activity todo:todo_id
+    ai_event_outbox todo:todo_id
+    ai_writes person:node_id
+    analyses message:items[]
+    android_receipts account:account_id
+    board_backfill_asks message:event_ids[]
+    calendar_clashes message:event_id message:other_id todo:suggestion_id
+    calendar_writes account:account_id
+    card_moves todo:suggestion_id decision:decision_id
+    card_uses todo:suggestion_id decision:decision_id message:event_ids[]
+    changes person:node_id person:other_id message:event_id message:old_event_id
+    chat_files todo:suggestion_id decision:decision_id
+    chat_models todo:suggestion_id
+    chat_stops todo:suggestion_id job:job_id
+    chats store:id
+    checkpoints account:account_id
+    contact_marks person:identifier
+    contact_photo_links person:identifier
+    contact_shares person:node_id
+    coverage_span_counts account:account_id
+    coverage_spans account:account_id
+    crm_tags person:node_id
+    crm_values person:node_id
+    decision_annotations decision:decision_id
+    decision_asks todo:suggestion_id decision:decision_id
+    decisions todo:suggestion_id
+    deliveries todo:suggestion_id
+    digest_items todo:suggestion_id message:event_id account:account_id
+    draft_edits todo:suggestion_id
+    draft_saves todo:suggestion_id
+    draft_seen todo:suggestion_id
+    email_bounce_cc message:event_id person:address@
+    email_bounce_events message:event_id person:address@ account:account_id
+    email_bounces message:event_id person:address@ account:account_id
+    entity_identifiers person:identifier message:event_id
+    event_passages message:event_id*
+    event_projects message:event_id
+    event_search message:rowid
+    event_vector_changes message:event_id
+    event_vector_skips message:event_id
+    event_vectors message:event_id*
+    event_versions message:event_id
+    events message:id account:account_id
+    facebook_birthdays todo:suggestion_id
+    fact_about person:node_id fact:fact_id
+    fact_overturns message:event_id fact:fact_id
+    fact_search fact:rowid
+    fact_vectors fact:fact_id
+    facts fact:id todo:suggestion_id decision:decision_id
+    family_invite_offers person:node_id
+    feedback_prompts todo:suggestion_id
+    first_look_ahead todo:suggestion_id
+    first_pass message:event_id
+    fleet_claims todo:suggestion_id
+    fleet_handled todo:suggestion_id
+    fleet_learn_read fleet:fleet
+    fleet_learn_removed fleet:fleet
+    fleet_learn_seen fleet:fleet
+    fleet_learn_used todo:suggestion_id
+    fleet_learnings fleet:fleet
+    fleet_splits message:event_id
+    follow_up_advice todo:suggestion_id
+    follow_up_basis todo:suggestion_id
+    follow_up_cards todo:suggestion_id message:after_event
+    follow_up_changes todo:suggestion_id decision:decision_id
+    follow_up_ends message:after_event
+    follow_up_holds todo:suggestion_id job:job_id
+    follow_up_pace person:sender@
+    follow_up_sends job:job_id person:sender@
+    follow_up_threads message:event_id
+    gbrain_notes person:node_id
+    gbrain_pages person:node_id
+    grant_history account:account_id
+    graph_events person:node_id message:event_id
+    graph_history_events person:node_id message:event_id
+    graph_identifiers person:identifier person:node_id
+    graph_links person:a person:b
+    graph_merges person:a person:b
+    graph_names person:node_id
+    graph_nodes person:id
+    graph_org_asks person:identifier
+    graph_relations person:a person:b message:event_id
+    graph_resources person:identifier message:event_id
+    graph_role_asks person:identifier
+    graph_same person:a person:b
+    graph_unnamed message:event_ids[]
+    handoff_mails todo:card_id
+    hidden_domains message:event_id
+    history_backfill account:account_id
+    identity_names person:identifier
+    learned_drafts todo:suggestion_id
+    learning_change_signals message:ref/kind=miss
+    learning_claims message:ref/kind=miss
+    learning_signals message:ref/kind=miss
+    mail_cleanup_items todo:suggestion_id account:account_id person:address@
+    mail_cleanup_senders person:address@
+    mail_hidden person:identifier
+    mail_shown person:identifier
+    manual_nodes person:identifier
+    meet_links todo:card_id
+    meet_sessions todo:card_id person:email@
+    meeting_moves message:event_id
+    meeting_preps message:event_id todo:suggestion_id
+    meeting_writes message:event_id
+    memory_use todo:suggestion_id message:row_id/kind=signal fact:row_id/kind=fact
+    messages store:chat_id
+    missed_audit_items message:event_id
+    ms_photo_asks person:identifier
+    network_looked person:email@
+    network_people person:node_id person:email@
+    note_kinds todo:suggestion_id decision:decision_id
+    note_page_lines message:event_id- fact:fact_id-
+    opportunity_items todo:suggestion_id
+    outbox store:chat_id
+    outcome_links message:id/kind=event
+    outcomes todo:suggestion_id
+    own_address_fetched account:account_id
+    person_edits person:identifier
+    person_facts person:identifier
+    person_orgs person:identifier message:event_id
+    person_photo_tries person:identifier
+    person_photos person:identifier
+    person_profiles person:identifier
+    person_roles person:identifier message:event_id
+    person_summaries person:node_id
+    photo_asks store:user_id
+    preparation_calls job:job_id
+    preparation_runs todo:suggestion_id job:job_id
+    preparations todo:suggestion_id decision:decision_id job:job_id
+    project_moves message:event_id-
+    project_people person:node_id
+    project_stall_items todo:suggestion_id
+    project_success message:evidence_event_id- todo:todo_id-
+    projects message:stage_event_id- message:next_step_event_id-
+    promises message:event_id account:account_id todo:suggestion_id- person:who~
+    proposal_evidence todo:suggestion_id message:event_id
+    proposal_revisions todo:suggestion_id
+    purchases message:event_id account:account_id
+    reconnect_asks account:account
+    record_changes person:node_id
+    record_owners person:node_id
+    recurring_cards todo:suggestion_id
+    reorder_mail message:event_id
+    reorder_todos todo:suggestion_id
+    review_misses message:event_id todo:suggestion_id
+    review_save_failures message:event_id
+    role_corrections person:identifier
+    routine_changes todo:suggestion_id decision:decision_id
+    run_inputs message:event_id todo:suggestion_id
+    run_turns todo:suggestion_id decision:decision_id
+    runs todo:suggestion_id decision:decision_id
+    scheduled_send_log todo:suggestion_id
+    scheduled_sends todo:suggestion_id
+    secondhand_todos todo:suggestion_id
+    self_record_backups person:identifier
+    share_lines message:event_id
+    share_out fleet:fleet
+    share_private person:node_id
+    share_threads message:event_id
+    side_changes person:node_id
+    signal_chats store:id
+    signal_messages store:chat_id
+    signal_outbox store:chat_id
+    signal_state store:key
+    skill_hints todo:suggestion_id
+    slipped message:event_id
+    source_deletions message:event_id account:account_id
+    state store:key
+    subs_items todo:suggestion_id
+    suggestion_keys todo:suggestion_id
+    suggestions todo:id message:event_ids[] account:account_ids[]
+    sync_activity account:account_id
+    sync_daily account:account_id
+    talk_lines todo:suggestion_id
+    task_pages todo:card_id
+    team_asks fleet:fleet
+    team_blobs fleet:fleet
+    team_files fleet:fleet
+    team_mail fleet:fleet
+    team_records fleet:fleet
+    team_sources fleet:fleet
+    team_wants fleet:fleet
+    telegram_photo_asks person:identifier
+    thread_snoozes job:job_id account:account_id
+    todo_moves todo:suggestion_id
+    topic_routes message:event_id
+    touch_people person:node_id
+    trip_bookings message:event_id account:account_id
+    trip_pending message:event_id account:account_id
+    whatsapp_photo_asks person:identifier
+    whatsapp_photo_prefs account:account_id
+    whatsapp_photos account:account_id
+'''.strip().splitlines()}
+# Words that can name someone or quote a message, kept with no key that a deletion follows: Delete permanently
+# reaches them by what they say where its code reads them (graph.delete_person, experience.forget_mentions,
+# change_log, proposals); the rest are listed in docs/intelligence.md, "Deletion reach".
+TEXT = _names('''agent_relayed ai_folded android_inbox board_fits board_suggestions boards bring_in_items changes
+    family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
+    folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes meet_log
+    meeting_prep_web memory_seed_pages merge_effects network_outbox network_replies note_page_lines note_pages
+    note_writeups notify_app_lines notify_queue opportunity_facts profile_runs project_splits promise_log recap_items
+    recaps recurring_offers recurring_series routine_runs routines rule_changes run_turns section_topics share_people
+    share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
+    tool_approval_proposals topic_routes voice_merges voices''')
+NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for line in '''
+    activity_blocks: a Do it job's id, a time and a fixed reason word
+    activity_seen: which activity lines were seen: a day, a kind and a row id
+    agent_key_pins: key fingerprints of paired agent computers
+    agent_result_receipts: a hashed ticket and two counters
+    ai_clients: an AI app's registration: its name, addresses and a hashed secret
+    ai_codes: hashed sign-in codes
+    ai_connections: a connected AI: the name the owner gave it, its level and a hashed key
+    ai_event_seen: ids of to-do events an AI subscription has seen
+    ai_event_subs: an AI's subscription: its address and hashed secrets
+    ai_event_verified: an AI subscription's address and when it was checked
+    ai_ledger: the content-free line kept per connected-AI call (D7)
+    ai_tokens: hashed tokens
+    android_feed_health: when the phone feed was last read
+    board_backfills: a board's backfill state and counts
+    board_backfills_queued: a time
+    board_fit_undo: undo steps: board and project ids
+    board_offers: when a board was offered and the answer
+    bring_in_lines: which line of an imported file was read
+    bring_in_state: bookkeeping of the import
+    chat_fast_sessions: a job id and a time
+    contact_photo_runs: when a photo source last ran
+    crm_fields: the custom fields the owner made
+    data_stamps: counters
+    digest_interests: topics the owner reads about
+    digest_spend: tokens spent per day
+    edits_offered: ids and times
+    email_bounce_cc_scan: a scan's last message id
+    email_bounce_scan: a scan's last message id
+    enrich_prefs: settings
+    entities: an id and a kind; who it is sits in entity_identifiers
+    entity_assertions: joins and splits between ids, with the run that made them
+    entity_returns: keyed hashes, never an identifier
+    error_feed: the code's own error messages and places
+    error_feed_prefs: settings
+    fault_versions: counts per fault
+    faults: the code's own faults: frames and places
+    fleet_learn_vectors: vectors of team learnings, gone with them
+    fleet_meta: a Fleet's bookkeeping
+    fleet_notices: notices about the Fleet's settings
+    fleet_rules: what the owner shares with each Fleet member
+    fleet_scopes: what the owner shares with each Fleet member
+    forgotten_people: keyed hashes of the identifiers of people deleted permanently: what keeps them out
+    forgotten_salt: the key of those hashes
+    gateway_starts: a job id and a request id
+    gbrain_meta: bookkeeping
+    graph_edits: a counter
+    graph_history: when the Graph was built
+    graph_offers: when an offer was made
+    graph_state: when the Graph was built and how long it took
+    handoff_mail_prefs: settings
+    help_topics: help topics asked about per day
+    learning_outdated: ids of learned rules and facts
+    learning_state: bookkeeping
+    load_speed: page timings
+    meet_pins: key fingerprints of Machines met
+    meet_prefs: settings
+    meet_seen: ids of messages seen
+    memory_seed_state: bookkeeping
+    milestones: the owner's own milestones in the app
+    missed_audit_calibration: ids and verdicts of an audit
+    missed_audits: an audit's counts
+    moved_in: when this Machine was moved in
+    ms_photo_accounts: the owner's own Microsoft accounts and their scopes
+    network_aliases: ids of Network asks
+    network_pins: key fingerprints of Network members
+    network_request_nodes: which Graph record a Network ask was about, gone with the ask
+    network_sealed: ids of sealed Network asks
+    network_taken: ids of Network asks
+    network_twins: ids of Network asks
+    note_page_links: links between note pages
+    notify_app_devices: the owner's phones
+    notify_desks: the owner's computers
+    notify_digests: when digests went
+    notify_prefs: settings
+    opportunity_asked: keys of what was asked
+    opportunity_runs: a run's counts
+    org_aliases: organization names
+    org_apart: organizations kept apart
+    org_edits: the owner's details on an organization
+    org_logo_retries: domains whose logo was asked for again
+    org_logo_tries: domains whose logo was looked up
+    org_profiles: what an organization's site says
+    outcome_reply_scan: a scan's last message id
+    own_address_choices: the owner's own addresses
+    own_addresses: the owner's own addresses
+    own_domains: the owner's own domains
+    owner_numbers: the owner's own phone numbers
+    pacing_prefs: settings
+    pacing_starts: when pacing ran
+    person_summary_runs: a run's counts
+    plain_key_pass: a pass's ids and counts
+    project_org_backfill: a pass's counts
+    project_org_checks: a project's organization check
+    project_org_fills: which organization a project got
+    project_spread_kept: groups of a project kept together
+    project_stall_runs: a run's counts
+    project_success_checks: when checks ran
+    prompt_parts: the fixed parts of prompts: no message
+    push_subscriptions: the owner's browsers
+    r0_calls: the R0 eval's own database, outside a Machine's data folder; it purges itself after 14 days
+    r0_clusters: the R0 eval's own database
+    r0_findings: the R0 eval's own database
+    r0_heldout: the R0 eval's own database
+    r0_left_out: the R0 eval's own database
+    r0_meta: the R0 eval's own database
+    r0_review: the R0 eval's own database
+    r0_units: the R0 eval's own database
+    retention_runs: what the nightly pass did: counts
+    review_runs: a review run's state and counts
+    routine_offers: keys and counts
+    run_attempts: which model ran a run and its counts
+    run_imports: what was imported: counts
+    schema_migrations: the schema's own steps
+    secondhand_searches: the owner's own searches
+    secondhand_seen: ids of listings seen
+    secondhand_spend: checks per day
+    section_state: bookkeeping
+    security_prefs: settings
+    share_meta: the shared Graph's bookkeeping
+    side_rule: the owner's rule for Work and Personal
+    skill_task_decided: the owner's choices on skills
+    store_fixes: one-time fixes that ran
+    subs_kept: subscriptions the owner keeps
+    subs_state: bookkeeping
+    team_learning_prefs: settings
+    topic_aliases: topic names
+    topic_state: bookkeeping
+    trip_state: a cursor
+    voice_prefs: settings
+'''.strip().splitlines()}
+LEDGER = _names('analyses events event_versions source_deletions')
+# Tables whose linked rows a path's own code decides on, by a rule of its own (deletion_reach.py leaves them)
+OWN = {
+    'suggestions': "a to-do is the owner's work: Delete permanently takes the person's name and addresses out of it, "
+                   "leaving a Work Fleet deletes the ones made only from the company's sources (work_removal._leaving)",
+}
+Link = collections.namedtuple('Link', 'table kind column json where unlink form words')
+
+
+def links(kind=None):
+    """LINKS read: [Link], of one kind or all. where: (column, value) or None; form: '', '@' or '~'; words: '*'."""
+    out = []
+    for table, specs in LINKS.items():
+        for spec in specs:
+            found = re.fullmatch(r'(\w+):(\w+)([@~]?)(\*?)(\[\])?(?:/(\w+)=(\w+))?(-?)', spec)
+            if not found:
+                raise ValueError(f'{table}: {spec}')
+            name, column, form, words, many, key, value, unlink = found.groups()
+            if kind in (None, name):
+                out.append(Link(table, name, column, bool(many), (key, value) if key else None, bool(unlink), form, bool(words)))
+    return out
 
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own
 INNER = re.compile(r'^sqlite_|_(?:data|idx|docsize|config|content)$')
