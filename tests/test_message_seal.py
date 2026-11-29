@@ -1210,7 +1210,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         # every module, subfolders included, so code moved into a folder stays covered. The sandbox's fixture loader
         # writes made-up events into a throwaway database through Store.connect(), so they are sealed as the app's are.
         allowed = {'machine/main.py', 'machine/store/cards.py', 'machine/store/core.py', 'machine/store/events.py',
-                   'machine/store/machine_cards.py', 'machine/store/review.py', 'sandbox/load.py'}  # the Store and App (machine/main.py) and the Store's parts
+                   'machine/store/machine_cards.py', 'machine/store/review.py', 'machine/store/row_sides.py',  # row_sides: side and side_by only
+                   'sandbox/load.py'}  # the Store and App (machine/main.py) and the Store's parts
         modules = [p for p in sorted(ROOT.rglob('*.py'))
                    if not {'tests', 'node_modules', '.git', '.venv'} & set(p.relative_to(ROOT).parts[:-1]) and not p.name.startswith('test_')]
         self.assertIn(ROOT / 'connectors' / 'x.py', modules)

@@ -526,6 +526,11 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['learned_drafts'] = learned_skills.prune(connect, now)
     except sqlite3.Error as error:  # tried again tomorrow
         report['learned_drafts'] = {'failed': type(error).__name__}
+    try:  # Work or Personal on rows written before they were stamped, a few batches a night (machine/store/row_sides.py)
+        from machine.store import row_sides
+        report['row_sides'] = row_sides.backfill(connect, (config or {}).get('accounts'))
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['row_sides'] = {'failed': type(error).__name__}
     try:
         report['space'] = give_back_space(connect, database, busy)
     except sqlite3.Error as error:  # tried again tomorrow

@@ -279,7 +279,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   exclusion purges, connect; `Store` in `assistant.py` subclasses it), `machine/store/events.py` (`EventsStore`:
   committing and reading events, the Android feed, tombstones, sync checkpoints), `machine/store/event_versions.py`
   (what a signal said before its source changed it, and when it was first seen), `machine/store/coverage_spans.py`
-  (which periods of each account were read: dated spans from the checkpoint before it is overwritten), `machine/store/review.py`
+  (which periods of each account were read: dated spans from the checkpoint before it is overwritten),
+  `machine/store/row_sides.py` (Work or Personal on a message, a fact and a proposal, stamped when written, and the
+  nightly backfill of older rows, labeled inferred), `machine/store/review.py`
   (`ReviewStore`: claiming signals for a review, the context it reads, keeping its result; how a signal is weighed and
   shown; `review_catch_up.py`: what it claims while far behind; `ahead_hold.py`: the drafts ahead that wait meanwhile), `machine/store/cards.py` (`CardsStore`: making and changing to-dos: suggest, update, rename, move, merge,
   the owner's own, their sources), `machine/store/decisions.py` (the `DecisionsStore` mixin: decisions, handoffs,

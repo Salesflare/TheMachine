@@ -90,7 +90,7 @@ from machine.store.review import ReviewStore
 from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
-from machine.store import todo_moves
+from machine.store import row_sides, todo_moves
 from machine import todo_states
 from meet_app import MeetApp
 from mail_cleanup_app import CleanupTemplate
@@ -273,9 +273,10 @@ class App(*APP_MIXINS):
         stamp, source_id = now(), 'fleet:' + str(ask_id)
         meta = {'sender_display': f"{name} ({via or ('your Family' if family else 'your Fleet')})", 'fleet_kind': kind}
         with self.store.connect() as db:
-            db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
-                       "VALUES(?,?,'fleet.request',?,?,?,?,0,?,1,1,?)",
-                       (account, source_id, stamp, title, body, json.dumps(meta), hashlib.sha256((title + body).encode()).hexdigest(), stamp))
+            db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,'
+                       "side,side_by) VALUES(?,?,'fleet.request',?,?,?,?,0,?,1,1,?,?,?)",
+                       (account, source_id, stamp, title, body, json.dumps(meta), hashlib.sha256((title + body).encode()).hexdigest(), stamp,
+                        *row_sides.event(db, account)))
             event_id = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, source_id)).fetchone()[0]
             # A handoff's sources (fleet_requests.parse_sources): copies of the emails or messages the card was built from,
             # saved here so they read like any card's sources, offline. Marked reviewed: no model reads them by itself.
@@ -288,8 +289,8 @@ class App(*APP_MIXINS):
                 if own:  # this Machine reads that workspace too: the card is on the conversation itself (its link, reply)
                     copies.append(own)
                     continue
-                db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
-                           'VALUES(?,?,?,?,?,?,?,0,?,1,1,?)',
+                db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,'
+                           'side,side_by) VALUES(?,?,?,?,?,?,?,0,?,1,1,?,?,?)',
                            (account, cid, 'fleet.email' if src['kind'] == 'email' else 'fleet.intercom' if where else 'fleet.message', src['when'],
                             src['subject'] or '(no subject)', src['body'],
                             json.dumps({'sender_display': f"{src['from']}, via {first}", 'from': src['from'], 'carried_by': name,
@@ -297,7 +298,7 @@ class App(*APP_MIXINS):
                                         **({'intercom': where, 'conversation_id': where['conversation_id'], 'source_url': intercom_link(where),
                                             **({'contact_email': where['contact'], 'contact_name': re.sub(r'\s*<[^>]*>', '', src['from']).strip()[:100]}
                                                if where.get('contact') else {})} if where else {})}),
-                            hashlib.sha256((src['subject'] + src['body']).encode()).hexdigest(), stamp))
+                            hashlib.sha256((src['subject'] + src['body']).encode()).hexdigest(), stamp, *row_sides.event(db, account)))
                 copies.append(db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, cid)).fetchone()[0])
         if into:  # a handoff on something the owner already has a card on: it joins that card, with their summary
             with self.store.connect() as db:

@@ -40,6 +40,7 @@ import uuid
 import next_actions
 import run_stamp
 import talk_live
+from machine.store import row_sides
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -61,6 +62,11 @@ def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS proposal_revisions(id TEXT PRIMARY KEY, suggestion_id TEXT, revision INTEGER NOT NULL, '
                'state TEXT NOT NULL, made_by TEXT NOT NULL, said_by TEXT NOT NULL, run_id TEXT, attempt INTEGER, made_at TEXT, logged_at TEXT NOT NULL, '
                'title TEXT, body TEXT, next_action TEXT, reason TEXT, reason_kind TEXT, gap_state TEXT)')
+    have = {r[1] for r in db.execute('PRAGMA table_info(proposal_revisions)')}
+    if 'side' not in have:  # Work or Personal when written (machine/store/row_sides.py); nothing reads it yet
+        db.execute('ALTER TABLE proposal_revisions ADD COLUMN side TEXT')
+    if 'side_by' not in have:
+        db.execute('ALTER TABLE proposal_revisions ADD COLUMN side_by TEXT')
     db.execute('CREATE UNIQUE INDEX IF NOT EXISTS proposal_revisions_todo ON proposal_revisions(suggestion_id, revision) WHERE suggestion_id IS NOT NULL')
     db.execute('CREATE TABLE IF NOT EXISTS proposal_evidence(proposal_id TEXT NOT NULL, suggestion_id TEXT, revision INTEGER NOT NULL, '
                'event_id INTEGER NOT NULL, event_version INTEGER, PRIMARY KEY(proposal_id, event_id))')
@@ -113,6 +119,30 @@ def _same(old, new):
                for k in ('suggestion_id', 'state', 'title', 'body', 'next_action', 'reason'))
 
 
+def _side(db, suggestion_id, event_ids, accounts):
+    """Work or Personal for a revision: its to-do's (facts.suggestion_scope), else, for one not made, the accounts of
+    the messages it rested on, the same way. None when it names neither."""
+    if suggestion_id:
+        return row_sides.todo_side(db, suggestion_id, accounts)
+    ids = [i for i in event_ids if isinstance(i, int)]
+    if not ids:
+        return None
+    from machine.store import facts  # imported late, as row_sides does
+    found = [r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+    return facts.suggestion_scope(found, accounts) if found else None
+
+
+def backfill_sides(db, accounts, limit=row_sides.BATCH):
+    """One batch of revisions with no stamp (row_sides.backfill): their side by today's config.json, labeled inferred.
+    How many."""
+    rows = db.execute('SELECT id,suggestion_id FROM proposal_revisions WHERE side_by IS NULL ORDER BY rowid LIMIT ?', (limit,)).fetchall()
+    for r in rows:
+        events = [e[0] for e in db.execute('SELECT event_id FROM proposal_evidence WHERE proposal_id=?', (r['id'],))]
+        db.execute('UPDATE proposal_revisions SET side=?,side_by=? WHERE id=? AND side_by IS NULL',
+                   (_side(db, r['suggestion_id'], events, accounts), row_sides.INFERRED, r['id']))
+    return len(rows)
+
+
 def record(db, revision):
     """One revision, written once, with its evidence rows. The same revision again is no second row; one with this id
     and other content is refused (ProposalConflict): what was put forward then is not rewritten. Returns whether a row
@@ -125,11 +155,13 @@ def record(db, revision):
     number = revision.get('revision') or 0
     if revision.get('attempt') is None:  # the run it was written in (the given one, else the call's) and its try then
         revision = {**revision, **dict(zip(('run_id', 'attempt'), run_stamp.stamp(db, revision.get('run_id'))))}
+    accounts = row_sides.known(db)
+    side = (_side(db, revision.get('suggestion_id'), [e for e, _ in revision.get('evidence') or ()], accounts), row_sides.WRITTEN) if accounts else (None, None)
     db.execute('INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,run_id,attempt,made_at,logged_at,title,body,next_action,reason,'
-               'reason_kind) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+               'reason_kind,side,side_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (revision['id'], revision.get('suggestion_id'), number, revision['state'], revision['made_by'], revision['said_by'],
                 revision.get('run_id'), revision.get('attempt'), revision.get('made_at'), now(), revision.get('title') or None,
-                revision.get('body') or None, revision.get('next_action') or None, revision.get('reason') or None, revision.get('reason_kind')))
+                revision.get('body') or None, revision.get('next_action') or None, revision.get('reason') or None, revision.get('reason_kind'), *side))
     db.executemany('INSERT OR IGNORE INTO proposal_evidence(proposal_id,suggestion_id,revision,event_id,event_version) VALUES(?,?,?,?,?)',
                    [(revision['id'], revision.get('suggestion_id'), number, event_id, version) for event_id, version in revision.get('evidence') or ()])
     return True

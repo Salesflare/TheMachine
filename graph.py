@@ -66,7 +66,7 @@ from machine import stamps, todo_states
 from machine.kinds import KINDS, of
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
-from machine.store import entities, graph_history, graph_identifiers, graph_promises, review_whys
+from machine.store import entities, graph_history, graph_identifiers, graph_promises, review_whys, row_sides
 from machine.text import said_in
 
 SCHEMA = '''
@@ -4042,6 +4042,7 @@ def delete_person(db, node_id, config, now):
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
+    row_sides.forget(db, ids)  # no inferred scope of a fact names them
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
     if _table(db, 'network_people'):

@@ -1925,6 +1925,31 @@ about 1 KB and a line on why there is no to-do under half a KB: 40 to 60 MB in a
 `"keep_proposals": false` in config.json turns it off: nothing new is logged, what was kept stays, and deletion still
 reaches it.
 
+## Work or Personal on the row
+
+Today every reader places a message, a fact or a to-do's version by config.json as it reads now. Remove an account,
+or label it the other way, and its old messages and what was learned from them would change sides after the fact. So
+each row also keeps the side it had when it was written (`machine/store/row_sides.py`):
+
+- **A message** (`events.side`): the side of the account it came in on, as config.json labeled that account then (its
+  `scope`, else its boundary). It says where a message came in, not what it is about: a work matter on a personal
+  channel is Work by meaning, and that is decided for its to-do, never from this column.
+- **A fact** (`facts.written_side`): the area a connected AI, a note from older email or the learning loop gave it,
+  else its to-do's side. Empty for a fact written from nothing placed, such as a chat note or an import.
+- **A version in the proposal log** (`proposal_revisions.side`): its to-do's side, else, for a to-do not made, the
+  side of the messages it rested on.
+- **How it was set** (`side_by` on each): `written` when stamped as the row was written, `inferred` when filled in
+  later from the config.json of that day. Rows from before this were all written without a stamp. The nightly
+  retention fills them in, a few thousand rows per short transaction and at most half a million a night, and only
+  rows with no stamp, so a second night finds nothing to do.
+- **Where an older learned fact holds** (`facts.scope_inferred`): the learning loop did not always say where its
+  facts hold. For those facts it is worked out once from the signals on that pass's evidence page, as the Graph and
+  the to-dos read on that day: one person (`with:`), an area (`area:work`, `area:personal`), a channel, or `unplaced`
+  when its signals share nothing. A fact whose page is gone gets nothing. `facts.scope` stays as it was.
+
+Nothing reads these columns yet: each reader switches to them in a change of its own. Deletion reaches them with their
+rows, and a person deleted permanently also leaves no inferred scope that names them.
+
 ## Decisions bound and typed
 
 Each decision on a to-do (Do it, Done, Dismiss, Snooze, a note, a send, and the ones The Machine makes by itself) is
