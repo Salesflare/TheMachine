@@ -67,6 +67,10 @@ for line in sys.stdin:
                 time.sleep(1)  # reads nothing more: the whole helper hangs
         continue
     prompts[req['id']] = req['prompt']
+    if req['prompt'] == 'freeze':  # its event loop stops: it reads nothing more, and answers nothing
+        say({'id': req['id'], 'sent': True})
+        while True:
+            time.sleep(1)
     threading.Thread(target=answer, args=(req,)).start()
 '''
 
@@ -181,7 +185,7 @@ class ModelService(unittest.TestCase):
             except help_chat.Unavailable as error:
                 out[p] = str(error)
         with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=by_cli):
-            threads = [threading.Thread(target=one, args=(p,)) for p in prompts]
+            threads = [threading.Thread(target=one, args=(p,), daemon=True) for p in prompts]
             for th in threads:
                 th.start()
                 time.sleep(delay)
@@ -247,6 +251,27 @@ class ModelService(unittest.TestCase):
         old.wait(5)  # stopped
         self.assertEqual(out, {'hang': 'Help can’t reach your model right now.'})
         self.assertEqual(cli, [])
+        self.assertEqual(model_service.run({}, 'next'), 'Said: next')
+        self.assertEqual(self.started(), 2)
+
+    def test_a_helper_that_stops_reading_holds_up_no_turn(self):
+        """Its event loop froze: it reads no more prompts, so a long one fills the pipe and its write blocks. That
+        write waits WRITE_SECONDS at most, and holds up no other turn: the helper counts as dead then. The turn it had
+        sent ends as "can't reach", those it never got go to the CLI once, and the next turn starts a fresh helper."""
+        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+        old = self.service.proc
+        self.addCleanup(lambda: old.poll() is None and old.kill())
+        long = 'x' * 4_000_000  # more than any pipe holds
+        with mock.patch.object(model_service, 'WRITE_SECONDS', 0.5, create=True):
+            start = time.monotonic()
+            out, cli = self.outcomes(('freeze', long, 'small'), delay=0.3, timeout=30)
+            took = time.monotonic() - start
+        name = lambda text: 'long' if text == long else text.replace(long, 'long')
+        self.assertEqual({name(k): name(v) for k, v in out.items()},
+                         {'freeze': 'Help can’t reach your model right now.', 'long': 'CLI: long', 'small': 'CLI: small'})
+        self.assertEqual(sorted(map(name, cli)), ['long', 'small'])
+        self.assertLess(took, 8)
+        old.wait(5)  # stopped
         self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
 

@@ -14,13 +14,18 @@ a Claude sign-in (Claude Code's print mode), a model or thinking level the CLI r
 agents make the CLI answer on another agent than `main` (main_agent), a helper that can't start or stops before it sent
 the turn, a Gateway it couldn't reach, and a helper whose OpenClaw was updated or re-set since it loaded. A turn the
 helper already sent to the Gateway never goes again: the model may be answering it still, and a second run would be
-paid twice. When its connection drops or the helper stops then, the turn ends as the CLI's would (can't reach)."""
+paid twice. When its connection drops or the helper stops then, the turn ends as the CLI's would (can't reach).
+
+Prompts reach the helper through one writer thread per helper, never under the lock: a helper that stops reading (its
+event loop froze) holds up no other turn. A write that isn't taken within WRITE_SECONDS stops that helper, as one hung."""
 from __future__ import annotations
 
 import json
+import queue
 import re
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -36,6 +41,9 @@ START_SECONDS = 30  # loading OpenClaw once: about 2 s, more on a busy computer
 CLI_GATEWAY_SECONDS = 120
 LATE_SECONDS = 5  # after the Gateway's own wait, how long an answer may take to come back before the turn counts as hung
 CANCEL_SECONDS = 3  # how long a helper may take to confirm it stopped a hung turn before it counts as hung itself
+# How long a helper may take to read a prompt (megabytes at most) before it counts as hung: one reading stdin takes it in
+# well under a second, also on a busy computer
+WRITE_SECONDS = 10
 # The thinking levels the CLI passes on as given (its normalizeThinkLevel): any other word it rewrites or refuses first
 LEVELS = frozenset({'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra'})
 # A provider/model the CLI passes on as given: lowercase (it looks a mixed-case one up in the catalog first), no @profile
@@ -88,9 +96,45 @@ class Service:
                                         stderr=subprocess.DEVNULL, text=True, bufsize=1)
             except OSError:
                 raise Down() from None
+            proc.outbox = queue.Queue()
             self.proc, self.ready = proc, threading.Event()
             threading.Thread(target=self.read, args=(proc, self.ready), daemon=True, name='model-run-service').start()
+            threading.Thread(target=self.pump, args=(proc,), daemon=True, name='model-run-service-in').start()
             return proc, self.ready
+
+    @staticmethod
+    def pump(proc):
+        """Write each line put in proc.outbox to the helper, in order, and say whether it took it. It blocks only
+        itself on a helper that stopped reading, until that helper is stopped."""
+        while (item := proc.outbox.get()) is not None:
+            line, done = item
+            try:
+                proc.stdin.write(line)
+                proc.stdin.flush()
+                done[1] = True
+            except (OSError, ValueError):
+                pass
+            done[0].set()
+
+    @staticmethod
+    def put(proc, obj):
+        """Queue `obj` for the helper; wait on the result with delivered(). Called under the lock, so turns go in the
+        order they were registered; it never blocks."""
+        done = [threading.Event(), False]
+        proc.outbox.put((json.dumps(obj) + '\n', done))
+        return done
+
+    @staticmethod
+    def delivered(done, seconds):
+        return done[0].wait(seconds) and done[1]
+
+    def stop(self, proc):
+        """Stop a hung helper: no turn goes to it again, and read() wakes every turn still on it."""
+        self.retire(proc)
+        try:
+            proc.kill()
+        except OSError:
+            pass
 
     def retire(self, proc):
         """No new turn goes to `proc`: the next one starts a fresh helper. The turns it runs still get their answers."""
@@ -122,6 +166,7 @@ class Service:
                 if slot[1] is None and slot[2] is proc:
                     slot[1] = {'down': True, 'sent': slot[3]}
                     slot[0].set()
+        proc.outbox.put(None)  # its writer is done too
         ready.set()
 
     def warm(self):
@@ -135,16 +180,11 @@ class Service:
         """Stop the hung turn `rid` on `proc`. A helper that doesn't confirm within CANCEL_SECONDS is hung itself: it
         is stopped, the next turn starts a fresh one, and its other turns end as the CLI's would when its connection
         dropped (those it had sent), or go to the CLI (those it hadn't): none runs twice."""
-        try:
-            with self.lock:
-                proc.stdin.write(json.dumps({'cancel': rid}) + '\n')
-                proc.stdin.flush()
-        except (OSError, ValueError):
-            pass
-        if slot[0].wait(CANCEL_SECONDS):
+        start = time.monotonic()
+        if self.delivered(self.put(proc, {'cancel': rid}), CANCEL_SECONDS) and \
+                slot[0].wait(max(0, CANCEL_SECONDS - (time.monotonic() - start))):
             return
-        self.retire(proc)
-        proc.kill()
+        self.stop(proc)
 
     def run(self, text, model=None, thinking=None, timeout=60):
         """The reply's text. Raises Down when the helper can't take the turn, help_chat.Unavailable when the model
@@ -157,16 +197,18 @@ class Service:
         try:
             line = {'id': rid, 'prompt': text, 'timeout_ms': int(wait * 1000)}
             line.update({k: v for k, v in (('model', model), ('thinking', thinking)) if v})
-            try:
-                with self.lock:
-                    if self.proc is not proc:  # its output ended meanwhile (read): nobody would answer
-                        raise Down()
-                    self.waiting[rid] = slot
-                    proc.stdin.write(json.dumps(line) + '\n')
-                    proc.stdin.flush()
-            except (OSError, ValueError):
-                raise Down() from None
-            if not slot[0].wait(wait + LATE_SECONDS):
+            with self.lock:
+                if self.proc is not proc:  # its output ended meanwhile (read): nobody would answer
+                    raise Down()
+                self.waiting[rid] = slot
+                done = self.put(proc, line)
+            if not self.delivered(done, WRITE_SECONDS):
+                # It didn't take the prompt in time (stopped reading) or is gone: stopped, read() wakes every turn on
+                # it, this one too. Not sent: the CLI takes it; sent turns end as "can't reach".
+                self.stop(proc)
+                if not slot[0].wait(CANCEL_SECONDS):
+                    slot[1] = {'down': True, 'sent': slot[3]}
+            elif not slot[0].wait(wait + LATE_SECONDS):
                 # Hung: the Gateway's own wait is over and no answer came. This turn alone is stopped, and ends as a
                 # CLI that ran out of time would; the others on the helper go on.
                 self.cancel(proc, rid, slot)
