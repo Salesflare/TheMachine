@@ -42,6 +42,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+import threading
 
 import message_seal
 import portable
@@ -58,6 +59,7 @@ TIMEOUT = 6 * 3600    # one restic command at most
 PASSWORD_NAME = 'repository.password'
 ENV_NAME = 'restic.env'
 STATE_NAME = 'state.json'
+RUNNING = threading.Lock()  # one snapshot at a time in this process: the ten-minute look and the dashboard's Back up now
 NIGHTLY, BEFORE, JOURNAL = 'nightly', 'before-change', 'journal'
 FORMAT = 1
 
@@ -538,6 +540,11 @@ def snapshot_before_change(restic, database, now, live=()):
 
 def nightly(config_path, now, restic=None, workspace=None, openclaw_home=None, home=None):
     """Tonight's backup: before-change copies, then the snapshot, then restic's keep policy. Returns the run."""
+    with RUNNING:
+        return _nightly(config_path, now, restic, workspace, openclaw_home, home)
+
+
+def _nightly(config_path, now, restic, workspace, openclaw_home, home):
     config_path = Path(config_path).expanduser()
     config = json.loads(config_path.read_text())
     database = Path(config['database']).expanduser()

@@ -1,0 +1,15 @@
+/*@lazy*/
+/* Settings, Export, Backup (settings-backup.js): the recovery key, and a page of its own when printed */
+.backup-key{padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--sunken)}
+.backup-key code{display:block;font:600 1.15rem/1.4 var(--mono);letter-spacing:.04em;margin:4px 0 2px;user-select:all;overflow-wrap:anywhere}
+.backup-key .actions{flex-wrap:wrap;margin-top:10px}.backup-key .actions button{flex:0 0 auto}
+.backup-form{display:grid;gap:8px;max-width:420px}.backup-form small{margin-top:0}
+.backup-form label>span{display:block;font-weight:var(--fw-medium)}
+.backup-form input{width:100%;box-sizing:border-box;margin-top:4px}
+.backup-form .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.backup-form .actions button{flex:0 0 auto}
+#backup-print{display:none}
+@media print{body.printing-key>*:not(#backup-print){display:none!important}
+ body.printing-key{display:block!important;background:#fff!important;margin:0;padding:0}
+ #backup-print{display:block!important;color:#000;background:#fff;font:14pt/1.5 system-ui,sans-serif;padding:2cm}
+ #backup-print h1{font-size:18pt;margin:0 0 1cm}
+ #backup-print .k{font:600 20pt/1.6 ui-monospace,monospace;letter-spacing:.08em;margin:0 0 1cm}}

@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
 from contextlib import closing
 from unittest.mock import patch
@@ -18,7 +19,8 @@ import ai_access
 import backup
 import graph
 import machine.main as machine_main
-from machine.app import graph_actions
+from machine.app import backup_settings, graph_actions
+from machine.owner_error import OwnerError
 from machine.store import events as event_store
 import message_seal
 import moving
@@ -381,6 +383,73 @@ class Nightly(Machine):
         self.assertFalse(run['ok'])
         self.assertEqual(backup.status(self.config, self.db)['last_failure']['kind'], 'nightly')
         self.assertNotIn(str(self.tmp), json.dumps(backup.load_state(self.db)))
+
+
+class Dashboard(backup_settings.BackupApp):
+    def __init__(self, config, config_path, paths):
+        self.config, self.config_path, self.backup_paths = config, config_path, paths
+
+
+def snapshot_done():
+    for thread in threading.enumerate():
+        if thread.name == 'backup-now':
+            thread.join(30)
+
+
+@unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+class Settings(Machine):
+    """Settings, Export, Backup (machine/app/backup_settings.py): the key in the answer that made it, and nowhere else."""
+
+    def setUp(self):
+        super().setUp()
+        self.app = Dashboard(self.config, self.config_path, {'workspace': self.space, 'openclaw_home': self.claw})
+
+    def kept(self):
+        """Every file the Machine keeps, as text: the key must be in none of them."""
+        return ''.join(p.read_bytes().decode('latin-1') for p in self.tmp.rglob('*') if p.is_file() and 'repo' not in p.parts)
+
+    def test_set_up_shows_the_key_once_and_the_first_snapshot_follows(self):
+        self.assertFalse(self.app.backup_status_action('backup_status', {}, True)['on'])
+        with self.assertRaises(OwnerError):
+            self.app.backup_setup_action('backup_setup', {'repository': ' '}, True)
+        made = self.app.backup_setup_action('backup_setup', {'repository': str(self.repo)}, True)
+        key = made['new_key']
+        self.assertTrue(made['on'] and made['running'])
+        snapshot_done()
+        later = self.app.backup_status_action('backup_status', {}, True)
+        self.assertTrue(later['nightly']['ok'])
+        self.assertEqual(later['recovery_key'], message_seal.recovery_id(key))
+        self.assertNotIn('new_key', later)
+        self.assertNotIn(key, json.dumps(later) + self.kept())
+        with self.assertRaises(OwnerError):  # on already: a second key would orphan the first
+            self.app.backup_setup_action('backup_setup', {'repository': str(self.repo)}, True)
+        self.restore(key)
+        self.assertEqual(self.restored()[1].events(['work'], limit=10)[0]['title'][:len(CANARY)], CANARY)
+
+    def test_a_new_key_opens_the_snapshot_that_follows_it(self):
+        old = self.app.backup_setup_action('backup_setup', {'repository': str(self.repo)}, True)['new_key']
+        snapshot_done()
+        new = self.app.backup_key_action('backup_key', {}, True)['new_key']
+        snapshot_done()
+        self.assertNotEqual(old, new)
+        self.assertNotIn(new, self.kept())
+        with self.assertRaises(backup.BackupError):
+            self.restore(old)
+        self.restore(new)
+        self.assertTrue(self.app.backup_now_action('backup_now', {}, True)['running'])
+        snapshot_done()
+
+    def test_only_the_owner_and_never_on_a_hosted_machine(self):
+        for action in backup_settings.BackupApp.ACTIONS.values():
+            with self.assertRaises(OwnerError):
+                getattr(self.app, action)(action, {'repository': str(self.repo)}, False)
+        hosted = Dashboard({'manage_url': 'https://manage.example.test'}, self.config_path, {})
+        self.assertEqual(hosted.backup_status_action('backup_status', {}, True), {'hosted': True})
+        for action in ('backup_setup_action', 'backup_key_action', 'backup_now_action'):
+            with self.assertRaises(OwnerError):
+                getattr(hosted, action)(action, {'repository': str(self.repo)}, True)
+        with self.assertRaises(OwnerError):
+            self.app.backup_now_action('backup_now', {}, True)  # off: nothing to back up to yet
 
 
 @unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC, 'openssl or restic not installed')

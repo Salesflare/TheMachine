@@ -266,11 +266,11 @@ keeps), WhatsApp's `wacli` store (`wacli store cleanup --days N` drops chats qui
 ## Backup
 
 `backup` in config.json turns on the built-in backup of a self-hosted Machine (`backup.py`). It is off until
-`assistant backup setup --repository <where>` sets `{"on": true, "repository": "<where>"}`; `restic` names the
+**Backup** in Settings, General, Export (`machine/app/backup_settings.py`) or `assistant backup setup --repository <where>` sets `{"on": true, "repository": "<where>"}`; `restic` names the
 program when it is not on the PATH. The repository is any place restic takes: a folder on another disk, `sftp:`, or a
 cloud bucket, whose access keys go in `restic.env` as `KEY=value` lines.
 
-**The recovery key** is made at setup and shown once (`--save <file>` writes it to a file instead). It is not kept
+**The recovery key** is made at setup and shown once (`--save <file>` writes it to a file instead; the dashboard offers Print and Save as file). It is not kept
 on this computer. The repository's password and the key that opens the backed-up messages both come from it, so with
 the key alone a clean install can restore. `assistant backup key` makes a new one: the old one no longer opens the
 backup, and a fresh snapshot follows. A snapshot from before the change also needs the key it was made with

@@ -122,6 +122,9 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/app/export.py` (`ExportApp`): Settings, Export: an export in the background, its download, an upload
     to import and its Import now (`EXPORT_ACTIONS`; `machine/export/staged.py` marks a staged import confirmed). Another
     way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`.
+  - `machine/app/backup_settings.py` (`BackupApp`): Settings, Export, Backup: the built-in backup of a self-hosted
+    Machine turned on, its recovery key shown once, a new key, a snapshot now (`BACKUP_ACTIONS`, `backup.py`). The
+    Backup row is `dashboard/settings-backup.js`, a part of its own (`backup`).
   - `machine/store/decision_rows.py`: the one writer of `decisions` (`write()`): who decided (`actor`), where
     (`surface`), which version of the to-do was on screen (`on_revision`, the status's `rev` sent back with the tap)
     and until when a snooze runs (`until`). Record only, never a check

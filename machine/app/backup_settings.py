@@ -1,0 +1,94 @@
+"""Settings, Export, Backup: the built-in backup of a self-hosted Machine (backup.py) from the dashboard. A mixin of
+assistant.App (APP_MIXINS); docs/configuration.md#backup, docs/help/backup.md.
+
+- backup_status: on or off, the recovery key's id (never the key), the last snapshot and check, the last failure,
+  whether restic is installed, whether a snapshot runs now;
+- backup_setup: turns it on with a place the owner names, and answers with the recovery key, once. The key is in
+  that answer only: never kept, logged or in a later status. The first snapshot follows in a thread;
+- backup_key: a new recovery key in place of the current one, answered once the same way, with a snapshot after;
+- backup_now: a snapshot now, in a thread.
+
+On a hosted Machine the backup is the server's (cloud/backups.py): backup_status says so and the rest refuse."""
+import json
+import logging
+import shutil
+import threading
+from pathlib import Path
+
+import backup
+import timeutil
+from machine.owner_error import OwnerError
+
+LOG = logging.getLogger('personal-assistant')
+
+
+class BackupApp:
+    ACTIONS = {'backup_status': 'backup_status_action', 'backup_setup': 'backup_setup_action',
+               'backup_key': 'backup_key_action', 'backup_now': 'backup_now_action'}
+    backup_paths = {}  # backup.nightly's workspace, openclaw_home and home: its defaults, or a test's folders
+
+    def _backup_hosted(self):
+        return bool((getattr(self, 'config', None) or {}).get('manage_url'))
+
+    def _backup_owner(self, owner_dashboard):
+        if not owner_dashboard:
+            raise OwnerError('Backup is only in your own dashboard.')
+        if self._backup_hosted():
+            raise OwnerError('Your server backs up this Machine every night by itself.')
+        if not getattr(self, 'config_path', None):
+            raise OwnerError('Backup needs a Machine with its own settings file.')
+
+    def _backup_config(self):
+        return json.loads(Path(self.config_path).expanduser().read_text())
+
+    def _backup_later(self):
+        """The snapshot in a thread of its own, so setup and a new key answer at once, with the key."""
+        if backup.RUNNING.locked():
+            return
+        def run():
+            try:
+                backup.nightly(self.config_path, timeutil.clock(), **self.backup_paths)
+            except Exception as error:  # noqa: BLE001 - state.json keeps the failure; the night tries again
+                LOG.error('backup error=%s', type(error).__name__)
+        threading.Thread(target=run, name='backup-now', daemon=True).start()
+
+    def backup_status_action(self, name, args, owner_dashboard):
+        if owner_dashboard and self._backup_hosted():
+            return {'hosted': True}
+        self._backup_owner(owner_dashboard)
+        config = self._backup_config()
+        found = backup.status(config, config['database'])
+        return {**found, 'hosted': False, 'restic': bool(shutil.which(backup.settings(config)['restic'])),
+                'running': backup.RUNNING.locked()}
+
+    def backup_setup_action(self, name, args, owner_dashboard):
+        self._backup_owner(owner_dashboard)
+        where = str((args or {}).get('repository') or '').strip()
+        if not where:
+            raise OwnerError('Say where the backup goes: a folder on another disk, or a restic repository.')
+        if backup.settings(self._backup_config())['on']:
+            raise OwnerError('Backup is on already.')
+        try:
+            made = backup.setup(self.config_path, where, binary=backup.settings(self._backup_config())['restic'])
+        except backup.BackupError as error:
+            raise OwnerError(str(error)) from None
+        self._backup_later()
+        return {**self.backup_status_action(name, args, owner_dashboard), 'running': True, 'new_key': made['key']}
+
+    def backup_key_action(self, name, args, owner_dashboard):
+        self._backup_owner(owner_dashboard)
+        if backup.RUNNING.locked():
+            raise OwnerError('A backup is running. Try again when it’s done.')
+        try:
+            made = backup.new_key(self.config_path, snapshot=False)
+        except backup.BackupError as error:
+            raise OwnerError(str(error)) from None
+        self._backup_later()
+        return {**self.backup_status_action(name, args, owner_dashboard), 'running': True, 'new_key': made['key']}
+
+    def backup_now_action(self, name, args, owner_dashboard):
+        self._backup_owner(owner_dashboard)
+        if not backup.settings(self._backup_config())['on']:
+            raise OwnerError('Backup is off. Set it up first.')
+        self._backup_later()
+        return {**self.backup_status_action(name, args, owner_dashboard), 'running': True}
