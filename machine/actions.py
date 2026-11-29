@@ -442,6 +442,7 @@ OWNER_ACTIONS |= EXPORT_ACTIONS
 BACKUP_ACTIONS = {
     'backup_key',
     'backup_now',
+    'backup_review',
     'backup_setup',
     'backup_status',
 }

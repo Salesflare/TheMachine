@@ -124,7 +124,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     way out is one entry of `EXPORT_OPTIONS` in `dashboard/settings-export.js`.
   - `machine/app/backup_settings.py` (`BackupApp`): Settings, Export, Backup: the built-in backup of a self-hosted
     Machine turned on, its recovery key shown once, a new key, a snapshot now (`BACKUP_ACTIONS`, `backup.py`). The
-    Backup row is `dashboard/settings-backup.js`, a part of its own (`backup`).
+    Backup row is `dashboard/settings-backup.js`, a part of its own (`backup`). After a restore, `backup_review.py`
+    lists what it kept or restricted, each kept or put back (`backup_review`).
   - `machine/store/decision_rows.py`: the one writer of `decisions` (`write()`): who decided (`actor`), where
     (`surface`), which version of the to-do was on screen (`on_revision`, the status's `rev` sent back with the tap)
     and until when a snooze runs (`until`). Record only, never a check

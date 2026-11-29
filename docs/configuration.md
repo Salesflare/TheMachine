@@ -292,7 +292,8 @@ taken back. The journal holds no content: digests of the people and messages del
 the newest value of each permission. A restore applies the newest journal before the service starts, whatever
 snapshot it puts back. It only takes away: what was removed, turned off or narrowed since (a connected AI's access,
 area or expiry, a sharing rule, a security setting, a reply sign-in, pairing) is applied. What was turned on or
-widened since stays as the snapshot had it, and the restore lists it to check in Settings. A sharing rule whose Only
+widened since stays as the snapshot had it. Settings, General, Export, Backup lists each one by name with its value
+before the restore, to keep as it is or put back (`backup_review.py`). A sharing rule whose Only
 about list changed since asks you before each answer until you check it, and a connected AI moved to the other area
 is off until you turn it on again.
 

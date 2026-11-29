@@ -532,17 +532,20 @@ def _revoke_fleet(store, config, grants):
 
 def _differs(db, config, grants):
     """Settings a restored Machine still holds otherwise than the journal's newest row says, after what _revoke
-    applied (grant_history's own readers): as `kind:setting` words, no ids. A setting turned on later is not
-    turned on by a restore, so it is listed too: the owner turns it on again."""
+    applied (grant_history's own readers): {'kind', 'ref', 'setting', 'now', 'back'}, with `back` the journal's value.
+    A setting turned on later is not turned on by a restore, so it is listed too: the owner keeps it as it is or puts
+    it back, one by one in Settings (backup_review.py). A connected AI this Machine doesn't have is not listed."""
     import grant_history  # noqa: PLC0415
     now = grant_history.held(db, config)
-    out = set()
+    out = {}
     for grant in grants:
-        held = now.get((grant['target_kind'], grant['target_id'], grant['setting']))
+        key = (grant['target_kind'], grant['target_id'], grant['setting'])
+        held = now.get(key)
         newest = None if grant['change'] == 'removed' else grant['now']
-        if (held or {}).get('now') != newest:
-            out.add(f"{grant['target_kind']}:{grant['setting'].partition(':')[0]}")
-    return sorted(out)
+        if (held or {}).get('now') == newest or (held is None and grant['target_kind'] == 'ai_connection'):
+            continue
+        out[key] = {'kind': key[0], 'ref': key[1], 'setting': key[2], 'now': (held or {}).get('now'), 'back': newest}
+    return list(out.values())
 
 
 def _lists(found, config, message_key=None):
@@ -676,7 +679,10 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     if fleet_grants and _has_tables(store, 'fleet_meta'):
         done['revoked'] += _revoke_fleet(store, config, fleet_grants)
     with store.connect() as db:
-        done['not_applied'] += _differs(db, config, found.get('grants') or [])
+        kept = _differs(db, config, found.get('grants') or [])
+    done['not_applied'] += [f"{i['kind']}:{i['setting'].partition(':')[0]}" for i in kept]
+    import backup_review  # noqa: PLC0415
+    backup_review.add(config['database'], kept, 'kept', found.get('at') or '')
     if config != before:
         onboarding.save(config_path, config)
     done['not_applied'] = sorted(set(done['not_applied']))

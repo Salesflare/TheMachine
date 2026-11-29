@@ -15,6 +15,7 @@ from test_assistant import event
 
 import ai_access
 import backup
+import backup_review
 import fleet
 import follow_ups
 import grant_history
@@ -252,6 +253,52 @@ class Matrix(unittest.TestCase):
         graph_actions.delete_person_everywhere(self.store, self.config, 'email:lee@globex.example', self.space)
         self.restore()
         self.assertIsNone(self.one("SELECT 1 FROM graph_nodes WHERE id='email:lee@globex.example'"))
+
+    # ---------------------------------------------------------------- what a restore kept, confirmed in Settings
+    def review(self):
+        return backup_review.shown(self.snap, self.restored, self.config_after(), self.fleet(self.restored, self.config_after()))
+
+    def test_what_a_restore_kept_is_listed_by_name_and_put_back_or_kept_one_by_one(self):
+        self.fleet().set_rule(FAMILY, fleet.ALL, 'availability', rule='ask')
+        with self.store.connect() as db:
+            ai_access.change(db, self.ai, level='read')
+        self.snapshot()
+        self.fleet().set_rule(FAMILY, fleet.ALL, 'availability', rule='always')
+        with self.store.connect() as db:
+            ai_access.change(db, self.ai, level='draft')
+        self.restore()
+        items = {i['setting']: i for i in self.review()}
+        self.assertEqual({k: (v['why'], v['now'], v['back']) for k, v in items.items() if k != 'level'},
+                         {'ai_level': ('kept', 'read', 'draft'), 'rule': ('kept', 'ask', 'always')})
+        self.assertEqual((items['ai_level']['what'], items['rule']['question']), ('Robin Example', 'availability'))
+        self.assertFalse(items['level']['can_back'])  # the security level follows from its settings: no Put back
+        stored = (backup.folder(self.snap) / backup_review.REVIEW_NAME).read_text()
+        self.assertNotIn('Robin', stored)  # names are read when shown, never kept
+        self.assertNotIn(self.ai, json.dumps(self.review()))
+        self.assertTrue(backup_review.settle(self.snap, self.restored, self.snap_config, items['ai_level']['id'], 'back',
+                                             fleet=self.fleet(self.restored, self.config_after())))
+        self.assertTrue(backup_review.settle(self.snap, self.restored, self.snap_config, items['rule']['id'], 'keep'))
+        self.assertEqual(self.one('SELECT level FROM ai_connections WHERE id=?', (self.ai,)), 'draft')
+        self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='availability'", (FAMILY,)), 'ask')
+        self.assertEqual([i['setting'] for i in self.review()], ['level'])
+        self.assertFalse(backup_review.settle(self.snap, self.restored, self.snap_config, items['rule']['id'], 'keep'))
+
+    def test_a_setting_put_back_goes_through_its_own_setter(self):
+        self.snapshot()
+        self.save(lambda c: c.update(prepare_ahead=True))
+        self.restored = machine_main.Store(self.snap)
+        backup_review.add(self.snap, [{'kind': 'machine', 'ref': 'config', 'setting': 'self_fix_auto', 'now': 'off', 'back': 'on'},
+                                      {'kind': 'board', 'ref': str(self.board), 'setting': 'follow_ups_auto', 'now': 'off', 'back': 'on'},
+                                      {'kind': 'machine', 'ref': 'learnings', 'setting': 'auto', 'now': 'off', 'back': 'on'}], 'restricted')
+        with self.restored.connect() as db:
+            follow_ups.save(db, 'board', self.board, {'on': True, 'auto': False}, NOW.isoformat())
+        for item in self.review():
+            self.assertTrue(item['can_back'])
+            backup_review.settle(self.snap, self.restored, self.snap_config, item['id'], 'back')
+        self.assertIs(self.config_after()['self_fix_auto'], True)
+        self.assertTrue(json.loads(self.one("SELECT settings FROM follow_up_rules WHERE scope='board'"))['auto'])
+        self.assertEqual(self.one("SELECT value FROM team_learning_prefs WHERE key='auto'"), 'on')
+        self.assertEqual(self.review(), [])
 
 
 if __name__ == '__main__':

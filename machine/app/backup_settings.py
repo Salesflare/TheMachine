@@ -6,7 +6,9 @@ assistant.App (APP_MIXINS); docs/configuration.md#backup, docs/help/backup.md.
 - backup_setup: turns it on with a place the owner names, and answers with the recovery key, once. The key is in
   that answer only: never kept, logged or in a later status. The first snapshot follows in a thread;
 - backup_key: a new recovery key in place of the current one, answered once the same way, with a snapshot after;
-- backup_now: a snapshot now, in a thread.
+- backup_now: a snapshot now, in a thread;
+- backup_review: after a restore, one setting it kept as the snapshot had it or restricted, kept as it is or put
+  back (backup_review.py); backup_status lists them, by name.
 
 On a hosted Machine the backup is the server's (cloud/backups.py): backup_status gives its recovery key's id and
 whether the server has added it yet, backup_key makes one (backup.hosted_key: here, so the server never sees it), and
@@ -18,6 +20,7 @@ import threading
 from pathlib import Path
 
 import backup
+import backup_review
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -26,7 +29,7 @@ LOG = logging.getLogger('personal-assistant')
 
 class BackupApp:
     ACTIONS = {'backup_status': 'backup_status_action', 'backup_setup': 'backup_setup_action',
-               'backup_key': 'backup_key_action', 'backup_now': 'backup_now_action'}
+               'backup_key': 'backup_key_action', 'backup_now': 'backup_now_action', 'backup_review': 'backup_review_action'}
     backup_paths = {}  # backup.nightly's workspace, openclaw_home and home: its defaults, or a test's folders
 
     def _backup_hosted(self):
@@ -61,7 +64,23 @@ class BackupApp:
             return backup.hosted_status(config['database'])
         found = backup.status(config, config['database'])
         return {**found, 'hosted': False, 'restic': bool(shutil.which(backup.settings(config)['restic'])),
-                'running': backup.RUNNING.locked()}
+                'running': backup.RUNNING.locked(), 'review': self._backup_review(config)}
+
+    def _backup_review(self, config):
+        store = getattr(self, 'store', None)
+        return backup_review.shown(config['database'], store, config, getattr(self, 'fleet', None)) if store is not None else []
+
+    def backup_review_action(self, name, args, owner_dashboard):
+        self._backup_owner(owner_dashboard)
+        args = args or {}
+        if args.get('choice') not in ('keep', 'back'):
+            raise OwnerError('Keep it or put it back.')
+        try:
+            backup_review.settle(self._backup_config()['database'], self.store, self.config_path, args.get('id'), args['choice'],
+                                 fleet=getattr(self, 'fleet', None))
+        except ValueError as error:  # OwnerError included: a setting that can't be put back here, or a rule it no longer takes
+            raise OwnerError(str(error) if isinstance(error, OwnerError) else 'This one can’t be put back here. Change it in Settings.') from None
+        return self.backup_status_action('backup_status', {}, owner_dashboard)
 
     def backup_setup_action(self, name, args, owner_dashboard):
         self._backup_owner(owner_dashboard)
