@@ -1,0 +1,283 @@
+"""Run stamps: a row The Machine's AI writes names the run and the try that wrote it, and that run names the model, the
+code version and the fixed prompt text it ran on (docs/intelligence.md, "Run stamps").
+
+The run itself is run_record.py's: `runs` (kind, session, code version, status) and `run_attempts` (one row per model
+try: what was asked, what the runner reported, a failure code). This module adds what makes a stamp resolve:
+
+- `prompt_parts`: each fixed prompt text, kept once under its hash (the first 16 hex characters of its SHA-256, the
+  same hash run_record.parts uses). Fixed text only, from the release itself: the signal review's instructions
+  (machine/prompts/review.py, instructions) and the rule files the plugin puts in front of a run (AGENTS.md for a
+  review, PREPARATION.md for a to-do's run; config.RULE_FILES). Never anything about the owner's people or messages:
+  USER.md, facts and messages are not fixed and never stored here, so no delete has anything to find in it. A run
+  names the parts it was given in run_record's `run_inputs` (kind `instructions`, ref the part's name, version its
+  hash): a reference is a row with (kind, id, version) columns, never a list in a text. The same text is one row,
+  however many runs used it.
+- The stamp: stamp(db) is (run id, attempt) of the run a write happens in, read at write time; (None, None) when no
+  run is known. Old rows stay NULL: nothing is backfilled by guess. The attempt is the newest one known at that
+  moment: a fallback the runner reports later is a later attempt, and a row written before it was known keeps the
+  attempt it was written under.
+- Which run: a review's or a to-do run's calls carry their session and run, set by the plugin from host context
+  (openclaw-plugin/index.ts, `_session` and `_run`, never a model-supplied value); the web handler binds them for the
+  call (bound). A signal review's run is the one its session names (review.service_run); another session's run is
+  the one the plugin names. Either must be a run this Machine started (runs, review_runs or preparation_runs), or
+  there is none. A call with neither (the owner's own chat, an older plugin) has no run: its rows stay NULL.
+- The model per try of a signal review, from OpenClaw's own record of its session (session_windows and the session's
+  assistant messages, read-only, models): a different model inside one run is a second attempt (run_record.report).
+- Why a try failed: the run's failure code goes on its last attempt (failed), not only into the log.
+
+Nothing here is per person: ids, hashes, fixed words and code text. A `prompt_parts` row stays while a run names it and
+goes in the nightly pass after its last run went (nightly); account deletion takes the whole Machine. The stamp
+columns leave with the row they are on."""
+from __future__ import annotations
+
+import contextlib
+import contextvars
+import hashlib
+import json
+import logging
+from pathlib import Path
+import re
+import sqlite3
+
+import run_record
+
+LOG = logging.getLogger('personal-assistant')
+
+SCHEMA = ('CREATE TABLE IF NOT EXISTS prompt_parts(hash TEXT PRIMARY KEY,name TEXT NOT NULL,text TEXT NOT NULL,'
+          'chars INTEGER NOT NULL DEFAULT 0,first_at TEXT NOT NULL)')
+NAME = re.compile(r'[a-z0-9_.:-]{1,80}', re.I)
+RUN = re.compile(r'[A-Za-z0-9_.:-]{1,80}')
+REVIEW_PREFIX = 'agent:main:assistant-review-signals-'  # machine/store/review.py REVIEW_SESSION_PREFIX
+MESSAGES_LIMIT = 4000  # assistant messages read from one review session at most (models)
+WINDOWS_LIMIT = 8      # windows of one session (a compaction or reset opens a new one)
+
+_CALL = contextvars.ContextVar('run_stamp_call', default=None)
+
+
+def ensure(db):
+    db.execute(SCHEMA)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+# Fixed prompt text -------------------------------------------------------------------------------------------------
+
+def keep_part(db, name, text, at):
+    """Fixed prompt text, kept once under its hash. Returns the hash, or None for an empty text or a bad name."""
+    if not isinstance(text, str) or not text.strip() or not NAME.fullmatch(str(name)):
+        return None
+    ensure(db)
+    key = digest(text)
+    db.execute('INSERT OR IGNORE INTO prompt_parts(hash,name,text,chars,first_at) VALUES(?,?,?,?,?)', (key, str(name), text, len(text), at))
+    return key
+
+
+def rule_part(path):
+    """(name, text) of a rule file the plugin puts in front of a run (config.RULE_FILES), or None when it can't be read."""
+    try:
+        return 'rules.' + Path(path).name, Path(path).read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def fixed_parts(kind):
+    """The fixed parts a run of this kind is given: a signal review its instructions (machine/prompts/review.py) and
+    AGENTS.md, which the plugin puts in front of it; a to-do's run PREPARATION.md, which the plugin puts in front of it.
+    The rule files as the release has them (the plugin passes a review the lines meant for reviews); [] for other kinds."""
+    from machine.config import RULE_FILES
+    rules = {Path(path).name: path for path in RULE_FILES}
+    if kind == 'review':
+        from machine.prompts.review import instructions
+        return [('review.instructions', instructions()), rule_part(rules['AGENTS.md'])]
+    if kind == 'preparation':
+        return [rule_part(rules['PREPARATION.md'])]
+    return []
+
+
+def started(db, request, receipt, at):
+    """After a call to the Gateway's runner (App.preparation_gateway): an admitted start names the fixed parts its run
+    was given (given). Returns how many were named. Never raises into the run."""
+    if request.get('action') != 'start' or (receipt or {}).get('status') != 'admitted':
+        return 0
+    try:
+        parts = fixed_parts(request.get('kind') or 'preparation')
+    except (ImportError, KeyError) as error:
+        LOG.error('run stamp error=%s at=parts', type(error).__name__)
+        return 0
+    return given(db, request.get('job_id'), parts, at)
+
+
+def given(db, run_id, parts, at):
+    """The fixed parts a run was given: each kept once in prompt_parts and named on the run (run_inputs, kind
+    `instructions`). Only for a run in the record; a part already named on it is not named twice (a start sent again).
+    Returns how many were named. Never raises into the run."""
+    try:
+        if not run_id or not db.execute('SELECT 1 FROM runs WHERE id=?', (str(run_id),)).fetchone():
+            return 0
+        named = {r[0] for r in db.execute("SELECT ref FROM run_inputs WHERE run_id=? AND kind='instructions'", (str(run_id),))}
+        count = 0
+        for part in parts or ():
+            if not part or part[0] in named:
+                continue
+            key = keep_part(db, part[0], part[1], at)
+            if key:
+                run_record.add_input(db, run_id, 'instructions', part[0], at, key, chars=len(part[1]))
+                named.add(part[0])
+                count += 1
+        return count
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=given', type(error).__name__)
+        return 0
+
+
+def nightly(connect):
+    """The nightly pass (retention.run), after run_record's: a text no run names any more (its runs went: deleted, or
+    past their days with keep_experience off) goes too. Returns how many went."""
+    with connect() as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='prompt_parts'").fetchone():
+            return 0
+        return db.execute("DELETE FROM prompt_parts WHERE hash NOT IN (SELECT version FROM run_inputs WHERE kind='instructions')").rowcount
+
+
+# Which run a write is in -------------------------------------------------------------------------------------------
+
+@contextlib.contextmanager
+def bound(args):
+    """For one action call from the Gateway: its session and run as the plugin set them (`_session`, `_run`), taken
+    out of args so no action sees them. Anything else binds nothing."""
+    call = None
+    if isinstance(args, dict):
+        session, run = args.pop('_session', None), args.pop('_run', None)
+        session = session if isinstance(session, str) and len(session) <= 200 else None
+        run = run if isinstance(run, str) and RUN.fullmatch(run) else None
+        call = (session, run) if session or run else None
+    token = _CALL.set(call)
+    try:
+        yield call
+    finally:
+        _CALL.reset(token)
+
+
+def _known(db, run_id):
+    for sql in ('SELECT 1 FROM runs WHERE id=?', 'SELECT 1 FROM review_runs WHERE run_id=?', 'SELECT 1 FROM preparation_runs WHERE job_id=?'):
+        try:
+            if db.execute(sql, (run_id,)).fetchone():
+                return True
+        except sqlite3.OperationalError:  # a bare database without that table
+            continue
+    return False
+
+
+def current(db):
+    """The run the bound call belongs to, when this Machine started it; else None."""
+    call = _CALL.get()
+    if not call:
+        return None
+    session, run = call
+    if session and session.startswith(REVIEW_PREFIX):
+        run = session[len(REVIEW_PREFIX):]  # every turn in a review's session works for the run it names (review.service_run)
+    return run if run and RUN.fullmatch(run) and _known(db, run) else None
+
+
+def stamp(db, run_id=None):
+    """(run id, attempt) for a row written now: run_id, or the bound call's run. The attempt is the newest try the
+    record knows of that run, None when the record has none (own_transcript off, or a run it never saw)."""
+    run_id = str(run_id) if run_id else current(db)
+    if not run_id:
+        return None, None
+    try:
+        row = db.execute('SELECT max(attempt) FROM run_attempts WHERE run_id=?', (run_id,)).fetchone()
+    except sqlite3.OperationalError:
+        row = None
+    return run_id, (row[0] if row else None)
+
+
+# What a run ran on, and why it failed ------------------------------------------------------------------------------
+
+def failed(db, run_id, code):
+    """Why a run failed, on its last try (run_record.failed). Never raises into the caller's own bookkeeping."""
+    try:
+        return run_record.failed(db, run_id, code)
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=failed', type(error).__name__)
+        return False
+
+
+def session_models(session_key, agent_db):
+    """[(provider, model, tokens in, tokens out)] of a session's assistant messages in order, from OpenClaw's own
+    database, read-only: its windows (session_windows) and their messages. Best effort: [] when it can't be read."""
+    path = Path(agent_db)
+    if not path.exists():
+        return []
+    found = []
+    try:
+        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=1)) as db:
+            windows = [r[0] for r in db.execute('SELECT session_id FROM session_windows WHERE session_key=? ORDER BY created_at LIMIT ?',
+                                                (session_key, WINDOWS_LIMIT))]
+            for window in windows:
+                try:
+                    rows = db.execute("SELECT event_json,event_zstd FROM transcript_events WHERE session_id=? AND message_role='assistant' ORDER BY seq LIMIT ?",
+                                      (window, MESSAGES_LIMIT - len(found))).fetchall()
+                except sqlite3.OperationalError:  # an older OpenClaw without message_role: every event, read in turn
+                    rows = db.execute('SELECT event_json,event_zstd FROM transcript_events WHERE session_id=? ORDER BY seq LIMIT ?',
+                                      (window, MESSAGES_LIMIT * 4)).fetchall()
+                for text, packed in rows:
+                    message = _message(text, packed)
+                    if message:
+                        usage = message.get('usage') if isinstance(message.get('usage'), dict) else {}
+                        found.append((message.get('provider'), message.get('model'), usage.get('input'), usage.get('output')))
+                    if len(found) >= MESSAGES_LIMIT:
+                        return found
+    except sqlite3.Error:
+        return found
+    return found
+
+
+def _message(text, packed):
+    if text is None and packed is not None:
+        try:
+            from compression import zstd
+            text = zstd.decompress(packed).decode()
+        except Exception:
+            return None
+    try:
+        event = json.loads(text) if text else None
+    except ValueError:
+        return None
+    message = event.get('message') if isinstance(event, dict) and isinstance(event.get('message'), dict) else None
+    return message if message and message.get('role') == 'assistant' else None
+
+
+def models(db, run_id, session_key, agent_db, at):
+    """After a run ended: the model of each of its tries as OpenClaw recorded them for its session (run_record.report:
+    the first fills the open attempt, another model a fallback attempt). Once per run: a run whose last attempt is
+    already reported is left alone. Returns how many messages were read. Never raises."""
+    try:
+        last = db.execute('SELECT basis FROM run_attempts WHERE run_id=? ORDER BY attempt DESC LIMIT 1', (str(run_id),)).fetchone()
+        if not last or last[0] == 'reported':
+            return 0
+        said = session_models(session_key, agent_db)
+        for provider, model, tokens_in, tokens_out in said:
+            run_record.report(db, run_id, at, provider, model, tokens_in, tokens_out)
+        return len(said)
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=models', type(error).__name__)
+        return 0
+
+
+def resolve(db, run_id, attempt):
+    """What a stamp says, from the rows alone: the run (kind, code version, status), the attempt (asked and reported
+    model, effort, failure code) and the fixed prompt parts it was given with their text. None when the run is not
+    in the record."""
+    run = db.execute('SELECT id,kind,code_version,status,started_at,finished_at FROM runs WHERE id=?', (str(run_id),)).fetchone()
+    if not run:
+        return None
+    keys = ('attempt', 'asked_provider', 'asked_model', 'asked_effort', 'provider', 'model', 'effort', 'basis', 'fallback', 'status', 'fail_reason')
+    try_row = db.execute(f"SELECT {','.join(keys)} FROM run_attempts WHERE run_id=? AND attempt=?", (str(run_id), attempt)).fetchone()
+    parts = [{'name': r[0], 'hash': r[1], 'text': r[2]} for r in db.execute(
+        "SELECT i.ref,i.version,p.text FROM run_inputs i LEFT JOIN prompt_parts p ON p.hash=i.version WHERE i.run_id=? AND i.kind='instructions' ORDER BY i.id",
+        (str(run_id),))]
+    return {'run': dict(zip(('id', 'kind', 'code_version', 'status', 'started_at', 'finished_at'), run)),
+            'attempt': dict(zip(keys, try_row)) if try_row else None, 'instructions': parts}

@@ -46,6 +46,7 @@ import reading_digest
 import meet_link
 import memory_use
 import run_record
+import run_stamp
 import message_seal
 import note_pages
 import trip_notes
@@ -614,6 +615,7 @@ class StoreCore:
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (reading_digest.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
+            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             learned_skills.ensure(db)  # what waits for a learned skill's check (learned_skills.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only

@@ -1203,13 +1203,45 @@ What the installed plugin does not report is labeled, never guessed:
 
 | Not captured yet | Reads as |
 | --- | --- |
-| The model and effort of a run whose chat was never opened afterwards | `unknown` next to what was asked |
+| The model and effort of a to-do's run whose chat was never opened afterwards, and the effort of any run | `unknown` next to what was asked |
 | The free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
 | A run from before this record, or while it was off | adopted when its reply comes in, its start `not_captured` |
-| What OpenClaw adds around the start message (its system prompt, workspace files, earlier turns of the session) | not in `run_inputs` |
+| What OpenClaw adds around the start message (its system prompt, workspace files other than the rule files below, earlier turns of the session) | not in `run_inputs` |
 | The start text of review, profile, skills and routine runs, and their replies and tool calls | the run, its attempt, and the start's hash and size; its turn `not_yet` |
 | A reply longer than the session read returns (8,000 characters), and tool-call values the plugin clipped | as far as it was read |
 | Token counts, when the runtime leaves them off the messages | empty |
+
+### Run stamps
+
+A row The Machine's AI writes names the run and the try that wrote it (`run_stamp.py`), so a later reader can tell
+which model, which instructions and which release produced it. From the rows alone a stamp resolves to the run (kind,
+code version from the release tag, how it ended), the try (what was asked and what ran, `fallback`, a failure code)
+and the fixed instructions it was given, with their text (`run_stamp.resolve`).
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `prompt_parts` | fixed prompt text, by its hash | `hash` (the first 16 hex characters of its SHA-256), `name`, the text once, its size, when it was first used |
+
+- **Which text.** Only text the release itself fixes: a signal review's instructions (`review.instructions`) and the
+  rule files the plugin puts in front of a run (`rules.AGENTS.md` for a review, `rules.PREPARATION.md` for a to-do's
+  run). Each run names the ones it was given in `run_inputs` (`kind` `instructions`, `ref` the name, `version` the
+  hash); the same text is one row however many runs used it. Prompt text about people or messages is never kept here:
+  it stays in `run_turns` as above.
+- **Which run.** A review's or a to-do run's tool calls carry their session and run, set by the plugin, never by the
+  model (`_session`, `_run`); the service takes them out of the call before any action sees them. A signal review's
+  run is the one its session names. A run this Machine did not start binds nothing.
+- **What is stamped today.** Each revision in the proposal log (`proposal_revisions.run_id` and `attempt`), from a
+  review as from a to-do's run. Facts, promises, the Graph's writers, summaries and other runs follow in a later step.
+  `suggestions` is the current view and is not stamped: its revisions are.
+- **Models per try.** When a signal review ends, the models it ran on are read from OpenClaw's own record of its
+  session (read-only, at most 4,000 messages, once per run): a second model is a second try with `fallback` set. Why a
+  run failed goes on its last try, also when the end itself carried no code (a to-do's run past its deadline).
+- **Old rows stay empty.** Rows written before, with an older plugin or outside a run (the owner's own chat) have no
+  stamp; nothing is filled in by guess.
+- **Deletes.** A stamp is two columns on its row and goes with it. `prompt_parts` holds release text only, nothing
+  about a person, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
+  no run names any more goes in the nightly pass. Account deletion wipes the Machine. Every security level keeps them
+  the same, Careful too.
 
 ## The experience behind a to-do
 
@@ -1739,7 +1771,8 @@ what was there before, so a later reader can tell what was proposed, in which wo
 front of you.
 
 - **A revision** (`proposal_revisions`) is one version of one to-do: its title, text and next action (the drafts in
-  it), what wrote it (a review, a preparation, your own edit) and the run that made it, when known. It is named by the
+  it), what wrote it (a review, a preparation, your own edit) and the run and try that made it, when known
+  ([run stamps](#run-stamps)). It is named by the
   to-do's id and a number counting from 1. A revision is never changed: the same one written again adds nothing, and
   one written again with other content is refused (`ProposalConflict`). The same words in two to-dos, or from two
   runs, are two revisions.

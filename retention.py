@@ -42,6 +42,7 @@ import experience
 import learned_skills
 import memory_use
 import run_record
+import run_stamp
 from machine import todo_states
 from machine.export import inventory
 import timeutil
@@ -385,6 +386,7 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['memory_use'] = {'failed': type(error).__name__}
     try:  # The Machine's own record of runs (run_record.py): kept for good, or its days; a run that never ended reads unknown
         report['run_record'] = run_record.nightly(connect, now, _prune_days(connect, config, run_record.KEEP_DAYS))
+        report['prompt_parts'] = run_stamp.nightly(connect)  # a fixed prompt text no run names any more (run_stamp.py)
     except sqlite3.Error as error:  # tried again tomorrow
         report['run_record'] = {'failed': type(error).__name__}
     try:  # procedures that wait for a learned skill's check, a few days at most

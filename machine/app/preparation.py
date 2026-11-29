@@ -50,6 +50,7 @@ import learned_skills
 import meeting_prep
 import memory_use
 import run_record
+import run_stamp
 import model_budget
 from models import background_model, openclaw_model
 import next_actions
@@ -207,6 +208,7 @@ def note_failed(db, job, receipt, error, version=None):
     if receipt.get('status') == 'aborted' or 'runtime_aborted' in (receipt.get('error'), error):
         return
     code = receipt.get('error') if receipt.get('error') in preparation_state.REVIEW_FAILURES | start_message.REFUSED | {'session_archived'} else error
+    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (run_stamp.py)
     phase = receipt.get('error_phase') if receipt.get('error_phase') in preparation_state.REVIEW_FAILURE_PHASES else 'runtime'
     reason = receipt.get('reason') if receipt.get('reason') in preparation_state.REVIEW_REASONS else None
     after = 'retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped'
@@ -899,6 +901,7 @@ class PreparationApp:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
                 run_record.capture(db,self.config,request,receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
+                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
         self.note_usage_limit(receipt)
         return receipt
 

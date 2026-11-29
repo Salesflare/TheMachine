@@ -23,6 +23,7 @@ import i18n
 import meeting_prep
 import memory_use
 import model_check
+import run_stamp
 from machine.app import claim_reply
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
@@ -41,7 +42,7 @@ from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REA
 from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
 from machine.app.recall import recall
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
-from machine.browser import STEP_NAMES, transcript_tool_calls
+from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
 from machine.config import LOG, RULE_FILES
 from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
@@ -723,6 +724,9 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
+                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one failed
+                run_stamp.models(db, run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'], self.config.get('agent_db') or AGENT_DB, now())
+                run_stamp.failed(db, run['run_id'], error)
                 # Terminal runtime proof makes its unfinished claim immediately
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).

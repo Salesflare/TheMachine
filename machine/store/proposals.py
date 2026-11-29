@@ -7,8 +7,8 @@ Before that is lost, and right after each write, the to-do as it reads is append
 - `proposal_revisions`: one row per revision, never changed. A revision is named by (suggestion_id, revision), the
   revision counting from 1 per to-do, so the same words in two to-dos, or from two runs, are two revisions. It holds
   the title, the text and the next action (sealed like the to-do's own, message_seal.DERIVED), who wrote it
-  (`made_by`: the code path; `said_by`: machine, owner or unknown) and the run that made it, when known (`run_id`;
-  `attempt` waits for the run ledger). Something not proposed has the same shape with state 'not_made' and the reason
+  (`made_by`: the code path; `said_by`: machine, owner or unknown) and the run and try that made it, when known
+  (`run_id`, `attempt`: run_stamp.stamp, so a review's to-do names its run as a to-do run's does). Something not proposed has the same shape with state 'not_made' and the reason
   as it was shown: a suggest call that was refused, or a review's line on why a message got no to-do. Only words that
   were visible are kept: the tool call and its answer. A model's hidden reasoning has no column.
 - `proposal_evidence`: what a revision rested on, one row per message with the version of it read then. A reference
@@ -38,6 +38,7 @@ import sqlite3
 import uuid
 
 import next_actions
+import run_stamp
 import talk_live
 from timeutil import now
 
@@ -122,6 +123,8 @@ def record(db, revision):
             return False
         raise ProposalConflict(revision['id'])  # the id only: no words for the owner, nothing calls this from a request
     number = revision.get('revision') or 0
+    if revision.get('attempt') is None:  # the run it was written in (the given one, else the call's) and its try then
+        revision = {**revision, **dict(zip(('run_id', 'attempt'), run_stamp.stamp(db, revision.get('run_id'))))}
     db.execute('INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,run_id,attempt,made_at,logged_at,title,body,next_action,reason,'
                'reason_kind) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (revision['id'], revision.get('suggestion_id'), number, revision['state'], revision['made_by'], revision['said_by'],
