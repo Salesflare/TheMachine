@@ -311,6 +311,21 @@ class Restore(Machine):
         self.restore(new, snapshot=first, earlier_key=old)
         self.assertEqual(self.restored()[1].events(['work'], limit=10)[0]['title'][:len(CANARY)], CANARY)
 
+    def test_a_network_switch_turned_off_after_the_snapshot_is_off_again_through_the_fleet(self):
+        import fleet as fleet_module
+        made = fleet_module.Fleet(self.store.connect, self.config, '', relay=backup._NoRelay())
+        made.set_meta('network', {'find': True, 'discoverable': True})
+        key = self.setup_backup()['key']
+        self.assertTrue(self.nightly()['ok'])
+        made.set_meta('network', {'find': False, 'discoverable': True})  # the owner turns Find off later
+        self.assertTrue(backup.push_journal(self.config_path, NOW)['ok'])
+        done = self.restore(key)
+        _, store = self.restored()
+        with store.connect() as db:
+            network = json.loads(db.execute("SELECT value FROM fleet_meta WHERE key='network'").fetchone()[0])
+        self.assertEqual(network, {'find': False, 'discoverable': True})  # never turned on, only off
+        self.assertGreaterEqual(done['applied']['revoked'], 1)
+
 
 @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
 class Nightly(Machine):

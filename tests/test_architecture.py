@@ -372,14 +372,8 @@ OTHER_WRITERS = {
     'fleet_learn_removed': {'shared_graph.py'},
     'fleet_learn_seen': {'shared_graph.py'},
     'fleet_learnings': {'shared_graph.py'},
-    # backup.py: a restore turns a Network switch off and drops a sharing rule the journal says went, before the
-    # service's first start, where no Fleet runs to ask
-    'fleet_meta': {'backup.py', 'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
-    'fleet_rules': {'backup.py', 'fleet_requests.py'},
-    # a restore puts back the digests of the people deleted after its snapshot, so graph.forgotten keeps them out
-    # (graph.py is at its line budget)
-    'forgotten_people': {'backup.py'},
-    'forgotten_salt': {'backup.py'},
+    'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
+    'fleet_rules': {'fleet_requests.py'},
     'graph_events': {'graph_publish.py'},  # a build's publish, as the changes only (graph.py is at its line budget)
     'graph_imports': {'crm_import.py'},
     'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py'},  # an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up

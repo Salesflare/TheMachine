@@ -223,23 +223,28 @@ def _digest(salt, *parts):
     return hmac.new(bytes.fromhex(salt), '\x00'.join(map(str, parts)).encode(), hashlib.sha256).hexdigest()
 
 
+def _has_tables(store, table):
+    with store.connect() as db:
+        return _has(db, table)
+
+
 def _has(db, table):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
 
 
 def journal(db, now):
     """What was deleted and revoked on this Machine, without content, so a restore of any snapshot applies it:
-    - people deleted permanently: the keyed hashes graph.py keeps of their identifiers (forgotten_people) and the key;
+    - people deleted permanently: the keyed hashes forgotten_people.py keeps of their identifiers and the key;
     - facts and rules removed: their ids;
     - messages deleted or revoked at their source: a keyed hash of (account, source id), with the same key;
     - permissions: the newest grant_history row of each setting, as codes (grant_history.py holds no credential,
       address or name).
     The caller's transaction: the key is made here when there is none yet. Its size follows what was deleted."""
-    import graph  # noqa: PLC0415 - the service's graph module is heavy; the CLI's status never needs it
-    salt = graph._salt(db, create=True) if _has(db, 'forgotten_salt') else None
+    import forgotten_people  # noqa: PLC0415
+    salt = forgotten_people.salt(db, create=True) if _has(db, 'forgotten_salt') else None
     out = {'format': FORMAT, 'at': now.isoformat(timespec='seconds'), 'salt': salt, 'people': [], 'facts': [], 'events': [], 'grants': []}
     if _has(db, 'forgotten_people'):
-        out['people'] = [r[0] for r in db.execute('SELECT digest FROM forgotten_people ORDER BY digest')]
+        out['people'] = forgotten_people.all_digests(db)
     if _has(db, 'facts'):
         out['facts'] = [r[0] for r in db.execute('SELECT id FROM facts WHERE removed_at IS NOT NULL ORDER BY id')]
     if _has(db, 'events') and salt:
@@ -306,21 +311,8 @@ def _revoke(db, config, grant):
             ai_access.change(db, ref, events=[])  # none watched reads as off
             return True
         return False
-    if (kind, ref) == ('machine', 'network') and _has(db, 'fleet_meta'):
-        row = db.execute("SELECT value FROM fleet_meta WHERE key='network'").fetchone()
-        network = json.loads(row[0]) if row and row[0] else {}
-        if isinstance(network, dict) and network.get(setting):
-            network[setting] = False
-            db.execute("UPDATE fleet_meta SET value=? WHERE key='network'", (json.dumps(network),))
-            return True
-        return False
-    if kind == 'fleet' and setting.startswith('rule:') and gone and _has(db, 'fleet_rules'):
-        rule_kind, _, member = setting[len('rule:'):].partition(':')
-        if not db.execute('DELETE FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).rowcount:
-            return False
-        import grant_history  # noqa: PLC0415
-        grant_history.note(db, 'fleet', 'owner', 'backup.restore', config)
-        return True
+    if (kind, ref) == ('machine', 'network') or kind == 'fleet' and setting.startswith('rule:') and gone:
+        return FLEET  # through the Fleet's own setters, after this connection (_revoke_fleet)
     if kind in ('board', 'project') and setting in ('follow_ups', 'follow_ups_auto') and _has(db, 'follow_up_rules'):
         row = db.execute('SELECT settings FROM follow_up_rules WHERE scope=? AND ref=?', (kind, ref)).fetchone()
         found = json.loads(row[0]) if row and row[0] else {}
@@ -338,6 +330,42 @@ def _revoke(db, config, grant):
         team_learnings.set_pref(db, setting, 'off')
         return True
     return False
+
+
+FLEET = 'fleet'
+
+
+class _NoRelay:
+    """A restore never talks to the Network: the Fleet is made only for its own setters."""
+    def __getattr__(self, name):
+        raise BackupError('The Network is not reached during a restore')
+
+
+def _revoke_fleet(store, config, grants):
+    """The Network switches and Fleet sharing rules the journal says went off, through fleet.Fleet's own setters
+    (set_meta, set_rule), before the service first starts. Returns how many changed."""
+    import fleet as fleet_module  # noqa: PLC0415
+    from machine.owner_error import OwnerError  # noqa: PLC0415
+    found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+    done = 0
+    for grant in grants:
+        ref, setting = grant['target_id'], grant['setting']
+        if (grant['target_kind'], ref) == ('machine', 'network'):
+            network = found.meta('network', {})
+            if isinstance(network, dict) and network.get(setting):
+                found.set_meta('network', {**network, setting: False})
+                done += 1
+            continue
+        rule_kind, _, member = setting[len('rule:'):].partition(':')
+        if not member or member == fleet_module.ALL:
+            continue  # the Fleet-wide rule is never removed, only changed: _differs lists it
+        with store.connect() as db:
+            held = db.execute('SELECT 1 FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).fetchone()
+        if held:
+            with contextlib.suppress(OwnerError, ValueError):  # no longer in that Fleet: _differs lists it
+                found.set_rule(ref, member, rule_kind, clear=True)
+                done += 1
+    return done
 
 
 def _differs(db, config, grants):
@@ -369,15 +397,11 @@ def apply_journal(store, config_path, found, workspace=None):
     done = {'people': 0, 'facts': 0, 'events': 0, 'revoked': 0, 'not_applied': []}
     salt = found.get('salt')
     with store.connect() as db:
+        import forgotten_people  # noqa: PLC0415
         if found.get('people') and salt and _has(db, 'forgotten_salt'):
-            db.execute('INSERT OR IGNORE INTO forgotten_salt(id,salt) VALUES(1,?)', (salt,))
-            if db.execute('SELECT salt FROM forgotten_salt WHERE id=1').fetchone()[0] != salt:
+            if not forgotten_people.restore(db, salt, found['people'], found.get('at') or ''):
                 done['not_applied'].append('people')  # one key per Machine: only another Machine's journal differs
-            else:
-                db.executemany('INSERT OR IGNORE INTO forgotten_people(digest,created_at) VALUES(?,?)',
-                               [(d, found.get('at') or '') for d in found['people']])
-        import graph  # noqa: PLC0415
-        gone = graph.forgotten(db)
+        gone = forgotten_people.check(db)
         people = []
         for node_id, info in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'").fetchall() if _has(db, 'graph_nodes') else ():
             with contextlib.suppress(ValueError, TypeError):
@@ -403,10 +427,18 @@ def apply_journal(store, config_path, found, workspace=None):
         if event:
             store.commit_page(account, state, [event], record_sync=False)
             done['events'] += 1
+    fleet_grants = []
     with store.connect() as db:
         for grant in found.get('grants') or []:
-            done['revoked'] += _revoke(db, config, grant)
+            changed = _revoke(db, config, grant)
+            if changed == FLEET:
+                fleet_grants.append(grant)
+            else:
+                done['revoked'] += changed
         grant_history.note_restore(db, config)
+    if fleet_grants and _has_tables(store, 'fleet_meta'):
+        done['revoked'] += _revoke_fleet(store, config, fleet_grants)
+    with store.connect() as db:
         done['not_applied'] += _differs(db, config, found.get('grants') or [])
     if config != before:
         onboarding.save(config_path, config)
@@ -657,7 +689,7 @@ def setup(config_path, repository, binary='restic', now=None, cache_dir=None):
     return {'key': key, 'id': message_seal.recovery_id(key)}
 
 
-def new_key(config_path, now=None, restic=None, **where):
+def new_key(config_path, now=None, restic=None, snapshot=True, **where):
     """A new recovery key in place of the current one (lost, or seen by someone else): the repository's password
     and the sealed copy of the message key change with it, and a fresh snapshot follows so the newest one opens
     with the new key. Snapshots made before keep needing the key they were made with. The old key opens nothing
@@ -678,7 +710,7 @@ def new_key(config_path, now=None, restic=None, **where):
         with contextlib.suppress(FileNotFoundError):
             os.unlink(fresh)
     message_seal.seal_with_recovery(database, key, at=now.isoformat(timespec='seconds'))
-    run = nightly(config_path, now, restic=restic, **where)
+    run = nightly(config_path, now, restic=restic, **where) if snapshot else {}  # the dashboard takes it in a thread
     return {'key': key, 'id': message_seal.recovery_id(key), 'snapshot': bool(run.get('ok'))}
 
 

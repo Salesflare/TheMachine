@@ -34,8 +34,6 @@ import contextlib
 import datetime as dt
 import email.utils
 import functools
-import hashlib
-import hmac
 import itertools
 import json
 import math
@@ -55,6 +53,7 @@ import timeutil
 
 import enrichment
 import experience
+import forgotten_people
 import graph_joins
 import graph_publish
 import help_search
@@ -98,8 +97,6 @@ CREATE TABLE IF NOT EXISTS person_photo_tries(identifier TEXT PRIMARY KEY,tried_
 CREATE TABLE IF NOT EXISTS contact_photo_links(identifier TEXT PRIMARY KEY,url TEXT NOT NULL,chosen INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,tried_at TEXT);
 CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field));
 CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS forgotten_people(digest TEXT PRIMARY KEY,created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS forgotten_salt(id INTEGER PRIMARY KEY CHECK(id=1),salt TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_relations(a TEXT NOT NULL,b TEXT NOT NULL,relation TEXT NOT NULL,source TEXT NOT NULL,event_id INTEGER,
   created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS org_edits(domain TEXT PRIMARY KEY,fields TEXT NOT NULL,updated_at TEXT NOT NULL);
@@ -216,6 +213,7 @@ cunhado amigo amiga namorada namorado madrinha padrinho
 def ensure(db):
     """Create the graph tables, and add columns that came later."""
     db.executescript(SCHEMA)
+    forgotten_people.ensure(db)
     graph_history.ensure(db)
     mail_senders.ensure(db)
     if 'answer' not in {r[1] for r in db.execute('PRAGMA table_info(board_offers)')}:
@@ -2532,8 +2530,8 @@ def create_record(db, kind, args, now, owner=None):
         found = resolve(db, identifier) if email else None
         if found:
             return {'node_id': found['id'], 'name': found['name'], 'existing': True}
-        if salt := _salt(db):  # deleted before, added back by the owner: no longer kept out (by name only when it has no address)
-            db.executemany('DELETE FROM forgotten_people WHERE digest=?', [(forgotten_digest(salt, k),) for k in {identifier} | (set() if email else name_keys(name))])
+        # deleted before, added back by the owner: no longer kept out (by name only when it has no address)
+        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)))
         org_id = None
         if org.startswith('org:'):
             row = db.execute("SELECT id,name FROM graph_nodes WHERE id=? AND kind='org'", (org,)).fetchone()
@@ -3910,17 +3908,7 @@ class _Everyone:
         return True
 
 
-def _salt(db, create=False):
-    row = db.execute('SELECT salt FROM forgotten_salt WHERE id=1').fetchone()
-    if row or not create:
-        return row[0] if row else None
-    salt = secrets.token_hex(32)
-    db.execute('INSERT INTO forgotten_salt(id,salt) VALUES(1,?)', (salt,))
-    return salt
-
-
-def forgotten_digest(salt, identifier):
-    return hmac.new(bytes.fromhex(salt), ' '.join(str(identifier).split()).casefold().encode(), hashlib.sha256).hexdigest()
+_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are forgotten_people.py's
 
 
 def name_keys(name):
@@ -3928,23 +3916,7 @@ def name_keys(name):
     return {'name:' + ' '.join(w), f'name:{w[0]} {w[-1]}'} if name_match(w := name_words(name), w) == 'same' else set()
 
 
-def anyone_forgotten(db):
-    try:
-        return bool(db.execute('SELECT 1 FROM forgotten_people LIMIT 1').fetchone())
-    except sqlite3.OperationalError:
-        return False
-
-
-def forgotten(db):
-    """A check, identifier -> True when that person was deleted permanently. Cheap when nobody was."""
-    try:
-        digests = {r[0] for r in db.execute('SELECT digest FROM forgotten_people')}
-        salt = _salt(db) if digests else None
-    except sqlite3.OperationalError:
-        digests, salt = set(), None
-    if not digests or not salt:
-        return lambda identifier: False
-    return functools.lru_cache(maxsize=None)(lambda identifier: forgotten_digest(salt, identifier) in digests)  # once per identifier and build
+anyone_forgotten, forgotten = forgotten_people.anyone, forgotten_people.check
 
 
 def event_parties(kind, m, owner):
@@ -4002,8 +3974,7 @@ def delete_person(db, node_id, config, now):
     names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (%s)' % ','.join('?' * len(ids)), ids)}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))
-    salt = _salt(db, create=True)
-    db.executemany('INSERT OR IGNORE INTO forgotten_people(digest,created_at) VALUES(?,?)', [(forgotten_digest(salt, i), now) for i in set(ids).union(*map(name_keys, names))])
+    forgotten_people.remember(db, set(ids).union(*map(name_keys, names)), now)
     gone = forgotten(db)
     owner = Owner(config or {}, db)
     # Messages they sent, or only between them and the owner.
