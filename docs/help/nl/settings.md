@@ -37,7 +37,7 @@ Een tabblad zonder inhoud is verborgen.
 
 De versie die op je Machine draait. Updates worden automatisch geïnstalleerd. Staat er een nieuwere versie klaar op een gehoste Machine, dan installeert **Nu bijwerken** die meteen. Dat duurt een paar minuten en je gegevens blijven behouden.
 
-Op je eigen computer installeert een dagelijkse timer elke nieuwe, ondertekende versie op Linux. Zie [Op je eigen computer draaien](self-hosted-setup.md).
+Op je eigen computer installeert een dagelijkse timer elke nieuwe, ondertekende versie op Linux. Zie [Gebruik The Machine op je eigen computer](self-hosted-setup.md).
 
 ## Zoeken op betekenis
 

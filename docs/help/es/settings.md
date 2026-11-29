@@ -37,7 +37,7 @@ Las pestañas que no tienen nada que mostrar están ocultas.
 
 La versión que tiene tu Machine. Las actualizaciones se instalan automáticamente. Cuando hay una versión nueva disponible en una Machine alojada, **Actualizar ahora** la instala de inmediato. Tarda unos minutos y tus datos se conservan.
 
-En tu propio ordenador, un temporizador diario instala cada nueva versión firmada en Linux. Consulta [Ejecútala en tu propio ordenador](self-hosted-setup.md).
+En tu propio ordenador, un temporizador diario instala cada nueva versión firmada en Linux. Consulta [Ejecuta The Machine en tu propio ordenador](self-hosted-setup.md).
 
 ## Búsqueda por significado
 

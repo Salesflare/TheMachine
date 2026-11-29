@@ -37,7 +37,7 @@ Un onglet sans contenu est masqué.
 
 La version utilisée par votre Machine. Les mises à jour s’installent automatiquement. Lorsqu’une nouvelle version est prête sur une Machine hébergée, **Mettre à jour** l’installe immédiatement. L’opération prend quelques minutes et vos données sont conservées.
 
-Sur votre propre ordinateur, un minuteur quotidien installe chaque nouvelle version signée sur Linux. Consultez [Lancer The Machine sur votre propre ordinateur](self-hosted-setup.md).
+Sur votre propre ordinateur, un minuteur quotidien installe chaque nouvelle version signée sur Linux. Consultez [Lancer The Machine sur votre ordinateur](self-hosted-setup.md).
 
 ## Recherche par le sens
 

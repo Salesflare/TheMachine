@@ -37,7 +37,7 @@ Le schede senza contenuti non vengono mostrate.
 
 La versione in uso sulla tua Machine. Gli aggiornamenti si installano automaticamente. Quando è disponibile una nuova versione per una Machine ospitata, **Aggiorna ora** la installa subito. L’operazione richiede qualche minuto e i tuoi dati restano al sicuro.
 
-Sul tuo computer, un timer giornaliero installa ogni nuova versione firmata su Linux. Vedi [Usa la tua Machine sul tuo computer](self-hosted-setup.md).
+Sul tuo computer, un timer giornaliero installa ogni nuova versione firmata su Linux. Vedi [Esegui The Machine sul tuo computer](self-hosted-setup.md).
 
 ## Ricerca per significato
 
