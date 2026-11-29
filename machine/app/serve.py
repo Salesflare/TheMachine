@@ -101,6 +101,9 @@ class ServeApp:
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
         threading.Thread(target=self.delivery_worker, daemon=True).start()
+        # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
+        # made elsewhere (tests, tools) runs the program for each check, as before.
+        self.status_helper = True
         threading.Thread(target=self.preparation_worker, daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
