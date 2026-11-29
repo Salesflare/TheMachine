@@ -497,3 +497,40 @@ def forget_work(db):
     gone = db.execute("DELETE FROM grant_history WHERE target_kind='fleet' AND target_id IN "
                       "(SELECT target_id FROM grant_history WHERE target_kind='fleet' AND scope='work')").rowcount
     return gone + db.execute('DELETE FROM action_grants WHERE grant_id NOT IN (SELECT id FROM grant_history)').rowcount
+
+
+# ------------------------------------------------------------------ a backup's journal (backup.py)
+# The one reader outside this module, and only for a restore: a snapshot brings back settings older than the history
+# says, so a restore takes back what the newest row says was removed or turned off (never turns anything on), then
+# notes what it did. Today's settings still decide everything else (tests/test_grant_history.py NotAnAuthority).
+
+def newest(db):
+    """The newest row of each setting, as codes: no credential, address or name (what a backup journal carries)."""
+    if not _has(db, 'grant_history'):
+        return []
+    names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at')
+    return [dict(zip(names, r)) for r in db.execute(
+        'SELECT target_kind,target_id,setting,change,now,at FROM grant_history WHERE id IN '
+        '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
+
+
+def held(db, config):
+    """Today's settings as the readers see them: {(target_kind, target_id, setting): item}."""
+    out = {}
+    for reader, _, _ in SOURCES.values():
+        try:
+            out.update(dict(reader(db, config) or []))
+        except sqlite3.Error:
+            continue
+    return out
+
+
+def config_default(setting):
+    """(known, default) of a config.json setting the history records."""
+    return (setting in CONFIG, CONFIG.get(setting, (None, None))[1])
+
+
+def note_restore(db, config, basis='backup.restore'):
+    """After a restore applied a journal: every database source noted, by the owner."""
+    for source in DB_SOURCES:
+        note(db, source, 'owner', basis, config)

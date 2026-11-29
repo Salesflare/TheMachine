@@ -167,7 +167,10 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     for path, relative in _files(data, left_out=left_out, live=main):
         resolved = path.resolve()
-        if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving'):
+        # the message key sealed with the recovery key opens nothing after an import (it seals with a key of its own):
+        # the built-in backup carries it apart (backup.py)
+        if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
+                                                                      message_seal.RECOVERY_NAME):
             continue
         if path.suffix in ('.sqlite', '.db'):
             items.append(('db', path, f'data/{relative}'))

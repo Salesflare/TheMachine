@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, General, Export (dashboard/settings-export.js, machine/app/export.py): one section with a row per way out
-// (EXPORT_OPTIONS: Everything, then Knowledge for another AI with its two switches and passphrase) and Import below. Self-hosted:
+// (EXPORT_OPTIONS: Backup, its own test_backup_dashboard.mjs, then Everything, then Knowledge for another AI with its two switches and passphrase) and Import below. Self-hosted:
 // a passphrase form, the running line, then Download and Delete with the export code, the parts and what is not in it;
 // an upload asks its passphrase; once staged, Replace with this export (a short confirm) restarts the Machine with it and
 // Settings says Imported after the restart; without a service manager, the commands to run. Hosted: Everything is the account page's
@@ -46,6 +46,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/import-upload'){for await(const c of req)uploaded+=c.length;calls.push(['upload',req.headers['x-file-name'],!!req.headers['x-csrf-token']]);mode='uploaded';res.end(JSON.stringify(views.uploaded));return}
  if(url.pathname==='/api/knowledge-export'){calls.push(['knowledge-download',url.searchParams.get('token')]);res.setHeader('Content-Type','application/zip');res.end('PK made-up');return}
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
+  if(r.action==='backup_status'){res.end(JSON.stringify({hosted:false,on:true,restic:true,running:false,nightly:{kind:'nightly',ok:true,at:'2026-11-06T02:10:00+00:00'}}));return}
   if(r.action==='knowledge_export'){res.end(JSON.stringify({token:'tok-example',name:'the-machine-knowledge-2026-11-06.zip'}));return}
   if(r.action==='export_start'){mode='running';res.end(JSON.stringify({started:true,export:views.running.export}));return}
   if(r.action==='export_delete'||r.action==='import_discard')mode=mode.startsWith('hosted')?'hosted':'idle';
@@ -74,16 +75,17 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   const open=async m=>{mode=m;await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator('#export-list [data-export-option="everything"]').waitFor();
+   if(!m.startsWith('hosted'))await page.locator('#export-list [data-export-option="backup"]').waitFor();
    await page.locator('#settings-export').scrollIntoViewIfNeeded()};
   // Before: one section, Everything, Knowledge for another AI and Import
   await open('idle');
   assert.equal(await page.locator('#settings-tabs [aria-selected="true"]').innerText(),'General');
   assert.equal(await page.locator('#settings-export h2').innerText(),'Export');
-  assert.deepEqual(await page.locator('#export-list [data-export-option] > .grow > strong').allInnerTexts(),['Everything','Knowledge for another AI']);
-  assert.equal(await page.evaluate(()=>EXPORT_OPTIONS.map(o=>o.id).join()),'everything,knowledge');
+  assert.deepEqual(await page.locator('#export-list [data-export-option] > .grow > strong').allInnerTexts(),['Backup','Everything','Knowledge for another AI']);
+  assert.equal(await page.evaluate(()=>EXPORT_OPTIONS.map(o=>o.id).join()),'backup,everything,knowledge');
   assert.equal(await page.locator('[data-export-option="knowledge"] a.learn').getAttribute('href'),'https://themachine.computer/help/knowledge-export');
   // One row pattern, also on a phone: words left, the button right of them (Export as Import's Choose file)
-  assert.deepEqual(await page.locator('#export-list>div:has(>.grow)').evaluateAll(rs=>rs.map(r=>{const t=r.querySelector('.grow').getBoundingClientRect(),b=r.querySelector(':scope>button,:scope>a,:scope>form');if(!b)return 'none';const x=b.getBoundingClientRect();return x.left>=t.right-1&&x.top<t.bottom})),[true,true,true],tag);
+  assert.deepEqual(await page.locator('#export-list>div:has(>.grow)').evaluateAll(rs=>rs.map(r=>{const t=r.querySelector('.grow').getBoundingClientRect(),b=r.querySelector(':scope>button,:scope>a,:scope>form');if(!b)return 'none';const x=b.getBoundingClientRect();return x.left>=t.right-1&&x.top<t.bottom})),[true,true,true,true],tag);
   // Knowledge for another AI: Export opens two switches (off) and a passphrase; Download packs it and fetches it by token
   await page.locator('[data-export-go="knowledge:toggle"]').click();
   assert.deepEqual(await page.locator('[data-export-go^="knowledge:"][role=switch]').evaluateAll(b=>b.map(x=>x.getAttribute('aria-checked'))),['false','false']);

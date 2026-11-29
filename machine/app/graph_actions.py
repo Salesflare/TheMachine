@@ -133,6 +133,18 @@ def forget_in_notes(root, needles):
     return removed
 
 
+def delete_person_everywhere(store, config, node_id, workspace=None):
+    """Delete permanently (graph.delete_person), then what kept their words elsewhere: the log of what prompts read,
+    earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
+    name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
+    with store.connect() as db:
+        done = graph.delete_person(db, node_id, config, now())
+        memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
+        proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
+        learned_skills.forget(db)  # nor a procedure that still waits for its check
+    notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
+    return {**done, 'notes': notes}
+
 
 def _values(text):
     """A text's words that carry a value: a number, or a name (capitalized past its first word)."""
@@ -953,14 +965,9 @@ class GraphActionsApp:
     def delete_person(self, node_id, workspace=None):
         """Delete permanently (graph.delete_person), then the lines in the agent's memory notes that name them, then a
         rebuild so nothing derived from them is left."""
-        with self.store.connect() as db:
-            done = graph.delete_person(db, node_id, self.config, now())
-            memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
-            proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
-            learned_skills.forget(db)  # nor a procedure that still waits for its check
-        notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
+        done = delete_person_everywhere(self.store, self.config, node_id, workspace)
         self.graph_later()  # their rows are gone already (graph.delete_person); what was worked out from them goes in the worker's build
-        return {**done, 'notes': notes}
+        return done
 
     def graph_query_action(self, name, args, owner_dashboard=False):
         return self.graph_action(args)

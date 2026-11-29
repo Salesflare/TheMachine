@@ -30,6 +30,7 @@ from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
 from machine.app.conversation import ConversationApp
 from machine.app.docs import DocsApp
+from machine.app.backup_settings import BackupApp
 from machine.app.export import ExportApp
 from machine.app.family_questions import FamilyQuestionsApp
 from machine.app.feedback import FeedbackApp
@@ -160,6 +161,7 @@ APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
 APP_MIXINS += (LearnedSkillsApp,)
+APP_MIXINS += (BackupApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

@@ -437,6 +437,15 @@ EXPORT_ACTIONS = {
     'import_stage',
 }
 OWNER_ACTIONS |= EXPORT_ACTIONS
+# Settings, Export, Backup: the built-in backup of a self-hosted Machine, its recovery key shown once
+# (machine/app/backup_settings.py). The owner's own, from the dashboard only.
+BACKUP_ACTIONS = {
+    'backup_key',
+    'backup_now',
+    'backup_setup',
+    'backup_status',
+}
+OWNER_ACTIONS |= BACKUP_ACTIONS
 # Routines (routines_app.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
 # OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (routine_changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
@@ -468,6 +477,7 @@ OWNER_ACTIONS |= ROUTINE_ACTIONS
 DASHBOARD_ACTIONS = frozenset({
     *AGENT_ACTIONS,
     *AI_ACTIONS,
+    *BACKUP_ACTIONS,
     *CARD_ACTIONS,
     *CHAT_ACTIONS,
     *CONNECT_ACTIONS,

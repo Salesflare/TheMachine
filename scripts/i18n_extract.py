@@ -425,7 +425,7 @@ def _unique(items):
 # modules only talk to a terminal, a model or another Machine, never to the dashboard.
 NOT_DASHBOARD = {'cli.py', 'installer.py', 'network_crypto.py', 'message_seal.py', 'message_keyring.py', 'openclaw_pin.py',
                  'wacli_release.py', 'service.py', 'portable.py', 'rollout_health.py', 'i18n.py', 'locale_prefs.py',
-                 'dashboard_parts.py', 'ai_reach.py'}  # ai_reach.py: errors go to the log; Settings shows its state
+                 'dashboard_parts.py', 'ai_reach.py', 'backup.py'}  # ai_reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
     'own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],

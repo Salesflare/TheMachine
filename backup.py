@@ -1,0 +1,837 @@
+"""The built-in backup of a self-hosted Machine (docs/configuration.md#backup; Getting started, Backups).
+
+Off until the owner turns it on: `assistant backup setup --repository <where>` makes a recovery key, shows it once
+to write down, print or store, and sets config.json `backup` ({"on": true, "repository": ...}). Then, with restic
+(https://restic.net) installed:
+
+- every night at the quiet hour (retention.quiet), a restic snapshot of what a full export holds (moving.plan):
+  databases copied consistently and still sealed, settings, keys and tokens, the workspace, connectors built here,
+  OpenClaw's settings and conversations. The message key itself is never in it: only its copy sealed with the
+  recovery key (message_seal.RECOVERY_NAME);
+- copies of a database made before a change (retention.before_change) become snapshots of their own first; on the
+  disk only the newest of each kind stays;
+- restic keeps 7 daily, 5 weekly, 12 monthly and every yearly snapshot (POLICY), the newest 3 before-change
+  snapshots of each kind and the newest 3 journals;
+- once a month a restore check: restic reads a twelfth of the repository's data (all of it over a year), and the
+  newest snapshot's main database is restored into a private folder, checked and read with this Machine's message
+  key, then shredded;
+- the journal: what was deleted and revoked, without content (journal()), goes to the repository within ten
+  minutes of a change, so a restore applies it whatever snapshot it starts from.
+
+`assistant backup restore` puts a snapshot back on a clean install with the printed recovery key only: it opens the
+repository (its password is derived from the key), opens the message key, puts everything in place the way an
+import does (moving.apply_staged: what waited to go out stays waiting), seals the messages again with the new
+install's own key, then applies the newest journal before the service first starts.
+
+What it keeps next to the data folder, in `.<data folder>.backup/` (never in an export or a snapshot): the
+repository's password (derived from the recovery key, owner-only), restic.env (optional: a cloud repository's
+access keys, as KEY=value lines, written by the owner), the folder a snapshot is put together in, and state.json
+(times, snapshot ids, sizes and error kinds of the last RUNS runs: no content, no key)."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import datetime as dt
+import hashlib
+import hmac
+import json
+import logging
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import threading
+
+import message_seal
+import portable
+import timeutil
+
+LOG = logging.getLogger('personal-assistant')
+
+POLICY = ('--keep-daily', '7', '--keep-weekly', '5', '--keep-monthly', '12', '--keep-yearly', '1000')  # 1000: every year
+KEEP_BEFORE = 3       # before-change snapshots of each kind
+KEEP_JOURNALS = 3
+CHECK_DAYS = 28       # a restore check about once a month
+RUNS = 60             # runs remembered in state.json
+TIMEOUT = 6 * 3600    # one restic command at most
+PASSWORD_NAME = 'repository.password'
+ENV_NAME = 'restic.env'
+STATE_NAME = 'state.json'
+RUNNING = threading.Lock()  # one snapshot at a time in this process: the ten-minute look and the dashboard's Back up now
+NIGHTLY, BEFORE, JOURNAL = 'nightly', 'before-change', 'journal'
+FORMAT = 1
+
+
+class BackupError(Exception):
+    pass
+
+
+def settings(config):
+    """config.json `backup`: {'on': bool, 'repository': str, 'restic': the program}. Off unless set up."""
+    found = config.get('backup') if isinstance(config.get('backup'), dict) else {}
+    return {'on': found.get('on') is True and bool(found.get('repository')), 'repository': str(found.get('repository') or ''),
+            'restic': str(found.get('restic') or 'restic')}
+
+
+def folder(database):
+    """`.<data folder>.backup` next to the data folder: never exported (moving.plan walks the data folder only)."""
+    data = Path(database).expanduser().parent
+    return data.parent / f'.{data.name}.backup'
+
+
+# ------------------------------------------------------------------ restic
+
+class Restic:
+    """restic with the repository and its password file in its environment, never on its command line. Output is
+    read as JSON; an error says which command failed and its exit code, never what restic printed (it can name
+    files)."""
+
+    def __init__(self, repository, password_file, binary='restic', env_file=None, cache_dir=None):
+        self.repository, self.password_file, self.binary = repository, str(password_file), binary
+        self.env_file, self.cache_dir = env_file, cache_dir
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('RESTIC_PASSWORD', 'RESTIC_REPOSITORY', 'RESTIC_FROM_'))}
+        if self.env_file and Path(self.env_file).is_file():
+            for line in Path(self.env_file).read_text().splitlines():
+                key, sep, value = line.strip().partition('=')
+                if sep and key and not key.startswith('#') and key.replace('_', '').isalnum():
+                    env[key] = value
+        env.update(RESTIC_REPOSITORY=self.repository, RESTIC_PASSWORD_FILE=self.password_file)
+        if self.cache_dir:
+            env['RESTIC_CACHE_DIR'] = str(self.cache_dir)
+        return env
+
+    def run(self, *args, timeout=TIMEOUT):
+        try:
+            done = subprocess.run([self.binary, *args], env=self.env(), stdin=subprocess.DEVNULL, capture_output=True,
+                                  timeout=timeout)
+        except FileNotFoundError:
+            raise BackupError('restic is not installed: install it (https://restic.net) and try again') from None
+        except subprocess.TimeoutExpired:
+            raise BackupError(f'restic {args[0]} took too long') from None
+        if done.returncode == 12:
+            raise BackupError('The recovery key does not open this backup repository')
+        if done.returncode:
+            raise BackupError(f'restic {args[0]} failed (exit {done.returncode})')
+        return done.stdout.decode('utf-8', 'replace')
+
+    def init(self):
+        self.run('init')
+
+    def opens(self):
+        """Whether the repository is there and opens with the password; False when there is none yet."""
+        try:
+            self.run('cat', 'config', timeout=300)
+            return True
+        except BackupError as error:
+            if 'recovery key' in str(error):
+                raise
+            return False
+
+    def backup(self, paths, tags, cwd=None):
+        args = ['backup', '--json']
+        for tag in tags:
+            args += ['--tag', tag]
+        out = self.run(*args, *map(str, paths))
+        for line in reversed(out.splitlines()):
+            with contextlib.suppress(ValueError):
+                found = json.loads(line)
+                if isinstance(found, dict) and found.get('message_type') == 'summary':
+                    return {'id': found.get('snapshot_id'), 'bytes': found.get('total_bytes_processed'),
+                            'added': found.get('data_added')}
+        raise BackupError('restic backup said nothing about the snapshot it made')
+
+    def snapshots(self, tag=None):
+        out = self.run('snapshots', '--json', *(['--tag', tag] if tag else []), timeout=600)
+        found = json.loads(out or '[]') or []
+        return sorted(found, key=lambda s: s.get('time') or '')
+
+    def restore(self, snapshot, target, include=None):
+        self.run('restore', snapshot, '--target', str(target), *(['--include', include] if include else []))
+
+    def dump(self, snapshot, path):
+        return self.run('dump', snapshot, path, timeout=600)
+
+    def forget(self, tag, *policy, group_by=''):
+        self.run('forget', '--tag', tag, '--group-by', group_by, *policy, timeout=3600)
+
+    def prune(self):
+        self.run('prune')
+
+    def check(self, subset):
+        self.run('check', '--read-data-subset', subset)
+
+    def new_password(self, password_file):
+        self.run('key', 'passwd', '--new-password-file', str(password_file), timeout=600)
+
+
+def _write_private(path, text):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix='.' + path.name + '-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.chmod(name, 0o600)
+        os.replace(name, path)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(name)
+
+
+def restic_for(database, config, cache_dir=None):
+    found, place = settings(config), folder(database)
+    return Restic(found['repository'], place / PASSWORD_NAME, found['restic'], place / ENV_NAME, cache_dir)
+
+
+# ------------------------------------------------------------------ state (content-free)
+
+def load_state(database):
+    try:
+        found = json.loads((folder(database) / STATE_NAME).read_text())
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _note(database, kind, ok, now, **fields):
+    state = load_state(database)
+    run = {'kind': kind, 'at': now.isoformat(timespec='seconds'), 'ok': bool(ok), **fields}
+    state['runs'] = ([run] + list(state.get('runs') or []))[:RUNS]
+    if ok:
+        state[kind] = run
+    _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
+    return run
+
+
+def status(config, database):
+    """What `assistant backup status` shows: on or off, the recovery key's id (never the key), the last run of each
+    kind and the last failure."""
+    state = load_state(database)
+    runs = state.get('runs') or []
+    return {'on': settings(config)['on'], 'repository_set': bool(settings(config)['repository']),
+            'recovery_key': (message_seal.recovery_info(database) or {}).get('id'),
+            'nightly': state.get(NIGHTLY), 'check': state.get('check'), 'journal': state.get(JOURNAL),
+            'last_failure': next((r for r in runs if not r.get('ok')), None)}
+
+
+# ------------------------------------------------------------------ the journal: what was deleted and revoked
+
+def _digest(salt, *parts):
+    return hmac.new(bytes.fromhex(salt), '\x00'.join(map(str, parts)).encode(), hashlib.sha256).hexdigest()
+
+
+def _has_tables(store, table):
+    with store.connect() as db:
+        return _has(db, table)
+
+
+def _has(db, table):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
+
+
+def journal(db, now):
+    """What was deleted and revoked on this Machine, without content, so a restore of any snapshot applies it:
+    - people deleted permanently: the keyed hashes forgotten_people.py keeps of their identifiers and the key;
+    - facts and rules removed: their ids;
+    - messages deleted or revoked at their source: a keyed hash of (account, source id), with the same key;
+    - permissions: the newest grant_history row of each setting, as codes (grant_history.py holds no credential,
+      address or name).
+    The caller's transaction: the key is made here when there is none yet. Its size follows what was deleted."""
+    import forgotten_people  # noqa: PLC0415
+    salt = forgotten_people.salt(db, create=True) if _has(db, 'forgotten_salt') else None
+    out = {'format': FORMAT, 'at': now.isoformat(timespec='seconds'), 'salt': salt, 'people': [], 'facts': [], 'events': [], 'grants': []}
+    if _has(db, 'forgotten_people'):
+        out['people'] = forgotten_people.all_digests(db)
+    if _has(db, 'facts'):
+        out['facts'] = [r[0] for r in db.execute('SELECT id FROM facts WHERE removed_at IS NOT NULL ORDER BY id')]
+    if _has(db, 'events') and salt:
+        out['events'] = sorted(_digest(salt, r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=1'))
+    import grant_history  # noqa: PLC0415
+    out['grants'] = grant_history.newest(db)
+    return out
+
+
+def journal_digest(found):
+    return hashlib.sha256(json.dumps({k: v for k, v in found.items() if k != 'at'}, sort_keys=True).encode()).hexdigest()
+
+
+def _revoke(db, config, grant):
+    """Apply one revocation from a journal to a restored Machine: True when something changed. Only a removal or
+    a switch turned off is applied: a restore never turns anything on."""
+    kind, ref, setting, gone = grant['target_kind'], grant['target_id'], grant['setting'], grant['change'] == 'removed'
+    off = gone or grant['now'] == 'off'
+    if not off:
+        return False
+    if kind == 'account':
+        accounts = config.get('accounts') or []
+        account = next((a for a in accounts if isinstance(a, dict) and str(a.get('id')) == ref), None)
+        if account is None:
+            return False
+        if setting == 'connected' and gone:
+            accounts.remove(account)
+            return True
+        if setting in ('signals', 'actions') and account.get(setting) is not False:
+            account[setting] = False
+            return True
+        return False
+    if (kind, ref) == ('machine', 'config'):
+        import grant_history  # noqa: PLC0415
+        if setting in ('gbrain', 'gbrain_work') and isinstance(config.get('gbrain'), dict):
+            key = 'on' if setting == 'gbrain' else 'work'
+            changed = config['gbrain'].get(key) is not False
+            config['gbrain'][key] = False
+            return changed
+        known, default = grant_history.config_default(setting)
+        if not known:
+            return False
+        if isinstance(default, bool):
+            changed = config.get(setting, default) is not False
+            config[setting] = False
+            return changed
+        if gone and setting in config:  # a consent or an owner set or not: removed means not set
+            config.pop(setting)
+            return True
+        return False
+    if kind == 'ai_connection' and _has(db, 'ai_connections'):
+        if not db.execute('SELECT 1 FROM ai_connections WHERE id=?', (ref,)).fetchone():
+            return False
+        if gone:
+            import ai_access  # noqa: PLC0415
+            ai_access.remove(db, ref)
+            return True
+        import ai_access  # noqa: PLC0415
+        row = db.execute('SELECT messages,events FROM ai_connections WHERE id=?', (ref,)).fetchone()
+        if setting == 'messages' and row[0]:
+            ai_access.change(db, ref, messages=False)
+            return True
+        if setting == 'events' and row[1]:
+            ai_access.change(db, ref, events=[])  # none watched reads as off
+            return True
+        return False
+    if (kind, ref) == ('machine', 'network') or kind == 'fleet' and setting.startswith('rule:') and gone:
+        return FLEET  # through the Fleet's own setters, after this connection (_revoke_fleet)
+    if kind in ('board', 'project') and setting in ('follow_ups', 'follow_ups_auto') and _has(db, 'follow_up_rules'):
+        row = db.execute('SELECT settings FROM follow_up_rules WHERE scope=? AND ref=?', (kind, ref)).fetchone()
+        found = json.loads(row[0]) if row and row[0] else {}
+        key = 'on' if setting == 'follow_ups' else 'auto'
+        if isinstance(found, dict) and found.get(key) is True:
+            import follow_ups  # noqa: PLC0415
+            with contextlib.suppress(follow_ups.OwnerError):  # its board or project is gone: nothing left to turn off
+                follow_ups.save(db, kind, ref, {**found, key: False}, timeutil.stamp())
+                return True
+        return False
+    if (kind, ref) == ('machine', 'learnings') and _has(db, 'team_learning_prefs'):
+        import team_learnings  # noqa: PLC0415
+        if team_learnings.pref(db, setting) in (None, 'off'):
+            return False
+        team_learnings.set_pref(db, setting, 'off')
+        return True
+    return False
+
+
+FLEET = 'fleet'
+
+
+class _NoRelay:
+    """A restore never talks to the Network: the Fleet is made only for its own setters."""
+    def __getattr__(self, name):
+        raise BackupError('The Network is not reached during a restore')
+
+
+def _revoke_fleet(store, config, grants):
+    """The Network switches and Fleet sharing rules the journal says went off, through fleet.Fleet's own setters
+    (set_meta, set_rule), before the service first starts. Returns how many changed."""
+    import fleet as fleet_module  # noqa: PLC0415
+    from machine.owner_error import OwnerError  # noqa: PLC0415
+    found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+    done = 0
+    for grant in grants:
+        ref, setting = grant['target_id'], grant['setting']
+        if (grant['target_kind'], ref) == ('machine', 'network'):
+            network = found.meta('network', {})
+            if isinstance(network, dict) and network.get(setting):
+                found.set_meta('network', {**network, setting: False})
+                done += 1
+            continue
+        rule_kind, _, member = setting[len('rule:'):].partition(':')
+        if not member or member == fleet_module.ALL:
+            continue  # the Fleet-wide rule is never removed, only changed: _differs lists it
+        with store.connect() as db:
+            held = db.execute('SELECT 1 FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).fetchone()
+        if held:
+            with contextlib.suppress(OwnerError, ValueError):  # no longer in that Fleet: _differs lists it
+                found.set_rule(ref, member, rule_kind, clear=True)
+                done += 1
+    return done
+
+
+def _differs(db, config, grants):
+    """Settings a restored Machine still holds otherwise than the journal's newest row says, after what _revoke
+    applied (grant_history's own readers): as `kind:setting` words, no ids. A setting turned on later is not
+    turned on by a restore, so it is listed too: the owner turns it on again."""
+    import grant_history  # noqa: PLC0415
+    now = grant_history.held(db, config)
+    out = set()
+    for grant in grants:
+        held = now.get((grant['target_kind'], grant['target_id'], grant['setting']))
+        newest = None if grant['change'] == 'removed' else grant['now']
+        if (held or {}).get('now') != newest:
+            out.add(f"{grant['target_kind']}:{grant['setting'].partition(':')[0]}")
+    return sorted(out)
+
+
+def apply_journal(store, config_path, found, workspace=None):
+    """A restored Machine, before its first start: what the journal says was deleted or revoked is deleted or
+    revoked here too, through the same code as the owner's own Delete permanently, Forget, a deletion at the
+    source and Remove. Returns counts, and the revocations no code here can apply (`not_applied`: kinds only)."""
+    from machine.app import graph_actions  # noqa: PLC0415 - the app's own deletion
+    from machine.store import core, events as event_store  # noqa: PLC0415
+    import grant_history  # noqa: PLC0415
+    import onboarding  # noqa: PLC0415
+    config_path = Path(config_path)
+    config = json.loads(config_path.read_text())
+    before = copy.deepcopy(config)
+    done = {'people': 0, 'facts': 0, 'events': 0, 'revoked': 0, 'not_applied': []}
+    salt = found.get('salt')
+    with store.connect() as db:
+        import forgotten_people  # noqa: PLC0415
+        if found.get('people') and salt and _has(db, 'forgotten_salt'):
+            if not forgotten_people.restore(db, salt, found['people'], found.get('at') or ''):
+                done['not_applied'].append('people')  # one key per Machine: only another Machine's journal differs
+        gone = forgotten_people.check(db)
+        people = []
+        for node_id, info in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'").fetchall() if _has(db, 'graph_nodes') else ():
+            with contextlib.suppress(ValueError, TypeError):
+                ids = {node_id, *map(str, (json.loads(info or '{}').get('identifiers') or ()))}
+                if any(gone(i) for i in ids):
+                    people.append(node_id)
+        removed = set(found.get('facts') or ())
+        facts = [r[0] for r in db.execute('SELECT id FROM facts WHERE removed_at IS NULL')] if removed and _has(db, 'facts') else []
+        deleted = set(found.get('events') or ())
+        events = [(r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=0')
+                  if salt and _digest(salt, r[0], r[1]) in deleted] if deleted and _has(db, 'events') else []
+    for node_id in people:
+        with contextlib.suppress(ValueError):  # gone already with someone deleted before it
+            graph_actions.delete_person_everywhere(store, config, node_id, workspace)
+            done['people'] += 1
+    for fact_id in facts:
+        if fact_id in removed:
+            store.forget_fact(fact_id)
+            done['facts'] += 1
+    for account, source_id in events:
+        with store.connect() as db:
+            event, state = event_store.tombstone(db, account, source_id), core.checkpoint(db, account)
+        if event:
+            store.commit_page(account, state, [event], record_sync=False)
+            done['events'] += 1
+    fleet_grants = []
+    with store.connect() as db:
+        for grant in found.get('grants') or []:
+            changed = _revoke(db, config, grant)
+            if changed == FLEET:
+                fleet_grants.append(grant)
+            else:
+                done['revoked'] += changed
+        grant_history.note_restore(db, config)
+    if fleet_grants and _has_tables(store, 'fleet_meta'):
+        done['revoked'] += _revoke_fleet(store, config, fleet_grants)
+    with store.connect() as db:
+        done['not_applied'] += _differs(db, config, found.get('grants') or [])
+    if config != before:
+        onboarding.save(config_path, config)
+    done['not_applied'] = sorted(set(done['not_applied']))
+    return done
+
+
+# ------------------------------------------------------------------ making a snapshot
+
+def _farm_entry(source, target):
+    """The file at `target` in the folder a snapshot is put together in: a hard link (no copy, no space) where it can
+    be, else a copy. Returns whether it is a copy (copies are shredded after)."""
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        os.link(source, target)
+        return False
+    except OSError:
+        shutil.copy2(source, target)
+        return True
+
+
+def _clear(place):
+    """The folder a snapshot is put together in, emptied: the links only unlinked (shredding one would overwrite the
+    live file), the copies shredded."""
+    with contextlib.suppress(FileNotFoundError):
+        shutil.rmtree(place / 'export')
+    for name in ('copies', 'meta'):
+        portable.shred_tree(place / name)
+
+
+def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None):
+    """Put a snapshot together in `place`: export/ as a full export lays it out (hard links), copies/ the databases
+    (consistent copies, still sealed) and any file that could not be linked, meta/ what a restore needs (backup.json,
+    the journal, the message key sealed with the recovery key). Returns backup.json's content."""
+    import moving  # noqa: PLC0415
+    from machine.export import home as elsewhere  # noqa: PLC0415
+    from machine.main import Store  # noqa: PLC0415
+    config_path = Path(config_path).expanduser()
+    config = json.loads(config_path.read_text())
+    database = Path(config['database']).expanduser()
+    _clear(place)
+    for name in ('export', 'copies', 'meta'):
+        (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
+    entries = []
+    for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
+        if kind == 'db':
+            with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
+                    contextlib.closing(sqlite3.connect(place / 'copies' / 'db.tmp')) as target:
+                source.backup(target)  # sealed values stay sealed: no key needed, none in the snapshot
+            (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            os.replace(place / 'copies' / 'db.tmp', place / 'copies' / entry)
+        elif kind == 'openclaw-db':
+            (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            elsewhere.copy_db(path, place / 'copies' / entry, True)
+        elif _farm_entry(path, place / 'export' / entry):
+            (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            os.replace(place / 'export' / entry, place / 'copies' / entry)
+        entries.append(entry)
+    store = Store(database)
+    with store.connect() as db:
+        found = journal(db, now)
+    (place / 'meta' / 'journal.json').write_text(json.dumps(found))
+    if message_seal.recovery_path(database).is_file():
+        shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
+    meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent),
+            'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': len(entries),
+            'telegram': moving.telegram(openclaw_home), 'reconnect': moving.reconnect(config, True),
+            'protected': message_seal.state(database)[0] is True, 'journal': journal_digest(found)}
+    (place / 'meta' / 'backup.json').write_text(json.dumps(meta, indent=1))
+    return meta
+
+
+def before_change_copies(database, live=()):
+    """Copies of a database or config.json made before a change (retention.py's own rule), newest first."""
+    import retention  # noqa: PLC0415
+    data = Path(database).expanduser().parent
+    found = [p for p in retention.backup_copies(data, [database, *live], configs=True) if retention.before_change(p, data)]
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def snapshot_before_change(restic, database, now, live=()):
+    """Each copy made before a change becomes a snapshot of its own (tagged with its kind); on the disk only the
+    newest of each kind stays, the others go once their snapshot is made. Returns how many were taken."""
+    import retention  # noqa: PLC0415
+    taken, kept = 0, set()
+    for path in before_change_copies(database, live):
+        kind = retention._kind(path)
+        restic.backup([path], [BEFORE, 'of:' + kind])
+        taken += 1
+        if kind in kept:
+            for item in [path] + [path.with_name(path.name + end) for end in retention.COMPANIONS]:
+                with contextlib.suppress(FileNotFoundError):
+                    item.unlink()
+        kept.add(kind)
+    return taken
+
+
+def nightly(config_path, now, restic=None, workspace=None, openclaw_home=None, home=None):
+    """Tonight's backup: before-change copies, then the snapshot, then restic's keep policy. Returns the run."""
+    with RUNNING:
+        return _nightly(config_path, now, restic, workspace, openclaw_home, home)
+
+
+def _nightly(config_path, now, restic, workspace, openclaw_home, home):
+    config_path = Path(config_path).expanduser()
+    config = json.loads(config_path.read_text())
+    database = Path(config['database']).expanduser()
+    restic = restic or restic_for(database, config)
+    place = folder(database)
+    try:
+        before = snapshot_before_change(restic, database, now)
+        meta = stage(config_path, place / 'snapshot', now, workspace, openclaw_home, home)
+        made = restic.backup([place / 'snapshot'], [NIGHTLY])
+        restic.forget(NIGHTLY, *POLICY)
+        restic.forget(BEFORE, '--keep-last', str(KEEP_BEFORE), group_by='tags')
+    except (BackupError, OSError, sqlite3.Error) as error:
+        return _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error))
+    finally:
+        _clear(place / 'snapshot')
+        with contextlib.suppress(OSError):
+            (place / 'snapshot').rmdir()
+    state = load_state(database)
+    state_journal = (state.get(JOURNAL) or {}).get('digest')
+    run = _note(database, NIGHTLY, True, now, snapshot=(made['id'] or '')[:12], bytes=made['bytes'], added=made['added'], before_change=before)
+    if state_journal != meta['journal']:  # the snapshot carries the newest journal: no separate push needed for it
+        _note(database, JOURNAL, True, now, digest=meta['journal'], snapshot=(made['id'] or '')[:12])
+    return run
+
+
+def push_journal(config_path, now, restic=None):
+    """The journal, when it changed since the last one the repository has: a small snapshot of its own. Returns the
+    run, or None when nothing changed."""
+    from machine.main import Store  # noqa: PLC0415
+    config = json.loads(Path(config_path).expanduser().read_text())
+    database = Path(config['database']).expanduser()
+    with Store(database).connect() as db:
+        found = journal(db, now)
+    digest = journal_digest(found)
+    if (load_state(database).get(JOURNAL) or {}).get('digest') == digest:
+        return None
+    restic = restic or restic_for(database, config)
+    place = folder(database) / 'journal'
+    try:
+        _write_private(place / 'journal.json', json.dumps(found))
+        made = restic.backup([place], [JOURNAL])
+        restic.forget(JOURNAL, '--keep-last', str(KEEP_JOURNALS))
+    except (BackupError, OSError) as error:
+        return _note(database, JOURNAL, False, now, error=str(error) if isinstance(error, BackupError) else type(error).__name__)
+    return _note(database, JOURNAL, True, now, digest=digest, snapshot=(made['id'] or '')[:12])
+
+
+def check(config_path, now, restic=None):
+    """The monthly restore check: restic reads a twelfth of the repository's data (another twelfth each month), and
+    the newest snapshot's main database is restored into a private folder next to the data folder, checked, and
+    read with this Machine's message key; then shredded. Unused data is pruned after."""
+    config = json.loads(Path(config_path).expanduser().read_text())
+    database = Path(config['database']).expanduser()
+    restic = restic or restic_for(database, config)
+    work = None
+    try:
+        restic.check(f'{now.month}/12')
+        snaps = restic.snapshots(NIGHTLY)
+        if not snaps:
+            raise BackupError('There is no snapshot yet')
+        newest = snaps[-1]
+        work = Path(portable.private_dir(folder(database), 'check-'))
+        root = newest['paths'][0]
+        restic.restore(f'{newest["id"]}:{root}', work)
+        meta = json.loads((work / 'meta' / 'backup.json').read_text())
+        entry = 'data/' + Path(meta['database']).name
+        copy = work / 'copies' / entry
+        with contextlib.closing(sqlite3.connect(copy, factory=message_seal.Connection)) as db:
+            if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                raise BackupError('The restored database failed its check')
+            if message_seal.is_protected(db):
+                key = message_seal.load_key(database)
+                if not key:
+                    raise BackupError('The message key is not readable right now')
+                message_seal.attach(db, message_seal.Sealer(key))
+            rows = db.execute('SELECT count(*) FROM events').fetchone()[0] if _has(db, 'events') else 0
+            for (title,) in db.execute('SELECT title FROM events ORDER BY rowid DESC LIMIT 20') if rows else ():
+                if not isinstance(title, str):
+                    raise BackupError('A restored message did not open')
+        recovery = (message_seal.recovery_info(database) or {}).get('id')
+        sealed = (work / 'meta' / message_seal.RECOVERY_NAME)
+        same = sealed.is_file() and json.loads(sealed.read_text()).get('id') == recovery
+        restic.prune()
+    except (BackupError, OSError, sqlite3.Error, ValueError, KeyError, IndexError) as error:
+        return _note(database, 'check', False, now, error=str(error) if isinstance(error, BackupError) else type(error).__name__)
+    finally:
+        if work:
+            portable.shred_tree(work)
+    return _note(database, 'check', True, now, snapshot=newest['id'][:12], messages=rows, recovery_key_current=same)
+
+
+def step(config_path, now, zone):
+    """The service's ten-minute look (machine/app/workers.py), when backup is on: the journal when it changed, the
+    nightly snapshot when it is due (retention.quiet), the restore check about once a month. Never raises."""
+    import retention  # noqa: PLC0415
+    done = []
+    try:
+        config = json.loads(Path(config_path).expanduser().read_text())
+        if not settings(config)['on']:
+            return done
+        database = Path(config['database']).expanduser()
+        state = load_state(database)
+        last = (state.get(NIGHTLY) or {}).get('at')
+        if retention.quiet(now, zone, last):
+            done.append(nightly(config_path, now))
+            last_check = (state.get('check') or {}).get('at')
+            if not last_check or now - dt.datetime.fromisoformat(last_check) >= dt.timedelta(days=CHECK_DAYS):
+                done.append(check(config_path, now))
+        elif last:
+            pushed = push_journal(config_path, now)
+            if pushed:
+                done.append(pushed)
+    except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+        LOG.error('backup error=%s', type(error).__name__)
+    for run in done:
+        LOG.info('backup %s ok=%s', run['kind'], run['ok'])
+    return done
+
+
+# ------------------------------------------------------------------ the owner's commands
+
+def setup(config_path, repository, binary='restic', now=None, cache_dir=None):
+    """Turn the backup on: a new recovery key (returned once, never kept), the repository's password derived from
+    it, the repository made (or opened, when this key already made it), the message key sealed with the recovery key
+    next to the database, config.json `backup` set. Returns {'key', 'id'}."""
+    import onboarding  # noqa: PLC0415
+    now = now or timeutil.clock()
+    config_path = Path(config_path).expanduser()
+    config = json.loads(config_path.read_text())
+    database = Path(config['database']).expanduser()
+    key = message_seal.new_recovery_key()
+    place = folder(database)
+    password = place / PASSWORD_NAME
+    restic = Restic(str(repository), place / (PASSWORD_NAME + '.new'), binary, place / ENV_NAME, cache_dir)
+    _write_private(Path(restic.password_file), message_seal.repository_password(key) + '\n')
+    try:
+        if restic.opens():
+            raise BackupError('There is a backup repository there already: restore from it (assistant backup restore), '
+                              'or pick another place')
+        restic.init()
+        os.replace(restic.password_file, password)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(restic.password_file)
+    message_seal.seal_with_recovery(database, key, at=now.isoformat(timespec='seconds'))
+    config['backup'] = {**(config.get('backup') if isinstance(config.get('backup'), dict) else {}), 'on': True,
+                        'repository': str(repository), **({'restic': binary} if binary != 'restic' else {})}
+    onboarding.save(config_path, config)
+    return {'key': key, 'id': message_seal.recovery_id(key)}
+
+
+def new_key(config_path, now=None, restic=None, snapshot=True, **where):
+    """A new recovery key in place of the current one (lost, or seen by someone else): the repository's password
+    and the sealed copy of the message key change with it, and a fresh snapshot follows so the newest one opens
+    with the new key. Snapshots made before keep needing the key they were made with. The old key opens nothing
+    made from now on, nor the repository. Returns {'key', 'id', 'snapshot'} once."""
+    now = now or timeutil.clock()
+    config = json.loads(Path(config_path).expanduser().read_text())
+    database = Path(config['database']).expanduser()
+    if not settings(config)['repository']:
+        raise BackupError('Backup is not set up: assistant backup setup --repository <where>')
+    restic = restic or restic_for(database, config)
+    key = message_seal.new_recovery_key()
+    fresh = folder(database) / (PASSWORD_NAME + '.new')
+    _write_private(fresh, message_seal.repository_password(key) + '\n')
+    try:
+        restic.new_password(fresh)
+        os.replace(fresh, folder(database) / PASSWORD_NAME)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(fresh)
+    message_seal.seal_with_recovery(database, key, at=now.isoformat(timespec='seconds'))
+    run = nightly(config_path, now, restic=restic, **where) if snapshot else {}  # the dashboard takes it in a thread
+    return {'key': key, 'id': message_seal.recovery_id(key), 'snapshot': bool(run.get('ok'))}
+
+
+def _open_key(sealed, recovery_key, earlier_key=None):
+    """The snapshot's message key, with the current recovery key or the one the snapshot was made with."""
+    try:
+        return message_seal.open_with_recovery(sealed, recovery_key)
+    except message_seal.RecoveryError:
+        if not earlier_key:
+            raise
+    return message_seal.open_with_recovery(sealed, earlier_key)
+
+
+def _open_tree(tree, key):
+    """The restored databases and sealed files opened with the backup's message key, as a full export holds them;
+    the import seals them again with the new install's own key."""
+    for path in sorted(tree.rglob('*')):
+        if not path.is_file():
+            continue
+        if path.suffix in ('.sqlite', '.db'):
+            with contextlib.closing(sqlite3.connect(path, factory=message_seal.Connection)) as db:
+                if not message_seal.is_protected(db):
+                    continue
+                if not key:
+                    raise BackupError('The messages in this backup are sealed and it holds no copy of their key')
+                message_seal.attach(db, message_seal.Sealer(key))
+                with db:
+                    message_seal.unprotect(db)
+                db.execute('VACUUM')
+        elif message_seal.is_sealed_file(path):
+            if not key:
+                raise BackupError('A file in this backup is sealed and it holds no copy of its key')
+            path.write_bytes(message_seal.Sealer(key).open_bytes(path.read_bytes()))
+
+
+def restore(recovery_key, repository, config_path, snapshot=None, workspace=None, openclaw_home=None, binary='restic',
+            now=None, home=None, cache_dir=None, env_file=None, earlier_key=None):
+    """Put a snapshot back on a clean install with the recovery key only (its password and the message key both come
+    from it): the newest nightly snapshot, or `snapshot` (an id or its start). Everything goes in place the way an
+    import does, the messages are sealed again with this install's own key, the newest journal is applied, the
+    message key is sealed with the same recovery key again, and the backup goes on into the same repository.
+    A snapshot made before a key change also needs the key it was made with (`earlier_key`): the current key opens
+    the repository, the earlier one the snapshot's messages.
+    The service must be stopped (moving.offline_target). Returns what was restored and applied."""
+    import moving  # noqa: PLC0415
+    from machine.main import Store  # noqa: PLC0415
+    now = now or timeutil.clock()
+    config_path = Path(config_path).expanduser()
+    password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
+    data = config_path.parent
+    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    work = Path(portable.private_dir(data.parent, f'.{data.name}.restore-'))
+    try:
+        _write_private(work / 'password', password + '\n')
+        restic = Restic(str(repository), work / 'password', binary, env_file, cache_dir)
+        snaps = restic.snapshots(NIGHTLY)
+        chosen = [s for s in snaps if not snapshot or str(s.get('id', '')).startswith(snapshot) or s.get('short_id') == snapshot]
+        if not chosen:
+            raise BackupError('There is no such snapshot in this repository' if snapshot else 'This repository has no snapshot yet')
+        picked = chosen[-1]
+        tree = work / 'restored'
+        restic.restore(f'{picked["id"]}:{picked["paths"][0]}', tree)
+        meta = json.loads((tree / 'meta' / 'backup.json').read_text())
+        found = json.loads((tree / 'meta' / 'journal.json').read_text())
+        # a newer journal than the snapshot's own (a later night's, or one sent since): deletions and revocations made since
+        later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],
+                       key=lambda pair: pair[0].get('time') or '')
+        later = [(s, name) for s, name in later if (s.get('time') or '') > (picked.get('time') or '')]
+        if later:
+            newer = json.loads(restic.dump(later[-1][0]['id'], later[-1][0]['paths'][0] + later[-1][1]))
+            if (newer.get('at') or '') >= (found.get('at') or ''):
+                found = newer
+        sealed = tree / 'meta' / message_seal.RECOVERY_NAME
+        key = _open_key(sealed, recovery_key, earlier_key) if sealed.is_file() else None
+        if (tree / 'copies').is_dir():
+            for path in sorted((tree / 'copies').rglob('*')):
+                if path.is_file():
+                    target = tree / 'export' / path.relative_to(tree / 'copies')
+                    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    os.replace(path, target)
+        export = tree / 'export'
+        export.mkdir(mode=0o700, exist_ok=True)
+        _open_tree(export, key)
+        from machine.export import inventory  # noqa: PLC0415
+        files = {str(p.relative_to(export)): {'bytes': p.stat().st_size, 'sha256': inventory.file_digest(p)}
+                 for p in sorted(export.rglob('*')) if p.is_file()}
+        manifest = {'format': moving.FORMAT, 'created_at': meta.get('created_at'), 'source': 'backup', 'data_dir': meta.get('data_dir'),
+                    'workspace_dir': meta.get('workspace_dir'), 'includes_keys': True, 'telegram': meta.get('telegram'),
+                    'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': []}
+        (export / 'manifest.json').write_text(json.dumps(manifest))
+        staged = moving._staged_dir(config_path)
+        moving.discard_staged(config_path)
+        staged.mkdir(mode=0o700, parents=True)
+        os.replace(export, staged / 'export')
+        (staged / 'staged.json').write_text(json.dumps({'created_at': meta.get('created_at'), 'source': 'backup', 'parts': {},
+                                                        'not_exported': [], 'includes_keys': True,
+                                                        'staged_at': now.isoformat(timespec='seconds')}))
+        done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home)
+        config = json.loads(config_path.read_text())
+        database = Path(config['database']).expanduser()
+        store = Store(database, protect=message_seal.wanted(config))  # seals the messages again, with a key of its own
+        applied = apply_journal(store, config_path, found, workspace)
+        place = folder(database)
+        _write_private(place / PASSWORD_NAME, password + '\n')
+        if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
+            _write_private(place / ENV_NAME, Path(env_file).read_text())
+        message_seal.seal_with_recovery(database, recovery_key, at=now.isoformat(timespec='seconds'))
+        config = json.loads(config_path.read_text())
+        if settings(config)['repository'] != str(repository):
+            import onboarding  # noqa: PLC0415
+            config['backup'] = {**(config.get('backup') if isinstance(config.get('backup'), dict) else {}), 'repository': str(repository)}
+            onboarding.save(config_path, config)
+        return {'snapshot': picked['id'][:12], 'made_at': meta.get('created_at'), 'journal_at': found.get('at'),
+                'applied': applied, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
+                'reconnect': done.get('reconnect') or []}
+    finally:
+        portable.shred_tree(work)

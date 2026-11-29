@@ -834,6 +834,74 @@ def cmd_import(config, args):
     print('\nThen start the service (assistant service start) and check with: assistant doctor')
 
 
+def _show_recovery_key(found, save=None):
+    """The recovery key, once, on the owner's own terminal (or into a file they keep elsewhere): never logged."""
+    words = ('Your recovery key. With it, and only with it, your backups can be put back on a new computer.\n'
+             'Write it down, print this, or keep the file somewhere safe that is not this computer. It is not kept here.\n\n'
+             f'  {found["key"]}\n\n  Key ID: {found["id"]}\n')
+    if save:
+        path = Path(save).expanduser()
+        onboarding.write_private(path, words)
+        print(f'Saved your recovery key to {path} (key ID {found["id"]}). Move it off this computer, or print it and delete the file.')
+    else:
+        print(words)
+
+
+def cmd_backup(config, args):
+    import backup  # noqa: PLC0415
+    import message_seal  # noqa: PLC0415
+    database =Path(config.get('database') or assistant.DEFAULT_CONFIG).expanduser()
+    try:
+        if args.action == 'status':
+            found = backup.status(config, database)
+            if args.json:
+                return out_json(found)
+            print('Backup: ' + ('on' if found['on'] else 'off (assistant backup setup --repository <where>)'))
+            if found['recovery_key']:
+                print(f'Recovery key ID: {found["recovery_key"]}')
+            for kind, label in (('nightly', 'Last snapshot'), ('check', 'Last restore check'), ('journal', 'Last deletions sent')):
+                if found[kind]:
+                    print(f'{label}: {found[kind]["at"]}')
+            if found['last_failure']:
+                print(f'Last failure: {found["last_failure"]["kind"]} at {found["last_failure"]["at"]}: {found["last_failure"].get("error")}')
+            return
+        if args.action == 'setup':
+            if not args.repository:
+                raise CliError('give where the backups go: assistant backup setup --repository /media/disk/machine-backup')
+            _show_recovery_key(backup.setup(args.config, args.repository, binary=args.restic or 'restic'), args.save)
+            print('Backup is on: a snapshot every night. Make the first one now with: assistant backup now')
+            return
+        if args.action == 'key':
+            _show_recovery_key(backup.new_key(args.config), args.save)
+            print('The old recovery key no longer opens the backup. Keep it only if you may want a snapshot from before today.')
+            return
+        if args.action in ('now', 'check'):
+            run = backup.nightly(args.config, timeutil.clock()) if args.action == 'now' else backup.check(args.config, timeutil.clock())
+            if args.json:
+                return out_json(run)
+            print(('Done' if run['ok'] else 'Failed: ' + str(run.get('error'))) + f' ({run["kind"]}, {run["at"]})')
+            return
+        if args.action == 'restore':
+            if not args.repository:
+                raise CliError('give where the backups are: assistant backup restore --repository /media/disk/machine-backup')
+            import getpass  # noqa: PLC0415
+            found = backup.restore(getpass.getpass('Recovery key: '), args.repository, args.config, snapshot=args.snapshot,
+                                   binary=args.restic or 'restic', env_file=args.env_file,
+                                   earlier_key=getpass.getpass('Earlier recovery key: ') if args.earlier_key else None)
+            if args.json:
+                return out_json(found)
+            applied = found['applied']
+            print(f'Restored the snapshot of {found["made_at"]}. Applied since then: {applied["people"]} people deleted, '
+                  f'{applied["facts"]} facts removed, {applied["events"]} messages deleted at their source, {applied["revoked"]} permissions taken back.')
+            if applied['not_applied']:
+                print('Set differently than before the loss (check them in Settings): ' + ', '.join(applied['not_applied']))
+            for line in found['reconnect']:
+                print('  - ' + line)
+            print('Then start the service (assistant service start) and check with: assistant doctor')
+    except (backup.BackupError, message_seal.SealError, moving.MoveError) as error:
+        raise CliError(str(error)) from None
+
+
 def cmd_fleet_pair(config, args):
     try:
         found = assistant.fleet.pair(args.code, args.label or os.uname().nodename, assistant.fleet.account_emails(config))
@@ -1246,6 +1314,16 @@ def parser():
     c.add_argument('--finish', action='store_true', help="put OpenClaw's conversations in place after stopping the OpenClaw Gateway")
     c.add_argument('--staged', action='store_true', help='the export uploaded in Settings, Export (stop the service first)')
     c.add_argument('--force', action='store_true', help='replace a setup that already has sources (a copy of it is kept)')
+    c = add('backup', 'The built-in nightly backup with restic, off until set up, and your recovery key', cmd_backup)
+    c.add_argument('action', choices=('status', 'setup', 'now', 'check', 'key', 'restore'),
+                   help='setup: turn it on and show your recovery key; now: a snapshot now; check: a restore check now; '
+                        'key: a new recovery key; restore: put a snapshot back on a fresh install (stop the service first)')
+    c.add_argument('--repository', help='with setup and restore: where the backups go, a folder or any restic repository')
+    c.add_argument('--save', help='with setup and key: write the recovery key to this file instead of showing it')
+    c.add_argument('--snapshot', help='with restore: this snapshot instead of the newest')
+    c.add_argument('--earlier-key', action='store_true', help='with restore: also ask for the key a snapshot from before a key change was made with')
+    c.add_argument('--env-file', help="with restore: a file of KEY=value lines a cloud repository needs (its access keys)")
+    c.add_argument('--restic', help='the restic program, when it is not on the PATH')
     c = add('fleet-pair', 'Pair this Machine with your account for a Fleet, with a code from that account', cmd_fleet_pair)
     c.add_argument('code', help='the pairing code, like ABCD-EFGH')
     c.add_argument('--label', help='a name for this Machine there (default: this computer\'s name)')

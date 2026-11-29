@@ -267,7 +267,10 @@ class Linked(Base):
 
 class NotAnAuthority(Base):
     """Current policy stays the only authority: the history is written and never read to decide."""
-    WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'link_ai_call', 'forget_work'}
+    WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'link_ai_call', 'forget_work', 'note_restore'}
+    # A restore only: a snapshot holds settings older than the history, so backup.py carries the newest rows in its
+    # journal and takes back what they say was removed or turned off (never turns anything on). Nowhere else.
+    RESTORE = ('backup.py', {'newest', 'held', 'config_default'})
 
     def test_no_code_reads_the_history_or_uses_what_a_write_returns(self):
         problems = []
@@ -277,10 +280,12 @@ class NotAnAuthority(Base):
             tree = ast.parse((arch.ROOT / path).read_text(encoding='utf-8'))
             statements = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
             for node in ast.walk(tree):
-                if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == 'grant_history' and node.attr not in self.WRITES:
+                restore = path == self.RESTORE[0] and getattr(node, 'attr', None) in self.RESTORE[1]
+                if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == 'grant_history' and node.attr not in self.WRITES and not restore:
                     problems.append(f'{path}:{node.lineno} reads grant_history.{node.attr}')
                 if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
-                        and node.func.value.id == 'grant_history' and id(node) not in statements):
+                        and node.func.value.id == 'grant_history' and id(node) not in statements
+                        and not (path == self.RESTORE[0] and node.func.attr in self.RESTORE[1])):
                     problems.append(f'{path}:{node.lineno} uses what grant_history.{node.func.attr} returns')
                 if isinstance(node, ast.ImportFrom) and node.module == 'grant_history':
                     problems.append(f'{path}:{node.lineno} imports names from grant_history: call it as grant_history.<name>')

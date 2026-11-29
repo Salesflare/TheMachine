@@ -9,6 +9,7 @@ import threading
 import time
 
 import abilities
+import backup
 import chat_files
 import embeddings
 import enrichment
@@ -239,6 +240,11 @@ class WorkersApp:
                 mail_grants.retry(self.config, due_only=True)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
+            try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
+                if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
+                    backup.step(self.config_path, timeutil.clock(), local_tz())
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.error('backup error=%s', type(error).__name__)
             try:
                 if retention.due(self.store.connect, timeutil.clock(), local_tz()):
                     report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
