@@ -7,6 +7,11 @@ the gap between twins is the noise. A blinded judge on the same route labels eve
 judge's "new and useful" ones plus 3 spot checks, at most 20, with no arm shown. A held-out check predicts later
 decisions from each arm's findings. The verdict (keep, extend, stop, void) is fixed in `run.py` `verdict` before any run.
 
+The labels: new and useful, already known, wrong, wrong person, too broad (true once, stated as a rule), too specific
+(true, but tied to one case, so of no use again), outdated, duplicate. Only "new and useful" counts as useful. Wrong,
+wrong person and too broad count as harmful: they would mislead an assistant. Too specific only fails to help, so it
+counts as not useful, not as harmful. Label files saved before too specific existed still load.
+
 ## Running it
 
 Nothing happens without an explicit data folder: `freeze --data DIR` is the only way in. A real run needs the owner's
