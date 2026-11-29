@@ -2084,8 +2084,9 @@ What stays on purpose:
 
 - What is about someone or something that stays and only cites the message: a permanent id first seen there, a role
   or organization (also one you set), a domain you hid, your change whose old value the message gave. The row stays;
-  the link to the message goes, with the line it quoted and the old value. A list of messages (what a to-do used, a
-  board's ask, unnamed senders) loses that one, and the row goes only when none are left.
+  the link to the message goes, with the line it quoted and the old value. The row keeps the message's account, so
+  leaving that Work Fleet later still takes it. A list of messages (what a to-do used, a board's ask, unnamed work)
+  loses that one, and the row goes only when none are left; unnamed work also loses that message's title.
 - A follow-up's to-do and a meeting's notes job keep the bare id of the message they followed, with no words.
 - Ledger lines without words: a review's receipt marks a message as gone, and a deletion at the source keeps that
   the message existed and when it went.

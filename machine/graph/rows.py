@@ -19,9 +19,15 @@ def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, 
     names_of = {n[0]: n[2] for n in nodes}
     unnamed_rows = []
     for group, people, last in unnamed:
-        marks = ','.join('?' for _ in group)
-        titles = list(dict.fromkeys(re.sub(r'^(?:(?:re|fwd?|aw|tr)\s*:\s*)+', '', r[0], flags=re.I)[:80]
-                                    for r in db.execute(f'SELECT title FROM events WHERE id IN ({marks}) ORDER BY occurred_at DESC', group)))
         unnamed_rows.append((min(group), json.dumps(sorted(group)), json.dumps([names_of[p] for p in people if p in names_of][:4]),
-                             json.dumps(titles[:4]), len(group), last.isoformat()))
+                             json.dumps(unnamed_titles(db, group)), len(group), last.isoformat()))
     return (nodes, links, kept, event_rows, history_rows, unnamed_rows)
+
+
+def unnamed_titles(db, group):
+    """The titles of unnamed work: its messages' subjects, newest first, without Re: and Fwd:, at most four."""
+    if not group:
+        return []
+    marks = ','.join('?' for _ in group)
+    return list(dict.fromkeys(re.sub(r'^(?:(?:re|fwd?|aw|tr)\s*:\s*)+', '', r[0], flags=re.I)[:80]
+                              for r in db.execute(f'SELECT title FROM events WHERE id IN ({marks}) ORDER BY occurred_at DESC', list(group))))[:4]

@@ -45,11 +45,11 @@ def _children_first(db, tables):
     return sorted(tables, key=lambda t: (rank[t], t))
 
 
-def gone(db, kind, values, words=False):
+def gone(db, kind, values, words=False, origins=None):
     """Removes what the registry ties to these values of one kind (inventory.DELETION_KINDS), in the caller's
     transaction. For a person, values are their identifiers and graph ids; their addresses come from those. Rows go
-    children first; a caller removing decisions and their to-dos passes the decisions first. Returns how many rows
-    went or lost their link."""
+    children first; a caller removing decisions and their to-dos passes the decisions first. origins: {message id:
+    its account}, kept on a row whose link to that message is cleared. Returns how many rows went or lost their link."""
     values = [v for v in (values or ()) if v is not None and str(v) != '']
     if not values:
         return 0
@@ -73,19 +73,41 @@ def gone(db, kind, values, words=False):
                 where, extra = f' AND {link.where[0]}=?', [link.where[1]]
             if link.json:  # the values leave the list; a row whose list is left empty goes
                 c = link.column
-                test = f"EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value IN ({marks})){where}"
+                # an id is a number or a text: JSON true is never id 1, and a null stays where it is
+                test = (f"EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
+                        f"WHERE type IN ('integer','text') AND value IN ({marks})){where}")
+                touched = [r[0] for r in db.execute(f'SELECT rowid FROM "{link.table}" WHERE {test}', part + extra)] if link.table in AFTER_LIST else []
                 done += db.execute(f'DELETE FROM "{link.table}" WHERE {test} AND NOT EXISTS '
-                                   f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value NOT IN ({marks}))",
-                                   part + extra + part).rowcount
+                                   f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
+                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks})))", part + extra + part).rowcount
                 done += db.execute(f'UPDATE "{link.table}" SET {c}='
-                                   f"(SELECT json_group_array(value) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) WHERE value NOT IN ({marks})) "
-                                   f'WHERE {test}', part + part + extra).rowcount
+                                   f"(SELECT json_group_array(value) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
+                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks}))) WHERE {test}", part + part + extra).rowcount
+                if touched:
+                    AFTER_LIST[link.table](db, touched)
                 continue
             test = (f'lower({link.column}) IN ({marks})' if link.form == '@' else f'{link.column} IN ({marks})') + where
-            if link.unlink:
-                cleared = ''.join(f',{c}=NULL' for c in link.cleared if c in _columns(db, link.table))
-                sql = f'UPDATE "{link.table}" SET {link.column}=NULL{cleared} WHERE {test}'
-            else:
-                sql = f'DELETE FROM "{link.table}" WHERE {test}'
-            done += db.execute(sql, part + extra).rowcount
+            if not link.unlink:
+                done += db.execute(f'DELETE FROM "{link.table}" WHERE {test}', part + extra).rowcount
+                continue
+            columns = _columns(db, link.table)
+            cleared = ''.join(f',{c}=NULL' for c in link.cleared if c in columns)
+            groups = {}  # the account each message came from: the row keeps it, so leaving a Work Fleet still finds it
+            for value in part:
+                account = (origins or {}).get(int(value)) if 'account_id' in columns and str(value).lstrip('-').isdigit() else None
+                groups.setdefault(account, []).append(value)
+            for account, ids in groups.items():
+                origin = ',account_id=coalesce(account_id,?)' if account else ''
+                test = f"{link.column} IN ({','.join('?' * len(ids))}){where}"
+                done += db.execute(f'UPDATE "{link.table}" SET {link.column}=NULL{cleared}{origin} WHERE {test}',
+                                   ([account] if account else []) + ids + extra).rowcount
     return done
+
+
+def _unnamed_titles(db, rowids):
+    import graph  # graph.py imports this module
+    graph.unnamed_lost_messages(db, rowids)
+
+
+# A list's row that keeps some of its messages, made right again after one leaves
+AFTER_LIST = {'graph_unnamed': _unnamed_titles}

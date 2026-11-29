@@ -70,7 +70,7 @@ KINDS = ('person', 'org')
 CREATE = (
     'CREATE TABLE IF NOT EXISTS entities(id TEXT PRIMARY KEY,kind TEXT NOT NULL,created_at TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS entity_identifiers(id INTEGER PRIMARY KEY,entity_id TEXT NOT NULL,identifier TEXT NOT NULL,'
-    'valid_from TEXT NOT NULL,valid_to TEXT,basis TEXT NOT NULL,assertion_id INTEGER,event_id INTEGER,run_id TEXT)',
+    'valid_from TEXT NOT NULL,valid_to TEXT,basis TEXT NOT NULL,assertion_id INTEGER,event_id INTEGER,run_id TEXT,account_id TEXT)',
     'CREATE UNIQUE INDEX IF NOT EXISTS entity_identifiers_open ON entity_identifiers(identifier) WHERE valid_to IS NULL',
     'CREATE INDEX IF NOT EXISTS entity_identifiers_identifier ON entity_identifiers(identifier)',
     'CREATE INDEX IF NOT EXISTS entity_identifiers_entity ON entity_identifiers(entity_id)',
@@ -104,6 +104,9 @@ def ensure(db):
             db.execute(sql)
         graph_publish.entity_column(db)
         db.execute(RETURNS)
+    if 'account_id' not in {r[1] for r in db.execute('PRAGMA table_info(entity_identifiers)')}:
+        # the account of the message it was first seen on, kept when that message goes and the link is cleared (deletion_reach.py)
+        db.execute('ALTER TABLE entity_identifiers ADD COLUMN account_id TEXT')
     core.entity_columns(db)
 
 
@@ -117,18 +120,20 @@ def _digest(salt, identifier):
     return hashlib.sha256(f'{salt}\n{identifier}'.encode()).hexdigest()
 
 
-def leaving(db, events, config, now):
-    """Work Fleet removal, before its sweep takes every row with one of these event ids: each open row that is about
-    to go leaves its entity under a salted hash of its identifier (entity_returns), for the rebuild right after
-    (_returned). Nothing with the flag off or before a first build. Returns how many."""
-    if not on(config) or not events or not _has(db, 'entity_returns'):
+def leaving(db, events, config, now, accounts=()):
+    """Work Fleet removal, before its sweep takes every row with one of these event ids, or of these accounts (a row
+    whose message was taken out earlier keeps its account): each open row that is about to go leaves its entity under
+    a salted hash of its identifier (entity_returns), for the rebuild right after (_returned). Nothing with the flag
+    off or before a first build. Returns how many."""
+    if not on(config) or not (events or accounts) or not _has(db, 'entity_returns'):
         return 0
     salt = (db.execute('SELECT salt FROM entity_returns LIMIT 1').fetchone() or [secrets.token_hex(16)])[0]
-    going, events = [], sorted(events)
-    for i in range(0, len(events), 500):
-        part = events[i:i + 500]
-        going += db.execute('SELECT i.identifier,i.entity_id,e.kind,e.created_at,i.valid_from,i.basis FROM entity_identifiers i JOIN entities e ON e.id=i.entity_id '
-                            f"WHERE i.valid_to IS NULL AND i.event_id IN ({','.join('?' * len(part))})", part).fetchall()
+    going = []
+    for column, values in (('event_id', sorted(events or ())), ('account_id', sorted(accounts or ()))):
+        for i in range(0, len(values), 500):
+            part = values[i:i + 500]
+            going += db.execute('SELECT i.identifier,i.entity_id,e.kind,e.created_at,i.valid_from,i.basis FROM entity_identifiers i JOIN entities e ON e.id=i.entity_id '
+                                f"WHERE i.valid_to IS NULL AND i.{column} IN ({','.join('?' * len(part))})", part).fetchall()
     db.executemany('INSERT OR REPLACE INTO entity_returns(digest,salt,entity_id,kind,created_at,valid_from,basis,at) VALUES(?,?,?,?,?,?,?,?)',
                    [(_digest(salt, r[0]), salt, *tuple(r)[1:], now) for r in going])
     return len(going)

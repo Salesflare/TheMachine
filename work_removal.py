@@ -265,7 +265,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         change_log.forget(db, change_log.nodes('suggestions', cards), events)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
             kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
-        entities.leaving(db, events, config, timeutil.stamp())  # a permanent id someone known personally too gets back on the rebuild below
+        entities.leaving(db, events, config, timeutil.stamp(), gone_accounts)  # a permanent id someone known personally too gets back on the rebuild below
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]

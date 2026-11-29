@@ -99,7 +99,7 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
         if taken_out:  # their first-pass verdicts, memory-use lines, and the tool calls and run evidence tied to them, which no clock clears
             experience.forget_messages(db, found)
             proposals.events_gone(db, removed)  # what was proposed from them loses its words
-            deletion_reach.gone(db, 'message', removed)  # every other row tied to them (inventory.LINKS)
+            deletion_reach.gone(db, 'message', removed, origins=dict.fromkeys(removed, account))  # every other row tied to them (inventory.LINKS)
     return len(removed)
 
 

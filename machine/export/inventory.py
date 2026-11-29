@@ -131,7 +131,8 @@ RETENTION.update({t: 'regenerable' for t in REGENERABLE} | {t: 'operational' for
 # - LINKS: '<kind>:<column>' for each column that holds one of DELETION_KINDS. After the column: '[]' a JSON list of
 #   them: the value leaves the list, and the row goes when its list is empty; '/col=value' only rows where col has
 #   that value; '-' the column is cleared and the row stays (it belongs to something else, like a role learned once or
-#   a permanent id first seen there), with the words it quoted from that message (CLEARED_WITH); '=' the row stays as
+#   a permanent id first seen there), with the words it quoted from that message (CLEARED_WITH), and keeps the
+#   message's account in its own account_id when it has one, so leaving a Work Fleet still finds it; '=' the row stays as
 #   it is, with the bare id and no words (its key column can't be empty); for a person '@' a plain address and '~' a
 #   name in text, else an identifier or graph id; '*' the row is a copy of the message's own words, which a deletion
 #   at the source clears too (D4).
@@ -203,7 +204,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     email_bounce_cc message:event_id person:address@
     email_bounce_events message:event_id person:address@ account:account_id
     email_bounces message:event_id person:address@ account:account_id
-    entity_identifiers person:identifier message:event_id-
+    entity_identifiers person:identifier message:event_id- account:account_id
     event_passages message:event_id*
     event_projects message:event_id
     event_search message:rowid
@@ -250,13 +251,13 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_names person:node_id
     graph_nodes person:id
     graph_org_asks person:identifier
-    graph_relations person:a person:b message:event_id-
-    graph_resources person:identifier message:event_id-
+    graph_relations person:a person:b message:event_id- account:account_id
+    graph_resources person:identifier message:event_id- account:account_id
     graph_role_asks person:identifier
     graph_same person:a person:b
     graph_unnamed message:event_ids[]
     handoff_mails todo:card_id
-    hidden_domains message:event_id-
+    hidden_domains message:event_id- account:account_id
     history_backfill account:account_id
     identity_names person:identifier
     learned_drafts todo:suggestion_id
@@ -288,11 +289,11 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     own_address_fetched account:account_id
     person_edits person:identifier
     person_facts person:identifier
-    person_orgs person:identifier message:event_id-
+    person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
     person_photos person:identifier
     person_profiles person:identifier
-    person_roles person:identifier message:event_id-
+    person_roles person:identifier message:event_id- account:account_id
     person_summaries person:node_id
     photo_asks store:user_id
     preparation_calls job:job_id

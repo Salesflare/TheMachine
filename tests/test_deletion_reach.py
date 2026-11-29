@@ -346,6 +346,34 @@ class Reach(unittest.TestCase):
             self.store.exclude_sources(db, 'acme-gmail', ['lee-1'], reason='owner_exclude_rule')
         self.assertBystanderStays(robin)
 
+    def test_what_an_exclusion_unlinked_still_goes_with_its_work_fleet(self):
+        """A row whose company message was taken out keeps that message's account, so leaving the Fleet later still finds it."""
+        robin = self.bystander()
+        with self.store.connect() as db:
+            self.store.exclude_sources(db, 'acme-gmail', ['lee-1'], reason='owner_exclude_rule')
+            self.assertEqual(db.execute('SELECT account_id FROM person_roles WHERE identifier=?', (robin,)).fetchone()[0], 'acme-gmail')
+        work_removal.purge(self.config, ['acme-gmail'], self.store)
+        with self.store.connect() as db:
+            for table, column in (('entity_identifiers', 'identifier'), ('person_roles', 'identifier'), ('person_orgs', 'identifier'),
+                                  ('hidden_domains', 'domain')):
+                self.assertEqual(db.execute(f'SELECT count(*) FROM {table} WHERE {column} IN (?,?)', (robin, 'hooli.example')).fetchone()[0], 0, table)
+
+    def test_unnamed_work_loses_the_title_of_a_message_taken_out(self):
+        with self.store.connect() as db:
+            put(db, 'graph_unnamed', {'event_ids': json.dumps([self.doomed['message'], self.kept['message']]),
+                                      'titles': json.dumps(['Pricing review for the Globex renewal', 'Weekend plans with the cousins']), 'size': 2}, OTHER)
+            self.store.exclude_sources(db, 'acme-gmail', ['lee-1'], reason='owner_exclude_rule')
+            found = db.execute('SELECT event_ids,titles,size FROM graph_unnamed WHERE titles LIKE ?', ('%Weekend%',)).fetchone()
+        self.assertEqual((json.loads(found[0]), json.loads(found[1]), found[2]), ([self.kept['message']], ['Weekend plans with the cousins'], 1))
+
+    def test_a_list_drops_only_ids(self):
+        """JSON true is never message 1, and a null stays where it is: only ids leave a list."""
+        import deletion_reach
+        with self.store.connect() as db:
+            row = put(db, 'card_uses', {'event_ids': json.dumps([True, None, 1])}, OTHER)
+            deletion_reach.gone(db, 'message', [1])
+            self.assertEqual(json.loads(db.execute('SELECT event_ids FROM card_uses WHERE rowid=?', (row,)).fetchone()[0]), [True, None])
+
     def test_delete_permanently_leaves_what_stays_with_its_link_cleared(self):
         """(A change resting on their message goes by the kept changes' own rule, change_log.forget.)"""
         from machine.app import graph_actions
