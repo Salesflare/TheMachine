@@ -8,18 +8,20 @@ snapshot and every later command refuses a rule that differs, so the rule cannot
 The rule, in words (RULE_TEXT is the binding copy):
 
 1. A candidate is a row of `decisions` in the later copy (made at eval time) whose id is not in the snapshot, whose
-   created_at is at or after T0, whose actor is the owner (step 7's `actor`), and whose choice is accept, reject or
-   snooze. A row with no actor, or another actor, is not the owner's: left out and counted.
+   created_at is at or after T0, whose actor is the owner (step 7's `actor`), and whose choice is accept (Do it), send
+   (a draft approved to go), reject or snooze: the four the held-out prompt can answer. A row with no actor, or
+   another actor, is not the owner's; another choice (complete, other, retry, undo, reopen and the rest) has no answer
+   in that prompt. Both are left out and counted.
 2. One per to-do: the first candidate of each to-do, by (created_at, id). Later ones on the same to-do are counted.
 3. A candidate whose to-do is gone in the later copy, or has no message left (not deleted) dated at or before the
    decision, is left out and counted: a deletion after the snapshot is respected, never worked around.
 4. The held-out set is the first HELDOUT_N candidates by (created_at, id). Not a sample: the next ones, in order.
 5. The set is ready when it has HELDOUT_N candidates and the last of them is at least SETTLE old, so its outcome had
    time to arrive. Before that, nothing is drawn and no model is called.
-6. The answer of each: reject is not_needed; snooze is snooze; accept is edit when an outcome of kind sent_after_edit
-   proves it, or an edit by anyone but the Machine sits in draft_edits for that to-do between T0 and the decision plus
-   SETTLE; send_as_proposed when an outcome of kind sent_as_written proves it, or no such edit exists. The answer's
-   proof ('outcome' or 'draft_edits') is kept for the report.
+6. The answer of each: reject is not_needed; snooze is snooze; accept and send are edit when an outcome of kind
+   sent_after_edit proves it, or an edit by anyone but the Machine sits in draft_edits for that to-do at or before the
+   decision plus SETTLE; send_as_proposed when an outcome of kind sent_as_written proves it, or no such edit exists.
+   The answer's proof ('outcome', 'draft_edits' or 'decision') is kept for the report.
 7. The outcome of each, for the report only (never a prompt): the classes of the outcome rows for that to-do dated
    from the decision to the decision plus SETTLE (delivery, reply, completion, result), or none.
 """
@@ -29,7 +31,7 @@ import hashlib
 HELDOUT_N = 30
 SETTLE = dt.timedelta(days=3)
 OWNER = 'owner'
-TAKEN = {'accept': None, 'reject': 'not_needed', 'snooze': 'snooze'}  # accept: edit or send_as_proposed, by rule 6
+TAKEN = {'accept': None, 'send': None, 'reject': 'not_needed', 'snooze': 'snooze'}  # None: edit or send_as_proposed, rule 6
 # draft_edits.source of the Machine's own edits: the value machine/store/action_outcomes.py `_by_people` leaves out.
 # Copied, not imported, on purpose: the rule is frozen, a later change there must not move it.
 MACHINE_EDITS = ('agent',)
@@ -40,7 +42,7 @@ OUTCOME_CLASS = {
 }
 
 RULE_TEXT = __doc__.split('The rule, in words (RULE_TEXT is the binding copy):', 1)[1]
-FROZEN = 'fecc751da50c0b9c6562879fb7871a5ec9997c4dcb79f3d8cb8b57ae55207325'
+FROZEN = '0e54c6d6fb1745b2afc921a5f6cb72e542f20539b806fdcdb5d368c1670d7050'
 
 
 def digest():
@@ -88,7 +90,7 @@ def select(t0, now, decisions, snapshot_ids, usable):
     return chosen, counts, bool(ready_at and now >= ready_at), ready_at
 
 
-def answer(decision, edits, outcomes, t0):
+def answer(decision, edits, outcomes):
     """Rule 6: (answer, proof). edits: [{source, created_at}] of the to-do; outcomes: [{kind, at}] of the to-do."""
     if TAKEN[decision['choice']]:
         return TAKEN[decision['choice']], 'decision'
@@ -98,7 +100,7 @@ def answer(decision, edits, outcomes, t0):
         return 'edit', 'outcome'
     if 'sent_as_written' in kinds:
         return 'send_as_proposed', 'outcome'
-    edited = any(e['source'] not in MACHINE_EDITS and at(e['created_at']) and t0 <= at(e['created_at']) <= decided + SETTLE
+    edited = any(e['source'] not in MACHINE_EDITS and at(e['created_at']) and at(e['created_at']) <= decided + SETTLE
                  for e in edits)
     return ('edit' if edited else 'send_as_proposed'), 'draft_edits'
 
