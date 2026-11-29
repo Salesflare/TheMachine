@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from seams import patch_everywhere  # noqa: E402
+from machine.store import action_outcomes
 
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('plan_changed_assistant', ROOT / 'assistant.py')
@@ -65,7 +66,10 @@ class PlanChanged(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 'cancelled')
             lines = [i['text'] for i in self.app.card_chat_service(db, self.sid)[0] if i['kind'] == 'event']
+            gone = action_outcomes.of(db, 'todo', self.sid)  # the outcome, with the newer message as its proof
         self.assertEqual(lines, ['Updated: The party moved to another venue'])
+        self.assertEqual([(o['kind'], o['judged_by'], o['certainty']) for o in gone], [('not_needed', 'model:plan_changed', 'likely')])
+        self.assertIn(str(newer), [l['id'] for l in gone[0]['links'] if l['kind'] == 'event'])
         # Undo brings it back, and the same messages never close it again
         with at('2026-11-08T19:10:00+00:00'):
             self.assertEqual(self.store.decide(self.sid, 'undo', '', 'u1', 'dashboard')['status'], 'pending')

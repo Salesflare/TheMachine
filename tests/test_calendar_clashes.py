@@ -11,6 +11,7 @@ import calendar_busy
 import calendar_clashes
 import locale_prefs
 from machine import todo_states
+from machine.store import action_outcomes
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 import graph
@@ -377,6 +378,9 @@ class Clashes(unittest.TestCase):
         self.assertEqual((cards[frame]['status'], cards[real]['status']), ('completed', 'pending'))
         self.assertEqual((bool(cards[frame]['expired_at']), cards[frame]['expires_at']), (True, None))  # Not needed, not theirs
         self.assertTrue(cards[frame]['undo_until'])
+        with self.store.connect() as db:
+            self.assertEqual([(o['kind'], o['certainty']) for o in action_outcomes.of(db, 'todo', frame)], [('not_needed', 'proven')])
+            self.assertEqual(action_outcomes.of(db, 'todo', real), [])
         self.assertEqual(self.clash(cards[real]), ['Outing'])
         with patch_everywhere(timeutil, 'now', lambda: '2026-11-09T09:10:00+00:00'):
             self.store.decide(frame, 'undo', '', 'undo1', 'dashboard')  # theirs now: it stays

@@ -24,7 +24,7 @@ from machine.sources.connectors import docs_transport, docs_write_transport, int
 from machine.store.decisions import note_first, NOTHING_SENT, settle_sent
 from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
-from machine.store import decision_rows, send_later, todo_moves
+from machine.store import action_effects, decision_rows, send_later, todo_moves
 from machine.text import encoded
 import next_actions
 import parked_fixes
@@ -162,6 +162,7 @@ class ActionRunsApp:
                 if result.get('message_id'):
                     if db.execute("UPDATE action_jobs SET status='sent',message_id=?,error=NULL,updated_at=? WHERE id=? AND status IN ('sending','uncertain')",(result['message_id'],now(),job['id'])).rowcount and action['kind'] in VERIFIED_KINDS:
                         note_first(db,'first_verified_action',action['kind'])  # the provider confirmed it (first_cards_report)
+                    action_effects.executed(db,job['id'],result)  # its receipt and effect key, as found
                     queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                     if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
                     elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else None)
@@ -259,6 +260,7 @@ class ActionRunsApp:
                  result.get('rfc_message_id') if status=='sent' else None,job['id']))
             if status=='sent':
                 if action['kind'] in VERIFIED_KINDS:note_first(db,'first_verified_action',action['kind'])  # the provider accepted it (first_cards_report)
+                action_effects.executed(db,job['id'],result)  # its receipt and effect key, as the provider gave them
                 queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                 if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
                 elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else None)

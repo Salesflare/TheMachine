@@ -23,7 +23,8 @@ A proven edit on that chain gives 'sent_after_edit'. Anything else is 'sent' wit
 No outcome row means unknown, never "not replied" or "not done" (I4).
 
 Writers, each once per thing (the id is derived, so a second pass writes nothing): settle_sent (settled); a close by
-itself because a message or a page showed it done or its result came (closed); a promise kept, with the message that
+itself because a message or a page showed it done or its result came, a teammate took it, or it was no longer needed
+(its moment passed, its plan changed, its clash went) (closed); a promise kept, with the message that
 showed it (promise_kept); a reply in the thread of a sent email (replies, a bounded pass with its own cursor); a
 delivery report about a sent email (bounced). Outcomes are history: an Undo of a close adds its own decision and
 leaves the outcome as it was judged then.
@@ -52,7 +53,7 @@ FLAG = 'outcomes'
 KINDS = {
     'sent_as_written': 'delivery', 'sent_after_edit': 'delivery', 'sent': 'delivery', 'bounced': 'delivery',
     'replied': 'reply',
-    'done': 'completion', 'promise_kept': 'completion',
+    'done': 'completion', 'promise_kept': 'completion', 'taken': 'completion', 'not_needed': 'completion',
     'result': 'result',
 }
 CERTAINTY = ('proven', 'likely', 'unknown')
@@ -78,6 +79,8 @@ def ensure(db, config=None):
     # an outcome that goes takes its proof rows: whoever deletes it (Work Fleet removal by suggestion_id) needs no call here
     db.execute('CREATE TRIGGER IF NOT EXISTS outcomes_gone AFTER DELETE ON outcomes BEGIN DELETE FROM outcome_links WHERE outcome_id=old.id; END')
     triggers(db, keeps(config))
+    from machine.store import action_effects  # it imports this module
+    action_effects.ensure(db)  # what an action did: its effect key and receipt
 
 
 def triggers(db, on):
@@ -264,8 +267,9 @@ def settled(db, suggestion_id, job_id, at=None):
 # ------------------------------------------------------------------ closes, promises, replies, bounces
 
 def closed(db, suggestion_id, decision_id, kind, judged_by, certainty, event_ids=(), note=None, at=None):
-    """A to-do that closed by itself because something showed it done (kind 'done') or its agreed result came ('result'):
-    the close's decision and the messages that showed it, with the version read."""
+    """A to-do that closed by itself because something showed it done (kind 'done'), its agreed result came ('result'), a
+    teammate took it ('taken') or it was no longer needed ('not_needed'): the close's decision and the messages that
+    showed it, with the version read."""
     if not on(db) or not _has(db):
         return False
     at = at or now()
