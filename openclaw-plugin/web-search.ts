@@ -4,11 +4,14 @@
 // OpenClaw's own setting for hosted search (tools.web.search.openaiCodex.enabled) is never used: it adds the search to
 // every turn on the model. Here the tool is put into this one request's body, so no chat, review or Do it carries it.
 // OpenClaw's completion keeps the reply's text only, not the search's sources or citations: the addresses are the reply's.
-// Any operator client of the Gateway can call a method, a turn's shell too (`openclaw gateway call`), so only the app's
-// own call is taken: signed with the key in the app's data folder, which turns can't read (review-recovery.ts
-// SECRET_PATHS), fresh and used once. And only while Look up work contacts is on, as the app itself decides it.
+// Any operator client of the Gateway can call a method, a turn's shell too (`openclaw gateway call`). Only a signed call
+// is taken (the key in the app's data folder), fresh and used once, and only while Look up work contacts is on, as the
+// app itself decides it. A turn runs as the same account and could still read the key: turns are not sandboxed, by
+// design. So what any caller can spend is bounded here, on disk (web-search-state.json beside the key): at most PER_DAY
+// searches a day, and a signature is never taken twice, also after a Gateway restart. A turn that signs its own call
+// gets no more than a search within that cap, which grants nothing beyond the internet access it already has.
 import {createHmac, timingSafeEqual} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname, join} from 'node:path';
 
@@ -18,10 +21,34 @@ const PROMPT_CHARS = 2000;
 const SECONDS = 75;
 const SIGNED_SECONDS = 120;  // how old a signed call may be
 const CHATGPT = 'openai-chatgpt-responses';
-const used = new Map<string, number>();  // signatures taken: (when), kept 2 * SIGNED_SECONDS
+export const PER_DAY = 24;   // searches a day, at most: meeting_prep.PER_DAY turns x 4 searches each
+const USED_MAX = 500;        // signatures kept, at most (each for 2 x SIGNED_SECONDS)
 
 function config(): any {
   try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')); } catch { return null; }
+}
+
+function dataFolder(found: any = config() || {}): string {
+  return dirname(String(found.database || `${homedir()}/.local/share/personal-assistant/events.sqlite`).replace(/^~(?=\/|$)/, homedir()));
+}
+
+// {day (UTC), count: searches that day, used: {signature: when taken}}; unreadable: a fresh one
+type State = {day: string; count: number; used: Record<string, number>};
+const statePath = () => join(dataFolder(), 'web-search-state.json');
+function readState(): State {
+  try {
+    const found = JSON.parse(readFileSync(statePath(), 'utf8'));
+    if (typeof found?.day === 'string' && Number.isInteger(found.count) && found.used && typeof found.used === 'object') return found;
+  } catch {}
+  return {day: '', count: 0, used: {}};
+}
+// Written whole, then renamed into place; false when it can't be kept (then nothing goes out)
+function writeState(state: State): boolean {
+  try {
+    writeFileSync(statePath() + '.tmp', JSON.stringify(state), {mode: 0o600});
+    renameSync(statePath() + '.tmp', statePath());
+    return true;
+  } catch { return false; }
 }
 
 // On unless the owner set meeting_prep_signin_search to false (as machine/signin_search.on); a config it can't read: off
@@ -33,19 +60,29 @@ function on(): boolean {
 // The app's key (machine/signin_search._key): config's credentials.web-search-key, else web-search.key beside the database
 function key(): string {
   const found = config() || {};
-  const database = String(found.database || `${homedir()}/.local/share/personal-assistant/events.sqlite`).replace(/^~(?=\/|$)/, homedir());
-  try { return readFileSync(String(found.credentials?.['web-search-key'] || join(dirname(database), 'web-search.key')), 'utf8').trim(); } catch { return ''; }
+  try { return readFileSync(String(found.credentials?.['web-search-key'] || join(dataFolder(found), 'web-search.key')), 'utf8').trim(); } catch { return ''; }
 }
 
-// Whether a call is the app's: an HMAC of (at, model, prompt) with its key, made within SIGNED_SECONDS, never seen before
+// Whether a call is the app's: an HMAC of (at, model, prompt) with its key, made within SIGNED_SECONDS, never taken
+// before (kept on disk, so a restart doesn't forget it)
 export function signed(params: any, now = Date.now()): boolean {
   const at = params?.at, mac = typeof params?.mac === 'string' ? params.mac : '', secret = key();
   if (!Number.isInteger(at) || Math.abs(now / 1000 - at) > SIGNED_SECONDS || !/^[0-9a-f]{64}$/.test(mac) || secret.length < 32) return false;
   const want = createHmac('sha256', secret).update(`${at}\n${typeof params.model === 'string' ? params.model : ''}\n${params.prompt}`).digest();
-  if (!timingSafeEqual(want, Buffer.from(mac, 'hex')) || used.has(mac)) return false;
-  for (const [old, when] of used) if (now - when > 2 * SIGNED_SECONDS * 1000) used.delete(old);
-  used.set(mac, now);
-  return true;
+  const state = readState();
+  if (!timingSafeEqual(want, Buffer.from(mac, 'hex')) || mac in state.used) return false;
+  const kept = Object.entries(state.used).filter(([, when]) => Number.isFinite(when) && Math.abs(now - when) <= 2 * SIGNED_SECONDS * 1000);
+  state.used = Object.fromEntries([...kept.slice(-(USED_MAX - 1)), [mac, now]]);
+  return writeState(state);
+}
+
+// One search of today's PER_DAY taken, or false when they are spent (or the count can't be kept)
+function spend(now = Date.now()): boolean {
+  const state = readState(), day = new Date(now).toISOString().slice(0, 10);
+  if (state.day !== day) Object.assign(state, {day, count: 0});
+  if (state.count >= PER_DAY) return false;
+  state.count += 1;
+  return writeState(state);
 }
 
 // Look up work contacts, as the app decides it (enrichment.people_on, through its status action); not known: off
@@ -64,13 +101,14 @@ export function searchBody(body: any): any {
 async function runtime(): Promise<any> { return await import('openclaw/plugin-sdk/simple-completion-runtime'); }
 
 export async function webSearch(api: any, params: any, sdk: () => Promise<any> = runtime,
-                                app?: (action: string, args: any) => Promise<any>): Promise<{ok: boolean; text?: string; reason?: string}> {
+                                app?: (action: string, args: any) => Promise<any>, now = Date.now()): Promise<{ok: boolean; text?: string; reason?: string}> {
   const prompt = typeof params?.prompt === 'string' ? params.prompt.trim() : '';
   const modelRef = typeof params?.model === 'string' && /^openai\/[A-Za-z0-9._:-]{1,120}$/.test(params.model) ? params.model : undefined;
   if (!prompt || prompt.length > PROMPT_CHARS) return {ok: false, reason: 'invalid'};
   if (!on()) return {ok: false, reason: 'off'};
-  if (!signed(params)) return {ok: false, reason: 'unsigned'};
+  if (!signed(params, now)) return {ok: false, reason: 'unsigned'};
   if (!await lookupsOn(app)) return {ok: false, reason: 'off'};
+  if (!spend(now)) return {ok: false, reason: 'limit'};
   try {
     const {prepareSimpleCompletionModelForAgent, completeWithPreparedSimpleCompletionModel} = await sdk();
     const cfg = api.runtime.config.current(), signal = AbortSignal.timeout(SECONDS * 1000);

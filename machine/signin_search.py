@@ -132,8 +132,8 @@ def rows(reply, links=None):
 
 
 def _key(config):
-    """The key that signs a call to the plugin's search, so no other Gateway client (a turn's shell) can make one: made
-    once, 0600, beside the database (a data folder turns can't read), or config.json's credentials.web-search-key."""
+    """The key that signs a call to the plugin's search: made once, 0600, beside the database, or config.json's
+    credentials.web-search-key. A same-account turn could read it; the plugin's daily cap bounds what that buys."""
     config = config or {}
     database = Path(config.get('database') or '~/.local/share/personal-assistant/events.sqlite').expanduser()
     path = Path((config.get('credentials') or {}).get('web-search-key') or database.parent / KEY_FILE).expanduser()

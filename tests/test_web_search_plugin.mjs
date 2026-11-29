@@ -103,6 +103,24 @@ try {
   assert.equal((await search({prompt: 'x'})).reason, 'empty');
   assert.deepEqual(await webSearch(api, sign({prompt: 'x'}), async () => { throw new Error('secret detail'); }, app), {ok: false, reason: 'failed'});
 
+  // A turn can read the key (same account, no sandbox), so what it can spend is bounded on disk: a signature is taken
+  // once also across a Gateway restart, and at most PER_DAY searches a day go out, whoever asks.
+  reply = {stopReason: 'stop', content: [{type: 'text', text: '{"results":[]}'}]};
+  const taken = sign({prompt: 'before the restart'});
+  assert.equal((await webSearch(api, taken, sdk, app)).ok, true);
+  const restarted = await import('../openclaw-plugin/web-search.ts?restarted');
+  assert.deepEqual(await restarted.webSearch(api, taken, sdk, app), {ok: false, reason: 'unsigned'});
+  await rm(join(folder, 'web-search-state.json'));  // a fresh day's count
+  const day = Date.UTC(2026, 10, 30, 12), atDay = (n, when = day) => sign({prompt: `search ${n}`}, Math.floor(when / 1000));
+  calls.length = 0;
+  for (let n = 0; n < restarted.PER_DAY; n++) assert.equal((await webSearch(api, atDay(n), sdk, app, day)).ok, true, `search ${n}`);
+  assert.deepEqual(await webSearch(api, atDay('over'), sdk, app, day), {ok: false, reason: 'limit'});
+  assert.deepEqual(await restarted.webSearch(api, atDay('restarted'), sdk, app, day), {ok: false, reason: 'limit'});  // kept on disk
+  assert.equal(calls.length, 2 * restarted.PER_DAY);  // nothing prepared past the cap
+  const next = day + 24 * 3600 * 1000;
+  assert.equal((await webSearch(api, atDay('next day', next), sdk, app, next)).ok, true);
+  assert.equal(restarted.PER_DAY, 24);
+
   // Only the Gateway's own operator clients, no agent tool; an older Gateway goes without.
   const methods = [];
   registerWebSearch({...api, registerGatewayMethod: (...args) => methods.push(args)});
