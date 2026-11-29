@@ -13,6 +13,8 @@ What goes:
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
+- what Work Fleets were allowed (grant_history.forget_work) and the owner's kept decisions on a Work Fleet's seat
+  requests (fleet_log.forget_work);
 - their own sign-ins on this Machine: a Google one in gog's keyring, an Outlook one's token file. Never a sign-in an
   account that stays uses.
 
@@ -37,6 +39,7 @@ from pathlib import Path
 
 import change_log
 import experience
+import fleet_log
 import grant_history
 import kept_lessons
 import sources
@@ -259,6 +262,7 @@ def purge(config, account_ids, store=None, keep=()):
                     # table: a name sqlite_master lists, quoted as an identifier; column: one of the four fixed names above
                     _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
         grant_history.forget_work(db)  # what Work Fleets were allowed: the accounts' rows went by their column just above
+        fleet_log.forget_work(db)  # and the owner's kept decisions on Work Fleet requests
         if 'decisions' in tables and cards:
             _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
         if cards:

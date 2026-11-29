@@ -950,7 +950,7 @@ MADE = re.compile(r'CREATE TABLE(?: IF NOT EXISTS)? (\w+)')
 ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
-ENSURED = {name + '.py': name for name in ('ai_access', 'fleet', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success', 'recurring',
+ENSURED = {name + '.py': name for name in ('ai_access', 'fleet', 'fleet_log', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success', 'recurring',
                                           'routines', 'run_stamp', 'team_learnings')}
 
 

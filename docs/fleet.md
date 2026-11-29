@@ -475,6 +475,10 @@ A tap confirms exactly what that message showed, and only counts for you as the 
 those terms. A tap on an old message, a withdrawn request, someone who left, or changed terms does nothing and says
 why; with new terms, the message updates and you tap again. A decision made elsewhere updates the Telegram message.
 
+These updates go after 30 days. Your decision on a request stays in the Fleet log: what you chose, when, and what came
+of it. [Leaving a Work Fleet with your Machine](#leaving-a-work-fleet-with-your-machine) removes your decisions on
+Work Fleet requests; those on friend and Family Fleet requests stay.
+
 ## Safe by construction
 
 - **Questions.** A teammate's question never reaches a model, a tool, the browser or Do it. It is parsed into a fixed

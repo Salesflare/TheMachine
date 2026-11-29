@@ -25,7 +25,7 @@ its channel already ("Email to …"), so its `where` is only the address or name
 | `web` | steps on the web (Do it's browser steps) | `action_jobs` (`finish`) |
 | `fixes` | fixes The Machine merged by itself | `action_jobs` (`merge`, source `auto`) |
 | `agents` | work handed to Claude Code or Codex | `agent_jobs` |
-| `fleet` | questions and requests to and from teammates, with what the rules answered or declined | `fleet_log` (fleet.py) |
+| `fleet` | questions and requests to and from teammates, with what the rules answered or declined; your Confirm or Decline on a server or friend request | `fleet_log` (fleet_log.py) |
 | `learnings` | learnings sent to The Machine team (with Withdraw), withdrawn ones, votes | `team_learnings`, `team_learning_votes` |
 | `skills` | skills added, the owner's or a teammate's | `skills` |
 | `graph` | imports into the Graph, undone ones | `graph_imports` (crm.py) |

@@ -30,7 +30,7 @@ answered by plain database reads in this module: never by a model, a tool, the b
 any rule. Everything is off by default: a first question from a teammate waits for the owner (Allow once, Always,
 Decline, Never), and rules are set per teammate and per kind, only from the owner's own dashboard. Answers that come
 back are checked against the same fixed form before anything shows them or hands them to a preparation. Only people
-seen in the owner's work accounts are ever mentioned. Both directions are logged for the owner (fleet_log).
+seen in the owner's work accounts are ever mentioned. Both directions are logged for the owner (fleet_log.py).
 
 The relay also tells the owner what happens in their Fleet (notices): someone asks the Fleet for a server (with the
 exact amount, or "free, because this Fleet is comped"), joined, had a server started, or left. This Machine shows them
@@ -64,6 +64,7 @@ from machine.timing import _REQUEST_TIMING
 import ms_graph
 from i18n import t
 import fleet_brief_todos
+import fleet_log
 import fleet_requests
 import fleet_reviews
 import fleet_rounds
@@ -100,8 +101,6 @@ CREATE TABLE IF NOT EXISTS fleet_in(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,memb
 CREATE TABLE IF NOT EXISTS fleet_out(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,member_id TEXT NOT NULL,name TEXT NOT NULL,kind TEXT NOT NULL,
   question TEXT NOT NULL,context TEXT,status TEXT NOT NULL,answer TEXT,at TEXT NOT NULL,answered_at TEXT);
 CREATE INDEX IF NOT EXISTS fleet_out_context ON fleet_out(context);
-CREATE TABLE IF NOT EXISTS fleet_log(id INTEGER PRIMARY KEY,at TEXT NOT NULL,direction TEXT NOT NULL,fleet TEXT NOT NULL,
-  member_id TEXT,name TEXT,kind TEXT NOT NULL,what TEXT NOT NULL,outcome TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fleet_claims(suggestion_id TEXT PRIMARY KEY,key TEXT NOT NULL,holder_id TEXT,holder_name TEXT,
   mine INTEGER NOT NULL DEFAULT 0,checked_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fleet_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -111,7 +110,7 @@ CREATE TABLE IF NOT EXISTS fleet_notices(id TEXT PRIMARY KEY,fleet TEXT NOT NULL
   telegram_message_id TEXT,telegram_key TEXT,decided_at TEXT,reason TEXT);
 CREATE TABLE IF NOT EXISTS fleet_briefs(fleet TEXT NOT NULL,period TEXT NOT NULL,every TEXT NOT NULL,view TEXT NOT NULL,answers INTEGER NOT NULL,
   built_at TEXT NOT NULL,told_at TEXT,telegram_message_id TEXT,PRIMARY KEY(fleet,period));
-'''
+''' + fleet_log.SCHEMA  # the Fleet log is fleet_log.py's
 FLEET_NAMES = {'work': 'Work Fleet', 'family': 'Family Fleet'}
 ASKS = {'work': ('relationships', 'meeting'), 'family': ()}       # what each Fleet asks (the relay says the same)
 RULE_KINDS = {'work': ('relationships', 'meeting', 'handling'), 'family': ()}
@@ -418,6 +417,7 @@ def now():
 
 def ensure(db):
     db.executescript(SCHEMA)
+    fleet_log.ensure(db)
     fleet_requests.ensure(db)
     fleet_reviews.ensure(db)
     family_questions.ensure(db)
@@ -444,8 +444,7 @@ def ensure(db):
         db.execute("INSERT INTO fleet_meta(key,value) VALUES('followup_splits_retired','1')")
 
 
-def clean(text, chars):
-    return ' '.join(str(text or '').split())[:chars]
+clean = fleet_log.clean
 
 
 def _get(row, key):
@@ -1696,6 +1695,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         with self.connect() as db:
             ensure(db)
             shared_graph.ensure(db)
+            fleet_log.keep_all(db)  # requests decided before their decisions were kept apart: a line each, once
             stamps.watch_fleet_view(db)  # the status's Fleet change marker (stamps.fleet_view_stamp)
 
     # -- state
@@ -1958,10 +1958,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         team = {e.rsplit('@', 1)[1] for m in self.teammates(fleet) for e in m.get('emails', []) if '@' in e}
         return (mine | team | self.own_domains()) - graph.FREEMAIL
 
-    def log(self, db, direction, fleet, member_id, name, kind, what, outcome):
-        db.execute('INSERT INTO fleet_log(at,direction,fleet,member_id,name,kind,what,outcome) VALUES(?,?,?,?,?,?,?,?)',
-                   (now(), direction, fleet, member_id, clean(name, 80), kind, clean(what, 300), clean(outcome, 300)))
-        db.execute('DELETE FROM fleet_log WHERE id NOT IN (SELECT id FROM fleet_log ORDER BY id DESC LIMIT 2000)')
+    def log(self, db, *line, **kept):
+        fleet_log.write(db, *line, **kept)
 
     # -- questions from teammates
     @staticmethod
@@ -2314,6 +2312,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             else:
                 db.execute('INSERT INTO fleet_notices(id,fleet,kind,status,version,view,at,received_at) VALUES(?,?,?,?,?,?,?,?)',
                            (view['id'], view['fleet_id'] or self.ref(view['fleet']), view['kind'], view['status'], view['version'], json.dumps(view), view['at'], now()))
+            fleet_log.heard(db, view, row)  # a request decided elsewhere: the owner's decision, kept now
         if row and row['telegram_message_id']:
             self.retell_notice_now(row['telegram_message_id'])
         return view['status']
@@ -2382,7 +2381,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                        (view['status'], view['version'], json.dumps(view), now() if status in ('confirmed', 'declined') else None, reason, row['id']))
             name = view['text'].split(' wants ')[0]
             self.log(db, 'in', view['fleet_id'] or view['fleet'], None, name, 'friend' if row['kind'] == 'friend_request' else 'seat', view['text'],
-                     {'confirmed': f'confirmed ({via})', 'declined': f'declined ({via})'}.get(status, 'nothing done: ' + reason))
+                     {'confirmed': f'confirmed ({via})', 'declined': f'declined ({via})'}.get(status, fleet_log.NOTHING_DONE + reason),
+                     row['id'], choice, fleet_log.scope(row['kind'], view))  # kept when the notice goes (fleet_log.py)
         if row['kind'] == 'friend_request' and status == 'confirmed':
             # The new friend is in the Fleet tab, and their Network suggestion goes (network_view): at once on the
             # dashboard; a Telegram tap has no time to spare (TAP_TIMEOUT), so the loop's next step fetches it
@@ -3191,9 +3191,10 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             LOG.error('fleet settle error=%s', type(error).__name__)
         self.notify_round()
         self.notice_round()
-        with self.connect() as db:
-            db.execute('DELETE FROM fleet_notices WHERE received_at<?',
-                       ((timeutil.clock() - dt.timedelta(days=NOTICE_DAYS)).isoformat(timespec='seconds'),))
+        with self.connect() as db:  # the owner's decisions stay in the Fleet log, in the same transaction
+            cut = (timeutil.clock() - dt.timedelta(days=NOTICE_DAYS)).isoformat(timespec='seconds')
+            fleet_log.keep_all(db, cut)
+            db.execute('DELETE FROM fleet_notices WHERE received_at<?', (cut,))
         stamp = time.monotonic()
         if stamp - self.last['claims'] > CLAIMS_EVERY or not wait:
             self.last['claims'] = stamp
