@@ -1093,6 +1093,18 @@ def cmd_experience_coverage(config, args):
     out_json(found) if args.json else print(experience.coverage_text(found))
 
 
+def cmd_journal_scan(config, args):
+    """How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed URL; counts only,
+    read-only (journal_scrub.py): nothing is changed or deleted."""
+    import journal_scrub
+    _, db, _ = _experience_db(config, None)
+    try:
+        found = journal_scrub.scan(db, limit=args.limit)
+    finally:
+        db.close()
+    out_json(found) if args.json else print(journal_scrub.scan_text(found))
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1165,6 +1177,9 @@ def parser():
     c = add('experience-coverage', 'How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
     c.add_argument('--as-of', help='count as of a day or a time')
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
+    c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
+            cmd_journal_scan)
+    c.add_argument('--limit', type=int, help='only the newest that many rows of each')
     c = add('reviews', 'Check backlog and recent check runs', cmd_reviews)
     c.add_argument('--limit', type=int, default=10)
     c = add('feedback', 'Recent owner decisions and written feedback', cmd_feedback)

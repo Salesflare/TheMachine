@@ -3,6 +3,7 @@ import datetime
 import json
 import hashlib
 import re
+import journal_scrub
 from machine import action_basis, todo_states
 
 TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
@@ -172,7 +173,7 @@ def tool_intent(db, args, stamp):
     if args.get('unread_address') and prepared_ahead(db, run):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
     db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
-               (args['job_id'], args['call_id'], args['tool'], json.dumps(args.get('params',{}),ensure_ascii=False), stamp))
+               (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'], journal_scrub.dumps(db, args.get('params',{}),ensure_ascii=False), stamp))
     note_basis(db, run, args)
     # A command the run waits for (the plugin asks with awaited): nobody asked for work prepared ahead, so it gets the
     # shorter time limit (review-recovery.ts commandLimit).
@@ -242,7 +243,7 @@ def call_action(params):
 
 def tool_result(db, args, stamp):
     db.execute('UPDATE preparation_calls SET result=?,error=?,finished_at=? WHERE job_id=? AND call_id=?',
-               (json.dumps(args.get('result'),ensure_ascii=False), args.get('error'), stamp,args['job_id'],args['call_id']))
+               (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_scrub.kept(db, args['call_id'])))
     return {'saved': True}
 
 

@@ -1033,6 +1033,84 @@ class ProposalLog(unittest.TestCase):
         self.assertEqual(self.NO_HOOK - found, set(), 'hooked or gone: take it out of NO_HOOK')
 
 
+def _sql(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return ''.join(v.value if isinstance(v, ast.Constant) else '{}' for v in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _sql(node.left) + _sql(node.right)
+    return ''
+
+
+def _scrubbed_writes(sql):
+    """The scrubbed columns (journal_scrub.STORES) this SQL writes values into: {(table, column)}."""
+    import journal_scrub
+    sql, out = ' '.join(sql.split()), set()
+    for store, columns in journal_scrub.STORES.items():
+        if not columns:
+            continue
+        table = store.split('.')[0]
+        insert = re.search(rf'\bINTO\s+{table}\s*\(([^)]*)\)', sql, re.I)
+        if insert:
+            out |= {(table, c) for c in columns if c in {x.strip() for x in insert.group(1).split(',')}}
+        elif re.search(rf'\bINTO\s+{table}\b', sql, re.I):
+            out |= {(table, c) for c in columns}  # every column, unnamed
+        update = re.search(rf'\bUPDATE\s+{table}\s+SET\s+(.*?)(?:\bWHERE\b|$)', sql, re.I)
+        if update:
+            for part in update.group(1).split(','):
+                name, _, value = part.partition('=')
+                if name.strip() in columns and value.strip().upper() != 'NULL':
+                    out.add((table, name.strip()))
+    return out
+
+
+def unscrubbed(source, name='<source>'):
+    """[(line, what)] of SQL writes into a scrubbed column whose values don't pass through journal_scrub."""
+    problems = []
+    for node in ast.walk(ast.parse(source, name)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ('execute', 'executemany')
+                and node.args):
+            continue
+        written = _scrubbed_writes(_sql(node.args[0]))
+        if written and not any('journal_scrub.' in ast.unparse(a) for a in node.args[1:]):
+            problems.append((node.lineno, ', '.join(sorted(f'{t}.{c}' for t, c in written))))
+    return problems
+
+
+class JournalScrub(unittest.TestCase):
+    """Every write to the text of a store kept for good (experience.STORES) goes through journal_scrub.py."""
+    SKIP = {'tests', 'evals', 'node_modules', '.git', '.venv', '__pycache__'}
+
+    def test_every_kept_store_is_covered(self):
+        import experience
+        import journal_scrub
+        self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
+
+    def test_every_writer_scrubs(self):
+        problems = []
+        for path in sorted(ROOT.rglob('*.py')):
+            parts = path.relative_to(ROOT).parts
+            if self.SKIP & set(parts) or path.name == 'journal_scrub.py':
+                continue
+            source = path.read_text(encoding='utf-8')
+            if 'preparation_calls' in source or 'profile_runs' in source:
+                problems += [f'{path.relative_to(ROOT)}:{line} writes {what} without journal_scrub' for line, what in unscrubbed(source, str(path))]
+        self.assertEqual(problems, [])
+        for path in [*ROOT.glob('*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.js')]:  # only the service writes them
+            self.assertIsNone(re.search(r'\b(?:INTO|UPDATE)\s+(?:preparation_calls|profile_runs)\b', path.read_text(encoding='utf-8'), re.I), path.name)
+
+    def test_the_check_catches_a_new_writer(self):
+        bad = ("db.execute('INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)', (j, c, t, json.dumps(p), s))\n"
+               "db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (json.dumps(e), r))\n"
+               "db.execute(f'UPDATE preparation_calls SET result=?,error=? WHERE job_id=?', (json.dumps(r), e, j))\n")
+        good = ("db.execute('UPDATE profile_runs SET evidence=NULL WHERE rowid=?', (r,))\n"
+                "db.execute('INSERT INTO profile_runs(run_id,status,kind) VALUES(?,?,?)', (r, s, k))\n"
+                "db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (journal_scrub.dumps(db, e), r))\n")
+        self.assertEqual([line for line, _ in unscrubbed(bad)], [1, 2, 3])
+        self.assertEqual(unscrubbed(good), [])
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--owners']:
         print(owners_report())

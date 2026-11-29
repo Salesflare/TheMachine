@@ -20,6 +20,7 @@ import team_learnings
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 import timeutil
+import journal_scrub
 
 SKILLS_SESSION_PREFIX = 'agent:main:assistant-review-skills-'  # the Find my skills turn: the browser, read-only, and its report
 
@@ -339,7 +340,7 @@ class ProfileApp:
         run_id, started = uuid.uuid4().hex, now()
         with self.store.connect() as db:
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'share',1)",
-                       (run_id, started, started, json.dumps({'threads': threads, 'page_size': SHARE_HISTORY_PAGE})))
+                       (run_id, started, started, journal_scrub.dumps(db, {'threads': threads, 'page_size': SHARE_HISTORY_PAGE})))
         return {'run_id': run_id, 'threads': len(threads)}
 
     def orgs_backfill_step(self):

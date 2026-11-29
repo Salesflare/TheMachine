@@ -43,6 +43,7 @@ from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
+import journal_scrub
 
 
 def fleet_served(config):
@@ -682,7 +683,7 @@ class FleetApp:
                     return None
                 run_id, started = uuid.uuid4().hex, now()
                 db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'team_votes',1)",
-                           (run_id, started, started, json.dumps(evidence)))
+                           (run_id, started, started, journal_scrub.dumps(db, evidence)))
             return run_id
         except Exception as error:  # the Network or the control plane is away: next time
             LOG.warning('learning votes error=%s', type(error).__name__)
@@ -714,7 +715,7 @@ class FleetApp:
                         return None
                     run_id, started = uuid.uuid4().hex, now()
                     db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'fleet_learn',1)",
-                               (run_id, started, started, json.dumps(evidence)))
+                               (run_id, started, started, journal_scrub.dumps(db, evidence)))
                     return run_id
         except Exception as error:  # noqa: BLE001 - a Fleet directory or Graph not ready yet: next time
             LOG.warning('team learnings error=%s', type(error).__name__)

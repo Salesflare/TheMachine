@@ -26,6 +26,7 @@ from machine.store.voices import OWN_KINDS, PROFILE_SKIP, sentences, similar, vo
 from machine.text import clamp, encoded, unquoted, without_forward
 import shared_graph
 import team_learnings
+import journal_scrub
 from timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -293,7 +294,7 @@ class ProfileStore:
             else:
                 evidence = {'messages': self.own_messages(), 'frequent_unanswered_senders': self.frequent_unanswered()}
                 if run:  # legacy active requests get one snapshot, never changing pages afterward
-                    db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (json.dumps(evidence), run['run_id']))
+                    db.execute('UPDATE profile_runs SET evidence=? WHERE run_id=?', (journal_scrub.dumps(db, evidence), run['run_id']))
         if 'token' in evidence:
             raise OwnerError('A Find my skills run has no profile evidence')
         if 'import' in evidence:  # a CSV import's columns and unclear cells (crm_import.ai_evidence), one page
@@ -353,7 +354,7 @@ class ProfileStore:
             if run:
                 return {'run_id': run['run_id'], 'started_at': run['started_at'], 'attached': True}
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,room,evidence,auto) VALUES(?,'starting',?,?,?,?,?)",
-                       (run_id, started, started, None if room is None else min(max(int(room), 400), 4000), json.dumps(evidence), int(bool(auto))))
+                       (run_id, started, started, None if room is None else min(max(int(room), 400), 4000), journal_scrub.dumps(db, evidence), int(bool(auto))))
         roles = self.roles_start(again=again, auto=auto)  # onboarding names the closest people too, right after the draft
         return {'run_id': run_id, 'started_at': started, 'counts': dict(counts), 'roles_run_id': roles.get('run_id')}
 
@@ -421,7 +422,7 @@ class ProfileStore:
             if run:
                 return {'run_id': run['run_id'], 'started_at': run['started_at'], 'attached': True}
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'roles',?)",
-                       (run_id, started, started, json.dumps({'people': people, 'organisations': orgs, 'corrections': graph.corrections(db)}), int(bool(auto))))
+                       (run_id, started, started, journal_scrub.dumps(db, {'people': people, 'organisations': orgs, 'corrections': graph.corrections(db)}), int(bool(auto))))
         return {'run_id': run_id, 'started_at': started, 'people': len(people), 'organisations': len(orgs)}
 
     def org_evidence(self, limit=ORGS_PEOPLE):
@@ -453,7 +454,7 @@ class ProfileStore:
         run_id, started = uuid.uuid4().hex, now()
         with self.connect() as db:
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'orgs',?)",
-                       (run_id, started, started, json.dumps({'people': people}), int(bool(auto))))
+                       (run_id, started, started, journal_scrub.dumps(db, {'people': people}), int(bool(auto))))
         return {'run_id': run_id, 'started_at': started, 'people': len(people)}
 
     def save_profile(self, profile, session):

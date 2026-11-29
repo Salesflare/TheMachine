@@ -172,6 +172,11 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
   messages it removes, and the rows whose text quotes one of them; other rows stay ([how rows are
   tied](intelligence.md)).
 
+What is kept for good holds no secrets: as a tool call or a run's reading is stored, keys, tokens, passwords, one-time
+codes and the signature of temporary signed links are replaced (`journal_scrub`, on by default; `journal_scrub.py`).
+Rows stored before are left as they are. `assistant journal-scan` counts how many of them hold one of each kind, read-only:
+it changes and deletes nothing.
+
 Then it gives the free space back to the disk: once with a `VACUUM` (when no review, preparation or profile run is going on), which also turns on incremental vacuuming, and after that each night with `PRAGMA incremental_vacuum` in small steps. Deletes go in small batches, so the service keeps working. `retention_runs` holds what each run did, and the service log has a `retention` line.
 
 The same run rotates copies of the database next to it: `events.sqlite.bak-*` and similar (`.backup`, `.before-`, dated `.pre-`, and database files with `-before-` or `-pre-` in their name, such as `events-before-port-20261116.sqlite`), and SQLite files in any folder next to it with `backup` in its name (`backups/`, `backups-manual/`, `repair-backups/`, …). An export leaves the same copies out (`machine/export/inventory.py`, `COPY_NAME`).
