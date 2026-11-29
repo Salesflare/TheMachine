@@ -126,6 +126,42 @@ class DeletePermanently(unittest.TestCase):
             self.assertEqual([r[0] for r in db.execute('SELECT author FROM signal_messages')], [kim])
             self.assertTrue(signal_store.forgotten(db)(sam))
 
+    def test_a_chat_store_that_cannot_be_opened_drops_them_on_a_later_round(self):
+        import forgotten_people
+        import telegram_store
+        from machine.app import graph_actions
+        place = Path(self.temp.name) / 'telegram'
+        with telegram_store.connect(place) as db:
+            db.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('7','dm',x'00','now')")
+            db.execute("INSERT INTO messages(chat_id,msg_id,from_me,sender_id,occurred_at) VALUES('7',1,0,'7','now')")
+            db.commit()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES('tg:7','person','Sam Doe',1,?,1,?)",
+                       (tg.NOW.isoformat(), json.dumps({'identifiers': ['tg:7']})))
+        config = {**tg.CONFIG, 'accounts': [{'id': 'tg-home', 'service': 'telegram', 'store': str(place)}]}
+        real = telegram_store.connect
+
+        def locked(path):
+            raise sqlite3.OperationalError('database is locked')
+        telegram_store.connect = locked
+        try:
+            with self.assertLogs(level='WARNING'):
+                done = graph_actions.delete_person_everywhere(self.store, config, 'tg:7', workspace=Path(self.temp.name) / 'workspace')
+            self.assertEqual(done['chat_messages'], 0)
+            with self.assertLogs(level='WARNING'):
+                self.assertEqual(graph_actions.retry_chats(self.store, config), 0)  # still locked: still owed
+        finally:
+            telegram_store.connect = real
+        with self.store.connect() as db:
+            self.assertEqual(forgotten_people.chats_owed(db), ['tg-home'])
+        self.assertEqual(graph_actions.retry_chats(self.store, config), 1)
+        with self.store.connect() as db:
+            self.assertEqual(forgotten_people.chats_owed(db), [])
+        with telegram_store.connect(place) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM messages').fetchone()[0], 0)
+            self.assertTrue(telegram_store.forgotten(db)('7'))
+        self.assertEqual(graph_actions.retry_chats(self.store, config), 0)  # nothing owed: nothing opened
+
 
 if __name__ == '__main__':
     unittest.main()

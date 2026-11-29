@@ -158,6 +158,32 @@ class Shapes(tev.Base):
         self.assertEqual((self.stored('msg-0003')['title'], self.stored('msg-0003')['body']), ('', ''))
         self.assertEqual(self.stored('msg-0004')['title'], 'Offer ' + CANARY)
 
+    def test_a_note_from_older_mail_and_a_replaced_value_keep_no_quote(self):
+        """A note read from the owner's older mail (its edit kept too) and the old value of a role it replaced keep
+        no words of a message deleted at the source; a message that stays keeps its own."""
+        import change_log
+        import graph
+        from machine.store import facts
+        self.commit(mail('msg-0003'), mail('msg-0004'))
+        gone, kept = self.event_id('msg-0003'), self.event_id('msg-0004')
+        robin = 'email:robin@client.example'
+        with self.store.connect() as db:
+            noted = {e: facts.history_fact(db, f'Prefers calls on {d}', False, True, e, '2026-03-0' + d[-1], 'Call me, ' + CANARY, 'work')
+                     for e, d in ((gone, 'Monday 1'), (kept, 'Tuesday 2'))}
+            change_log.change(db, 'facts', (noted[gone],), {'text': 'Prefers calls'}, tev.START, 'owner')
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,'person','Robin Example',1,?,1,?)",
+                       (robin, tev.START, json.dumps({'identifiers': [robin]})))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,direct) VALUES(?,?,?,1)', [(robin, gone, tev.START), (robin, kept, tev.START)])
+            graph.set_role(db, robin, 'Sales lead', 'review', tev.START, gone, CANARY + ' The offer ends Friday')
+            graph.set_role(db, robin, 'Head of Sales', 'review', tev.START, kept, 'The offer ends Friday')
+        self.commit(self.store.tombstone('home', 'msg-0003'))
+        with self.store.connect() as db:
+            quotes = {r[0]: r[1] for r in db.execute('SELECT id,quote FROM facts')}
+            olds = {r[0]: json.loads(r[1]) for r in db.execute('SELECT tbl,old_row FROM changes')}
+        self.assertEqual((quotes[noted[gone]], quotes[noted[kept]]), (None, 'Call me, ' + CANARY))
+        self.assertEqual((olds['facts']['quote'], olds['facts']['text']), (None, 'Prefers calls on Monday 1'))
+        self.assertEqual((olds['person_roles']['quote'], olds['person_roles']['role']), (None, 'Sales lead'))
+
     def test_the_tombstone_goes_with_its_message(self):
         self.commit(mail('msg-0002'))
         self.commit(self.store.tombstone('home', 'msg-0002'))

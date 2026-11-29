@@ -240,6 +240,11 @@ class WorkersApp:
                 mail_grants.retry(self.config, due_only=True)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
+            try:  # a chat store Delete permanently could not open yet drops those people now (graph_actions.retry_chats)
+                from machine.app import graph_actions
+                graph_actions.retry_chats(self.store, self.config)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('chat store delete retry error=%s', type(error).__name__)
             try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
                     backup.step(self.config_path, timeutil.clock(), local_tz())

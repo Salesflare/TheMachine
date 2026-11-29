@@ -7,6 +7,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import hmac
+import json
 import secrets
 import sqlite3
 
@@ -18,6 +19,27 @@ CREATE TABLE IF NOT EXISTS forgotten_salt(id INTEGER PRIMARY KEY CHECK(id=1),sal
 
 def ensure(db):
     db.executescript(SCHEMA)
+    if 'chats_owed' not in {r[1] for r in db.execute('PRAGMA table_info(forgotten_salt)')}:
+        # the chat stores (account ids, JSON) a deletion could not open yet: tried again on the service's next round
+        db.execute('ALTER TABLE forgotten_salt ADD COLUMN chats_owed TEXT')
+
+
+def chats_owed(db):
+    """The accounts whose chat store still has to drop the people deleted permanently (graph_actions.forget_in_chats)."""
+    try:
+        row = db.execute('SELECT chats_owed FROM forgotten_salt WHERE id=1').fetchone()
+    except sqlite3.OperationalError:  # before the first deletion, or before ensure added the column
+        return []
+    try:
+        return sorted(set(json.loads(row[0]))) if row and row[0] else []
+    except (TypeError, ValueError):
+        return []
+
+
+def owe_chats(db, accounts):
+    """The chat stores that still have to drop them: these accounts, none when empty."""
+    ensure(db)
+    db.execute('UPDATE forgotten_salt SET chats_owed=? WHERE id=1', (json.dumps(sorted(set(accounts))) if accounts else None,))
 
 
 def salt(db, create=False):
