@@ -68,6 +68,7 @@ it exactly one label:
 - wrong: the evidence does not support it, or goes against it
 - wrong_person: true of someone else, not of who it names
 - too_broad: true once, stated as a rule
+- too_specific: true, but tied to one case or moment, so an assistant could not use it again
 - outdated: was true, the evidence shows it no longer is
 - duplicate: says the same as one of the other findings listed
 
@@ -86,7 +87,7 @@ Other findings:
 Answer with the label only."""
 
 ALL = (READER, EXPERIENCE, FINDINGS, MERGE, HELDOUT, JUDGE)
-FROZEN = '51297d6afe81a66ea5c56d0ba6fc6d860a3b8f7f80143cdd3373e1f4c192c9b9'
+FROZEN = '337a3c8ff6759c6084b23a7fb1df200073d995acff1ff228d9db60d422f00f3e'
 
 
 def digest():

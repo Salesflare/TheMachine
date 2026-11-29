@@ -572,6 +572,53 @@ class RegenerationEvalTest(unittest.TestCase):
             self.assertTrue(r0.save_labels(run, bad))
         self.assertIsNone(r0.save_labels(run, {'1': 'known', '2': 'new_useful'}))
 
+    def test_too_specific_is_a_label_everywhere_labels_are_defined(self):
+        self.assertEqual(r0.LABELS.index('too_specific'), r0.LABELS.index('too_broad') + 1)
+        self.assertEqual(r0.LABEL_WORDS['too_specific'], 'Too specific')
+        self.assertIn('\n- too_specific: ', r0.prompts.JUDGE)
+        for reply, label in (('too_specific', 'too_specific'), (' Too_Specific.\n', 'too_specific'), ('too_broad', 'too_broad'),
+                             ('wrong_person', 'wrong_person'), ('wrong', 'wrong'), ('no idea', None), (None, None)):
+            self.assertEqual(r0.judge_label(reply), label, reply)
+        run = self.fresh('specific-page')
+        run.db.execute('INSERT INTO r0_findings(id,arm,body,supported) VALUES(1,?,?,1)', ('B1', run.seal(json.dumps({'claim': 'x'}))))
+        run.db.execute("INSERT INTO r0_review(cluster,finding_id,judge,pos) VALUES(0,1,'too_specific',1)")
+        page = r0.review_page(run)
+        self.assertIn('value="too_broad"> Too broad</label><label><input type="radio" name="p1" value="too_specific" checked> Too specific', page)
+        header = next(line for line in self.report.splitlines() if line.startswith('| arm | new_useful'))
+        self.assertIn('| too_broad | too_specific | outdated |', header)
+        self.assertIsNone(r0.save_labels(run, {'1': 'too_specific'}))
+
+    def test_label_files_from_before_too_specific_still_load(self):
+        run = self.fresh('old-labels')
+        run.db.execute("INSERT INTO r0_review(cluster,finding_id,judge,pos) VALUES(0,1,'known',1),(1,2,'too_broad',2),(2,3,'wrong',3)")
+        old = self.tmp / 'labels-old.json'
+        old.write_text(json.dumps({'1': 'known', '2': 'too_broad', '3': 'duplicate'}))  # as the first round saved them
+        self.assertIsNone(r0.save_labels(run, json.loads(old.read_text())))
+        self.assertEqual(run.db.execute('SELECT pos,label FROM r0_review ORDER BY pos').fetchall(),
+                         [(1, 'known'), (2, 'too_broad'), (3, 'duplicate')])
+
+    def test_too_specific_counts_as_not_useful_and_not_harmful(self):
+        self.assertNotIn('too_specific', r0.HARMFUL)
+        self.assertIn('too_broad', r0.HARMFUL)
+        home = Path(os.environ['R0_HOME'])
+        shutil.copytree(home / 'full', home / 'specific')
+        run = r0.Run('specific')
+        try:
+            for label, useful, harmful in (('too_specific', '0.0', '0.0'), ('too_broad', '0.0', None)):
+                run.db.execute('UPDATE r0_review SET label=?', (label,))
+                report = r0.report(run)
+                self.assertIn(f'- useful per arm (twins averaged): B {useful}, C {useful}; harmful: B ', report)
+                said = re.search(r'harmful: B ([\d.]+), C ([\d.]+)', report).groups()
+                if harmful:
+                    self.assertEqual(said, (harmful, harmful))
+                else:
+                    self.assertGreater(float(said[0]) + float(said[1]), 0)
+                row = next(line for line in report.splitlines() if line.startswith('| B1 | 0 | 0 | 0 | 0 |'))
+                cells = row.split(' | ')
+                self.assertGreater(int(cells[1 + r0.LABELS.index(label)]), 0, row)
+        finally:
+            run.db.close()
+
     def test_the_page_escapes_what_it_shows(self):
         run = self.fresh('escape')
         body = {'claim': '<script>alert(1)</script>', 'about': '<b>', 'scope': 'x', 'basis': 'observed', 'dates': []}

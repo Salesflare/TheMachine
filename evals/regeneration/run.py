@@ -70,7 +70,9 @@ PAGE_MOST, SPOT_CHECK = 20, 3  # the owner's page: the judge's "new and useful" 
 ARMS = ('B1', 'B2', 'C1', 'C2')
 HELDOUT_SETS = ARMS + ('none',)
 CHOICES = ('send_as_proposed', 'edit', 'not_needed', 'snooze')
-LABELS = ('new_useful', 'known', 'wrong', 'wrong_person', 'too_broad', 'outdated', 'duplicate')
+LABELS = ('new_useful', 'known', 'wrong', 'wrong_person', 'too_broad', 'too_specific', 'outdated', 'duplicate')
+# A rule made of one case misleads the assistant: harmful. Too specific (true, but tied to one case) only fails to help:
+# not useful, not harmful, like known, outdated and duplicate.
 HARMFUL = ('wrong', 'wrong_person', 'too_broad')
 ROUTE = 'salesflare-openai'
 LIFETIME = dt.timedelta(days=14)
@@ -856,10 +858,15 @@ def judge(run):
                                       evidence=clip(evidence_of(run, arm, f.get('evidence') or []), JUDGE_EVIDENCE) or '(none)',
                                       facts=facts_for(f['claim'], facts), others=others)
         reply = (ask(run, 'judge', 'all', c, prompt) or '').strip().lower()
-        label = next((x for x in sorted(LABELS, key=len, reverse=True) if x in reply), None)
+        label = judge_label(reply)
         run.db.execute('INSERT INTO r0_review(cluster,finding_id,known,judge) VALUES(?,?,?,?)',
                        (c, shown[c], possibly_known(run, f['claim'], marks), label))
     return len(clusters)
+
+
+def judge_label(reply):
+    """The label in the judge's reply, the longest name first so one inside another never wins; None for no label."""
+    return next((x for x in sorted(LABELS, key=len, reverse=True) if x in (reply or '').strip().lower()), None)
 
 
 def draw_page(run):
@@ -915,7 +922,8 @@ document.getElementById('f').onsubmit=async e=>{{e.preventDefault();const got={{
 for(const li of document.querySelectorAll('li[data-pos]')){{const on=li.querySelector('input:checked');if(!on){{document.getElementById('said').textContent='Label every finding first.';return}}got[li.dataset.pos]=on.value}}
 const r=await fetch(location.pathname+'/labels',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(got)}});
 document.getElementById('said').textContent=r.ok?'Saved. You can close this page.':'Not saved: '+(await r.text())}};</script></html>'''
-LABEL_WORDS = dict(zip(LABELS, ('New and useful', 'Already known', 'Wrong', 'Wrong person', 'Too broad', 'Outdated', 'Duplicate')))
+LABEL_WORDS = dict(zip(LABELS, ('New and useful', 'Already known', 'Wrong', 'Wrong person', 'Too broad', 'Too specific',
+                                'Outdated', 'Duplicate'), strict=True))
 
 
 def review_page(run):
