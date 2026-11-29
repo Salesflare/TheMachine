@@ -75,6 +75,8 @@ class RegenerationEvalTest(unittest.TestCase):
             cls.said[step[0]] = out
         cls.full = r0.Run('full')
         cls.page = (cls.full.folder / 'review.html').read_text()
+        code, cls.provisional = quiet('report', '--run', 'full')  # before the owner's labels: the judge's alone
+        assert code == 0, cls.provisional
         cls.key_before_labels = None
         try:
             r0.arm_key(cls.full)
@@ -247,18 +249,121 @@ class RegenerationEvalTest(unittest.TestCase):
 
     def test_three_hours_stop_the_run(self):
         run = self.fresh('slow')
-        run.set('first_call_at', (NOW - dt.timedelta(hours=3, minutes=1)).isoformat())
+        run.set('run_seconds', dt.timedelta(hours=3, minutes=1).total_seconds())  # run time kept from earlier commands
         with self.assertRaises(r0.Stop) as stopped:
             r0.ask(run, 'read', 'B1', 0, 'a prompt')
+        self.assertEqual(stopped.exception.reason, 'time')
+        run = self.fresh('slow2')
+        self.assertIsNotNone(r0.ask(run, 'read', 'B1', 0, 'a prompt'))
+        with mock.patch.object(timeutil, 'PINNED', NOW + dt.timedelta(hours=3, minutes=1)):  # within one command too
+            with self.assertRaises(r0.Stop) as stopped:
+                r0.ask(run, 'read', 'B1', 1, 'a prompt')
         self.assertEqual(stopped.exception.reason, 'time')
 
     def test_no_calls_in_the_nightly_window(self):
         run = self.fresh('night')
         night = dt.datetime.combine(NOW.date(), dt.time(2, 0)).astimezone()
         with mock.patch.object(timeutil, 'PINNED', night):
-            with self.assertRaisesRegex(SystemExit, '01:30'):
+            with self.assertRaises(r0.Paused):
                 r0.ask(run, 'read', 'B1', 0, 'a prompt')
         self.assertFalse(run.get('stopped'))
+        self.assertEqual(run.db.execute('SELECT count(*) FROM r0_calls').fetchone()[0], 0)
+        waits = []
+        run.wait_window = True  # --wait-window: waits until 03:30, then makes the call
+        with mock.patch.object(timeutil, 'PINNED', night), \
+                mock.patch.object(r0, 'sleep', side_effect=lambda s: (waits.append(s), timeutil.pin(night + dt.timedelta(seconds=s)))):
+            self.assertIsNotNone(r0.ask(run, 'read', 'B1', 0, 'a prompt'))
+        self.assertEqual(waits, [90 * 60])
+
+    def test_a_call_cut_off_mid_way_is_kept_on_the_meter_and_made_once_more(self):
+        run = self.fresh('cutoff')
+        with mock.patch.object(r0, 'fake_model', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                r0.ask(run, 'read', 'B1', 0, 'a prompt')
+        held = r0.worst_case('a prompt', r0.OUT['read'])
+        self.assertEqual(r0.Run('cutoff').get('used'), held)  # it may have been paid: its worst case stays
+        again = r0.Run('cutoff')
+        self.assertIsNotNone(r0.ask(again, 'read', 'B1', 0, 'a prompt'))
+        rows = again.db.execute('SELECT ok,tokens_in+tokens_out FROM r0_calls ORDER BY id').fetchall()
+        self.assertEqual([ok for ok, _ in rows], [-1, 1])
+        self.assertEqual(again.get('used'), held + rows[1][1])
+        self.assertIsNotNone(r0.ask(again, 'read', 'B1', 0, 'a prompt'))  # finished now: never made again
+        self.assertEqual(again.db.execute('SELECT count(*) FROM r0_calls').fetchone()[0], 2)
+
+    def test_a_resumed_call_must_be_the_same_call(self):
+        run = self.fresh('same')
+        r0.ask(run, 'read', 'B1', 0, 'a prompt')
+        with self.assertRaises(r0.Stop) as stopped:
+            r0.ask(run, 'read', 'B1', 0, 'another prompt')
+        self.assertEqual(stopped.exception.reason, 'prompts')
+
+    def test_a_paused_or_crashed_run_resumes_to_the_same_result(self):
+        """Stopped mid-arm (the window, a crash), mid-held-out and mid-judge, then resumed: the same calls, replies,
+        findings, page and verdict as the uninterrupted run, and no finished call made twice."""
+        night = dt.datetime.combine(NOW.date(), dt.time(2, 0)).astimezone()
+        made, real, trip = [], r0.fake_model, {}
+
+        def model(part, prompt):
+            made.append((part, prompt))
+            trip['left'] = trip.get('left', 0) - 1
+            if trip['left'] == 0 and trip['how'] == 'crash':
+                raise KeyboardInterrupt  # cut off in the middle of a call
+            reply = real(part, prompt)
+            if trip['left'] == 0:
+                timeutil.pin(night)  # the window begins after this call
+            return reply
+
+        def go(*argv, after=0, how='night', code=0):
+            trip.update(left=after, how=how)
+            if how == 'crash':
+                with self.assertRaises(KeyboardInterrupt):
+                    quiet(*argv)
+            else:
+                self.assertEqual(quiet(*argv)[0], code, argv)
+            timeutil.pin(NOW)
+
+        with mock.patch.object(r0, 'fake_model', side_effect=model):
+            go('freeze', '--data', str(self.data), '--run', 'again', '--model', 'fake')
+            go('units', '--run', 'again')
+            go('read', '--run', 'again', '--arm', 'B1', after=10, code=4)  # paused by the window
+            go('read', '--run', 'again', '--arm', 'B1')
+            go('read', '--run', 'again', '--arm', 'B2', after=28, code=4)  # paused right before the findings call
+            go('read', '--run', 'again', '--arm', 'B2')
+            go('read', '--run', 'again', '--arm', 'C1', after=5, how='crash')
+            go('read', '--run', 'again', '--arm', 'C1')
+            with mock.patch.object(r0, 'sleep', side_effect=lambda s: timeutil.pin(NOW)) as waited:
+                go('read', '--run', 'again', '--arm', 'C2', '--wait-window', after=3)  # waits it out instead
+            self.assertEqual(waited.call_count, 1)
+            go('heldout', '--run', 'again', after=7, code=4)
+            go('heldout', '--run', 'again')
+            go('review', '--run', 'again', '--no-serve', after=3, code=4)  # paused while the judge labels
+            go('review', '--run', 'again', '--no-serve')
+        run = r0.Run('again')
+
+        def calls(r):
+            return {(p, a, u): (r.open(q), r.open(y), i, o) for p, a, u, q, y, i, o in
+                    r.db.execute('SELECT part,arm,unit,prompt,reply,tokens_in,tokens_out FROM r0_calls WHERE ok>=0')}
+        mine, theirs = calls(run), calls(self.full)
+        self.assertEqual(sorted(mine), sorted(theirs))
+        for k in mine:
+            self.assertEqual(mine[k], theirs[k], k)
+        cut = run.db.execute('SELECT part,arm,unit,tokens_in+tokens_out FROM r0_calls WHERE ok<0').fetchall()
+        self.assertEqual(len(cut), 1)
+        self.assertEqual(len(made), len(mine) + 1)  # each call made once; only the one cut off mid-way twice
+        self.assertEqual(run.get('used'), self.full.get('used') + cut[0][3])  # carried over, the cut-off call at its worst
+        for sql in ('SELECT arm,body FROM r0_findings ORDER BY id', 'SELECT finding_id,cluster FROM r0_clusters ORDER BY 1',
+                    'SELECT cluster,finding_id,known,judge,pos FROM r0_review ORDER BY 1', 'SELECT * FROM r0_heldout ORDER BY 1,2'):
+            got = [tuple(run.open(v) if isinstance(v, bytes) else v for v in row) for row in run.db.execute(sql)]
+            want = [tuple(self.full.open(v) if isinstance(v, bytes) else v for v in row) for row in self.full.db.execute(sql)]
+            self.assertEqual(got, want, sql)
+        labels = {str(p): l for p, l in self.full.db.execute('SELECT pos,label FROM r0_review WHERE pos IS NOT NULL')}
+        path = self.tmp / 'labels-again.json'
+        path.write_text(json.dumps(labels))
+        self.assertEqual(quiet('review', '--run', 'again', '--labels', str(path))[0], 0)
+        report = quiet('report', '--run', 'again')[1]
+        self.assertIn('arms matched (same calls, none failed): yes', report)
+        self.assertEqual(report[report.index('## Verdict'):], self.report[self.report.index('## Verdict'):])
+        run.db.close()
 
     def test_the_route_refuses_any_other_host(self):
         run = self.fresh('host')
@@ -268,6 +373,114 @@ class RegenerationEvalTest(unittest.TestCase):
             with self.assertRaises(r0.Stop) as stopped:
                 r0.ask(run, 'read', 'B1', 0, 'a prompt')
         self.assertEqual(stopped.exception.reason, 'host')
+
+    # -------------------------------------------------------------- preflight: each refusal says what failed and what passes
+
+    def machine(self, name, model, providers=None):
+        """A copy of the fixture's data folder whose openclaw.json has `model` (a ref or {primary, fallbacks})."""
+        folder = self.tmp / name
+        shutil.copytree(self.data, folder)
+        (folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': model}}, 'models': {'providers': providers or {
+            'salesflare-openai': {'baseUrl': 'https://fixture-route.invalid/openai/v1'}}}}))
+        (folder / 'config.json').write_text(json.dumps({'message_protection': True, 'openclaw_config': str(folder / 'openclaw.json')}))
+        return folder
+
+    ROUTE_ENV = {'OPENAI_BASE_URL': 'https://fixture-route.invalid/openai/v1', 'OPENAI_API_KEY': 'not-a-real-key-123'}
+
+    def preflight(self, data, approved=None, load=1.0, env=None, wait=False):
+        with mock.patch.dict(os.environ, env if env is not None else self.ROUTE_ENV), \
+                mock.patch.object(os, 'getloadavg', side_effect=lambda: (load() if callable(load) else load, 0, 0)):
+            ok, lines, picked = r0.preflight(data, approved, wait)
+        said = dict(line.split(': ', 1) for line in lines)
+        self.assertNotIn('not-a-real-key', '\n'.join(lines))
+        return ok, said, picked
+
+    def test_preflight_names_each_failed_check_and_what_passes(self):
+        ok, said, _ = self.preflight(self.data)
+        self.assertTrue(ok, said)
+        self.assertEqual(said['route'], "yes (salesflare-openai/fixture-model, the reviews' main route)")
+        ok, said, _ = self.preflight(self.data, env={}, load=10.6)
+        self.assertFalse(ok)
+        self.assertEqual(said['base URL'], "no (OPENAI_BASE_URL must be set to the route's https baseUrl (host fixture-route.invalid))")
+        self.assertIn('OPENAI_API_KEY is not set: set it to the key of provider salesflare-openai', said['key'])
+        self.assertEqual(said['load'], 'no (1-minute load 10.6, the limit is under 6: wait for a quieter moment, or pass --wait-for-load)')
+        _, said, _ = self.preflight(self.data, env={**self.ROUTE_ENV, 'OPENAI_BASE_URL': 'https://elsewhere.invalid/v1'})
+        self.assertTrue(said['base URL'].startswith('no ('))
+        empty = self.tmp / 'nowhere'
+        empty.mkdir()
+        (empty / 'config.json').write_text(json.dumps({'openclaw_config': str(self.data / 'openclaw.json')}))
+        _, said, _ = self.preflight(empty)
+        self.assertIn('no events.sqlite in', said['database'])
+        with mock.patch.object(timeutil, 'PINNED', dt.datetime.combine(NOW.date(), dt.time(2, 5)).astimezone()):
+            _, said, _ = self.preflight(self.data)
+        self.assertEqual(said['clock'], 'no (it is 02:05; no calls 01:30-03:30, run it outside that window)')
+
+    def test_preflight_waits_for_the_load_when_asked(self):
+        loads = iter((9.0, 8.0, 2.0))
+        with mock.patch.object(r0, 'sleep') as waited:
+            ok, said, _ = self.preflight(self.data, load=lambda: next(loads), wait=True)
+        self.assertTrue(ok, said)
+        self.assertEqual(said['load'], 'yes (1-minute load 2.0, under 6)')
+        self.assertEqual(waited.call_count, 2)
+        with mock.patch.object(r0, 'sleep') as waited:
+            ok, said, _ = self.preflight(self.data, load=9.0, wait=True)
+        self.assertFalse(ok)
+        self.assertEqual(waited.call_count, r0.LOAD_WAIT.total_seconds() // r0.LOAD_POLL)  # bounded: 6 hours
+        self.assertIn('after waiting up to 6 hours', said['load'])
+        with mock.patch.object(r0, 'sleep') as waited:
+            ok, _, _ = self.preflight(self.data, load=9.0, env={}, wait=True)
+        self.assertEqual(waited.call_count, 0)  # no wait when another check fails anyway
+
+    def test_a_fallback_route_needs_the_owners_yes_by_name(self):
+        fallback = 'salesflare-openai/fixture-model'
+        data = self.machine('fallback', {'primary': 'anthropic/claude-test', 'fallbacks': [fallback]},
+                            {'salesflare-openai': {'baseUrl': 'https://fixture-route.invalid/openai/v1'}, 'elsewhere': {'baseUrl': 'https://x.invalid'}})
+        ok, said, _ = self.preflight(data)  # unchanged without the option
+        self.assertFalse(ok)
+        self.assertIn('the reviews run on anthropic/claude-test', said['route'])
+        self.assertIn('--route-approved PROVIDER/MODEL', said['route'])
+        self.assertIn(f'(configured: {fallback})', said['route'])
+        ok, said, picked = self.preflight(data, fallback)
+        self.assertTrue(ok, said)
+        self.assertEqual(said['route'], f'yes ({fallback}, approved by the owner by name)')
+        self.assertEqual(picked, ('salesflare-openai', 'fixture-model', 'fixture-route.invalid', fallback))
+        for other in ('elsewhere/some-model', 'anthropic/claude-test'):  # not configured as a fallback: the main one is not either
+            ok, said, picked = self.preflight(data, other)
+            self.assertFalse(ok)
+            self.assertIn(f'{other} is not a fallback for reviews', said['route'])
+            self.assertIsNone(picked[3])
+        bare = self.machine('nourl', {'primary': 'anthropic/claude-test', 'fallbacks': ['plain/m']}, {'plain': {'baseUrl': 'http://plain.invalid'}})
+        ok, said, _ = self.preflight(bare, 'plain/m')
+        self.assertFalse(ok)
+        self.assertIn('no https baseUrl for provider plain', said['route'])
+        with mock.patch.dict(os.environ, self.ROUTE_ENV), mock.patch.object(os, 'getloadavg', return_value=(1.0, 0, 0)):
+            with self.assertRaisesRegex(SystemExit, 'preflight says no'):
+                r0.freeze(data, 'unapproved')
+            run = r0.freeze(data, 'approved', approved=fallback)
+        self.assertEqual((run.get('route_approved'), run.get('model'), run.get('route_host')), (fallback, 'fixture-model', 'fixture-route.invalid'))
+        with mock.patch.dict(os.environ, {'OPENAI_BASE_URL': 'https://elsewhere.invalid/v1', 'OPENAI_API_KEY': 'k'}):
+            with self.assertRaises(r0.Stop) as stopped:  # and still no other host at call time
+                r0.ask(run, 'read', 'B1', 0, 'a prompt')
+        self.assertEqual(stopped.exception.reason, 'host')
+        self.assertIn(f'- model: {fallback}, a fallback route the owner approved by name', r0.report(run))
+        run.db.close()
+
+    # -------------------------------------------------------------- the provisional verdict
+
+    def test_a_provisional_verdict_from_the_judges_labels_until_the_owners_are_saved(self):
+        self.assertIn("## Provisional verdict, from the judge's labels alone: ", self.provisional)
+        self.assertIn('PROVISIONAL: not the result', self.provisional)
+        for final_only in ('## Verdict:', 'owner agreed', 'labeled clusters', 'owner minutes'):
+            self.assertNotIn(final_only, self.provisional)
+        self.assertNotIn('Provisional', self.report)
+        self.assertIsNone(re.search(r'\d{4}-\d{2}-\d{2}|\[[a-z]\d+|@|R0CANARY|R0FACTMARK', self.provisional))
+        key = r0._arms(self.full)
+        judged = self.full.db.execute('SELECT cluster,judge FROM r0_review').fetchall()
+        useful = {a: sum(1 for c, j in judged if j == 'new_useful' and a in key[c]) for a in r0.ARMS}
+        self.assertIn(f'- useful per arm (twins averaged): B {(useful["B1"] + useful["B2"]) / 2}, C {(useful["C1"] + useful["C2"]) / 2}',
+                      self.provisional)
+        with self.assertRaisesRegex(SystemExit, 'run `review` first'):
+            r0.report(self.fresh('unjudged'))
 
     def test_one_round_no_rerun_of_an_arm(self):
         with self.assertRaisesRegex(SystemExit, 'one round'):

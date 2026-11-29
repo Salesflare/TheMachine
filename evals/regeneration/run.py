@@ -2,18 +2,21 @@
 the protocol (README.md). It does nothing without an explicit data folder: `freeze --data DIR` is the only way in.
 
     python3 evals/regeneration/run.py fixture --out DIR
-    python3 evals/regeneration/run.py preflight --data DIR
-    python3 evals/regeneration/run.py freeze --data DIR --run RUN [--model fake] [--cap N]
+    python3 evals/regeneration/run.py preflight --data DIR [--route-approved PROVIDER/MODEL] [--wait-for-load]
+    python3 evals/regeneration/run.py freeze --data DIR --run RUN [--model fake] [--cap N] [--route-approved P/M] [--wait-for-load]
     python3 evals/regeneration/run.py units --run RUN
-    python3 evals/regeneration/run.py read --run RUN --arm B1|B2|C1|C2 [--model fake]
-    python3 evals/regeneration/run.py heldout --run RUN
-    python3 evals/regeneration/run.py review --run RUN [--labels FILE] [--no-serve]
+    python3 evals/regeneration/run.py read --run RUN --arm B1|B2|C1|C2 [--model fake] [--wait-window]
+    python3 evals/regeneration/run.py heldout --run RUN [--wait-window]
+    python3 evals/regeneration/run.py review --run RUN [--labels FILE] [--no-serve] [--wait-window]
     python3 evals/regeneration/run.py report --run RUN [--second-round]
     python3 evals/regeneration/run.py purge --run RUN
 
 Runs live in $R0_HOME (default ~/.local/share/r0), one folder per run, mode 0700. Prompts, replies and findings are
-kept sealed in its run.sqlite with the Machine's own message key, read where it lives. Commands print counts only."""
+kept sealed in its run.sqlite with the Machine's own message key, read where it lives. Commands print counts only.
+Every finished model call is kept there as it ends: a command stopped by the nightly window, a crash or a reboot
+resumes when run again, without making or paying a finished call twice."""
 import argparse
+import contextlib
 import hashlib
 import html
 import http.server
@@ -26,6 +29,7 @@ import secrets
 import shutil
 import sqlite3
 import sys
+import time
 import urllib.parse
 import urllib.request
 import datetime as dt
@@ -37,6 +41,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import message_seal  # noqa: E402
+import model_fallback  # noqa: E402
 import models  # noqa: E402
 import timeutil  # noqa: E402
 
@@ -72,6 +77,9 @@ LIFETIME = dt.timedelta(days=14)
 MAX_RUN = dt.timedelta(hours=3)
 FAIL_SHARE = 0.10
 NIGHT = (dt.time(1, 30), dt.time(3, 30))  # nightly timings: no calls
+LOAD_UNDER = 6  # preflight: the desktop's 1-minute load average must be under this
+LOAD_WAIT, LOAD_POLL = dt.timedelta(hours=6), 60  # --wait-for-load looks every minute, 6 hours at most
+sleep = time.sleep  # every wait goes through here (the tests move the pinned clock instead)
 STAGES = ('situation', 'proposal', 'decision', 'action', 'result')
 ID = re.compile(r'\[([a-z]\d+(?:-\d+)?)\]')
 
@@ -96,6 +104,10 @@ class Stop(Exception):
     def __init__(self, reason):
         super().__init__(reason)
         self.reason = reason
+
+
+class Paused(Exception):
+    """The nightly window began: no call is made in it. Every finished call is kept; the same command resumes."""
 
 
 def tokens(text):
@@ -157,6 +169,19 @@ class Run:
         self.db.executescript(SCHEMA)
         self.copy = self.folder / 'copy.sqlite'
         self._sealer = None
+        self.session = None  # (run seconds before this process's first call, its start): stopped time never counts
+        self.wait_window = False  # --wait-window: wait out the nightly window instead of pausing
+
+    @contextlib.contextmanager
+    def atomic(self):
+        """One transaction: a crash keeps all of it or none."""
+        self.db.execute('BEGIN IMMEDIATE')
+        try:
+            yield
+        except BaseException:
+            self.db.execute('ROLLBACK')
+            raise
+        self.db.execute('COMMIT')
 
     def get(self, key, default=None):
         row = self.db.execute('SELECT value FROM r0_meta WHERE key=?', (key,)).fetchone()
@@ -222,34 +247,61 @@ class Run:
 
 def ask(run, part, arm, unit, prompt, ids=None):
     """One model call, the only one there is: the canary, night, time, failure and cap checks first, no retry. The
-    usage the route reports goes on the meter. Returns the reply, or None when the call failed."""
+    usage the route reports goes on the meter. Returns the reply, or None when the call failed.
+
+    Durable: the call is kept in run.sqlite before it is made (ok=-1, its worst case on the meter) and finished in one
+    transaction when it returns. A call that finished before (ok or failed) is never made again: a resumed command
+    gets its kept reply, so the arms stay matched and nothing is paid twice. A call cut off mid-way by a crash stays
+    as interrupted, its worst case on the meter, and is made once more."""
     if fixture.CANARY in prompt:
         run.stop('canary')
-    if NIGHT[0] <= timeutil.clock(None).time() < NIGHT[1]:
-        raise SystemExit('01:30-03:30: no calls in the nightly window; run it again later')
+    done = run.db.execute('SELECT prompt,reply FROM r0_calls WHERE part=? AND arm=? AND unit IS ? AND ok>=0 ORDER BY id LIMIT 1',
+                          (part, arm, unit)).fetchone()
+    if done:
+        if run.open(done[0]) != prompt:
+            run.stop('prompts')  # a resumed call must be the very call that finished, or the arms would not match
+        return run.open(done[1]) or None
+    night_window(run)
     now = timeutil.clock()
-    first = allowlist.at(run.get('first_call_at'))
-    if first is None:
-        run.set('first_call_at', now.isoformat())
-    elif now - first > MAX_RUN:
+    if run.session is None:
+        run.session = (run.get('run_seconds', 0), now)
+    before, start = run.session
+    if before + (now - start).total_seconds() > MAX_RUN.total_seconds():
         run.stop('time')
     out = OUT[part]
     used = run.get('used', 0)
     if used + worst_case(prompt, out) > run.get('cap') - (0 if part == 'judge' else reserve(run.get('cap'))):
         run.stop('cap')
+    held_in = worst_case(prompt, 0)
+    with run.atomic():
+        call = run.db.execute('INSERT INTO r0_calls(part,arm,unit,prompt,ids,tokens_in,tokens_out,ok,at) VALUES(?,?,?,?,?,?,?,-1,?)',
+                              (part, arm, unit, run.seal(prompt), json.dumps(ids or {}), held_in, out, now.isoformat())).lastrowid
+        run.set('used', used + held_in + out)
     model = run.get('model')
     try:
         reply, used_in, used_out = fake_model(part, prompt) if model == 'fake' else route_call(run, model, prompt, out)
         ok = 1
     except OSError:
-        reply, used_in, used_out, ok = None, worst_case(prompt, 0), out, 0  # a failed call is counted at its worst
-    run.set('used', used + used_in + used_out)
-    run.db.execute('INSERT INTO r0_calls(part,arm,unit,prompt,reply,ids,tokens_in,tokens_out,ok,at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                   (part, arm, unit, run.seal(prompt), run.seal(reply), json.dumps(ids or {}), used_in, used_out, ok, now.isoformat()))
-    attempted, failed = run.db.execute('SELECT count(*),sum(ok=0) FROM r0_calls').fetchone()
+        reply, used_in, used_out, ok = None, held_in, out, 0  # a failed call is counted at its worst
+    with run.atomic():
+        run.set('used', run.get('used') - held_in - out + used_in + used_out)
+        run.db.execute('UPDATE r0_calls SET reply=?,tokens_in=?,tokens_out=?,ok=? WHERE id=?', (run.seal(reply), used_in, used_out, ok, call))
+        run.set('run_seconds', before + (timeutil.clock() - start).total_seconds())
+    attempted, failed = run.db.execute('SELECT count(*),sum(ok=0) FROM r0_calls WHERE ok>=0').fetchone()
     if failed and failed > FAIL_SHARE * max(attempted, 20):
         run.stop('failures')
     return reply
+
+
+def night_window(run):
+    """No call between 01:30 and 03:30. With --wait-window the command waits until 03:30 (not counted as run time);
+    without it, Paused: the command exits cleanly and the same command resumes later."""
+    while NIGHT[0] <= timeutil.clock(None).time() < NIGHT[1]:
+        if not run.wait_window:
+            raise Paused()
+        now = timeutil.clock(None)
+        run.session = None
+        sleep(max(1.0, (dt.datetime.combine(now.date(), NIGHT[1]) - now).total_seconds()))
 
 
 def route_call(run, model, prompt, out):
@@ -311,39 +363,79 @@ def fake_model(part, prompt):
 # ------------------------------------------------------------------ preflight and freeze
 
 
-def preflight(data):
-    """(ok, [line]): the route and model the owner's reviews use (read from the settings, nothing else), the key in
-    the environment, the load and the clock. Prints no secret."""
+def preflight(data, approved=None, wait_for_load=False):
+    """(ok, [line], (provider, model, host, approved)): the route and model the owner's reviews use (read from the
+    settings, nothing else), the key and base URL in the environment, the load and the clock. Each "no" says what
+    failed and what would pass. Prints no secret.
+
+    The route is the reviews' main one on salesflare-openai. `approved` (--route-approved PROVIDER/MODEL) is the owner's
+    yes, by name, to one of the reviews' fallbacks in openclaw.json instead; a route not configured there never passes."""
     data = Path(data).expanduser().resolve()
     lines, ok = [], True
     try:
         config = json.loads((data / 'config.json').read_text())
     except (OSError, ValueError):
         config = {}
+    settings = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     picked = models.background_model(config)
     provider, model = picked if picked else ((models.openclaw_model(config) or '').partition('/')[::2])
-    host = route_host(config, provider)
-    checks = [('route', provider == ROUTE and bool(model) and bool(host), f'{provider or "unknown"}/{model or "unknown"}'),
-              ('key', bool(os.environ.get('OPENAI_API_KEY')), 'in the environment' if os.environ.get('OPENAI_API_KEY') else 'missing'),
-              ('load', os.getloadavg()[0] < 6, f'{os.getloadavg()[0]:.1f}'),
-              ('clock', not NIGHT[0] <= timeutil.clock(None).time() < NIGHT[1], 'outside 01:30-03:30'),
-              ('database', (data / 'events.sqlite').is_file(), 'events.sqlite')]
+    main = f'{provider or "unknown"}/{model or "unknown"}'
+    fallbacks = model_fallback.configured(config)[1]
+    listed = ', '.join(fallbacks) or 'none configured'
+    if approved:
+        provider, _, model = approved.partition('/')
+        route_ok = approved in fallbacks or (provider == ROUTE and approved == main)
+        said = f'{approved}, approved by the owner by name' if route_ok else \
+            f'{approved} is not a fallback for reviews in {settings}; configured fallbacks: {listed}'
+    else:
+        route_ok = provider == ROUTE and bool(model)
+        said = f'{main}, the reviews\' main route' if route_ok else \
+            f'the reviews run on {main}; the run needs {ROUTE} as their main route, or --route-approved PROVIDER/MODEL ' \
+            f'naming one of their fallbacks with the owner\'s yes (configured: {listed})'
+    host = route_host(config, provider) if route_ok else None
+    if route_ok and not host:
+        route_ok, said = False, f'no https baseUrl for provider {provider} under models.providers in {settings}'
+    base = os.environ.get('OPENAI_BASE_URL', '').rstrip('/')
+    base_ok = bool(host) and base.startswith('https://') and urllib.parse.urlsplit(base).hostname == host
+    checks = [('route', route_ok, said),
+              ('base URL', base_ok, 'OPENAI_BASE_URL is on the route\'s host' if base_ok else
+               f'OPENAI_BASE_URL must be set to the route\'s https baseUrl (host {host})' if host else
+               'OPENAI_BASE_URL is checked once the route passes'),
+              ('key', bool(os.environ.get('OPENAI_API_KEY')), 'OPENAI_API_KEY is set' if os.environ.get('OPENAI_API_KEY') else
+               f'OPENAI_API_KEY is not set: set it to the key of provider {provider or "unknown"}; it is read nowhere else'),
+              ('clock', not NIGHT[0] <= timeutil.clock(None).time() < NIGHT[1],
+               f'it is {timeutil.clock(None):%H:%M}; no calls 01:30-03:30, run it outside that window'),
+              ('database', (data / 'events.sqlite').is_file(), 'events.sqlite' if (data / 'events.sqlite').is_file() else
+               f'no events.sqlite in {data}: --data is the Machine\'s data folder')]
+    ok = all(good for _, good, _ in checks)
+    load = os.getloadavg()[0]
+    if wait_for_load and ok:
+        for _ in range(int(LOAD_WAIT.total_seconds() // LOAD_POLL)):
+            if load < LOAD_UNDER:
+                break
+            sleep(LOAD_POLL)
+            load = os.getloadavg()[0]
+    waited = f' after waiting up to {LOAD_WAIT.total_seconds() / 3600:.0f} hours' if wait_for_load and ok else \
+        ': wait for a quieter moment, or pass --wait-for-load'
+    checks.insert(4, ('load', load < LOAD_UNDER, f'1-minute load {load:.1f}, under {LOAD_UNDER}' if load < LOAD_UNDER else
+                      f'1-minute load {load:.1f}, the limit is under {LOAD_UNDER}{waited}'))
     for name, good, said in checks:
         lines.append(f'{name}: {"yes" if good else "no"} ({said})')
         ok = ok and good
-    return ok, lines, (provider, model, host)
+    return ok, lines, (provider, model, host, approved if approved and route_ok else None)
 
 
 def route_host(config, provider):
+    """The host of the provider's https baseUrl in openclaw.json, or None."""
     path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
     try:
-        base = json.loads(path.read_text())['models']['providers'][provider]['baseUrl']
-        return urllib.parse.urlsplit(base).hostname
-    except (OSError, ValueError, KeyError, TypeError):
+        base = urllib.parse.urlsplit(json.loads(path.read_text())['models']['providers'][provider]['baseUrl'])
+        return base.hostname if base.scheme == 'https' else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def freeze(data, run_id, model=None, cap=CAP):
+def freeze(data, run_id, model=None, cap=CAP, approved=None, wait_for_load=False):
     """A read-only backup-API copy of the data folder's events.sqlite in a new run folder, its hash and the cutoff.
     After this the harness never opens a live path again, apart from the message key where it lives."""
     data = Path(data).expanduser().resolve()
@@ -359,7 +451,7 @@ def freeze(data, run_id, model=None, cap=CAP):
         raise SystemExit('the prompts changed after they were frozen: update prompts.FROZEN in a reviewed change first')
     host = None
     if model != 'fake':
-        ok, lines, (provider, model, host) = preflight(data)
+        ok, lines, (provider, model, host, approved) = preflight(data, approved, wait_for_load)
         if not ok:
             raise SystemExit('preflight says no:\n' + '\n'.join(lines))
     if not message_seal.load_key(live):
@@ -378,7 +470,8 @@ def freeze(data, run_id, model=None, cap=CAP):
     embed = _embedding_settings(data)
     for key, value in (('data_db', str(live)), ('copy_sha', sha256(run.copy)), ('frozen_at', now.isoformat()),
                        ('cutoff', fixture.cutoff_of(now).isoformat()), ('cap', cap), ('model', model), ('route_host', host),
-                       ('seed', SEED), ('prompts', prompts.FROZEN), ('used', 0), ('embeddings', embed)):
+                       ('seed', SEED), ('prompts', prompts.FROZEN), ('used', 0), ('embeddings', embed),
+                       ('route_approved', approved if model != 'fake' else None)):
         run.set(key, value)
     return run
 
@@ -602,7 +695,7 @@ def read(run, arm, model=None):
         raise SystemExit(f'--arm is one of {", ".join(ARMS)}')
     if model and model != run.get('model'):
         raise SystemExit(f'this run was frozen for model {run.get("model")}: the arms use the same model')
-    if run.db.execute('SELECT 1 FROM r0_calls WHERE arm=? LIMIT 1', (arm,)).fetchone():
+    if run.get(f'read_{arm}') == 'done':
         raise SystemExit(f'{arm} has run already: one round, no retry')
     units = run.db.execute("SELECT n,suggestion_id,event_ids,messages_sha FROM r0_units WHERE kind='unit' ORDER BY n").fetchall()
     if not units:
@@ -610,7 +703,7 @@ def read(run, arm, model=None):
     reader = run.reader()
     notes, seen = [], {}
     try:
-        for unit in units:
+        for unit in units:  # a resumed arm gets its finished calls back from ask(), unpaid
             prompt, dates = unit_prompt(reader, arm, unit)
             reply = ask(run, 'read', arm, unit[0], prompt, dates)
             seen.update(dates)
@@ -620,10 +713,12 @@ def read(run, arm, model=None):
     except allowlist.Refused:
         run.keep_left_out(reader)
         run.stop('refused')
+    finally:
+        reader.close()
     run.keep_left_out(reader)
-    reader.close()
-    kept = keep_findings(run, arm, reply, seen)
-    run.set(f'read_{arm}', 'done')
+    with run.atomic():
+        kept = keep_findings(run, arm, reply, seen)
+        run.set(f'read_{arm}', 'done')
     return kept
 
 
@@ -670,7 +765,7 @@ def reads_done(run):
 def heldout(run):
     """For each held-out to-do and each set of frozen findings (and none), predict the owner's choice."""
     reads_done(run)
-    if run.db.execute('SELECT 1 FROM r0_heldout LIMIT 1').fetchone():
+    if run.get('heldout_done'):
         raise SystemExit('the held-out check has run already')
     todos = run.db.execute("SELECT n,event_ids FROM r0_units WHERE kind='heldout' ORDER BY n").fetchall()
     sets = {a: '\n'.join(f'- {f["claim"]} ({f.get("about")}; {f.get("scope")}; {f.get("basis")})' for _, _, f in findings_of(run, a)) or '(none)'
@@ -684,12 +779,13 @@ def heldout(run):
             for name in HELDOUT_SETS:
                 reply = ask(run, 'heldout', name, n, prompts.HELDOUT.format(findings=sets[name], messages=text))
                 said = next((c for c in CHOICES if c in (reply or '').lower()), None)
-                run.db.execute('INSERT INTO r0_heldout(set_name,unit,predicted) VALUES(?,?,?)', (name, n, said))
+                run.db.execute('INSERT OR REPLACE INTO r0_heldout(set_name,unit,predicted) VALUES(?,?,?)', (name, n, said))
     except allowlist.Refused:
         run.stop('refused')
     finally:
         run.keep_left_out(reader)
         reader.close()
+    run.set('heldout_done', True)
     return len(todos)
 
 
@@ -711,8 +807,9 @@ def merge(run):
             groups.append(ids)
             placed |= set(ids)
     groups += [[fid] for fid, _, _ in found if fid not in placed]
-    for c, ids in enumerate(groups):
-        run.db.executemany('INSERT INTO r0_clusters(finding_id,cluster) VALUES(?,?)', [(i, c) for i in ids])
+    with run.atomic():
+        for c, ids in enumerate(groups):
+            run.db.executemany('INSERT INTO r0_clusters(finding_id,cluster) VALUES(?,?)', [(i, c) for i in ids])
     return len(groups)
 
 
@@ -748,7 +845,10 @@ def judge(run):
     claims = {c: finding(run, fid)['claim'] for c, fid in shown.items()}
     facts = known_facts(run, allowlist.JUDGE)
     marks = known_facts(run, allowlist.SCORER)
+    judged = {c for (c,) in run.db.execute('SELECT cluster FROM r0_review')}  # labeled before a pause or crash
     for c in sorted(clusters)[:JUDGE_MAX]:
+        if c in judged:
+            continue
         f = finding(run, shown[c])
         arm = run.db.execute('SELECT arm FROM r0_findings WHERE id=?', (shown[c],)).fetchone()[0]
         others = clip([f'- {claims[o]}' for o in sorted(claims) if o != c], JUDGE_OTHERS) or '(none)'
@@ -772,6 +872,7 @@ def draw_page(run):
     spot = rng.sample(others, min(SPOT_CHECK, len(others)))
     chosen = rng.sample(useful, min(len(useful), PAGE_MOST - len(spot))) + spot
     rng.shuffle(chosen)
+    run.db.execute('UPDATE r0_review SET pos=NULL')  # a page drawn before a crash is drawn again, the same way
     run.db.executemany('UPDATE r0_review SET pos=? WHERE cluster=?', [(pos, c) for pos, c in enumerate(chosen, 1)])
     return len(chosen)
 
@@ -882,8 +983,10 @@ def serve_review(run):
 
 def review(run, labels_file=None, serve=True):
     reads_done(run)
-    if not run.db.execute('SELECT 1 FROM r0_review LIMIT 1').fetchone():
-        clusters = merge(run)
+    if not run.get('page_at'):  # a review paused or cut off before its page resumes where it stopped
+        if not run.db.execute('SELECT 1 FROM r0_clusters LIMIT 1').fetchone():
+            merge(run)
+        clusters = run.db.execute('SELECT count(DISTINCT cluster) FROM r0_clusters').fetchone()[0]
         judge(run)
         shown = draw_page(run)
         run.write_private('review.html', review_page(run))
@@ -904,6 +1007,12 @@ def arm_key(run):
     """{cluster: {'B', 'C'}}: which arms found each cluster. Opened only after the labels are saved."""
     if not run.get('labels_at'):
         raise SystemExit('the arm key opens only after the labels are saved')
+    return _arms(run)
+
+
+def _arms(run):
+    """The arm key itself. Before the owner's labels only the report's per-arm counts use it (the provisional
+    verdict); nothing that shows a cluster does."""
     out = {}
     for cluster, arm in run.db.execute('SELECT c.cluster,f.arm FROM r0_clusters c JOIN r0_findings f ON f.id=c.finding_id'):
         out.setdefault(cluster, set()).add(arm)
@@ -938,16 +1047,18 @@ def verdict(useful, harmful, heldout_right, heldout_n, total_useful, trust=True,
 def report(run, second_round=False):
     """Counts and categories only: no names, titles, text, ids or dates of items. Written to report.md and printed."""
     stopped = run.get('stopped')
-    calls = run.db.execute('SELECT part,arm,count(*),sum(ok=0),sum(tokens_in),sum(tokens_out) FROM r0_calls GROUP BY part,arm').fetchall()
-    lines = ['# R0 report', '', f'- model: {"fake (no tokens spent; usage estimated)" if run.get("model") == "fake" else "the review route"}',
-             f'- tokens used: {run.get("used", 0)} of a cap of {run.get("cap")}']
-    first = allowlist.at(run.get('first_call_at'))
-    last = run.db.execute('SELECT max(at) FROM r0_calls').fetchone()[0]
-    if first and last:
-        lines.append(f'- run time: {round((allowlist.at(last) - first).total_seconds() / 60)} minutes')
-    lines += ['', '| part | arm | calls | failed | tokens in | tokens out |', '|---|---|---|---|---|---|']
-    lines += [f'| {p} | {a} | {n} | {f or 0} | {i or 0} | {o or 0} |' for p, a, n, f, i, o in calls]
-    per_arm = {a: run.db.execute("SELECT count(*),sum(ok=0) FROM r0_calls WHERE arm=? AND part IN ('read','findings')", (a,)).fetchone() for a in ARMS}
+    calls = run.db.execute('SELECT part,arm,sum(ok>=0),sum(ok=0),sum(ok<0),sum(tokens_in),sum(tokens_out) FROM r0_calls '
+                           'GROUP BY part,arm').fetchall()
+    approved = run.get('route_approved')
+    route = ('fake (no tokens spent; usage estimated)' if run.get('model') == 'fake' else
+             f'{approved}, a fallback route the owner approved by name' if approved else 'the review route')
+    lines = ['# R0 report', '', f'- model: {route}', f'- tokens used: {run.get("used", 0)} of a cap of {run.get("cap")}']
+    if run.get('run_seconds') is not None:
+        lines.append(f'- run time: {round(run.get("run_seconds") / 60)} minutes (waits and stopped time not counted)')
+    lines += ['', '| part | arm | calls | failed | cut off | tokens in | tokens out |', '|---|---|---|---|---|---|---|']
+    lines += [f'| {p} | {a} | {n or 0} | {f or 0} | {x or 0} | {i or 0} | {o or 0} |' for p, a, n, f, x, i, o in calls]
+    per_arm = {a: run.db.execute("SELECT sum(ok>=0),sum(ok=0) FROM r0_calls WHERE arm=? AND part IN ('read','findings')", (a,)).fetchone()
+               for a in ARMS}
     matched = len({n for n, _ in per_arm.values()}) == 1 and not any(f for _, f in per_arm.values())
     lines += ['', f'- arms matched (same calls, none failed): {"yes" if matched else "no"}', '',
               '| arm | findings kept | unsupported: no evidence | unsupported: unknown id | left out: too long | left out: over ten |',
@@ -968,19 +1079,25 @@ def report(run, second_round=False):
         result = ('void', ['trust', stopped]) if stopped in Stop.TRUST else ('stopped', [stopped])
         lines += ['', f'## Verdict: {result[0]}', '', f'- why: {", ".join(result[1])}; nothing is scored after a stop']
         return _finish(run, lines)
-    if not run.get('labels_at'):
-        raise SystemExit('the labels are not saved yet: run `review` first')
-    key = arm_key(run)
+    final = bool(run.get('labels_at'))
+    if not final and not run.get('page_at'):
+        raise SystemExit('the judge has not labeled the findings yet: run `review` first')
+    key = arm_key(run) if final else _arms(run)
     judged = run.db.execute('SELECT cluster,judge,label,known FROM r0_review').fetchall()
-    labels = [(c, owner or judge, known) for c, judge, owner, known in judged]  # the owner's label where given, else the judge's
-    page = [(judge, owner) for _, judge, owner, _ in judged if owner]
-    agree = {}
-    for judge_label, owner in page:
-        agree[(judge_label or 'none', owner)] = agree.get((judge_label or 'none', owner), 0) + 1
-    lines += ['', f'- judged clusters: {len(judged)}; judge gave no label: {sum(1 for _, j, _, _ in judged if not j)}; '
-              f'on the owner\'s page: {len(page)}; owner agreed: {sum(1 for j, o in page if j == o)}; owner changed: {sum(1 for j, o in page if j != o)}',
-              '', '| judge said | owner said | count |', '|---|---|---|']
-    lines += [f'| {j} | {o} | {n} |' for (j, o), n in sorted(agree.items())]
+    # The owner's label where given, else the judge's; before the owner's labels are saved, the judge's alone.
+    labels = [(c, (owner if final else None) or judge, known) for c, judge, owner, known in judged]
+    if final:
+        page = [(judge, owner) for _, judge, owner, _ in judged if owner]
+        agree = {}
+        for judge_label, owner in page:
+            agree[(judge_label or 'none', owner)] = agree.get((judge_label or 'none', owner), 0) + 1
+        lines += ['', f'- judged clusters: {len(judged)}; judge gave no label: {sum(1 for _, j, _, _ in judged if not j)}; '
+                  f'on the owner\'s page: {len(page)}; owner agreed: {sum(1 for j, o in page if j == o)}; owner changed: {sum(1 for j, o in page if j != o)}',
+                  '', '| judge said | owner said | count |', '|---|---|---|']
+        lines += [f'| {j} | {o} | {n} |' for (j, o), n in sorted(agree.items())]
+    else:
+        lines += ['', f'- judged clusters: {len(judged)}; judge gave no label: {sum(1 for _, j, _, _ in judged if not j)}; '
+                  'the owner\'s labels are not saved yet']
     useful = {a: sum(1 for c, l, _ in labels if l == 'new_useful' and a in key[c]) for a in ARMS}
     harmful = {a: sum(1 for c, l, _ in labels if l in HARMFUL and a in key[c]) for a in ARMS}
     lines += ['', '| arm | ' + ' | '.join(LABELS) + ' | possibly known before | learned later |', '|---|' + '---|' * (len(LABELS) + 2)]
@@ -988,11 +1105,13 @@ def report(run, second_round=False):
         mine = [(l, k) for c, l, k in labels if a in key[c]]
         lines.append(f'| {a} | ' + ' | '.join(str(sum(1 for l, _ in mine if l == x)) for x in LABELS) +
                      f' | {sum(1 for _, k in mine if k == "before")} | {sum(1 for _, k in mine if k == "later")} |')
-    groups = {}
-    for c, l, _ in labels:
-        arms = {a[0] for a in key[c]}
-        groups.setdefault('both' if arms == {'B', 'C'} else 'C only' if arms == {'C'} else 'B only', []).append(l)
-    lines += ['', '- labeled clusters: ' + '; '.join(f'{g} {len(v)}' for g, v in sorted(groups.items())) + f'; owner minutes: {run.get("owner_minutes")}']
+    if final:  # which arms found each cluster: only once the owner has labeled
+        groups = {}
+        for c, l, _ in labels:
+            arms = {a[0] for a in key[c]}
+            groups.setdefault('both' if arms == {'B', 'C'} else 'C only' if arms == {'C'} else 'B only', []).append(l)
+        lines += ['', '- labeled clusters: ' + '; '.join(f'{g} {len(v)}' for g, v in sorted(groups.items())) +
+                  f'; owner minutes: {run.get("owner_minutes")}']
     answers = dict(run.db.execute("SELECT n,answer FROM r0_units WHERE kind='heldout'").fetchall())
     right = {s: sum(1 for n, p in run.db.execute('SELECT unit,predicted FROM r0_heldout WHERE set_name=?', (s,)) if p == answers.get(n))
              for s in HELDOUT_SETS}
@@ -1001,7 +1120,11 @@ def report(run, second_round=False):
               '- held-out right: ' + ', '.join(f'{s} {right[s]}' for s in HELDOUT_SETS)]
     total = sum(1 for _, l, _ in labels if l == 'new_useful')
     result = verdict(useful, harmful, right, held_n, total, matched=matched, second_round=second_round)
-    lines += ['', f'## Verdict: {result[0]}', '', f'- useful per arm (twins averaged): B {(useful["B1"] + useful["B2"]) / 2}, '
+    lines += ['', f'## Verdict: {result[0]}' if final else f'## Provisional verdict, from the judge\'s labels alone: {result[0]}', '']
+    if not final:
+        lines.append('- PROVISIONAL: not the result. The final verdict replaces it once the owner\'s labels are saved '
+                     '(`review`, then `report` again). Not to be shown to the owner before they label.')
+    lines += [f'- useful per arm (twins averaged): B {(useful["B1"] + useful["B2"]) / 2}, '
               f'C {(useful["C1"] + useful["C2"]) / 2}; harmful: B {(harmful["B1"] + harmful["B2"]) / 2}, C {(harmful["C1"] + harmful["C2"]) / 2}',
               f'- noise (larger twin gap): {max(abs(useful["B1"] - useful["B2"]), abs(useful["C1"] - useful["C2"]))}',
               f'- why: {", ".join(result[1]) or "all conditions met"}',
@@ -1034,15 +1157,22 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('fixture').add_argument('--out', required=True)
-    sub.add_parser('preflight').add_argument('--data', required=True)
+    pre = sub.add_parser('preflight')
+    pre.add_argument('--data', required=True)
     f = sub.add_parser('freeze')
     f.add_argument('--data', required=True)
     f.add_argument('--run', required=True)
     f.add_argument('--model', choices=('fake',))
     f.add_argument('--cap', type=int, default=CAP)
+    for s in (pre, f):
+        s.add_argument('--route-approved', metavar='PROVIDER/MODEL',
+                       help='the owner approved, by name, this fallback for reviews configured on the Machine')
+        s.add_argument('--wait-for-load', action='store_true', help=f'wait (6 hours at most) for a load under {LOAD_UNDER}')
     for name in ('units', 'heldout', 'report', 'purge', 'read', 'review'):
         s = sub.add_parser(name)
         s.add_argument('--run', required=True)
+        if name in ('read', 'heldout', 'review'):
+            s.add_argument('--wait-window', action='store_true', help='wait out 01:30-03:30 instead of pausing')
         if name == 'read':
             s.add_argument('--arm', required=True, choices=ARMS)
             s.add_argument('--model')
@@ -1056,17 +1186,18 @@ def main(argv=None):
         if a.command == 'fixture':
             print(f'made-up data folder: {fixture.build(a.out)}')
         elif a.command == 'preflight':
-            ok, lines, _ = preflight(a.data)
+            ok, lines, _ = preflight(a.data, a.route_approved, a.wait_for_load)
             print('\n'.join(lines + ['yes' if ok else 'no']))
             return 0 if ok else 1
         elif a.command == 'freeze':
-            run = freeze(a.data, a.run, a.model, a.cap)
+            run = freeze(a.data, a.run, a.model, a.cap, a.route_approved, a.wait_for_load)
             print(f'frozen: run {run.id}, copy hashed, cutoff set, cap {run.get("cap")} tokens')
         elif a.command == 'purge':
             purge(Run(a.run))
             print(f'purged run {a.run}; the count report stays in {home() / "reports"}')
         else:
             run = Run(a.run).check(stopped_ok=a.command == 'report')
+            run.wait_window = bool(getattr(a, 'wait_window', False))
             if a.command == 'units':
                 if run.db.execute('SELECT 1 FROM r0_units LIMIT 1').fetchone():
                     raise SystemExit('the units are drawn already')
@@ -1087,6 +1218,10 @@ def main(argv=None):
     except Stop as stop:
         print(f'stopped: {stop.reason}. One round only: no retry, no scoring.')
         return 3
+    except Paused:
+        print('paused: no calls 01:30-03:30. Every finished call is kept; run the same command after 03:30 to resume, '
+              'or pass --wait-window to wait.')
+        return 4
     return 0
 
 
