@@ -269,6 +269,13 @@ class WithTheMap(unittest.TestCase):
         self.assertTrue(select.text_pattern({'Matched to people in your Graph: {}'}).search('Matched to people in your Graph: 3'))
         self.assertEqual(select.without_comments("a\n  # more\n// more\nb"), 'a\n\n\nb')
 
+    def test_a_comment_after_code_names_nothing(self):
+        # RELAY = '…'  # see docs/network.md: the doc is not read, so a doc change doesn't run what imports the module
+        self.assertEqual(select.code_view('m.py', "RELAY = 'https://x'  # docs/network.md"), "RELAY = 'https://x'  ")
+        self.assertEqual(select.code_part("p = ROOT / 'docs' / 'a#b.md'  # c"), "p = ROOT / 'docs' / 'a#b.md'  ")
+        self.assertEqual(select.code_part("s = 'it\\'s' + \"#\"  # c"), "s = 'it\\'s' + \"#\"  ")
+        self.assertEqual(select.code_part("x = '''open # still"), "x = '''open # still")
+
     def test_a_plural_text_counts_with_its_forms(self):
         changes = select.catalog_changes('{"Keep": "Hou"}', '{"Keep": "Hou", "Add {} people": {"one": "Add {} person", "other": "Add {} people"}}')
         self.assertEqual(changes, {'Add {} people': {'Add {} people', 'Add {} person'}})

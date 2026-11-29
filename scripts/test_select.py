@@ -121,8 +121,29 @@ def code_view(path, text):
         quote = min((i for i in (line.find("'"), line.find('"'), line.find('`')) if i >= 0), default=-1)
         at = line.find(comment)
         if quote >= 0 and (at < 0 or at > quote) and not line.lstrip().startswith('*'):
-            kept.append(line)
+            kept.append(code_part(line) if comment == '#' else line)
     return '\n'.join(kept)
+
+
+def code_part(line):
+    """A Python line up to its comment: RELAY = 'https://…'  # see docs/network.md names no doc. A # inside a string
+    stays, and a string still open at the line's end keeps the rest."""
+    quote, at = None, 0
+    while at < len(line):
+        char = line[at]
+        if quote:
+            if char == '\\':
+                at += 1
+            elif line.startswith(quote, at):
+                at += len(quote) - 1
+                quote = None
+        elif char in '\'"':
+            quote = char * 3 if line.startswith(char * 3, at) else char
+            at += len(quote) - 1
+        elif char == '#':
+            return line[:at]
+        at += 1
+    return line
 
 
 def mentions(text, word, before, after):
