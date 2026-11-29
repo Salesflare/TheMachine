@@ -530,26 +530,45 @@ class KnowledgeExport(unittest.TestCase):
         self.assertNotIn('run-7', '\n'.join(d.decode() for d in knowledge.render(bundle).values()))
 
     def test_many_runs_read_in_linear_time(self):
-        """Each run's tries and prompt parts are grouped once, not scanned per run (8k runs once took minutes)."""
-        import time
+        """Each run's tries and prompt parts are grouped once, not scanned per run (8k runs once took minutes). Counted
+        in lines run in knowledge.py, not seconds: four times the runs is about four times the lines, where a scan per
+        run is sixteen."""
+        import sys
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         store, config, space = build(temp.name)
-        names = [f'run-big-{i}' for i in range(6000)]
-        with store.connect() as db:
-            db.executemany("INSERT INTO runs(id,kind,code_version,started_at,finished_at,status) VALUES(?,'review','r',?,?,'done')",
-                           [(n, self.at(1), self.at(1)) for n in names])
-            db.executemany("INSERT INTO run_attempts(run_id,attempt,provider,model,basis,fallback,status,started_at) VALUES(?,?,'azure','m','reported',0,'done',?)",
-                           [(n, a, self.at(1)) for n in names for a in (1, 2)])
-            db.executemany("INSERT INTO run_inputs(run_id,attempt,kind,ref,version,at) VALUES(?,1,'instructions','review','0123456789abcdef',?)",
-                           [(n, self.at(1)) for n in names])
         reader = knowledge.StoreReader(store, config, FakeFleet(), space)
-        start = time.perf_counter()
-        runs, texts = reader.runs(set(names))
-        elapsed = time.perf_counter() - start
-        self.assertEqual((len(runs), {len(r['attempts']) for r in runs}, {len(r['prompts']) for r in runs}, set(texts)),
-                         (6000, {2}, {1}, {'0123456789abcdef'}))
-        self.assertLess(elapsed, 5, 'reading runs grows faster than the number of runs')
+        source = knowledge.__file__
+
+        def lines(count):
+            names = [f'run-{count}-{i}' for i in range(count)]
+            with store.connect() as db:
+                db.executemany("INSERT INTO runs(id,kind,code_version,started_at,finished_at,status) VALUES(?,'review','r',?,?,'done')",
+                               [(n, self.at(1), self.at(1)) for n in names])
+                db.executemany("INSERT INTO run_attempts(run_id,attempt,provider,model,basis,fallback,status,started_at) VALUES(?,?,'azure','m','reported',0,'done',?)",
+                               [(n, a, self.at(1)) for n in names for a in (1, 2)])
+                db.executemany("INSERT INTO run_inputs(run_id,attempt,kind,ref,version,at) VALUES(?,1,'instructions','review','0123456789abcdef',?)",
+                               [(n, self.at(1)) for n in names])
+            seen = [0]
+
+            def trace(frame, event, arg):
+                if frame.f_code.co_filename != source:
+                    return None
+                if event == 'line':
+                    seen[0] += 1
+                return trace
+
+            sys.settrace(trace)
+            try:
+                runs, texts = reader.runs(set(names))
+            finally:
+                sys.settrace(None)
+            self.assertEqual((len(runs), {len(r['attempts']) for r in runs}, {len(r['prompts']) for r in runs}, set(texts)),
+                             (count, {2}, {1}, {'0123456789abcdef'}))
+            return seen[0]
+
+        small, large = lines(250), lines(1000)
+        self.assertLess(large / small, 8, f'reading runs grows faster than the number of runs: {small} lines, then {large}')
 
     def deleted_at_source(self, *sources):
         """A Machine of its own where these messages (source ids) were deleted at their source, as the sync leaves them:
