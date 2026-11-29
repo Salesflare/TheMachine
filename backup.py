@@ -332,10 +332,64 @@ def journal_digest(found):
     return hashlib.sha256(json.dumps(plain, sort_keys=True).encode()).hexdigest()
 
 
+# A setting's values from narrowest to widest. A restore moves a setting toward the start of its list only: to what the
+# journal says when that is narrower than what the snapshot holds, never wider.
+AI_LEVELS = ('off', 'read', 'draft')   # ai_access.LEVELS
+RULES = ('never', 'ask', 'always')     # fleet.RULES
+
+
+def _narrower(order, wanted, held):
+    return wanted in order and held in order and order.index(wanted) < order.index(held)
+
+
+def _narrow_ai(db, ref, setting, grant):
+    """A connected AI's access, area or expiry narrowed after the snapshot, through ai_access's own setters: Off as
+    the owner's Turn off now (its tokens stop at once). An area that is neither the snapshot's nor wider than it
+    (Work then, Personal now) can't be kept narrow: the connection goes Off and _differs lists it."""
+    import ai_access  # noqa: PLC0415
+    row = db.execute('SELECT level,area,expires_at FROM ai_connections WHERE id=?', (ref,)).fetchone()
+    if not row or grant['change'] == 'removed':
+        return False
+    level, area, until, wanted = row[0], row[1], row[2], grant['now']
+    if setting == 'level':
+        changed = False
+        if _narrower(AI_LEVELS, wanted, level):
+            ai_access.turn_off(db, ref) if wanted == 'off' else ai_access.change(db, ref, level=wanted)
+            changed = True
+        if grant.get('until') and until and grant['until'] < until:  # its expiry brought forward
+            changed = ai_access.end_by(db, ref, grant['until']) or changed
+        return changed
+    if setting == 'area' and wanted != area and wanted in ('work', 'personal'):
+        if area == 'both':
+            ai_access.change(db, ref, area=wanted)
+            return True
+        if level != 'off':
+            ai_access.turn_off(db, ref)
+            return True
+    return False
+
+
+def _narrow_security(db, setting, grant):
+    """One of the owner's own security settings (security_levels.OWN) moved toward Careful after the snapshot."""
+    import security_levels  # noqa: PLC0415
+    values = security_levels.OWN.get(setting)
+    if not values or grant['change'] == 'removed' or not _narrower((values[1], values[0]), grant['now'], security_levels.pref(db, setting)):
+        return False
+    security_levels.set_pref(db, setting, grant['now'])
+    return True
+
+
 def _revoke(db, config, grant):
-    """Apply one revocation from a journal to a restored Machine: True when something changed. Only a removal or
-    a switch turned off is applied: a restore never turns anything on."""
+    """Apply one revocation from a journal to a restored Machine: True when something changed. Only a removal, a
+    switch turned off or a value narrower than the snapshot's is applied: a restore never turns anything on or
+    widens it."""
     kind, ref, setting, gone = grant['target_kind'], grant['target_id'], grant['setting'], grant['change'] == 'removed'
+    if kind == 'ai_connection' and setting in ('level', 'area') and _has(db, 'ai_connections'):
+        return _narrow_ai(db, ref, setting, grant)
+    if (kind, ref) == ('machine', 'security'):
+        return _narrow_security(db, setting, grant)
+    if kind == 'fleet' and setting.startswith(('rule:', 'details:', 'scope:', 'team_graph:')):
+        return FLEET  # through the Fleet's own setters, after this connection (_revoke_fleet)
     off = gone or grant['now'] == 'off'
     if not off:
         return False
@@ -350,9 +404,17 @@ def _revoke(db, config, grant):
         if setting in ('signals', 'actions') and account.get(setting) is not False:
             account[setting] = False
             return True
+        if setting == 'replies' and gone and account.get('reply_credential'):  # its own reply sign-in taken out
+            for key in ('reply_credential', 'reply_admin_id', 'reply_admin_name'):
+                account.pop(key, None)
+            return True
         return False
     if (kind, ref) == ('machine', 'config'):
         import grant_history  # noqa: PLC0415
+        if setting == 'paired' and gone and (config.get('credentials') or {}).get('fleet'):
+            import pairing  # noqa: PLC0415 - unpaired after the snapshot: the same as the owner's own Unpair
+            pairing.forget(config, None)
+            return True
         if setting in ('gbrain', 'gbrain_work') and isinstance(config.get('gbrain'), dict):
             key = 'on' if setting == 'gbrain' else 'work'
             changed = config['gbrain'].get(key) is not False
@@ -385,7 +447,7 @@ def _revoke(db, config, grant):
             ai_access.change(db, ref, events=[])  # none watched reads as off
             return True
         return False
-    if (kind, ref) == ('machine', 'network') or kind == 'fleet' and setting.startswith('rule:') and gone:
+    if (kind, ref) == ('machine', 'network'):
         return FLEET  # through the Fleet's own setters, after this connection (_revoke_fleet)
     if kind in ('board', 'project') and setting in ('follow_ups', 'follow_ups_auto') and _has(db, 'follow_up_rules'):
         row = db.execute('SELECT settings FROM follow_up_rules WHERE scope=? AND ref=?', (kind, ref)).fetchone()
@@ -420,24 +482,50 @@ def _revoke_fleet(store, config, grants):
     (set_meta, set_rule), before the service first starts. Returns how many changed."""
     import fleet as fleet_module  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
+    import grant_history  # noqa: PLC0415
     found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+    with store.connect() as db:
+        now = grant_history.held(db, config)
     done = 0
     for grant in grants:
         ref, setting = grant['target_id'], grant['setting']
+        if (now.get((grant['target_kind'], ref, setting)) or {}).get('now') == (None if grant['change'] == 'removed' else grant['now']):
+            continue  # the snapshot holds it as the journal says
+        gone, wanted = grant['change'] == 'removed', grant['now']
         if (grant['target_kind'], ref) == ('machine', 'network'):
             network = found.meta('network', {})
-            if isinstance(network, dict) and network.get(setting):
+            if (gone or wanted == 'off') and isinstance(network, dict) and network.get(setting):
                 found.set_meta('network', {**network, setting: False})
                 done += 1
             continue
-        rule_kind, _, member = setting[len('rule:'):].partition(':')
-        if not member or member == fleet_module.ALL:
-            continue  # the Fleet-wide rule is never removed, only changed: _differs lists it
+        what, _, rest = setting.partition(':')
+        if what == 'team_graph':  # the owner's own switch for one connection's sharing to the Team Graph
+            chosen = found.meta('graph_conn:' + ref) or {}
+            if (gone or wanted == 'off') and isinstance(chosen, dict) and chosen.get(rest) is not False:
+                found.set_meta('graph_conn:' + ref, {**chosen, rest: False})
+                done += 1
+            continue
+        rule_kind, _, member = rest.partition(':')
+        if not member:
+            continue
         with store.connect() as db:
-            held = db.execute('SELECT 1 FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).fetchone()
-        if held:
-            with contextlib.suppress(OwnerError, ValueError):  # no longer in that Fleet: _differs lists it
-                found.set_rule(ref, member, rule_kind, clear=True)
+            held = db.execute('SELECT rule,details FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).fetchone()
+        if not held:
+            continue  # nothing here wider than the Fleet's own rule: the journal's row of that rule narrows it
+        change = {}
+        if what == 'rule' and gone and member != fleet_module.ALL:
+            change = {'clear': True}  # the exception went: they follow the Fleet's rule again
+        elif what == 'rule' and _narrower(RULES, wanted, held[0]):
+            change = {'rule': wanted}
+        elif what == 'details' and (gone or wanted == 'off') and held[1]:
+            change = {'details': False}
+        elif what == 'scope' and not gone and held[0] == 'always':
+            # an Only about or Never about list changed: it can't be rebuilt from counts, so every answer waits for
+            # the owner until they check it (_differs lists it)
+            change = {'rule': 'ask'}
+        if change:
+            with contextlib.suppress(OwnerError, ValueError):  # no longer in that Fleet, or a rule it no longer takes: _differs lists it
+                found.set_rule(ref, member, rule_kind, **change)
                 done += 1
     return done
 

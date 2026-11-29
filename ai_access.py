@@ -946,6 +946,18 @@ def turn_off(db, connection_id):
     log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
 
 
+def end_by(db, connection_id, until):
+    """Its access ends no later than `until` (a restore keeping an expiry the owner brought forward): the connection
+    and its tokens. A later end stays as it is. Returns whether it changed."""
+    row = _connection(db, connection_id)
+    if not until or row['expires_at'] <= until:
+        return False
+    db.execute('UPDATE ai_connections SET expires_at=? WHERE id=?', (until, row['id']))
+    db.execute('UPDATE ai_tokens SET expires_at=min(expires_at,?) WHERE connection_id=?', (until, row['id']))
+    grant_history.note(db, 'ai', 'owner', 'ai_access.end_by')
+    return True
+
+
 def remove(db, connection_id):
     """Remove: the connection, its tokens and its activity go. Its ledger lines stay, content-free (ai_ledger)."""
     row = _connection(db, connection_id)

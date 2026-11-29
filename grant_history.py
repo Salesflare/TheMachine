@@ -512,9 +512,9 @@ def newest(db):
     """The newest row of each setting, as codes: no credential, address or name (what a backup journal carries)."""
     if not _has(db, 'grant_history'):
         return []
-    names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at')
+    names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at', 'until')
     return [dict(zip(names, r)) for r in db.execute(
-        'SELECT target_kind,target_id,setting,change,now,at FROM grant_history WHERE id IN '
+        'SELECT target_kind,target_id,setting,change,now,at,until FROM grant_history WHERE id IN '
         '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
 
 

@@ -290,7 +290,11 @@ go in as snapshots of their own, and only the newest of each kind stays on the d
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and
 the newest value of each permission. A restore applies the newest journal before the service starts, whatever
-snapshot it puts back.
+snapshot it puts back. It only takes away: what was removed, turned off or narrowed since (a connected AI's access,
+area or expiry, a sharing rule, a security setting, a reply sign-in, pairing) is applied. What was turned on or
+widened since stays as the snapshot had it, and the restore lists it to check in Settings. A sharing rule whose Only
+about list changed since asks you before each answer until you check it, and a connected AI moved to the other area
+is off until you turn it on again.
 
 **What is kept:** 7 daily, 5 weekly, 12 monthly and every yearly snapshot, the newest 3 before-change snapshots of
 each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
