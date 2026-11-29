@@ -5,8 +5,9 @@ AI connects (a sign-in or a key: the main model changed, or nothing was checked 
 A sign-in that exists is not enough (models.model_ready reads only that): a first look once started while the Claude
 sign-in was still finishing, and the owner then waited hours for a first to-do (2026-10-27). So the first look waits
 for a check that passed (models.has_model(answered=db)). A failed check keeps the owner on the AI step with the
-provider's own error (short, behind Details), and is made again a minute later, then 2, then every 5 minutes, and at
-once when a sign-in changes (a reconnect: file times only, never what the files hold).
+provider's own error (short, behind Details), and is made again a minute later, then 2, then every 5 minutes (hourly
+while Claude Code says it is signed out: signed_out), and at once when a sign-in changes (a reconnect: file times only,
+never what the files hold).
 
 When the main model fails its check, or the first look's last pass failed, another AI the owner has signed in (a
 fallback in OpenClaw's config, or a model of another provider the Gateway lists) is checked the same way; the first
@@ -28,11 +29,15 @@ import time
 
 import model_budget
 import model_fallback
-from machine import ai_training
+from machine import ai_training, claude_signin
 
 NAME = 'model_check'
 PROMPT = model_fallback.PROMPT  # fixed: nothing of the owner's goes out
 RETRY_SECONDS = (60, 120, 300)  # a failed check is made again this long after its 1st, 2nd, 3rd and later failure in a row
+# A Claude sign-in that Claude Code says it can't use (claude_signin.said_signed_out) only comes back when the owner signs
+# in again, which changes the sign-in's files (checked again at once): till then hourly, not every 5 minutes (hosted
+# Machines signed out for days checked all day long, 2026-11)
+SIGNED_OUT_SECONDS = 3600
 SOON_SECONDS = 20  # never two checks closer than this, also when a sign-in changed in between
 FALLBACK_SECONDS = 300  # a fallback is looked for again at most this often
 TIMEOUT = model_fallback.TIMEOUT
@@ -198,9 +203,17 @@ def _seconds(found, key, current):
         return float('inf')
 
 
-def due(found, model, stamp, current):
+def signed_out(found, model):
+    """The last check of `model` failed with Claude Code's words for a sign-in it can't use (claude_signin.said_signed_out).
+    Only on the Claude CLI route: the caller asks models.claude_plan_route."""
+    return bool(model and found and found.get('model') == model and not found.get('ok')
+                and claude_signin.said_signed_out(found.get('error')))
+
+
+def due(found, model, stamp, current, claude=False):
     """Whether to check `model` now: not checked yet (a new install, a new sign-in, another main model), or its last check
-    failed and either a sign-in changed since (a reconnect: at once) or RETRY_SECONDS passed."""
+    failed and either a sign-in changed since (a reconnect: at once) or RETRY_SECONDS passed (SIGNED_OUT_SECONDS while
+    Claude Code says it is signed out, `claude`: the main model runs through Claude Code)."""
     if not model:
         return False
     if not found or found.get('model') != model:
@@ -214,6 +227,8 @@ def due(found, model, stamp, current):
         return False
     if found.get('stamp') != stamp:
         return True
+    if claude and signed_out(found, model):
+        return since >= SIGNED_OUT_SECONDS
     return since >= RETRY_SECONDS[min(max(int(found.get('failed') or 1), 1), len(RETRY_SECONDS)) - 1]
 
 

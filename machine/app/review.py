@@ -522,11 +522,16 @@ class ReviewApp:
                 # Reviews just turned on and nothing reviewed yet: first a quick look at the newest mail, at once (no
                 # waiting for a batch or for the rest of the import); the regular reviews take the rest after it.
                 quick = 0 if recovery else self.quick_first_review(db)
+                # Claude signed out (Needs you says it): every review would fail the same way, so none starts until the
+                # AI's check answers again (first_look.claude_signed_out_hold); the owner's Check now still goes
+                if not asked and self.claude_signed_out_hold(db):
+                    review_pause.note(db, {'window': 'signin', 'until': None})
+                    return None
                 # One usage check before every background turn (model_budget). New signals are not paced per day, only
                 # at the week's WEEK_CAP and the 5-hour window; the owner's Review now goes like their own chat.
                 # The night pause (machine/night_pause.py): new signals wait for the catch-up before morning. Never a run
                 # to recover, the first look or its digging, or the owner's Check now.
-                night = None if recovery or quick or dig or asked else self.night_hold(db, stamp)
+                night =None if recovery or quick or dig or asked else self.night_hold(db, stamp)
                 if night:
                     review_pause.note(db, {'window': 'night', 'until': night.timestamp()})
                     return None

@@ -329,6 +329,60 @@ class Check(unittest.TestCase):
             self.assertEqual(self.app.review_step(runner), 'admitted')
         self.assertEqual(runner.requests[0]['model'], 'gpt-6.1-sol')
 
+    def test_a_signed_out_claude_is_checked_hourly_and_reviews_wait_until_it_answers(self):
+        """2026-11: hosted Machines signed out of Claude for days checked their AI every 5 minutes and started (and
+        failed) every review."""
+        from machine import claude_signin
+        from machine.store import review_pause
+        claude_signin.reset(); self.addCleanup(claude_signin.reset)
+        self.app.config['review_worker'] = {'enabled': True}
+        with self.store.connect() as db:  # the first look ended long ago
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'{}')", (a.now(),))
+        self.checked(StandIn(main=(True, None)))
+        with self.later(1):
+            self.assertEqual(self.app.review_step(Runner('admitted')), 'admitted')
+        with self.later(2), self.store.connect() as db:
+            db.execute("UPDATE review_runs SET status='error',error='runtime_error',finished_at=? WHERE finished_at IS NULL", (a.now(),))
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, 'Failed to authenticate: OAuth session expired and could not be refreshed')), 3)
+
+        def due(minutes, claude=True):
+            with self.later(minutes), self.store.connect() as db:
+                return mc.due(mc.last(db), MAIN, mc.sign_in_stamp(self.app.config), dt.datetime.fromisoformat(a.now()), claude)
+        self.assertFalse(due(9))
+        self.assertTrue(due(64))
+        self.assertTrue(due(9, claude=False))  # off the Claude route, or other words: every 5 minutes, as before
+        for minutes in (10, 45, 100):
+            with self.later(minutes):
+                self.assertIsNone(self.app.review_step(Runner('admitted')))
+        with self.store.connect() as db:
+            self.assertEqual(review_pause.report(db)['window'], 'signin')  # by design, for the cloud's stall alert
+        # A restart forgets the refusal: the stored check says it again, without a new check
+        claude_signin.reset()
+        with self.later(20):
+            self.assertIsNone(self.app.model_check_kick())
+        self.assertTrue(claude_signin.refusing())
+        # The owner signs in again: checked at once, and the next review goes at once
+        os.utime(self.openclaw, (1, 1))
+        self.assertTrue(due(21))
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(True, None)), 21)
+        with self.later(21.5):
+            self.assertEqual(self.app.review_step(Runner('admitted')), 'admitted')
+
+    def test_reviews_go_on_while_signed_out_when_another_ai_stands_in(self):
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': MAIN, 'fallbacks': [OTHER]}}}}))
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, 'Not logged in · Please run /login')))
+        with self.store.connect() as db:
+            self.assertFalse(self.app.claude_signed_out_hold(db))
+            self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': MAIN}}}))
+            self.assertTrue(self.app.claude_signed_out_hold(db))
+            note = mc.last(db)
+        self.assertTrue(mc.signed_out(note, MAIN))
+        for other in ({'error': '529 overloaded'}, {'ok': True}, {'model': OTHER}):  # not signed out, or not this model
+            self.assertFalse(mc.signed_out({**note, **other}, MAIN), other)
+
     def test_no_other_ai_signed_in_keeps_waiting_on_the_main_one(self):
         self.app.chat_catalog = type('Catalog', (), {'refresh': lambda s, config: [{'ref': 'claude-cli/claude-sonnet-5-5'}]})()
         model = StandIn(main=(False, 'expired'))

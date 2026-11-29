@@ -19,6 +19,7 @@ from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_chec
 from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
 from machine.text import encoded
 import model_check
+import model_fallback
 from models import claude_plan_route, has_model, main_model, model_ready
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now
@@ -249,9 +250,13 @@ class FirstLookApp:
         if not model or model_ready(self.config, wait=False) is False:
             return None
         current = dt.datetime.fromisoformat(now())
+        claude, stamp = claude_plan_route(self.config), model_check.sign_in_stamp(self.config)
         with self.store.connect() as db:
             found = model_check.last(db)
-            main = model_check.due(found, model, model_check.sign_in_stamp(self.config), current)
+            main = model_check.due(found, model, stamp, current, claude)
+            # Checked hourly while signed out: after a restart the stored check says it until then (Needs you, reviews held)
+            if claude and not main and model_check.signed_out(found, model) and found.get('stamp') == stamp and not claude_signin.refusing():
+                claude_signin.refused()
             other = not main and bool(found) and found.get('model') == model and not self.first_look_over(db) and (
                 not found.get('ok') or self.first_look_failing(db)) and model_check.due_fallback(found, current)
         if not (main or other):
@@ -259,6 +264,18 @@ class FirstLookApp:
         self._model_check_thread = threading.Thread(target=self.model_check_run, args=(model, main), name='model-check', daemon=True)
         self._model_check_thread.start()
         return self._model_check_thread
+
+    def claude_signed_out_hold(self, db):
+        """Reviews wait while the main model's last check failed because Claude Code is signed out
+        (model_check.signed_out) and no other AI could stand in (an OpenClaw fallback billed apart, or the first look's
+        fallback): each would fail the same way. The check's comeback (model_check.recovered_since) starts the next one
+        at once. True while they wait."""
+        model = main_model()
+        found = model_check.last(db)
+        if not model_check.signed_out(found, model) or not claude_plan_route(self.config):
+            return False
+        primary, fallbacks = model_fallback.configured(self.config)
+        return not model_fallback.separate(primary or model, fallbacks) and not model_check.fallback(db, model)
 
     def model_check_run(self, model, main=True, run=None):
         """The check itself (model_check_kick's thread): the main model's when `main`, then, when it failed or the first

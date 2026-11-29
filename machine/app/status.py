@@ -167,8 +167,10 @@ def claude_signin_item(config, manage, clock=time.time):
         text = ('Your Claude sign-in ends today.', 'Your Claude sign-in ends tomorrow.')[left] if left < 2 else 'Your Claude sign-in ends in 2 days.'
     else:
         return None
+    # signed out, nothing works: it stays through a new owner's hello too (`stay`, renderNeedsYou), like a signed-out connection
     return {'id': 'claude-signed-out' if not found['signed_in'] else 'claude-signin-ends', 'text': text,
-            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login'}
+            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
+            **({'stay': True} if not found['signed_in'] else {})}
 
 
 def needs_you(config):
@@ -193,7 +195,7 @@ def needs_you(config):
     if model and model_ready(config, wait=False) is False:  # the poll never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
                       'Nothing gets checked until it can.', 'url': manage + '#model' if manage else None,
-                      'action': 'Fix it' if manage else 'Run: openclaw models auth login'})
+                      'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
     claude = claude_signin_item(config, manage)
     if claude:
         items.append(claude)

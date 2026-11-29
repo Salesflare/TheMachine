@@ -27,8 +27,8 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  items.push({home:'health',conn:1,key,text:/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,c.email||c.display_name||c.id):c.error==='docs_not_connected'?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?(c.error==='docs_not_connected'?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
 if(state.skills?.waiting)items.push({home:'settings:skills',text:state.skills.waiting===1?'A skill waits for you to read it.':`${state.skills.waiting} skills wait for you to read them.`,tab:'skills',action:'Show'});
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a
-// signed-out or broken connection stay: without them the Machine can't work
-if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn));
+// signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
+if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
 const box=$('#needs-you');
 box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()}
 // The one link or button on a Needs you line

@@ -166,6 +166,7 @@ class NeedsYou(unittest.TestCase):
         self.assertEqual(item['id'], 'claude-signed-out')
         self.assertEqual(item['text'], 'Claude is signed out, so nothing new gets checked or prepared.')
         self.assertEqual((item['url'], item['action']), ('https://app.example.com/setup#model', 'Sign in again'))
+        self.assertTrue(item['stay'])  # through a new owner's hello too: nothing works without it
         claude_signin.reset()
         self.assertEqual(self.item(ends=-60, manage='')['action'], 'Run: claude auth login')
 
@@ -178,6 +179,7 @@ class NeedsYou(unittest.TestCase):
         self.assertEqual(self.item(ends=3600)['text'], 'Your Claude sign-in ends today.')
         claude_signin.reset()
         self.assertEqual(self.item(ends=30 * 3600)['id'], 'claude-signin-ends')
+        self.assertNotIn('stay', self.item(ends=30 * 3600))  # it still works: after the hello
         claude_signin.reset()
         self.assertIsNone(self.item())
 
