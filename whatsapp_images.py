@@ -272,17 +272,26 @@ def data_of(db, config, photo_id):
     return data, row['mime']
 
 
+class SignedOut(Exception):
+    """Claude Code said its sign-in can't be used: nothing was read, and the photo waits for it (describe)."""
+
+
 def describe(config, path, model=None, run=subprocess.run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them). A Claude model on Claude
     Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
-    message, no tools), since OpenClaw's image routing never takes that route."""
+    message, no tools), since OpenClaw's image routing never takes that route. Raises SignedOut when Claude Code says its
+    sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted."""
     claude = claude_print.ref(config, model) if model else None
     if claude:
         try:
             data = Path(path).read_bytes()
             said = claude_print.image(config, PROMPT, data, check(data) or 'image/jpeg', claude, 180, run)
-        except (OSError, claude_print.Failed, subprocess.TimeoutExpired):
+        except claude_print.Failed as error:
+            if claude_print.refused(error):
+                raise SignedOut() from None
+            return None
+        except (OSError, subprocess.TimeoutExpired):
             return None
         if isinstance(seen, dict):
             seen.update(zip(('provider', 'model'), claude.split('/', 1)))

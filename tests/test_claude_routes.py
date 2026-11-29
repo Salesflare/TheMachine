@@ -12,14 +12,20 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import datetime as dt
+
 import claude_print
 import missed_work
+import model_check
+import models
 import timeutil
 import whatsapp_images
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine import claude_signin
+from machine.store.first_look import note_model_check
 from secondhand_app import SecondhandTemplate
+from seams import patch_everywhere
 
 CLAUDE, OPENAI = 'claude-cli/claude-sonnet-5-5', 'openai/gpt-6.1-sol'
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00\x00\x00\rIHDR' + bytes(range(200))  # made-up bytes after a real header
@@ -34,6 +40,13 @@ def streamed(text, error=False, code=0):
 
 def printed(text):
     return subprocess.CompletedProcess([], 0, json.dumps({'type': 'result', 'is_error': False, 'result': text}), '')
+
+
+def printed_error(text):
+    return subprocess.CompletedProcess([], 1, json.dumps({'type': 'result', 'is_error': True, 'result': text}), '')
+
+
+SIGNED_OUT = 'Not logged in · Please run /login'  # Claude Code's own words (claude_signin.SIGNED_OUT)
 
 
 def infer(text):
@@ -66,6 +79,7 @@ class Runner:
 class Routes(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        claude_signin.reset(); self.addCleanup(claude_signin.reset)
 
     def config(self, model, **more):
         path = Path(self.temp.name) / 'openclaw.json'
@@ -120,12 +134,15 @@ class Routes(unittest.TestCase):
             self.assertEqual(run.calls[0][0], ['oc', 'infer', 'model', 'run', '--gateway', '--json', '--prompt', 'p', *(['--model', asked] if asked else [])])
             self.assertEqual(run.calls[0][1], {'capture_output': True, 'text': True, 'timeout': missed_work.TIMEOUT})
 
-    def test_the_audit_gets_no_answer_on_a_timeout_a_sign_out_or_no_claude_code(self):
-        for answer in (subprocess.TimeoutExpired('claude', missed_work.TIMEOUT), streamed('Not logged in', error=True, code=1),
-                       OSError('gone')):
+    def test_the_audit_gets_no_answer_on_a_timeout_or_no_claude_code_and_a_sign_out_is_noted(self):
+        for answer in (subprocess.TimeoutExpired('claude', missed_work.TIMEOUT), printed_error('Overloaded'), OSError('gone')):
             self.assertIsNone(missed_work.model_run(self.config(CLAUDE), 'p', None, Runner(claude=answer)))
         with mock.patch('shutil.which', return_value=None), mock.patch.object(Path, 'exists', return_value=False):
             self.assertIsNone(missed_work.model_run({**self.config(CLAUDE), 'claude': None}, 'p', None, Runner()))
+        self.assertFalse(claude_signin.refusing())  # none of those is a sign-out
+        with self.assertRaises(missed_work.SignedOut):
+            missed_work.model_run(self.config(CLAUDE), 'p', None, Runner(claude=printed_error(SIGNED_OUT)))
+        self.assertTrue(claude_signin.refusing())
 
     # --- a WhatsApp photo ---------------------------------------------------------------------------------------------
 
@@ -153,9 +170,13 @@ class Routes(unittest.TestCase):
                                            '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])],
                                           {'capture_output': True, 'text': True, 'timeout': 180})])
 
-    def test_a_photo_read_that_times_out_or_is_refused_is_no_answer(self):
-        for answer in (subprocess.TimeoutExpired('claude', 180), streamed('Not logged in', error=True, code=1)):
+    def test_a_photo_read_that_times_out_is_no_answer_and_a_sign_out_is_noted(self):
+        for answer in (subprocess.TimeoutExpired('claude', 180), streamed('Overloaded', error=True, code=1)):
             self.assertIsNone(whatsapp_images.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=answer)))
+        self.assertFalse(claude_signin.refusing())
+        with self.assertRaises(whatsapp_images.SignedOut):
+            whatsapp_images.describe(self.config(CLAUDE), self.photo(), CLAUDE, Runner(claude=streamed(SIGNED_OUT, error=True, code=1)))
+        self.assertTrue(claude_signin.refusing())
 
 
 class Workers(unittest.TestCase):
@@ -179,6 +200,9 @@ class Workers(unittest.TestCase):
         with self.store.connect() as db:
             events = whatsapp_images.note(db, account, events, {events[0]['source_id']: raw}, timeutil.now())
         self.store.commit_page('wa', None, events, record_sync=False)
+        claude_signin.reset(); self.addCleanup(claude_signin.reset)
+        # OpenClaw's main model, as its openclaw.json here says (main_model reads the real one under HOME otherwise)
+        patcher = patch_everywhere(models, 'main_model', return_value=CLAUDE); patcher.start(); self.addCleanup(patcher.stop)
 
     def status(self):
         with self.store.connect() as db:
@@ -198,31 +222,78 @@ class Workers(unittest.TestCase):
             self.app.whatsapp_photo_step(Runner(claude=subprocess.TimeoutExpired('claude', 180)))
         self.assertEqual(tuple(self.status())[:2], ('unread', whatsapp_images.TRIES))
 
-    def signed_out(self):
-        """The hold #2253 added (background_pause's `signin` window), on the real gate: a refusal held and the stored
-        check says signed out with nothing to stand in."""
-        self.app.claude_signed_out_hold = lambda db: True
-        return mock.patch.object(claude_signin, 'refusing', return_value=True)
+    # Claude Code signs out between two of the AI's checks: the last one passed, so #2253's hold (background_pause's
+    # `signin` window) isn't on yet. Everything below is the real gate: no stand-in for background_pause, the hold or
+    # the stored check; the AI's own probe alone is a stand-in.
 
-    def test_reads_and_the_audit_wait_while_claude_is_signed_out(self):
+    def check(self, ok):
+        self.app.model_check_run(CLAUDE, True, lambda config, model: (ok, None if ok else SIGNED_OUT))
+
+    def holds(self):
+        return (self.app.background_pause(job='whatsapp_photos', signals=True) or {}).get('window') == 'signin'
+
+    def rechecked(self):
+        with self.store.connect() as db:
+            return model_check.due(model_check.last(db), CLAUDE, model_check.sign_in_stamp(self.config),
+                                   dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=1), True)
+
+    def test_a_sign_out_found_by_a_photo_read_uses_no_try_and_holds_reads_until_signed_in(self):
+        self.check(True)
+        self.assertFalse(self.holds())
+        self.app.whatsapp_photo_step(Runner(claude=streamed(SIGNED_OUT, error=True, code=1)))
+        self.assertEqual(tuple(self.status())[:2], ('kept', 0))  # no try used: it is read once signed in again
+        self.assertTrue(claude_signin.refusing())
+        self.assertTrue(self.rechecked())  # the AI's check comes round soon, not in an hour
+        self.check(False)  # and says the same
+        self.assertTrue(self.holds())
         run = Runner(claude=streamed(READ))
-        with self.signed_out():
-            self.assertEqual(self.app.background_pause(job='whatsapp_photos', signals=True)['window'], 'signin')
+        for _ in range(whatsapp_images.TRIES + 1):
             self.app.whatsapp_photo_step(run)
-            helpers = {'owned': None, 'bulk': None, 'model': lambda config: None}
-            self.app.background_at = 0
-            self.app.first_magic_done = lambda db: True
-            self.store.first_magic_done = lambda db: True
-            self.assertIsNone(self.app.missed_work_step(helpers))
-        self.assertEqual(run.calls, [])  # no model call at all
-        self.assertEqual(tuple(self.status())[:2], ('kept', 0))  # nothing counted: read once signed in again
+        self.assertEqual(run.calls, [])  # held: no model call, no try
+        self.assertEqual(tuple(self.status())[:2], ('kept', 0))
+        self.check(True)  # signed in again
+        self.assertFalse(self.holds())
+        self.app.whatsapp_photo_step(run)
+        self.assertEqual(tuple(self.status())[:2], ('read', 0))
+
+    def test_a_sign_out_found_by_the_audit_leaves_it_due_and_holds_it(self):
+        self.check(True)
+        self.app.owner_emails = lambda: set()
+        self.app.background_at = 0
+        self.store.first_magic_done = lambda db: True
+        with self.store.connect() as db:
+            audit = missed_work.begin(db)
+        state = {'prompt': 'the audit prompt', 'population': 9, 'skipped': {}}
+        fake = Path(self.temp.name) / 'claude'  # a faked Claude Code: signed out, in its own words
+        fake.write_text('#!/bin/sh\ncat >/dev/null\necho \'{"type": "result", "is_error": true, "result": "Not logged in \\u00b7 Please run /login"}\'\nexit 1\n')
+        fake.chmod(0o700)
+        self.config['claude'] = str(fake)
+        with mock.patch.object(missed_work, 'prepare', lambda *a, **k: state):
+            self.assertEqual(self.app.missed_work_run(audit, {'model': lambda config: None}), {'error': missed_work.SIGNED_OUT})
+        with self.store.connect() as db:
+            self.assertTrue(missed_work.due(db))  # not this week's audit: it judged nothing
+            self.assertEqual(db.execute('SELECT status,error FROM missed_audits').fetchone()[:], ('error', missed_work.SIGNED_OUT))  # kept
+        self.assertTrue(claude_signin.refusing())
+        self.assertTrue(self.rechecked())
+        self.check(False)
+        helpers = {'owned': None, 'bulk': None, 'model': lambda config: None}
+        self.assertIsNone(self.app.missed_work_step(helpers))  # held
         self.assertIsNone(getattr(self.app, 'missed_work_thread', None))
+        self.check(True)
+        self.app.missed_work_run = lambda audit_id, helpers: None
+        self.assertTrue(self.app.missed_work_step(helpers))  # signed in again: the week's audit starts
+        self.app.missed_work_thread.join(5)
+        with self.store.connect() as db:  # an audit that ran counts as this week's again
+            missed_work.save(db, db.execute("SELECT id FROM missed_audits WHERE status='running'").fetchone()[0], {'error': 'no_answer'})
+            self.assertFalse(missed_work.due(db))
 
 
 class Secondhand(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.app = type('Template', (), {})()
+        self.app.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
+        claude_signin.reset(); self.addCleanup(claude_signin.reset)
 
     def config(self, model):
         path = Path(self.temp.name) / 'openclaw.json'
@@ -251,9 +322,16 @@ class Secondhand(unittest.TestCase):
         self.assertEqual(self.ask(OPENAI, run), 'KEEP: no\nVERDICT: worn')
         self.assertEqual(run.who(), ['infer image describe'])
 
-    def test_a_listing_photo_that_times_out_or_is_refused_is_no_answer(self):
-        for answer in (subprocess.TimeoutExpired('claude', 120), streamed('Not logged in', error=True, code=1)):
+    def test_a_listing_photo_that_times_out_or_is_refused_is_no_answer_and_a_sign_out_is_noted(self):
+        for answer in (subprocess.TimeoutExpired('claude', 120), streamed('Overloaded', error=True, code=1)):
             self.assertIsNone(self.ask(CLAUDE, Runner(claude=answer)))
+        self.assertFalse(claude_signin.refusing())
+        with self.app.store.connect() as db:
+            note_model_check(db, {'model': CLAUDE, 'ok': True, 'at': timeutil.now(), 'failed': 0})
+        self.assertIsNone(self.ask(CLAUDE, Runner(claude=streamed(SIGNED_OUT, error=True, code=1))))
+        self.assertTrue(claude_signin.refusing())
+        with self.app.store.connect() as db:
+            self.assertTrue(model_check.last(db)['recheck'])  # the AI's check comes round soon
         self.assertEqual(list(Path(self.temp.name, 'open').glob('*/listing.*')), [])  # the copy went each time
 
 

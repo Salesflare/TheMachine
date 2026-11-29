@@ -34,6 +34,7 @@ import browser_login
 import claude_print
 import help_chat
 import i18n
+import model_check
 import models
 import routine_templates
 import routines
@@ -352,7 +353,12 @@ class SecondhandTemplate(routine_templates.Template):
                 if claude:
                     try:
                         return claude_print.image(self.config, prompt, data, 'image/' + ('jpeg' if ext == 'jpg' else ext), claude, CHECK_TIMEOUT)
-                    except (claude_print.Failed, subprocess.TimeoutExpired):
+                    except claude_print.Failed as error:
+                        if claude_print.refused(error):  # signed out: background work holds once the check says so too
+                            with self.store.connect() as db:
+                                model_check.ask_recheck(db)
+                        return None
+                    except subprocess.TimeoutExpired:
                         return None
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]

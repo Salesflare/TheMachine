@@ -30,6 +30,7 @@ import tempfile
 
 import chat_model
 from i18n import t
+from machine import claude_signin
 
 SYSTEM = 'Do what the message asks. Answer with the requested text only.'
 # What OpenClaw's Claude CLI backend clears before it starts Claude Code, so its own sign-in answers (OpenClaw 2026.11)
@@ -45,6 +46,16 @@ EFFORT = {'off': 'low', 'minimal': 'low', 'low': 'low', 'medium': 'medium', 'ada
 
 class Failed(Exception):
     """Claude Code gave no answer: `str()` is its own message, or why there was none."""
+
+
+def refused(error):
+    """Whether a failed turn was Claude Code saying its sign-in can't be used (claude_signin.said_signed_out). Then it is
+    noted as the AI's check notes it (claude_signin.refused), so background work holds (background_pause's `signin`)
+    once the check, asked again by the caller (model_check.ask_recheck), says so too, instead of each turn failing."""
+    if not claude_signin.said_signed_out(str(error)):
+        return False
+    claude_signin.refused()
+    return True
 
 
 def ref(config, model=None):

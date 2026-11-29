@@ -9,6 +9,7 @@ import logging
 import subprocess
 
 import message_seal
+import model_check
 import models
 import run_stamp
 import whatsapp_images
@@ -68,6 +69,7 @@ class WhatsAppImagesApp:
                 row = self.whatsapp_photo_fetch(account, row)
             if row and row['status'] == 'kept' and not paused:
                 row = self.whatsapp_photo_read(row, run)
+                paused = bool(row and row.get('signed_out'))  # the rest of this step would fail the same way
             if row and row['status'] in ('read', 'unread', 'kept'):
                 self.whatsapp_photo_event(row['account_id'], row['source_id'])
                 done += row['status'] != 'kept'
@@ -115,6 +117,12 @@ class WhatsAppImagesApp:
             if not said and fallback:
                 seen, asked = {}, fallback
                 said = whatsapp_images.describe(self.config, path, fallback, run, seen)
+        except whatsapp_images.SignedOut:
+            # Claude Code is signed out: no try counted, the photo waits, and the AI's check is asked again, so reads
+            # hold (background_pause's `signin`) once it says so too, and go again once it answers
+            with self.store.connect() as db:
+                model_check.ask_recheck(db)
+            return {**row, 'status': 'kept', 'signed_out': True}
         finally:
             whatsapp_images.drop(folder)
         with self.store.connect() as db:

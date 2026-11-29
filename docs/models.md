@@ -81,6 +81,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
+  When one of these turns or the missed-work audit finds Claude Code signed out, it is noted as the AI's test notes it
+  and the test runs again soon, so background work holds from then on: the photo waits without a try counted, and the
+  audit stays due.
   The first-meeting web search on the owner's sign-in already had its Claude route (`meeting_prep_signin_search`, off by
   default; `machine/signin_search.py`).
 

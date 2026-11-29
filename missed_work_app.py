@@ -14,6 +14,7 @@ import uuid
 
 import i18n
 import missed_work
+import model_check
 from machine import todo_states
 from machine.owner_error import OwnerError
 
@@ -90,6 +91,10 @@ class MissedWorkApp:
             with self.store.connect() as db:
                 state = missed_work.prepare(db, self.config.get('accounts') or [], own=own, seed=audit_id, owned=helpers.get('owned'), bulk=helpers.get('bulk'))
             found = missed_work.conclude(state, None if state.get('error') else ask(state['prompt']))
+        except missed_work.SignedOut:  # never judged: still due, and the AI's check is asked again so background work holds
+            found = {'error': missed_work.SIGNED_OUT}
+            with self.store.connect() as db:
+                model_check.ask_recheck(db)
         except Exception as error:  # noqa: BLE001 - an audit that fails is kept as failed; nothing else depends on it
             found = {'error': type(error).__name__}
         with self.store.connect() as db:
