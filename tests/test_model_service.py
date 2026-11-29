@@ -94,6 +94,13 @@ class ModelService(unittest.TestCase):
             self.service.proc.stdin.close()
             self.service.proc.wait(5)
 
+    def called_with_time_left(self, cli, args, timeout):
+        """The CLI ran once, with these arguments and what was left of `timeout` after the helper's try (a moment)."""
+        cli.assert_called_once()
+        self.assertEqual(cli.call_args.args, args)
+        self.assertLessEqual(cli.call_args.kwargs['timeout'], timeout)
+        self.assertGreater(cli.call_args.kwargs['timeout'], timeout - 2)
+
     def started(self):
         return self.starts.read_text().count('start') if self.starts.exists() else 0
 
@@ -148,7 +155,7 @@ class ModelService(unittest.TestCase):
         for prompt in ('gateway', 'invalid', 'stale'):
             with self.subTest(prompt), mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI') as cli:
                 self.assertEqual(model_service.run({}, prompt, 'openai/gpt-5.5', 'low', timeout=90), 'From the CLI')
-                cli.assert_called_once_with({}, prompt, 'openai/gpt-5.5', 'low', timeout=90)
+                self.called_with_time_left(cli, ({}, prompt, 'openai/gpt-5.5', 'low'), 90)
         with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=help_chat.Unavailable('Help can’t reach your model right now.')):
             with self.assertRaisesRegex(help_chat.Unavailable, 'can’t reach'):  # the CLI's own error, not a second retry
                 model_service.run({}, 'gateway')
@@ -168,7 +175,7 @@ class ModelService(unittest.TestCase):
     def test_a_helper_that_stops_leaves_the_turn_to_the_cli_and_starts_again(self):
         with mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI') as cli:
             self.assertEqual(model_service.run({}, 'die', timeout=5), 'From the CLI')
-        cli.assert_called_once_with({}, 'die', None, None, timeout=5)
+        self.called_with_time_left(cli, ({}, 'die', None, None), 5)
         with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI')):
             self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
@@ -270,13 +277,13 @@ class ModelService(unittest.TestCase):
                 out[p] = model_service.run({}, p, timeout=timeout)
             except help_chat.Unavailable as error:
                 out[p] = str(error)
-        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), mock.patch.object(model_service, 'CANCEL_SECONDS', 0.3), \
+        with mock.patch.object(model_service, 'WRITE_SECONDS', 0.5), mock.patch.object(model_service, 'CANCEL_SECONDS', 0.3), \
                 mock.patch.object(help_chat, 'openclaw_model_run', side_effect=by_cli):
             frozen = threading.Thread(target=one, args=('freeze', 60), daemon=True)
             frozen.start()
             time.sleep(0.3)
             start = time.monotonic()
-            one('small', 1)
+            one('small', 3)
             frozen.join(10)
             took = time.monotonic() - start
         self.assertEqual(out, {'freeze': 'Help can’t reach your model right now.', 'small': 'CLI: small'})
@@ -285,6 +292,40 @@ class ModelService(unittest.TestCase):
         old.wait(5)
         self.assertEqual(model_service.run({}, 'next'), 'Said: next')
         self.assertEqual(self.started(), 2)
+
+    def test_the_cli_after_a_frozen_helper_gets_only_the_time_left(self):
+        """A helper that has the prompt and says nothing of it is frozen (a reading one says `sent` within milliseconds):
+        it is stopped after WRITE_SECONDS, and the CLI runs with what is left of the caller's time, so the turn never
+        takes much longer than that time. A slow CLI uses all it gets; nothing is left after it."""
+        self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')
+        old = self.service.proc
+        self.addCleanup(lambda: old.poll() is None and old.kill())
+        given = []
+        def slow_cli(config, text, model=None, thinking=None, timeout=None):
+            given.append(timeout)
+            time.sleep(timeout)  # a CLI that uses all its time, then gives up as the CLI does
+            raise help_chat.Unavailable(help_chat.t('Help took too long to answer. Try again.'))
+        out = {}
+        def one(p, t):
+            try:
+                out[p] = model_service.run({}, p, timeout=t)
+            except help_chat.Unavailable as error:
+                out[p] = str(error)
+        with mock.patch.object(model_service, 'WRITE_SECONDS', 1), mock.patch.object(model_service, 'CANCEL_SECONDS', 0.3), \
+                mock.patch.object(help_chat, 'openclaw_model_run', side_effect=slow_cli):
+            frozen = threading.Thread(target=one, args=('freeze', 60), daemon=True)
+            frozen.start()
+            time.sleep(0.3)
+            start = time.monotonic()
+            one('small', 4)
+            took = time.monotonic() - start
+            frozen.join(10)
+        self.assertEqual(out['small'], 'Help took too long to answer. Try again.')
+        self.assertEqual(out['freeze'], 'Help can’t reach your model right now.')  # sent: not run again
+        self.assertEqual(len(given), 1)
+        self.assertGreater(given[0], 2)  # the time left after about a second's wait for the helper
+        self.assertLess(given[0], 3.5)
+        self.assertLess(took, 4 + 0.5)  # the caller's 4 s, and a moment
 
     def test_a_helper_that_stops_reading_holds_up_no_turn(self):
         """Its event loop froze: it reads no more prompts, so a long one fills the pipe and its write blocks. That
