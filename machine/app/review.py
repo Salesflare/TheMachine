@@ -25,6 +25,7 @@ import memory_use
 import model_check
 import run_stamp
 from machine.app import claim_reply
+from machine.app.batch_review import batch_fits
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
@@ -583,7 +584,7 @@ class ReviewApp:
             # A Gateway restart ends a run without a terminal state for its id: the runner also checks the run is still
             # in its session, so a lost one ends now instead of after the timeout (a first look sat still for 35 minutes)
             request['probe'] = True
-        offered_edits = []
+        offered_edits, batch = [], None  # batch: the extra lines a batched review gets (batch_review.py), when it goes that way
         if request['action'] == 'start':
             # A first look's run while the main model fails: on another AI the owner signed in that answered (model_check.py)
             with self.store.connect() as db:
@@ -666,10 +667,12 @@ class ReviewApp:
                         offered_edits.append('condense:' + now()[:10])
             except Exception as error:
                 LOG.error('condense error=%s', type(error).__name__)
+            extra = []  # the same lines for a batched review
             try:  # "There's a skill for this": installed skills that aren't ready here, while there is room this week
                 hint = self.skills.hint_prompt() if getattr(self, 'skills', None) else ''
                 if hint and len(request['message']) + len(hint) < PROMPT_LIMIT - 1500:
                     request['message'] += '\n\n' + hint
+                    extra.append(hint)
             except Exception as error:
                 LOG.error('skill hint error=%s', type(error).__name__)
             if getattr(self, 'fleet', None):
@@ -682,13 +685,19 @@ class ReviewApp:
                              "a teammate as the one to hand it to only with handoff_to.")
                     if people and len(request['message']) + len(block) <= PROMPT_LIMIT:
                         request['message'] += block
+                        extra.append(block.strip())
                 except Exception as error:
                     LOG.error('fleet teammates error=%s', type(error).__name__)
+            # Batched calls instead of an agent turn (review_worker batch): only a run with nothing to look up (batch_fits)
+            if self.batch_review_on() and batch_fits(parts, offered_edits):
+                batch = '\n\n'.join(extra)
         # Offering learning context is not delivery: a Gateway outage must leave it eligible on retry.
         if len(request.get('message') or '') > PROMPT_LIMIT:  # the runner would refuse it on every retry: say so and end the run
             if getattr(self, 'review_squeeze', 1.0) == 1.0:  # once, not on every smaller retry after it
                 LOG.error('review prompt too long chars=%s limit=%s', len(request['message']), PROMPT_LIMIT)
             receipt = {'status': 'error', 'error': 'prompt_too_long', 'error_phase': 'runtime'}
+        elif batch is not None:  # its own calls, ended here: a final receipt like the runner's (batch_review.py)
+            receipt = self.batch_review(run, request, memory, parts, batch)
         else:
             if request['action'] == 'start':  # what this start offers; a retry resends the first start's, with its own list
                 request['_offered'] = offered_edits
@@ -706,6 +715,8 @@ class ReviewApp:
                 db.execute("UPDATE review_runs SET status='running',updated_at=?,error=NULL,error_phase=NULL,retry_at=NULL,unavailable_since=NULL WHERE run_id=?", (now(), run['run_id']))
             elif result in REVIEW_TERMINAL:
                 getattr(self, 'model_usage_wake', threading.Event()).set()  # read the limits again after a run
+                if batch is None:  # an agent turn ended, as it went: the next run may be batched again (batch_review.py)
+                    self.__dict__.pop('_batch_agent_next', None)
                 # A review that still ends with NO_REPLY (older instructions, or a model that says it anyway): on a CLI
                 # runtime (Claude Code) OpenClaw fails that silent ending as an empty response, after the work: a run
                 # whose batch finish_analysis saved is a finished review.
@@ -1001,7 +1012,8 @@ class ReviewApp:
                 graph_board_reviews.backfill_answer(db, args['_review_run'], args.get('fits'))
                 project_org_checks.org_check_answer(db, args['_review_run'], args.get('orgs'))  # "Project organizations to check"
         return self.store.finish_analysis(args['analysis_id'], args.get('summary', ''), args.get('_review_session'), args.get('_review_run'), args.get('reviewed_ids'), args.get('projects'),
-                                         args.get('stages'), args.get('team'), args.get('replies'), args.get('read'), args.get('no_todo'))
+                                         args.get('stages'), args.get('team'), args.get('replies'), args.get('read'), args.get('no_todo'),
+                                         args.get('_released_ids'))
 
     def enrich_action(self, name, args, owner_dashboard=False):
         # the CLI: status, or one domain now
