@@ -257,6 +257,33 @@ def forget_events(db, event_ids):
     return gone
 
 
+def drop_quotes(db, event_ids, words, node_ids=()):
+    """Messages deleted at the source (source_quotes.py): an old row whose value rested on one (or of a record that
+    quoted one, node_ids: a note's `fact:<id>`) keeps no words of it. words: {table: the old row's keys that quote the
+    message}. The line stays. Returns how many changed."""
+    ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    nodes = sorted({str(n) for n in node_ids or ()})
+    if not (ids or nodes) or not words or not _there(db):
+        return 0
+    changed, tables, found = 0, sorted(words), []
+    for column, values in (('old_event_id', ids), ('node_id', nodes)):
+        for start in range(0, len(values), 500):
+            part = values[start:start + 500]
+            found += db.execute(f"SELECT id,tbl,old_row FROM changes WHERE {column} IN ({','.join('?' * len(part))}) "
+                                f"AND tbl IN ({','.join('?' * len(tables))})", part + tables).fetchall()
+    if found:
+        for r in found:
+            try:
+                before = json.loads(r[2])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(before, dict) and any(before.get(k) is not None for k in words[r[1]]):
+                # not a change: the old row loses the words of a message deleted at the source, its value stays
+                db.execute('UPDATE changes SET old_row=? WHERE id=?', (json.dumps({**before, **dict.fromkeys(words[r[1]])}, sort_keys=True), r[0]))
+                changed += 1
+    return changed
+
+
 def forget_mentions(db, about, node_ids=(), loose=None):
     """Delete permanently, for what can name someone in its words (a note, a to-do's done-when, a promise's note): the
     changes of these records (node_ids), and every change whose old or new value names them, about(text) -> True;

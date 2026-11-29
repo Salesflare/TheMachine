@@ -93,6 +93,109 @@ class DeletePermanently(unittest.TestCase):
         # The tombstone is a keyed hash: no address in it.
         self.assertNotIn('globex', self.dump()['forgotten_people'])
 
+    def test_their_telegram_and_signal_chats_go_and_stay_out(self):
+        import signal_store
+        import telegram_store
+        from machine.app import graph_actions
+        sam, kim = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'
+        stores = {name: Path(self.temp.name) / name for name in ('telegram', 'signal', 'unused')}
+        with telegram_store.connect(stores['telegram']) as db:
+            db.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('7','dm',x'00','now'),('8','dm',x'00','now')")
+            db.execute("INSERT INTO messages(chat_id,msg_id,from_me,sender_id,occurred_at) VALUES('7',1,0,'7','now'),('8',2,0,'8','now'),('-20',3,0,'7','now')")
+            db.commit()
+        with signal_store.connect(stores['signal']) as db:
+            db.execute("INSERT INTO signal_chats(id,kind,name,updated_at) VALUES(?,'dm',x'00','now')", (sam,))
+            db.executemany("INSERT INTO signal_messages(chat_id,author,sent_at,from_me,occurred_at) VALUES(?,?,?,0,'now')", [(sam, sam, 1), (kim, kim, 2)])
+            db.commit()
+        stamp = tg.NOW.isoformat()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES('tg:7','person','Sam Doe',1,?,1,?)",
+                       (stamp, json.dumps({'identifiers': ['tg:7', 'sig:' + sam]})))
+        config = {**tg.CONFIG, 'accounts': [{'id': 'tg-home', 'service': 'telegram', 'store': str(stores['telegram'])},
+                                            {'id': 'sig-home', 'service': 'signal', 'store': str(stores['signal'])},
+                                            {'id': 'tg-none', 'service': 'telegram', 'store': str(stores['unused'])}]}
+        done = graph_actions.delete_person_everywhere(self.store, config, 'tg:7', workspace=Path(self.temp.name) / 'workspace')
+        self.assertEqual(done['chat_messages'], 3)
+        self.assertFalse(stores['unused'].exists())  # a store that was never made is not made now
+        with telegram_store.connect(stores['telegram']) as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT chat_id,msg_id FROM messages')], [('8', 2)])
+            self.assertEqual([r[0] for r in db.execute('SELECT id FROM chats')], ['8'])
+            self.assertTrue(telegram_store.forgotten(db)('7'))
+            self.assertFalse(telegram_store.forgotten(db)('8'))
+        with signal_store.connect(stores['signal']) as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT author FROM signal_messages')], [kim])
+            self.assertTrue(signal_store.forgotten(db)(sam))
+
+    def test_a_chat_store_that_cannot_be_opened_drops_them_on_a_later_round(self):
+        import forgotten_people
+        import telegram_store
+        from machine.app import graph_actions
+        place = Path(self.temp.name) / 'telegram'
+        with telegram_store.connect(place) as db:
+            db.execute("INSERT INTO chats(id,kind,name,updated_at) VALUES('7','dm',x'00','now')")
+            db.execute("INSERT INTO messages(chat_id,msg_id,from_me,sender_id,occurred_at) VALUES('7',1,0,'7','now')")
+            db.commit()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES('tg:7','person','Sam Doe',1,?,1,?)",
+                       (tg.NOW.isoformat(), json.dumps({'identifiers': ['tg:7']})))
+        config = {**tg.CONFIG, 'accounts': [{'id': 'tg-home', 'service': 'telegram', 'store': str(place)}]}
+        real = telegram_store.connect
+
+        def locked(path):
+            raise sqlite3.OperationalError('database is locked')
+        telegram_store.connect = locked
+        try:
+            with self.assertLogs(level='WARNING'):
+                done = graph_actions.delete_person_everywhere(self.store, config, 'tg:7', workspace=Path(self.temp.name) / 'workspace')
+            self.assertEqual(done['chat_messages'], 0)
+            with self.assertLogs(level='WARNING'):
+                self.assertEqual(graph_actions.retry_chats(self.store, config), 0)  # still locked: still owed
+        finally:
+            telegram_store.connect = real
+        with self.store.connect() as db:
+            self.assertEqual(forgotten_people.chats_owed(db), ['tg-home'])
+        self.assertEqual(graph_actions.retry_chats(self.store, config), 1)
+        with self.store.connect() as db:
+            self.assertEqual(forgotten_people.chats_owed(db), [])
+        with telegram_store.connect(place) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM messages').fetchone()[0], 0)
+            self.assertTrue(telegram_store.forgotten(db)('7'))
+        self.assertEqual(graph_actions.retry_chats(self.store, config), 0)  # nothing owed: nothing opened
+
+    def test_a_deletion_during_a_retry_keeps_what_it_owes(self):
+        """A retry waits on a store while a Delete permanently runs: what that deletion owes stays owed, and a store the
+        retry worked through with the list from before stays owed when someone was deleted meanwhile."""
+        import forgotten_people
+        import telegram_store
+        from machine.app import graph_actions
+        place = Path(self.temp.name) / 'telegram'
+        with telegram_store.connect(place) as db:
+            db.commit()
+        config = {**tg.CONFIG, 'accounts': [{'id': 'tg-home', 'service': 'telegram', 'store': str(place)}]}
+        real = graph_actions.forget_in_chats
+        for someone_deleted, expected in ((False, ['sig-home']), (True, ['sig-home', 'tg-home'])):
+            with self.subTest(someone_deleted=someone_deleted):
+                with self.store.connect() as db:
+                    forgotten_people.ensure(db)
+                    forgotten_people.remember(db, ['tg:7'], 'now')
+                    forgotten_people.settle_chats(db, ['sig-home', 'tg-home'], [], forgotten_people.people_now(db))  # a clean start
+                    forgotten_people.owe_chats(db, ['tg-home'])  # the store the retry is on
+
+                def meanwhile(*args, **kwargs):  # another Delete permanently while the retry is on the store
+                    with self.store.connect() as db:
+                        if someone_deleted:
+                            forgotten_people.remember(db, ['tg:9'], 'now')
+                        forgotten_people.owe_chats(db, ['sig-home'])
+                    return real(*args, **kwargs)
+                graph_actions.forget_in_chats = meanwhile
+                try:
+                    graph_actions.retry_chats(self.store, config)
+                finally:
+                    graph_actions.forget_in_chats = real
+                with self.store.connect() as db:
+                    self.assertEqual(forgotten_people.chats_owed(db), expected)
+                    forgotten_people.unforget(db, ['tg:9'])
+
 
 if __name__ == '__main__':
     unittest.main()

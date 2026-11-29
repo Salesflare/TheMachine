@@ -403,6 +403,8 @@ class EventsStore:
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
+                import source_quotes
+                source_quotes.clear(db, gone_found, now())  # what was learned from them stays, the line it quoted goes
                 import experience
                 import deletion_reach
                 from machine.store import proposals

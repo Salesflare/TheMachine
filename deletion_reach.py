@@ -81,7 +81,11 @@ def gone(db, kind, values, words=False, origins=None):
                                    f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
                                    f"WHERE NOT (type IN ('integer','text') AND value IN ({marks})))", part + extra + part).rowcount
                 done += db.execute(f'UPDATE "{link.table}" SET {c}='
-                                   f"(SELECT json_group_array(value) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
+                                   # what stays keeps its JSON type, written out as text: json_each gives true and false
+                                   # as 1 and 0, and older SQLite turns an object passed through a CASE into a string
+                                   f"(SELECT '[' || coalesce(group_concat(CASE WHEN type IN ('object','array') THEN value "
+                                   f"WHEN type='text' THEN json_quote(value) WHEN type IN ('true','false','null') THEN type "
+                                   f"ELSE CAST(value AS TEXT) END, ','), '') || ']' FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
                                    f"WHERE NOT (type IN ('integer','text') AND value IN ({marks}))) WHERE {test}", part + part + extra).rowcount
                 if touched:
                     AFTER_LIST[link.table](db, touched)

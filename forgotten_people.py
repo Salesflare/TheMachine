@@ -7,6 +7,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import hmac
+import json
 import secrets
 import sqlite3
 
@@ -18,6 +19,52 @@ CREATE TABLE IF NOT EXISTS forgotten_salt(id INTEGER PRIMARY KEY CHECK(id=1),sal
 
 def ensure(db):
     db.executescript(SCHEMA)
+    if 'chats_owed' not in {r[1] for r in db.execute('PRAGMA table_info(forgotten_salt)')}:
+        # the chat stores (account ids, JSON) a deletion could not open yet: tried again on the service's next round
+        db.execute('ALTER TABLE forgotten_salt ADD COLUMN chats_owed TEXT')
+
+
+def chats_owed(db):
+    """The accounts whose chat store still has to drop the people deleted permanently (graph_actions.forget_in_chats)."""
+    try:
+        row = db.execute('SELECT chats_owed FROM forgotten_salt WHERE id=1').fetchone()
+    except sqlite3.OperationalError:  # before the first deletion, or before ensure added the column
+        return []
+    try:
+        return sorted(set(json.loads(row[0]))) if row and row[0] else []
+    except (TypeError, ValueError):
+        return []
+
+
+def people_now(db):
+    """Who is deleted permanently, as one value: a retry compares it before and after (settle_chats)."""
+    try:
+        return hashlib.sha256('\n'.join(all_digests(db)).encode()).hexdigest()
+    except sqlite3.OperationalError:
+        return ''
+
+
+def _owed_write(db, change):
+    """change(owed now) -> the accounts owed after, read and written in one write transaction: a deletion and a retry
+    running side by side each keep what the other added."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    ensure(db)
+    after = sorted(set(change(set(chats_owed(db)))))
+    db.execute('UPDATE forgotten_salt SET chats_owed=? WHERE id=1', (json.dumps(after) if after else None,))
+    return after
+
+
+def owe_chats(db, accounts):
+    """A deletion could not open these accounts' chat stores: they are owed, with those owed already."""
+    return _owed_write(db, lambda owed: owed | set(accounts or ()))
+
+
+def settle_chats(db, tried, missed, people_before):
+    """A retry tried these owed stores and could not open `missed`. A store owed since it started stays owed, and every
+    store it tried stays owed when someone was deleted (or added back) meanwhile: it worked from the list before."""
+    changed = people_now(db) != people_before
+    return _owed_write(db, lambda owed: (owed - set(tried)) | set(missed) | (owed & set(tried) if changed else set()))
 
 
 def salt(db, create=False):

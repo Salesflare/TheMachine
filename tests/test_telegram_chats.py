@@ -436,6 +436,27 @@ class Mirroring(unittest.TestCase):
         row = self.rows('SELECT * FROM messages WHERE msg_id=4')[0]
         self.assertEqual((row['edited'], row['deleted'], row['text']), (1, 1, None))
 
+    def test_someone_deleted_permanently_leaves_the_store_and_stays_out(self):
+        seen = asyncio.run(self.mirror.refresh_chats())
+        asyncio.run(self.mirror.backfill(seen))
+        self.queue('q1')
+        ts.ask_photo(self.mirror.db, self.seal, 7)
+        asyncio.run(self.mirror.on_message(-20, Message(6, 'I bring dessert', sender_id=12, first='Kim')))
+        self.assertEqual(ts.people(self.mirror.db), {'7', '8', '10', '11', '12'})  # one-to-one chats (a muted one too) and senders
+        self.assertEqual(ts.forget_people(self.mirror.db, ['7', '11']), 3)  # Sam's chat, Robin's line in the family group
+        self.assertEqual(self.rows("SELECT chat_id, msg_id FROM messages"), [{'chat_id': '-20', 'msg_id': 6}])
+        self.assertEqual((self.rows("SELECT 1 FROM chats WHERE id='7'"), self.rows('SELECT 1 FROM outbox'), self.rows('SELECT 1 FROM photo_asks')),
+                         ([], [], []))
+        self.assertIn('-20', {r['id'] for r in self.rows('SELECT id FROM chats')})  # the group stays
+        # New messages from them are not kept; their chat comes back as skipped, without its name
+        self.assertFalse(asyncio.run(self.mirror.on_message(7, Message(8, 'Hello again'), chat=self.client.dialogs[0].entity)))
+        self.assertFalse(asyncio.run(self.mirror.on_message(-20, Message(9, 'Me again', sender_id=11, first='Robin'))))
+        self.assertTrue(asyncio.run(self.mirror.on_message(-20, Message(10, 'See you all', sender_id=12, first='Kim'))))
+        asyncio.run(self.mirror.refresh_chats())
+        sam = self.rows("SELECT name, skipped FROM chats WHERE id='7'")[0]
+        self.assertEqual((self.seal.open(sam['name']), sam['skipped']), ('', 'forgotten'))
+        self.assertEqual(ts.people(self.mirror.db) & {'7', '11'}, {'7'})  # a kept-out chat row, no messages
+
     def queue(self, key, chat='7', approval='job', op='send', text='Yes, I am in'):
         self.mirror.db.execute('INSERT INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?,?,?,?,?,?)',
                                (key, op, chat, self.seal.seal(text), approval, ts.now()))

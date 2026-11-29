@@ -2052,7 +2052,10 @@ it.
   with `entity_ids` on their [permanent id](#permanent-ids) with its history, also on rows that stay;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - every [change kept](#changes-kept) about them, or naming them in a relation or a merge, or resting on one of those messages;
-- the notes learned about them (also the lines in the agent's memory notes that name them).
+- the notes learned about them (also the lines in the agent's memory notes that name them);
+- in the Telegram and Signal mirrors' own stores: their one-to-one chat, what they sent in groups, a send waiting for
+  them and a photo asked for. The mirrors keep nothing new from them (`chat_forgotten.py`). A store that can't be
+  opened then (locked, say) is tried again on the service's next round until it is done.
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those
 to-dos lose their words ([the proposal log](#the-proposal-log)). Messages with other people that they were copied on
@@ -2092,8 +2095,8 @@ What stays on purpose:
   the message existed and when it went.
 - A to-do is your own work: Delete permanently takes the person's name and addresses out of it, leaving a Work Fleet
   deletes only the to-dos made from the company's sources alone.
-- After a deletion at the source, what was learned from the message (a role, where someone works, a promise) stays,
-  with any short quote it keeps. Whether that goes too is an open decision.
+- After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
+  older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail); the
   others are listed in the registry (`TEXT`) and keep their words.
