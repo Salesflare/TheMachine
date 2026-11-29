@@ -40,7 +40,7 @@ function acctParts(d){const rows=[],sec=d.security,fr=d.friends,ex=d.export;
  if(d.name)rows.push(acctRow(esc(t('Address')),`<span translate="no">${esc(d.name)}</span>`,acctGo(d,'username')));
  else if(fr?.on&&'username' in d)rows.push(acctRow(esc(t('Username')),d.username?`<span translate="no">${esc(d.username)}</span>`:esc(t('None yet'))));
  if(fr?.on)rows.push(acctRow(esc(t('Friends')),esc(fr.waiting?t(['{} friend request waiting','{} friend requests waiting'],fr.waiting):t('Friends add you by your username.')),acctGo(d,'friends')));
- if(sec)rows.push(acctRow(esc(t('Sign-in')),[t('Two-factor on'),t(['{} recovery code left','{} recovery codes left'],sec.recovery),sec.passkeys?t(['{} passkey','{} passkeys'],sec.passkeys):'',sec.phones?t(['{} phone signed in','{} phones signed in'],sec.phones):''].filter(Boolean).map(esc).join(' · '),acctGo(d,'security')));
+ if(sec)rows.push(acctRow(esc(t('Sign-in')),[t('Two-factor on'),sec.recovery?t(['{} recovery code left','{} recovery codes left'],sec.recovery):'',sec.passkeys?t(['{} passkey','{} passkeys'],sec.passkeys):'',sec.phones?t(['{} phone signed in','{} phones signed in'],sec.phones):''].filter(Boolean).map(esc).join(' · '),acctGo(d,'security')));
  if(ex)rows.push(acctRow(esc(t('Your data')),esc(ex.ready?t('Your export is ready until {}.',acctDay(ex.until)):t('Export everything to run it on your own computer.')),acctGo(d,'data')));
  return rows}
 // The tab reads top to bottom: the account with Sign out at its head, then Your addresses and the company's domains,
