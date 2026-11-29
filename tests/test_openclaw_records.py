@@ -39,10 +39,17 @@ def cron(expr):
     return {'kind': 'cron', 'expr': expr, 'tz': 'Europe/Brussels'}
 
 
+# Made-up secrets the way a job's text can hold them: none may be kept
+SECRETS = {'export X_TOKEN=': 'ab12cd34ef56gh78ij90', '-H "X-Api-Key: ': 'k3y9Wq2Lm8Zp4Rt6', '--token=': 'zz12yy34xx56ww78vv90',
+           'Authorization: Basic ': 'dXNlcjpwYXNzd29yZDE', 'https://ops:': 'gl4ss-H0use', 'with password ': 'hunter2x',
+           'aws ': 'AK' + 'IA' + 'Q3EXAMPLE7KEY9AB', 'key ': 'sk' + '-abcdefghijklmnop1234'}
+SWEEP = ('Sweep the inbox for anything urgent. ' + ' '.join(k + v + ('"' if k.startswith('-H') else '@ops.example.com' if k.startswith('https') else '')
+                                                           for k, v in SECRETS.items()) + '.')
+
 JOBS = [
     job(TAKEN, 'Morning brief', 'agentTurn', {'message': 'Write the morning brief from the inbox and calendar.'}, cron('0 7 * * *')),
     job(OFF, 'Lee check-in', 'agentTurn', {'message': 'Ask Lee Parker how the Globex renewal is going.'}, cron('0 9 * * 1'), enabled=0, order=1),
-    job(HOURLY, 'Inbox sweep', 'agentTurn', {'message': 'Sweep the inbox for anything urgent, key sk-abcdefghijklmnop1234.'}, cron('0 * * * *'), order=2),
+    job(HOURLY, 'Inbox sweep', 'agentTurn', {'message': SWEEP}, cron('0 * * * *'), order=2),
     job(COMMAND, 'Collector', 'command', {'argv': ['python3', '/opt/collect.py', '--out', '/tmp/c.json'], 'cwd': '/opt',
                                           'env': {'API_TOKEN': 'env-secret-never-kept'}}, cron('45 6 * * *'), order=3),
     job(SORTED, 'Weekly bills', 'agentTurn', {'message': 'Pay the weekly bills that are due this week.'}, cron('0 8 * * 5'), order=4),
@@ -141,7 +148,9 @@ class Records(unittest.TestCase):
         self.assertEqual((off['name'], off['enabled'], off['agent_id'], off['payload_kind'], json.loads(off['schedule'])),
                          ('Lee check-in', 0, 'main', 'agentTurn', cron('0 9 * * 1')))
         self.assertEqual(off['prompt'], 'Ask Lee Parker how the Globex renewal is going.')
-        self.assertNotIn('sk-abcdefghijklmnop1234', jobs[HOURLY]['prompt'])  # token-like strings never get in
+        for value in SECRETS.values():  # a secret in any of its shapes never gets in (journal_scrub.text)
+            self.assertNotIn(value, jobs[HOURLY]['prompt'])
+        self.assertIn('Sweep the inbox for anything urgent.', jobs[HOURLY]['prompt'])
         self.assertEqual(jobs[COMMAND]['prompt'], 'python3 /opt/collect.py --out /tmp/c.json\n(in /opt)')
         self.assertNotIn('env-secret', json.dumps(jobs))
         with closing(sqlite3.connect(self.state)) as db, db:  # OpenClaw ran it (state only) and its owner edited another
@@ -151,11 +160,69 @@ class Records(unittest.TestCase):
         self.assertEqual(self.run_pass(NOW + dt.timedelta(days=1))['jobs'], {'new': 0, 'changed': 1, 'gone': 1, 'taken': 0})
         self.assertEqual([(r['job_id'], r['version'], bool(r['gone_at'])) for r in self.rows('SELECT * FROM openclaw_jobs ORDER BY job_id,version')],
                          [(OFF, 1, False), (HOURLY, 1, False), (HOURLY, 2, False), (COMMAND, 1, True)])
-        # Turned on in OpenClaw: routine_imports takes it now, and its record here goes, so it is not kept twice
+        # Turned on in OpenClaw: routine_imports takes it now. Its versions stay, marked taken, and no new one is added
+        # while Routines have it, so it is not kept twice; turned off again, it is a record here again.
         with closing(sqlite3.connect(self.state)) as db, db:
             db.execute('UPDATE cron_jobs SET enabled=1 WHERE job_id=?', (OFF,))
         self.assertEqual(self.run_pass(NOW + dt.timedelta(days=2))['jobs']['taken'], 1)
-        self.assertEqual(self.rows('SELECT job_id FROM openclaw_jobs WHERE job_id=?', OFF), [])
+        self.assertEqual([(r['version'], r['enabled'], bool(r['taken_at'])) for r in self.rows('SELECT * FROM openclaw_jobs WHERE job_id=?', OFF)],
+                         [(1, 0, True)])
+        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=3))['jobs']['taken'], 0)  # once
+        with closing(sqlite3.connect(self.state)) as db, db:
+            db.execute('UPDATE cron_jobs SET enabled=0 WHERE job_id=?', (OFF,))
+        self.run_pass(NOW + dt.timedelta(days=4))
+        self.assertEqual([(r['version'], bool(r['taken_at'])) for r in self.rows('SELECT * FROM openclaw_jobs WHERE job_id=?', OFF)], [(1, False)])
+        self.assertEqual(self.rows('SELECT job_id FROM openclaw_jobs WHERE job_id IN (?,?)', TAKEN, SORTED), [])  # never recorded
+
+    def test_a_skills_secrets_stay_out_and_no_record_leaves_by_the_learnings_export(self):
+        import learnings
+        path = self.workspace / 'skills' / 'deploy' / 'SKILL.md'
+        self.write(path, skill_md('deploy', 'When a release is ready: deploy it.', 'Run deploy --token ab12cd34ef56gh78ij90 then check.'))
+        self.run_pass()
+        body = self.records()['openclaw:workspace/deploy']['body']
+        self.assertNotIn('ab12cd34ef56gh78ij90', body)
+        self.assertIn('Run deploy --token', body)
+        self.write(path, skill_md('deploy', 'When a release is ready: deploy it.', 'Run deploy, then check the logs.'))
+        self.run_pass(NOW + dt.timedelta(days=1))
+        self.assertNotIn('ab12cd34ef56gh78ij90', json.dumps(self.rows("SELECT * FROM changes WHERE tbl='skills'")))  # the older words too
+        exported = learnings.export(self.dir / 'events.sqlite')['tables'].get('skills', [])
+        self.assertFalse([r for r in exported if r['status'] == 'record' or r['origin'] == 'openclaw'], exported)
+
+    def test_a_stopped_openclaws_folder_gets_no_new_file(self):
+        """A WAL database with OpenClaw stopped has no -wal next to it; reading it must not make one (or a -shm)."""
+        import routine_imports
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        everything = lambda: sorted(str(p.relative_to(self.dir)) for p in self.dir.rglob('*') if 'events.sqlite' not in p.name)  # noqa: E731
+        before = everything()
+        self.assertNotIn(self.state.name + '-wal', [p.name for p in self.state.parent.iterdir()])
+        self.assertTrue(oc.read_state(self.config)[0][0])
+        routine_imports.jobs(self.config, TODAY)
+        self.run_pass()
+        self.assertEqual(everything(), before)  # no file appeared in OpenClaw's folders
+        with closing(sqlite3.connect(self.state)) as writer:  # OpenClaw running: its -wal is there, read as it is
+            writer.execute('PRAGMA journal_mode=WAL')
+            writer.execute("UPDATE cron_jobs SET name='Inbox sweep, hourly' WHERE job_id=?", (HOURLY,))
+            writer.commit()
+            self.assertIn('Inbox sweep, hourly', [j['name'] for j in oc.read_state(self.config)[0][0]])
+
+    def test_the_walk_is_bounded(self):
+        own = self.workspace / 'skills'
+        for n in range(oc.MAX_SKILLS + 20):
+            self.write(own / f'extra-{n:03}' / 'SKILL.md', skill_md(f'extra-{n:03}', 'When it is asked for: do it.', 'Do it.'))
+        self.write(own / 'a' / 'b' / 'c' / 'd' / 'deep' / 'SKILL.md', skill_md('deep', 'Too deep to look for.', 'Never read.'))
+        self.write(own / 'huge' / 'SKILL.md', skill_md('huge', 'Too big to read.', 'x' * (oc.FILE_BYTES + 10)))
+        read = []
+        real = oc._skill
+        with patch.object(oc, '_skill', lambda path, *a: read.append(path) or real(path, *a)):
+            found, _ = oc.read_skills(self.workspace, self.config)
+        self.assertEqual(len(found), oc.MAX_SKILLS)
+        self.assertLessEqual(len(read), oc.MAX_SKILLS)  # it stops looking once it has enough
+        self.assertNotIn('huge', [p.parent.name for p in read])  # the size is checked before reading
+        self.assertNotIn('deep', [p.parent.name for p in read])
+        with patch.object(oc, 'VISIT_MAX', 10):  # and it looks at a bounded number of entries
+            found, _ = oc.read_skills(self.workspace, self.config)
+        self.assertLess(len(found), 10)
 
     def test_only_its_two_tables_are_read_and_nothing_is_written(self):
         read, real = [], sqlite3.connect

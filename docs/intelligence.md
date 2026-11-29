@@ -1475,17 +1475,22 @@ outlives OpenClaw and a later step can learn from it. At most once a day, from t
 
 - Skills: each skill folder in the workspace outside `skills/the-machine/`, and each workshop skill, becomes one
   `skills` row with origin `openclaw` and status `record`: name, description and body from its SKILL.md, the file's
-  hash and path in `imported`. A record is never synced to the workspace, listed, counted, offered to runs or exported
-  as knowledge; skills work exactly as before. Only a changed hash brings it in again, through kept changes, and one
-  that went is marked gone, not removed.
+  hash and path in `imported`. A record is never synced to the workspace, listed, counted, offered to runs, acted on,
+  or exported as knowledge or learnings; skills work exactly as before. Only a changed hash brings it in again,
+  through kept changes, and one that went is marked gone, not removed. The walk is bounded (three folders down, 5,000
+  entries, 200 files, no links, no file over 256 KB opened).
 - Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
-  `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version; a job
-  Routines take later loses its record. No job is run, changed or made a routine. A command job keeps its command with
-  secrets taken out and never its environment.
+  `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version. A job
+  Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
+  job is run, changed or made a routine. A command job keeps its line only when no argument looks like a key, and
+  never its environment.
 
-OpenClaw's state database is opened read-only and may read only `cron_jobs` and `skill_workshop_changes`; its
-credential tables are never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a
-person's name from job records.
+Every text kept passes `journal_scrub.text`, so a secret in any shape it knows (an env assignment, a flag's value, an
+`Authorization` or `X-Api-Key` header, a password in an address or in words, a provider's key) stays out. OpenClaw's
+state database is opened read-only (`routine_imports.open_state`: immutable when OpenClaw is stopped, so no `-wal` or
+`-shm` appears in its folder) and may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
+never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
+records.
 
 ## Notes from your older email
 

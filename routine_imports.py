@@ -1,7 +1,7 @@
 """OpenClaw jobs as routine suggestions (docs/help/routines.md): read-only.
 
 Someone who used OpenClaw's own scheduled jobs before The Machine has work on a rhythm there already. This reads those
-jobs from OpenClaw's state database (opened read-only, never written) so each one that fits can come back as a routine
+jobs from OpenClaw's state database (opened read-only by open_state, never written, no file left next to it) so each one that fits can come back as a routine
 suggestion with a real preview run (routines_app.py). Only jobs that are on, that run a model turn and that run at most
 once a day qualify; OpenClaw's own upkeep (jobs a plugin manages, the heartbeat) never does. What a job's prompt says,
 including corrections added to it later, is the run's to read and fold into one definition.
@@ -38,6 +38,15 @@ def state_path(config):
         return Path(config['openclaw_state']).expanduser()
     root = os.environ.get('OPENCLAW_STATE_DIR', '').strip()
     return (Path(root).expanduser() if root else Path.home() / '.openclaw') / 'state/openclaw.sqlite'
+
+
+def open_state(path, timeout=2):
+    """OpenClaw's state database, read-only, leaving no file in its folder. Even mode=ro makes a -wal and a -shm next to
+    a WAL database that has none (OpenClaw stopped, its last connection closed): then it opens immutable, the file
+    being still. With a -wal there, OpenClaw is running and keeps those files itself: mode=ro reads its newest writes."""
+    path = Path(path).absolute()
+    flags = 'mode=ro' if Path(f'{path}-wal').exists() else 'mode=ro&immutable=1'
+    return contextlib.closing(sqlite3.connect(f'{path.as_uri()}?{flags}', uri=True, timeout=timeout))
 
 
 def scrub(text):
@@ -168,7 +177,7 @@ def jobs(config, today, tz=None):
     if not path.is_file():
         return []
     try:
-        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=2)) as db:
+        with open_state(path) as db:
             rows = db.execute("SELECT job_id,name,description,job_json FROM cron_jobs WHERE enabled=1 AND payload_kind='agentTurn' "
                               'ORDER BY sort_order').fetchall()
             commands = db.execute("SELECT job_id,name,job_json FROM cron_jobs WHERE enabled=1 AND payload_kind='command'").fetchall()
@@ -209,7 +218,7 @@ def still_on(config, job_id):
     """Whether an OpenClaw job is still there and on (read-only)."""
     path = state_path(config)
     try:
-        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=2)) as db:
+        with open_state(path) as db:
             row = db.execute('SELECT enabled FROM cron_jobs WHERE job_id=?', (str(job_id),)).fetchone()
     except sqlite3.Error:
         return False

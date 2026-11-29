@@ -3,42 +3,52 @@
 Someone who used OpenClaw before The Machine may have built skills and scheduled jobs there, and those live only in
 OpenClaw. From the service's ten-minute step, once a day at most, this keeps a copy of each in The Machine's own
 database, so what was built there is part of what this Machine knows and moves with an export. Read-only: no OpenClaw
-file is written, moved or deleted, and OpenClaw's state database is opened read-only (mode=ro), for two tables only
-(STATE_TABLES, cron_jobs and skill_workshop_changes; an authorizer refuses any other, so a sign-in, key or token table,
-inventory.OPENCLAW_SECRET, is never read).
+file is written, moved or deleted, and no file appears in its folders: its state database is opened by
+routine_imports.open_state (immutable when OpenClaw is stopped, so SQLite makes no -wal or -shm there), for two tables
+only (STATE_TABLES, cron_jobs and skill_workshop_changes; an authorizer refuses any other, so a sign-in, key or token
+table, inventory.OPENCLAW_SECRET, is never read).
 
 Skills: each folder with a SKILL.md under the workspace's skills/ (The Machine's own, skills/the-machine/, aside) and
 each skill made in OpenClaw's skill workshop (agents/<agent>/agent/workshop-skills/<name>/SKILL.md), with what the
 workshop's change log says of it (how many changes, the last one's time, action and actor; never its summary). One row
 in `skills` each: origin 'openclaw', status 'record', and `imported` {"from": "openclaw", "key", "source", "file_sha",
 "workshop", "clipped", "gone"}. A file is read again only when its hash changes; the earlier name, description and
-instructions are kept first (change_log). A folder that went keeps its row, marked gone.
+instructions are kept first (change_log). A folder that went keeps its row, marked gone. The walk is bounded: DEPTH
+folders down, VISIT_MAX folder entries looked at, no link followed, MAX_SKILLS files, and only a regular file of at
+most FILE_BYTES is opened.
 
 A record is only a record. Status 'record' is none of the statuses Skills acts on (on, off, proposed, incoming):
 skills.sync writes only 'on' ones to skills/the-machine/, runs, reviews and routines read only 'on' (or 'on' and 'off')
-ones, Settings > Skills does not list it and the knowledge export keeps to 'on' and 'off'. OpenClaw goes on offering
-its own skills to its runs exactly as before, from its own files.
+ones, Settings > Skills does not list it or act on it, the knowledge export keeps to 'on' and 'off' and the learnings
+export leaves it out. OpenClaw goes on offering its own skills to its runs exactly as before, from its own files.
 
 Jobs: each scheduled job that routine_imports.py does not take (and that no routine or recurring to-do was sorted from),
 in `openclaw_jobs`: its id, name, description, schedule, what it says (an agent turn's message, a script, a command
 line; never a command's environment), whether it is on and its agent. One row per version: a job whose text changes in
 OpenClaw gets a new row, the first and the newest VERSIONS kept; a job that went keeps its rows, marked gone. A job that
-routine_imports takes later loses its rows here: the routine's own row is its record then. No job is run, changed or
-turned into a routine from here.
+routine_imports takes later (turned on, say) keeps its versions, marked taken, and gets no new one while Routines have
+it, so it is not kept twice; one Routines never took is never kept here. No job is run, changed or turned into a
+routine from here.
 
-What a job says can name people: its name, description, schedule and text are sealed at rest (message_seal.DERIVED),
-Delete permanently takes the person's name and addresses out of them (forget_person), and token-like strings never
-get in (routine_imports.scrub)."""
+Secrets never get in: every text kept (a skill's name, description and instructions, a job's words) passes
+journal_scrub.text, the same scrubber as kept run detail, and routine_imports.scrub; a command keeps its line only when
+no argument looks like a key (routine_imports.safe_command). What a job says can name people: its name, description,
+schedule and text are sealed at rest (message_seal.DERIVED), and Delete permanently takes the person's name and
+addresses out of them (forget_person)."""
 from __future__ import annotations
 
+import collections
 import contextlib
 import datetime as dt
 import hashlib
 import json
 import logging
+import os
 import sqlite3
+import stat
 from pathlib import Path
 
+import journal_scrub
 import routine_imports
 import skills
 import timeutil
@@ -48,15 +58,17 @@ LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS openclaw_jobs(store_key TEXT NOT NULL,job_id TEXT NOT NULL,version INTEGER NOT NULL,name TEXT NOT NULL,
   description TEXT,schedule TEXT NOT NULL,prompt TEXT NOT NULL,payload_kind TEXT NOT NULL,enabled INTEGER NOT NULL,agent_id TEXT,
-  sha TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,PRIMARY KEY(store_key,job_id,version));
-CREATE TABLE IF NOT EXISTS openclaw_import_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+  sha TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,taken_at TEXT,PRIMARY KEY(store_key,job_id,version));
+CREATE TABLE IF NOT EXISTS openclaw_import_state(key TEXT PRIMARY KEY,at TEXT NOT NULL);
 '''
 STATE_TABLES = ('cron_jobs', 'skill_workshop_changes')  # all this reads of OpenClaw's state database
 EVERY_HOURS = 24       # one pass a day at most
-MAX_SKILLS = skills.RECORDS_MAX  # skill records kept at most
+MAX_SKILLS = skills.RECORDS_MAX  # skill records kept at most, and SKILL.md files one pass reads at most
 MAX_JOBS = 500         # jobs one pass reads at most
 VERSIONS = 20          # a job's versions kept: its first and the newest ones
-FILE_BYTES = 256_000   # a SKILL.md is read up to here
+DEPTH = 3              # folders under skills/ a SKILL.md is looked for in (skills/a/b/c/SKILL.md at most)
+VISIT_MAX = 5000       # folder entries one pass looks at, at most
+FILE_BYTES = 256_000   # a bigger SKILL.md is not read
 BODY_CHARS = 64_000    # instructions kept up to here ("clipped" says when more was there)
 PROMPT_CHARS = 64_000  # what a job says, kept up to here
 NAME_CHARS, ABOUT_CHARS = 200, 2000
@@ -70,7 +82,7 @@ def ensure(db):
 
 
 def _state(db, key):
-    row = db.execute('SELECT value FROM openclaw_import_state WHERE key=?', (key,)).fetchone()
+    row = db.execute('SELECT at FROM openclaw_import_state WHERE key=?', (key,)).fetchone()
     return row[0] if row else None
 
 
@@ -88,55 +100,105 @@ def home(config):
 
 
 # -- Reading OpenClaw (never writing) ---------------------------------------------------------------------------------
-def _inside(path, root):
-    """The path is under root with no link on the way: a link could lead anywhere."""
-    try:
-        parts = path.relative_to(root).parts
-    except ValueError:
-        return False
-    return not any((root.joinpath(*parts[:n])).is_symlink() for n in range(1, len(parts) + 1))
+def clean(text):
+    """A text as kept here: secrets in any shape journal_scrub knows, and token-like strings, taken out."""
+    return journal_scrub.text(routine_imports.scrub(text))
 
 
 def _skill(path, key, source):
-    """One SKILL.md as a record, or None when it can't be read. Reads only."""
+    """One SKILL.md as a record, or None when it can't be read. Reads only; the caller checked it is a regular file of
+    at most FILE_BYTES."""
     try:
         with path.open('rb') as handle:
             raw = handle.read(FILE_BYTES + 1)
     except OSError:
         return None
-    text = raw[:FILE_BYTES].decode('utf-8', 'replace')
-    name, description, body = skills.from_skill_md(text)
-    name = skills.one_line(name, NAME_CHARS) or skills.one_line(path.parent.name, NAME_CHARS)
+    if len(raw) > FILE_BYTES:  # grew since it was looked at
+        return None
+    name, description, body = skills.from_skill_md(raw.decode('utf-8', 'replace'))
+    name = skills.one_line(clean(name), NAME_CHARS) or skills.one_line(path.parent.name, NAME_CHARS)
     return {'key': key, 'source': source, 'file_sha': hashlib.sha256(raw).hexdigest(), 'name': name,
-            'description': skills.one_line(description, ABOUT_CHARS), 'body': body[:BODY_CHARS],
-            'clipped': len(raw) > FILE_BYTES or len(body) > BODY_CHARS, 'folder': path.parent.name}
+            'description': skills.one_line(clean(description), ABOUT_CHARS), 'body': clean(body)[:BODY_CHARS],
+            'clipped': len(body) > BODY_CHARS, 'folder': path.parent.name}
+
+
+class _Walk:
+    """What one pass may still look at: VISIT_MAX folder entries and MAX_SKILLS files, links never followed."""
+
+    def __init__(self):
+        self.left, self.files, self.cut = VISIT_MAX, 0, False  # cut: a bound was reached, so not everything was seen
+
+    def entries(self, folder):
+        """A folder's entries by name, at most what is left to look at (none when it can't be read or is a link)."""
+        if self.left <= 0:
+            self.cut = True
+            return []
+        if Path(folder).is_symlink():
+            return []
+        try:
+            with os.scandir(folder) as it:
+                got = [e for _, e in zip(range(self.left + 1), it)]
+        except OSError:
+            return []
+        if len(got) > self.left:
+            got, self.cut = got[:self.left], True
+        self.left -= len(got)
+        return sorted(got, key=lambda e: e.name)
+
+    def skill(self, folder):
+        """folder/SKILL.md when it is a regular file of at most FILE_BYTES (checked before it is opened), else None."""
+        if self.files >= MAX_SKILLS:
+            self.cut = True
+            return None
+        path = Path(folder) / 'SKILL.md'
+        try:
+            info = path.lstat()
+        except OSError:
+            return None
+        if not stat.S_ISREG(info.st_mode) or info.st_size > FILE_BYTES:
+            return None
+        self.files += 1
+        return path
+
+    def done(self):
+        return self.left <= 0 or self.files >= MAX_SKILLS
+
+    @staticmethod
+    def folders(entries):
+        return [e for e in entries if e.is_dir(follow_symlinks=False)]
 
 
 def read_skills(workspace, config):
     """The skills OpenClaw has of its own: ([record], the roots that could be read). The workspace's skill folders
-    first, then the workshop's, at most MAX_SKILLS."""
-    found, roots = [], []
+    first (breadth first, DEPTH down), then the workshop's; the walk stops at its bounds (_Walk)."""
+    found, roots, walk, queue = [], [], _Walk(), collections.deque()
     root = Path(workspace) / 'skills'
     if root.is_dir():
         roots.append('workspace')
-        for path in sorted(root.rglob('SKILL.md')):
-            rel = path.relative_to(root)
-            if rel.parts[0] == skills.FOLDER or len(rel.parts) > 4 or not _inside(path, root):
-                continue
-            got = _skill(path, 'openclaw:workspace/' + rel.parent.as_posix(), 'skills/' + rel.parent.as_posix())
-            if got:
-                found.append(got)
+        queue.extend((Path(e.path), 1) for e in walk.folders(walk.entries(root)) if e.name != skills.FOLDER)
+        while queue and not walk.done():
+            folder, depth = queue.popleft()
+            path = walk.skill(folder)
+            if path:
+                rel = folder.relative_to(root).as_posix()
+                got = _skill(path, 'openclaw:workspace/' + rel, 'skills/' + rel)
+                if got:
+                    found.append(got)
+            elif depth < DEPTH:  # a skill's own folder is not looked into
+                queue.extend((Path(e.path), depth + 1) for e in walk.folders(walk.entries(folder)))
     agents = home(config) / 'agents'
     if agents.is_dir():
         roots.append('workshop')
-        for path in sorted(agents.glob('*/agent/workshop-skills/*/SKILL.md')):
-            if not _inside(path, agents):
+        for agent in walk.folders(walk.entries(agents)):
+            if (Path(agent.path) / 'agent').is_symlink():
                 continue
-            agent = path.relative_to(agents).parts[0]
-            got = _skill(path, f'openclaw:workshop/{agent}/{path.parent.name}', f'workshop-skills/{agent}/{path.parent.name}')
-            if got:
-                found.append({**got, 'agent': agent})
-    return found[:MAX_SKILLS], roots
+            for skill in walk.folders(walk.entries(Path(agent.path) / 'agent' / 'workshop-skills')):
+                path = None if walk.done() else walk.skill(skill.path)
+                got = path and _skill(path, f'openclaw:workshop/{agent.name}/{skill.name}', f'workshop-skills/{agent.name}/{skill.name}')
+                if got:
+                    found.append({**got, 'agent': agent.name})
+    # a walk cut short did not see everything: what it missed is not gone, so no root counts as read in full
+    return found, [] if walk.cut or queue else roots
 
 
 def _only_these(action, table, *_):
@@ -154,7 +216,7 @@ def read_state(config):
         return None, {}
     jobs, workshop = [], {}
     try:
-        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=2)) as db:
+        with routine_imports.open_state(path) as db:
             db.set_authorizer(_only_these)
             rows = db.execute('SELECT store_key,job_id,name,description,enabled,agent_id,payload_kind,job_json FROM cron_jobs '
                               'ORDER BY store_key,sort_order,job_id LIMIT ?', (MAX_JOBS + 1,)).fetchall()
@@ -184,10 +246,10 @@ def read_state(config):
         else:
             text = str(payload.get('message') or payload.get('text') or payload.get('prompt') or '')
         schedule = job.get('schedule') if isinstance(job.get('schedule'), dict) else {}
-        record = {'store_key': str(store_key), 'job_id': str(job_id), 'name': routine_imports.scrub(' '.join(str(name or '').split()))[:NAME_CHARS],
-                  'description': routine_imports.scrub(str(description or ''))[:ABOUT_CHARS] or None,
+        record = {'store_key': str(store_key), 'job_id': str(job_id), 'name': clean(' '.join(str(name or '').split()))[:NAME_CHARS],
+                  'description': clean(str(description or ''))[:ABOUT_CHARS] or None,
                   'schedule': json.dumps({k: schedule[k] for k in SCHEDULE_KEYS if k in schedule}, sort_keys=True),
-                  'prompt': routine_imports.scrub(text)[:PROMPT_CHARS], 'payload_kind': str(kind or ''), 'enabled': 1 if enabled else 0,
+                  'prompt': clean(text)[:PROMPT_CHARS], 'payload_kind': str(kind or ''), 'enabled': 1 if enabled else 0,
                   'agent_id': str(agent_id or job.get('agentId') or '') or None}
         record['sha'] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
         jobs.append(record)
@@ -230,15 +292,19 @@ def _keep_skills(db, found, roots, workshop, stamp):
 
 def _keep_jobs(db, jobs, more, taken_ids, stamp):
     done = {'new': 0, 'changed': 0, 'gone': 0, 'taken': 0}
-    for job_id in sorted(taken_ids):  # routine_imports has it now: the routine's row is its record
-        done['taken'] += db.execute('DELETE FROM openclaw_jobs WHERE job_id=?', (job_id,)).rowcount
+    for job_id in sorted(taken_ids):  # routine_imports has it now: its versions stay, marked taken, and none is added
+        done['taken'] += db.execute('UPDATE openclaw_jobs SET taken_at=? WHERE job_id=? AND taken_at IS NULL AND version=('
+                                    'SELECT max(o.version) FROM openclaw_jobs o WHERE o.store_key=openclaw_jobs.store_key AND o.job_id=openclaw_jobs.job_id)',
+                                    (stamp, job_id)).rowcount
     seen = set()
     for job in jobs:
-        if job['job_id'] in taken_ids:
-            continue
         key = (job['store_key'], job['job_id'])
         seen.add(key)
-        last = db.execute('SELECT version,sha,gone_at FROM openclaw_jobs WHERE store_key=? AND job_id=? ORDER BY version DESC LIMIT 1', key).fetchone()
+        if job['job_id'] in taken_ids:
+            continue
+        last = db.execute('SELECT version,sha,gone_at,taken_at FROM openclaw_jobs WHERE store_key=? AND job_id=? ORDER BY version DESC LIMIT 1', key).fetchone()
+        if last and last['taken_at']:  # Routines let it go (turned off again, say): a record here again
+            db.execute('UPDATE openclaw_jobs SET taken_at=NULL WHERE store_key=? AND job_id=?', key)
         if last and last['sha'] == job['sha']:
             if last['gone_at']:
                 db.execute('UPDATE openclaw_jobs SET gone_at=NULL WHERE store_key=? AND job_id=? AND version=?', (*key, last['version']))
@@ -265,7 +331,7 @@ def run(connect, config, workspace, today, tz=None, current=None):
         if not due(db, current):
             return None
         stamp = timeutil.stamp()
-        db.execute('INSERT INTO openclaw_import_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+        db.execute('INSERT INTO openclaw_import_state(key,at) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET at=excluded.at',
                    ('last_pass', (current or timeutil.clock()).isoformat()))
     found, roots = read_skills(workspace, config)
     state, workshop = read_state(config)

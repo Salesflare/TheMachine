@@ -5,7 +5,8 @@ keep. Each writer to a kept store passes its value through here as it writes (`d
 
 - secrets: keys and tokens in a provider's own shape (its prefix and length, a JWT, a private key block), a Bearer or
   Basic credential, the password in an address (`https://user:password@host`), the value next to a secret's name
-  (`"password": …`, `api_key=…`, an `Authorization` or `Cookie` header), and what a password field was filled with;
+  (`"password": …`, `api_key=…`, an `Authorization` or `Cookie` header), a command line's (`export DB_PASSWORD=…`,
+  `--token …`, "with password …"), and what a password field was filled with;
 - one-time codes: the code next to its name ("verification code", "2FA code", "Bestätigungscode", "code de
   vérification", "123456 is your … code", "your code is 123456"), in several languages;
 - temporary signed URLs: the value of a signature or token parameter (`X-Amz-Signature=`, `sig=`, `token=`, an
@@ -148,6 +149,46 @@ def _key_value(match):
     return match.group(1) + match.group(2) + mark(SECRET) if _secret_value(name, value) else match.group(0)
 
 
+# A command line's way of saying it: an env assignment whose name ends in a secret's word (`export DB_PASSWORD=…`,
+# `STRIPE_KEY="…" node x.js`), a flag and its value apart (`--token …`, `--password …`), a password said in words
+# ("with password hunter2x"). A variable (`$TOKEN`, `$(cat …)`) is a reference, not a secret.
+_ENV = re.compile(r'(?<![\w$])([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(PASSWORD|PASSWD|PASS|PWD|SECRET|CREDENTIALS?|TOKEN|KEY|APIKEY|AUTH))'
+                  r'(=["\']?)([^\s"\'`;&|()]{4,512})')
+_ENV_STRICT = {'PASSWORD', 'PASSWD', 'PASS', 'PWD', 'SECRET', 'CREDENTIAL', 'CREDENTIALS'}
+_FLAG = re.compile(r'(?<![\w-])(--?(?:' + _TEXT_NAMES + r'|pass|key))([ \t]+["\']?)([^\s"\'`;&|<>()]{4,512})', re.I)
+_SAID = re.compile(r'(?<![^\W_])(password|passwd|passphrase|wachtwoord|passwort|senha)([ \t]+(?:is[ \t]+)?)'
+                   r'([^\s"\'\\,;&<>(){}\[\]]{6,128})', re.I)
+
+
+def _env(match):
+    value = match.group(4)
+    if value.startswith('$') or _PLACEHOLDER.fullmatch(value):
+        return match.group(0)
+    if match.group(2) in _ENV_STRICT or (_TOKENISH.fullmatch(value) and not _SLUG.fullmatch(value)):
+        return match.group(1) + match.group(3) + mark(SECRET)
+    return match.group(0)
+
+
+def _flag(match):
+    name, value = _name(match.group(1).lstrip('-')), match.group(3)
+    if value.startswith(('$', '-', '/', '~', '.')) or _PLACEHOLDER.fullmatch(value):  # a variable, the next flag, a path
+        return match.group(0)
+    if name in _STRICT_NAMES or name == 'pass' or _secret_value(name, value) or (name == 'key' and _TOKENISH.fullmatch(value)):
+        return match.group(1) + match.group(2) + mark(SECRET)
+    return match.group(0)
+
+
+def _said(match):
+    value = match.group(3)
+    if value.casefold().startswith(('http://', 'https://', 'www.')) or _WORD.fullmatch(value) or _PLACEHOLDER.fullmatch(value):
+        return match.group(0)  # "password manager", "password reset": words, not a password
+    return match.group(1) + match.group(2) + mark(SECRET)
+
+
+def _command_line(part):
+    return _SAID.sub(_said, _FLAG.sub(_flag, _ENV.sub(_env, part)))
+
+
 # ------------------------------------------------------------------ one-time codes
 
 _CODE_NAMES = (
@@ -233,6 +274,8 @@ _STEPS = (
     (('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), lambda t: _near(t, ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), 160, 160, _codes)),
     (('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'),
      lambda t: _near(t, ('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'), 40, 600, lambda p: _KEY_VALUE.sub(_key_value, p))),
+    (('pass', 'pwd', 'secret', 'credential', 'token', 'key', 'auth', 'wachtwoord', 'senha'),
+     lambda t: _near(t, ('pass', 'pwd', 'secret', 'credential', 'token', 'key', 'auth', 'wachtwoord', 'senha'), 80, 600, _command_line)),
 )
 
 

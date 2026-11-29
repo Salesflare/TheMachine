@@ -41,6 +41,19 @@ SECRETS = [  # (text, the part that must not stay)
     ('-----BEGIN ' + 'PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n' + A36 + '\n-----END ' + 'PRIVATE KEY-----', A36),
     ('Cookie: session=' + A36 + '; theme=dark', A36),
     ('{\\"access_token\\":\\"' + A36 + '\\",\\"expires_in\\":3599}', A36),  # JSON inside a JSON string
+    # a shell's or a scheduled job's command line: an env assignment, a flag and its value, a header, a password said
+    ('export DB_PASSWORD=' + 'Hunter2Hunter' + ' && ./backup.sh', 'Hunter2Hunter'),
+    ('export X_TOKEN=' + 'ab12cd34ef56gh78ij90', 'ab12cd34ef56gh78ij90'),
+    ('STRIPE_KEY="' + 'zzqq9911aabbccddee' + '" node sync.js', 'zzqq9911aabbccddee'),
+    ('report --token ' + 'ab12cd34ef56gh78ij90' + ' --out /tmp/r.csv', 'ab12cd34ef56gh78ij90'),
+    ('report --token=' + 'ab12cd34ef56gh78ij90', 'ab12cd34ef56gh78ij90'),
+    ('mysql -u app --password ' + 'Tulp#2024x' + ' shop', 'Tulp#2024x'),
+    ('fetch --api-key ' + 'abcd1234efgh5678' + ' --since 7d', 'abcd1234efgh5678'),
+    ('curl -H "X-Api' + '-Key: ' + 'k3y9' + 'Wq2Lm8Zp4Rt6' + '" https://api.example.com', 'k3y9' + 'Wq2Lm8Zp4Rt6'),
+    ('curl -H "Authorization: Basic ' + 'dXNlcjpwYXNz' + '" https://api.example.com', 'dXNlcjpwYXNz'),
+    ('git clone https://deploy:' + 'gl4ss-H0use' + '@git.example.com/app.git', 'gl4ss-H0use'),
+    ('log in to the router with password ' + 'hunter2x' + ' first', 'hunter2x'),
+    ('sync with ' + 'AK' + 'IA' + 'Q3EXAMPLE7KEY9AB', 'Q3EXAMPLE7KEY9AB'),
 ]
 CODES = [
     ('Your verification code is 482913. It expires in 10 minutes.', '482913'),
@@ -112,6 +125,11 @@ ORDINARY = [  # must pass unchanged, byte for byte
     'Ciao Luca, il tuo ordine 4482913 è stato spedito. CAP 20121 Milano.',
     'Olá Rita, a fatura 2026-0412 vence em 15/12. Telefone 912 345 678.',
     'Snacks for Friday. Cookie: chocolate chip, two boxes. Authorization: ask the manager first.',
+    # command lines and settings that name a secret without holding one
+    'export SORT_KEY=name PRIMARY_KEY=user_id && run --token-ttl 3600 --password-file ~/.pw --key-path /etc/app',
+    'export GITHUB_TOKEN=$(cat ~/.gh) API_KEY=${API_KEY} DB_PASSWORD=$DB_PASSWORD',
+    'The password reset link is below; the password policy changed. Pick a password manager you trust.',
+    'Run fetch --token $TOKEN --since 7d, then --password-stdin for the registry.',
 ]
 
 
