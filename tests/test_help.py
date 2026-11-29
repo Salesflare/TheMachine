@@ -124,6 +124,11 @@ class HelpArticles(unittest.TestCase):
         self.assertIn('lists "Connect it now" under site: but does not use it',
                       ' '.join(self.problems(GOOD.replace('code: onboarding.py', 'code: onboarding.py\nsite: Connect it now'))))
 
+    def test_hosted_sign_up_makes_no_recovery_codes(self):
+        # hosted sign-up stopped making recovery codes; the account's Security part still can, for whoever wants them
+        text = (HERE / 'docs' / 'help' / 'hosted-setup.md').read_text(encoding='utf-8')
+        self.assertNotIn('recovery code', text.lower())
+
     def test_no_front_matter_line_ends_in_whitespace(self):
         # the site copies docs/help byte for byte and its whitespace check refuses a trailing space ("covers: ")
         self.assertEqual(help_check.trailing_spaces(), [])

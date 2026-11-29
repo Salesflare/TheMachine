@@ -129,6 +129,12 @@ try{
    for(const bit of ['Member · 3 people','Username','sam-k','2 friend requests waiting','Two-factor on · 10 recovery codes left · 1 passkey'])
     assert.ok(paired.includes(bit),bit);
    assert.ok(!/Address|Your data|phone signed in/.test(paired));
+   // No recovery codes (sign-up no longer makes them): no "0 recovery codes left", the rest of the line stays
+   pairedSummary.security.recovery=0;
+   await page.goto('about:blank');await page.goto(base+'/#settings/account');await page.locator('#acct-list',{hasText:'Family'}).waitFor();
+   const none=await text(page,'#acct-list');
+   assert.ok(none.includes('Two-factor on · 1 passkey'),none);assert.ok(!/recovery code/.test(none),none);
+   pairedSummary.security.recovery=10;
    // Delete account is the quiet way out at the very end, a link too (the Machine on this computer stays)
    assert.deepEqual(await page.locator('#acct-danger a[data-acct-go]').evaluateAll(as=>as.map(a=>[a.dataset.acctGo,a.getAttribute('href'),a.target])),
     [['delete',APP+'/account?tab=data&focus=1#wipe','_blank']]);
