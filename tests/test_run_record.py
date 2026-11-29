@@ -368,5 +368,38 @@ class PluginReport(Rig):
         self.assertEqual(self.one("SELECT count(*) FROM run_turns WHERE role='reply'"), 0)
 
 
+class ChatReads(Rig):
+    """own_transcript_reads: the chat reads its ended runs from these rows, with the Gateway gone; off (the default),
+    it reads OpenClaw's session as before."""
+    def shown(self, chat):
+        return [(i['kind'], i['text']) for i in chat['items'] if i['kind'] in ('you', 'reply')]
+
+    def test_with_reads_on_the_chat_needs_no_gateway(self):
+        self.talk()
+        with self.store.connect() as db:  # nothing running or waiting to run
+            db.execute("UPDATE preparations SET status='ready' WHERE suggestion_id=?", (self.sid,))
+        before = self.shown(self.chat())  # read once from the session, as today: the replies are kept
+        self.session = None
+        self.assertTrue(self.chat()['unavailable'])  # off: the Gateway gone, the chat can't load
+        self.app.config['own_transcript_reads'] = True
+        chat = self.chat()
+        self.assertNotIn('unavailable', chat)
+        self.assertTrue(chat['own_record'])
+        self.assertEqual(self.shown(chat), before)
+        self.app.config['own_transcript'] = False  # the record off: reads off with it
+        self.assertTrue(self.chat()['unavailable'])
+
+    def test_a_running_run_still_reads_the_session(self):
+        self.talk()
+        self.app.config['own_transcript_reads'] = True
+        self.store.decide(self.sid, 'other', 'One more change', 'chat-2', 'dashboard')
+        self.step()
+        self.session = None
+        chat = self.chat()
+        self.assertTrue(chat['active'])
+        self.assertNotIn('own_record', chat)
+        self.assertTrue(chat['unavailable'])
+
+
 if __name__ == '__main__':
     unittest.main()
