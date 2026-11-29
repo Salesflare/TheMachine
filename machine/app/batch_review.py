@@ -1,0 +1,280 @@
+"""A signal review as batched, structured single-shot calls (review_worker batch, off by default) instead of an agent
+turn. A mixin of assistant.App (APP_MIXINS); App.review_step calls batch_review in place of the Gateway's runner.
+
+An agent turn carries a long agent prompt and pages through the batch with tool calls, each one a round trip that
+resends the whole conversation. Here the service claims the batch itself (begin_analysis, every analysis_page, the
+review's light status, the rest of clipped bodies), asks the model once per BATCH_SIGNALS messages with a lean prompt
+(machine/prompts/batch_review.py) for one JSON answer, and applies it through the very actions an agent turn calls:
+suggest, looks_handled, promise, remember_fact, handoff_on_it and finish_analysis, each under the run's stamp
+(run_stamp.bound), so dedupe, the newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the
+proposal log and the run record stay the one place they are. What a check told back goes to the model in at most
+FOLLOW_UPS short calls more, with the newer messages it names.
+
+Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
+through the history, project organizations to check, roles, unnamed work, possibly slipped mail and drafts to learn
+from go to the agent turn as before. Anything that fails here (no model, an answer that can't be read twice, a finish
+still refused) ends the run with an error: its claim goes back, unreviewed, and the next run is an agent turn
+(AGENT_AFTER_FAILURE), which resumes it. Bounded: one claim per run (at most 120 messages), at most
+ceil(120 / BATCH_SIGNALS) * (1 + FOLLOW_UPS) calls, each asked once more when unreadable (model_reply.ask)."""
+import logging
+import re
+import sqlite3
+
+import help_chat
+import memory_use
+import model_service
+import run_record
+import run_stamp
+from machine import model_reply
+from machine.prompts.batch_review import batch_prompt, follow_up, instructions
+from machine.store.review import REVIEW_SESSION_PREFIX
+from machine.text import encoded
+from models import background_model
+from timeutil import now
+
+LOG = logging.getLogger('personal-assistant')
+
+BATCH_SIGNALS = 40   # messages per call, as the first pass (machine/store/first_pass.py BATCH)
+BATCH_CHARS = 90000  # and characters of messages per call
+FOLLOW_UPS = 2       # calls more for what the service told back, per batch
+CLIPPED_CHARS = 30000  # the rest of clipped bodies read for a claim, at most
+CALL_TIMEOUT = 300
+# What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
+AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped')
+# Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
+TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when', 'urgent', 'prepare_ahead', 'owner_step', 'waiting_on',
+             'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
+             'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
+HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
+PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund')
+FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+
+
+def batch_fits(parts, offered=()):
+    """Whether a review run can go as batched calls: none of the blocks only an agent turn can answer was built for it,
+    and no drafts or notes to learn from were offered (they go with the agent turn, which records them as offered)."""
+    return not any(parts.get(key) for key in AGENT_PARTS) and not offered
+
+
+def chunks(views, size=BATCH_SIGNALS, chars=BATCH_CHARS):
+    """The claim's messages in calls of at most size messages and about chars characters, in the claim's order."""
+    out, current, used = [], [], 0
+    for view in views:
+        length = len(encoded(view))
+        if current and (len(current) >= size or used + length > chars):
+            out.append(current)
+            current, used = [], 0
+        current.append(view)
+        used += length
+    return out + ([current] if current else [])
+
+
+def ids_in(value):
+    """The message ids in an answer's list (numbers, or digits as text)."""
+    return [int(i) for i in value if str(i).isdigit()] if isinstance(value, list) else []
+
+
+def picked(item, keys):
+    return {k: item[k] for k in keys if k in item and item[k] is not None} if isinstance(item, dict) else {}
+
+
+class Answers:
+    """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
+
+    def __init__(self):
+        self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
+        self.projects, self.read = {}, {}
+
+    def add(self, answer, batch):
+        for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
+            for entry in answer.get(key) or ():
+                if isinstance(entry, dict) and str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
+                    into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why'])}
+        for entry in answer.get('team') or ():
+            if isinstance(entry, dict) and str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch:
+                self.team[int(entry['event_id'])] = {**entry, 'event_id': int(entry['event_id'])}
+        self.stages += [s for s in answer.get('stages') or () if isinstance(s, dict) and str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
+        if isinstance(answer.get('projects'), dict):
+            for name, ids in answer['projects'].items():
+                if isinstance(name, str) and name.strip():
+                    self.projects.setdefault(name.strip(), []).extend(i for i in ids_in(ids) if i in batch)
+        if isinstance(answer.get('read'), dict):
+            for group, ids in answer['read'].items():
+                if isinstance(group, str):
+                    self.read.setdefault(group, []).extend(i for i in ids_in(ids) if i in batch)
+        self.defer |= {i for i in ids_in(answer.get('defer')) if i in batch}
+        if isinstance(answer.get('summary'), str) and answer['summary'].strip():
+            self.summary.append(' '.join(answer['summary'].split())[:300])
+
+    def finish(self, analysis_id, ids, host):
+        projects = {n: sorted(set(v)) for n, v in self.projects.items() if v}
+        return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.', 'reviewed_ids': [i for i in ids if i not in self.defer],
+                'no_todo': list(self.no_todo.values()), **({'replies': list(self.replies.values())} if self.replies else {}),
+                **({'projects': projects} if projects else {}), **({'stages': self.stages} if self.stages else {}),
+                **({'team': list(self.team.values())} if self.team else {}), **({'read': self.read} if self.read else {}), **host}
+
+
+class BatchReviewApp:
+    ACTIONS = {}  # no actions: App.review_step runs it
+
+    def batch_review_on(self):
+        settings = self.config.get('review_worker') or {}
+        return settings.get('batch') is True and not self.__dict__.get('_batch_agent_next')
+
+    def batch_review_model(self, request):
+        """(model ref, thinking) for the calls: a first look's fallback (App.first_look_model), the fallback that carries
+        work at the main model's limit, else the background model; (None, None): the main model."""
+        if request.get('provider') and request.get('model'):
+            return f"{request['provider']}/{request['model']}", None
+        over = self.limit_fallback() if hasattr(self, 'limit_fallback') else None
+        swap = tuple(over.split('/', 1)) if over else background_model(self.config)
+        return ('/'.join(swap) if swap else None), None
+
+    def batch_ask(self, prompt, model):
+        """One call's JSON answer (a dict); asked once more when it can't be read (model_reply.ask)."""
+        turn = self.__dict__.get('batch_turn') or (lambda text: model_service.run(self.config, text, model[0], model[1], timeout=CALL_TIMEOUT))
+        return model_reply.ask(turn, prompt, model_reply.read)
+
+    def batch_review(self, run, request, memory, parts, extras=''):
+        """The run's review as batched calls: a receipt like the Gateway runner's final one ({'status': 'ok'}, or
+        {'status': 'error', 'error', 'error_phase'}). Never raises: what fails ends the run, its claim goes back."""
+        run_id = run['run_id']
+        session = REVIEW_SESSION_PREFIX + run_id
+        model = self.batch_review_model(request)
+        started = now()
+        sent = {**request, 'kind': 'review', 'action': 'start', **(dict(zip(('provider', 'model'), model[0].split('/', 1))) if model[0] else {})}
+        self.background_started()
+        memory_use.record(self.store, 'review', memory.rows(), run_id)  # what this run read of what was learned
+        with self.store.connect() as db:
+            run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
+            run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+        try:
+            receipt = self.batch_review_claim(run_id, session, model, parts, extras)
+        except (help_chat.Unavailable, model_reply.Unreadable, ValueError, KeyError, TypeError, sqlite3.Error) as error:
+            LOG.warning('batch review error=%s', type(error).__name__)
+            self._batch_agent_next = True  # the next run is an agent turn, which resumes this claim
+            receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
+        if receipt.get('status') == 'ok':
+            self._batch_agent_next = False
+        with self.store.connect() as db:
+            run_record.capture(db, self.config, sent, receipt, self.store.code_version, now())
+        return receipt
+
+    def batch_review_claim(self, run_id, session, model, parts, extras):
+        host = {'_review_session': session, '_review_run': run_id}
+        accounts = [a['id'] for a in self.config['accounts']]
+        claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
+        if claim.get('busy') or not claim.get('analysis_id'):
+            return {'status': 'ok'}  # nothing to claim, or another review's claim runs: as an agent turn ends then
+        views = list(claim.get('events') or ())
+        for page in range(1, int(claim.get('pages') or 1)):
+            offset = 0
+            while offset is not None:
+                got = self.action('analysis_page', {'analysis_id': claim['analysis_id'], 'page': page, 'row_offset': offset})
+                views += got.get('events') or []
+                offset = got.get('next_row_offset')
+        self.batch_whole_bodies(views, accounts)
+        status = self.action('status', {'_review_session': session})
+        answers = Answers()
+        first_look = bool(self.store.first_look_run(run_id))
+        context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
+                       batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
+                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look)
+        ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
+        for part in chunks(views):
+            batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+            prompt = batch_prompt(accounts, part, status, claim, **context)
+            self.batch_round(prompt, model, batch, answers, run_id, session, accounts)
+        args = answers.finish(claim['analysis_id'], ids, host)
+        try:
+            done = self.action('finish_analysis', args)
+        except ValueError as refusal:  # a board reply or a waiting to-do left as it was: told back once
+            named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
+            part = [v for v in views if v.get('id') in named] or views[:BATCH_SIGNALS]
+            prompt = batch_prompt(accounts, part, status, claim, **context)
+            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)])
+            done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
+        LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
+        return {'status': 'ok'}
+
+    def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None):
+        """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back."""
+        rounds, newer = 0, []
+        if told:
+            answer = self.batch_ask(prompt + follow_up(told), model)
+        else:
+            answer = self.batch_ask(prompt, model)
+        while True:
+            answers.add(answer, batch)
+            told, newer = self.batch_apply(answer, batch, run_id, session)
+            if not told or rounds >= FOLLOW_UPS:
+                break
+            rounds += 1
+            shown = self.batch_events(accounts, newer) if newer else []
+            batch |= {v['id'] for v in shown if isinstance(v.get('id'), int)} & set(newer)
+            again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
+                '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
+            answer = self.batch_ask(again, model)
+        return told
+
+    def batch_apply(self, answer, batch, run_id, session):
+        """An answer through the review's own actions, under the run's stamp: (what was told back, the newer message ids
+        a to-do must be checked against first)."""
+        told, newer = [], []
+        stamp = {'_session': session, '_run': run_id}
+
+        def call(name, args, what):
+            try:
+                with run_stamp.bound(dict(stamp)):
+                    return self.action(name, args)
+            except ValueError as error:  # OwnerError too: a refusal says why in words
+                told.append(f'{what}: {error}')
+                return None
+        for todo in answer.get('todos') or ():
+            args = picked(todo, TODO_KEYS)
+            args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
+            if 'newer_checked' in args:
+                args['newer_checked'] = ids_in(args['newer_checked'])
+            saved = call('suggest', args, f"to-do \"{str(args.get('title') or '')[:90]}\" (event_ids {args['event_ids']})")
+            if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
+                newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
+        for entry in answer.get('handled') or ():
+            args = picked(entry, HANDLED_KEYS)
+            args['event_ids'] = ids_in(args.get('event_ids'))
+            call('looks_handled', args, f"handled {args.get('suggestion_id')}")
+        for entry in answer.get('promises') or ():
+            args = picked(entry, PROMISE_KEYS)
+            if 'event_ids' in args:
+                args['event_ids'] = ids_in(args['event_ids'])
+            call('promise', args, f"promise {args.get('id') or args.get('what')}")
+        for entry in answer.get('facts') or ():
+            args = picked(entry, FACT_KEYS)
+            if 'event_ids' in args:
+                args['event_ids'] = ids_in(args['event_ids'])
+            call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
+        for entry in answer.get('handoffs_taken') or ():
+            call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id') if isinstance(entry, dict) else ''}")
+        return told, sorted(set(newer) - batch)
+
+    def batch_events(self, accounts, ids):
+        """The messages a check named (what came after a to-do's evidence), as the events action shows them."""
+        try:
+            return self.action('events', {'account_ids': accounts, 'event_ids': list(ids)[:20]}).get('events') or []
+        except ValueError:
+            return []
+
+    def batch_whole_bodies(self, views, accounts):
+        """The rest of clipped bodies, read with events as an agent turn does, within CLIPPED_CHARS for the claim."""
+        room = CLIPPED_CHARS
+        for view in views:
+            if not view.get('body_clipped') or room <= 0 or not isinstance(view.get('id'), int):
+                continue
+            try:
+                found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']]}).get('events') or []
+            except ValueError:
+                continue
+            body = found[0].get('body') if found and isinstance(found[0].get('body'), str) else ''
+            if len(body) > len(str(view.get('body') or '')):
+                view['body'] = body[:room]
+                room -= len(view['body'])
+                view['body_clipped'] = bool(found[0].get('body_clipped')) or len(body) > len(view['body'])

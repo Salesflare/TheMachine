@@ -426,6 +426,7 @@ OTHER_WRITERS = {
     'suggestions': {'fleet.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'skills_app.py',
+                    'evals/review-batch/run.py',  # a throwaway eval store: a to-do's status as it stands, without a decision the review would read
                     'work_removal.py'},
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'security_levels.py'},

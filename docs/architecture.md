@@ -171,6 +171,16 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   `review_worker.first_pass: false`, every signal goes to the review as before. The missed-work audit samples the
   skips too ([intelligence](intelligence.md#missed-work-audit)); a skip the owner calls a miss is kept, and its
   sender's signals then go to the review without the small model.
+- **Batched calls instead of an agent turn (off by default).** With `review_worker.batch: true`, a review run with
+  nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
+  bodies) and asks the model once per 40 messages with a lean prompt (`machine/prompts/batch_review.py`) for one JSON
+  answer. The answer goes through the actions an agent turn calls (suggest, looks_handled, promise, remember_fact,
+  handoff_on_it, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
+  or Personal, Work Fleet sharing, the proposal log and the run record stay where they are; what a check tells back
+  goes to the model in at most two short calls more. A run with boards to sort, a board's look through the history,
+  organizations or roles to check, unnamed work, possibly slipped mail, or drafts and notes on how to write goes to the
+  agent turn as before, and so does the run after a batched one failed (its claim goes back unreviewed)
+  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the

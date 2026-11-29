@@ -41,6 +41,22 @@ Keep the batched review only when, on this set:
 
 Otherwise one improvement round, then a fail: `batch` stays off.
 
+## Results (2026-11-29)
+
+All six Machines (60 items, 68 messages), GPT-6.2 Sol at low effort for every arm, GPT-6.1 Sol as the judge, in two
+rounds (four Machines, then two; 1.38M tokens in all):
+
+| Arm | Agreement | Usefulness (0-5) | Promises | Work/Personal | Tokens per message | Seconds per message |
+|---|---|---|---|---|---|---|
+| agent | 51 of 60 (0.85) | 3.61 | 10 of 13 | all right | 17,710 (9,042 uncached) | 2.9 |
+| batched | 52 of 60 (0.87) | 3.94 | 11 of 13 | all right | 1,114 | 1.0 |
+| control | 53 of 60 (0.88) | 4.00 | 11 of 13 | all right | 1,112 | 1.1 |
+
+Passes the bar: quality at least the agent's (the control differs from the batched arm by 1 item and 0.06), about a
+sixteenth of the tokens and a third of the time. Both arms miss the same kind of item: "the owner sent what was asked"
+read as handled instead of waiting, and one or two notices that need nothing. The agent arm leaves out OpenClaw's own
+system prompt, so its real tokens are higher.
+
 ## Run
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
