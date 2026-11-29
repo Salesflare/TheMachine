@@ -488,14 +488,18 @@ def held_at(db, target_kind, target_id, setting, at):
 
 # ------------------------------------------------------------------ deletion
 
-def forget_work(db):
-    """Work Fleet removal (work_removal.purge): the rows about Work Fleets go, and the links to rows that are gone
-    (the removed accounts' rows go by their account_id column in the same sweep). Whether a minimal ledger of what a
-    removed company was allowed may stay is not decided, so it does not. Returns how many rows."""
+def forget_work(db, fleets=None):
+    """Work Fleet removal (work_removal.purge): the rows about the Work Fleets left go (their ids; with them the rows
+    keyed by a kind, from before Fleet ids; None: every Work Fleet's), and the links to rows that are gone (the removed
+    accounts' rows go by their account_id column in the same sweep). Another Work Fleet's rows stay. Whether a minimal
+    ledger of what a removed company was allowed may stay is not decided, so it does not. Returns how many rows."""
     if not _has(db, 'grant_history'):
         return 0
+    which, args = '', []
+    if fleets is not None:
+        which, args = f" AND (target_id NOT GLOB 'fl_*' OR target_id IN ({','.join('?' * len(fleets)) or 'NULL'}))", list(fleets)
     gone = db.execute("DELETE FROM grant_history WHERE target_kind='fleet' AND target_id IN "
-                      "(SELECT target_id FROM grant_history WHERE target_kind='fleet' AND scope='work')").rowcount
+                      "(SELECT target_id FROM grant_history WHERE target_kind='fleet' AND scope='work'" + which + ')', args).rowcount
     return gone + db.execute('DELETE FROM action_grants WHERE grant_id NOT IN (SELECT id FROM grant_history)').rowcount
 
 

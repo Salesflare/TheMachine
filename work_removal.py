@@ -13,6 +13,9 @@ What goes:
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
+- what the Work Fleet left allowed (grant_history.forget_work) and the owner's kept decisions on its seat requests
+  (fleet_log.forget_work), by the Fleet's id the control plane sends; another Work Fleet's stay. Rows from before
+  Fleet ids, and every Work Fleet's when a control plane from before sends no id, go too;
 - their own sign-ins on this Machine: a Google one in gog's keyring, an Outlook one's token file. Never a sign-in an
   account that stays uses.
 
@@ -37,6 +40,7 @@ from pathlib import Path
 
 import change_log
 import experience
+import fleet_log
 import grant_history
 import kept_lessons
 import sources
@@ -46,6 +50,7 @@ from machine.store import entities, review_whys
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
 PENDING = 'work-removal-pending.json'
+FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')  # fleet.FLEET_ID, a Work Fleet's
 CORE_CREDENTIALS = {'api-token', 'owner-token', 'gog-password', 'fleet', 'network', 'openai', 'anthropic'}
 
 
@@ -216,9 +221,19 @@ def own_lessons(config, account_ids, removed=(), names=(), store=None, ask=None)
         return []
 
 
-def purge(config, account_ids, store=None, keep=()):
+def fleet_ids(value):
+    """The Work Fleets left, as ids (fleet_id in a removal; a list in the pending note), or None when not said: a
+    control plane from before says only the name, and then every Work Fleet's rows go, as before."""
+    value = [value] if isinstance(value, str) else value
+    if not isinstance(value, list) or not value or not all(isinstance(v, str) and FLEET_ID.fullmatch(v) for v in value):
+        return None
+    return sorted(set(value))
+
+
+def purge(config, account_ids, store=None, keep=(), fleets=None):
     """Deletes what these accounts brought in. Returns counts: events, cards, drafts, graph. keep: lessons
-    own_lessons chose, which stay detached and wait for the owner (kept_lessons.hold); () keeps none."""
+    own_lessons chose, which stay detached and wait for the owner (kept_lessons.hold); () keeps none. fleets: the ids of
+    the Work Fleets left (fleet_ids): only their grant history and kept decisions go; None: every Work Fleet's."""
     account_ids = sorted(set(account_ids))
     counts = {'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0}
     if not account_ids or not Path(config['database']).expanduser().is_file():
@@ -258,7 +273,8 @@ def purge(config, account_ids, store=None, keep=()):
                 if column in columns and values:
                     # table: a name sqlite_master lists, quoted as an identifier; column: one of the four fixed names above
                     _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
-        grant_history.forget_work(db)  # what Work Fleets were allowed: the accounts' rows went by their column just above
+        grant_history.forget_work(db, fleets)  # what the Fleet left allowed: the accounts' rows went by their column just above
+        fleet_log.forget_work(db, fleets)  # and the owner's kept decisions on its requests
         if 'decisions' in tables and cards:
             _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
         if cards:
@@ -360,9 +376,10 @@ def _forget_google(config, removed, run=None):
     return gone
 
 
-def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None):
+def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None, fleet_id=None):
     """The whole removal: backup, accounts out of config.json with their own sign-ins (gog keyring, Outlook token
-    file; personal ones stay), their data deleted, a note for settle, then restart() (when given). Returns
+    file; personal ones stay), their data deleted, a note for settle, then restart() (when given). fleet_id: the Work
+    Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. Returns
     {accounts: [{id, service, email}], events, cards, drafts, graph, secrets, signins, backup, kept_days}."""
     import onboarding
     config_path = Path(config_path)
@@ -380,7 +397,12 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     note = _data_dir(config) / PENDING
     previous = json.loads(note.read_text()) if note.is_file() else {}
     credentials = dict(config.get('credentials') or {})
-    pending = {'accounts': sorted(set(previous.get('accounts', [])) | set(ids)), 'at': time.time(),
+    fleets = fleet_ids(fleet_id)
+    if fleets is not None and (not previous or fleet_ids(previous.get('fleets')) is not None):
+        fleets = sorted(set(fleets) | set(fleet_ids(previous.get('fleets')) or []))
+    else:
+        fleets = None  # a removal not scoped to a Fleet is still pending: its settle goes as wide as it did
+    pending = {'accounts': sorted(set(previous.get('accounts', [])) | set(ids)), 'at': time.time(), 'fleets': fleets,
                'removed': [*previous.get('removed', []), *found],
                'credentials': {**previous.get('credentials', {}), **credentials}}
     onboarding.write_private(note, json.dumps(pending))
@@ -400,7 +422,7 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     outlook = {_credential(a) for a in found if a.get('transport') == 'graph'} - {_credential(k) for k in config['accounts']}
     out['signins'] = _forget_google(config, found, run) + len(outlook - {None})
     Path(config_path).with_name(config_path.name + '.bak').unlink(missing_ok=True)  # it still lists them
-    out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask)))
+    out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask), fleet_ids(fleet_id)))
     out.update(backup=folder.name, kept_days=BACKUP_DAYS)
     if restart:
         restart()
@@ -420,7 +442,7 @@ def settle(config, store=None):
         if removed:
             _drop_secrets({**config, 'credentials': {**pending.get('credentials', {}), **(config.get('credentials') or {})}}, removed)
             _forget_google(config, removed)
-        result = purge(config, ids, store) if ids else None
+        result = purge(config, ids, store, fleets=fleet_ids(pending.get('fleets'))) if ids else None
         note.unlink(missing_ok=True)
         return result
     except (OSError, ValueError, sqlite3.Error):

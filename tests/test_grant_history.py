@@ -355,6 +355,22 @@ class Deleted(Base):
             self.assertTrue(rows(db, "target_id='fl_family'"))
             self.assertTrue(db.execute('SELECT count(*) FROM action_grants WHERE suggestion_id=?', (home[0],)).fetchone()[0])
 
+    def test_leaving_one_work_fleet_keeps_another_work_fleets_history(self):
+        left, stays = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16
+        with self.store.connect() as db:
+            fleet.ensure(db)
+            db.execute("INSERT INTO fleet_meta(key,value) VALUES('directory',?)",
+                       (json.dumps({'fleets': [{'id': left, 'kind': 'work'}, {'id': stays, 'kind': 'work'}]}),))
+            grant_history.meta_saved(db, 'directory')
+            self.assertTrue(rows(db, f"target_id='{left}'") and rows(db, f"target_id='{stays}'"))
+        work_removal.purge(self.config, ['work'], self.store, fleets=[left])
+        with self.store.connect() as db:
+            self.assertEqual(rows(db, f"target_id='{left}'"), [])
+            self.assertTrue(rows(db, f"target_id='{stays}'"))
+        work_removal.purge(self.config, ['work'], self.store)  # no id (a control plane from before): every Work Fleet's
+        with self.store.connect() as db:
+            self.assertEqual(rows(db, "target_kind='fleet' AND scope='work'"), [])
+
 
 # --- the contract: a writer of a covered setting reports it ---------------------------------------------------------
 

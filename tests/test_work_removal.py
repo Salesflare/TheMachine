@@ -126,9 +126,20 @@ class Removal(unittest.TestCase):
         saved = json.loads(self.path.read_text())
         self.assertNotIn('acme-gmail', [a['id'] for a in saved['accounts']])
         self.assertTrue((self.dir / work_removal.PENDING).is_file())
+        self.assertIsNone(json.loads((self.dir / work_removal.PENDING).read_text())['fleets'])  # no Fleet id: as wide as before
         result = work_removal.settle(saved, self.store)
         self.assertEqual(result['events'], 4)
         self.assertEqual(self.rows('SELECT DISTINCT account_id FROM events'), [('personal-gmail',)])
+
+    def test_the_fleet_left_is_noted_so_settle_stays_with_it(self):
+        left = 'fl_' + 'a' * 16
+        with mock.patch.object(work_removal, '_forget_google', side_effect=RuntimeError('interrupted')):
+            with self.assertRaises(RuntimeError):
+                work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store, fleet_id=left)
+        self.assertEqual(json.loads((self.dir / work_removal.PENDING).read_text())['fleets'], [left])
+        with mock.patch.object(work_removal, 'purge', return_value={}) as purge:
+            work_removal.settle(json.loads(self.path.read_text()), self.store)
+        self.assertEqual(purge.call_args.kwargs['fleets'], [left])
 
     def test_failed_recovery_note_flush_does_not_change_accounts_or_credentials(self):
         with mock.patch.object(work_removal.os, 'fsync', side_effect=OSError('flush failed')):
