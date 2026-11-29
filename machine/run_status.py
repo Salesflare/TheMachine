@@ -11,11 +11,12 @@ that a fresh process contradicts is stopped. Starts and stops always go through 
 `status_service: false` turns the helper off."""
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 import time
+import uuid
 
-import model_service
 from machine.config import LOG, ROOT
 from machine.model_usage import node_bin, node_env
 
@@ -32,9 +33,103 @@ FAILS_BEFORE_PAUSE, PAUSE_SECONDS = 3, 600  # a helper that keeps failing is lef
 BLAMED_KEPT = 8
 
 
+class Down(Exception):
+    """The helper couldn't take the check. `proc` is the process it concerned (None when none started); `planned` says
+    that process said it was leaving ({bye: true}: idle, too old, too big, OpenClaw updated) rather than failed."""
+
+    def __init__(self, proc=None, planned=False):
+        super().__init__()
+        self.proc, self.planned = proc, planned
+
+
+class Service:
+    """The helper process and its JSON lines: {ready}, then one {id, ...} answer per {id, request}, and {bye} before a
+    planned exit. Several checks can be in flight at once."""
+
+    def __init__(self, command, env):
+        self.command, self.env = command, env
+        self.lock = threading.Lock()
+        self.proc = None
+        self.ready = threading.Event()
+        self.waiting = {}  # id: [Event, reply, process]
+
+    def start(self):
+        """The running helper and its ready event, started when it isn't. One whose output ended is gone (read() clears
+        self.proc), also while poll() still says it runs: an exited process stays unreaped for a moment."""
+        with self.lock:
+            if self.proc and self.proc.poll() is None:
+                return self.proc, self.ready
+            try:
+                proc = subprocess.Popen(self.command, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            except OSError:
+                raise Down() from None
+            proc.bye, proc.ended = False, threading.Event()  # it said it leaves; its output ended
+            self.proc, self.ready = proc, threading.Event()
+            threading.Thread(target=self.read, args=(proc, self.ready), daemon=True, name='run-status-service').start()
+            return proc, self.ready
+
+    def read(self, proc, ready):
+        for line in proc.stdout:
+            try:
+                reply = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(reply, dict):
+                continue
+            if reply.get('ready'):
+                ready.set()
+            elif reply.get('bye'):
+                proc.bye = True
+            elif (slot := self.waiting.get(reply.get('id'))) is not None:
+                slot[1] = reply
+                slot[0].set()
+        with self.lock:  # it exited: no check goes to it again, and every check still waiting on it wakes
+            if self.proc is proc:
+                self.proc = None
+            for slot in list(self.waiting.values()):
+                if slot[1] is None and slot[2] is proc:
+                    slot[1] = {'down': True, 'planned': proc.bye}
+                    slot[0].set()
+        proc.ended.set()
+        ready.set()
+
+    def gone(self, proc):
+        """Down for a process that exited: planned when it said bye first (all it wrote is read once its output ends,
+        which follows its exit within moments)."""
+        proc.ended.wait(1)
+        return Down(proc, planned=proc.bye)
+
+    def exchange(self, request, deadline):
+        """(the reply, or None when none came by `deadline` (time.monotonic()), the process it went to). The start and
+        the answer share the time. Raises Down when it couldn't be sent."""
+        left = lambda: max(0.0, deadline - time.monotonic())
+        proc, ready = self.start()
+        if not ready.wait(left()):
+            raise Down(proc)
+        if proc.poll() is not None:
+            raise self.gone(proc)
+        rid, slot = uuid.uuid4().hex, [threading.Event(), None, proc]
+        try:
+            try:
+                with self.lock:
+                    if self.proc is not proc:  # its output ended meanwhile (read): nobody would answer
+                        raise Down(proc, planned=proc.bye)
+                    self.waiting[rid] = slot
+                    proc.stdin.write(json.dumps({'id': rid, 'request': request}) + '\n')
+                    proc.stdin.flush()
+            except (OSError, ValueError):
+                raise (self.gone(proc) if proc.poll() is not None else Down(proc)) from None
+            if not slot[0].wait(left()):
+                return None, proc
+            return slot[1], proc
+        finally:
+            self.waiting.pop(rid, None)
+
+
 class Helper:
     def __init__(self, command, env):
-        self.service = model_service.Service(command, env)
+        self.service = Service(command, env)
         self.lock = threading.Lock()
         self.fails, self.paused_until = 0, 0.0
         self.blamed = []  # the last processes counted as a failure: one event each, however many checks it failed
@@ -66,8 +161,8 @@ class Helper:
         if time.monotonic() < self.paused_until:
             return None, None
         try:
-            reply, proc = self.service.exchange({'request': request}, None, None, deadline=deadline)
-        except model_service.Down as down:  # it couldn't start, never said it was ready, or had just stopped
+            reply, proc = self.service.exchange(request, deadline)
+        except Down as down:  # it couldn't start, never said it was ready, or had just stopped
             if not down.planned:  # one that left on its own (idle, too old, too big) did nothing wrong
                 self.failed('unavailable', down.proc)
             return None, down.proc
