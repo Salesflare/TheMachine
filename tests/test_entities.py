@@ -21,7 +21,7 @@ import work_removal
 NOW = tg.NOW
 ANN, ANN_SLACK = 'email:ann@client.com', 'slack:U0ANN'
 NEW_TABLES = ('entities', 'entity_identifiers', 'entity_assertions', 'entity_returns')
-NEW_COLUMNS = {('graph_nodes', 'entity_id'), *((table, column) for table, _, column in core.ENTITY_REFS)}
+NEW_COLUMNS = {('graph_nodes', 'entity_id'), *((table, column) for table, _, column in core.ENTITY_REFS + core.PROJECT_REFS)}
 # what a build writes about itself, not about the Graph: how long it took, and the counters its own writes move
 BOOKKEEPING = ('graph_state', 'graph_edits', 'data_stamps', 'sqlite_sequence')
 
@@ -420,6 +420,55 @@ class NamesCarryIds(Base):
             self.assertEqual([r[0] for r in db.execute("SELECT entity_id FROM promises WHERE who='bo@client.com'")], [bo])  # someone else's stays
         self.build(NOW + dt.timedelta(hours=1))
         self.assertNotIn(ann, [v for part in self.carried().values() for v in part.values()])
+
+
+class ProjectsCarryIds(Base):
+    """A to-do's project, kept by name, carries the project's own id next to it: the same through a rename, the other
+    one's after a merge, gone with the project."""
+
+    def projects(self):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT id,project_id FROM suggestions ORDER BY id').fetchall())
+
+    def test_a_project_keeps_its_id_through_a_rename_and_a_merge_or_a_delete_says_where_it_went(self):
+        self.add(tg.mail(2, 'Ann Example <ann@client.com>', 'sam@acme.com'))
+        self.build()
+        stamp = NOW.isoformat()
+        with self.store.connect() as db:
+            launch, audit = (db.execute('INSERT INTO projects(name,created_at) VALUES(?,?)', (name, stamp)).lastrowid for name in ('Launch', 'Audit'))
+            for n, project in enumerate(('launch', 'Audit', 'Not a project', None), 1):  # any case, as the to-do's own view reads it
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,project) VALUES(?,?,'Reply','','[]','[]',?,?)",
+                           (f't{n}', f'k{n}', stamp, project))
+        self.assertEqual(self.build(NOW + dt.timedelta(hours=1))['entities']['linked'], 2)
+        self.assertEqual(self.projects(), {'t1': launch, 't2': audit, 't3': None, 't4': None})
+        self.assertEqual(self.build(NOW + dt.timedelta(hours=2))['entities']['linked'], 0)  # set once
+        with self.store.connect() as db:
+            graph.rename(db, f'project:{launch}', 'Go live', stamp)  # the to-dos follow by name: the id is cleared, then set again
+            self.assertEqual(tuple(db.execute("SELECT project,project_id FROM suggestions WHERE id='t1'").fetchone()), ('Go live', None))
+        self.build(NOW + dt.timedelta(hours=3))
+        self.assertEqual(self.projects()['t1'], launch)
+        with self.store.connect() as db:
+            graph.rename(db, f'project:{launch}', 'audit', stamp)  # onto another's name: one project, the other's id
+            with self.assertRaises(KeyError):
+                core.entity_link(db, 'suggestions', [(1, 't1')], 'title')  # only a listed column takes an id
+        self.build(NOW + dt.timedelta(hours=4))
+        self.assertEqual(self.projects(), {'t1': audit, 't2': audit, 't3': None, 't4': None})
+        with self.store.connect() as db:
+            graph.delete_project(db, f'project:{audit}')
+        self.assertEqual(self.projects(), {'t1': None, 't2': None, 't3': None, 't4': None})  # at once, not at the next build
+        with self.store.connect() as db:
+            again = db.execute("INSERT INTO projects(name,created_at) VALUES('Not a project',?)", (stamp,)).lastrowid
+        self.build(NOW + dt.timedelta(hours=5))
+        self.assertEqual(self.projects(), {'t1': None, 't2': None, 't3': again, 't4': None})
+
+    def test_off_a_rename_and_a_delete_work_as_before(self):
+        self.add(tg.mail(2, 'Ann Example <ann@client.com>', 'sam@acme.com'))
+        self.build(entity_ids=False)
+        with self.store.connect() as db:
+            project = db.execute("INSERT INTO projects(name,created_at) VALUES('Launch',?)", (NOW.isoformat(),)).lastrowid
+            graph.rename(db, f'project:{project}', 'Go live', NOW.isoformat())
+            self.assertEqual(graph.delete_project(db, f'project:{project}'), {'deleted': 'Go live'})
+            self.assertNotIn('project_id', [r[1] for r in db.execute('PRAGMA table_info(suggestions)')])
 
 
 class KnownPersonallyToo(unittest.TestCase):

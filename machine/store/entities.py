@@ -37,7 +37,9 @@ once, by the first build that can tell, and not re-pointed by a join: the id may
 which entity_assertions says. When the name itself is rewritten, a trigger clears the id (core.entity_columns) and the
 next build sets the new name's. A row older
 than the oldest entity was filled back, not stamped when it was written. Projects have no entity, so a fact about a
-project has none. The histories kept since (a message's earlier readings, the proposal log, a to-do's moves) name a
+project has none: a project's own id (projects.id) is kept through a rename, so a to-do's `suggestions.project_id`
+beside `project` holds that (core.PROJECT_REFS), by the same rules; deleting the project takes it off (project_gone),
+and a project renamed onto another's name is that one's from the next build. The histories kept since (a message's earlier readings, the proposal log, a to-do's moves) name a
 signal or a to-do, never a person, and get no column.
 
 Nothing reads these yet: no prompt, share, export for other AIs or page. A split or a join moves no permission, share
@@ -170,7 +172,22 @@ def link(db):
                                                   f'WHERE t.{column} IS NULL')]
         core.entity_link(db, table, pairs)
         count += len(pairs)
+    if _has(db, 'projects'):
+        for table, name, column in core.PROJECT_REFS:  # a project's own id, where its name is (projects.name is unique, any case)
+            if column in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+                pairs = [tuple(r) for r in db.execute(f'SELECT p.id,t.rowid FROM {table} t JOIN projects p ON p.name=t.{name} COLLATE NOCASE WHERE t.{column} IS NULL')]
+                core.entity_link(db, table, pairs, column)
+                count += len(pairs)
     return count
+
+
+def project_gone(db, project_id):
+    """A project deleted for good (graph.delete_project): its id comes off every row that carries it (PROJECT_REFS),
+    so a later project that gets the same number is never taken for it. The name strings stay, as they do today."""
+    from machine.store import core  # it imports graph, which imports this module
+    for table, _, column in core.PROJECT_REFS:
+        if column in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+            db.execute(f'UPDATE {table} SET {column}=NULL WHERE {column}=?', (int(project_id),))
 
 
 def groups(nodes, gone=None):
