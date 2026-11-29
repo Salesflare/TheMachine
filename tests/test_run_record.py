@@ -327,5 +327,46 @@ class Deletes(Rig):
         self.assertEqual([self.one(f'SELECT count(*) FROM {table}') for table in run_record.TABLES], [0, 0, 0, 0])
 
 
+class PluginReport(Rig):
+    """The plugin's llm_output report (preparation_run_said): a run whose chat is never opened still has its model,
+    effort, tokens and reply. An older plugin sends none: the reply stays not_captured, as before."""
+    REPORT = {'provider': 'openai-codex', 'model': 'gpt-made-up', 'effort': 'high', 'tokens_in': 1200, 'tokens_out': 80,
+              'text': [{'text': 'A WORKING NOTE', 'signature': '{"phase":"commentary"}'}, {'text': 'The draft is ready.', 'signature': '{"phase":"final_answer"}'}]}
+
+    def run_once(self):
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        job = self.step()
+        return job
+
+    def test_the_report_keeps_model_effort_tokens_and_the_shown_reply(self):
+        job = self.run_once()
+        self.assertEqual(self.app.action('preparation_run_said', {'job_id': job, **self.REPORT}), {'ok': True, 'kept': True})
+        self.ends()
+        self.assertEqual([(a['provider'], a['model'], a['effort'], a['basis'], a['tokens_in'], a['tokens_out']) for a in self.rows('SELECT * FROM run_attempts')],
+                         [('openai-codex', 'gpt-made-up', 'high', 'reported', 1200, 80)])
+        self.assertEqual([(t['role'], t['text'], t['source'], t['gap']) for t in self.conversation()], [('reply', 'The draft is ready.', 'plugin', '')])
+        self.assertNotIn('WORKING NOTE', json.dumps(self.rows('SELECT * FROM run_turns')))
+        self.session = {'messages': [self.said(job, 'The draft is ready.', usage={'input': 1200, 'output': 80})], 'deltaCursor': 'c1'}
+        before = (self.rows('SELECT * FROM run_turns'), self.rows('SELECT * FROM run_attempts'))
+        self.chat()  # the chat's own read afterwards adds nothing twice
+        self.assertEqual((self.rows('SELECT * FROM run_turns'), self.rows('SELECT * FROM run_attempts')), before)
+
+    def test_an_older_plugin_leaves_it_not_captured_and_flag_off_keeps_nothing(self):
+        job = self.run_once()
+        self.ends()
+        self.assertEqual([(t['role'], t['text'], t['gap']) for t in self.conversation()], [('reply', None, 'not_captured')])
+        self.app.config['own_transcript'] = False
+        self.assertEqual(self.app.action('preparation_run_said', {'job_id': job, **self.REPORT}), {'ok': True, 'kept': False})
+        self.assertEqual(self.one("SELECT model FROM run_attempts WHERE run_id=?", job), 'unknown')
+
+    def test_a_report_for_no_known_run_or_a_bad_one_keeps_nothing(self):
+        self.assertEqual(self.app.action('preparation_run_said', {'job_id': 'nobody', **self.REPORT}), {'ok': True, 'kept': False})
+        job = self.run_once()
+        self.assertEqual(self.app.action('preparation_run_said', {'job_id': job, 'model': 'not a model; DROP', 'tokens_in': True, 'text': 'not a list'}),
+                         {'ok': True, 'kept': True})
+        self.assertEqual([(a['model'], a['tokens_in']) for a in self.rows('SELECT * FROM run_attempts')], [('unknown', None)])
+        self.assertEqual(self.one("SELECT count(*) FROM run_turns WHERE role='reply'"), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

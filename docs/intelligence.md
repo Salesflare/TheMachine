@@ -1206,7 +1206,7 @@ them (`App.preparation_gateway`); other AI writers will call the same two.
 - **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`journal_scrub.py`,
   with `journal_scrub`), so secrets, one-time codes and link signatures become `[redacted:secret]`, `[redacted:code]`
   or `[redacted:signature]`. Rows written before are not rewritten.
-- **Unknown stays unknown.** What ran is filled only from what the runtime reports on the session's messages. A second
+- **Unknown stays unknown.** What ran is filled only from what the runtime reports, on the session's messages or to the plugin. A second
   model reported inside one run is a second attempt with `fallback` set. A run with no ending after two days reads
   `unknown`.
 - **It stays on the Machine.** In the owner's full export; not in the knowledge export, search, Team Graph sharing,
@@ -1222,12 +1222,18 @@ them (`App.preparation_gateway`); other AI writers will call the same two.
   after it started (`run_record.pack`); `run_record.input_rows` reads both forms, deletes unpack first, and the
   prompt parts a pack names are kept.
 
+As each model call of a to-do's run ends, the plugin reports it (`llm_output`, `run_record.said`): the provider,
+model, effort and token counts, and the text parts of the run's last message, never its thinking. The service keeps
+the reply the chat would show, under the chat's own ref, so the chat's read adds nothing twice. With `own_transcript`
+off the plugin sends nothing.
+
 What the installed plugin does not report is labeled, never guessed:
 
 | Not captured yet | Reads as |
 | --- | --- |
-| The model and effort of a to-do's run whose chat was never opened afterwards, and the effort of any run | `unknown` next to what was asked |
-| The free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
+| With a plugin from before this report: the model and effort of a to-do's run whose chat was never opened afterwards | `unknown` next to what was asked |
+| The effort of a review, profile, skills or routine run | `unknown` |
+| With a plugin from before this report: the free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
 | A run from before this record | imported once from OpenClaw's store (below); what that store no longer has stays `not_captured` |
 | A run while it was off | adopted when its reply comes in, its start `not_captured` |
 | What OpenClaw adds around the start message (its system prompt, workspace files other than the rule files below, earlier turns of the session) | not in `run_inputs` |

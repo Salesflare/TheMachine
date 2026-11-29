@@ -425,6 +425,7 @@ class PreparationApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
+               'preparation_run_said': 'preparation_tool_action',
                'tool_approval_proposal': 'tool_approval_proposal_action',
                'preparation_blocked': 'preparation_blocked_action'}
 
@@ -960,6 +961,7 @@ class PreparationApp:
                 saved=preparation_state.tool_result(db,args,now())
                 run_record.journaled(db,self.config,args,now())  # a saved result is the run's reply
                 return saved
+            if name == 'preparation_run_said': return run_record.said(db,self.config,args,now())  # the plugin's llm_output: model, effort, tokens, reply
             found=preparation_state.history(db,args['job_id'],args.get('offset',0),args.get('call_ref'))
         return history_once(self.run_reads,args['job_id'],args,found)  # a page read before in this run: a short note
 

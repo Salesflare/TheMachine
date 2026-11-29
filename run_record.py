@@ -402,6 +402,40 @@ def stopped(db, config, run_id, suggestion_id, text, via, at):
             db, run_id, 'stopped', text or '', at, 'stop', 'browser' if via == 'browser' else 'chat', '' if str(text or '').strip() else 'not_applicable', suggestion_id))
 
 
+def said(db, config, args, at):
+    """The plugin's report as a to-do's run ends a model call (llm_output, preparation_run_said): the provider, model,
+    effort and token counts of that call, and the reply the chat shows from the run's last message (machine.chat.chat_items:
+    no thinking, no working notes; the plugin sends text parts only). The reply goes under the ref the chat's own read
+    uses (`history:0`), and the run counts as heard, so the chat's read, run_stamp.models and the import add nothing
+    twice. An older plugin sends nothing: the run's reply stays `not_captured` until the chat is opened. Never raises."""
+    if not on(config):
+        return {'ok': True, 'kept': False}
+
+    def work():
+        run_id = str(args.get('job_id') or '')
+        if not run_id or not _adopt(db, run_id, at):
+            return False
+        row = db.execute("SELECT suggestion_id FROM runs WHERE id=? AND kind='preparation'", (run_id,)).fetchone()
+        if not row:
+            return False
+        tokens = [args.get(k) if isinstance(args.get(k), int) and not isinstance(args.get(k), bool) else None for k in ('tokens_in', 'tokens_out')]
+        number = report(db, run_id, at, args.get('provider'), args.get('model'), *tokens)
+        effort = _word(args.get('effort'), UNKNOWN)
+        if number and effort != UNKNOWN:
+            db.execute("UPDATE run_attempts SET effort=? WHERE run_id=? AND attempt=? AND effort='unknown'", (effort, run_id, number))
+        parts = args.get('text') if isinstance(args.get('text'), list) else []
+        content = [{'type': 'text', 'text': p['text'], **({'textSignature': p['signature']} if isinstance(p.get('signature'), str) else {})}
+                   for p in parts[:50] if isinstance(p, dict) and isinstance(p.get('text'), str)]
+        if content:
+            from machine.chat import chat_items  # machine.chat reads this module's scrubber
+            message = {'role': 'assistant', 'content': content, '__openclaw': {'runId': run_id}}
+            for n, item in enumerate(i for i in chat_items([message], [], {}) if i.get('kind') == 'reply' and str(i.get('text') or '').strip()):
+                add_turn(db, run_id, 'reply', item['text'], at, f'history:{n}', 'plugin', '', row[0])
+        heard_at(db, run_id, at)
+        return True
+    return {'ok': True, 'kept': bool(_guarded('said', work))}
+
+
 def filled(db, turn_id, text, gap, source):
     """A start kept `not_captured` gets what a later read found (run_import.py): the text, scrubbed, or why not."""
     text = str(text)[:TEXT_LIMIT] if text else None
@@ -431,7 +465,7 @@ def conversation(db, suggestion_id, starts=False):
     turns = [dict(zip(('run_id', 'role', 'text', 'at', 'source', 'gap', 'id'), r)) for r in db.execute(
         'SELECT run_id,role,text,at,source,gap,id FROM run_turns WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,))]
     saved = {t['run_id'] for t in turns if t['source'] == 'result' and t['role'] in ('reply', 'asked')}
-    out = [t for t in turns if (starts or t['role'] != 'start') and not (t['source'] in ('history', 'import') and t['run_id'] in saved)]
+    out = [t for t in turns if (starts or t['role'] != 'start') and not (t['source'] in ('history', 'import', 'plugin') and t['run_id'] in saved)]
     answered = {t['run_id'] for t in out if t['role'] in ('reply', 'asked', 'stopped')}
     for run_id, run in runs.items():
         if run_id not in answered:
