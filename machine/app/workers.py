@@ -227,6 +227,12 @@ class WorkersApp:
                     LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)
+            try:  # tonight's compaction, once its run is done and outside 01:30-03:30 (retention.compact_tick)
+                compacted = retention.compact_tick(self.store.connect, timeutil.clock(), local_tz(), self.config)
+                if compacted is not None:
+                    LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.error('retention compaction error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
                 self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model())
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes

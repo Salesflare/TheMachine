@@ -1218,7 +1218,9 @@ them (`App.preparation_gateway`); other AI writers will call the same two.
   that is deleted takes its runs whole (`run_record.forget_todos`; no screen deletes one today). Account deletion wipes
   the Machine.
 - **Time.** Rows stay while `keep_experience` is on. With it off they go 60 days after the run started. Every security
-  level keeps them the same, Careful too.
+  level keeps them the same, Careful too. With `compact_experience`, a run's inputs are packed into one row 90 days
+  after it started (`run_record.pack`); `run_record.input_rows` reads both forms, deletes unpack first, and the
+  prompt parts a pack names are kept.
 
 What the installed plugin does not report is labeled, never guessed:
 
