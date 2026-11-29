@@ -7461,6 +7461,7 @@
  "Your email is never added automatically": "メールアドレスが自動で追加されることはありません",
  "Your email is ready on the to-do. Read it, then send it yourself.": "メールはToDoに用意されています。内容を確認してから、自分で送信してください。",
  "Your email, what comes in and what you send.": "メールの送受信をまとめて確認できます。",
+ "Your email, {}": "メールアドレス：{}",
  "Your export is ready until {}.": "エクスポートは{}までダウンロードできます。",
  "Your first to-dos show up here": "最初のToDoはここに表示されます",
  "Your friends": "友達",
