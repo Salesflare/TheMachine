@@ -32,7 +32,7 @@ import mail_senders
 from machine import kinds, todo_states
 from machine.cards import snooze_time
 from machine.owner_error import OwnerError
-from machine.store import todo_moves
+from machine.store import decision_rows, todo_moves
 from machine.text import encoded
 import next_actions
 from timeutil import local_tz
@@ -59,6 +59,11 @@ LOG = ('CREATE TABLE IF NOT EXISTS scheduled_send_log(id INTEGER PRIMARY KEY,sen
 def ensure(db):
     db.execute(SCHEMA)
     db.execute(LOG)
+    have = {r[1] for r in db.execute('PRAGMA table_info(scheduled_sends)')}
+    if 'on_revision' not in have:  # what was on screen at the approval, and where (decision_rows.shown)
+        db.execute('ALTER TABLE scheduled_sends ADD COLUMN on_revision INTEGER')
+    if 'surface' not in have:
+        db.execute('ALTER TABLE scheduled_sends ADD COLUMN surface TEXT')
     db.execute('CREATE INDEX IF NOT EXISTS scheduled_sends_card ON scheduled_sends(suggestion_id,state)')
     db.execute('CREATE INDEX IF NOT EXISTS scheduled_sends_job ON scheduled_sends(job_id)')
 
@@ -138,9 +143,10 @@ def schedule(db, suggestion, revision, action, approval_id, source, basis, send_
             db.execute("UPDATE scheduled_sends SET state='canceled',updated_at=? WHERE id=?", (at, old['id']))
     row = {'id': uuid.uuid4().hex, 'suggestion_id': sid, 'send_at': send_at}
     top = db.execute('SELECT COALESCE(MAX(id),0) FROM events').fetchone()[0]
-    db.execute('INSERT INTO scheduled_sends(id,suggestion_id,revision,payload,send_at,approved_at,approval_id,source,basis,state,from_id,updated_at) '
-               "VALUES(?,?,?,?,?,?,?,?,?,'waiting',?,?)",
-               (row['id'], sid, revision, encoded(action), send_at, at, approval_id, source, basis, top, at))
+    on_revision, surface = decision_rows.shown(db, sid) if decision_rows.named(source, approval_id)[0] == decision_rows.OWNER else (None, None)
+    db.execute('INSERT INTO scheduled_sends(id,suggestion_id,revision,payload,send_at,approved_at,approval_id,source,basis,state,from_id,updated_at,'
+               "on_revision,surface) VALUES(?,?,?,?,?,?,?,?,?,'waiting',?,?,?,?)",
+               (row['id'], sid, revision, encoded(action), send_at, at, approval_id, source, basis, top, at, on_revision, surface))
     db.execute("UPDATE suggestions SET snoozed_until=?,resume_status='prepared',undo_until=NULL,feedback_until=NULL,early=0 WHERE id=?", (send_at, sid))
     todo_moves.transition(db, sid, todo_states.SNOOZED, 'send_later', at=at)
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (sid,))
@@ -216,8 +222,8 @@ def release(db, rows, at, state='queued'):
         db.execute('UPDATE scheduled_sends SET job_id=? WHERE id=?', (job_id, row['id']))
         if job_id is None:
             continue
-        db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   (row['approval_id'], row['suggestion_id'], 'send', '', row['source'], at))
+        decision_rows.write(db, row['approval_id'], row['suggestion_id'], 'send', '', row['source'], at, who=decision_rows.AS_NAMED,
+                            on_revision=row['on_revision'], surface=row['surface'], ignore=True)
         # A follow-up joins its batch's spacing; queued as of its approval, so a pause since then holds it
         follow_ups.queued(db, row['suggestion_id'], job_id, json.loads(row['payload']), row['approved_at'])
         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (row['suggestion_id'],))

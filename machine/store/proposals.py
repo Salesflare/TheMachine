@@ -217,6 +217,32 @@ def presented(db, suggestion_id, draft_revision):
     return 0
 
 
+def newest(db, suggestion_ids):
+    """{to-do: its newest revision's number}, for the status: the `rev` a client sends back with a tap (decision_rows)."""
+    return dict(db.execute('SELECT suggestion_id,max(revision) FROM proposal_revisions WHERE suggestion_id IN (SELECT value FROM json_each(?)) '
+                           'GROUP BY suggestion_id', (json.dumps(list(suggestion_ids)),)).fetchall()) if on(db) else {}
+
+
+def shown(db, suggestion_id, revision):
+    """The revision a client says was on screen, when the log can stand behind it, else None: the to-do has that
+    revision, and none after it is one nobody dated (keep). Such a revision was written at a time nobody knows, so the
+    screen may have had it under the number before; then what the tap answered is not known, and it is never guessed."""
+    if not on(db) or not suggestion_id or not revision:
+        return None
+    keep(db, suggestion_id)
+    rows = db.execute('SELECT revision,made_at FROM proposal_revisions WHERE suggestion_id=? AND revision>=? ORDER BY revision', (suggestion_id, revision)).fetchall()
+    if not rows or rows[0]['revision'] != revision or any(r['made_at'] is None for r in rows[1:]):
+        return None
+    return revision
+
+
+def read_out(db, suggestion_id, draft_revision):
+    """The revision Talk last read this draft out as (talk_live.saw kept it), None when it kept none."""
+    said = [r['proposal_revision'] for r in talk_live.showings(db, suggestion_id)
+            if r['revision'] == draft_revision and r['signal_kind'] == 'draft_read_aloud' and r['proposal_revision']]
+    return said[-1] if said else None
+
+
 def history(db, suggestion_id):
     """A to-do's revisions, oldest first, as they were: for the owner's own tools and tests. `shown` lists each
     presentation that was proven; shown_state is 'shown' or 'unknown', never "not shown"."""

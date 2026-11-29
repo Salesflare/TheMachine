@@ -19,7 +19,7 @@ import locale_prefs
 import mail_senders
 import meeting_mail
 import meeting_prep
-from machine.store import done_checks, graph_identifiers, message_view, outcomes, result_checks
+from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
@@ -263,9 +263,7 @@ def return_waiting(db):
         todo_moves.transition(db, row['id'], todo_states.PENDING, 'chase_time', at=stamp)
         if row['done_when']:  # still no result (outcomes.py): a nudge is one tap in its chat, drafted only when they ask
             db.execute('UPDATE suggestions SET chat_asks=? WHERE id=?', (encoded([outcomes.nudge_ask()]), row['id']))
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('update:' + uuid.uuid4().hex, row['id'], 'update', 'Brought back: still waiting on ' + who,
-                    'assistant', stamp))
+        decision_rows.write(db, 'update:' + uuid.uuid4().hex, row['id'], 'update', 'Brought back: still waiting on ' + who, 'assistant', stamp, who=decision_rows.BY_RULE)
         db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
                    "status=CASE WHEN status IN ('sending') THEN status ELSE 'queued' END,reminder=1,error=NULL,"
                    "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (row['id'], stamp))
@@ -524,8 +522,7 @@ class CardsStore:
             row = db.execute('SELECT status,body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not row or row['status'] != todo_states.PENDING:
                 return {'skipped': 'no longer new'}
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       ('code-draft:' + suggestion_id, suggestion_id, 'prepare_ahead', '', 'assistant', now()))
+            decision_rows.write(db, 'code-draft:' + suggestion_id, suggestion_id, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_RULE)
             todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'prepare_ahead')
             body = row['body']
         return self.prepare(suggestion_id, body, next_action=next_action)
@@ -717,8 +714,7 @@ class CardsStore:
                 # reaches the owner once it's ready. Sending or changing anything still waits for
                 # their tap; if it can't finish, the card arrives as a normal suggestion.
                 decision_id = 'ahead:' + suggestion_id
-                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           (decision_id, suggestion_id, 'prepare_ahead', '', 'assistant', now()))
+                decision_rows.write(db, decision_id, suggestion_id, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_MACHINE)
                 db.execute('UPDATE suggestions SET early=1 WHERE id=?', (suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'prepare_ahead')
                 self.queue_preparation(db, suggestion_id, decision_id)
@@ -742,8 +738,7 @@ class CardsStore:
                    (title[:300], title[:300], kept_based_on(card, body), body[:5000], encoded(ids), encoded(accounts), source_line(evidence, db), due,
                     encoded({'state': 'waiting', 'waiting_on': waiting_on, 'until': until}), sid))
         todo_moves.transition(db, sid, todo_states.PREPARED, 'waits_on_others', at=stamp)
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('update:' + uuid.uuid4().hex, sid, 'update', f'Updated with a new signal. Waiting on: {waiting_on}', 'assistant', stamp))
+        decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', f'Updated with a new signal. Waiting on: {waiting_on}', 'assistant', stamp, who=decision_rows.BY_MACHINE)
         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')", (stamp, sid))
         db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','starting','running','blocked')", (stamp, sid))
         # Nothing new for the owner: no notification, and one already sent is edited to match.
@@ -784,8 +779,7 @@ class CardsStore:
             # the meeting leads its source line, but it is no news, so where it is (and whether it was sent) stays.
             db.execute('UPDATE suggestions SET event_ids=?,account_ids=?,source_line=? WHERE id=?',
                        (encoded(ids), encoded(accounts), source_line([evidence[i] for i in ids if i in evidence], db), sid))
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       ('update:' + uuid.uuid4().hex, sid, 'update', "The meeting's notes came in another way and were added", 'assistant', stamp))
+            decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', "The meeting's notes came in another way and were added", 'assistant', stamp, who=decision_rows.BY_MACHINE)
             return {'id': sid, 'status': card['status'], 'duplicate': False, 'attached': True,
                     'note': 'The same meeting\'s notes were already on this to-do another way: added as evidence, and the meeting '
                             'leads its source. Nothing new went to the owner.'}
@@ -797,8 +791,7 @@ class CardsStore:
         if closed and not reopen:
             db.execute('UPDATE suggestions SET event_ids=?,account_ids=? WHERE id=?', (encoded(ids), encoded(accounts), sid))
             if added:
-                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           ('update:' + uuid.uuid4().hex, sid, 'update', f'A later message was added: {title[:150]}', 'assistant', stamp))
+                decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', f'A later message was added: {title[:150]}', 'assistant', stamp, who=decision_rows.BY_MACHINE)
             return {'id': sid, 'status': card['status'], 'duplicate': False, 'attached': True,
                     'note': 'Kept on the closed card as evidence; nothing was sent to the owner. If this genuinely needs the owner again, '
                             'call suggest again with card_id and reopen:true.'}
@@ -832,15 +825,13 @@ class CardsStore:
         todo_moves.transition(db, sid, status, 'new_signal', at=stamp)
         was = (f"Updated with a new signal{' and brought back' if waiting else ' and reopened' if closed else ''}."
                + (f" Before: {card['title'][:150]}" if title[:300] != card['title'] else ''))
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('update:' + uuid.uuid4().hex, sid, 'update', was, 'assistant', stamp))
+        decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', was, 'assistant', stamp, who=decision_rows.BY_MACHINE)
         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')", (stamp, sid))
         if project:
             graph.label(db, event_ids, project, 'card', stamp)
         if ahead:
             decision_id = 'ahead:' + uuid.uuid4().hex
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, sid, 'prepare_ahead', '', 'assistant', stamp))
+            decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'assistant', stamp, who=decision_rows.BY_MACHINE)
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status='done'", (stamp, sid))
             self.queue_preparation(db, sid, decision_id)
         elif status == 'pending':
@@ -881,8 +872,7 @@ class CardsStore:
     def start_ahead(self, db, sid, decision_id, told=False):
         """A to-do still waiting on the owner gets its draft ahead now: the decision, its state and the run's place. told:
         the message already sent about it is edited to match."""
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   (decision_id, sid, 'prepare_ahead', '', 'assistant', now()))
+        decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_MACHINE)
         db.execute('UPDATE suggestions SET early=1 WHERE id=?', (sid,))
         todo_moves.transition(db, sid, todo_states.ACCEPTED, 'prepare_ahead')
         self.queue_preparation(db, sid, decision_id)
@@ -945,8 +935,7 @@ class CardsStore:
                    ((title[:300], title[:300]) if retitle else ()) + (based, body[:5000], encoded(ids), encoded(accounts), source_line(evidence, db), due, sid))
         if pinned:
             db.execute('UPDATE suggestions SET area=? WHERE id=?', (pinned, sid))
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('update:' + uuid.uuid4().hex, sid, 'update', f"Filled in by the review. Before: {card['title'][:150]}", 'assistant', stamp))
+        decision_rows.write(db, 'update:' + uuid.uuid4().hex, sid, 'update', f"Filled in by the review. Before: {card['title'][:150]}", 'assistant', stamp, who=decision_rows.BY_MACHINE)
         if project:
             graph.label(db, event_ids, project, 'card', stamp)
             db.execute("UPDATE suggestions SET project=coalesce(project,(SELECT name FROM projects WHERE name=? COLLATE NOCASE)),project_by=coalesce(project_by,'review') WHERE id=? AND project_by IS NOT 'owner'",
@@ -954,8 +943,7 @@ class CardsStore:
         ahead = bool(ahead) and card['status'] == 'pending' and not active_preview(db)
         if ahead:
             decision_id = 'ahead:' + uuid.uuid4().hex
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, sid, 'prepare_ahead', '', 'assistant', stamp))
+            decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'assistant', stamp, who=decision_rows.BY_MACHINE)
             db.execute('UPDATE suggestions SET early=1 WHERE id=?', (sid,))
             todo_moves.transition(db, sid, todo_states.ACCEPTED, 'prepare_ahead', at=stamp)
             self.queue_preparation(db, sid, decision_id)
@@ -1106,8 +1094,7 @@ class CardsStore:
             if new == row['title'] and kept == row['title_suggested']:
                 return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, 'unchanged': True}
             db.execute('UPDATE suggestions SET title=?,title_suggested=?,title_source=? WHERE id=?', (new, kept, 'auto' if kept is None else 'user', suggestion_id))
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, suggestion_id, 'rename' if kept is not None else 'rename_reset', '', source, now()))
+            decision_rows.write(db, decision_id, suggestion_id, 'rename' if kept is not None else 'rename_reset', '', source, now(), who=decision_rows.AS_NAMED)
             # A card already in Telegram is edited to the new title.
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, **({'title_suggested': kept} if kept is not None else {})}
@@ -1155,8 +1142,7 @@ class CardsStore:
             if undo is not None:  # an undo is no move of its own to undo later
                 db.execute('UPDATE card_moves SET undone_at=created_at WHERE decision_id=?', (decision_id,))
             db.execute('UPDATE suggestions SET account_ids=?,area=? WHERE id=?', (encoded(ids), pinned, suggestion_id))
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, suggestion_id, 'move_undo' if undo is not None else 'move', '', source, now()))
+            decision_rows.write(db, decision_id, suggestion_id, 'move_undo' if undo is not None else 'move', '', source, now(), who=decision_rows.AS_NAMED)
             # Its Telegram card shows the other area's text rules (Careful hides card text on a lock screen for Work)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         line = todo_areas.moved_line(area, companies, accounts)
@@ -1196,8 +1182,7 @@ class CardsStore:
             db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (encoded(ids + [i for i in asked if i in live and i not in ids]), suggestion_id))
             db.execute('INSERT INTO card_uses(decision_id,suggestion_id,event_ids,mail,created_at) VALUES(?,?,?,?,?)',
                        (decision_id, suggestion_id, encoded(live), int(view['mail']), now()))
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, suggestion_id, 'use_sources', '', source, now()))
+            decision_rows.write(db, decision_id, suggestion_id, 'use_sources', '', source, now(), who=decision_rows.AS_NAMED)
         out = {'id': suggestion_id, 'line': i18n.t(use_line(view['n'], view['mail'])), 'resumed': False}
         try:
             self.decide(suggestion_id, 'retry', '', 'used:' + decision_id, 'used')  # no Try again line: they tapped Use
@@ -1224,8 +1209,7 @@ class CardsStore:
             other = db.execute('SELECT * FROM suggestions WHERE id=?', (offer['card_id'],)).fetchone()
             if not merge or not other or other['status'] in todo_states.CLOSED:
                 db.execute('UPDATE suggestions SET merge_offer=? WHERE id=?', (encoded({**offer, 'kept': True}), suggestion_id))
-                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           (decision_id, suggestion_id, 'keep_both', '', source, stamp))
+                decision_rows.write(db, decision_id, suggestion_id, 'keep_both', '', source, stamp, who=decision_rows.AS_NAMED)
                 return {'id': suggestion_id, 'merged': False}
             ids = json.loads(other['event_ids'] or '[]')
             ids += [i for i in json.loads(own['event_ids'] or '[]') if i not in ids]
@@ -1245,8 +1229,7 @@ class CardsStore:
             chat_files.move(db, own['id'], other['id'])  # the files the owner made their to-do with
             db.execute('UPDATE suggestions SET closed_from=status,merge_offer=NULL WHERE id=?', (own['id'],))
             todo_moves.transition(db, own['id'], todo_states.REJECTED, 'merged', at=stamp)
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, own['id'], 'merge', '', source, stamp))
+            decision_rows.write(db, decision_id, own['id'], 'merge', '', source, stamp, who=decision_rows.AS_NAMED)
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status!='done'", (stamp, own['id']))
             db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','blocked')", (stamp, own['id']))
             db.execute("UPDATE deliveries SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','not_sent')", (stamp, own['id']))
@@ -1291,14 +1274,12 @@ class CardsStore:
                 # Their promise's to-do: a reply is no sign it was kept. The nudge waits no longer, the to-do stays open
                 # with its done when, and the review that reads the reply closes it (looks_handled) when it delivers.
                 db.execute('UPDATE suggestions SET awaiting=? WHERE id=?', (encoded({**watch, 'since': answer['occurred_at']}), row['id']))
-                db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           (f"{WROTE_AGAIN_PREFIX}{row['id']}:{answer['id']}", row['id'], 'update', '', 'assistant', stamp))
+                decision_rows.write(db, f"{WROTE_AGAIN_PREFIX}{row['id']}:{answer['id']}", row['id'], 'update', '', 'assistant', stamp, who=decision_rows.BY_RULE, ignore=True)
                 db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL AND status='queued'", (stamp, row['id']))
                 continue
             db.execute('UPDATE suggestions SET early=0 WHERE id=?', (row['id'],))
             todo_moves.transition(db, row['id'], todo_states.COMPLETED, 'they_wrote_again', at=stamp)
-            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)",
-                       ('followed-up:' + row['id'], row['id'], 'complete', f"They followed up: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp))
+            decision_rows.write(db, 'followed-up:' + row['id'], row['id'], 'complete', f"They followed up: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp, who=decision_rows.BY_RULE)
             db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=?", (stamp, row['id']))
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','starting','running','blocked')", (stamp, row['id']))
         # A task handed to someone closes when they answer; their answer is reviewed as a reply to
@@ -1318,7 +1299,6 @@ class CardsStore:
             db.execute("UPDATE suggestions SET completed_from='prepared',snoozed_until=NULL,resume_status=NULL,awaiting=? WHERE id=?",
                        (encoded({**watch, 'answered': answer['title'][:150]}), row['id']))
             todo_moves.transition(db, row['id'], todo_states.COMPLETED, 'delegate_answered', at=stamp)
-            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)",
-                       ('answered:' + row['id'], row['id'], 'complete', f"{watch['name']} replied: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp))
+            decision_rows.write(db, 'answered:' + row['id'], row['id'], 'complete', f"{watch['name']} replied: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp, who=decision_rows.BY_RULE)
             db.execute("UPDATE deliveries SET reminder=0,needs_edit=1,updated_at=? WHERE suggestion_id=?", (stamp, row['id']))
             db.execute("UPDATE deliveries SET status='cancelled' WHERE suggestion_id=? AND status='queued'", (row['id'],))

@@ -66,7 +66,7 @@ from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owne
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view
-from machine.store import review_last_look, send_later
+from machine.store import proposals, review_last_look, send_later
 from machine.store.review import own_message, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
@@ -103,13 +103,13 @@ CARD_KEEP_S = 120
 CARDS = stamps.Kept(4)
 # The status is kept between polls by the change counters of every table but these (StatusApp.status_kept): tables it
 # never reads that are written all day in the background (meaning search, logs, the Network's transport, runs; not
-# ai_writes: Learning's waiting rules are read from it). A
+# ai_writes: Learning's waiting rules are read from it; not proposal_revisions: each to-do's `rev` is read from it). A
 # test checks a status build reads none of them; a table not listed is counted, so a new one never leaves it stale.
 STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts', 'ai_activity', 'ai_folded', 'ai_tokens',
                 'android_inbox', 'android_receipts', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'fact_vectors', 'fleet_learn_vectors',
                 'gateway_starts', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
-                'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_revisions', 'proposal_evidence', 'record_changes',
+                'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
                 'team_blobs', 'team_files', 'team_mail')
 # What only the connections' cards read (connector_views): a sync round writes these, and only the cards are made again.
@@ -936,8 +936,9 @@ class ViewsStore(ConversationStore):
         empty list for them (the dashboard's status makes them apart, connector_views)."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
-            result = {table: [dict(r) for r in db.execute('SELECT * FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
-                      for table, column in [('suggestions', 'created_at'), ('decisions', 'created_at'), ('analyses', 'started_at')]}
+            result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
+                      for table, column, what in [('suggestions', 'created_at', '*'), ('decisions', 'created_at', 'id,suggestion_id,choice,feedback,source,created_at'),
+                                                  ('analyses', 'started_at', '*')]}
             result['promises'] = promises
             annotations={r['decision_id']:r for r in db.execute('SELECT decision_id,status,reason,superseded_by FROM decision_annotations WHERE decision_id IN (SELECT value FROM json_each(?))',
                                                                  (json.dumps([d['id'] for d in result['decisions']]),))}  # one read, not one per decision
@@ -987,9 +988,12 @@ class ViewsStore(ConversationStore):
                     return True  # unreadable: kept, as before
             recent = {r['id']: r['closed_at'] for n, r in enumerate(self.done_rows(db)[:100]) if n < done or today(r['closed_at'])}
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
+            revisions = proposals.newest(db, [card['id'] for card in result['suggestions']])
             for card in result['suggestions']:
                 if card['id'] in recent:
                     card['closed_at'] = recent[card['id']]
+                if revisions.get(card['id']):  # the version on screen, sent back with a tap (machine/store/decision_rows.py)
+                    card['rev'] = revisions[card['id']]
             self.card_views(db, result['suggestions'], jobs=False)
             # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
             result['done_counts'] = self.done_counts(db)

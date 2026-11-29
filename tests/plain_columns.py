@@ -21,7 +21,7 @@ analyses.items analyses.resumed_from android_feed_health.last_checked android_fe
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
-chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name draft_seen.digest
+chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
 email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
 facts.merged_into facts.side fact_search_config.k fact_search_config.v family_invite_log.what fault_versions.fingerprint
 faults.fingerprint faults.origin first_pass.verdict first_pass.what fleet_briefs.every fleet_claims.offer
@@ -47,7 +47,7 @@ projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subsc
 purchases.area recap_items.week recap_items.ref recaps.week record_changes.field recurring_offers.rule recurring_offers.anchor recurring_series.rule
 recurring_series.anchor recurring_series.last_done recurring_series.method recurring_series.method_prev recurring_series.method_card
 retention_runs.report review_misses.origin routines.rule routines.anchor routines.origin routines.old_job routines.name_check
-rule_changes.ref secondhand_searches.tab secondhand_seen.item secondhand_seen.how share_threads.verdict share_threads.hand
+rule_changes.ref scheduled_sends.surface secondhand_searches.tab secondhand_seen.item secondhand_seen.how share_threads.verdict share_threads.hand
 share_threads.suggest side_changes.before side_changes.after side_changes.why skill_hints.skill skill_clusters.relation
 skills.origin skills.shared store_fixes.name subs_items.next subs_kept.amount
 subs_kept.currency subs_state.name subs_state.value suggestions.deliver_after suggestions.done_report suggestions.origin suggestions.evidence_versions

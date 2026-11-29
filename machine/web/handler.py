@@ -40,7 +40,7 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
-from machine.store import message_view
+from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, encoded, shown_body
@@ -1217,7 +1217,8 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
+                with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')):
+                    result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
                 # what a review, preparation or other agent reads names Slack members, never their ids
                 self.output(200, result if dashboard else app.store.slack_named_out(result))
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:

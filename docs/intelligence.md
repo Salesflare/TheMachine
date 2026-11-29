@@ -1723,6 +1723,36 @@ about 1 KB and a line on why there is no to-do under half a KB: 40 to 60 MB in a
 `"keep_proposals": false` in config.json turns it off: nothing new is logged, what was kept stays, and deletion still
 reaches it.
 
+## Decisions bound and typed
+
+Each decision on a to-do (Do it, Done, Dismiss, Snooze, a note, a send, and the ones The Machine makes by itself) is
+one row of `decisions`, written in one place (`machine/store/decision_rows.py`). Beside what was decided and when, a
+row says:
+
+- **Who** (`actor`): `owner`; `machine-rule` when a fixed rule did it (a to-do that woke, a send that went, a sign-in
+  that worked); `machine-model` when it follows what a model wrote or judged (it looked done, a run read your words as
+  asking for it); `machine` when it was The Machine and the row does not say which; `teammate` for an answer that came
+  through a Work Fleet; `ai:<connection>` for a connected AI (nothing writes one yet); `unknown`.
+- **Where** (`surface`): `dashboard`, `phone_app`, `desktop_app`, `notification`, `telegram`, `talk`, `chat`, `fleet`,
+  `connected_ai`, `automatic` or `unknown`. The dashboard page says which app it ran in when its User-Agent tells.
+- **Which version** (`on_revision`): the revision of the to-do in [the proposal log](#the-proposal-log) that was on
+  screen. The status gives each to-do its newest revision's number (`rev`), the page sends it back with the tap, and a
+  change that waits on the device while offline keeps the number from its tap. So when a review rewrites a to-do while
+  you have it open, your decision names the version you saw, not the newest. Talk's spoken yes names the revision it
+  read out, and a message approved for later keeps it until its time. The number and the to-do's id are two columns,
+  never text.
+- **Until when** (`until`): the time a snooze ends, as decided then. The to-do's own row holds only the current one.
+
+Unknown stays unknown. `on_revision` is empty for a tap from Telegram, a notification button or the desktop app's
+robot (they send no number yet), for a number the log does not hold, and when the to-do has a later version that
+nobody dated: it is never filled in from the newest version. Decisions from before these columns got `actor` once,
+from their source and id; their surface, revision and snooze time were never noted and stay empty.
+
+This is a record only. It adds no check and no question, and changes nothing about what you, The Machine or a
+teammate can do: a send still goes for exactly the draft you approved, as before. No model is asked anything. The four
+columns hold no message text, and the rows leave with their to-do as they did. About 50 bytes per decision: under 2 MB
+a year at 100 decisions a day.
+
 ## Deleting someone
 
 **Delete permanently…**, in the ⋯ menu on a person's page, removes them and everything The Machine knows about them:

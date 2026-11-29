@@ -15,7 +15,7 @@ import i18n
 import locale_prefs
 import mail_senders
 from machine.sources.slack import slack_ids_named, slack_name_table
-from machine.store import graph_identifiers, todo_moves
+from machine.store import decision_rows, graph_identifiers, todo_moves
 from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.voices import OWN_KINDS
@@ -327,8 +327,7 @@ def keep_owed(db, row, sents, job_id, stamp, digest_at='08:30'):
     db.execute("UPDATE suggestions SET due_at=CASE WHEN due=? THEN due_at END,due=?,body=?,based_on=NULL,next_action=NULL,outcome=NULL,handled_hint=NULL,early=0,snoozed_until=NULL,"
                'resume_status=NULL,undo_until=NULL,deliver_after=NULL,feedback_until=NULL WHERE id=?', (due, due, body, row['id']))
     todo_moves.transition(db, row['id'], todo_states.PENDING, 'still_owed', at=stamp)
-    db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (OWED_PREFIX + job_id, row['id'], 'update', '' if owed_sents else UNSURE, 'assistant', stamp))
+    decision_rows.write(db, OWED_PREFIX + job_id, row['id'], 'update', '' if owed_sents else UNSURE, 'assistant', stamp, who=decision_rows.BY_MACHINE, ignore=True)
     db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='queued'", (row['id'],))
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
     # `what` is sealed with a fresh nonce each time: the same promise is found by opening this to-do's own, never the

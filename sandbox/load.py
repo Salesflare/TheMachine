@@ -614,6 +614,7 @@ def load_learned(db, base):
     """A person's Recent changes (record_log.py): where they work, read in a signature; how they relate to a colleague;
     and a fact from the owner's note on a to-do that a newer note updated (the older one condensed into it)."""
     import graph
+    from machine.store import decision_rows
 
     def person(address):
         row = db.execute("SELECT n.id FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value=?",
@@ -633,9 +634,8 @@ def load_learned(db, base):
     if colleague and renewal:
         graph.relate(db, who, colleague, 'colleague of', 'review', stamp(60 * 30, base), event_id=renewal)
     card = hashlib.sha256(b'closed10').hexdigest()[:16]  # the owner's two notes on that to-do; load_learned_facts keeps them
-    db.executemany("INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'other',?,'dashboard',?)",
-                   [('sandbox-note-1', card, 'The renewal is for 40 seats.', stamp(60 * 70, base)),
-                    ('sandbox-note-2', card, 'They cut it to 8 seats.', stamp(60 * 6, base))])
+    for note, words, minutes in (('sandbox-note-1', 'The renewal is for 40 seats.', 60 * 70), ('sandbox-note-2', 'They cut it to 8 seats.', 60 * 6)):
+        decision_rows.write(db, note, card, 'other', words, 'dashboard', stamp(minutes, base), who=decision_rows.AS_NAMED, ignore=True)
 
 
 def load_learned_facts(store):
@@ -782,6 +782,7 @@ def send_later_card(db, card, card_id, at, base):
 
 def load_cards(db, fixture, ids, base):
     import graph
+    from machine.store import decision_rows
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
     for card in fixture['cards']:
@@ -815,8 +816,7 @@ def load_cards(db, fixture, ids, base):
         if card.get('project'):  # Graph > Projects: the card's thread carries its project, as a review labels it
             graph.label(db, event_ids, card['project'], 'review', created)
         if card.get('choice'):
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       ('d' + card_id, card_id, card['choice'], '', 'dashboard', stamp(max(card['minutes_ago'] - 30, 1), base)))
+            decision_rows.write(db, 'd' + card_id, card_id, card['choice'], '', 'dashboard', stamp(max(card['minutes_ago'] - 30, 1), base), who=decision_rows.AS_NAMED)
     for p in fixture['promises']:
         if p['event'] not in ids:
             continue

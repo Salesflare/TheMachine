@@ -7,7 +7,7 @@ import json
 import error_feed
 from machine.faults import FAULT_STEPS
 from machine import todo_states
-from machine.store import todo_moves
+from machine.store import decision_rows, todo_moves
 from timeutil import now
 
 
@@ -72,8 +72,7 @@ class FaultsStore:
                     continue
                 db.execute("UPDATE suggestions SET completed_from='pending',early=0 WHERE id=?", (row['id'],))
                 todo_moves.transition(db, row['id'], todo_states.COMPLETED, 'fault_stopped', at=stamp)
-                db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           ('fault-stopped:' + row['id'], row['id'], 'complete', 'The error stopped after an update: not seen for a day.', 'assistant', stamp))
+                decision_rows.write(db, 'fault-stopped:' + row['id'], row['id'], 'complete', 'The error stopped after an update: not seen for a day.', 'assistant', stamp, who=decision_rows.BY_RULE, ignore=True)
                 db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL", (stamp, row['id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
                 closed.append(row['id'])

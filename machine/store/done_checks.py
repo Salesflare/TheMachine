@@ -39,7 +39,7 @@ import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.text import encoded
-from machine.store import outcomes
+from machine.store import decision_rows, outcomes
 from timeutil import local_tz
 
 KIND = 'page'
@@ -218,8 +218,7 @@ def judge(lines, words):
 
 
 def _line(db, sid, text, stamp, key):
-    db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (PREFIX + hashlib.sha256(f'{sid}:{key}'.encode()).hexdigest()[:32], sid, 'update', text[:200], 'assistant', stamp))
+    decision_rows.write(db, PREFIX + hashlib.sha256(f'{sid}:{key}'.encode()).hexdigest()[:32], sid, 'update', text[:200], 'assistant', stamp, who=decision_rows.BY_RULE, ignore=True)
 
 
 def _deadline_end(row):

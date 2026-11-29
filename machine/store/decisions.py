@@ -42,7 +42,7 @@ from machine.store.cards import return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
-from machine.store import outcomes
+from machine.store import decision_rows, outcomes
 from machine.store.review import intercom_handled
 import skills
 from timeutil import local_tz, now
@@ -318,8 +318,7 @@ def close_by_itself(db, row, decision_id, feedback, source, stamp, undo_hours, l
     sid = row['id']
     prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
     resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
-    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (decision_id, sid, 'complete', feedback, source, stamp))
+    decision_rows.write(db, decision_id, sid, 'complete', feedback, source, stamp, who=decision_rows.AS_NAMED)
     db.execute("UPDATE suggestions SET completed_from=?,closed_from=?,closed_decision_id=?,undo_until=?,closed_state=?,"
                'snoozed_until=NULL,resume_status=NULL,feedback_until=NULL' + (',expired_at=?' if lapsed else '') + ' WHERE id=?',
                (resume if resume in todo_states.OPEN_NOT_SNOOZED else 'pending', row['status'], decision_id,
@@ -533,7 +532,7 @@ def _not_done(db, row, feedback, decision_id, source):
         said = {}
     why = (said.get('reason') if isinstance(said, dict) else '') or first_sentence(row['body'])
     note = ' '.join(str(feedback or '').split()) or 'Not done yet. It looked done because: ' + why
-    db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)', (decision_id, row['id'], 'not_done', note[:5000], source, now()))
+    decision_rows.write(db, decision_id, row['id'], 'not_done', note[:5000], source, now(), who=decision_rows.AS_NAMED)
     status = 'pending' if row['status'] == 'prepared' and outcome_state(row) == 'already_done' else row['status']
     db.execute("UPDATE suggestions SET handled_hint=NULL,outcome=CASE WHEN ?='pending' THEN NULL ELSE outcome END,undo_until=NULL WHERE id=?",
                (status, row['id']))
@@ -691,8 +690,7 @@ class DecisionsStore:
     def routine_change_line(self, db, suggestion_id, name):
         """The to-do's chat line once its routine took the change its note taught (routine_changes.save): "Changed the
         routine X" (card_chat)."""
-        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('routine-change:' + uuid.uuid4().hex, suggestion_id, 'routine_change', name, 'dashboard', now()))
+        decision_rows.write(db, 'routine-change:' + uuid.uuid4().hex, suggestion_id, 'routine_change', name, 'dashboard', now(), who=decision_rows.AS_NAMED)
 
     def decide(self, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False,
                reviewed=None, files=None):
@@ -863,7 +861,7 @@ class DecisionsStore:
                     return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_undo'}
                 raise OwnerError('A newer decision replaced this action')
             restored = row['closed_from'] or 'pending'
-            db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',(decision_id,suggestion_id,choice,feedback[:5000],source,now()))
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
             previous=json.loads(row['closed_state'] or '{}')
             db.execute('UPDATE suggestions SET snoozed_until=?,resume_status=?,undo_until=NULL,feedback_until=NULL WHERE id=?',
                        (previous.get('snoozed_until'),previous.get('resume_status'),suggestion_id))
@@ -907,7 +905,7 @@ class DecisionsStore:
                 # Closed, snoozed or never started meanwhile: a stale tap, not an error (and never one in the ordered
                 # Telegram ingress queue). The card redraws as it is now.
                 return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_retry','already':'closed'}
-            db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',(decision_id,suggestion_id,choice,feedback[:5000],source,now()))
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
             if ahead:  # Try again accepts it first: a run works only on an accepted to-do (preparation_state.tool_intent)
                 db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=?',(suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'retry')
@@ -928,8 +926,7 @@ class DecisionsStore:
             restored = row['completed_from'] or 'accepted'
             if restored not in todo_states.OPEN_NOT_SNOOZED:
                 restored = 'accepted'
-            db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',
-                       (decision_id,suggestion_id,choice,feedback[:5000],source,now()))
+            decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
             db.execute('UPDATE suggestions SET completed_from=?,snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,feedback_request_id=NULL,undo_until=NULL WHERE id=?',
                        (restored,suggestion_id))
             db.execute('UPDATE suggestions SET expires_at=NULL,expired_at=NULL WHERE id=? AND expired_at IS NOT NULL',(suggestion_id,))
@@ -957,8 +954,7 @@ class DecisionsStore:
         # A note while the to-do waits on a question answers it: the question is kept beside the answer (decision_asks),
         # so the chat shows it as its own line and the run reads it as its question, never glued into the owner's words.
         asked = waiting_questions(db, row) if choice == 'other' else []
-        db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',
-                   (decision_id, suggestion_id, choice, feedback[:5000], source, now()))
+        decision_rows.write(db, decision_id, suggestion_id, choice, feedback[:5000], source, now(), who=decision_rows.AS_NAMED, until=until)
         if asked:
             db.execute('INSERT OR IGNORE INTO decision_asks(decision_id,suggestion_id,questions,created_at) VALUES(?,?,?,?)',
                        (decision_id, suggestion_id, encoded(asked), now()))
@@ -1250,8 +1246,7 @@ class DecisionsStore:
                 return False  # a send on its way settles first
             prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                       (decision_id, suggestion_id, 'complete', ' '.join(str(reason or '').split())[:200], 'handled', stamp))
+            decision_rows.write(db, decision_id, suggestion_id, 'complete', ' '.join(str(reason or '').split())[:200], 'handled', stamp, who=decision_rows.AS_NAMED)
             db.execute("UPDATE suggestions SET completed_from=?,closed_from=?,closed_decision_id=?,undo_until=?,closed_state=?,"
                        'snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,early=0 WHERE id=?',
                        (resume if resume in todo_states.OPEN_NOT_SNOOZED else 'pending', row['status'], decision_id,
@@ -1356,8 +1351,7 @@ class DecisionsStore:
             else:
                 # Keep selection and feedback commit in the same transaction: an
                 # intervening Accept must not turn an unrelated chat into feedback.
-                db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',
-                           (decision_id, suggestion_id, 'other', text[:5000], 'telegram', now()))
+                decision_rows.write(db, decision_id, suggestion_id, 'other', text[:5000], 'telegram', now(), who=decision_rows.AS_NAMED)
                 db.execute('UPDATE suggestions SET snoozed_until=NULL,feedback_until=NULL WHERE id=?', (suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.INSTRUCTIONS, 'chat_feedback')
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
@@ -1618,7 +1612,7 @@ class DecisionsStore:
                 # The same approved step resumes, not a new operation. An unknown outcome
                 # starts with reconciliation of that exact step, never a blind new submission.
                 db.execute("UPDATE action_jobs SET status='local_preparation',approval_id=?,source=?,updated_at=?,basis=? WHERE id=?",(approval_id,source,now(),self.based(db,basis,source,approval_id),previous['id']))
-                db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',(approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,now()))
+                decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,now(), who=decision_rows.AS_NAMED)
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'step_resumed')
                 self.queue_preparation(db,suggestion_id,approval_id,action_id=previous['id'])
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
@@ -1634,15 +1628,13 @@ class DecisionsStore:
                                ((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=hold)).isoformat() if hold else None,now(),approval_id,source,encoded(action),
                                 self.based(db,basis,source,approval_id),previous['id']))
                     follow_ups.queued(db,suggestion_id,previous['id'],action,now())  # an automated follow-up: spaced with its batch
-                    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                        (approval_id,suggestion_id,'send','',source,now()))
+                    decision_rows.write(db, approval_id,suggestion_id,'send','',source,now(), who=decision_rows.AS_NAMED)
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
                 return {'status':previous['status'],'duplicate':True}
             job_id=uuid.uuid4().hex;stamp=now()
             send_later.insert_job(db,job_id,suggestion_id,revision,action,'local_preparation' if action['kind'] in ('prepare','finish') else 'queued',stamp,approval_id,source,
                 self.based(db,basis,source,approval_id),retry_at=(dt.datetime.fromisoformat(stamp)+dt.timedelta(seconds=hold)).isoformat() if hold else None)
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                (approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,stamp))
+            decision_rows.write(db, approval_id,suggestion_id,'prepare_next' if action['kind']=='prepare' else 'send','',source,stamp, who=decision_rows.AS_NAMED)
             if action['kind'] not in ('prepare','finish'):follow_ups.queued(db,suggestion_id,job_id,action,stamp)  # an automated follow-up: spaced with its batch
             if source in ('telegram','dashboard'):db.execute('UPDATE suggestions SET early=0 WHERE id=?',(suggestion_id,))
             if action['kind'] in ('prepare','finish'):
@@ -1738,7 +1730,7 @@ class DecisionsStore:
             if job and job['status'] in ('undoing','undone'):return {'status':job['status'],'duplicate':True}
             if not job or job['updated_at']<since:raise OwnerError('There is no merged fix to undo here (Undo lasts 24 hours).')
             db.execute("UPDATE action_jobs SET status='undoing',error=?,retry_at=NULL WHERE id=?",(reason,job['id']))  # updated_at stays the merge time
-            db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',(approval_id,suggestion_id,'undo_merge',reason or '',source,now()))
+            decision_rows.write(db, approval_id,suggestion_id,'undo_merge',reason or '',source,now(), who=decision_rows.AS_NAMED)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
         return {'status':'undoing'}
 
@@ -1802,8 +1794,7 @@ class DecisionsStore:
                 if not accounts & repliable or not any(a.get('kind') == 'email' and a.get('intercom_fallback') for a in choices):
                     continue
                 decision_id = 'intercom-replies:' + row['id']
-                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           (decision_id, row['id'], 'prepare_ahead', '', 'intercom_replies', now()))
+                decision_rows.write(db, decision_id, row['id'], 'prepare_ahead', '', 'intercom_replies', now(), who=decision_rows.BY_RULE)
                 todo_moves.transition(db, row['id'], todo_states.ACCEPTED, 'intercom_reply')
                 db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status='done'", (now(), row['id']))
                 self.queue_preparation(db, row['id'], decision_id)

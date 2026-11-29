@@ -91,8 +91,9 @@ async function talkCreate(v,args){const title=String(args.title||'').replace(/\s
   return {ok:true,id:made.id,title,note:'Added to their list. Say so in a few words. The to-do in focus is still the same.'}}
  catch(err){return {error:err.message||'Couldn’t add the to-do.'}}}
 // A to-do's own buttons, by voice (todo_action): the same decide and card_rename actions the card and the Done /
-// dismissed list use, offered only where the page offers them. Never a send.
-const talkGo=(id,choice,extra={},feedback='')=>{const step={choice,feedback,decision_id:crypto.randomUUID(),...extra};
+// dismissed list use, offered only where the page offers them. Never a send. Its id says it was spoken (talk-: the
+// decision's surface, machine/store/decision_rows.py).
+const talkGo=(id,choice,extra={},feedback='')=>{const step={choice,feedback,decision_id:'talk-'+crypto.randomUUID(),...extra};
  return OUTBOX_CHOICES.includes(choice)?decideOrWait(id,[step],choice):decidePost(id,step)};
 // What Talk did last (undo_last_action takes it back on that to-do). A to-do Talk closes or snoozes takes what its chat
 // was still on with it: no answer, no "the chat stopped" later.

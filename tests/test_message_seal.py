@@ -920,7 +920,7 @@ class Protected(unittest.TestCase):
         store = machine_main.Store(self.path, protect=True)
         self.fill(store)
         with store.connect() as db:
-            db.execute("INSERT INTO decisions VALUES('d','s1','dismiss','Too pushy','dashboard','2026-10-11')")
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d','s1','dismiss','Too pushy','dashboard','2026-10-11')")
         workspace = Path(self.temp.name) / 'ws'
         (workspace / 'memory').mkdir(parents=True)
         (workspace / 'USER.md').write_text('# About me\nShort answers.')

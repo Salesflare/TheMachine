@@ -903,7 +903,7 @@ class Preparation(unittest.TestCase):
         self.store.decide(self.sid,'complete','','done-click','telegram')
         with self.store.connect() as db:
             for i in range(101):
-                db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',(f'later-{i}',self.sid,'accept','','telegram','2099-01-01T00:00:00+00:00'))
+                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',(f'later-{i}',self.sid,'accept','','telegram','2099-01-01T00:00:00+00:00'))
         snapshot=self.store.snapshot([])
         self.assertFalse(any(d['feedback'] for d in snapshot['decisions']))
         card=snapshot['suggestions'][0]

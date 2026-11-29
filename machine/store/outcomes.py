@@ -30,7 +30,7 @@ import uuid
 import i18n
 from machine.text import encoded
 from machine import todo_states
-from machine.store import todo_moves
+from machine.store import decision_rows, todo_moves
 
 MAX = 140  # one short line, like a project's condition
 HANDLED = 'handled:'    # a close because a message showed the result (result_seen)
@@ -105,8 +105,7 @@ def wait_for_result(db, row, who, stamp, decision_id=None, source='assistant'):
                'undo_until=NULL,deliver_after=NULL,feedback_until=NULL WHERE id=?',
                (encoded({'state': 'waiting', 'waiting_on': waiting_on, 'until': until}), row['id']))
     todo_moves.transition(db, row['id'], todo_states.PREPARED, 'wait_for_result', at=stamp)
-    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               (decision_id or 'outcome-wait:' + uuid.uuid4().hex, row['id'], 'update', '', source, stamp))  # its words stay sealed on the to-do
+    decision_rows.write(db, decision_id or 'outcome-wait:' + uuid.uuid4().hex, row['id'], 'update', '', source, stamp, who=decision_rows.AS_NAMED)  # its words stay sealed on the to-do
     db.execute("UPDATE deliveries SET status='cancelled',reminder=0 WHERE suggestion_id=? AND status='queued'", (row['id'],))
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
     return {'waiting_on': waiting_on, 'until': until}
@@ -208,7 +207,6 @@ def handoff_reply(db, row, watch, answer, stamp):
     it waits for that instead of closing, and the review reads their answer with the to-do's done when."""
     db.execute("UPDATE suggestions SET awaiting=? WHERE id=?",
                (encoded({**watch, 'delegated': False, 'answered': answer['title'][:150]}), row['id']))
-    db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               ('answered:' + row['id'], row['id'], 'update', f"{watch['name']} replied: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp))
+    decision_rows.write(db, 'answered:' + row['id'], row['id'], 'update', f"{watch['name']} replied: {answer['title'][:150]} (signal {answer['id']})", 'assistant', stamp, who=decision_rows.BY_RULE, ignore=True)
     return wait_for_result(db, row, watch.get('name'), stamp)
 

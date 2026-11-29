@@ -13,7 +13,7 @@ from machine import bridge_wait
 from machine import system_logs
 from timeutil import now
 from machine import todo_states
-from machine.store import todo_moves
+from machine.store import decision_rows, todo_moves
 
 # A sign-in from before a newer feature (machine/app/reconnect_asks.py): its to-do's signal, one per account and ask
 RECONNECT_KIND = 'machine.reconnect_ask'
@@ -54,8 +54,7 @@ def reconnected(db, account, ask, at):
                           f"AND e.source_id=? AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}", (RECONNECT_KIND, reconnect_source(account, ask))).fetchall():
         db.execute("UPDATE suggestions SET completed_from='pending',snoozed_until=NULL,resume_status=NULL,early=0 WHERE id=?", (row[0],))
         todo_moves.transition(db, row[0], todo_states.COMPLETED, 'reconnected', at=at)
-        db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                   ('reconnected:' + row[0], row[0], 'complete', 'Reconnected: the sign-in has it now.', 'assistant', at))
+        decision_rows.write(db, 'reconnected:' + row[0], row[0], 'complete', 'Reconnected: the sign-in has it now.', 'assistant', at, who=decision_rows.BY_RULE, ignore=True)
         db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL", (at, row[0]))
 
 
@@ -64,8 +63,7 @@ def close_by_itself(db, suggestion_id, why, at):
     note; anything not sent yet is not sent, and a sent message is marked for an edit."""
     db.execute("UPDATE suggestions SET completed_from='pending',snoozed_until=NULL,resume_status=NULL,early=0 WHERE id=?", (suggestion_id,))
     todo_moves.transition(db, suggestion_id, todo_states.COMPLETED, 'over', at=at)
-    db.execute('INSERT OR IGNORE INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-               ('over:' + suggestion_id, suggestion_id, 'complete', why, 'assistant', at))
+    decision_rows.write(db, 'over:' + suggestion_id, suggestion_id, 'complete', why, 'assistant', at, who=decision_rows.BY_RULE, ignore=True)
     db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL", (at, suggestion_id))
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
 

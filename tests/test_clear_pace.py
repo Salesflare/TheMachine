@@ -38,7 +38,7 @@ class ClearPace(unittest.TestCase):
         rows = [(f'd{i}', 's', 'send', '', 'dashboard', at) for i, at in enumerate(stamps(12, 12, 12, 12, 12))]
         rows += [(f't{i}', 's', 'send', '', 'telegram', at) for i, at in enumerate(stamps(100, 100, 100, 100, 100, start=NOW - dt.timedelta(minutes=30)))]
         rows += [(f'o{i}', 's', 'send', '', 'dashboard', at) for i, at in enumerate(stamps(200, 200, 200, 200, 200, 200, start=NOW - dt.timedelta(days=40)))]
-        db.executemany('INSERT INTO decisions VALUES(?,?,?,?,?,?)', rows)
+        db.executemany('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)', rows)
         self.assertEqual(clear_pace.seconds(db, NOW), 12)
 
     def test_the_line(self):

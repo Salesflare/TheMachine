@@ -18,6 +18,7 @@ import i18n
 from machine.config import WORKSPACE
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail
+from machine.store import decision_rows
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.store.review import own_message
 from machine.text import _address
@@ -380,8 +381,7 @@ class FollowUpsApp:
             follow_ups.settle(db, now(), mine)
             for sid in follow_ups.rewrite_judged(db, now(), mine):  # closed on judgment by an earlier version: drafted after all
                 decision_id = 'ahead:' + sid + ':' + uuid.uuid4().hex[:8]
-                db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
-                           (decision_id, sid, 'prepare_ahead', '', 'assistant', now()))
+                decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_RULE)
                 self.store.queue_preparation(db, sid, decision_id)
         self.follow_up_send()
         if not (self.config.get('review_worker') or {}).get('enabled'):

@@ -349,8 +349,7 @@ OTHER_WRITERS = {
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_tags': {'crm_import.py'},
-    'decisions': {'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/follow_ups.py',
-                  'machine/store/faults.py', 'sandbox/load.py', 'work_removal.py'},
+    'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'fleet.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
@@ -459,7 +458,7 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/facts.py', 'machine/store/first_look.py', 'machine/store/machine_cards.py', 'machine/store/profile.py', 'machine/store/promises.py',
                'machine/store/review.py', 'machine/store/views.py', 'machine/store/voices.py', 'machine/store/whats_new.py',
                'machine/store/done_milestones.py', 'machine/store/outcomes.py', 'machine/store/review_whys.py', 'machine/store/todo_moves.py', 'machine/store/send_later.py',
-               'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
+               'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
 @functools.lru_cache(maxsize=None)
@@ -1001,6 +1000,29 @@ class EarlierReadings(unittest.TestCase):
     def test_only_the_store_and_the_full_export_name_the_table(self):
         # search, the similarity index, prompts, sharing and the portable copy for another AI read `events` only
         self.assertEqual({rel for rel, text in self.sources() if 'event_versions' in text}, EVENT_VERSIONS_NAMED)
+
+
+class DecisionRows(unittest.TestCase):
+    """Every row of `decisions` says who decided and where (machine/store/decision_rows.py): one function writes them,
+    and it cannot be called without `who`. A new writer calls decision_rows.write(db, ..., who=...)."""
+
+    def test_only_one_module_inserts_a_decision(self):
+        insert = re.compile(r'(?:INSERT|REPLACE)(?:\s+OR\s+\w+)?\s+INTO\s+(?:main\.)?["`\[]?decisions\b', re.I)
+        found = sorted(path for path in python_files(tests=False) if any(insert.search(text) for _line, text in sql_strings(nodes(path))))
+        self.assertEqual(found, ['machine/store/decision_rows.py'], 'write a decision with decision_rows.write(db, ..., who=...): it says who decided and where')
+
+    def test_every_call_says_who(self):
+        missing = []
+        for path in python_files(tests=False):
+            for node in ast.walk(ast.parse((ROOT / path).read_text(encoding='utf-8'))):
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'write'
+                        and getattr(node.func.value, 'id', None) == 'decision_rows' and 'who' not in {k.arg for k in node.keywords}):
+                    missing.append(f'{path}:{node.lineno}')
+        self.assertEqual(missing, [], 'decision_rows.write needs who=(actor, surface), or BY_RULE, BY_MODEL, BY_MACHINE or AS_NAMED')
+        write = next(n for n in ast.parse((ROOT / 'machine/store/decision_rows.py').read_text(encoding='utf-8')).body
+                     if isinstance(n, ast.FunctionDef) and n.name == 'write')
+        required = [a.arg for a, default in zip(write.args.kwonlyargs, write.args.kw_defaults) if default is None]
+        self.assertEqual(required, ['who'], 'who has no default: leaving it out is an error, not an unknown row')
 
 
 class ProposalLog(unittest.TestCase):
