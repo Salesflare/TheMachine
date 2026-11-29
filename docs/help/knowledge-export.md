@@ -12,7 +12,7 @@ Everything your Machine learns belongs to you. Give it to another AI, like ChatG
 
 1. In **Settings** › **General** › **Export**, press **Export** next to **Knowledge for another AI**.
 2. **Message text** is off by default: only where each thing came from, and when. Turn it on to add the text.
-3. Turn on **Private and Careful** only to add Only-you projects, private threads and Careful Fleets.
+3. Turn on **Private and Careful** only to add Only-you projects, private threads, Careful Fleets and what came from messages you excluded.
 4. Optionally set a **Passphrase** (at least 10 characters) to encrypt the file.
 5. Press **Download**. The file can be downloaded once.
 
