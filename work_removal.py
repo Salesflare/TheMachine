@@ -16,6 +16,10 @@ What goes:
 - their own sign-ins on this Machine: a Google one in gog's keyring, an Outlook one's token file. Never a sign-in an
   account that stays uses.
 
+Everything learned from notes on those to-dos goes too. Only with `"keep_own_lessons": true` (off by default,
+kept_lessons.py) can a lesson that is about the owner and names nothing of the company wait, cut from all it came
+from, for the owner to keep or remove until the safety copy goes.
+
 First a copy of config.json and the database goes into work-removal-backups/ next to the database (private, removed
 after BACKUP_DAYS), so a mistake can be undone. The accounts leave config.json, then their data goes, then the
 service restarts; on its start it deletes once more what a sync finishing in between may still have stored (settle).
@@ -23,6 +27,7 @@ service restarts; on its start it deletes once more what a sync finishing in bet
 import contextlib
 import datetime as dt
 import json
+import logging
 import os
 import re
 import shutil
@@ -31,10 +36,12 @@ import time
 from pathlib import Path
 
 import experience
+import kept_lessons
 import sources
 import timeutil
 from machine.store import review_whys
 
+LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
 PENDING = 'work-removal-pending.json'
 CORE_CREDENTIALS = {'api-token', 'owner-token', 'gog-password', 'fleet', 'network', 'openai', 'anthropic'}
@@ -106,7 +113,13 @@ def _data_dir(config):
 
 
 def prune(config, days=BACKUP_DAYS):
-    """Backups older than `days` go: they hold the removed company's data."""
+    """Backups older than `days` go: they hold the removed company's data. So do lessons that waited that long for
+    the owner without being kept (kept_lessons.expire)."""
+    with contextlib.suppress(OSError, sqlite3.Error):
+        path = Path(config['database']).expanduser()
+        if path.is_file():
+            with contextlib.closing(sqlite3.connect(path, timeout=60)) as db:
+                kept_lessons.expire(db)
     root = _data_dir(config) / 'work-removal-backups'
     if not root.is_dir():
         return 0
@@ -154,8 +167,56 @@ def _ids(value):
     return found if isinstance(found, list) else []
 
 
-def purge(config, account_ids, store=None):
-    """Deletes what these accounts brought in. Returns counts: events, cards, drafts, graph."""
+def _leaving(db, account_ids):
+    """What these accounts brought in, read only: (tables with their columns, event ids, the to-dos made only from
+    them, the decisions on those)."""
+    gone_accounts = set(account_ids)
+    tables = {r[0]: {c[1] for c in db.execute(f'PRAGMA table_info("{r[0]}")')}
+              for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
+                                  "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
+    events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
+    cards = set()
+    for r in db.execute('SELECT id,event_ids,account_ids FROM suggestions'):
+        accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])}
+        if (linked and linked <= events) or (not linked and accounts and accounts <= gone_accounts):
+            cards.add(r['id'])  # made only from them; a card that also used a personal source stays
+    decisions = set()
+    if cards:
+        decisions = {r[0] for r in _chunks(db, 'SELECT id FROM decisions WHERE suggestion_id IN ({})', cards)}
+    return tables, events, cards, decisions
+
+
+def _learned(db, tables, cards, decisions):
+    """The ids of the facts and rules learned on these to-dos or from these decisions."""
+    facts = set()
+    for column, values in (('suggestion_id', cards), ('decision_id', decisions)):
+        if values and column in tables.get('facts', ()):
+            facts |= {r[0] for r in _chunks(db, f'SELECT id FROM facts WHERE {column} IN ({{}})', values)}
+    return facts
+
+
+def own_lessons(config, account_ids, removed=(), names=(), store=None, ask=None):
+    """With keep_own_lessons on (kept_lessons.py; off by default): of the lessons this removal is about to delete, the
+    ones that are the owner's own and name nothing of the company. Read and judged before anything goes, outside any
+    write. removed: the accounts already out of config; names: the company's names and domains. Anything that fails
+    keeps nothing."""
+    if not kept_lessons.keeps(config) or not account_ids or not Path(config['database']).expanduser().is_file():
+        return []
+    try:
+        with (store or _store(config)).connect() as db:
+            tables, _, cards, decisions = _leaving(db, account_ids)
+            facts = _learned(db, tables, cards, decisions)
+            known = {**config, 'accounts': [*config.get('accounts', []), *removed]}
+            rows = kept_lessons.candidates(db, facts, known, [*names, *(d.split('.')[0] for d in _clean_domains(names))])
+        return kept_lessons.choose(rows, config, ask)
+    except Exception as error:  # noqa: BLE001 - when unsure, delete: the removal goes on and keeps nothing
+        LOG.info('own lessons at leaving: none kept error=%s', type(error).__name__)
+        return []
+
+
+def purge(config, account_ids, store=None, keep=()):
+    """Deletes what these accounts brought in. Returns counts: events, cards, drafts, graph. keep: lessons
+    own_lessons chose, which stay detached and wait for the owner (kept_lessons.hold); () keeps none."""
     account_ids = sorted(set(account_ids))
     counts = {'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0}
     if not account_ids or not Path(config['database']).expanduser().is_file():
@@ -165,18 +226,7 @@ def purge(config, account_ids, store=None):
     with store.connect() as db:
         db.execute('PRAGMA secure_delete=ON')  # nothing deleted stays readable in a free page
         db.execute('BEGIN IMMEDIATE')
-        tables = {r[0]: {c[1] for c in db.execute(f'PRAGMA table_info("{r[0]}")')}
-                  for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
-                                      "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
-        events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(account_ids),))}
-        cards = set()
-        for r in db.execute('SELECT id,event_ids,account_ids FROM suggestions'):
-            accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])}
-            if (linked and linked <= events) or (not linked and accounts and accounts <= gone_accounts):
-                cards.add(r['id'])  # made only from them; a card that also used a personal source stays
-        decisions = set()
-        if cards:
-            decisions = {r[0] for r in _chunks(db, 'SELECT id FROM decisions WHERE suggestion_id IN ({})', cards)}
+        tables, events, cards, decisions = _leaving(db, account_ids)
         for name in ('action_jobs', 'draft_edits'):
             if name in tables and cards:
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
@@ -187,15 +237,13 @@ def purge(config, account_ids, store=None):
         # text carries one of them), the memory-use lines of the notes that go, and the
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link
         # them go below.
-        facts = set()
-        if 'facts' in tables:
-            for column, values in (('suggestion_id', cards), ('decision_id', decisions)):
-                if values and column in tables['facts']:
-                    facts |= {r[0] for r in _chunks(db, f'SELECT id FROM facts WHERE {column} IN ({{}})', values)}
+        facts = _learned(db, tables, cards, decisions)
         experience.forget_jobs(db, experience.jobs(db, cards))
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
+        if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
+            kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
@@ -305,7 +353,7 @@ def _forget_google(config, removed, run=None):
     return gone
 
 
-def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None):
+def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None):
     """The whole removal: backup, accounts out of config.json with their own sign-ins (gog keyring, Outlook token
     file; personal ones stay), their data deleted, a note for settle, then restart() (when given). Returns
     {accounts: [{id, service, email}], events, cards, drafts, graph, secrets, signins, backup, kept_days}."""
@@ -345,7 +393,7 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     outlook = {_credential(a) for a in found if a.get('transport') == 'graph'} - {_credential(k) for k in config['accounts']}
     out['signins'] = _forget_google(config, found, run) + len(outlook - {None})
     Path(config_path).with_name(config_path.name + '.bak').unlink(missing_ok=True)  # it still lists them
-    out.update(purge(config, ids, store))
+    out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask)))
     out.update(backup=folder.name, kept_days=BACKUP_DAYS)
     if restart:
         restart()

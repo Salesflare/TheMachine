@@ -38,6 +38,7 @@ from sources import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 import work_removal
+import kept_lessons
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
@@ -66,7 +67,7 @@ def own_or_joined(event, owner_slack_ids=()):
 
 class FleetApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
-    ACTIONS = {'learning_undo': 'learning_undo_action'}
+    ACTIONS = {'learning_undo': 'learning_undo_action', 'kept_lessons_decide': 'kept_lessons_action'}
 
     def fleet_attach(self):
         """Builds self.fleet with the App's hooks: at start, and again when the Machine pairs from its dashboard
@@ -500,6 +501,12 @@ class FleetApp:
         if result['accounts']:
             result['restarting'] = restart_self(5)
         return result
+
+    def kept_lessons_action(self, name, args, owner_dashboard=False):
+        """The owner's own lessons that wait after leaving a Work Fleet (kept_lessons.py): keep or remove."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner keeps or removes these, on the dashboard')
+        return kept_lessons.decide(self.store, args.get('keep'), args.get('remove'))
 
     def forget_device_grant(self, account):
         """A Google, Microsoft, Zoom, Stripe or Slack account signed in from this paired Machine's dashboard (onboarding.connect_grant),

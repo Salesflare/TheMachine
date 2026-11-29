@@ -539,6 +539,9 @@ personal sources stay. The invite page says so before you join, and the confirma
 - **What goes:** their messages and events, the to-dos and drafts made only from them, their promises, graph and search
   entries and sync state, and their own secret when no other account uses it. Google and Microsoft access through a
   hosted Machine's account page is revoked.
+- **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
+  are deleted with them. An option that is off, `"keep_own_lessons": true` in config.json, would hold the few that are
+  only about how you work for you to decide on; see [below](#lessons-about-how-you-work-off).
 - **First a safety copy:** config.json and the database go into `work-removal-backups/` next to the database, readable
   only by you, deleted after 7 days.
 - **How it arrives:** a hosted Machine gets it from the control plane; a self-hosted one asks the Network every 10
@@ -547,6 +550,23 @@ personal sources stay. The invite page says so before you join, and the confirma
 - You get an email once it is done: "Your work accounts from Acme were disconnected and their data removed."
 
 The code is in `work_removal.py`.
+
+### Lessons about how you work (off)
+
+`keep_own_lessons` is off, and nothing above changes while it is. Turned on in config.json, a removal would treat the
+facts and rules learned from that work like this (`kept_lessons.py`):
+
+- **Which may wait.** Only a lesson you confirmed yourself, about your own habits or preferences, that names no
+  person, organization, customer, product, project, price or deal, and that neither quotes nor retells a work message.
+  The Machine's own checks come first (a known name, an address, a link, an amount, a stretch copied from the message,
+  a lesson filed under a person or organization: out). Then one background model turn reads at most 12 of them and
+  judges each by meaning, in any language. Unsure, no answer, or no model: the lesson is deleted like the rest.
+- **Its source always goes.** The to-do, the messages, your note, tool calls and run evidence are deleted as above.
+  The lesson is cut loose from them and marked "kept at leaving, source removed" with the date (`source`
+  `left:<date>`).
+- **Nothing is kept without you.** They wait, unused, under "From work you left" in Learning, each with Remove. Keep
+  these keeps them. What you did not keep is deleted after 7 days, with the safety copy.
+- The company's removal completes right away either way.
 
 ## A self-hosted Machine in a Fleet
 
