@@ -4,11 +4,13 @@ the chat shows and the model of each try from OpenClaw's own store. Once, in sma
 
 - Read-only towards OpenClaw. Its agent database (config `agent_db`, else machine.browser.AGENT_DB) is opened with
   mode=ro: the windows of a run's session (session_windows), their events (transcript_events) and the transcripts it
-  archived at a reset or a delete (session_transcript_archives). In the sessions folder next to it (OpenClaw's own
-  rule: `agents/<id>/agent/` sits beside `agents/<id>/sessions/`) only the transcript files of those sessions are read:
-  `<session id>.jsonl` and its archives `.jsonl.reset.<time>` and `.jsonl.deleted.<time>`, packed ones (`.zst`) with
-  Python 3.14's zstd; an older sessions.json says which session an older key had. Nothing there is written, moved
-  or deleted.
+  archived at a reset or a delete (session_transcript_archives). A window OpenClaw moved to cold storage keeps its
+  events without their bodies; those come from its cold archive (session_transcript_cold_archives: in the database, or
+  `cold/<archive name>` in the sessions folder), checked against its sha256. In the sessions folder next to it
+  (OpenClaw's own rule: `agents/<id>/agent/` sits beside `agents/<id>/sessions/`) only the transcript files of those
+  sessions are read: `<session id>.jsonl` and its archives `.jsonl.reset.<time>` and `.jsonl.deleted.<time>`, packed
+  ones (`.zst`) with Python 3.14's zstd; an older sessions.json says which session an older key had. Nothing there is
+  written, moved or deleted.
 - Which runs: to-do runs (preparation_runs, not a fix the Machine made without a run) and signal reviews
   (review_runs) that started before the pass began (store_fixes BEGAN) and ended, or started SETTLE_DAYS ago. A run
   that starts later is captured as it runs. With keep_experience off, only runs inside run_record.KEEP_DAYS.
@@ -34,7 +36,10 @@ the chat shows and the model of each try from OpenClaw's own store. Once, in sma
   batch is written in one short transaction, with PAUSE between batches. It never blocks sync.
 - Twice gives the same rows: a run looked at has its run_imports row and is not looked at again; turns are once per
   ref; models only on a try not yet reported. Stopped halfway, the next start goes on from there. The pass is over
-  (store_fixes NAME) when no run is left."""
+  (store_fixes NAME) when no run is left.
+- A pass that ended before cold archives were read (NAME without COLD) looks once more at the runs it marked
+  `unmatched`: they wrote no rows of their own, so their run_imports rows go (once, AGAIN) and the pass goes on for
+  them alone, under the same rules (deletes made meanwhile still win), until COLD."""
 from __future__ import annotations
 
 import contextlib
@@ -59,18 +64,22 @@ LOG = logging.getLogger('personal-assistant')
 
 NAME = 'transcript-import'           # store_fixes: the pass is over
 BEGAN = 'transcript-import-began'    # store_fixes: when it began; runs that started later are captured live
+COLD = 'transcript-import-cold'      # store_fixes: a pass that read cold archives is over
+AGAIN = 'transcript-import-again'    # store_fixes: an earlier pass's `unmatched` runs are being looked at again
 BATCH = 20                           # runs a batch
 PAUSE = 2.0                          # seconds between batches
 SESSION_EVENTS = 20_000              # events read of one session at most, all its windows and archives together
 ARCHIVE_BYTES = 64 << 20             # an archive or a transcript file larger than this (unpacked) is not read
 LISTING = 200_000                    # names read of the sessions folder, once a pass
 LEGACY_BYTES = 32 << 20              # an older sessions.json larger than this is not read
-FOUND = ('live', 'archive', 'file', 'none', 'unreadable', 'unmatched')  # unmatched: its session holds no message of this run
+FOUND = ('live', 'cold', 'archive', 'file', 'none', 'unreadable', 'unmatched')  # unmatched: its session holds no message of this run
 KINDS = ('preparation', 'review')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS run_imports(run_id TEXT PRIMARY KEY,kind TEXT NOT NULL,found TEXT NOT NULL,'
           'turns INTEGER NOT NULL DEFAULT 0,at TEXT NOT NULL)')
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 FILE = re.compile(r'(?P<id>[A-Za-z0-9_.-]+?)\.jsonl(?:\.(?:reset|deleted)\.[0-9TZ:.-]+(?:\.[A-Za-z0-9_-]+)?)?(?P<zst>\.zst)?')
+COLD_FILE = re.compile(r'[A-Za-z0-9_-][A-Za-z0-9_.-]{0,200}')  # a cold archive's name, a plain file in cold/
+ZSTD_MAGIC = b'\x28\xb5\x2f\xfd'
 
 
 def ensure(db):
@@ -180,6 +189,45 @@ class Store:
             events += _lines(text)
         return events, unreadable
 
+    def _cold(self, db, session_id):
+        """{seq: event} of a window OpenClaw moved to cold storage (its events kept without bodies): its cold archive, in
+        the database or a plain file `cold/<archive name>` in the sessions folder, whole and matching its sha256, at
+        most ARCHIVE_BYTES packed and unpacked. None when there is none or it can't be read."""
+        try:
+            row = db.execute("SELECT archive_name,archive_sha256,raw_bytes,archive_bytes,storage,CASE WHEN storage='sqlite' THEN archive_blob END "
+                             'FROM session_transcript_cold_archives WHERE session_id=?', (session_id,)).fetchone()
+        except sqlite3.Error:
+            return None  # an OpenClaw without cold storage
+        if not row or max(row[2] or 0, row[3] or 0) > ARCHIVE_BYTES:
+            return None
+        name, digest, storage, data = str(row[0] or ''), str(row[1] or ''), row[4], row[5]
+        if storage == 'file':
+            path = self.folder / 'cold' / name
+            try:
+                if not COLD_FILE.fullmatch(name) or not path.is_file() or path.is_symlink() or path.stat().st_size > ARCHIVE_BYTES:
+                    return None
+                data = path.read_bytes()
+            except OSError:
+                return None
+        if data is None:
+            return None
+        data = bytes(data)
+        if hashlib.sha256(data).hexdigest() != digest.lower():
+            return None
+        text = _unpack(data, data[:4] == ZSTD_MAGIC)
+        if text is None:
+            return None
+        events = {}
+        for line in _lines(text):  # {"kind": "event", "row": {"seq", "event_json", ...}}; its other kinds are OpenClaw's indexes
+            row = line.get('row')
+            if line.get('kind') != 'event' or not isinstance(row, dict) or not isinstance(row.get('seq'), int):
+                continue
+            body = row.get('event_json')
+            event = body if isinstance(body, dict) else run_stamp.event(body, None) if isinstance(body, str) else None
+            if event:
+                events[row['seq']] = event
+        return events
+
     def read(self, key):
         """(messages in order, found) of one session key: its live windows, its archives, then its files."""
         events, found, seen, unreadable = [], set(), set(), False
@@ -203,12 +251,19 @@ class Store:
                         session_id = part[2]
                         sessions.append(session_id)
                         if part[1] == 'live' and 'transcript_events' in tables:
-                            got = [run_stamp.event(t, p) for t, p in db.execute(
-                                'SELECT event_json,event_zstd FROM transcript_events WHERE session_id=? ORDER BY seq LIMIT ?', (session_id, left))]
-                            unreadable |= any(g is None for g in got)
-                            if got:
-                                events += [g for g in got if g]
-                                found.add('live')
+                            rows = db.execute('SELECT seq,event_json,event_zstd FROM transcript_events WHERE session_id=? ORDER BY seq LIMIT ?',
+                                              (session_id, left)).fetchall()
+                            bare = [r[0] for r in rows if r[1] is None and r[2] is None]  # moved to cold storage
+                            cold = (self._cold(db, session_id) if 'session_transcript_cold_archives' in tables else None) if bare else {}
+                            if cold is None or any(seq not in cold for seq in bare):
+                                unreadable = True  # a window only half there is not read at all
+                                continue
+                            got = {seq: run_stamp.event(t, p) for seq, t, p in rows if t is not None or p is not None}
+                            unreadable |= any(g is None for g in got.values())
+                            ordered = [got.get(seq) or cold.get(seq) for seq in sorted(set(got) | set(cold))][:left]
+                            if any(ordered):
+                                events += [g for g in ordered if g]
+                                found.add('cold' if any(not got.get(seq) for seq in cold) else 'live')
                                 seen.add(session_id)
                         elif part[1] == 'archive' and session_id not in seen:
                             if (part[5] or 0) > ARCHIVE_BYTES:
@@ -236,7 +291,7 @@ class Store:
                 found.add('file')
                 seen.add(session_id)
         messages = [e['message'] for e in events if isinstance(e.get('message'), dict) and e.get('type', 'message') == 'message']
-        word = next((w for w in ('live', 'archive', 'file') if w in found), 'unreadable' if unreadable else 'none')
+        word = next((w for w in ('cold', 'live', 'archive', 'file') if w in found),'unreadable' if unreadable else 'none')
         return messages, word
 
 
@@ -392,6 +447,19 @@ def begin(store):
         return db.execute('SELECT at FROM store_fixes WHERE name=?', (BEGAN,)).fetchone()[0]
 
 
+def again(store):
+    """Once, after a pass that ended before cold archives were read (store_fixes NAME without COLD): the runs it marked
+    `unmatched` (no rows of their own) are looked at again (AGAIN), and the pass goes on until COLD. Returns how many."""
+    if not store.fix_done(NAME) or store.fix_done(COLD) or store.fix_done(AGAIN):
+        return 0
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        ensure(db)
+        gone = db.execute("DELETE FROM run_imports WHERE found='unmatched' AND turns=0").rowcount
+    store.mark_fix_done(AGAIN)  # stopped before this: the same runs again, nothing else
+    return gone
+
+
 def _one_run(db, session_key):
     """Whether a to-do's session was used by one run only (an older store's messages name none)."""
     session = session_key[len(run_record.SESSIONS['preparation']):]
@@ -433,7 +501,7 @@ def run(store, config, stop=None, now=None, agent_db=None, batch=BATCH, pause=No
     """The pass, from where it was. Returns {'state', 'runs', 'turns'}: state is 'done' (now), 'off' (own_transcript
     off), 'waiting' (no OpenClaw store here yet) or 'stopped' (the service is stopping, or `batches` ran). None when
     it was over before this call."""
-    if store.fix_done(NAME):
+    if store.fix_done(NAME) and store.fix_done(COLD):
         return None
     if not run_record.on(config):
         return {'state': 'off', 'runs': 0, 'turns': 0}
@@ -444,6 +512,7 @@ def run(store, config, stop=None, now=None, agent_db=None, batch=BATCH, pause=No
     if not openclaw.exists() and not openclaw.folder.exists():
         return {'state': 'waiting', 'runs': 0, 'turns': 0}
     pause = PAUSE if pause is None else pause
+    again(store)
     began = begin(store)
     ran, state = 0, 'stopped'
     while not (stop is not None and stop.is_set()) and (batches is None or ran < batches):
@@ -451,6 +520,7 @@ def run(store, config, stop=None, now=None, agent_db=None, batch=BATCH, pause=No
         ran += 1
         if not took:
             store.mark_fix_done(NAME)
+            store.mark_fix_done(COLD)
             state = 'done'
             break
         if pause:
