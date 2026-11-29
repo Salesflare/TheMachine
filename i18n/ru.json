@@ -6511,6 +6511,7 @@
  "The details repeat the original email, which never goes on a task page. Leave them out, or shorten them.": "В подробностях повторяется исходное письмо, которое никогда не размещается на странице задачи. Удалите их или сократите.",
  "The digest is read in the dashboard": "Дайджест можно прочитать на панели управления",
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "Документ изменился после создания черновика. Изменения не внесены. Запросите новый черновик.",
+ "The doc was deleted or is no longer shared. Nothing was changed.": "Документ удалён или к нему больше нет общего доступа. Изменения не внесены.",
  "The draft changed since. Changes go in where they still fit.": "Черновик с тех пор изменился. Изменения внесутся там, где они всё ещё подходят.",
  "The draft is ready to send:": "Черновик готов к отправке:",
  "The draft is ready. One question: {}": "Черновик готов. Один вопрос: {}",

@@ -6259,6 +6259,7 @@
  "The details repeat the original email, which never goes on a task page. Leave them out, or shorten them.": "详细信息重复了原始邮件的内容，而原始邮件绝不会显示在待办页面上。请删除这些内容，或缩短内容。",
  "The digest is read in the dashboard": "可在控制面板中查看摘要",
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "文档在起草后发生了更改。内容未作任何更改，请重新生成草稿。",
+ "The doc was deleted or is no longer shared. Nothing was changed.": "文档已删除或不再共享。未做任何更改。",
  "The draft changed since. Changes go in where they still fit.": "草稿后来有了更改。只应用仍然适用的更改。",
  "The draft is ready to send:": "草稿已备好，可以发送：",
  "The draft is ready. One question: {}": "草稿已备好。有一个问题：{}",

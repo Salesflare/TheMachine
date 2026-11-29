@@ -6343,6 +6343,7 @@
  "The details repeat the original email, which never goes on a task page. Leave them out, or shorten them.": "Os detalhes repetem o e-mail original, que nunca vai em uma página de tarefa. Tire ou encurte.",
  "The digest is read in the dashboard": "O resumo é lido no painel",
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "O documento mudou desde este rascunho. Nada foi alterado; peça um novo rascunho.",
+ "The doc was deleted or is no longer shared. Nothing was changed.": "O documento foi excluído ou não está mais compartilhado. Nada foi alterado.",
  "The draft changed since. Changes go in where they still fit.": "O rascunho mudou desde então. As alterações entram onde ainda se encaixam.",
  "The draft is ready to send:": "O rascunho está pronto para enviar:",
  "The draft is ready. One question: {}": "O rascunho está pronto. Uma pergunta: {}",

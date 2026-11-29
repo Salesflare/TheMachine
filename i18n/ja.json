@@ -6259,6 +6259,7 @@
  "The details repeat the original email, which never goes on a task page. Leave them out, or shorten them.": "詳細に元のメールが含まれています。元のメールをToDoページに載せることはできません。省くか、短くしてください。",
  "The digest is read in the dashboard": "ダイジェストはダッシュボードで確認できます",
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "下書きの作成後にドキュメントが変更されました。変更は加えていません。新しい下書きを依頼してください。",
+ "The doc was deleted or is no longer shared. Nothing was changed.": "ドキュメントは削除されたか、共有されなくなりました。変更はありません。",
  "The draft changed since. Changes go in where they still fit.": "下書きはその後変更されています。まだ適用できる変更を反映します。",
  "The draft is ready to send:": "下書きの送信準備ができました：",
  "The draft is ready. One question: {}": "下書きの準備ができました。質問が1つあります：{}",
