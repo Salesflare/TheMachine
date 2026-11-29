@@ -611,6 +611,7 @@ NOT_EXPORTED_HOME = [
     ('.openclaw/browser', 'browser profiles: sign-ins tied to this computer'),
     ('.local/share/wacli', "WhatsApp's device link and its own copy of your chats (your messages are in the export)"),
     ('.openclaw/credentials', 'keys; included only with keys'),
+    ('.local/state/the-machine/credentials', "the sign-in service's sealed sign-ins, tied to this computer's key"),
     ('.claude/.credentials.json', "Claude Code's sign-in, tied to this computer (only its date is read, to notice a new sign-in)"),
     ('.claude/settings.json', "Claude Code's settings, with a hosted Machine's Claude sign-in"),
     ('.claude/the-machine-token.json', "when a hosted Machine's Claude sign-in ends, kept with it"),

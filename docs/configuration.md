@@ -125,6 +125,10 @@
 | `gh` | `gh` | The GitHub CLI the GitHub connection uses |
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |
 | `openclaw_config`, `openclaw_workspace` | `~/.openclaw/openclaw.json`, `~/.openclaw/workspace` (or `OPENCLAW_WORKSPACE`) | OpenClaw's config file and workspace |
+| `credential_broker` | `false` | `true` runs The Machine's own sign-in service, the one owner of the ChatGPT sign-in and API keys ([Sign-in service](credential-broker.md)). Off: OpenClaw keeps its own sign-ins, as before |
+| `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, `03:30-05:00` | The sign-in service's sealed vault, and the local hours when it may pause OpenClaw to hand it a new ChatGPT pair |
+| `credential_broker_pause`, `credential_broker_resume`, `credential_broker_is_active` | `systemctl --user stop/start/is-active openclaw-gateway.service` | The commands that pause, resume and check OpenClaw's Gateway around a write into its auth store |
+| `openclaw_state_dir` | `OPENCLAW_STATE_DIR`, else `~/.openclaw` | OpenClaw's state folder, whose auth store the sign-in service reads and writes |
 | `gog_keyring_dir` | gog's own data folder | gog's file keyring, where a Google account's refresh token is |
 | `attachment_root`, `open_attachment_dir` | the workspace's `data/assistant-attachments`; the user's runtime folder | Where email attachments are kept, and where runs get readable copies of them |
 | `fleet`, `network_urls` | the Network, once paired | A hosted setup's `{"url": ...}` for [The Machine Network](network.md), and more addresses to fail over to |

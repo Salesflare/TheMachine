@@ -128,6 +128,11 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   size and served back only to the owner's dashboard (images and PDFs inline, anything else as a download). A run
   that uses one gets a readable copy in the runs' private folder, removed once the run has ended. Unsent ones are
   deleted after a day.
+- The sign-in service (off by default, `"credential_broker": true`; [design](docs/credential-broker.md)) keeps the
+  ChatGPT sign-in and API keys sealed in its own vault, with the key in the OS keyring where there is one, else a 0600
+  file of the service user. Callers reach it over a private local socket (same account only), each with its own
+  token, and see only the credentials they were given. Every read is in its audit log, never a value. While OpenClaw
+  may take its sign-in back, OpenClaw's own store keeps a copy of the newest pair, as today.
 
 ### Saved sign-ins and the browser
 
