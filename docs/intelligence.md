@@ -2052,7 +2052,9 @@ it.
   with `entity_ids` on their [permanent id](#permanent-ids) with its history, also on rows that stay;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - every [change kept](#changes-kept) about them, or naming them in a relation or a merge, or resting on one of those messages;
-- the notes learned about them (also the lines in the agent's memory notes that name them).
+- the notes learned about them (also the lines in the agent's memory notes that name them);
+- in the Telegram and Signal mirrors' own stores: their one-to-one chat, what they sent in groups, a send waiting for
+  them and a photo asked for. The mirrors keep nothing new from them (`chat_forgotten.py`).
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those
 to-dos lose their words ([the proposal log](#the-proposal-log)). Messages with other people that they were copied on

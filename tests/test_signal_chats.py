@@ -249,6 +249,24 @@ class Arriving(unittest.TestCase):
         for plain in (b'Lunch', b'Chapter 3', b'Pat Example', b'Book club', b'secret'):
             self.assertNotIn(plain, raw)  # sealed, names too
 
+    def test_someone_deleted_permanently_leaves_the_store_and_stays_out(self):
+        m, t = self.m, NOW_MS
+        m.on_envelope(incoming(PAT, t, 'Lunch on Friday?'))
+        m.on_envelope(incoming(PAT, t + 1, 'Bring the book', name='Pat', groupInfo={'groupId': GROUP, 'type': 'DELIVER'}))
+        m.on_envelope(incoming(LEE, t + 2, 'Chapter 3 tonight', name='Lee', groupInfo={'groupId': GROUP, 'type': 'DELIVER'}))
+        m.db.execute("INSERT INTO signal_outbox(id, op, chat_id, text, approval, created_at) VALUES ('q1', 'send', ?, ?, 'job', ?)", (PAT, b'x', ss.now()))
+        self.assertEqual(ss.people(m.db), {PAT, LEE})
+        self.assertEqual(ss.forget_people(m.db, [PAT]), 2)
+        self.assertEqual(set(rows(m)), {('g:' + GROUP, LEE, t + 2)})
+        self.assertEqual({r[0] for r in m.db.execute('SELECT id FROM signal_chats')}, {LEE, 'g:' + GROUP})
+        self.assertEqual(m.db.execute('SELECT count(*) FROM signal_outbox').fetchone()[0], 0)
+        # Nothing new from them, in their chat or a group; the others still arrive
+        m.on_envelope(incoming(PAT, t + 3, 'Hello again', name='Pat Example'))
+        m.on_envelope(incoming(PAT, t + 4, 'Me again', name='Pat', groupInfo={'groupId': GROUP, 'type': 'DELIVER'}))
+        m.on_envelope(incoming(LEE, t + 5, 'See you all', name='Lee', groupInfo={'groupId': GROUP, 'type': 'DELIVER'}))
+        self.assertEqual(set(rows(m)), {('g:' + GROUP, LEE, t + 2), ('g:' + GROUP, LEE, t + 5)})
+        self.assertNotIn(PAT, {r[0] for r in m.db.execute('SELECT id FROM signal_chats')})
+
     def test_disappearing_messages_lose_their_text_when_their_timer_is_up(self):
         self.m.on_envelope(incoming(PAT, NOW_MS, 'gone soon', expiresInSeconds=60))
         later = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=2)).isoformat()

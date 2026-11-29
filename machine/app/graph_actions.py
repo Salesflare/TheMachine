@@ -9,6 +9,7 @@ import json
 import re
 import sqlite3
 import time
+from pathlib import Path
 
 import crm
 import crm_fields
@@ -27,6 +28,8 @@ import graph_show
 import graph_updates
 import learned_skills
 import mail_senders
+import signal_store
+import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
@@ -142,8 +145,32 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         learned_skills.forget(db)  # nor a procedure that still waits for its check
+        gone = graph.forgotten(db)
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
-    return {**done, 'notes': notes}
+    return {**done, 'notes': notes, 'chat_messages': forget_in_chats(config, gone)}
+
+
+# The chat mirrors' own stores (one per account), the prefix of their people's identifiers in the Graph
+CHAT_STORES = {'telegram': (telegram_store, 'tg:'), 'signal': (signal_store, 'sig:')}
+
+
+def forget_in_chats(config, gone):
+    """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
+    the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
+    from them (chat_forgotten.py). A store that can't be opened is skipped and logged. Returns how many messages went."""
+    removed = 0
+    for account in (config or {}).get('accounts') or ():
+        found = CHAT_STORES.get(account.get('service')) if isinstance(account, dict) else None
+        store = account.get('store') if found else None
+        if not store or not (Path(store).expanduser() / found[0].DB_NAME).is_file():
+            continue
+        module, prefix = found
+        try:
+            with contextlib.closing(module.connect(Path(store).expanduser())) as db:
+                removed += module.forget_people(db, [i for i in module.people(db) if gone(prefix + i)])
+        except (sqlite3.Error, OSError) as error:
+            LOG.warning('Delete permanently could not reach the %s store of %s: %s', account.get('service'), account.get('id'), type(error).__name__)
+    return removed
 
 
 def _values(text):

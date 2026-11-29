@@ -21,6 +21,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+import chat_forgotten
 import message_seal
 import timeutil
 
@@ -156,8 +157,11 @@ def identity(number):
 
 
 def save_chat(db, seal, chat_id, kind, name):
-    """A person's or a group's chat, with its name sealed. A chat already known keeps its name when none is given."""
+    """A person's or a group's chat, with its name sealed. A chat already known keeps its name when none is given. A
+    chat with someone deleted permanently is not kept."""
     if not name and db.execute('SELECT 1 FROM signal_chats WHERE id=?', (chat_id,)).fetchone():
+        return
+    if forgotten(db)(chat_id):
         return
     db.execute('INSERT INTO signal_chats(id, kind, name, updated_at) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET '
                'kind=excluded.kind, name=excluded.name, updated_at=excluded.updated_at', (chat_id, kind, seal.seal(name or ''), now()))
@@ -171,7 +175,10 @@ def known_chat(db, chat_id):
 def keep_message(db, seal, m):
     """One message (again after an edit), its text and sender's name sealed. `m`: chat_id, author ('me' for the owner),
     sent_at (Signal's own timestamp in ms, which names a message), from_me, sender, text, media, edited, expires_at,
-    quote_author, quote_sent_at."""
+    quote_author, quote_sent_at. Nothing in a chat with, or from, someone deleted permanently is kept."""
+    gone = forgotten(db)
+    if gone(m['chat_id']) or gone(m['author']):
+        return
     db.execute('INSERT INTO signal_messages(chat_id, author, sent_at, from_me, sender_name, text, media_type, occurred_at, edited, expires_at, '
                'quote_author, quote_sent_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(chat_id, author, sent_at) DO UPDATE SET '
                'text=excluded.text, media_type=excluded.media_type, edited=max(edited, excluded.edited), sender_name=excluded.sender_name',
@@ -179,6 +186,31 @@ def keep_message(db, seal, m):
                 m.get('media') or '', dt.datetime.fromtimestamp(int(m['sent_at']) / 1000, dt.timezone.utc).isoformat(), int(bool(m.get('edited'))),
                 m.get('expires_at'), m.get('quote_author'), m.get('quote_sent_at')))
     db.commit()
+
+
+def people(db):
+    """Every person's account ID the store holds: one-to-one chats (their ID is the other person's) and authors."""
+    found = {r[0] for r in db.execute('SELECT id FROM signal_chats')} | {r[0] for r in db.execute('SELECT DISTINCT author FROM signal_messages')}
+    return {str(i) for i in found if re_person(i)}
+
+
+def forgotten(db):
+    """account ID -> True for someone deleted permanently (chat_forgotten.py): the mirror keeps nothing new from them."""
+    return chat_forgotten.check(get_state(db))
+
+
+def forget_people(db, ids):
+    """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them;
+    and they stay out (chat_forgotten.py). Returns how many messages went."""
+    ids = sorted({str(i) for i in ids if re_person(i)})
+    if not ids:
+        return 0
+    marks = ','.join('?' * len(ids))
+    gone = db.execute(f'DELETE FROM signal_messages WHERE chat_id IN ({marks}) OR author IN ({marks})', ids + ids).rowcount
+    db.execute(f'DELETE FROM signal_chats WHERE id IN ({marks})', ids)
+    db.execute(f'DELETE FROM signal_outbox WHERE chat_id IN ({marks})', ids)
+    set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
+    return gone
 
 
 def remove_message(db, author, sent_at):

@@ -18,6 +18,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+import chat_forgotten
 import message_seal
 import timeutil
 
@@ -210,6 +211,34 @@ def answer_photo(db, seal, user_id, status, photo_id=None, data=None):
 def hold_outbox(db, reason, at):
     """After an import (machine/export/hold.py): what waited to go out stops with `reason`, never sent by itself."""
     return db.execute("UPDATE outbox SET status='held',error=?,done_at=? WHERE status='queued'", (reason, at)).rowcount
+
+
+def people(db):
+    """Every person's user ID the store holds: one-to-one chats (their ID is the other person's) and senders."""
+    found = {r[0] for r in db.execute("SELECT id FROM chats WHERE kind='dm'")}
+    found |= {r[0] for r in db.execute('SELECT DISTINCT sender_id FROM messages WHERE sender_id IS NOT NULL')}
+    found |= {r[0] for r in db.execute('SELECT user_id FROM photo_asks')}
+    return {str(i) for i in found if str(i).isdigit()}
+
+
+def forgotten(db):
+    """user ID -> True for someone deleted permanently (chat_forgotten.py): the mirror keeps nothing new from them."""
+    return chat_forgotten.check(get_state(db))
+
+
+def forget_people(db, user_ids):
+    """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them,
+    their photo; and they stay out (chat_forgotten.py). Returns how many messages went."""
+    ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
+    if not ids:
+        return 0
+    marks = ','.join('?' * len(ids))
+    gone = db.execute(f'DELETE FROM messages WHERE chat_id IN ({marks}) OR sender_id IN ({marks})', ids + ids).rowcount
+    db.execute(f"DELETE FROM chats WHERE kind='dm' AND id IN ({marks})", ids)
+    db.execute(f'DELETE FROM outbox WHERE chat_id IN ({marks})', ids)
+    db.execute(f'DELETE FROM photo_asks WHERE user_id IN ({marks})', ids)
+    set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
+    return gone
 
 
 def read_app(path):

@@ -125,6 +125,8 @@ def peer_id(entity, dialog=None):
 
 def save_chat(db, seal, chat, include=()):
     skipped = ts.readable(chat, include)
+    if chat['kind'] == 'dm' and ts.forgotten(db)(chat['id']):  # someone deleted permanently: not read, their name not kept
+        chat, skipped = {**chat, 'name': ''}, 'forgotten'
     db.execute('INSERT INTO chats(id, kind, name, members, muted, archived, skipped, updated_at) VALUES (?,?,?,?,?,?,?,?) '
                'ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, name=excluded.name, members=excluded.members, muted=excluded.muted, '
                'archived=excluded.archived, skipped=excluded.skipped, updated_at=excluded.updated_at',
@@ -150,11 +152,15 @@ def sender_name(message, chat_name):
 
 
 def save_message(db, seal, chat_id, message, chat_name):
-    """One message into the store (again after an edit). Service messages (joined, changed the title) are not kept."""
+    """One message into the store (again after an edit). Service messages (joined, changed the title) are not kept, nor
+    a message in a chat with, or from, someone deleted permanently."""
     if getattr(message, 'action', None) is not None:
         return False
     date = message.date if message.date.tzinfo else message.date.replace(tzinfo=dt.timezone.utc)
     out = bool(getattr(message, 'out', False))
+    gone = ts.forgotten(db)
+    if gone(str(chat_id)) or (not out and gone(str(getattr(message, 'sender_id', '') or ''))):
+        return False
     name = 'You' if out else sender_name(message, chat_name)
     db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, media_type, occurred_at, edited, deleted, reply_to) '
                'VALUES (?,?,?,?,?,?,?,?,?,0,?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET text=excluded.text, media_type=excluded.media_type, '

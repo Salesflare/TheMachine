@@ -132,6 +132,32 @@ class Shapes(tev.Base):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 1)
 
+    def test_what_was_learned_stays_without_the_words_it_quoted(self):
+        """D4: a role, an organization and a trip learned from a message stay; the line each quoted goes, a booking
+        mail's text waiting for the model is not read any more, and the message's title goes with its body."""
+        import trip_notes
+        self.commit(mail('msg-0003'), mail('msg-0004'))
+        gone, kept = self.event_id('msg-0003'), self.event_id('msg-0004')
+        with self.store.connect() as db:
+            trip_notes.ensure(db)
+            for who, event in (('email:robin@client.example', gone), ('email:sam@client.example', kept)):
+                db.execute("INSERT INTO person_roles(identifier,role,source,created_at,event_id,quote) VALUES(?,'Head of Sales','review',?,?,?)",
+                           (who, tev.START, event, 'Robin, ' + CANARY))
+                db.execute("INSERT INTO person_orgs(identifier,org,source,event_id,quote,created_at) VALUES(?,'Client Inc','review',?,?,?)",
+                           (who, event, 'At Client Inc, ' + CANARY, tev.START))
+                db.execute('INSERT INTO trip_pending(event_id,account_id,occurred_at,text) VALUES(?,?,?,?)', (event, 'home', tev.START, CANARY))
+        self.commit(self.store.tombstone('home', 'msg-0003'))
+        with self.store.connect() as db:
+            roles = {r[0]: tuple(r)[1:] for r in db.execute('SELECT event_id,role,quote FROM person_roles')}
+            orgs = {r[0]: tuple(r)[1:] for r in db.execute('SELECT event_id,org,quote FROM person_orgs')}
+            trips = {r[0]: tuple(r)[1:] for r in db.execute('SELECT event_id,text,done_at IS NOT NULL FROM trip_pending')}
+        self.assertEqual(roles[gone], ('Head of Sales', None))
+        self.assertEqual(orgs[gone], ('Client Inc', None))
+        self.assertEqual(trips[gone], (None, 1))
+        self.assertEqual((roles[kept][1], orgs[kept][1], trips[kept]), ('Robin, ' + CANARY, 'At Client Inc, ' + CANARY, (CANARY, 0)))
+        self.assertEqual((self.stored('msg-0003')['title'], self.stored('msg-0003')['body']), ('', ''))
+        self.assertEqual(self.stored('msg-0004')['title'], 'Offer ' + CANARY)
+
     def test_the_tombstone_goes_with_its_message(self):
         self.commit(mail('msg-0002'))
         self.commit(self.store.tombstone('home', 'msg-0002'))
