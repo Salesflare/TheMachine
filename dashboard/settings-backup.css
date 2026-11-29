@@ -9,3 +9,4 @@
 @media print{body.printing-key>*:not(#backup-print){display:none!important}
  body.printing-key{display:block!important;background:#fff!important;margin:0;padding:0}
  #backup-print{display:block!important;color:#000;font:14pt/1.8 monospace;white-space:pre-wrap;margin:0;padding:2cm}}
+.backup-review .export-opt .grow{min-width:0}@media(max-width:520px){.backup-review .export-opt{flex-wrap:wrap}.backup-review .export-opt .grow{flex-basis:100%}}
