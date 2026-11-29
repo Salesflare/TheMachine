@@ -18,7 +18,7 @@ const off={hosted:false,on:false,restic:true,running:false,nightly:null,last_fai
 const on={...off,on:true,recovery_key:'a1b2c3d4',nightly:{kind:'nightly',ok:true,at:'2026-11-29T02:12:00+00:00'}};
 const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},hostedMade={hosted:true,recovery_key:'a1b2c3d4',made_at:'2026-11-29T13:00:00+00:00',waiting:true};
 const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
-const review=[{id:2,why:'kept',setting:'rule',question:'relationships',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
+const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
  {id:1,why:'restricted',setting:'ai_level',question:'',what:'Robin Example',who:'',now:'off',back:'read',can_back:true},
  {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false}];
 views.reviewed={...on,review};
@@ -104,7 +104,7 @@ try{
   views.reviewed={...on,review};await open('reviewed');
   const items=page.locator('.backup-review .export-opt');
   assert.equal(await items.count(),3);
-  assert.equal(await items.nth(0).locator('strong').innerText(),'Acme Rockets: “Who knows someone at Acme?”');
+  assert.equal(await items.nth(0).locator('strong').innerText(),'Acme Rockets: Who knows someone');
   assert.equal(await items.nth(0).locator('small').innerText(),'Now: Ask first. Before the restore: Always.');
   assert.equal(await items.nth(1).locator('strong').innerText(),'Robin Example: Access');
   assert.equal(await items.nth(1).locator('small').innerText(),'Restricted: Off. Before: Read.');

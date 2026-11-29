@@ -4,7 +4,7 @@
 // it: a reload or another device never sees it again. New key makes another one the same way. Hosted: the server backs
 // up by itself; Make a recovery key makes the key here, the server adds it to the backup that night (backup.hosted_key).
 // After a restore, each setting it kept as the snapshot had it or restricted is listed by name, with Keep and Put back
-// (backup_review.py); FLEET_KIND_Q (fleet-rules.js) words a Fleet's kind of question.
+// (backup_review.py); `asked` is a Fleet's kind of question as its page words it.
 var bk={view:null,busy:false,form:false,ask:false,key:null,at:null,timer:null};
 async function backupLoad(){if(bk.busy)return;bk.busy=true;
  try{bk.view=await exportCall('backup_status')}catch(e){errCaught(e)}finally{bk.busy=false}backupDraw()}
@@ -26,7 +26,7 @@ const REVIEW_SET={ai_level:'Access',ai_area:'Area',ai_messages:'Messages',ai_eve
  account_signals:'Brings in signals',account_actions:'Can do things',account_replies:'Reply sign-in',account_connected:'Connected',account_transport:'Connection',account_side:'Work or Personal',account_side_by:'Work or Personal',account_shared:'Shared',account_excluded:'Exclusions'};
 const reviewVal=v=>v==null?t('Not set'):t(REVIEW_VAL[v]||'Set');
 function backupReviewRow(r){const what=[r.what,r.who].filter(Boolean).join(', ');
- const set=r.question&&FLEET_KIND_Q[r.question]?FLEET_KIND_Q[r.question]:t(REVIEW_SET[r.setting]||'A setting');
+ const set=t(r.asked||REVIEW_SET[r.setting]||'A setting');
  const why=r.why==='restricted'?t('Restricted: {}. Before: {}.',reviewVal(r.now),reviewVal(r.back)):t('Now: {}. Before the restore: {}.',reviewVal(r.now),reviewVal(r.back));
  return html`<div class="export-opt"><span class="grow"><strong>${what?what+': ':''}${set}</strong><small>${why}</small></span><button type="button" class="head-link" data-export-go="backup:keep-${r.id}">${t('Keep')}</button>${r.can_back?html`<button type="button" class="head-link" data-export-go="backup:back-${r.id}">${t('Put back')}</button>`:''}</div>`}
 const backupReview=b=>b?.review?.length?html`<div class="backup-review" role="group" aria-label="${t('After the restore')}"><small>${t('After the restore. Confirm each one.')}</small>${b.review.map(backupReviewRow)}</div>`:'';

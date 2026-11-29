@@ -83,7 +83,7 @@ def _shown(item, db, config, found):
     kind, ref, setting = item.get('kind'), str(item.get('ref') or ''), str(item.get('setting') or '')
     head, _, rest = setting.partition(':')
     out = {'id': item['id'], 'why': item['why'], 'now': item.get('now'), 'back': item.get('back'), 'setting': head,
-           'what': '', 'question': '', 'who': '', 'can_back': _can_back(item)}
+           'what': '', 'question': '', 'asked': '', 'who': '', 'can_back': _can_back(item)}
     if kind == 'ai_connection':
         row = db.execute('SELECT name FROM ai_connections WHERE id=?', (ref,)).fetchone() if _has(db, 'ai_connections') else None
         out['what'] = row[0] if row else ''
@@ -93,9 +93,10 @@ def _shown(item, db, config, found):
         out['what'] = str((group or {}).get('name') or '')
         if head in ('rule', 'details', 'scope'):
             question, _, member = rest.partition(':')
-            out['question'] = question
+            import fleet as fleet_module  # noqa: PLC0415
+            asked = fleet_module.KIND_LABEL.get(question, '')
+            out['question'], out['asked'] = question, asked[:1].upper() + asked[1:]  # as the Fleet's page words it
             if member and member != '*':
-                import fleet as fleet_module  # noqa: PLC0415
                 teammate = next((m for m in (group or {}).get('members') or [] if isinstance(m, dict) and m.get('member_id') == member), None)
                 out['who'] = fleet_module.label(teammate) if teammate else ''
         elif head == 'team_graph' and rest:
