@@ -35,6 +35,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+import change_log
 import experience
 import kept_lessons
 import sources
@@ -242,6 +243,7 @@ def purge(config, account_ids, store=None, keep=()):
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
+        change_log.forget_events(db, events)  # replaced values that rested on a message that goes, as old or new
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
             kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
         entities.leaving(db, events, config, timeutil.stamp())  # a permanent id someone known personally too gets back on the rebuild below

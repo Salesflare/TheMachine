@@ -21,6 +21,7 @@ import datetime as dt
 import json
 import re
 
+import change_log
 import enrichment
 import graph
 from machine import stamps
@@ -347,11 +348,13 @@ def merge_orgs(db, node_id, into=None, website=None, now=None):
         if notes:
             merged['notes'] = '\n\n'.join(dict.fromkeys(notes))[:4000]
         undo['after_edits'] = merged
+        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (change_log.py)
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key(target), json.dumps(merged), now))
     if name_kept:
         was = db.execute('SELECT name FROM graph_names WHERE node_id=?', (target,)).fetchone()
         undo['name'] = was['name'] if was else ''
         undo['after_name'] = name_kept
+        change_log.replace(db, 'graph_names', (target,), name_kept, now, 'owner', 'merged')
         db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (target, name_kept, now))
     pair = tuple(sorted((alias, target)))
     if db.execute('DELETE FROM org_apart WHERE a=? AND b=?', pair).rowcount:
@@ -381,12 +384,14 @@ def split_org(db, alias, now=None):
     # Splitting remains available, but it must not restore an old snapshot over a later correction. Older merges
     # without an exact post-merge value keep their current fields too.
     if undo.get('edits') is not None and 'after_edits' in undo and current and json.loads(current['fields']) == undo['after_edits']:
+        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (change_log.py)
         if undo['edits']:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key, undo['edits'], now))
         else:
             db.execute('DELETE FROM org_edits WHERE domain=?', (key,))
     current_name = db.execute('SELECT name FROM graph_names WHERE node_id=?', (target,)).fetchone()
     if undo.get('name') is not None and 'after_name' in undo and current_name and current_name['name'] == undo['after_name']:
+        change_log.replace(db, 'graph_names', (target,), undo['name'] or None, now, 'owner', 'split')
         if undo['name']:
             db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (target, undo['name'], now))
         else:

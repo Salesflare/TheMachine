@@ -48,6 +48,7 @@ import struct
 import unicodedata
 from zoneinfo import ZoneInfo
 
+import change_log
 import locale_prefs
 import run_stamp
 import timeutil
@@ -155,13 +156,7 @@ UNDATED = frozenset({'owner.card'})  # a record the owner made about someone: wh
 # A person's identifiers, one per channel (touches) plus someone added by hand (manual_nodes): the ids Merge takes.
 PERSON_ID = re.compile(r'(?:email|wa|tg|sig|slack|li|x|gh|manual):\S+')
 DECISION_WEIGHT = {'accept': 1.0, 'send': 1.0, 'complete': 1.0, 'other': 0.5, 'reject': -0.5}
-# Cosine between local embeddings (see embeddings.py). Meaning alone groups by genre (every partnership
-# email reads alike), so a probable link also needs a shared person; tried on live data, 2026-10-18.
-PROBABLE = 0.72
-UNNAMED = 0.75
-UNNAMED_DAYS = 45
 DOC_KINDS, NOTION_KINDS, LINEAR_KINDS = of(service='docs'), of(service='notion'), of(service='linear')  # machine/kinds.py
-UNNAMED_KINDS = {'gmail.message', 'calendar.event', 'salesflare.email', 'salesflare.meeting', 'intercom.conversation', 'github.notification'}
 OPEN_CARD = todo_states.OPEN
 # Boards: projects of one kind (partner listings, buyers, onboardings) in stages. Every board ends in this row too.
 STALLED = 'Stalled or declined'
@@ -270,6 +265,7 @@ def ensure(db):
     import project_success  # a project's success condition, its proof and what stands in its way (2026-11-02)
     project_success.ensure(db)
     graph_identifiers.ensure(db)  # who has an identifier, kept from graph_nodes (2026-11-08)
+    change_log.ensure(db)  # what a write on a role, organization, name or details replaced (2026-11-29): a new table, empty
 
 
 class Owner:
@@ -1020,76 +1016,6 @@ def load_vectors(db, event_ids, settings=None):
 
 def cosine(a, b):
     return sum(map(operator.mul, a, b))
-
-
-def probable_projects(labelled, event_people, vectors, times, current, open_projects, kinds=None):
-    """Signals that read like a labeled one (cosine >= PROBABLE) and share a person with it:
-    {event_id: {project ids}}. Only for open projects and signals no label reached, and not for
-    meetings: a bare calendar title reads like every other one with the same people."""
-    by_person = collections.defaultdict(list)
-    for event_id, ids in labelled.items():
-        ids = ids & open_projects
-        if ids and event_id in vectors:
-            for node in event_people.get(event_id, ()):
-                by_person[node].append((event_id, ids))
-    found = {}
-    for event_id, people in event_people.items():
-        if event_id in labelled or event_id not in vectors or times.get(event_id, current) > current or (kinds or {}).get(event_id) == 'calendar.event':
-            continue
-        vector, best = vectors[event_id], set()
-        for node in people:
-            for other, ids in by_person.get(node, ()):
-                if not ids <= best and cosine(vector, vectors[other]) >= PROBABLE:
-                    best |= ids
-        if best:
-            found[event_id] = best
-    return found
-
-
-def unnamed_work(per_event, event_people, owner_events, labelled, vectors, current):
-    """Threads from the last weeks that read alike and share a person, with no project: possibly one
-    piece of work nobody named. [(event ids, people by weight, last time)]. Chats are left out (they
-    read alike per person, whatever the topic), and so are groups of only meetings (a calendar reads
-    alike too); the owner must have written or met in at least one."""
-    since = current - dt.timedelta(days=UNNAMED_DAYS)
-    threads = collections.defaultdict(list)
-    for event_id, (kind, at, account_id, m, _) in per_event.items():
-        if kind in UNNAMED_KINDS and since <= at <= current and event_id not in labelled and event_id in vectors:
-            key, exact = thread_key(kind, m)
-            threads[(account_id, key) if key and exact else ('event', event_id)].append(event_id)
-    units = []
-    for key, ids in threads.items():
-        total = [sum(values) for values in zip(*(vectors[e] for e in ids))]
-        size = math.sqrt(sum(v * v for v in total)) or 1.0
-        people = {p for e in ids for p in event_people.get(e, ())}
-        units.append({'ids': ids, 'vector': [v / size for v in total], 'people': people,
-                      'meeting': all(per_event[e][0] == 'calendar.event' for e in ids), 'mine': any(e in owner_events for e in ids)})
-    by_person = collections.defaultdict(list)
-    for index, unit in enumerate(units):
-        for node in unit['people']:
-            by_person[node].append(index)
-    union = Union()
-    compared = set()
-    for indexes in by_person.values():
-        if len(indexes) > 150:
-            continue  # someone on everything says nothing about which work
-        for i, a in enumerate(indexes):
-            for b in indexes[i + 1:]:
-                if (a, b) not in compared:
-                    compared.add((a, b))
-                    if cosine(units[a]['vector'], units[b]['vector']) >= UNNAMED:
-                        union.join(str(a), str(b))
-    groups = collections.defaultdict(list)
-    for index in range(len(units)):
-        groups[union.find(str(index))].append(units[index])
-    out = []
-    for members in groups.values():
-        if len(members) < 3 or sum(not u['meeting'] for u in members) < 2 or not any(u['mine'] for u in members):
-            continue
-        ids = sorted(e for u in members for e in u['ids'])
-        weight = collections.Counter(p for e in ids for p in event_people.get(e, ()))
-        out.append((ids, [p for p, _ in weight.most_common()], max(per_event[e][1] for e in ids)))
-    return sorted(out, key=lambda g: g[2], reverse=True)
 
 
 def owner_tz(config):
@@ -2289,9 +2215,12 @@ def set_role(db, node_id, role, source, now, event_id=None, quote=None):
             raise ValueError('event_id must be one of their own signals (see graph node_id)')
         if quote and not said_in(quote, f"{found['title']} {found['body']}"):
             raise ValueError('quote must be words copied from that message (a short line: their title, a signature, an introduction)')
+    same = role and current and current['identifier'] == row['id'] and current['role'].casefold() == role.casefold()  # confirmed by the owner, or read again by a review
+    change_log.replace(db, 'person_roles', (row['id'],), current['role'] if same else role or '', now,
+                       'owner' if not role else source if source == 'owner' or not same else current['source'], None, event_id)  # what it replaces, kept first
     if not role:
         db.execute('INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,checked_at) VALUES(?,?,?, ?,?)', (row['id'], '', 'owner', now, now))
-    elif current and current['identifier'] == row['id'] and current['role'].casefold() == role.casefold():  # confirmed by the owner, or read again by a review
+    elif same:
         db.execute('UPDATE person_roles SET source=?,checked_at=?,event_id=coalesce(?,event_id),quote=coalesce(?,quote),hints=? WHERE identifier=?',
                    (source if source == 'owner' else current['source'], now, event_id, quote, json.dumps(json.loads(row['info']).get('hints', [])), row['id']))
     else:
@@ -2355,6 +2284,7 @@ def set_org(db, node_id, org, source, now, event_id=None, quote=None):
         else:
             raise ValueError('quote must be words copied from that message, or from their LinkedIn headline on it')
         said_at = str(found['occurred_at'])
+    change_log.keep(db, 'person_orgs', current, org, now, source, None, event_id if source != 'owner' else None)
     db.execute('INSERT OR REPLACE INTO person_orgs(identifier,org,org_id,source,via,event_id,quote,said_at,created_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                (row['id'], org, org_id, source, via, event_id if source != 'owner' else None, quote if source != 'owner' else None,
                 said_at or now, now, *run_stamp.stamp(db)))
@@ -2485,6 +2415,7 @@ def relate(db, a, b, relation, source, now, event_id=None):
                          "ORDER BY source='owner' DESC,created_at DESC LIMIT 1", (*aliases[a], *aliases[b], *aliases[b], *aliases[a])).fetchone()
     if current and current['source'] == 'owner' and source != 'owner':
         return {'kept': 'The owner set how they are related; it stays.'}
+    change_log.replace_pair(db, 'graph_relations', a, b, relation, now, source, event_id)  # what goes is kept first
     db.execute('DELETE FROM graph_relations WHERE (a=? AND b=?) OR (a=? AND b=?)', (a, b, b, a))
     if relation or source == 'owner':
         db.execute('INSERT INTO graph_relations(a,b,relation,source,event_id,created_at,run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?)', (a, b, relation, source, event_id, now, *run_stamp.stamp(db)))
@@ -2552,6 +2483,7 @@ def rename(db, node_id, name, now):
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:
         raise OwnerError('A name is up to 100 characters')
+    change_log.replace(db, 'graph_names', (node_id,), name or None, now, 'owner')
     if name:
         db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (node_id, name, now))
     else:
@@ -2610,6 +2542,7 @@ def create_record(db, kind, args, now, owner=None):
             row = db.execute("SELECT id FROM graph_nodes WHERE kind='org' AND name=? COLLATE NOCASE ORDER BY strength DESC LIMIT 1", (org,)).fetchone()
             org_id = row['id'] if row else None
         if org:
+            change_log.replace(db, 'person_orgs', (identifier,), org, now, 'owner')  # one left from before, kept first
             db.execute('INSERT OR REPLACE INTO person_orgs(identifier,org,org_id,source,via,event_id,quote,said_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
                        (identifier, org, org_id, 'owner', None, None, None, now, now))
     elif kind == 'org':
@@ -2630,6 +2563,7 @@ def create_record(db, kind, args, now, owner=None):
     else:
         raise ValueError('kind is person or org')
     db.execute('INSERT OR REPLACE INTO manual_nodes(identifier,kind,name,created_at) VALUES(?,?,?,?)', (identifier, kind, name, now))
+    change_log.replace(db, 'graph_names', (identifier,), name, now, 'owner')
     db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (identifier, name, now))
     return {'node_id': identifier, 'name': name, 'created': True}
 
@@ -2694,7 +2628,7 @@ def fold_self_records(db, owner, now):
                     owner.phones.add(digits)
         for table, column in SELF_TABLES:
             if _table(db, table):
-                db.execute(f'DELETE FROM {table} WHERE {column}=?', (identifier,))
+                db.execute(f'DELETE FROM {table} WHERE {column}=?', (identifier,))  # not a change: kept whole in self_record_backups
     return len(mine)
 
 
@@ -2729,6 +2663,7 @@ def delete_org(db, node_id):
     db.execute('DELETE FROM graph_names WHERE node_id=?', (node_id,))
     db.execute('DELETE FROM graph_nodes WHERE id=?', (node_id,))
     db.execute('DELETE FROM org_edits WHERE domain=?', (node_id if node_id.startswith('org:named:') else node_id[4:],))
+    change_log.forget(db, [node_id])  # deleted: what it was called and kept before goes too
     if node_id.startswith('org:named:'):  # its projects are with no organization again (one with a website keeps its domain)
         db.execute('UPDATE projects SET org=NULL,org_by=NULL WHERE org=?', (node_id[4:],))
     return {'deleted': name['name'] if name else node_id}
@@ -2775,6 +2710,7 @@ def org_edit(db, node_id, fields, now):
             kept[field] = text
         else:
             kept.pop(field, None)
+    change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, 'owner')
     if kept:
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
     else:
@@ -2836,6 +2772,7 @@ def set_picture(db, node_id, data=None, now=None, reset=False):
             kept.pop('logo', None)
         else:
             kept['logo'] = link
+        change_log.replace(db, 'org_edits', (domain,), json.dumps(kept) if kept else None, now, 'owner')
         if kept:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, json.dumps(kept), now))
         else:
@@ -2849,6 +2786,7 @@ def set_picture(db, node_id, data=None, now=None, reset=False):
         _picture_drop(db, kept.pop('photo', None))
         if identifier == node_id and link is not None:
             kept['photo'] = link or 'none'
+        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, 'owner')
         if kept:
             db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                        'fields=excluded.fields,updated_at=CASE WHEN identifier=? THEN excluded.updated_at ELSE person_edits.updated_at END',
@@ -2986,6 +2924,7 @@ def person_edit(db, node_id, fields, now):
             mine[field] = value
     rows[node_id] = mine
     for identifier, kept in rows.items():
+        change_log.replace(db, 'person_edits', (identifier,), json.dumps(kept) if kept else None, now, 'owner')
         if kept:
             db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                        'fields=excluded.fields,updated_at=CASE WHEN identifier=? THEN excluded.updated_at ELSE person_edits.updated_at END',
@@ -3036,12 +2975,15 @@ def edits_state(db, node_id):
 
 
 def edits_restore(db, state):
-    """Put the owner's details back exactly as edits_state found them."""
+    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (change_log.py)."""
+    after = {k: v[0] for k, v in state['rows'].items()}
     if state['kind'] == 'org':
+        change_log.replace_each(db, 'org_edits', [state['domain']], after, timeutil.stamp(), 'owner', 'undo')
         db.execute('DELETE FROM org_edits WHERE domain=?', (state['domain'],))
         for domain, (fields, at) in state['rows'].items():
             db.execute('INSERT INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (domain, fields, at))
         return
+    change_log.replace_each(db, 'person_edits', state['ids'], after, timeutil.stamp(), 'owner', 'undo')
     db.executemany('DELETE FROM person_edits WHERE identifier=?', [(i,) for i in state['ids']])
     db.executemany('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)',
                    [(i, fields, at) for i, (fields, at) in state['rows'].items()])
@@ -3907,6 +3849,7 @@ def merge(db, a, b, same, now, source='agent', keep=None):
             return (json.loads(row[0] or '{}').get('identifiers') if row else None) or [node]
         if lookalike.apart_people(held(a), held(b)):
             raise OwnerError('One of these two writes from a domain that imitates the other\'s; only the owner can merge them')
+    change_log.replace(db, 'graph_merges', (a, b), int(bool(same)), now, source)  # an earlier word on these two, kept first
     db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,created_at,source) VALUES(?,?,?,?,?)', (a, b, int(bool(same)), now, source))
     db.execute('DELETE FROM graph_same WHERE a=? AND b=?', (a, b))
     for node, other in ((a, b), (b, a)):  # their pages stop asking too, before the rebuild that joins them (graph_later)
@@ -3947,11 +3890,14 @@ def merge_all(db, pairs, now):
 
 def unmerge(db, a, b, at):
     """Undo one merge the owner's word made at this time (a contact detail's, contact_facts.py); any other decision stays."""
+    change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?",
+                                                        (*sorted((a, b)), at)), timeutil.stamp(), 'owner', 'undo')
     db.execute("DELETE FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?", (*sorted((a, b)), at))
 
 
 def unmerge_all(db, batch):
     """Undo Merge all: the batch's merges go, so the pairs are separate people and asked again; any other decision stays."""
+    change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)), timeutil.stamp(), 'owner', 'undo')
     return db.execute("DELETE FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)).rowcount
 
 
@@ -4096,6 +4042,7 @@ def delete_person(db, node_id, config, now):
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
+    change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
     if _table(db, 'network_people'):
         db.execute(f'DELETE FROM network_people WHERE node_id IN ({marks})', ids)
         db.executemany('DELETE FROM network_people WHERE lower(email)=?', [(e,) for e in emails])
@@ -4234,6 +4181,7 @@ def put_back_person_rows(db, table, identifiers, rows):
     if any(not isinstance(row, dict) or not row or set(row) - columns for row in rows):
         raise ValueError('Not a table a fix puts back')  # names come only from the table itself, never from stored text
     ids = [str(i) for i in identifiers]
+    change_log.replace_each(db, table, ids, {str(r.get('identifier')): r.get(change_log.TABLES[table][1]) for r in rows}, timeutil.stamp(), 'owner', 'undo')
     db.execute(f"DELETE FROM {table} WHERE identifier IN ({','.join('?' for _ in ids)})", ids)
     for row in rows:
         names = [c for c in row]

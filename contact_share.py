@@ -18,6 +18,8 @@ import hashlib
 import json
 import re
 import secrets
+
+import change_log
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -322,6 +324,7 @@ class ContactShare:
                         if row['group_kind'] == 'work':
                             fields['side'] = 'work'
                         if fields:
+                            change_log.replace(db, 'person_edits', (node_id,), json.dumps(fields), stamp, 'owner')
                             db.execute('INSERT OR REPLACE INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', (node_id, json.dumps(fields), stamp))
                     else:
                         self._merge(db, node_id, card, stamp)
