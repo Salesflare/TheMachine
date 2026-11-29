@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS r0_left_out(tbl TEXT NOT NULL,reason TEXT NOT NULL,ro
 
 class Stop(Exception):
     """The stop rule: no retry, no scoring. `reason` is a code; a trust reason voids the run."""
-    TRUST = ('canary', 'refused', 'host', 'write', 'hash', 'prompts')
+    TRUST = ('canary', 'refused', 'host', 'write', 'hash', 'prompts', 'rule')  # rule: R0b's held-out rule moved
 
     def __init__(self, reason):
         super().__init__(reason)
@@ -153,7 +153,13 @@ def sha256(path):
 
 
 class Run:
-    """One run's folder: the frozen copy, run.sqlite (its text sealed) and, later, review.html and report.md."""
+    """One run's folder: the frozen copy, run.sqlite (its text sealed) and, later, review.html and report.md.
+
+    R0b (prospective.py) is a subclass: these class attributes and the hooks below are what it changes."""
+    title = 'R0 report'
+    plan = UNITS  # the units drawn per group
+    heldout_tokens = HELDOUT_MESSAGE_TOKENS  # a held-out to-do's messages, clipped
+    rich = False  # arm C also reads the richer record of steps 2-9 (R0b)
 
     def __init__(self, run_id, create=False):
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', run_id or ''):
@@ -212,14 +218,18 @@ class Run:
         """Before each command: purge when the run is 14 days old, the copy unchanged, the run not stopped (the report
         still says why it stopped)."""
         frozen = allowlist.at(self.get('frozen_at'))
-        if frozen and timeutil.clock() >= frozen + LIFETIME:
+        purge_by = allowlist.at(self.get('purge_by')) or (frozen + LIFETIME if frozen else None)
+        if purge_by and timeutil.clock() >= purge_by:
             purge(self)
-            raise SystemExit('purged: 14 days since the freeze')
+            raise SystemExit('purged: its time since the freeze is over')
         if self.get('stopped'):
             if stopped_ok:
                 return self
             raise SystemExit(f'stopped ({self.get("stopped")}): one round only, a new run needs a new yes')
         if self.copy.exists() and sha256(self.copy) != self.get('copy_sha'):
+            self.stop('hash')
+        later = self.folder / 'later.sqlite'  # R0b's second copy, once collected
+        if later.exists() and sha256(later) != self.get('later_sha'):
             self.stop('hash')
         if prompts.digest() != prompts.FROZEN:
             self.stop('prompts')
@@ -231,6 +241,18 @@ class Run:
 
     def reader(self):
         return allowlist.Reader(self.copy, allowlist.at(self.get('cutoff')), self.sealer)
+
+    def heldout_reader(self):
+        """Where the held-out to-dos' own messages are read: R0's one copy (R0b: the later copy)."""
+        return self.reader()
+
+    def draw_heldout(self, reader, rng):
+        """The held-out to-dos, drawn with the units (R0b: picked by its rule at collect, before the units)."""
+        return draw_heldout(self, reader, rng)
+
+    def report_extra(self):
+        """Lines R0b adds to the report before the verdict: counts only."""
+        return []
 
     def keep_left_out(self, reader):
         for (table, reason), rows in reader.left_out.items():
@@ -506,7 +528,8 @@ def thread_key(metadata):
 def draw_units(run):
     """The 28 units and the held-out to-dos, drawn with the seed; stored as ids only. {group: (drawn, filled)}."""
     reader = run.reader()
-    rng = random.Random(SEED)
+    rng = random.Random(run.get('seed', SEED))
+    plan = run.plan
     events = reader.rows(allowlist.SAMPLING, 'events', ('id', 'occurred_at', 'metadata'))
     threads, when = {}, {}
     for e in events:
@@ -523,7 +546,7 @@ def draw_units(run):
     edited = {d['suggestion_id'] for d in reader.rows(allowlist.SAMPLING, 'draft_edits', ('suggestion_id', 'created_at'))}
     sent = {d['suggestion_id'] for d in reader.rows(allowlist.SAMPLING, 'deliveries', ('suggestion_id', 'status', 'updated_at'))
             if d['status'] == 'sent'}
-    pools = {g: [] for g in UNITS}
+    pools = {g: [] for g in plan}
     for sid in sorted(ids_of):
         if not ids_of[sid]:
             continue
@@ -536,9 +559,9 @@ def draw_units(run):
     with_todo = {of_event.get(i) for ids in ids_of.values() for i in ids}
     pools['no_todo'] = sorted(k for k in threads if k not in with_todo)
     picked, taken, short, counts = [], set(), 0, {}
-    order = list(UNITS)
+    order = list(plan)
     for n, group in enumerate(order + order):  # a short group is filled from the next one, the last from the first
-        own = UNITS[group] if n < len(order) else 0
+        own = plan[group] if n < len(order) else 0
         want = own + short
         pool = [x for x in pools[group] if x not in taken]
         take = rng.sample(pool, min(want, len(pool)))
@@ -563,8 +586,8 @@ def draw_units(run):
         counts.setdefault(group, [0, 0])
         counts[group][0] += 1
         counts[group][1] += filled
-    run.set('coverage', coverage(reader, picked, ids_of, threads))
-    held = draw_heldout(run, reader, rng)
+    run.set('coverage', coverage(reader, picked, ids_of, threads, rich=run.rich))
+    held = run.draw_heldout(reader, rng)
     run.keep_left_out(reader)
     reader.close()
     return counts, held
@@ -587,13 +610,19 @@ def draw_heldout(run, reader, rng):
     chosen = rng.sample(sorted(answers), min(HELDOUT_TODOS, len(answers)))
     ids = {t['id']: json.loads(t['event_ids'] or '[]') for t in later}
     for k, sid in enumerate(chosen):
-        run.db.execute('INSERT INTO r0_units(n,kind,suggestion_id,event_ids,answer) VALUES(?,?,?,?,?)',
-                       (1000 + k, 'heldout', sid, json.dumps(ids[sid]), answers[sid]))
+        add_heldout(run, k, sid, ids[sid], answers[sid])
     return len(chosen)
 
 
-def coverage(reader, picked, ids_of, threads):
-    """Per stage, how many of the units have it, and the gaps by kind. Counts only."""
+def add_heldout(run, k, suggestion_id, event_ids, answer):
+    """The k-th held-out to-do: its messages' ids and the owner's real choice (scorer only)."""
+    run.db.execute('INSERT INTO r0_units(n,kind,suggestion_id,event_ids,answer) VALUES(?,?,?,?,?)',
+                   (1000 + k, 'heldout', suggestion_id, json.dumps(event_ids), answer))
+
+
+def coverage(reader, picked, ids_of, threads, rich=False):
+    """Per stage, how many of the units have it, and the gaps by kind. Counts only. rich (R0b): the proposal, action
+    and result stages are also present when the proposal log, the action states or an outcome has them."""
     out = {s: {} for s in STAGES}
 
     def mark(stage, kind):
@@ -607,16 +636,18 @@ def coverage(reader, picked, ids_of, threads):
             for stage in STAGES[1:]:
                 mark(stage, 'not_captured')
             continue
+        has = lambda table: bool(rich and reader.rows(allowlist.C, table, ('suggestion_id',), {'suggestion_id': sid}))
         edits = reader.rows(allowlist.C, 'draft_edits', ('suggestion_id', 'before_body'), {'suggestion_id': sid})
-        mark('proposal', 'present' if edits else 'unknown')  # a to-do's own text is today's state, not read
+        mark('proposal', 'present' if edits or has(allowlist.PROPOSAL_LOG) else 'unknown')  # a to-do's own text is today's state
         decided = reader.rows(allowlist.C, 'decisions', ('suggestion_id', 'choice'), {'suggestion_id': sid})
         later = reader.rows(allowlist.SAMPLING, 'decisions', ('suggestion_id', 'choice', 'created_at'), {'suggestion_id': sid}, when='after')
         mark('decision', 'present' if decided else 'unknown' if later else 'not_captured')
         jobs = reader.rows(allowlist.C, 'action_jobs', ('suggestion_id', 'status'), {'suggestion_id': sid})
-        mark('action', 'not_captured' if not jobs else 'expired' if all(j['status'] in ('expired', 'cancelled') for j in jobs) else 'present')
+        mark('action', 'present' if has('action_states') else 'not_captured' if not jobs else
+             'expired' if all(j['status'] in ('expired', 'cancelled') for j in jobs) else 'present')
         result = reader.rows(allowlist.C, 'deliveries', ('suggestion_id', 'status'), {'suggestion_id': sid})
         status = result[0]['status'] if result else None
-        mark('result', 'not_captured' if status is None else 'present' if status == 'sent' else
+        mark('result', 'present' if has('outcomes') else 'not_captured' if status is None else 'present' if status == 'sent' else
              'unknown' if status in ('uncertain', 'sending', 'queued') else 'expired')
     return out
 
@@ -641,13 +672,26 @@ def messages_block(reader, purpose, ids, when='before', limit=MESSAGE_TOKENS):
     return text, {k: v for k, v in dates.items() if f'[{k}]' in text}
 
 
-def experience_block(reader, n, suggestion_id, event_ids):
-    """(text, {evidence id: date}): arm C's only addition, the unit's kept experience before the cutoff, clipped."""
+def experience_block(reader, n, suggestion_id, event_ids, rich=False):
+    """(text, {evidence id: date}): arm C's only addition, the unit's kept experience before the cutoff, clipped.
+    rich (R0b): also the record steps 3, 7 and 8 keep: each version of the proposal, who decided where and on which
+    version, each state of the action, and the outcomes with their certainty."""
     rows = []
     if suggestion_id:
         q = lambda table, cols: reader.rows(allowlist.C, table, cols, {'suggestion_id': suggestion_id})
-        for d in q('decisions', ('choice', 'feedback', 'source', 'created_at')):
-            rows.append(('d', d['created_at'], f'decision {d["choice"]} via {d["source"]}' + (f': {d["feedback"]}' if d['feedback'] else '')))
+        for d in q('decisions', ('choice', 'feedback', 'source', 'created_at') + (allowlist.DECISION_BOUND if rich else ())):
+            bound = f' by {d["actor"] or "unknown"} on {d["surface"] or "unknown"}' + \
+                (f', version {d["on_revision"]} on screen' if d['on_revision'] else '') + (f', until {d["until"]}' if d['until'] else '') if rich else ''
+            rows.append(('d', d['created_at'], f'decision {d["choice"]} via {d["source"]}{bound}' + (f': {d["feedback"]}' if d['feedback'] else '')))
+        if rich:
+            for d in q(allowlist.PROPOSAL_LOG, allowlist.PROPOSALS):
+                words = ' '.join(str(d[k]) for k in ('title', 'body', 'next_action') if d[k])
+                rows.append(('w', d['made_at'] or d['logged_at'], f'proposal version {d["revision"]} ({d["state"]}, by {d["made_by"]}): {words[:500]}'))
+            for d in q('action_states', ('state', 'at')):
+                rows.append(('s', d['at'], f'action state {d["state"]}'))
+            for d in q('outcomes', ('kind', 'certainty', 'judged_by', 'latency', 'at')):
+                rows.append(('o', d['at'], f'outcome {d["kind"]} ({d["certainty"]}, judged by {d["judged_by"]}'
+                             + (f', {d["latency"]} s after' if d['latency'] is not None else '') + ')'))
         for d in q('draft_edits', ('kind', 'before_body', 'after_body', 'created_at')):
             rows.append(('x', d['created_at'], f'draft edited ({d["kind"]}). Proposed: {d["before_body"]} Sent: {d["after_body"]}'))
         for d in q('todo_moves', ('at', 'from_status', 'to_status', 'reason')):
@@ -676,7 +720,7 @@ def experience_block(reader, n, suggestion_id, event_ids):
     return text, {k: v for k, v in dates.items() if f'[{k}]' in text}
 
 
-def unit_prompt(reader, arm, unit):
+def unit_prompt(reader, arm, unit, rich=False):
     """(prompt, {evidence id: date}) of one unit for an arm: the same messages for both, C's experience added."""
     n, sid, ids, sha = unit
     purpose = allowlist.C if arm.startswith('C') else allowlist.B
@@ -685,7 +729,7 @@ def unit_prompt(reader, arm, unit):
         raise allowlist.Refused('a unit\'s messages differ from what was drawn: the arms would not match')
     experience = ''
     if purpose == allowlist.C:
-        kept, more = experience_block(reader, n, sid, json.loads(ids))
+        kept, more = experience_block(reader, n, sid, json.loads(ids), rich)
         if kept:
             experience, dates = prompts.EXPERIENCE.format(rows=kept), {**dates, **more}
     return prompts.READER.format(messages=text, experience=experience), dates
@@ -706,7 +750,7 @@ def read(run, arm, model=None):
     notes, seen = [], {}
     try:
         for unit in units:  # a resumed arm gets its finished calls back from ask(), unpaid
-            prompt, dates = unit_prompt(reader, arm, unit)
+            prompt, dates = unit_prompt(reader, arm, unit, run.rich)
             reply = ask(run, 'read', arm, unit[0], prompt, dates)
             seen.update(dates)
             notes.append(f'Matter {len(notes) + 1}:\n{reply or "(no notes)"}')
@@ -773,11 +817,11 @@ def heldout(run):
     sets = {a: '\n'.join(f'- {f["claim"]} ({f.get("about")}; {f.get("scope")}; {f.get("basis")})' for _, _, f in findings_of(run, a)) or '(none)'
             for a in ARMS}
     sets['none'] = '(none)'
-    reader = run.reader()
+    reader = run.heldout_reader()
     try:
         for n, ids in todos:
             text, _ = messages_block(reader, allowlist.HELDOUT, json.loads(ids), when='any',  # a later to-do's own messages
-                                     limit=HELDOUT_MESSAGE_TOKENS)
+                                     limit=run.heldout_tokens)
             for name in HELDOUT_SETS:
                 reply = ask(run, 'heldout', name, n, prompts.HELDOUT.format(findings=sets[name], messages=text))
                 said = next((c for c in CHOICES if c in (reply or '').lower()), None)
@@ -1060,7 +1104,7 @@ def report(run, second_round=False):
     approved = run.get('route_approved')
     route = ('fake (no tokens spent; usage estimated)' if run.get('model') == 'fake' else
              f'{approved}, a fallback route the owner approved by name' if approved else 'the review route')
-    lines = ['# R0 report', '', f'- model: {route}', f'- tokens used: {run.get("used", 0)} of a cap of {run.get("cap")}']
+    lines = [f'# {run.title}', '', f'- model: {route}', f'- tokens used: {run.get("used", 0)} of a cap of {run.get("cap")}']
     if run.get('run_seconds') is not None:
         lines.append(f'- run time: {round(run.get("run_seconds") / 60)} minutes (waits and stopped time not counted)')
     lines += ['', '| part | arm | calls | failed | cut off | tokens in | tokens out |', '|---|---|---|---|---|---|---|']
@@ -1082,7 +1126,8 @@ def report(run, second_round=False):
               for s in STAGES]
     units = dict(run.db.execute("SELECT grp,count(*) FROM r0_units WHERE kind='unit' GROUP BY grp").fetchall())
     filled = run.db.execute("SELECT count(*) FROM r0_units WHERE kind='unit' AND filled=1").fetchone()[0]
-    lines += ['', f'- units: {sum(units.values())} ({", ".join(f"{g} {units.get(g, 0)}" for g in UNITS)}); filled from another group: {filled}']
+    lines += ['', f'- units: {sum(units.values())} ({", ".join(f"{g} {units.get(g, 0)}" for g in run.plan)}); filled from another group: {filled}']
+    lines += run.report_extra()
     if stopped:
         result = ('void', ['trust', stopped]) if stopped in Stop.TRUST else ('stopped', [stopped])
         lines += ['', f'## Verdict: {result[0]}', '', f'- why: {", ".join(result[1])}; nothing is scored after a stop']
