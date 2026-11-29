@@ -680,6 +680,7 @@ def apply(db, run_id, voice_check, link=None):
                     facts.keep_in_bounds(db, facts.general_count(db))
                 fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,scope,side,run_id,run_attempt) VALUES(?,?,NULL,?,?,?,?,?,?)',
                                      (text, 'tune:' + run_id, now(), kind, scope, side, *run_stamp.stamp(db, run_id))).lastrowid
+                facts.row_sides.fact(db, fact_id)  # Work or Personal on the row (machine/store/row_sides.py)
                 if node:  # it holds for one person or organization: on their page, and only for their to-dos
                     facts.link_fact(db, fact_id, [node], 'learning')
                 if old:

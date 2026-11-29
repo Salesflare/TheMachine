@@ -14,6 +14,7 @@ import fact_links
 import learning_loop
 from machine.config import LOG
 from machine.text import quoted_in
+from machine.store import row_sides
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 import memory_use
 import run_record
@@ -363,6 +364,7 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
                          'VALUES(?,?,NULL,?,?,?,?,?,?,?,?,?)',
                          (text, f'history:{day}:{event_id}', now(), 'draft' if rule else 'fact', None if rule else ('preference' if preference else 'fact'),
                           HISTORY_SOURCE, side, clamp_quote(quote), 'with:' + node if node else 'area', *run_stamp.stamp(db))).lastrowid
+    row_sides.fact(db, fact_id)
     if node:
         link_fact(db, fact_id, [node], 'history')
     return fact_id
@@ -463,8 +465,10 @@ def save_learned(db, text, storage, sort, until, decision_id, source, side):
     keep_in_bounds(db, general_count(db))
     if sort == 'event' and not until:
         until = (dt.date.fromisoformat(now()[:10]) + dt.timedelta(days=EVENT_DAYS)).isoformat()
-    return db.execute('INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,valid_until,source,side) VALUES(?,?,?,?,?,?,?,?)',
-                      (text, decision_id, now(), storage, sort, until, source, side)).lastrowid
+    fact_id = db.execute('INSERT INTO facts(text,decision_id,created_at,kind,fact_kind,valid_until,source,side) VALUES(?,?,?,?,?,?,?,?)',
+                         (text, decision_id, now(), storage, sort, until, source, side)).lastrowid
+    row_sides.fact(db, fact_id)
+    return fact_id
 
 
 def keep_in_bounds(db, count):
@@ -714,6 +718,7 @@ class FactsStore:
                 fact_id = db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,source,side,quote,run_id,run_attempt) '
                                      'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (text, decision_id, note['suggestion_id'], now(), storage, sort, until, source, side, quote,
                                                                          *run_stamp.stamp(db))).lastrowid
+                row_sides.fact(db, fact_id)
                 if storage == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
             if storage == 'fact':
@@ -773,6 +778,7 @@ class FactsStore:
             return None
         fact_id = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,removed_at,merged_into) VALUES(?,?,?,?,'fact','fact',?,?)",
                              (text, decision_id, suggestion_id, now(), now(), contact_facts.MOVED + who[0])).lastrowid
+        row_sides.fact(db, fact_id)
         return {'id': fact_id, **contact_facts.move(db, fact_id, text, *found, *who, 'contact:' + str(decision_id), now())}
 
     def contacts_once(self):
@@ -865,6 +871,8 @@ class FactsStore:
             row = db.execute("SELECT id FROM facts WHERE removed_at IS NULL AND kind='fact' AND lower(text)=lower(?)", (text,)).fetchone()
             fact_id = row['id'] if row else db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,kept_at) VALUES(?,'owner:graph',NULL,?,'fact',?)",
                                                        (text, now(), now())).lastrowid
+            if not row:
+                row_sides.fact(db, fact_id)
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'owner',?) "
                        "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=NULL,by='owner'", (fact_id, str(node_id), now()))
         return {'id': fact_id, 'about': [str(node_id)], **({'duplicate': True} if row else {})}
@@ -895,6 +903,7 @@ class FactsStore:
             keep_in_bounds(db, self.general_count(db) - (1 if old and not db.execute('SELECT 1 FROM fact_about WHERE fact_id=? AND removed_at IS NULL', (old['id'],)).fetchone() else 0))
             fact_id = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,fact_kind,source,kept_at) VALUES(?,?,NULL,?,'fact',?,?,?)",
                                  (text, f'import:{assistant}:{batch}', now(), kind, 'import:' + assistant, now() if edited else None)).lastrowid
+            row_sides.fact(db, fact_id)
             if old:
                 db.execute('UPDATE facts SET removed_at=?,merged_into=? WHERE id=?', (now(), 'fact:' + str(fact_id), old['id']))
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'condense',?,?)",

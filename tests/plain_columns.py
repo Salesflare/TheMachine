@@ -23,7 +23,7 @@ bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.sid
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
 chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
 email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
-facts.merged_into facts.side fact_search_config.k fact_search_config.v family_invite_log.what fault_versions.fingerprint
+facts.merged_into facts.side facts.written_side events.side proposal_revisions.side fact_search_config.k fact_search_config.v family_invite_log.what fault_versions.fingerprint
 faults.fingerprint faults.origin first_pass.verdict first_pass.what fleet_briefs.every fleet_claims.offer
 fleet_learn_removed.fp fleet_learn_seen.fp fleet_learn_used.fp fleet_learn_vectors.fp fleet_learnings.fp fleet_notices.reason
 fleet_out.context fleet_questions.hold fleet_splits.meeting fleet_reviews.scope fleet_reviews.decided fleet_rules.rule fleet_scopes.scope folder_overviews.basis
@@ -105,7 +105,7 @@ WORDS = {
         suggestions.handoff_to suggestions.awaiting promises.watch suggestions.project team_sources.name telegram_photo_asks.identifier
         voice_prefs.value whatsapp_photo_asks.identifier meeting_prep_web.query meeting_prep_web.results ai_folded.saved
         board_fit_undo.steps project_splits.steps recurring_series.project projects.stage projects.about_basis project_moves.stage crm_tags.tag
-        facts.scope''',
+        facts.scope facts.scope_inferred''',
     "the owner's own setup: boards, fields, searches and settings": '''
         boards.name boards.stages boards.about board_suggestions.name board_suggestions.stages crm_fields.name crm_fields.choices
         bring_in_state.value enrich_prefs.value error_feed_prefs.value fleet_meta.value gbrain_meta.value handoff_mail_prefs.value

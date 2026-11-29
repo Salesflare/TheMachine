@@ -13,7 +13,7 @@ from machine import bridge_wait
 from machine import system_logs
 from timeutil import now
 from machine import todo_states
-from machine.store import decision_rows, todo_moves
+from machine.store import decision_rows, row_sides, todo_moves
 
 # A sign-in from before a newer feature (machine/app/reconnect_asks.py): its to-do's signal, one per account and ask
 RECONNECT_KIND = 'machine.reconnect_ask'
@@ -95,9 +95,9 @@ class MachineCardsStore:
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             cursor = db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,'
-                                'version,analyzed_version,ingested_at) VALUES(?,?,?,?,?,?,?,0,?,1,1,?)',
+                                'version,analyzed_version,ingested_at,side,side_by) VALUES(?,?,?,?,?,?,?,0,?,1,1,?,?,?)',
                                 (account_id, source_id, kind, at or stamp, title, signal, json.dumps(metadata),
-                                 hashlib.sha256((digest or source_id).encode()).hexdigest(), stamp))
+                                 hashlib.sha256((digest or source_id).encode()).hexdigest(), stamp, *row_sides.event(db, account_id)))
             if not cursor.rowcount:
                 return False
             card = self.suggest(source_id, title[:90], body[:699], [cursor.lastrowid], when='now', owner_step=True, _db=db)

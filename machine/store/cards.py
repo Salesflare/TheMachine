@@ -32,7 +32,7 @@ from timeutil import local_tz, now
 import todo_areas
 from machine import todo_states
 from machine.store import ahead_hold, todo_moves
-from machine.store import proposals
+from machine.store import proposals, row_sides
 from machine.owner_error import OwnerError
 
 
@@ -962,9 +962,10 @@ class CardsStore:
         review or preparation reads it by itself. The same source id is the same event. Returns its id."""
         stamp = now()
         with self.connect() as db:
-            db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
-                       'VALUES(?,?,?,?,?,?,?,0,?,1,1,?)',
-                       (account_id, source_id, kind, stamp, title, body, json.dumps(meta), hashlib.sha256((title + body).encode()).hexdigest(), stamp))
+            db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,'
+                       'side,side_by) VALUES(?,?,?,?,?,?,?,0,?,1,1,?,?,?)',
+                       (account_id, source_id, kind, stamp, title, body, json.dumps(meta), hashlib.sha256((title + body).encode()).hexdigest(), stamp,
+                        *row_sides.event(db, account_id)))
             return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()[0]
 
     def cleanup_grow(self, suggestion_id, event_id, title, body, meta, kind='routine.cleanup', notify=False):
@@ -1040,9 +1041,10 @@ class CardsStore:
                     raise OwnerError('A file is gone. Add it again.')
                 title = owner_title(' '.join(re.sub(r'\.[A-Za-z0-9]{1,5}$', '', names[0]).replace('_', ' ').split()) or names[0])
                 body = ', '.join(names)
-            cursor = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
-                                "VALUES(?,?,'owner.card',?,?,?,?,0,?,1,?,?)",
-                                (account_id, 'owner:' + sid, stamp, title, words, json.dumps(meta), hashlib.sha256((words or title).encode()).hexdigest(), int(accepted), stamp))
+            cursor = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,'
+                                "side,side_by) VALUES(?,?,'owner.card',?,?,?,?,0,?,1,?,?,?,?)",
+                                (account_id, 'owner:' + sid, stamp, title, words, json.dumps(meta), hashlib.sha256((words or title).encode()).hexdigest(), int(accepted), stamp,
+                                 *row_sides.event(db, account_id)))
             owner_card_people(db, cursor.lastrowid, about, stamp)
             saved = self.suggest('owner:' + sid, title, clamp(body, 699), [cursor.lastrowid, *[i for i in attach if i != cursor.lastrowid]], when='now',
                                  work=work, due=due, project=project, _db=db, suggestion_id=sid)

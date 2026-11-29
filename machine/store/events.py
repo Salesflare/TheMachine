@@ -31,7 +31,7 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import excluded_by_rules, first_rule, routine_rules
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store
+from machine.store import coverage_spans, event_versions, history as history_store, row_sides
 from machine import kinds as event_kinds
 from machine.text import encoded, same_text
 import meeting_notes
@@ -182,18 +182,19 @@ def save_meeting_notes(db, write, keep=True):
                    f'{event_versions.FIRST_SEEN_KEPT} WHERE id=?',
                    (r['kind'], r['occurred_at'], r['title'], r['body'], r['metadata'], r['content_hash'], r['ingested_at'], write[1]))
         return {'notes_id': write[1]}
-    return {'notes_id': db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,first_seen_at) '
-                                   'VALUES(?,?,?,?,?,?,?,0,?,?,?)', (r['account_id'], r['source_id'], r['kind'], r['occurred_at'], r['title'], r['body'],
-                                                                     r['metadata'], r['content_hash'], r['ingested_at'], r['ingested_at'])).lastrowid}
+    return {'notes_id': db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,first_seen_at,side,side_by) '
+                                   'VALUES(?,?,?,?,?,?,?,0,?,?,?,?,?)', (r['account_id'], r['source_id'], r['kind'], r['occurred_at'], r['title'], r['body'],
+                                                                         r['metadata'], r['content_hash'], r['ingested_at'], r['ingested_at'],
+                                                                         *row_sides.event(db, r['account_id']))).lastrowid}
 
 
 def add_ai_request(db, account, key, stamp, title, text, meta):
     """A connected AI's to-do as its first evidence (App.ai_card): an ai.request event on one of the owner's
     accounts, already marked reviewed (analyzed_version 1) so no review or preparation reads it by itself. The
     event's id."""
-    db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,first_seen_at) '
-               "VALUES(?,?,'ai.request',?,?,?,?,0,?,1,1,?,?)",
-               (account, key, stamp, title, text, json.dumps(meta), hashlib.sha256(text.encode()).hexdigest(), stamp, stamp))
+    db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at,first_seen_at,'
+               "side,side_by) VALUES(?,?,'ai.request',?,?,?,?,0,?,1,1,?,?,?,?)",
+               (account, key, stamp, title, text, json.dumps(meta), hashlib.sha256(text.encode()).hexdigest(), stamp, stamp, *row_sides.event(db, account)))
     return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
 
 
@@ -228,8 +229,9 @@ class EventsStore:
                     if k not in ('is_active','last_notification_event_ms','last_notification_event_id','updates_merged','snapshot_content_hash','snapshot_checked_at')}}
                 values = (event['account_id'],event['source_id'],event['kind'],event['occurred_at'],
                           event['title'],event['body'],encoded(event['metadata']),0,
-                          hashlib.sha256(encoded(digest_event).encode()).hexdigest(),now())
-                db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at) VALUES(?,?,?,?,?,?,?,?,?,?)',values)
+                          hashlib.sha256(encoded(digest_event).encode()).hexdigest(),now(),*row_sides.event(db, event['account_id']))
+                db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,side,side_by) '
+                           'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
             return {'observations_before':len(originals), 'signals_after':len(events), 'removed':len(originals)-len(events)}
 
     def android_feed_batch(self, account, rows, read_existing=True, settle=True):
@@ -389,8 +391,9 @@ class EventsStore:
                     if how:
                         event_versions.tombstone(db, old['id'], event, values[-1], how)
                 else:
-                    new_id = db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at) '
-                                        'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled), values[-1])).lastrowid
+                    new_id = db.execute('INSERT INTO events(kind,occurred_at,title,body,metadata,deleted,content_hash,ingested_at,account_id,source_id,history,analyzed_version,first_seen_at,'
+                                        'side,side_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (*values, account, event['source_id'], int(history or settled), int(history or settled),
+                                                                                                values[-1], *row_sides.event(db, account))).lastrowid
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
                 # on the Calendar, edited after a move, The Machine's own mail to the owner, or a version its connector
