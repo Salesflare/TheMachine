@@ -1319,17 +1319,23 @@ of runtime, and a run says which USER.md it was given.
 
 | Table | One row per | Holds |
 | --- | --- | --- |
-| `note_versions` | version seen of one file | `name`, `sha` (the first 16 hex characters of its SHA-256), the text (sealed at rest), its size, `seen_at`, `actor`: `owner` for your edit of a profile line on the dashboard, `seen` when it was found changed as a run started; `gap`: `too_large` (over 200,000 characters: hash and size only), `missing` (the file went), `redacted` (a delete took all its words) |
+| `note_versions` | version seen of one file | `kind` (the file's name), `sha` (the first 16 hex characters of the SHA-256 of its bytes), the text (secrets scrubbed as in run records, sealed at rest), its size, `seen_at`, `made_by`: `owner` for your edit of a profile line on the dashboard, `seen` when it was found changed as a run started; `state`: `too_large` (over 200,000 bytes: never read as text, hash and size only), `missing` (the file went), `redacted` (a delete took all its words), `trimmed` (an older version past the budget: hash and size only) |
 
 - **When.** As each review and to-do run starts, and before and after your edit of a profile line. A version is kept
   only when it differs from the last one kept, so A, B, A keeps three. An edit between two runs that is undone
-  before the next is not seen.
+  before the next is not seen. A file whose size and time did not change is not read again.
 - **Which run got which.** A review's and a to-do run's start names USER.md's version in `run_inputs` (`kind`
   `notes`, `ref` `USER.md`, `version` its hash). The plugin passes the run at most its first 40,000 characters.
-- **Bounded.** Two files, a row only on a change. Nothing is pruned by time; `keep_experience` off keeps nothing new.
+- **Bounded, per file.** The newest 50 versions keep their text while it fits 2,000,000 characters together; older
+  ones keep their hash and size; past 500 rows the oldest go. So at most about 2 MB of text and 50 KB of hashes a
+  file. Nothing is pruned by time. `keep_experience` off keeps nothing new and names no version on a run.
+- **Secrets.** The text passes the same scrubber as run records (`journal_scrub`, unless that setting is off); the
+  hash is of the file as it was, so an unchanged file is never kept twice.
 - **Deletes.** Delete permanently takes every line naming the person out of every kept version, as it does from the
-  notes under `memory/`. Account deletion wipes the Machine. It stays on the Machine: in your full export, not in the
-  knowledge export, search, sharing, support reports or a connected AI's reads. Nothing reads it into a prompt.
+  notes under `memory/`; it does not edit USER.md or MEMORY.md themselves. Excluding a message and leaving a Work Fleet
+  do not reach it: these are your own notes, not a source's. Account deletion wipes the Machine. It stays on the
+  Machine: in your full export, not in the knowledge export, search, sharing, support reports or a connected AI's
+  reads. Nothing reads it into a prompt.
 
 ## The experience behind a to-do
 

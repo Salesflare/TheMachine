@@ -906,7 +906,7 @@ class PreparationApp:
                 run_record.capture(db,self.config,request,receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
                 run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
                 if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
-                    note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now())  # which USER.md it was given
+                    note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
         self.note_usage_limit(receipt)
         return receipt
 
