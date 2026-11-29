@@ -1074,6 +1074,13 @@ nothing, and a log write that fails never fails the prompt.
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
 - Rows stay for good while `keep_experience` is on (the default; `experience.py`). At the Careful level, or with it
   off, they go after 30 or 60 days in the nightly retention pass.
+- Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
+  `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
+  address or next to its name, an `Authorization` or `Cookie` header, a one-time code next to its name in several
+  languages, and the signature or token parameter of a signed link. Only that part becomes `[redacted:secret]`,
+  `[redacted:code]` or `[redacted:signature]`, so a later reader knows what was there. Ordinary text, ids, hashes,
+  phone, order, booking, promo and postal numbers and plain links pass unchanged. Older rows are only counted
+  (`assistant journal-scan`), never rewritten.
 - The same deletes reach the Do it tool calls and run evidence tied to a message that goes: the jobs of a to-do made
   from it, a run whose prompt read it (this log), and a row that names its id, source id, thread or Message-ID. A row
   with no such link (a page a browser read, a command's output) goes only when its text quotes the message: its

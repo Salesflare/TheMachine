@@ -41,6 +41,7 @@ import recurring
 import routine_changes
 import skills
 import task_invites
+import journal_scrub
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 from machine.kinds import SEND_NOW
@@ -679,7 +680,7 @@ class CardActionsApp:
             if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') AND kind!='import'").fetchone():
                 return {'ai': False, 'why': 'busy'}  # an agent pass is going: the import doesn't wait for it
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind) VALUES(?,'starting',?,?,?,'import')",
-                       (run_id, started, started, json.dumps({'kind': kind, 'digest': crm_import.digest(kind, text), 'import': evidence})))
+                       (run_id, started, started, journal_scrub.dumps(db, {'kind': kind, 'digest': crm_import.digest(kind, text), 'import': evidence})))
         return {'ai': True, 'run_id': run_id, 'cells': len(evidence['cells'])}
 
     def import_check_status(self, run_id):

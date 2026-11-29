@@ -894,6 +894,7 @@ class StoreCore:
             self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
+        db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
         try:

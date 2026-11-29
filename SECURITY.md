@@ -86,6 +86,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 - Credentials a tool prints (provider tokens, JWTs, private keys, `password=` and `Authorization:` values, cookie
   headers) are replaced with a placeholder before OpenClaw writes its session transcripts, so they don't stay on disk
   or in backups. The turn that printed one is not changed, and Codex's own session records are not covered.
+- The Do it tool calls and run evidence The Machine keeps for good get the same, and one-time codes and the signature
+  of temporary signed links too, as they are stored (`journal_scrub`, docs/configuration.md). Rows stored before are
+  counted, never rewritten (`assistant journal-scan`).
 
 ### Sends
 

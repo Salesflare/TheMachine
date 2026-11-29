@@ -29,6 +29,7 @@ from mail_senders import addresses
 import memory_use
 import next_actions
 import team_learnings
+import journal_scrub
 from timeutil import now
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -451,7 +452,7 @@ class VoicesStore:
             if db.execute("SELECT 1 FROM profile_runs WHERE kind='voices' AND status IN ('starting','running')").fetchone():
                 return {'attached': True}
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'voices',?)",
-                       (run_id, started, started, json.dumps(evidence), int(bool(auto))))
+                       (run_id, started, started, journal_scrub.dumps(db, evidence), int(bool(auto))))
         return {'run_id': run_id, 'started_at': started, 'counts': dict(collections.Counter(m['channel'] for m in evidence['messages']))}
 
     def voice_study_due(self):
@@ -477,7 +478,7 @@ class VoicesStore:
             evidence = team_learnings.evidence(db, lambda: self.quality(team_learnings.SINCE_DAYS), current, getattr(self, 'accounts', None))
             run_id, started = uuid.uuid4().hex, now()
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'learnings',1)",
-                       (run_id, started, started, json.dumps(evidence)))
+                       (run_id, started, started, journal_scrub.dumps(db, evidence)))
         return run_id
 
     def tune_due(self, current=None):
@@ -500,7 +501,7 @@ class VoicesStore:
             evidence = learning_loop.evidence(db, self.voices(db), current, config.get('accounts'), config.get(learning_loop.FLAG, True) is not False)
             run_id, started = uuid.uuid4().hex, now()
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'tune',1)",
-                       (run_id, started, started, json.dumps(evidence)))
+                       (run_id, started, started, journal_scrub.dumps(db, evidence)))
             learning_loop.claim(db, run_id, evidence['keys'])
         return run_id
 

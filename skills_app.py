@@ -27,6 +27,7 @@ from machine import todo_states
 import recurring
 import skills as skills_module
 import skills
+import journal_scrub
 from timeutil import now
 from machine.owner_error import OwnerError
 
@@ -411,7 +412,7 @@ class SkillsApp:
                         'sources': sorted({str(a.get('service') or '') for a in self.config.get('accounts', []) if a.get('service')}),
                         'skills': sorted(self.skills.mine())[:60]}
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind) VALUES(?,'starting',?,?,?,'skills')",
-                       (run_id, started, started, json.dumps(evidence)))
+                       (run_id, started, started, journal_scrub.dumps(db, evidence, keep=('token',))))  # the import's own handle
         return run_id
 
     def skills_signin(self, site):
