@@ -1228,11 +1228,35 @@ What the installed plugin does not report is labeled, never guessed:
 | --- | --- |
 | The model and effort of a to-do's run whose chat was never opened afterwards, and the effort of any run | `unknown` next to what was asked |
 | The free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
-| A run from before this record, or while it was off | adopted when its reply comes in, its start `not_captured` |
+| A run from before this record | imported once from OpenClaw's store (below); what that store no longer has stays `not_captured` |
+| A run while it was off | adopted when its reply comes in, its start `not_captured` |
 | What OpenClaw adds around the start message (its system prompt, workspace files other than the rule files below, earlier turns of the session) | not in `run_inputs` |
 | The start text of review, profile, skills and routine runs, and their replies and tool calls | the run, its attempt, and the start's hash and size; its turn `not_yet` |
 | A reply longer than the session read returns (8,000 characters), and tool-call values the plugin clipped | as far as it was read |
 | Token counts, when the runtime leaves them off the messages | empty |
+
+### The runs from before
+
+Once after the update, `run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
+Machine kept its own record. It reads OpenClaw's store and never writes to it: the session's windows and events, the
+transcripts it archived at a reset or a delete, and the transcript files of those sessions. It takes:
+
+- a to-do run's start message, and a review's start by hash and size only (`not_yet`), as when captured live;
+- the replies the chat shows, under the same refs as the chat's own read, so neither adds one twice;
+- the provider, model and token counts of each try (another model is a fallback try), unless a try was reported already.
+
+Missing is labeled, never invented. A run whose messages aren't found gets no rows. Its `run_imports` row says
+`none`, `unmatched` or `unreadable`. One found without its start has the start `not_captured`. Hidden reasoning, tool
+results and working notes are never taken.
+
+Deletes made before the import win. A to-do's start keeps its text only while the to-do and all its messages are still
+there. No imported text that names someone deleted permanently is kept. Those turns read `redacted`. A run a delete
+took whole is not imported again.
+
+It runs in batches of 20 runs with a pause between them, ten minutes after the service starts, and goes on where it
+stopped. A session is read up to 20,000 events, and an archive or file up to 64 MB. Packed archives need Python 3.14;
+older ones read `unreadable`. OpenClaw's cold archives are not read. With `keep_experience` off, only runs from the last
+60 days are imported. `run_imports` keeps, per run, where its transcript was found and how many turns came in.
 
 ### Run stamps
 

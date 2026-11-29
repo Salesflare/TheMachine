@@ -201,6 +201,24 @@ class WorkersApp:
                 return
             wait = 60
 
+    def run_import_worker(self):
+        """Once after the update: the runs from before The Machine kept its own record get their start, replies and
+        models from OpenClaw's store (run_import.py), in paced batches beside the service's own work, from where it
+        stopped. Begins ten minutes after the start; an error is tried again in an hour. Never stops the service."""
+        import run_import
+        wait = 600
+        while not self.stop.wait(wait):
+            wait = 3600
+            try:
+                report = run_import.run(self.store, self.config, self.stop)
+            except Exception as error:  # noqa: BLE001 - tried again in an hour
+                LOG.error('run import error=%s', type(error).__name__)
+                continue
+            if report and report['state'] == 'done':
+                LOG.info('run import done runs=%d turns=%d', report['runs'], report['turns'])
+            if report is None or report['state'] in ('done', 'off', 'waiting'):
+                return
+
     def whats_new_team(self):
         """Whether this Machine is in a Work Fleet, so What's new may pick what only a team can use."""
         fleet = getattr(self, 'fleet', None)
