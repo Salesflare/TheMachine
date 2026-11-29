@@ -465,10 +465,11 @@ class SignedOut(Exception):
 SIGNED_OUT = 'signed_out'  # an audit's error when Claude Code was signed out: due() doesn't count it as this week's
 
 
-def model_run(config, prompt, model=None, run=subprocess.run):
-    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None. On a Claude
-    sign-in, Claude Code's own print mode instead (claude_print.py), as Help's turns: `infer model run` never takes
-    that route. Raises SignedOut when Claude Code says its sign-in can't be used (noted: claude_print.refused)."""
+def model_run(config, prompt, model=None, run=None):
+    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None. It goes through
+    the kept-alive helper like every other one-shot (model_service); a stand-in `run` (tests) keeps the CLI call. On
+    a Claude sign-in, Claude Code's own print mode instead (claude_print.py), as Help's turns: `infer model run` never
+    takes that route. Raises SignedOut when Claude Code says its sign-in can't be used (noted: claude_print.refused)."""
     claude = claude_print.ref(config, model)
     if claude:
         try:
@@ -478,6 +479,13 @@ def model_run(config, prompt, model=None, run=subprocess.run):
                 raise SignedOut() from None
             return None
         except subprocess.TimeoutExpired:
+            return None
+    if run is None:
+        import help_chat
+        import model_service
+        try:
+            return model_service.run(config, prompt, model, timeout=TIMEOUT)
+        except help_chat.Unavailable:
             return None
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]
     if model:

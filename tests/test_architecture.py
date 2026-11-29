@@ -11,7 +11,8 @@ split up. Static checks of the source only; nothing is imported or run.
 - only timeutil.py reads the real clock (datetime.now, date.today), so tests can pin it;
 - Python files stay under PY_LINE_BUDGET lines and PY_BYTE_BUDGET bytes, apart from today's bigger ones in
   PY_OVER_BUDGET, whose ceilings only come down;
-- i18n_extract's dashboard AREAS all resolve.
+- i18n_extract's dashboard AREAS all resolve;
+- every one-shot model turn goes through model_service.run, none starts `openclaw infer model` itself.
 
 `python3 tests/test_architecture.py --owners` prints each module with the tables it owns."""
 import ast
@@ -1226,6 +1227,139 @@ class JournalScrub(unittest.TestCase):
                 "db.execute(\"UPDATE run_turns SET text=NULL,gap='redacted' WHERE id=?\", (i,))\n")
         self.assertEqual([line for line, _ in unscrubbed(bad)], [1, 2, 3, 4])
         self.assertEqual(unscrubbed(good), [])
+
+
+# Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
+# test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
+MODEL_RUN_SITES = {
+    'bring_in_app.py': 2, 'bug_gate.py': 1, 'history_notes_app.py': 1, 'kept_lessons.py': 1, 'learned_skills_app.py': 1,
+    'mail_cleanup_app.py': 2, 'memory_import_app.py': 1, 'missed_work.py': 1, 'reading_digest_app.py': 1,
+    'reorder_app.py': 1, 'secondhand_app.py': 1, 'stay_in_touch_app.py': 1, 'subscriptions_app.py': 1,
+    'machine/app/family_questions.py': 1, 'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 1,
+    'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1,
+    'machine/app/promise_checks.py': 2, 'machine/app/result_checks.py': 1, 'machine/app/search_ask.py': 2,
+    'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
+}
+# The only places that may still start `openclaw infer model run` themselves, and why
+MODEL_RUN_CLI = {
+    'help_chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
+    'model_fallback.py': 'the model and fallback checks read the provider error and attempts the CLI prints',
+    'missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
+}
+INFER_MODEL = re.compile(r'\binfer\s+model\b')
+
+
+def cli_path_uses(source):
+    """Lines that reach help_chat.openclaw_model_run: an attribute, an import (also renamed), a bare name, or the
+    name as a string (getattr)."""
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr == 'openclaw_model_run' \
+                or isinstance(node, ast.Name) and node.id == 'openclaw_model_run' \
+                or isinstance(node, ast.alias) and node.name == 'openclaw_model_run' \
+                or isinstance(node, ast.Constant) and node.value == 'openclaw_model_run':
+            lines.append(getattr(node, 'lineno', 0))
+    return lines
+
+
+def cli_starts(source):
+    """Lines that start `infer model` in Python: the words next to each other in a list, tuple or set of strings, or
+    in one string (a shell command, an f-string) that isn't a docstring."""
+    tree = ast.parse(source)
+    docs = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body \
+                and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant):
+            docs.add(id(node.body[0].value))
+    lines = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            words = [e.value.strip() if isinstance(e, ast.Constant) and isinstance(e.value, str) else None for e in node.elts]
+            if any(words[i:i + 2] == ['infer', 'model'] for i in range(len(words))):
+                lines.append(node.lineno)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs and INFER_MODEL.search(node.value):
+            lines.append(node.lineno)
+        elif isinstance(node, ast.JoinedStr):
+            text = ''.join(v.value if isinstance(v, ast.Constant) else ' x ' for v in node.values)
+            if INFER_MODEL.search(text):
+                lines.append(node.lineno)
+    return sorted(set(lines))
+
+
+def js_cli_starts(text):
+    """Lines that start `infer model` in JavaScript: the two words as strings next to each other, or inside one string
+    or template, outside comments."""
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m[0]), text, flags=re.S)
+    found = [m.start() for m in re.finditer(r"""['"`]infer['"`]\s*,\s*['"`]model['"`]""", code)]
+    found += [m.start() for m in re.finditer(r"""(['"`])(?:(?!\1)[^\\\n]|\\.)*\binfer\s+model\b(?:(?!\1)[^\\\n]|\\.)*\1""", code)]
+    return sorted({code.count('\n', 0, start) + 1 for start in found})
+
+
+def code_files(*suffixes):
+    """The app's own code: no tests, dependencies, docs or build output."""
+    skip = {'tests', 'node_modules', 'docs', '.git', 'dist', 'build', 'scripts', 'site'}
+    for suffix in suffixes:
+        for path in ROOT.rglob('*' + suffix):
+            if not skip.intersection(path.relative_to(ROOT).parts[:-1]):
+                yield path
+
+
+class OneShotModelTurns(unittest.TestCase):
+    """Every one-shot model turn on OpenClaw goes through model_service.run (one kept-alive helper, the CLI only as its
+    fallback), never a new `openclaw infer model run` process of its own."""
+
+    def test_every_one_shot_place_goes_through_the_helper(self):
+        """The inventory: each place calls model_service.run as often as it makes a turn."""
+        found = {}
+        for path in code_files('.py'):
+            n = path.read_text(encoding='utf-8').count('model_service.run(')
+            if n and path.name != 'model_service.py':
+                found[path.relative_to(ROOT).as_posix()] = n
+        self.assertEqual(found, MODEL_RUN_SITES)
+
+    def test_no_place_starts_the_cli_itself(self):
+        """A new one-shot turn that reaches help_chat.openclaw_model_run (called, imported or looked up by name), or
+        starts `openclaw infer model` in any form (Python or JavaScript), fails here."""
+        direct, starts = [], []
+        for path in code_files('.py'):
+            rel, source = path.relative_to(ROOT).as_posix(), path.read_text(encoding='utf-8')
+            direct += [f'{rel}:{line}' for line in cli_path_uses(source) if rel not in ('help_chat.py', 'model_service.py')]
+            starts += [f'{rel}:{line}' for line in cli_starts(source) if rel not in MODEL_RUN_CLI]
+        for path in code_files('.mjs', '.ts', '.js'):
+            rel = path.relative_to(ROOT).as_posix()
+            starts += [f'{rel}:{line}' for line in js_cli_starts(path.read_text(encoding='utf-8'))]
+        self.assertEqual(direct, [], 'call model_service.run instead of help_chat.openclaw_model_run')
+        self.assertEqual(starts, [], 'a one-shot turn goes through model_service.run, not its own `infer model run`')
+        for rel in MODEL_RUN_CLI:
+            self.assertTrue(cli_starts((ROOT / rel).read_text(encoding='utf-8')), rel)  # the list stays true
+
+    def test_the_check_catches_every_form(self):
+        """The forms a new place could take, each caught; the docstrings and comments that only name the CLI are not."""
+        for source in ("from help_chat import openclaw_model_run\nopenclaw_model_run(config, text)\n",
+                       "from help_chat import openclaw_model_run as ask\n",
+                       "import help_chat\nrun = getattr(help_chat, 'openclaw_model_run')\n",
+                       "help_chat.openclaw_model_run(config, text)\n"):
+            with self.subTest(source):
+                self.assertTrue(cli_path_uses(source))
+        for source in ("subprocess.run(['openclaw', 'infer', 'model', 'run', '--prompt', p])\n",
+                       "subprocess.run(('openclaw', 'infer', 'model', 'run', '--gateway'))\n",
+                       "args = [bin, 'infer', 'model', 'run']\n",
+                       "subprocess.run(f'{bin} infer model run --prompt {p}', shell=True)\n",
+                       "subprocess.run('openclaw infer model run --gateway --json', shell=True)\n",
+                       "os.system('openclaw  infer   model run')\n",
+                       "cmd = ['openclaw', 'infer', 'model']\ncmd += ['run']\n",
+                       "subprocess.run(['openclaw', 'infer', 'model', 'run'] + extra)\n"):
+            with self.subTest(source):
+                self.assertTrue(cli_starts(source))
+        for source in ('def f():\n    """It used to start `openclaw infer model run` per turn."""\n',
+                       '# openclaw infer model run\nx = 1\n', "args = ['infer', 'image', 'describe']\n"):
+            with self.subTest(source):
+                self.assertEqual(cli_starts(source), [])
+        for source in ("spawn(bin, ['infer', 'model', 'run'])", 'spawn(bin, ["infer","model"])', "execSync(`${bin} infer model run`)",
+                       "exec('openclaw infer model run --gateway')"):
+            with self.subTest(source):
+                self.assertTrue(js_cli_starts(source))
+        self.assertEqual(js_cli_starts("// one `openclaw infer model run` per turn\nconst x = 1;"), [])
 
 
 if __name__ == '__main__':

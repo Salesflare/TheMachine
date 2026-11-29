@@ -392,6 +392,7 @@ class HandledCheckApp:
         answer for several to-dos leaves out is asked once more, alone (handled_step); left out there too, it waits for a
         newer message."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'handled_check_model', None)
         left_out = self.__dict__.setdefault('_handled_left_out', set())
         if len(pages) == 1:
@@ -401,7 +402,7 @@ class HandledCheckApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS)
         try:
             with self.store.connect() as db:
                 text = self.handled_check_text(db, pages)

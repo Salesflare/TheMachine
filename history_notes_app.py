@@ -10,6 +10,7 @@ import logging
 import threading
 
 import help_chat
+import model_service
 import history_notes
 from timeutil import clock, local_tz
 
@@ -46,7 +47,7 @@ class HistoryNotesApp:
             model = (helpers or {})['model'](self.config)
 
             def ask(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
-                return help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, thinking=thinking, timeout=history_notes.TIMEOUT)
+                return model_service.run(self.config, prompt, '/'.join(model) if model else None, thinking=thinking, timeout=history_notes.TIMEOUT)
         today = f'{clock(local_tz()):%B %d, %Y}'
         try:
             found = history_notes.run(self.store, self.config.get('accounts') or [], account_ids, self.owner_emails(), today, ask)

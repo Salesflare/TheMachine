@@ -43,6 +43,7 @@ from email.utils import make_msgid
 
 import browser_login
 import help_chat
+import model_service
 import i18n
 import mail_cleanup
 import ms_graph
@@ -207,7 +208,7 @@ class CleanupTemplate(routine_templates.Template):
                 reply = ask(prompt)
             else:
                 model = background_model(self.config)
-                reply = help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT)
+                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT)
         except help_chat.Unavailable:
             reply = None
         picks = mail_cleanup.spam_reply(reply)
@@ -643,7 +644,7 @@ class CleanupTemplate(routine_templates.Template):
             return ask(prompt)
         model = background_model(self.config)
         try:
-            return help_chat.openclaw_model_run(self.config, prompt, '/'.join(model) if model else None, timeout=PAGE_TIMEOUT)
+            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=PAGE_TIMEOUT)
         except help_chat.Unavailable:
             return None
 

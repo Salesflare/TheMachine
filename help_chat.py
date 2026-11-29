@@ -4,8 +4,8 @@ and the app's own code second, with links to what the answer used. The articles 
 the person writes in another one.
 
 Cheap by design: only the few passages that match the question go in (help_search.py; never every article), with a short
-prompt, as a one-shot turn on the Machine's own model through OpenClaw (`openclaw infer model run --gateway`: its own
-session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: claude_print.py),
+prompt, as a one-shot turn on the Machine's own model through OpenClaw (the Gateway call `openclaw infer model run
+--gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: claude_print.py),
 so it can answer and change nothing. Nothing about the owner goes in: no
 messages, people or settings, only the question, the last few turns of this help chat, the public docs and code, and
 one line on how technical they likely are (level), guessed here from their setup, the role in USER.md and how they
@@ -324,7 +324,8 @@ def prompt(question, history, sections, snippets, audience=None, lang='en', agai
 
 def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT):
     """One raw model turn through the Gateway (its own session, no tools); the reply's text. timeout: seconds. On a
-    Claude sign-in, Claude Code's own print mode instead (claude_print.py): `infer model run` never takes that route."""
+    Claude sign-in, Claude Code's own print mode instead (claude_print.py): `infer model run` never takes that route.
+    Callers use model_service.run: this CLI process per turn is its fallback, and the contract it keeps."""
     claude = claude_print.ref(config, model)
     if claude:
         try:
@@ -374,7 +375,10 @@ def ask(question, history=(), run=None, config=None, model=None, folder=HELP, ro
     if limited():
         raise Unavailable(t('That’s a lot of questions for one hour. Try again a bit later.'))
     audience = level(config, role, [question, *[t['text'] for t in history if t['role'] == 'user']])
-    turn = lambda text: (run or openclaw_model_run)(config, text, model, **({'thinking': thinking} if thinking else {}))
+    if run is None:
+        import model_service  # the kept-alive helper, the CLI when it can't take the turn (it imports this module)
+        run = model_service.run
+    turn = lambda text: run(config, text, model, **({'thinking': thinking} if thinking else {}))
     answer = turn(prompt(question, history, sections, snippets, audience, lang))
     look = search_again(answer)
     if look:

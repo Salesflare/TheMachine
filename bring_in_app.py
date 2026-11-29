@@ -10,6 +10,7 @@ import threading
 
 import bring_in
 import help_chat
+import model_service
 import message_seal
 import notes_people
 from machine.config import WORKSPACE
@@ -59,7 +60,7 @@ class BringInApp:
                 return {'offered': 0}
             if ask is None:
                 model = helpers['model'](self.config)
-                reply = help_chat.openclaw_model_run(self.config, state['prompt'], '/'.join(model) if model else None, timeout=bring_in.TIMEOUT)
+                reply = model_service.run(self.config, state['prompt'], '/'.join(model) if model else None, timeout=bring_in.TIMEOUT)
             else:
                 reply = ask(state['prompt'])
         except help_chat.Unavailable:
@@ -105,7 +106,7 @@ class BringInApp:
             replies = []
             for batch in state['batches']:
                 try:
-                    replies.append(ask(batch['prompt']) if ask else help_chat.openclaw_model_run(
+                    replies.append(ask(batch['prompt']) if ask else model_service.run(
                         self.config, batch['prompt'], '/'.join(model) if model else None, timeout=notes_people.TIMEOUT))
                 except help_chat.Unavailable:
                     replies.append(None)

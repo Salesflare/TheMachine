@@ -305,12 +305,12 @@ class Leaving(unittest.TestCase):
     def test_the_route_is_the_background_model_once_with_a_time_limit(self):
         rows = [{'id': 1, 'text': OWN['friday'][1], 'kind': 'fact'}]
         # patched by name, not imported here: help_chat reads every help article, and this test reads none
-        with mock.patch('help_chat.openclaw_model_run', return_value='{"1": {"own": true, "names": false, "relays": false, "sure": true}}') as run, \
+        with mock.patch('model_service.run', return_value='{"1": {"own": true, "names": false, "relays": false, "sure": true}}') as run, \
                 mock.patch('models.background_model', return_value=('openai', 'small')):
             self.assertEqual(kept_lessons.choose(rows, {'x': 1}), rows)
         run.assert_called_once()
         self.assertEqual((run.call_args.args[2], run.call_args.kwargs), ('openai/small', {'timeout': kept_lessons.TIMEOUT}))
-        with mock.patch('help_chat.openclaw_model_run') as run:
+        with mock.patch('model_service.run') as run:
             self.assertEqual(kept_lessons.choose([], {}), [])  # nothing to judge: no turn
         run.assert_not_called()
 

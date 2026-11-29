@@ -51,6 +51,7 @@ class SummariesApp:
     def summary_run(self, people):
         """One pass: the people's evidence, one turn, their lines saved (a proposal where the owner edited theirs)."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'summary_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         swap = None if stand_in else background_model(self.config)
         asked = dict(zip(('provider', 'model'), swap or (openclaw_model(self.config) or '').partition('/')[::2])) if not stand_in else None
@@ -67,7 +68,7 @@ class SummariesApp:
             if stand_in:
                 ask = lambda text: stand_in(self.config, text)
             else:
-                ask = lambda text: help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.SUMMARY_SECONDS)
+                ask = lambda text: model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.SUMMARY_SECONDS)
             found = self.summary_checked(ask, pages, lang)
             sides = {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
             with self.store.connect() as db:
@@ -148,6 +149,7 @@ class SummariesApp:
     def about_run(self, items):
         """One pass: the projects' evidence, one turn, their descriptions saved (the owner's own stays)."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'about_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         try:
             with self.store.connect() as db:
@@ -159,7 +161,7 @@ class SummariesApp:
                 answer = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                answer = help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.ABOUT_SECONDS)
+                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.ABOUT_SECONDS)
             found = project_about.parse(answer, pages)
             if found is None:
                 raise ValueError('unreadable answer')
@@ -214,6 +216,7 @@ class SummariesApp:
     def stall_run(self, run_id, items):
         """One run: the candidates' pages, one turn, a to-do for each specific step (Store.suggest, on the project)."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'stall_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         made, error = 0, None
         try:
@@ -227,7 +230,7 @@ class SummariesApp:
                 if stand_in:
                     return stand_in(self.config, text)
                 swap = background_model(self.config)
-                return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.STALL_SECONDS)
+                return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.STALL_SECONDS)
             answer = ask(text)
             with self.store.connect() as db:
                 steps = project_stall.parse(db, answer, found)
@@ -297,6 +300,7 @@ class SummariesApp:
         """One run (opportunities.run_pass: the ledger turns, then two judging turns per area with candidates), then at
         most opportunities.CAP to-dos, value first (Store.suggest). Returns how many were made."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'opportunity_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
         current = current or timeutil.clock()
         accounts = self.config.get('accounts', [])
@@ -308,7 +312,7 @@ class SummariesApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT)
         try:
             kept, read = opportunities.run_pass(self.store.connect, accounts, current, ask,
                                                 person_summary._language(locale_prefs.language_of(self.config)), dropped)

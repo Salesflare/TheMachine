@@ -8,7 +8,7 @@ nothing (FAIL_SECONDS before the next); what it didn't sort goes to the review a
 import threading
 import time
 
-import help_chat
+import model_service
 from machine.config import LOG
 from machine.store import first_pass
 from models import small_model
@@ -51,7 +51,7 @@ class FirstPassApp:
         try:
             ask = self.__dict__.get('first_pass_model')  # tests: (prompt) -> reply
             text = first_pass.prompt(rows, own)
-            reply = ask(text) if ask else help_chat.openclaw_model_run(self.config, text, model[0], model[1], timeout=TIMEOUT)
+            reply = ask(text) if ask else model_service.run(self.config, text, model[0], model[1], timeout=TIMEOUT)
             found = first_pass.aside(reply, [r['id'] for r in rows])
             if found is None:
                 raise ValueError('no_result')

@@ -16,6 +16,7 @@ import enrichment
 import error_feed
 import fact_ties
 import help_chat
+import model_service
 import help_topics
 import linkedin_connections
 from machine.app import reconnect_asks
@@ -430,7 +431,7 @@ class WorkersApp:
             replies = []
             for batch in state['batches']:
                 try:
-                    replies.append(ask(batch['prompt']) if ask else help_chat.openclaw_model_run(
+                    replies.append(ask(batch['prompt']) if ask else model_service.run(
                         self.config, batch['prompt'], '/'.join(model) if model else None, timeout=fact_ties.TIMEOUT))
                 except help_chat.Unavailable:
                     replies.append(None)

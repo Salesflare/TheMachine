@@ -6,8 +6,8 @@ those of every provider with a sign-in, each with the thinking levels it support
 provider is signed in (`available`) and that the owner's model allowlist allows are offered, so a Machine signed in with
 ChatGPT only offers ChatGPT's models, and Claude's only show once Claude is connected.
 
-A choice goes with each turn (the Gateway's `agent` call takes provider, model and thinking; Help's `infer model run`
-takes --model and --thinking), so nothing in OpenClaw's own config changes and the Gateway never reloads or restarts.
+A choice goes with each turn (the Gateway's `agent` call takes provider, model and thinking, also Help's one-shot turn
+from model_service.py; its `infer model run` fallback takes --model and --thinking), so nothing in OpenClaw's own config changes and the Gateway never reloads or restarts.
 Without any choice, turns run exactly as before: OpenClaw's main model and thinking level. The default for chats is
 `chat_model` in config.json ({"model": "provider/id", "thinking": "high"}, either may be missing: then OpenClaw's); a
 to-do's own choice is in the chat_models table, and Help's lives in the dashboard for that Help conversation. Background

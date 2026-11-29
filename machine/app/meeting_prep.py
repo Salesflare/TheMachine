@@ -108,9 +108,9 @@ class MeetingPrepApp:
         stand_in = getattr(self, 'meeting_prep_model', None)  # tests and the sandbox: (config, prompt)
         if stand_in:
             return stand_in(self.config, text)
-        import help_chat
+        import model_service
         swap = background_model(self.config)  # never the costliest model for background work
-        return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS)
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS)
 
     def meeting_prep_search(self, ask):
         """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is

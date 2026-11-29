@@ -377,6 +377,7 @@ class PromiseChecksApp:
         """One turn for the pairs: the same ones merge (Store.merge_twin), every pair read is logged so it is asked once.
         A turn that fails asks again on a later pass."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'promise_twin_model', None)  # tests and the sandbox: (config, prompt)
         try:
             with self.store.connect() as db:
@@ -385,7 +386,7 @@ class PromiseChecksApp:
                 reply = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                reply = help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+                reply = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
             start, end = reply.find('['), reply.rfind(']')
             parsed = json.loads(reply[start:end + 1]) if start >= 0 and end > start else None
             if not isinstance(parsed, list):
@@ -420,6 +421,7 @@ class PromiseChecksApp:
         promise), the rest are marked checked against what came since and become to-dos on the next pass. A reply that can't
         be read (asked once more) marks nothing: a later pass checks them (None)."""
         import help_chat
+        import model_service
         stand_in = getattr(self, 'promise_check_model', None)  # tests and the sandbox: (config, prompt)
         answers = {}
 
@@ -427,7 +429,7 @@ class PromiseChecksApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return help_chat.openclaw_model_run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
         try:
             with self.store.connect() as db:
                 text = self.promise_check_text(db, pages)

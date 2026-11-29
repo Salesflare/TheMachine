@@ -8,6 +8,7 @@ import logging
 import threading
 
 import help_chat
+import model_service
 import learned_skills
 from machine import cards
 import memory_use
@@ -108,7 +109,7 @@ class LearnedSkillsApp:
                 reply = ask(page)
             else:
                 model = background_model(self.config)
-                reply = help_chat.openclaw_model_run(self.config, page, '/'.join(model) if model else None, timeout=learned_skills.TIMEOUT)
+                reply = model_service.run(self.config, page, '/'.join(model) if model else None, timeout=learned_skills.TIMEOUT)
         except help_chat.Unavailable:
             with self.store.connect() as db:
                 for d in drafts:
