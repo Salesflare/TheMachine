@@ -21,13 +21,19 @@ try {
   });
   const search = params => webSearch(api, params, sdk);
 
-  // Off unless the owner's config says so: nothing is even prepared.
+  // Off when the owner's config says false, or can't be read: nothing is even prepared.
   assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
-  await writeFile(config, '{"meeting_prep_signin_search":"true"}');
-  assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
+  for (const off of ['{"meeting_prep_signin_search":false}', 'null', '{']) {
+    await writeFile(config, off);
+    assert.deepEqual(await search({prompt: 'x'}), {ok: false, reason: 'off'});
+  }
   assert.equal(calls.length, 0);
-  await writeFile(config, '{"meeting_prep_signin_search":true}');
+  // On by default: a config without the key (an owner who never touched it) searches.
+  await writeFile(config, '{}');
   for (const prompt of ['', '  ', 'x'.repeat(2001), 5, undefined]) assert.equal((await search({prompt})).reason, 'invalid');
+  assert.deepEqual(await search({prompt: 'Search once.'}), {ok: true, text: '{"results":[]}'});
+  calls.length = 0;
+  await writeFile(config, '{"meeting_prep_signin_search":true}');
 
   // One request: the prompt alone, one tool, no session; the model asked for, or the main one.
   assert.deepEqual(await search({prompt: 'Search once.', model: 'openai/gpt-6.1-sol'}), {ok: true, text: '{"results":[]}'});

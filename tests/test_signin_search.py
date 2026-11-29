@@ -1,5 +1,5 @@
-"""One web search on the owner's own ChatGPT or Claude sign-in before a first meeting (machine/signin_search.py): off by
-default, a query of a public name, organization and website only, a set-up provider first, one try a day, and untrusted
+"""One web search on the owner's own ChatGPT or Claude sign-in before a first meeting (machine/signin_search.py): on unless
+the owner set it off, a query of a public name, organization and website only, a set-up provider first, one try a day, and untrusted
 results read strictly. Stand-in Claude Code and Gateway only: nothing is searched."""
 import json
 import subprocess
@@ -38,10 +38,11 @@ class SigninSearch(unittest.TestCase):
             kept.clear()
             self.addCleanup(kept.clear)
 
-    def config(self, model='openai/gpt-6.1-sol', on=True):
+    def config(self, model='openai/gpt-6.1-sol', on=None):
+        """A Machine's config; on None: the key isn't there (an owner who never touched it)."""
         path = Path(self.temp.name) / 'openclaw.json'
         path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': model}}}}))
-        return {'openclaw': 'oc', 'claude': '/opt/claude', 'openclaw_config': str(path), **({'meeting_prep_signin_search': True} if on else {})}
+        return {'openclaw': 'oc', 'claude': '/opt/claude', 'openclaw_config': str(path), **({} if on is None else {'meeting_prep_signin_search': on})}
 
     def run_cli(self, args, **kw):
         self.calls.append(args)
@@ -50,11 +51,21 @@ class SigninSearch(unittest.TestCase):
     def search(self, ask=PERSON, config=None, **kw):
         return signin_search.search(config or self.config(), ask, run=self.run_cli, **kw)
 
-    def test_off_by_default_and_nothing_runs(self):
-        for value in (False, None, 'yes', 1):
-            self.assertIsNone(self.search(config={**self.config(on=False), 'meeting_prep_signin_search': value}))
+    def test_on_by_default_and_an_owners_false_stays_off(self):
         self.assertIsNone(self.search(config=self.config(on=False)))
-        self.assertEqual(self.calls, [])
+        self.assertEqual(self.calls, [])  # off: not even the providers are read
+        for n, on in enumerate((None, True, 'yes')):  # never touched, the control plane's old true, anything but false
+            signin_search._tried.clear()
+            self.assertEqual(len(self.search(config=self.config(on=on))), 1, on)
+            self.assertEqual(len([c for c in self.calls if 'gateway' in c]), n + 1)
+
+    def test_a_signed_out_claude_pauses_for_the_day(self):
+        signed_out = Answer(json.dumps({'type': 'result', 'is_error': True, 'result': 'Not logged in · Please run /login'}), returncode=1)
+        call = mock.Mock(return_value=signed_out)
+        for _ in range(3):
+            self.assertIsNone(self.search(config=self.config('claude-cli/claude-opus-5-5'), call=call))
+        self.assertEqual(call.call_count, 1)  # one try, then that query waits a day
+        self.assertFalse([c for c in self.calls if 'gateway' in c])  # never another sign-in in its place
 
     def test_a_search_provider_the_owner_set_up_keeps_priority(self):
         for row in ({'id': 'brave', 'configured': True, 'selected': False, 'envVars': ['BRAVE_API_KEY']}, {'id': 'duckduckgo', 'configured': True, 'selected': True, 'envVars': []}):

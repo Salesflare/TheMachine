@@ -1,6 +1,7 @@
 """One web search on the owner's own ChatGPT or Claude sign-in, where no search provider is set up in OpenClaw: for the
-briefing before a first meeting (meeting_prep.py) and nothing else. Off unless config.json's `meeting_prep_signin_search`
-is true.
+briefing before a first meeting (meeting_prep.py) and nothing else. On unless config.json's `meeting_prep_signin_search`
+is false: a key that isn't there is an owner who never touched it (the control plane drops the key, never writes false),
+so only an owner's own false turns it off. Look up work contacts off (enrichment.people_on) stops it too.
 
 What goes out is a query this code writes from a person's name, their organization's name and its website: never text
 from a message, a calendar or the model. It runs in a turn of its own that holds nothing else of the owner's, has that
@@ -49,7 +50,7 @@ _tried = {}      # query: when it was searched, so a failed one waits a day
 
 
 def on(config):
-    return (config or {}).get('meeting_prep_signin_search') is True
+    return (config or {}).get('meeting_prep_signin_search') is not False
 
 
 def _name(text):

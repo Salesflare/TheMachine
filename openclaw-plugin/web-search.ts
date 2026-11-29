@@ -13,8 +13,9 @@ const PROMPT_CHARS = 2000;
 const SECONDS = 75;
 const CHATGPT = 'openai-chatgpt-responses';
 
+// On unless the owner set meeting_prep_signin_search to false (as machine/signin_search.on); a config it can't read: off
 function on(): boolean {
-  try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')).meeting_prep_signin_search === true; } catch { return false; }
+  try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')).meeting_prep_signin_search !== false; } catch { return false; }
 }
 
 // The request's body with that one tool and nothing else callable. From OpenAI's index, no page is opened live

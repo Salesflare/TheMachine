@@ -533,7 +533,7 @@ class MeetingPrep(unittest.TestCase):
         """A Machine with the search on the owner's own sign-in on: the searches it ran, as (about, query)."""
         ran = []
         del self.app.meeting_prep_web_search
-        self.app.config['meeting_prep_signin_search'] = True
+        self.app.config.pop('meeting_prep_signin_search', None)  # on by default: the owner never touched it
         for name, stand_in in (('provider_set_up', lambda config: set_up),
                                ('search', lambda config, ask: (ran.append((ask['about'], ask['query'])), results.get(ask['query']))[1])):
             patched = patch.object(signin_search, name, stand_in)
