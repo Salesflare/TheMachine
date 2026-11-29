@@ -186,7 +186,7 @@ class Reading:
 
     def missing(self, ended_at, days):
         """Why run detail that ended at `ended_at` is not there: ('expired', ...) when a timer deletes it today and has
-        passed it (`days`, or fewer at the Careful level: experience.prune_days), else ('unknown', ...). While run
+        passed it (`days`: experience.prune_days), else ('unknown', ...). While run
         detail is kept for good (keep_experience) no timer runs, and an old one may have gone before that: not told."""
         ended, keep = when(ended_at), kept.prune_days(self.db, self.config, days)
         if keep is not None and ended is not None and when(self.read_at) - ended > dt.timedelta(days=keep):

@@ -6,12 +6,12 @@ run), the service:
 - deletes sync history (`sync_activity`) older than 30 days, after adding it to per-source daily counts
   (`sync_daily`: syncs, failed, signals), which stay;
 - keeps Do it tool calls, run evidence and the log of what prompts read of memory for good while `keep_experience` is
-  on (the default, experience.py); at the Careful security level, or with it off, it:
-- deletes the tool calls of preparations (`preparation_calls`) older than 90 days (30 at Careful), except those of a run that hasn't
+  on (the default, experience.py), at every security level; with it off, it:
+- deletes the tool calls of preparations (`preparation_calls`) older than 90 days, except those of a run that hasn't
   ended and those of a card that is still open (not done or dismissed);
-- clears the evidence a profile or learnings run read (`profile_runs.evidence`) 90 days (Careful: 30) after it ended (the run, its
+- clears the evidence a profile or learnings run read (`profile_runs.evidence`) 90 days after it ended (the run, its
   times and its result stay);
-- deletes the log of what prompts read of memory (`memory_use`, ids and numbers only) older than 60 days (Careful: 30);
+- deletes the log of what prompts read of memory (`memory_use`, ids and numbers only) older than 60 days;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
 - gives the freed space back: the first time with one VACUUM, which also switches the database to incremental
   vacuuming, then each night `PRAGMA incremental_vacuum` in small steps. The VACUUM only runs when no review,

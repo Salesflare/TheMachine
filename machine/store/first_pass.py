@@ -16,7 +16,7 @@ Two steps, cheapest first:
 
 `first_pass` keeps one row per signal version it sorted (verdict 'skip' or 'review', what it was, by rules or which
 model), so a signal is sorted once per version, and a skip is counted (the weekly recap, mail cleanup's notifications).
-Rows stay while keep_experience is on (experience.py); at the Careful level or with it off they go after KEEP_DAYS,
+Rows stay while keep_experience is on (experience.py), at every security level; with it off they go after KEEP_DAYS,
 apart from a skip that turned out a miss. No message text is kept here: `what` is one word
 from WHAT.
 

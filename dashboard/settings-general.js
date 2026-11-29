@@ -329,11 +329,11 @@ $('#settings-addresses').addEventListener('click',async e=>{const o=e.target.clo
 function renderLookups(){const l=state.lookups||{},box=$('#settings-lookups'),b=$('#lookup-people');box.hidden=!l.people_available;b.setAttribute('aria-checked',String(l.people!==false));b.disabled=!!l.required_off;
  b.title=l.required_off?'Off in a Careful Work Fleet':''}
 // Settings, Security (security_levels.py): Standard is today's defaults; Careful sets the stricter ones. Changing one after shows Custom.
-const SEC_ROWS=[['notify_text','Text in notifications','Show what a to-do says on your lock screen.'],['save_logins','Offer to save sign-ins','“Save for next time” when your Machine signs in to a site.'],['keep_days','Keep Do it details','Off: 30 days.']];
-const SEC_NOTE={standard:'Standard: today’s defaults.',careful:'Careful: no text in notifications, no saved sign-ins, no lookups, less history. Family free/busy asks first; Friends get no meeting context.',custom:'Custom: you changed a setting. Pick a level to reset them.'};
+const SEC_ROWS=[['notify_text','Text in notifications','Show what a to-do says on your lock screen.'],['save_logins','Offer to save sign-ins','“Save for next time” when your Machine signs in to a site.']];
+const SEC_NOTE={standard:'Standard: today’s defaults.',careful:'Careful: no text in notifications, no saved sign-ins, no lookups. Family free/busy asks first; Friends get no meeting context.',custom:'Custom: you changed a setting. Pick a level to reset them.'};
 function renderSecurity(){const v=state.security,box=$('#settings-security');box.hidden=!v;if(!v)return;
  for(const r of box.querySelectorAll('[name="sec-level"]'))r.checked=r.value===v.level;$('#sec-note').textContent=SEC_NOTE[v.level]||'';
- const on=k=>k==='keep_days'?v.settings[k]==='90':v.settings[k]==='on';
+ const on=k=>v.settings[k]==='on';
  $('#sec-list').innerHTML=SEC_ROWS.map(([k,t,d])=>`<div><span class="grow"><strong>${t}</strong><small>${d}${k==='save_logins'?' <button type="button" class="quiet sec-forget" id="sec-forget">Forget all saved sign-ins</button>':''}</small></span><button type="button" class="lookup-switch" role="switch" data-sec="${k}" aria-checked="${on(k)}" aria-label="${t}"></button></div>`).join('');
  $('#sec-fleets').innerHTML=(v.fleets||[]).map(f=>`<p><strong>${esc(f.name)}</strong>: <span>${f.level==='careful'?'Careful, set by its admin. Answers wait for you, without names. No attachments in the team Graph, no text in work notifications, no lookups.':'Standard, set by its admin.'}</span></p>`).join('')}
 function secLocal(k,val){const v=state.security;if(!v||!(k in v.settings))return;v.settings[k]=val;
@@ -348,7 +348,7 @@ $('#settings-security').addEventListener('click',async e=>{const b=e.target.clos
  if(e.target.closest('#sec-forget')){if(!confirm('Forget every saved sign-in? Your Machine asks again next time.'))return;
   try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'browser_login_forget',args:{all:true}})});notice(r.forgotten?`Forgot ${r.forgotten} saved sign-in${r.forgotten===1?'':'s'}.`:'No saved sign-ins.')}catch(err){errCaught(err);notice(err.message)}return}
  if(!b)return;const k=b.dataset.sec,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{await secPost('security_setting',{key:k,value:k==='keep_days'?(on?'90':'30'):(on?'on':'off')})}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}});
+ try{await secPost('security_setting',{key:k,value:on?'on':'off'})}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}});
 $('#lookup-people').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
  try{state.lookups=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_people_lookup',args:{on}})});renderLookups();secLocal('people_lookup',on?'on':'off');notice(on?'Work contacts are looked up.':'Work contacts are no longer looked up.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
 function renderSignatures(){const list=state.signatures||[],box=$('#settings-signatures');box.hidden=!list.length;if(!list.length||sigDirty.size||sigEditing())return;

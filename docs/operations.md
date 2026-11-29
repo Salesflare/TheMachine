@@ -163,10 +163,10 @@ Once a day at a quiet hour (03:00 to 06:00 in your `timezone`, or at the first c
 
 - sync history older than 30 days (per source and day, the number of syncs, failures and signals stays in `sync_daily`;
   which periods each account was read stays in its [coverage spans](intelligence.md#coverage-spans), which have no timer);
-- with `keep_experience` off or at the Careful security level only (it is on by default, and then they stay until you
-  delete what they are about): the tool calls of preparations older than 90 days, 30 at Careful (not those of a to-do
-  that is still open or a run that hasn't ended); what a profile run read, 90 days (Careful: 30) after it ended; the
-  log of what prompts read of memory after 60 days (Careful: 30). The first pass's verdicts follow the same rule, with
+- with `keep_experience` off only (it is on by default, and then they stay until you delete what they are about, at
+  every security level, Careful too): the tool calls of preparations older than 90 days (not those of a to-do
+  that is still open or a run that hasn't ended); what a profile run read, 90 days after it ended; the
+  log of what prompts read of memory after 60 days. The first pass's verdicts follow the same rule, with
   30 days, at each review ([configuration](configuration.md#top-level-keys)). Deleting what they are about means
   Delete permanently, a Work Fleet removal or an exclusion: each takes the tool calls and run evidence tied to the
   messages it removes, and the rows whose text quotes one of them; other rows stay ([how rows are

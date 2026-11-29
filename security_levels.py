@@ -29,14 +29,15 @@ OWN = {
     'learnings': ('on', 'off'),         # Offer to share learnings (team_learnings.py)
     'people_lookup': ('on', 'off'),     # Look up work contacts (enrichment.py)
     'help_topics': ('on', 'off'),       # Share what Help is asked (help_topics.py)
-    'keep_days': ('90', '30'),          # Careful: Do it tool calls, run evidence, memory use and first-pass verdicts go after 30 days; Standard: for good with keep_experience, else 90 (experience.py)
     'meet_asks': ('freebusy', 'off'),   # What other Machines may ask mine: free/busy for scheduling (meet.py)
 }
 FAMILY = {'availability': ('always', 'ask')}   # family.DEFAULT_RULES: free/busy times
 FRIENDS = {'meeting': ('ask', 'never')}        # Friends: meeting context
 ALL = '*'  # fleet.ALL: the rule for everyone in a group
 SCHEMA = 'CREATE TABLE IF NOT EXISTS security_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)'
-OWN_PREFS = ('notify_text', 'save_logins', 'keep_days', 'meet_asks')  # kept in security_prefs; the others where they always were
+OWN_PREFS = ('notify_text', 'save_logins', 'meet_asks')  # kept in security_prefs; the others where they always were
+# No level shortens kept history: run detail stays the same at Careful as at Standard (experience.py). A keep_days row
+# that Careful stored before is left in security_prefs and read by nothing.
 
 
 def _get(db, sql, args=()):
@@ -52,7 +53,7 @@ def _put(db, sql, args):
 
 
 def pref(db, key):
-    """One of the owner's own settings, as its stored value ('on'/'off', or days for keep_days)."""
+    """One of the owner's own settings, as its stored value ('on'/'off', or a choice such as meet_asks')."""
     default = OWN[key][0]
     if key in OWN_PREFS:
         value = _get(db, 'SELECT value FROM security_prefs WHERE key=?', (key,))
@@ -122,10 +123,6 @@ def save_logins(db):
 
 def people_lookup(db):
     return pref(db, 'people_lookup') == 'on' and not careful_fleets(db)
-
-
-def keep_days(db):
-    return int(pref(db, 'keep_days'))
 
 
 def clamp(level, rule, details):

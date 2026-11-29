@@ -50,7 +50,6 @@ class Levels(unittest.TestCase):
             self.assertTrue(enrichment.people_on(db))
             self.assertTrue(levels.notify_text(db, work=True))
             self.assertTrue(levels.save_logins(db))
-            self.assertEqual(levels.keep_days(db), retention.PREPARATION_DAYS)
             now = levels.current(db)
         self.assertEqual(now['family_availability'], fleet.family.DEFAULT_RULES['availability'])
         self.assertEqual(now['friends_meeting'], 'ask')
@@ -67,7 +66,7 @@ class Levels(unittest.TestCase):
             self.assertFalse(enrichment.people_on(db))
             self.assertFalse(levels.notify_text(db))
             self.assertFalse(levels.save_logins(db))
-            self.assertEqual(levels.keep_days(db), 30)
+            self.assertNotIn('keep_days', levels.current(db))  # no level shortens kept history
             self.assertEqual(f.rule(db, 'fl_' + 'b' * 16, 'kid1', 'availability')[0], 'ask')
             self.assertEqual(f.rule(db, 'fr_' + 'c' * 16, 'x', 'meeting')[0], 'never')
             levels.set_pref(db, 'save_logins', 'on')
@@ -142,12 +141,17 @@ class Levels(unittest.TestCase):
         a.push_notify(self.store, CONFIG, {**row, 'account_ids': json.dumps(['home'])}, sender)
         self.assertNotIn('Lee', json.dumps(sent[-1]))
 
-    def test_careful_keeps_do_it_details_30_days(self):
+    def test_careful_keeps_do_it_details_as_standard_does(self):
         with self.store.connect() as db:
-            levels.set_pref(db, 'keep_days', '30')
-        with self.store.connect() as db:  # also while keep_experience keeps them for good at Standard
-            for config in ({}, {'keep_experience': False}):
-                self.assertEqual(retention.experience.prune_days(db, config, retention.PREPARATION_DAYS), 30)
+            levels.apply(db, 'careful')
+            db.execute(levels.SCHEMA)
+            db.execute("INSERT OR REPLACE INTO security_prefs(key,value) VALUES('keep_days','30')")  # what Careful stored before
+            with self.assertRaises(ValueError):
+                levels.set_pref(db, 'keep_days', '30')
+        with self.store.connect() as db:
+            self.assertIsNone(retention.experience.prune_days(db, {}, retention.PREPARATION_DAYS))  # kept for good
+            self.assertEqual(retention.experience.prune_days(db, {'keep_experience': False}, retention.PREPARATION_DAYS),
+                             retention.PREPARATION_DAYS)  # the owner's own choice: the old clock, never shorter
 
     def test_sends_need_the_owner_in_both_levels(self):
         # The levels never touch what needs the owner's OK: every send, calendar write, doc write and final step.

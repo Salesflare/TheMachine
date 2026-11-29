@@ -1096,8 +1096,8 @@ nothing, and a log write that fails never fails the prompt.
 - It stays on the Machine: it is in the export (with what was learned) and not in Team Graph sharing or support
   reports. Removing an account takes its to-dos' rows and those of its messages and notes; deleting a person takes
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
-- Rows stay for good while `keep_experience` is on (the default; `experience.py`). At the Careful level, or with it
-  off, they go after 30 or 60 days in the nightly retention pass.
+- Rows stay for good while `keep_experience` is on (the default; `experience.py`), at every security level. With it
+  off, they go after 60 days in the nightly retention pass.
 - Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
   `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
   address or next to its name, an `Authorization` or `Cookie` header, a one-time code next to its name in several
@@ -1188,7 +1188,7 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 | Gap kind | Means |
 | --- | --- |
 | `overwritten` | A later write replaced it and the earlier value is not kept |
-| `expired` | A timer deleted it (run detail only expires with `keep_experience` off or at the Careful level) |
+| `expired` | A timer deleted it (run detail only expires with `keep_experience` off) |
 | `never_recorded` | No store keeps it |
 | `redacted` | Taken out by a deletion, Forget, an exclusion, a source deletion or a Work Fleet removal |
 | `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's |

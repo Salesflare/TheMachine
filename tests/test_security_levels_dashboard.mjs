@@ -11,8 +11,8 @@ const {chromium}=await import('./browser.mjs');
 // Fleet's rules have no Always and no With names. 390px and desktop, no sideways scroll.
 const dashboard=await dashboardPage();
 const FL='fl_'+'a'.repeat(16);
-const STANDARD={notify_text:'on',save_logins:'on',learnings:'on',people_lookup:'on',help_topics:'on',keep_days:'90'};
-const CAREFUL={notify_text:'off',save_logins:'off',learnings:'off',people_lookup:'off',help_topics:'off',keep_days:'30'};
+const STANDARD={notify_text:'on',save_logins:'on',learnings:'on',people_lookup:'on',help_topics:'on'};
+const CAREFUL={notify_text:'off',save_logins:'off',learnings:'off',people_lookup:'off',help_topics:'off'};
 let security;
 const reset=()=>{security={level:'standard',settings:{...STANDARD},standard:{...STANDARD},careful:{...CAREFUL},fleets:[{id:FL,name:'Acme',level:'careful'}],floor:true}};
 const label=()=>['standard','careful'].find(l=>Object.keys(security.settings).every(k=>security.settings[k]===security[l][k]))||'custom';
@@ -46,7 +46,7 @@ try{
   assert.equal(await page.locator('#help-link').getAttribute('href'),'https://themachine.computer/help/security-levels');
   assert.equal(await page.locator('[name="sec-level"][value="standard"]').isChecked(),true);
   assert.match(await page.locator('#sec-note').innerText(),/^Standard: today’s defaults\./);
-  assert.deepEqual(await page.locator('#sec-list strong').allInnerTexts(),['Text in notifications','Offer to save sign-ins','Keep Do it details']);
+  assert.deepEqual(await page.locator('#sec-list strong').allInnerTexts(),['Text in notifications','Offer to save sign-ins']);
   assert.match(await page.locator('#sec-fleets').innerText(),/Acme: Careful, set by its admin\./);
   // Lookups and learnings live here too; a Careful Fleet keeps lookups off.
   assert.equal(await page.locator('#lookup-people').isVisible(),true);assert.equal(await page.locator('#lookup-people').isDisabled(),true);
