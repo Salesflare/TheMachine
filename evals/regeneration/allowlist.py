@@ -11,30 +11,45 @@ import sqlite3
 import urllib.parse
 
 B, C, SAMPLING, HELDOUT, SCORER, JUDGE = 'B', 'C', 'sampling', 'heldout', 'scorer', 'judge'
+GONE = 'gone'  # R0b: ids only, to find what was deleted after the snapshot; never in a prompt
 PROMPTED = (B, C)  # what these read may reach a reader's prompt: always before the cutoff
 
 EVENTS = ('id', 'account_id', 'kind', 'occurred_at', 'title', 'body', 'metadata', 'ingested_at')
 SUGGESTION_LINK = ('id', 'event_ids', 'created_at')  # the link only: title, body, status and outcome are today's state
 DRAFT_EDITS = ('id', 'suggestion_id', 'old_revision', 'new_revision', 'kind', 'before_subject', 'before_body',
                'after_subject', 'after_body', 'source', 'created_at')
+# R0b's richer record (arm C only): who decided where and on which version (step 7), each version of a proposal as it
+# was made (step 3, immutable), each state of an action and each outcome with its certainty (step 8).
+DECISION_BOUND = ('actor', 'surface', 'on_revision', 'until')
+PROPOSALS = ('revision', 'state', 'made_by', 'made_at', 'logged_at', 'title', 'body', 'next_action')
+# The proposal log's table (machine/store/proposals.py): named here only, the rest of the harness asks for it by this
+# name. Old versions reach arm C's sealed prompts in a run folder, never a search, a share or a connected AI.
+PROPOSAL_LOG = 'proposal_revisions'
 
 # {table: {purpose: columns}}. A table or column not named here is refused, whatever asks.
 ALLOWED = {
-    'events': {B: EVENTS, C: EVENTS, SAMPLING: ('id', 'occurred_at', 'metadata'), HELDOUT: EVENTS},
-    'suggestions': {C: SUGGESTION_LINK, SAMPLING: SUGGESTION_LINK, HELDOUT: SUGGESTION_LINK},
-    'decisions': {C: ('id', 'suggestion_id', 'choice', 'feedback', 'source', 'created_at'),
-                  SAMPLING: ('suggestion_id', 'choice', 'created_at'), SCORER: ('suggestion_id', 'choice', 'created_at')},
-    'draft_edits': {C: DRAFT_EDITS, SAMPLING: ('suggestion_id', 'created_at'), SCORER: ('suggestion_id', 'created_at')},
+    'events': {B: EVENTS, C: EVENTS, SAMPLING: ('id', 'occurred_at', 'metadata'), HELDOUT: EVENTS, GONE: ('id',)},
+    'suggestions': {C: SUGGESTION_LINK, SAMPLING: SUGGESTION_LINK, HELDOUT: SUGGESTION_LINK, GONE: ('id',)},
+    'decisions': {C: ('id', 'suggestion_id', 'choice', 'feedback', 'source', 'created_at') + DECISION_BOUND,
+                  SAMPLING: ('suggestion_id', 'choice', 'created_at'),
+                  SCORER: ('id', 'suggestion_id', 'choice', 'actor', 'created_at')},  # id, actor: R0b's held-out rule
+    'draft_edits': {C: DRAFT_EDITS, SAMPLING: ('suggestion_id', 'created_at'), SCORER: ('suggestion_id', 'source', 'created_at')},
     'todo_moves': {C: ('suggestion_id', 'at', 'from_status', 'to_status', 'reason')},
     'action_jobs': {C: ('suggestion_id', 'revision', 'payload', 'status', 'source', 'basis', 'created_at', 'updated_at')},
     'deliveries': {C: ('suggestion_id', 'status', 'updated_at'), SAMPLING: ('suggestion_id', 'status', 'updated_at')},
-    'promises': {C: ('id', 'direction', 'who', 'what', 'due', 'event_id', 'created_at')},  # not status: today's state
+    'promises': {C: ('id', 'direction', 'who', 'what', 'due', 'event_id', 'created_at'), GONE: ('id',)},  # not status: today's state
     'promise_log': {C: ('promise_id', 'at', 'kind', 'detail')},
     'preparation_runs': {C: ('job_id', 'suggestion_id', 'started_at', 'finished_at')},  # never params or result
     'preparation_calls': {C: ('job_id', 'tool', 'started_at', 'finished_at')},
     # The Machine's facts as frozen: the scorer pre-marks "possibly known", the judge reads them for "already known".
     # Never in a reader's prompt.
-    'facts': {SCORER: ('id', 'text', 'source', 'created_at', 'removed_at'), JUDGE: ('text', 'created_at', 'removed_at')},
+    'facts': {SCORER: ('id', 'text', 'source', 'created_at', 'removed_at'), JUDGE: ('text', 'created_at', 'removed_at'),
+              GONE: ('id', 'removed_at')},
+    # R0b only (arm C, and the scorer's proof of an edit)
+    'proposal_revisions': {C: ('suggestion_id',) + PROPOSALS},  # never said_by, run_id or reason: not what was shown
+    'action_states': {C: ('suggestion_id', 'state', 'at')},  # never detail: an error as a service wrote it
+    'outcomes': {C: ('suggestion_id', 'kind', 'certainty', 'judged_by', 'latency', 'at'),  # never note
+                 SCORER: ('suggestion_id', 'kind', 'at')},
 }
 # Each row's own timestamps: a row counts as before the cutoff only when every one it has is (an empty one, such as a
 # run not finished, is no later than the row's start).
@@ -42,7 +57,13 @@ TIMES = {'events': ('occurred_at', 'ingested_at'), 'suggestions': ('created_at',
          'draft_edits': ('created_at',), 'todo_moves': ('at',), 'action_jobs': ('created_at', 'updated_at'),
          'deliveries': ('updated_at',), 'promises': ('created_at',), 'promise_log': ('at',),
          'preparation_runs': ('started_at', 'finished_at'), 'preparation_calls': ('started_at', 'finished_at'),
-         'facts': ('created_at',)}
+         'facts': ('created_at',), 'proposal_revisions': ('made_at', 'logged_at'), 'action_states': ('at',), 'outcomes': ('at',)}
+# R0b: what was deleted after the snapshot, by the column that names it. A row whose value is in the run's gone set
+# is left out and counted as deleted_since; a to-do that went takes every row that names it.
+GONE_BY = {'events': ('id',), 'suggestions': ('id',), 'promises': ('id',), 'promise_log': ('promise_id',), 'facts': ('id',),
+           'decisions': ('suggestion_id',), 'draft_edits': ('suggestion_id',), 'todo_moves': ('suggestion_id',),
+           'action_jobs': ('suggestion_id',), 'deliveries': ('suggestion_id',), 'preparation_runs': ('suggestion_id',),
+           'proposal_revisions': ('suggestion_id',), 'action_states': ('suggestion_id',), 'outcomes': ('suggestion_id',)}
 # Read to filter, never handed back: events are rewritten in place, so only first versions that are not deleted count.
 FILTER_ONLY = {'events': ('deleted', 'version')}
 
@@ -70,8 +91,12 @@ class Reader:
     """Rows of the frozen copy for one purpose. Sealed values open in memory with `sealer`; one that does not open is
     left out of the row and counted as redacted. Left-out rows are counted by (table, reason)."""
 
-    def __init__(self, path, cutoff, sealer):
+    def __init__(self, path, cutoff, sealer, rewritten=False, gone=None):
+        """rewritten: a message rewritten in place before the snapshot is read as it stood then (R0b, where the copy
+        was made at the cutoff, so nothing in it is later); R0 leaves it out, its text may be from after the cutoff.
+        gone: {table: {column: values}} deleted after the snapshot (R0b), left out wherever they are named."""
         self._db, self.cutoff, self._sealer = open_copy(path), cutoff, sealer
+        self.rewritten, self.gone = rewritten, gone or {}
         self.left_out = {}
 
     def close(self):
@@ -98,7 +123,8 @@ class Reader:
         if when not in ('before', 'after', 'any'):
             raise Refused(f'no such time filter: {when}')
         times = TIMES[table]
-        read = list(dict.fromkeys([*columns, *times, *FILTER_ONLY.get(table, ())]))
+        gone = {c: v for c, v in self.gone.get(table, {}).items() if c in GONE_BY.get(table, ())}
+        read = list(dict.fromkeys([*columns, *times, *FILTER_ONLY.get(table, ()), *gone]))
         sql, params = f'SELECT rowid,{",".join(read)} FROM {table}', []
         terms = []
         for column, value in where.items():
@@ -116,8 +142,11 @@ class Reader:
         out = []
         for rowid, *values in fetched:
             row = dict(zip(read, values))
-            if table == 'events' and (row['deleted'] or row['version'] != 1):
+            if table == 'events' and (row['deleted'] or (row['version'] != 1 and not self.rewritten)):
                 self._count(table, 'deleted' if row['deleted'] else 'rewritten', rowid)
+                continue
+            if any(row[c] in values for c, values in gone.items()):
+                self._count(table, 'deleted_since', rowid)
                 continue
             stamps = [at(row[t]) for t in times]
             late = any(s and s >= self.cutoff for s in stamps)

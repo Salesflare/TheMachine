@@ -1113,7 +1113,8 @@ class ProposalLog(unittest.TestCase):
     """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
     connected AI, because nothing names its tables but its own module and the lists that register them."""
     REGISTERS = {'machine/store/proposals.py', 'message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
-                 'graph.py'}  # graph.py: Delete permanently's list of tables to delete from by message
+                 'graph.py', 'evals/regeneration/allowlist.py'}  # graph.py: Delete permanently's list of tables to delete from by message;
+    # evals/regeneration/allowlist.py: the R0b eval's list of what each part may read (arm C, sealed in its run folder)
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still
     # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
     # list only gets shorter: new code calls proposals.note after its write.

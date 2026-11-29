@@ -80,3 +80,32 @@ label. The final verdict replaces it once the labels are saved.
   of run time, a changed copy, a resumed call whose prompt differs from the one kept, changed prompts (`prompts.FROZEN`), another host or a refused read stop the run, with no retry.
 - Prompts, replies and findings stay sealed with the Machine's message key in the run folder (mode 0700). The report
   holds counts only. Runs purge themselves after 14 days; only the count report stays.
+
+## R0b: the same check, forward in time
+
+R0 scores its findings against decisions that already existed when the copy was made. R0b freezes a snapshot now (T0)
+and scores against the owner's next 30 decisions, which do not exist yet. Arms B and C, the twins, prompts, model
+route, 1,000,000-token cap, judge, owner page and verdict rules are R0's.
+
+    python3 evals/regeneration/prospective.py freeze --data DIR --run RUN     # T0: copy, hash, rule hash; no model
+    python3 evals/regeneration/prospective.py collect --data DIR --run RUN    # later; exit 5 until the set is ready
+    python3 evals/regeneration/prospective.py units --run RUN                 # then read, heldout, review, report as in R0
+
+`collect` takes R0's `--route-approved` and `--wait-for-load`, and runs R0's preflight once the set is ready.
+`tests/test_regeneration_prospective.py` runs the whole chain on the fixture with the stub model (`collect --model fake`).
+
+- **The held-out rule** is `heldout_rule.py`: the next owner decisions after T0 (accept, send, reject, snooze), one
+  per to-do, in order, not sampled, ready when 30 have settled for 3 days. It was committed before any snapshot;
+  `freeze` records its hash and any later change stops the run.
+- **No leakage.** The snapshot is the copy made at T0, so nothing in it is later; its cutoff is T0 (R0: 14 days
+  before). Messages rewritten before T0 are read as they stood. The held-out to-dos' own messages come from the copy
+  `collect` makes, as in R0's held-out check; their decisions reach the scorer only.
+- **Deletions after T0 are respected.** `collect` finds what is in the snapshot but gone from the later copy
+  (messages, to-dos, promises, facts; ids only). From then on no reader, held-out prompt or judge sees them, and they
+  are counted as `deleted_since`. A held-out to-do that is gone, or has no message left, is left out and counted.
+- **Arm C reads more than in R0:** each version of a proposal as it was made, who decided on which version, each
+  state of an action and each outcome with its certainty. Arm B reads the same messages as in R0.
+- **Budget:** 26 units (R0: 28) and held-out messages clipped to 1,500 tokens (R0: 2,000), so the planned worst case
+  with 30 held-out to-dos stays under the same cap.
+- The snapshot lives until T0 + 45 days at the latest, then purges itself. The report adds the rule's left-out
+  counts, the answers and their proof, the outcomes and the deletions: counts only, null results included.
