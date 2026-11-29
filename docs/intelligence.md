@@ -1239,7 +1239,7 @@ What the installed plugin does not report is labeled, never guessed:
 | With a plugin from before this report: the free-text reply of a run that saved no result and whose chat was never opened afterwards | a reply with `gap`: `not_captured` |
 | A run from before this record | imported once from OpenClaw's store (below); what that store no longer has stays `not_captured` |
 | A run while it was off | adopted when its reply comes in, its start `not_captured` |
-| What OpenClaw adds around the start message (its system prompt, workspace files other than the rule files below, earlier turns of the session) | not in `run_inputs` |
+| What OpenClaw adds around the start message (its system prompt, workspace files other than the rule files and USER.md below, earlier turns of the session) | not in `run_inputs` |
 | The start text of review, profile, skills and routine runs, and their replies and tool calls | the run, its attempt, and the start's hash and size; its turn `not_yet` |
 | A reply longer than the session read returns (8,000 characters), and tool-call values the plugin clipped | as far as it was read |
 | Token counts, when the runtime leaves them off the messages | empty |
@@ -1309,6 +1309,27 @@ and the fixed instructions it was given, with their text, and everything the run
   they were on disk (a self-hosted owner's own AGENTS.md edits included), nothing from messages or people, so no delete has anything to find there; a run's `instructions` rows go with the run, and a text
   no run names any more goes in the nightly pass. Account deletion wipes the Machine. Every security level keeps them
   the same, Careful too.
+
+### Notes files keep their history
+
+USER.md (your rules and profile, put in front of every review and to-do run) and MEMORY.md (what your own chat noted)
+live in the AI's workspace and are edited in place: by you, by **What I've learned**, by `assistant profile` and by
+your chat. The Machine keeps each version it sees (`note_history.py`), so an earlier one outlives an edit and a change
+of runtime, and a run says which USER.md it was given.
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `note_versions` | version seen of one file | `name`, `sha` (the first 16 hex characters of its SHA-256), the text (sealed at rest), its size, `seen_at`, `actor`: `owner` for your edit of a profile line on the dashboard, `seen` when it was found changed as a run started; `gap`: `too_large` (over 200,000 characters: hash and size only), `missing` (the file went), `redacted` (a delete took all its words) |
+
+- **When.** As each review and to-do run starts, and before and after your edit of a profile line. A version is kept
+  only when it differs from the last one kept, so A, B, A keeps three. An edit between two runs that is undone
+  before the next is not seen.
+- **Which run got which.** A review's and a to-do run's start names USER.md's version in `run_inputs` (`kind`
+  `notes`, `ref` `USER.md`, `version` its hash). The plugin passes the run at most its first 40,000 characters.
+- **Bounded.** Two files, a row only on a change. Nothing is pruned by time; `keep_experience` off keeps nothing new.
+- **Deletes.** Delete permanently takes every line naming the person out of every kept version, as it does from the
+  notes under `memory/`. Account deletion wipes the Machine. It stays on the Machine: in your full export, not in the
+  knowledge export, search, sharing, support reports or a connected AI's reads. Nothing reads it into a prompt.
 
 ## The experience behind a to-do
 
@@ -2054,7 +2075,8 @@ it.
   with `entity_ids` on their [permanent id](#permanent-ids) with its history, also on rows that stay;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - every [change kept](#changes-kept) about them, or naming them in a relation or a merge, or resting on one of those messages;
-- the notes learned about them (also the lines in the agent's memory notes that name them);
+- the notes learned about them (also the lines in the agent's memory notes that name them, and in the
+  [kept versions](#notes-files-keep-their-history) of USER.md and MEMORY.md);
 - in the Telegram and Signal mirrors' own stores: their one-to-one chat, what they sent in groups, a send waiting for
   them and a photo asked for. The mirrors keep nothing new from them (`chat_forgotten.py`). A store that can't be
   opened then (locked, say) is tried again on the service's next round until it is done.
@@ -2100,5 +2122,6 @@ What stays on purpose:
 - After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
-  says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail); the
+  says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
+  versions of USER.md and MEMORY.md); the
   others are listed in the registry (`TEXT`) and keep their words.

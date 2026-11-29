@@ -43,7 +43,7 @@ from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
 from machine.app.recall import recall
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
 from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
-from machine.config import LOG, RULE_FILES
+from machine.config import LOG, RULE_FILES, WORKSPACE
 from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
 from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
@@ -592,6 +592,7 @@ class ReviewApp:
                 request['provider'], request['model'] = other.split('/', 1)
                 LOG.info('first look on fallback provider=%s', request['provider'])
             self.store.note_rule_files(RULE_FILES)
+            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),

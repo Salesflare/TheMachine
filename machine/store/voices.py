@@ -835,3 +835,13 @@ class VoicesStore:
     def note_rule_files(self, paths):
         with self.connect() as db:
             note_rule_files(db, paths)
+
+    def note_notes_files(self, workspace, config, actor='seen'):
+        """Keeps a changed USER.md or MEMORY.md as a version (note_history.py). Never fails the run it is called for."""
+        import note_history
+        try:
+            with self.connect() as db:
+                return note_history.keep(db, workspace, now(), actor, config)
+        except (OSError, sqlite3.Error) as error:
+            LOG.error('note history error=%s', type(error).__name__)
+            return []

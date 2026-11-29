@@ -73,7 +73,7 @@ _BY_PART = {
     'decisions': _names('decisions decision_annotations tool_approval_proposals'),
     'promises': _names('promises promise_log'),
     'memories': _names('''facts fact_about fact_overturns bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
-        note_kinds memory_use'''),
+        note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
@@ -370,7 +370,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
 TEXT = _names('''agent_relayed ai_folded android_inbox board_fits board_suggestions boards bring_in_items changes
     family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
     folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes meet_log
-    meeting_prep_web memory_seed_pages merge_effects network_outbox network_replies note_page_lines note_pages
+    meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
     note_writeups notify_app_lines notify_queue opportunity_facts profile_runs project_splits promise_log recap_items
     recaps recurring_offers recurring_series routine_runs routines rule_changes run_turns section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
