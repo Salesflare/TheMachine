@@ -13,19 +13,23 @@ Exit codes: 0 done, 1 failed (rolled back: nothing changed), 2 not allowed here 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 
 import timeutil
 from machine import claude_signin
-from machine.credentials import CHATGPT, enabled, handover
-from machine.credentials.broker import Broker, Client, Refused, runtime_socket, serve
+from machine.credentials import CHATGPT, enabled, handover, refresh
+from machine.credentials.broker import AlreadyServing, Broker, Client, Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Side
-from machine.credentials.vault import Vault, folder, read_status, write_private
+from machine.credentials.vault import (KEYRING_LOCKED, KeyLocked, Vault, VaultError, choose_key, folder, key_file,
+                                       read_status, write_private)
 
 WINDOW = '03:30-05:00'  # local time when OpenClaw may be paused for a rotation's copy (the hosted nightly window)
+KEY_RETRY = 60  # seconds between tries of a locked keyring
 
 
 def load_config(path=None):
@@ -47,16 +51,72 @@ def in_window(config, local=None):
     return first <= minute < last if first <= last else minute >= first or minute < last
 
 
-def build(config, side=None, say=None):
+def prover(config):
+    """The take-over's proof: one model call on the ChatGPT route with the service's own copy of the sign-in."""
+    url = config.get('credential_broker_probe_url') or refresh.PROBE_URL
+    model = config.get('credential_broker_probe_model') or refresh.PROBE_MODEL
+    return lambda record: refresh.probe(record, url=url, model=model)
+
+
+def build(config, side=None, say=None, key_source=None):
+    """The broker, not loaded yet (load() may wait for a locked keyring: serve)."""
     say = say or (lambda line: print(line, file=sys.stderr, flush=True))
     side = side or Side(config)
-    broker = Broker(Vault(folder(config)), rotation_gate=lambda name, record: in_window(config),
-                    claude=lambda: claude_signin.read(config, wait=False), say=say)
+    base = folder(config)
+    vault = Vault(base, key_source or choose_key(base, key_file(config)))
+    broker = Broker(vault, rotation_gate=lambda name, record: in_window(config),
+                    claude=lambda: claude_signin.read(config, wait=False), say=say, peer=handover.peer(side))
     broker.on_rotated = handover.sync(broker, side)
-    return broker.load(), side
+    broker.housekeeping = lambda: handover.recover_if_abandoned(broker, side)
+    return broker, side
 
 
-def main(argv=None, config=None, side=None):
+def serve_until_stopped(broker, side, socket_path, retry=KEY_RETRY):
+    """The `serve` command: waits for a locked keyring (with a clear status line), rolls back a half-done move, takes
+    a pair OpenClaw refreshed meanwhile, then serves until SIGTERM (exit 0). Never ends quietly: a thread that died
+    or a socket already served is exit 1, with a line saying why."""
+    while True:
+        try:
+            broker.load()
+            break
+        except KeyLocked as locked:
+            with contextlib.suppress(OSError):
+                broker.vault.write_status({'running': True, 'owner': None, 'line': KEYRING_LOCKED})
+            broker.say(f'credential broker: {locked}')
+            if broker.stop.wait(retry):
+                return 0
+    with contextlib.suppress(Exception):  # each one runs again at every tick (housekeeping, refresh)
+        handover.recover_if_abandoned(broker, side)
+    with contextlib.suppress(Exception):
+        handover.reconcile(broker, side)
+    try:
+        server, threads = serve(broker, socket_path)
+    except AlreadyServing as error:
+        broker.say(f'credential broker: {error}')
+        return 1
+    try:
+        previous = signal.signal(signal.SIGTERM, lambda *_: broker.stop.set())
+    except ValueError:  # not the main thread (a test): stop comes from broker.stop
+        previous = None
+    try:
+        while not broker.stop.wait(1):
+            if not all(thread.is_alive() for thread in threads):
+                broker.say('credential broker: a thread ended; stopping so systemd starts it again')
+                return 1
+    except KeyboardInterrupt:
+        pass
+    finally:
+        broker.stop.set()
+        broker.wake.set()
+        server.shutdown()
+        server.server_close()
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
+    broker.say('credential broker: stopped')
+    return 0
+
+
+def main(argv=None, config=None, side=None, key_source=None, prove=None):
     parser = argparse.ArgumentParser(prog='python3 -m machine.credentials')
     parser.add_argument('--config')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -81,22 +141,13 @@ def main(argv=None, config=None, side=None):
     if args.command != 'hand-back' and not enabled(config):
         print('The sign-in service is off on this Machine ("credential_broker" in config.json).', file=sys.stderr)
         return 2
-    broker, side = build(config, side)
+    broker, side = build(config, side, key_source=key_source)
+    if args.command == 'serve':
+        return serve_until_stopped(broker, side, args.socket or runtime_socket())
     try:
-        if args.command == 'serve':
-            handover.recover(broker, side, 'broker start')
-            handover.reconcile(broker, side)
-            server, threads = serve(broker, args.socket or runtime_socket())
-            try:
-                threads[1].join()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                broker.stop.set()
-                server.shutdown()
-            return 0
+        broker.load()
         if args.command == 'take-over':
-            print(f'take-over: {handover.take_over(broker, side)}')
+            print(f'take-over: {handover.take_over(broker, side, prove or prover(config))}')
         elif args.command == 'hand-back':
             print(f'hand-back: {handover.hand_back(broker, side)}')
         elif args.command == 'add-caller':
@@ -105,7 +156,7 @@ def main(argv=None, config=None, side=None):
         elif args.command == 'remove-caller':
             broker.remove_caller(args.name)
         return 0
-    except handover.HandoverError as error:
+    except (handover.HandoverError, VaultError) as error:
         print(str(error), file=sys.stderr)
         return 1
 

@@ -71,25 +71,36 @@ def runtime_socket():
 
 class Broker:
     def __init__(self, vault, now=time.time, exchange=refresh.exchange, on_rotated=None, rotation_gate=None,
-                 alert=None, claude=None, say=print):
+                 alert=None, claude=None, say=print, peer=None, housekeeping=None):
         self.vault, self.now, self.exchange = vault, now, exchange
         self.on_rotated, self.rotation_gate, self.alert = on_rotated, rotation_gate, alert
         self.claude, self.say = claude, say
+        self.peer = peer  # what OpenClaw's own store holds now ({access, refresh, ...} or None), read only
+        self.housekeeping = housekeeping  # run at every tick (handover.recover_if_abandoned)
         self.memory = threading.Lock()
         self.doc = None
+        self.unsaved = None  # a document with a new pair the vault could not take (disk full): written at every tick
         self.skew = 0
+        self.errors = 0
         self.alerts = []  # the last few alerts, shown in status.json (the cloud's agent turns them into ops lines)
         self.stop = threading.Event()
         self.wake = threading.Event()
 
     # ----------------------------------------------------------------- state
     def load(self):
+        """The vault into memory. A token answer a crash left on disk (written ahead, never applied) is applied now,
+        and its new pair handed on."""
         with self.vault.locked():
             doc = self.vault.read()
-        with self.memory:
-            self.doc = doc
-            self.skew = doc.get('skew', 0)
-        self.write_status()
+            waiting = [name for name, record in doc['credentials'].items()
+                       if (record.get('pending') or {}).get('answer') is not None]
+            rotated = [name for name in waiting if self._apply_answer(doc, name, self.now()) == 'rotated']
+            if waiting:
+                self._event(doc, kind='answer_applied_after_crash', credentials=waiting)
+                self.vault.write(doc)
+        self._serve(doc)
+        for name in rotated:
+            self.hand_on(name)
         return self
 
     def _values(self):
@@ -177,6 +188,8 @@ class Broker:
         """One refresh of `name` when it is due (or forced). Returns 'rotated', 'not_due', 'waiting', 'retry',
         'revoked' or 'rejected'. Holds the vault lock for the whole exchange: one refresher, across processes."""
         with self.vault.locked():
+            if self.unsaved is not None and not self._keep(self.unsaved):
+                return 'unsaved'  # memory holds the only copy of the newest pair: nothing goes out until it is on disk
             doc = self.vault.read()  # a newer pair another process wrote wins over what memory holds
             record = doc['credentials'].get(name)
             if not record or record.get('kind') != 'oauth':
@@ -185,6 +198,10 @@ class Broker:
                 self._serve(doc)
                 return 'not_owner'
             now = self.now()
+            if self._adopt_peer(doc, name, now):  # OpenClaw refreshed on its own: its pair is the live one
+                self._keep(doc)
+                self._serve(doc)
+                return 'adopted'
             skew = doc.get('skew', 0)
             if record.get('state') == 'revoked' or (not force and not refresh.due(record, now, skew)):
                 self._serve(doc)
@@ -198,27 +215,97 @@ class Broker:
             record['pending'] = {'since': int(now), 'generation': record.get('generation', 0)}
             self.vault.write(doc)  # the mark first (no secret), so a crash from here on is known at the next start
             try:
-                answer, skew_seen = self.exchange(record, now=now)
+                raw, skew_seen = self.exchange(record, now=now)
             except refresh.RefreshError as error:
-                outcome = self._failed(doc, name, record, error, now)
-                self.vault.write(doc)
+                if error.kind == 'revoked' and self._adopt_peer(doc, name, now):  # spent by OpenClaw, not revoked
+                    outcome = 'adopted'
+                else:
+                    outcome = self._failed(doc, name, record, error, now)
+                self._keep(doc)
                 self._serve(doc)
                 return outcome
-            doc['skew'] = skew_seen
-            fresh = refresh.rotated(record, answer, now, skew_seen)
-            for kept in ('copy_refresh', 'copy_expires_at', 'handed_on', 'openclaw_profile'):
-                fresh[kept] = record.get(kept)
-            fresh['previous_refresh'] = record['refresh_token']  # a copy may hold it after a move back rolled back
-            fresh['from'] = record.get('from')
-            # behind until handed on: a crash before hand_on is caught up at the next start (tick)
-            fresh['openclaw_behind'] = record.get('openclaw_behind') or (int(now) if self.on_rotated else None)
-            doc['credentials'][name] = fresh
-            self._event(doc, kind='rotated', credential=name, generation=fresh['generation'],
-                        refresh_token_rotated=fresh['refresh_token'] != record['refresh_token'])
-            self.vault.write(doc)  # the new pair is on disk before anything uses it
+            # write-ahead: the answer as it came, on disk before anything parses it (a crash or a parse error from
+            # here on never loses the only copy of the new single-use refresh token)
+            record['pending'].update(answer=raw, skew=skew_seen)
+            self._keep(doc)
+            outcome = self._apply_answer(doc, name, now)
+            self._keep(doc)
             self._serve(doc)
-        self.hand_on(name)
+        if outcome == 'rotated':
+            self.hand_on(name)
+        return outcome
+
+    def _apply_answer(self, doc, name, now):
+        """The pending answer of `name` (written ahead) made its new record. Returns 'rotated', or 'retry' when the
+        answer can't be read (the old pair is kept and tried again: OpenAI's answer to the retry tells)."""
+        record = doc['credentials'][name]
+        pending = record.get('pending') or {}
+        skew = pending.get('skew', 0)
+        try:
+            fresh = refresh.rotated(record, refresh.parse_answer(pending.get('answer')), now, skew)
+        except refresh.RefreshError as error:
+            return self._failed(doc, name, record, error, now)
+        doc['skew'] = skew
+        for kept in ('copy_refresh', 'copy_expires_at', 'handed_on', 'openclaw_profile', 'from'):
+            fresh[kept] = record.get(kept)
+        fresh['previous_refresh'] = record['refresh_token']  # a copy may hold it after a move back rolled back
+        # behind until handed on: a crash before hand_on is caught up at the next start (tick)
+        fresh['openclaw_behind'] = record.get('openclaw_behind') or (int(now) if self.on_rotated else None)
+        doc['credentials'][name] = fresh
+        self._event(doc, kind='rotated', credential=name, generation=fresh['generation'],
+                    refresh_token_rotated=fresh['refresh_token'] != record['refresh_token'])
         return 'rotated'
+
+    def _keep(self, doc):
+        """`doc` to disk. When the vault can't take it (disk full), memory keeps it as the newest (`unsaved`), it is
+        served from memory, written again at every tick, and an alert says so. Returns whether it is on disk."""
+        try:
+            self.vault.write(doc)
+        except VaultError as error:
+            if self.unsaved is None:
+                self._alert('vault_write_failed', '-', f'The sign-in service could not save its vault: {error}')
+            self.unsaved = doc
+            self._serve(doc)
+            return False
+        self.unsaved = None
+        return True
+
+    def _adopt_peer(self, doc, name, now):
+        """When OpenClaw's own store holds a pair the service never had, OpenClaw refreshed it itself (the service was
+        off, or its copy ran out): that pair is the live one and the service takes it, never "sign in again"."""
+        if name != CHATGPT or not self.peer:
+            return False
+        try:
+            found = self.peer()
+        except Exception:  # noqa: BLE001 - OpenClaw's store unreadable now: nothing to adopt
+            return False
+        record = doc['credentials'][name]
+        known = {record.get('refresh_token'), record.get('copy_refresh'), record.get('previous_refresh')}
+        if not found or not found.get('refresh') or not found.get('access') or found['refresh'] in known:
+            return False
+        expires = int(found['expires']) // 1000 if isinstance(found.get('expires'), (int, float)) else None
+        fresh = refresh.record_from_tokens(found['access'], found['refresh'], found.get('idToken'),
+                                           found.get('accountId') or record.get('account_id'), now, expires=expires)
+        fresh.update({'client_id': fresh.get('client_id') or record.get('client_id'), 'from': record.get('from'),
+                      'openclaw_profile': record.get('openclaw_profile'), 'copy_refresh': found['refresh'],
+                      'copy_expires_at': fresh['expires_at'], 'previous_refresh': record.get('refresh_token'),
+                      'generation': record.get('generation', 0) + 1, 'openclaw_behind': None})
+        doc['credentials'][name] = fresh
+        self._event(doc, kind='adopted_from_openclaw', credential=name, generation=fresh['generation'])
+        self._alert('openclaw_refreshed', name, 'OpenClaw refreshed the ChatGPT sign-in itself; the service took its pair')
+        return True
+
+    def adopt(self, name=CHATGPT):
+        """At start (and any time): take a pair OpenClaw refreshed on its own. Returns whether it did."""
+        with self.vault.locked():
+            doc = self.vault.read()
+            record = doc['credentials'].get(name)
+            if (doc.get('owner') != 'broker' or doc.get('handover') or not record or record.get('kind') != 'oauth'
+                    or not self._adopt_peer(doc, name, self.now())):
+                return False
+            self._keep(doc)
+            self._serve(doc)
+        return True
 
     def _failed(self, doc, name, record, error, now):
         record.pop('pending', None)
@@ -249,7 +336,9 @@ class Broker:
         if not self.on_rotated:
             return True
         with self.memory:
-            record = dict(self.doc['credentials'][name])
+            record = dict(((self.doc or {}).get('credentials') or {}).get(name) or {})
+        if record.get('kind') != 'oauth':
+            return True
         try:
             self.on_rotated(name, record)
         except Exception as error:  # noqa: BLE001 - any failure keeps it behind and is tried again
@@ -261,7 +350,7 @@ class Broker:
                 if entry and not entry.get('openclaw_behind'):
                     entry['openclaw_behind'] = int(self.now())
                 self._event(doc, kind='hand_on_failed', credential=name)
-            self._commit(behind)
+            self._note(behind)
             return False
 
         def caught_up(doc):
@@ -271,8 +360,17 @@ class Broker:
                 entry['handed_on'] = entry.get('generation', 0)
                 entry['copy_refresh'] = record['refresh_token']  # what OpenClaw's copy holds now (for the next swap)
                 entry['copy_expires_at'] = record['expires_at']  # and when the access token in it ends
-        self._commit(caught_up)
+        self._note(caught_up)
         return True
+
+    def _note(self, change):
+        """`change` to the vault, or to the unsaved document in memory while the vault can't be written."""
+        if self.unsaved is None:
+            self._commit(change)
+            return
+        with self.vault.locked():
+            change(self.unsaved)
+            self._keep(self.unsaved)
 
     def _copy_urgent(self, record):
         """OpenClaw's copy holds an access token that ends within URGENT: it must get the new pair now, window or not,
@@ -281,30 +379,43 @@ class Broker:
         return ends is not None and ends - (self.now() + self.skew) < URGENT
 
     def tick(self):
-        """Refresh what is due; hand on what is behind. Returns seconds until the next look."""
-        with self.memory:
-            names = list((self.doc or {}).get('credentials', {}))
+        """Refresh what is due; hand on what is behind; roll back a move whose process died. Returns seconds until the
+        next look. Never raises: any failure is said (redacted), alerted, and tried again a minute later."""
         sleep = 3600
-        for name in names:
-            try:
-                outcome = self.refresh(name)
-            except VaultError as error:
-                self.say(f'credential broker: {error}')
-                return 60
+        try:
+            if self.housekeeping:
+                self.housekeeping()
             with self.memory:
-                record = dict(self.doc['credentials'].get(name) or {})
-            if record.get('kind') != 'oauth':
-                continue
-            if record.get('openclaw_behind'):
-                # handing on pauses OpenClaw: in the window, unless its copy would otherwise run out
-                if not self.rotation_gate or self.rotation_gate(name, record) or self._copy_urgent(record):
-                    if not self.hand_on(name) and self.now() - record['openclaw_behind'] > BEHIND_ALERT:
-                        self._alert('openclaw_behind', name, f'{name}: OpenClaw\'s copy of the sign-in is behind')
-                sleep = min(sleep, 300)
-            later = WINDOW_WAIT if outcome == 'waiting' else refresh.next_due(record, self.now(), self.skew)
-            if later is not None:
-                sleep = min(sleep, later)
+                names = list((self.doc or {}).get('credentials', {}))
+            for name in names:
+                sleep = min(sleep, self._tick_one(name))
+            self.errors = 0
+        except Exception as error:  # noqa: BLE001 - the refresher thread must outlive any one failure
+            self.errors += 1
+            message = redact(f'{type(error).__name__}: {error}', self._values())[:200]
+            self.say(f'credential broker: {message}')
+            if self.errors in (1, 10) or self.errors % 100 == 0:
+                self._alert('broker_error', '-', f'The sign-in service hit an error and keeps trying: {message}')
+            return 60
         return max(1, sleep)
+
+    def _tick_one(self, name):
+        outcome = self.refresh(name)
+        if outcome == 'unsaved':
+            return 60
+        with self.memory:
+            record = dict(self.doc['credentials'].get(name) or {})
+        if record.get('kind') != 'oauth':
+            return 3600
+        sleep = 3600
+        if record.get('openclaw_behind'):
+            # handing on pauses OpenClaw: in the window, unless its copy would otherwise run out
+            if not self.rotation_gate or self.rotation_gate(name, record) or self._copy_urgent(record):
+                if not self.hand_on(name) and self.now() - record['openclaw_behind'] > BEHIND_ALERT:
+                    self._alert('openclaw_behind', name, f'{name}: OpenClaw\'s copy of the sign-in is behind')
+            sleep = 300
+        later = WINDOW_WAIT if outcome == 'waiting' else refresh.next_due(record, self.now(), self.skew)
+        return sleep if later is None else min(sleep, later)
 
     def _vault_stamp(self):
         try:
@@ -314,13 +425,17 @@ class Broker:
 
     def run(self, step=30):
         """The refresher: a tick when one is due or something was put in; a reload whenever another process (a
-        take-over or hand-back run) changed the vault, so what is served is never older than `step` seconds."""
+        take-over or hand-back run) changed the vault, so what is served is never older than `step` seconds. It never
+        ends on an error, only on `stop`."""
         next_at, seen = 0, self._vault_stamp()
         while not self.stop.is_set():
-            stamp = self._vault_stamp()
-            if stamp != seen:
-                self.load()
-                next_at, seen = 0, self._vault_stamp()
+            try:
+                stamp = self._vault_stamp()
+                if stamp != seen and self.unsaved is None:
+                    self.load()
+                    next_at, seen = 0, self._vault_stamp()
+            except Exception as error:  # noqa: BLE001 - a vault that can't be read now is read again next step
+                self.say(f'credential broker: reload failed: {redact(error, self._values())[:200]}')
             if self.wake.is_set() or time.monotonic() >= next_at:
                 self.wake.clear()
                 next_at = time.monotonic() + self.tick()
@@ -352,7 +467,8 @@ class Broker:
                                'line': SIGN_IN_AGAIN.get(name, f'{name} is signed out. Sign in again.') if revoked else None}
             out = {'at': int(self.now()), 'credentials': creds, 'callers': sorted(doc.get('callers', {})),
                    'skew': doc.get('skew', 0), 'owner': doc.get('owner', 'openclaw'),
-                   'handover': doc.get('handover'), 'alerts': list(self.alerts)}
+                   'handover': doc.get('handover'), 'alerts': list(self.alerts), 'running': True,
+                   'vault_saved': self.unsaved is None}
         if self.claude:  # reported only: the Claude sign-in stays with the owner's `claude` CLI
             try:
                 found = self.claude()
@@ -411,6 +527,22 @@ class Handler(socketserver.StreamRequestHandler):
             return {'ok': False, 'error': str(refused)}
 
 
+class AlreadyServing(RuntimeError):
+    """A live broker answers on the socket: a second one never takes its place."""
+
+
+def socket_alive(path):
+    probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    probe.settimeout(2)
+    try:
+        probe.connect(str(path))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -420,7 +552,9 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(path.parent, 0o700)
         if path.exists() or path.is_symlink():
-            path.unlink()
+            if socket_alive(path):
+                raise AlreadyServing(f'another sign-in service already answers on {path.name}')
+            path.unlink()  # a socket a dead broker left
         old = os.umask(0o177)
         try:
             super().__init__(str(path), Handler)

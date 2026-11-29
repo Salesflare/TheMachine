@@ -4,17 +4,22 @@ Layout (one folder, 0700, owned by the service user; `folder()`):
 - `vault.sealed`: every credential and caller, as one JSON document sealed with message_seal.Sealer.seal_bytes
   (SHAKE256 keystream, BLAKE2b MAC: the standard library only, as the rest of the app). A changed or damaged file
   never opens (SealError), it is never read as plain text.
-- the key: in the OS keyring when one answers (Secret Service through secret-tool, message_keyring.SecretService),
-  else `vault.key`, 32 random bytes in a 0600 file. `vault.keyring` says which (it holds no secret).
+- the key, never in this folder: in the OS keyring when one answers (Secret Service through secret-tool,
+  message_keyring.SecretService), else 32 random bytes in a 0600 file elsewhere (`key_file()`, by default under
+  ~/.local/share, apart from the vault under ~/.local/state). `vault.keyring` says which (it holds no secret).
 - `vault.lock`: an flock that every writer and every refresh holds, across processes: a second broker, a CLI run and a
   handover all wait for it, so two refreshes of the same single-use token can never run at once.
 - `audit.log`: one JSON line per read: when, which caller, which credential, served or refused and why. Never a value.
 - `status.json`: what the dashboard and the cloud's agent may show (signed in or not, the "sign in again" line, the
   last refresh). Never a value either.
 
-Writes: the new document goes to a temporary file in the same folder, is flushed and fsynced, renamed over the old one
-and the folder is fsynced, so a crash at any point leaves the old document or the new one, never half of either and
-never neither. The previous document stays as `vault.sealed.prev` until the next write, for a hand repair."""
+What the sealing protects against: other accounts on the computer (with the folder's modes), and a copy of the vault
+folder alone (a backup, an export, a disk image of that folder) without the key. Not against a process running as the
+same account, which can read the key file or ask the keyring as the service does.
+
+Writes: the new document is sealed and opened again (verified) before it goes to disk; then a temporary file in the
+same folder, flushed and fsynced, renamed over the old one, and the folder fsynced. A crash at any point leaves the old
+document or the new one, never half of either and never neither. No older copy is kept."""
 from __future__ import annotations
 
 import base64
@@ -36,10 +41,15 @@ OPENCLAW_LOCK = 'openclaw.lock'  # held from pausing OpenClaw until it runs agai
 KEYRING_KIND = 'credential-broker-key'
 AUDIT_KEEP = 2 * 1024 * 1024  # bytes of audit log kept; the older half moves to audit.log.1 (one file kept)
 VERSION = 1
+KEYRING_LOCKED = 'The keyring is locked: the sign-in service waits for it. OpenClaw keeps its own copy meanwhile.'
 
 
 class VaultError(RuntimeError):
     """The vault can't be opened or written (never says what it holds)."""
+
+
+class KeyLocked(VaultError):
+    """The vault's key is in a keyring that is locked or not answering now: wait, nothing is lost."""
 
 
 def folder(config=None):
@@ -48,10 +58,44 @@ def folder(config=None):
     return Path(own).expanduser() if own else Path.home() / '.local/state/the-machine/credentials'
 
 
+def key_file(config=None):
+    """Where the key file is when there is no keyring: `credential_broker_key` in config.json, else
+    ~/.local/share/the-machine/credential-broker.key: never in the vault's folder."""
+    own = (config or {}).get('credential_broker_key')
+    return Path(own).expanduser() if own else Path.home() / '.local/share/the-machine/credential-broker.key'
+
+
 def write_private(path, data):
     """`data` (bytes) to `path` atomically: temp file, fsync, rename, folder fsync. Mode 0600."""
     path = Path(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temp = _temp_file(path, data)
+    try:
+        os.replace(temp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temp)
+        raise
+    sync_folder(path.parent)
+
+
+def create_private(path, data):
+    """`data` to `path` only when nothing is there yet (an exclusive create, all or nothing). False when it was."""
+    path = Path(path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    temp = _temp_file(path, data)
+    try:
+        os.link(temp, path)  # fails when the path exists: two creators never both win
+    except FileExistsError:
+        return False
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(temp)
+    sync_folder(path.parent)
+    return True
+
+
+def _temp_file(path, data):
     temp = path.with_name(f'.{path.name}.{secrets.token_hex(6)}.tmp')
     fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
@@ -59,12 +103,11 @@ def write_private(path, data):
             out.write(data)
             out.flush()
             os.fsync(out.fileno())
-        os.replace(temp, path)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(temp)
         raise
-    sync_folder(path.parent)
+    return temp
 
 
 def sync_folder(path):
@@ -88,29 +131,27 @@ def check_private(path):
 
 
 class FileKey:
-    """The key in `vault.key` (0600, this account's own)."""
+    """The key in a 0600 file of this account, outside the vault's folder (key_file)."""
     where = 'file'
 
-    def __init__(self, base):
-        self.path = Path(base) / KEY
+    def __init__(self, path):
+        self.path = Path(path)
 
     def load(self, create):
-        if self.path.exists():
-            check_private(self.path)
-            key = self.path.read_bytes()
-            if len(key) != 32:
-                raise VaultError('the vault key file is damaged')
-            return key
-        if not create:
-            raise VaultError('the vault key is missing')
-        key = secrets.token_bytes(32)
-        write_private(self.path, key)
+        if not self.path.exists():
+            if not create:
+                raise VaultError('the vault key is missing')
+            create_private(self.path, secrets.token_bytes(32))  # whoever created it first, that key is the one
+        check_private(self.path)
+        key = self.path.read_bytes()
+        if len(key) != 32:
+            raise VaultError('the vault key file is damaged')
         return key
 
 
 class KeyringKey:
     """The key in the OS keyring (Secret Service), found by a random id in `vault.keyring`. Never prompts: a locked or
-    missing keyring raises message_keyring.Unavailable and the caller falls back or waits."""
+    missing keyring raises KeyLocked and the service waits for it."""
     where = 'keyring'
 
     def __init__(self, base, backend=None):
@@ -121,12 +162,21 @@ class KeyringKey:
         return message_keyring.attributes(ident, KEYRING_KIND)
 
     def load(self, create):
+        try:
+            return self._load(create)
+        except (message_keyring.Unavailable, OSError) as error:
+            raise KeyLocked(KEYRING_LOCKED) from error
+
+    def _load(self, create):
         mark = None
         with contextlib.suppress(OSError, ValueError):
             mark = json.loads(self.mark.read_text())
         if isinstance(mark, dict) and str(mark.get('id', '')).isalnum():
             raw = self.backend.read(self._attributes(mark['id']))
-            key = base64.b64decode(raw, validate=True)
+            try:
+                key = base64.b64decode(raw, validate=True)
+            except ValueError:
+                raise VaultError('the keyring holds a damaged vault key') from None
             if len(key) != 32 or message_keyring.check_value(key) != mark.get('check'):
                 raise VaultError('the keyring holds a different vault key than this one')
             return key
@@ -141,14 +191,14 @@ class KeyringKey:
         return key
 
 
-def choose_key(base, prefer_keyring=True, backend=None):
-    """The keyring when this vault already uses it, or when it answers now and the vault is new; else the 0600 file.
-    A vault that has a key file keeps it (moving the key is a separate, explicit step)."""
+def choose_key(base, key_path, prefer_keyring=True, backend=None):
+    """The keyring when this vault already uses it, or when it answers now and there is no key file yet; else the
+    0600 file at `key_path`. A vault that has a key file keeps it (moving the key is a separate, explicit step)."""
     base = Path(base)
     if (base / KEYRING_MARK).exists():
         return KeyringKey(base, backend)
-    if (base / KEY).exists() or not prefer_keyring:
-        return FileKey(base)
+    if Path(key_path).exists() or not prefer_keyring:
+        return FileKey(key_path)
     keyring = KeyringKey(base, backend)
     try:
         (backend or message_keyring.BACKEND).ready()
@@ -156,18 +206,18 @@ def choose_key(base, prefer_keyring=True, backend=None):
         keyring.load(create=True)
         return keyring
     except (message_keyring.Unavailable, VaultError, OSError, ValueError):
-        return FileKey(base)
+        return FileKey(key_path)
 
 
 class Vault:
     """One broker's store. `read()` and `write(doc)` move the whole document; `locked()` is the cross-process lock."""
 
-    def __init__(self, base, key_source=None, now=time.time):
+    def __init__(self, base, key_source, now=time.time):
         self.base = Path(base)
         self.base.mkdir(mode=0o700, parents=True, exist_ok=True)
         check_private(self.base)
         self.now = now
-        self.key_source = key_source or choose_key(self.base)
+        self.key_source = key_source
         self._sealer = None
 
     @property
@@ -211,12 +261,19 @@ class Vault:
         return doc
 
     def write(self, doc):
-        """The whole document, sealed, atomically. The old one stays as vault.sealed.prev until the next write."""
+        """The whole document, sealed, verified, atomically. Raises VaultError (nothing changed on disk) on failure."""
         doc = {**doc, 'version': VERSION, 'written_at': int(self.now())}
-        sealed = self._seal(True).seal_bytes(json.dumps(doc, sort_keys=True).encode())
-        if self.path.exists():  # a copy, so vault.sealed exists at every moment (the rename makes the new one current)
-            write_private(self.base / PREVIOUS, self.path.read_bytes())
-        write_private(self.path, sealed)
+        plain = json.dumps(doc, sort_keys=True).encode()
+        sealer = self._seal(True)
+        sealed = sealer.seal_bytes(plain)
+        if sealer.open_bytes(sealed) != plain:
+            raise VaultError('the vault did not seal correctly; nothing was written')
+        try:
+            write_private(self.path, sealed)
+        except OSError as error:
+            raise VaultError(f'the vault could not be written ({error.strerror or type(error).__name__})') from None
+        with contextlib.suppress(FileNotFoundError):  # an older broker kept a copy here: the new vault is in place
+            os.unlink(self.base / PREVIOUS)
 
     def audit(self, caller, name, outcome):
         """One line per read: never the value, only who asked for what and whether it was served."""

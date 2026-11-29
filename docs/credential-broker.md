@@ -43,9 +43,23 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
   refresh token is tried again with backoff (30 s, doubling, at most 30 min, with jitter). If the first try did reach
   OpenAI, the retry gets OpenAI's "already used" and that is a real sign-out, no worse than OpenClaw's fence; if it did
   not, the sign-in survives (OpenClaw would have fenced it).
-- **A crash is harmless.** The order is: mark the refresh as started (no secret), ask OpenAI, write the new pair to disk
-  atomically (temp file, fsync, rename, folder fsync), then serve it and hand it on. A mark left by a crash is resumed
-  with the same token at the next start; a pair written but not handed on is caught up at the next start.
+- **A crash is harmless.** The order is: mark the refresh as started (no secret), ask OpenAI, write OpenAI's answer to
+  disk as it came (write-ahead, before anything parses it), then make the new pair from it, write that, serve it and hand
+  it on. Every write is atomic (temp file, fsync, rename, folder fsync). A mark left by a crash is resumed with the same
+  token at the next start; an answer written ahead but never applied is applied at the next start; a pair written but
+  not handed on is caught up at the next start.
+- **A full disk loses nothing.** When the vault can't be written, the new pair stays in memory, is served from there and
+  handed on to OpenClaw (a second copy), an alert says so (`vault_write_failed`), no other refresh goes out, and the
+  vault is written again at every tick until it takes it.
+- **An unknown expiry is no error.** An access token that does not say when it ends (no `exp`) gets OpenAI's
+  `expires_in`, else counts as ending in two days, so it is refreshed early.
+- **The refresher never stops on an error.** Any error in a tick is said (redacted), alerted (`broker_error`) and tried
+  again a minute later. `serve` ends only on SIGTERM (exit 0); a thread that died, or a second `serve` while one already
+  answers, is exit 1 with a line saying why, so systemd starts it again and nothing ends quietly.
+- **OpenClaw's own refresh is taken, never a sign-out.** Before every refresh, and before reading OpenAI's "already
+  used" as a sign-out, the service looks at OpenClaw's store. A pair there it never had means OpenClaw refreshed itself
+  (the service was stopped, or its copy ran out): the service takes that pair and refreshes on from it
+  (`openclaw_refreshed`).
 - **Refreshed ahead of time**: half way through the access token's life, at the latest two days before its end, and an
   idle sign-in at least every 7 days, so its refresh token never lapses unused.
 - **The server's clock**, from the Date header of each answer, corrects a wrong local clock.
@@ -61,11 +75,18 @@ So the ChatGPT risks are OpenClaw's own refresh rules (2026.11.10, its docs and 
 Credentials come from memory over a local Unix socket, on a connection the caller keeps open. No disk read, no CLI
 start and no refresh on the caller's path: the refresh runs on its own thread, ahead of time.
 
-## More secure
+## What it protects against
 
 - **Sealed at rest**: one JSON document sealed with message_seal (SHAKE256 keystream, BLAKE2b MAC, stdlib only). The key
-  is in the OS keyring (Secret Service, never prompting) where there is one, else a 0600 file of the service user. A
-  changed file never opens. The vault refuses links, files of another account, and modes other accounts can read.
+  is in the OS keyring (Secret Service, never prompting) where there is one, else a 0600 file of the service user
+  outside the vault's folder (`~/.local/share/the-machine/credential-broker.key`; the vault is under `~/.local/state`).
+  A changed file never opens, and no older copy of the vault is kept. The vault refuses links, files of another
+  account, and modes other accounts can read. A locked keyring is waited for with a clear status line, never prompted.
+- **What that buys**: other accounts on the computer can't read it, and a copy of the vault folder alone (a backup, an
+  export, a disk image of that folder) does not open without the key. Exports leave out both the vault and the key
+  file. **What it does not**: a process running as the same account can read the key file or ask the keyring as the
+  service does. OpenClaw's own store is plain SQLite readable by that same account, so against same-account processes
+  the two are alike.
 - **Never logged**: refresh errors are codes; every message that could hold a value goes through `redact` (every value
   the service holds, then support.scrub); the socket answers with codes only; status.json holds no value.
 - **Callers**: the socket sits in a 0700 folder of the account's private runtime folder, is 0600, and checks the peer is
@@ -85,7 +106,9 @@ OpenClaw 2026.11.10 has two supported ways to take a credential from outside, an
   OpenClaw's bundled `openai` provider. A provider of our own for the ChatGPT route would make it possible: a later step.
 
 So for the ChatGPT sign-in **the service writes OpenClaw's own auth store** (the `auth_profile_store` table of its
-SQLite database), only while OpenClaw's Gateway is paused, as one transaction and a compare-and-swap: the profile
+SQLite database, found from `openclaw_state` as onboarding finds it), only while OpenClaw's Gateway is positively
+stopped (every Gateway unit, found as onboarding finds them, says inactive or failed; a check that fails, times out or
+says anything else means no write), as one transaction and a compare-and-swap: the profile
 changes only while it still holds the refresh token the service expects, and only its token fields change. OpenClaw
 never refreshes on its own: it would only within 5 minutes of the access token's end, and the service hands it a fresh
 pair days before that. A rotation waits for the nightly window (`credential_broker_window`, 03:30 to 05:00) so the
@@ -97,8 +120,10 @@ Both moves are one command each, safe to run again, and rolled back on any failu
 holds a valid pair the whole time, so no failure leaves anyone signed out.
 
 - `python3 -m machine.credentials take-over` (flag on): marks the move, pauses OpenClaw, reads its ChatGPT sign-in and
-  API keys, stores them, resumes OpenClaw, checks it answers with one tiny model call (model_check.probe), then makes the
-  service the owner. OpenClaw's store is left as it was: its pair stays valid as the copy a move back starts from.
+  API keys, stores them, resumes OpenClaw, proves the service's own copy with one tiny model call on the ChatGPT route
+  (the Codex responses endpoint, the background model, its own access token), checks OpenClaw answers on that route too
+  (model_check.probe on the ChatGPT model, never the main model), then makes the service the owner. OpenClaw's store is
+  left as it was: its pair stays valid as the copy a move back starts from.
 - While the service owns the sign-in, OpenClaw's copy follows every rotation (pause, write, resume), so a move back never
   starts from a used single-use token.
 - `python3 -m machine.credentials hand-back` (works with the flag off too, so a move back is always possible): marks the
@@ -106,8 +131,11 @@ holds a valid pair the whole time, so no failure leaves anyone signed out.
   handed back), pauses OpenClaw, writes the newest pair into its store, reads it back, resumes it, checks it answers,
   then makes OpenClaw the owner and the service forgets the sign-in, so it can never refresh it again.
 
-A crash mid-move leaves the mark: the next run of either command, and every start of the service, rolls it back, and
-the command can simply be run again. Each move and its outcome is kept in the vault's events (no secrets).
+Any failure of any kind during a move (an unreadable store, a database error, a command that times out, a token it
+can't read) rolls it back, and OpenClaw is resumed whatever happened. A crash mid-move leaves the mark, and a file that
+says OpenClaw was paused: the next run of either command, every start of the service, and every tick of a running
+service when the move's process is gone, roll it back and resume OpenClaw; the command can simply be run again. Each
+move and its outcome is kept in the vault's events (no secrets).
 
 ## Measurements
 
@@ -137,15 +165,16 @@ to do the following (nothing of it is in this change):
    the Gateway the higher OOM score (`OOMScoreAdjust`), never the service.
 2. **Health**: the agent reads the service's `status.json` (no secrets: owner, signed in or not, the "sign in again"
    line, failures, alerts) into the Machine's health, and turns its alerts (`signed_out`, `refresh_failing`,
-   `openclaw_behind`, `openclaw_refreshed`) into fleet alerts, so ops sees a sign-out before a review fails.
+   `openclaw_behind`, `openclaw_refreshed`, `vault_write_failed`, `broker_error`) into fleet alerts, so ops sees a
+   sign-out before a review fails.
 3. **Turning it on**: the control plane sets `"credential_broker": true`, starts the unit, then runs `take-over` in the
    nightly window, when the Gateway's pause costs nothing, and records the result. A failed take-over changed nothing
    and is tried again the next night. Order: one Machine, then the team's, then a tenth of the fleet, then all.
 4. **Turning it off** (any time, also long after a good move): run `hand-back`, then set the flag off, then stop the
    unit. Never the flag off alone: the service would stop while it still owns the sign-in. If that happens anyway,
-   OpenClaw's copy is the newest pair and OpenClaw refreshes it itself; at its next start the service sees a pair it
-   does not know in OpenClaw's store and gives the sign-in up to OpenClaw (`openclaw_refreshed`), so there are never two
-   refreshers.
+   OpenClaw's copy is the newest pair and OpenClaw refreshes it itself; when the service runs again it sees a pair it
+   does not know in OpenClaw's store and takes it (`openclaw_refreshed`) before any refresh of its own, so no sign-in
+   is lost to the two having refreshed in turn.
 
 `hand-back` is one command, safe to run again, verified at its end (OpenClaw answers a model call, and the service is
 no longer the owner), and works with the flag off. Its exit code: 0 done (or already done), 1 rolled back with nothing

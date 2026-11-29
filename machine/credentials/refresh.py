@@ -31,6 +31,9 @@ BACKOFF = (30, 1800)  # seconds: the first retry, and the longest wait between r
 REVOKED = {'invalid_grant', 'refresh_token_reused', 'refresh_token_expired', 'refresh_token_invalidated',
            'token_revoked', 'access_denied'}  # OpenAI's words for a grant that will never work again
 SKEW_TRUST = 30  # seconds of clock difference ignored (network time)
+UNKNOWN_LIFE = 2 * 86400  # an access token whose end is unknown counts as ending this soon: refreshed within a day
+PROBE_URL = 'https://chatgpt.com/backend-api/codex/responses'  # the ChatGPT route's model endpoint (OpenClaw's too)
+PROBE_MODEL = 'gpt-6.1-sol'  # the ChatGPT sign-in's background model (models.py)
 
 
 class RefreshError(RuntimeError):
@@ -56,17 +59,19 @@ def account_id(claims):
     return auth.get('chatgpt_account_id') if isinstance(auth, dict) else None
 
 
-def record_from_tokens(access, refresh, id_token=None, account=None, now=0, skew=0):
-    """A credential record from a token answer (or from OpenClaw's store at the move)."""
+def record_from_tokens(access, refresh, id_token=None, account=None, now=0, skew=0, expires=None):
+    """A credential record from a token answer (or from OpenClaw's store at the move). An access token that says
+    nothing of its end (not a JWT, no `exp`) gets `expires` when the caller knows it (OpenClaw's own field, an
+    `expires_in`), else UNKNOWN_LIFE from now: an unknown end is refreshed early, never an error."""
     claims = jwt_claims(access)
-    expires = claims.get('exp')
-    issued = claims.get('iat') or (now + skew)
-    if not isinstance(expires, (int, float)):
-        raise RefreshError('rejected', 'access_token_without_expiry')
+    issued = claims.get('iat') if isinstance(claims.get('iat'), (int, float)) else (now + skew)
+    end = claims.get('exp') if isinstance(claims.get('exp'), (int, float)) else expires
+    known = isinstance(end, (int, float))
     return {'kind': 'oauth', 'provider': 'openai', 'access_token': access, 'refresh_token': refresh, 'id_token': id_token,
             'account_id': account or account_id(claims) or account_id(jwt_claims(id_token or '')),
-            'client_id': claims.get('client_id'), 'expires_at': int(expires), 'issued_at': int(issued),
-            'refreshed_at': int(now), 'state': 'ok', 'failures': 0, 'retry_at': 0, 'last_error': None}
+            'client_id': claims.get('client_id'), 'expires_at': int(end if known else now + skew + UNKNOWN_LIFE),
+            'expiry_unknown': not known, 'issued_at': int(issued), 'refreshed_at': int(now), 'state': 'ok',
+            'failures': 0, 'retry_at': 0, 'last_error': None}
 
 
 def due(record, now, skew=0):
@@ -119,7 +124,8 @@ def server_skew(headers, local_now):
 
 
 def exchange(record, url=TOKEN_URL, opener=urllib.request.urlopen, now=0):
-    """One refresh request with the record's refresh token. Returns (answer dict, skew) or raises RefreshError."""
+    """One refresh request with the record's refresh token. Returns (the answer's raw text, skew) or raises
+    RefreshError. The text is parsed only after the caller kept it on disk (parse_answer)."""
     body = {'grant_type': 'refresh_token', 'refresh_token': record['refresh_token']}
     if record.get('client_id'):
         body['client_id'] = record['client_id']
@@ -146,19 +152,48 @@ def exchange(record, url=TOKEN_URL, opener=urllib.request.urlopen, now=0):
     except (urllib.error.URLError, OSError, TimeoutError) as error:
         reason = getattr(error, 'reason', error)
         raise RefreshError('transient', type(reason).__name__) from None
+    return raw.decode('utf-8', 'replace'), server_skew(headers, now)
+
+
+def parse_answer(raw):
+    """The token answer from its raw text (kept on disk before this runs: broker.refresh), or RefreshError."""
     try:
         answer = json.loads(raw)
     except ValueError:
         raise RefreshError('transient', 'unreadable_answer') from None  # may have rotated: the retry tells
-    if not isinstance(answer, dict) or not isinstance(answer.get('access_token'), str):
+    if not isinstance(answer, dict) or not isinstance(answer.get('access_token'), str) or not answer['access_token']:
         raise RefreshError('transient', 'answer_without_access_token')
-    return answer, server_skew(headers, now)
+    return answer
 
 
 def rotated(record, answer, now, skew):
     """The record after a good answer: the new access token, and the new refresh token when one came (else the same)."""
+    life = answer.get('expires_in')
+    expires = now + skew + life if isinstance(life, (int, float)) and life > 0 else None
     fresh = record_from_tokens(answer['access_token'], answer.get('refresh_token') or record['refresh_token'],
-                               answer.get('id_token') or record.get('id_token'), record.get('account_id'), now, skew)
+                               answer.get('id_token') or record.get('id_token'), record.get('account_id'), now, skew,
+                               expires=expires)
     fresh['client_id'] = fresh.get('client_id') or record.get('client_id')
     fresh['generation'] = record.get('generation', 0) + 1
     return fresh
+
+
+def probe(record, url=PROBE_URL, model=PROBE_MODEL, opener=urllib.request.urlopen):
+    """(ok, code): one tiny model call on the ChatGPT route with this record's own access token, shaped as OpenClaw's
+    (the Codex responses endpoint, the account header, a streamed answer). Reads only the start of the answer."""
+    body = {'model': model, 'instructions': 'Reply with OK.', 'store': False, 'stream': True,
+            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'OK'}]}]}
+    headers = {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'originator': 'the-machine',
+               'Authorization': f'Bearer {record["access_token"]}'}
+    if record.get('account_id'):
+        headers['chatgpt-account-id'] = record['account_id']
+    request = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers=headers)
+    try:
+        with opener(request, timeout=TIMEOUT) as response:
+            response.read(4096)
+            return True, None
+    except urllib.error.HTTPError as error:
+        error.close()
+        return False, f'http_{error.code}'
+    except (urllib.error.URLError, OSError, TimeoutError) as error:
+        return False, type(getattr(error, 'reason', error)).__name__

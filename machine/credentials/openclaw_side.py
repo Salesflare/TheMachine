@@ -16,7 +16,8 @@ moved it there, else the main agent's (`agents/main/agent/openclaw-agent.sqlite`
 type "oauth", provider "openai" (or the older "openai-codex"), and access, refresh, expires (ms), accountId, idToken.
 
 Rules kept here:
-- read and write only while OpenClaw is paused (the caller pauses it; `paused()` checks);
+- write only while OpenClaw is positively stopped (the caller pauses it; write_chatgpt checks `paused()` itself, which
+  fails closed); reads are read-only opens, safe while it runs;
 - exactly one ChatGPT profile, of type oauth; anything else (none, two, a refresh marker OpenClaw left mid-refresh)
   is refused and nothing changes;
 - a write is one SQLite transaction (BEGIN IMMEDIATE ... COMMIT), and a compare-and-swap: it changes the profile only
@@ -35,7 +36,7 @@ from pathlib import Path
 PROVIDERS = ('openai', 'openai-codex')
 TABLE, ROW = 'auth_profile_store', 'primary'
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
-GATEWAY_UNIT = 'openclaw-gateway.service'
+PROBE_MODEL = 'gpt-6.1-sol'  # the ChatGPT sign-in's background model (models.py), for the checks after a move
 
 
 class OpenClawError(RuntimeError):
@@ -43,14 +44,20 @@ class OpenClawError(RuntimeError):
 
 
 def state_dir(config):
-    own = (config or {}).get('openclaw_state_dir') or os.environ.get('OPENCLAW_STATE_DIR')
+    """OpenClaw's state folder, found as the rest of the app finds it: from `openclaw_state` in config.json (its shared
+    database, <state>/state/openclaw.sqlite), else OPENCLAW_STATE_DIR, else ~/.openclaw (onboarding.openclaw_dir)."""
+    shared = (config or {}).get('openclaw_state')
+    if shared:
+        return Path(shared).expanduser().parent.parent
+    own = os.environ.get('OPENCLAW_STATE_DIR', '').strip()
     return Path(own).expanduser() if own else Path.home() / '.openclaw'
 
 
 def databases(config):
     """Every OpenClaw database that may hold auth profiles, the shared one first."""
     base = state_dir(config)
-    found = [base / 'state' / 'openclaw.sqlite']
+    shared = (config or {}).get('openclaw_state')
+    found = [Path(shared).expanduser() if shared else base / 'state' / 'openclaw.sqlite']
     found += sorted((base / 'agents').glob('*/agent/openclaw-agent.sqlite'))
     return [path for path in found if path.exists()]
 
@@ -102,7 +109,7 @@ class Side:
             try:
                 with _open(path) as db:
                     store = _profiles(db)
-            except sqlite3.Error:
+            except (sqlite3.Error, ValueError):
                 raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
             if store:
                 pid, _ = _chatgpt(store)
@@ -118,17 +125,25 @@ class Side:
         path, pid = self.locate()
         if not path:
             return None
-        with _open(path) as db:
-            _, cred = _chatgpt(_profiles(db))
-        return {**{k: cred.get(k) for k in TOKEN_FIELDS}, 'profile': pid, 'database': str(path)}
+        try:
+            with _open(path) as db:
+                found = _chatgpt(_profiles(db) or {'profiles': {}})
+        except (sqlite3.Error, ValueError):
+            raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
+        if found[0] != pid:
+            raise OpenClawError('OpenClaw\'s ChatGPT sign-in changed while reading')
+        return {**{k: found[1].get(k) for k in TOKEN_FIELDS}, 'profile': pid, 'database': str(path)}
 
     def read_api_keys(self):
         """OpenClaw's inline API keys: [{profile, provider, key}]. A key OpenClaw resolves from a SecretRef is left
         where it is (it has an owner already)."""
         keys = []
         for path in databases(self.config):
-            with _open(path) as db:
-                store = _profiles(db) or {'profiles': {}}
+            try:
+                with _open(path) as db:
+                    store = _profiles(db) or {'profiles': {}}
+            except (sqlite3.Error, ValueError):
+                raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
             for pid, cred in store['profiles'].items():
                 if isinstance(cred, dict) and cred.get('type') == 'api_key' and isinstance(cred.get('key'), str) and cred['key']:
                     keys.append({'profile': pid, 'provider': str(cred.get('provider') or ''), 'key': cred['key']})
@@ -138,10 +153,20 @@ class Side:
         """Put `tokens` (access, refresh, expires ms, accountId, idToken) into OpenClaw's ChatGPT profile, only while
         it still holds one of `expect_refresh` (a token or a tuple of them), or already holds tokens['refresh']: done
         before, nothing to do. Returns 'written' or 'already'. Raises OpenClawError and changes nothing otherwise."""
-        expect = (expect_refresh,) if isinstance(expect_refresh, str) else tuple(t for t in expect_refresh if t)
+        expect = (expect_refresh,) if isinstance(expect_refresh, str) else tuple(t for t in expect_refresh or () if t)
+        if not all(isinstance(tokens.get(k), str) and tokens[k] for k in ('access', 'refresh')):
+            raise OpenClawError('the pair to write is incomplete; nothing changed')
+        if not self.paused():  # fail closed: never a write while OpenClaw may be running
+            raise OpenClawError('OpenClaw is not paused; nothing changed')
         path, pid = self.locate()
         if not path:
             raise OpenClawError('OpenClaw has no ChatGPT sign-in to write into')
+        try:
+            return self._write(path, pid, tokens, expect)
+        except sqlite3.Error:
+            raise OpenClawError(f'OpenClaw\'s {path.name} could not be written; nothing changed') from None
+
+    def _write(self, path, pid, tokens, expect):
         with _open(path, write=True) as db:
             db.execute('BEGIN IMMEDIATE')
             try:
@@ -165,29 +190,61 @@ class Side:
         return 'written'
 
     # ----------------------------------------------------------------- the Gateway
-    def _command(self, name, default):
+    def _command(self, name):
         own = self.config.get(f'credential_broker_{name}')
-        return list(own) if isinstance(own, list) and own else default
+        return list(own) if isinstance(own, list) and own else None
+
+    def units(self):
+        """The Gateway's systemd user units, found as onboarding.gateway_units finds them (any service with openclaw
+        in its name, the gateway ones). Raises OpenClawError when there is none: nothing to pause safely."""
+        result = self.run(['systemctl', '--user', 'list-unit-files', '--type=service', '--no-legend', '--plain',
+                           '*openclaw*'], capture_output=True, text=True, timeout=30)
+        units = [u for u in (result.stdout or '').split() if u.endswith('.service')]
+        gateway = [u for u in units if 'gateway' in u] or units[:1]
+        if not gateway:
+            raise OpenClawError('no OpenClaw Gateway unit found; it can\'t be paused safely')
+        return gateway
 
     def paused(self):
-        result = self.run(self._command('is_active', ['systemctl', '--user', 'is-active', GATEWAY_UNIT]),
-                          capture_output=True, text=True, timeout=30)
-        return (result.stdout or '').strip() not in ('active', 'activating', 'reloading')
+        """True only when OpenClaw is positively stopped: every Gateway unit says inactive or failed. Anything else (a
+        unit still stopping, a check that fails or times out, an answer it does not know) counts as running."""
+        try:
+            command = self._command('is_active') or ['systemctl', '--user', 'is-active', *self.units()]
+            result = self.run(command, capture_output=True, text=True, timeout=30)
+        except Exception:  # noqa: BLE001 - fail closed
+            return False
+        states = (result.stdout or '').split()
+        return bool(states) and all(state in ('inactive', 'failed') for state in states)
 
     def pause(self):
-        self.run(self._command('pause', ['systemctl', '--user', 'stop', GATEWAY_UNIT]), capture_output=True, timeout=120)
+        self.run(self._command('pause') or ['systemctl', '--user', 'stop', *self.units()], capture_output=True,
+                 timeout=120)
         if not self.paused():
             raise OpenClawError('OpenClaw did not pause')
 
     def resume(self):
-        self.run(self._command('resume', ['systemctl', '--user', 'start', GATEWAY_UNIT]), capture_output=True, timeout=120)
+        self.run(self._command('resume') or ['systemctl', '--user', 'start', *self.units()], capture_output=True,
+                 timeout=120)
+
+    def chatgpt_model(self):
+        """The ChatGPT route's model for a check: provider of OpenClaw's ChatGPT profile, the background model."""
+        provider = 'openai'
+        try:
+            path, pid = self.locate()
+            if path:
+                with _open(path) as db:
+                    provider = _chatgpt(_profiles(db))[1].get('provider') or provider
+        except (OpenClawError, sqlite3.Error, ValueError, TypeError):
+            pass
+        return f'{provider}/{self.config.get("credential_broker_probe_model") or PROBE_MODEL}'
 
     def answers(self):
-        """(ok, error): one tiny model call through OpenClaw (model_check.probe, the check every sign-in gets)."""
+        """(ok, error): one tiny model call through OpenClaw on the ChatGPT route (model_check.probe on that model,
+        never the main model, which may be another provider)."""
         if self._probe:
             return self._probe()
         import model_check  # the app's own check; loaded here so the broker's import stays small
-        return model_check.probe(self.config)
+        return model_check.probe(self.config, model=self.chatgpt_model())
 
 
 def _ms():

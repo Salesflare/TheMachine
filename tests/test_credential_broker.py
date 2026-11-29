@@ -30,7 +30,9 @@ from machine.credentials import __main__ as cli
 from machine.credentials import broker as broker_mod
 from machine.credentials.broker import Broker, Client, Refused, redact, serve
 from machine.credentials.openclaw_side import OpenClawError, Side
+from machine.credentials import vault as vault_mod
 from machine.credentials.vault import FileKey, Vault, VaultError
+import message_keyring
 
 DAY = 86400
 CLIENT = 'app_fake_client'
@@ -66,7 +68,10 @@ class FakeOAuth:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                status, answer = owner.answer(body)
+                if self.path.endswith('/codex/responses'):  # a model call on the ChatGPT route
+                    status, answer = owner.model_call(self.headers, body)
+                else:
+                    status, answer = owner.answer(body)
                 if status is None:  # the answer is lost on the way
                     self.connection.shutdown(socket.SHUT_RDWR)
                     return
@@ -79,7 +84,19 @@ class FakeOAuth:
 
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.url = f'http://127.0.0.1:{self.server.server_address[1]}/oauth/token'
+        self.model_url = f'http://127.0.0.1:{self.server.server_address[1]}/backend-api/codex/responses'
+        self.model_calls = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def model_call(self, headers, body):
+        """The Codex responses endpoint: answers only a live access token of the right account."""
+        token = (headers.get('Authorization') or '').removeprefix('Bearer ')
+        self.model_calls.append({'model': body.get('model'), 'account': headers.get('chatgpt-account-id')})
+        with self.lock:
+            live = token in self.valid_access and not self.revoked
+        if not live or headers.get('chatgpt-account-id') != 'acct-fake' or not body.get('input'):
+            return 401, {'error': {'code': 'token_invalid'}}
+        return 200, {'type': 'response.completed'}
 
     def close(self):
         self.server.shutdown()
@@ -148,17 +165,27 @@ class FakeOpenClaw:
                        ('primary', json.dumps({'version': 1, 'profiles': profiles}), 1))
             db.commit()
         self.db_path = db_path
-        self.config = {'openclaw_state_dir': str(self.base), 'credential_broker_pause': ['pause'],
+        self.config = {'openclaw_state': str(db_path), 'credential_broker_pause': ['pause'],
                        'credential_broker_resume': ['resume'], 'credential_broker_is_active': ['is-active']}
         self.side = Side(self.config, run=self.run, probe=self.probe)
+        self.fail = {}  # step -> an Exception to raise there (a timeout, a sqlite error), like a real failure
+        self.commands = []
 
     def run(self, command, **kwargs):
+        self.commands.append(list(command))
         step = command[0]
+        if step == 'systemctl':  # the Gateway found and driven as onboarding does
+            step = {'list-unit-files': 'units', 'stop': 'pause', 'start': 'resume', 'is-active': 'is-active'}[command[2]]
         if step in self.crash_on and self.crash_on[step] is not None:
             self.crash_on[step] -= 1
             if self.crash_on[step] < 0:
                 self.crash_on[step] = None
                 raise Crash(step)
+        if step in self.fail:
+            raise self.fail.pop(step)
+        if step == 'units':
+            return unittest.mock.Mock(stdout='openclaw-gateway.service enabled enabled\nopenclaw-node.service disabled '
+                                             'enabled\n', returncode=0)
         if step == 'pause':
             self.running, self.pauses = False, self.pauses + 1
         elif step == 'resume':
@@ -199,6 +226,12 @@ class Base(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='broker-test-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         os.chmod(self.tmp, 0o700)
+        # never this computer's own OpenClaw, keyring folder or vault: a home of its own, no OpenClaw state dir
+        environ = {k: v for k, v in os.environ.items() if k != 'OPENCLAW_STATE_DIR'}
+        environ.update(HOME=str(self.tmp / 'home'), XDG_RUNTIME_DIR=str(self.tmp / 'xdg'))
+        patcher = unittest.mock.patch.dict(os.environ, environ, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.oauth = FakeOAuth()
         self.addCleanup(self.oauth.close)
         self.openclaw = FakeOpenClaw(self.tmp / 'openclaw', self.oauth)
@@ -207,14 +240,24 @@ class Base(unittest.TestCase):
         self.broker = self.make()
 
     def make(self, exchange=None, gate=None, on_rotated='sync'):
-        vault = Vault(self.tmp / 'vault', key_source=FileKey(self.tmp / 'vault'), now=lambda: self.clock[0])
+        vault = Vault(self.tmp / 'vault', key_source=FileKey(self.key_path), now=lambda: self.clock[0])
         exchange = exchange or functools.partial(refresh.exchange, url=self.oauth.url)
-        broker = Broker(vault, now=lambda: self.clock[0], exchange=exchange, rotation_gate=gate, say=self.lines.append)
+        broker = Broker(vault, now=lambda: self.clock[0], exchange=exchange, rotation_gate=gate, say=self.lines.append,
+                        peer=handover.peer(self.openclaw.side))
         broker.on_rotated = handover.sync(broker, self.openclaw.side) if on_rotated == 'sync' else on_rotated
+        broker.housekeeping = lambda: handover.recover_if_abandoned(broker, self.openclaw.side)
         return broker.load()
 
+    @property
+    def key_path(self):
+        return self.tmp / 'keys' / 'credential-broker.key'  # apart from the vault's folder, as key_file()
+
+    def prove(self, record):
+        return refresh.probe(record, url=self.oauth.model_url)
+
     def take_over(self):
-        self.assertEqual(handover.take_over(self.broker, self.openclaw.side, now=lambda: self.clock[0]), 'done')
+        self.assertEqual(handover.take_over(self.broker, self.openclaw.side, self.prove, now=lambda: self.clock[0]),
+                         'done')
 
     def record(self, broker=None):
         broker = broker or self.broker
@@ -544,7 +587,7 @@ class HandoverTest(Base):
         self.assertEqual(handover.owner(self.broker), 'broker')
         self.assertEqual(self.openclaw.chatgpt()['refresh'], original)  # OpenClaw's store untouched by the move
         self.assertIn('key:anthropic:anthropic:key', self.doc()['credentials'])
-        self.assertEqual(handover.take_over(self.broker, self.openclaw.side), 'already')
+        self.assertEqual(handover.take_over(self.broker, self.openclaw.side, self.prove), 'already')
         for _ in range(3):  # the broker rotates a few times; OpenClaw's copy follows
             self.clock[0] += 6 * DAY
             self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
@@ -575,17 +618,30 @@ class HandoverTest(Base):
 
     def test_hand_back_refuses_to_overwrite_a_pair_it_does_not_know(self):
         self.take_over()
-        self.assertEqual(self.openclaw.openclaw_refreshes(), 200)  # someone refreshed OpenClaw's copy behind its back
+        self.openclaw.openclaw_refreshes()
+        stranger = self.openclaw.store()
+        stranger['profiles']['openai:default']['refresh'] = 'rt_fake_unknown'  # changed under the service's feet
+        self.broker.peer = None  # and not one it may adopt
+        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
+            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(stranger),))
+            db.commit()
         with self.assertRaises(handover.HandoverError):
             handover.hand_back(self.broker, self.openclaw.side)
+        self.assertEqual(self.openclaw.chatgpt()['refresh'], 'rt_fake_unknown')  # never overwritten
         self.assertEqual(handover.owner(self.broker), 'broker')  # rolled back: nothing changed
         self.assertIsNone(self.doc().get('handover'))
         self.assertTrue(self.openclaw.running)
 
+    def test_hand_back_after_openclaw_refreshed_hands_back_its_pair(self):
+        self.take_over()
+        self.assertEqual(self.openclaw.openclaw_refreshes(), 200)
+        self.assertEqual(handover.hand_back(self.broker, self.openclaw.side), 'done')
+        self.assert_signed_in()
+
     def test_failed_model_call_rolls_the_move_back(self):
         self.openclaw.side._probe = lambda: (False, 'no answer')
         with self.assertRaises(handover.HandoverError):
-            handover.take_over(self.broker, self.openclaw.side)
+            handover.take_over(self.broker, self.openclaw.side, self.prove)
         self.assertEqual(handover.owner(self.broker), 'openclaw')
         self.assertIsNone(self.record())
         self.assertTrue(self.openclaw.running)
@@ -607,7 +663,7 @@ class HandoverTest(Base):
             db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
             db.commit()
         with self.assertRaisesRegex(handover.HandoverError, 'mid-refresh'):
-            handover.take_over(self.broker, self.openclaw.side)
+            handover.take_over(self.broker, self.openclaw.side, self.prove)
         self.assertEqual(handover.owner(self.broker), 'openclaw')
 
     def crash_each_step(self, move, steps):
@@ -628,7 +684,7 @@ class HandoverTest(Base):
 
     def test_crash_at_every_step_of_both_moves(self):
         steps = [('pause', 0), ('is-active', 0), ('resume', 0)]
-        for _ in self.crash_each_step(lambda: handover.take_over(self.broker, self.openclaw.side), steps):
+        for _ in self.crash_each_step(lambda: handover.take_over(self.broker, self.openclaw.side, self.prove), steps):
             self.assertEqual(handover.owner(self.broker), 'openclaw')
             self.assertIsNone(self.record())
         self.take_over()
@@ -649,7 +705,7 @@ class HandoverTest(Base):
     def test_crash_mid_take_over_then_the_broker_starts(self):
         self.openclaw.crash_on = {'resume': 0}
         with self.assertRaises(Crash):
-            handover.take_over(self.broker, self.openclaw.side)
+            handover.take_over(self.broker, self.openclaw.side, self.prove)
         self.openclaw.running = False
         broker = self.make()
         self.assertEqual(handover.recover(broker, self.openclaw.side, 'broker start'), 'forward')
@@ -683,16 +739,15 @@ class HandoverTest(Base):
         self.assertEqual(self.oauth.calls, 1)
         self.assert_signed_in()  # OpenClaw got the pair the rotation made
 
-    def test_flag_off_without_hand_back_yields_to_openclaw(self):
+    def test_flag_off_without_hand_back_adopts_openclaws_pair(self):
         self.take_over()
         self.assertIsNone(handover.reconcile(self.broker, self.openclaw.side))  # the copy is one it knows
         self.assertEqual(self.openclaw.openclaw_refreshes(), 200)  # the service was off; OpenClaw refreshed itself
-        self.assertEqual(handover.reconcile(self.broker, self.openclaw.side), 'yielded')
-        self.assertEqual(handover.owner(self.broker), 'openclaw')
-        self.assertIsNone(self.record())
+        self.assertEqual(handover.reconcile(self.broker, self.openclaw.side), 'adopted')
+        self.assertEqual(handover.owner(self.broker), 'broker')
+        self.assertEqual(self.record()['refresh_token'], self.openclaw.chatgpt()['refresh'])
         self.assertEqual(self.broker.alerts[-1]['kind'], 'openclaw_refreshed')
-        self.assert_signed_in()
-        self.take_over()  # and it can move over again from OpenClaw's newest pair
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'rotated')  # and refreshes on from it
         self.assert_signed_in()
 
     def test_no_refresh_while_a_move_is_marked(self):
@@ -727,7 +782,7 @@ class VaultTest(Base):
         with unittest.mock.patch.object(os, 'replace', watch):
             self.broker.remove_caller('nobody')
         self.assertTrue(all(seen))
-        self.assertTrue((self.tmp / 'vault' / 'vault.sealed.prev').exists())
+        self.assertEqual(self.broker.vault.read()['owner'], 'broker')
 
     def test_side_refuses_two_chatgpt_sign_ins(self):
         store = self.openclaw.store()
@@ -737,6 +792,279 @@ class VaultTest(Base):
             db.commit()
         with self.assertRaises(OpenClawError):
             self.openclaw.side.read_chatgpt()
+
+
+class ReviewTest(Base):
+    """The security review's findings, each a case that went wrong before the fix."""
+
+    def set_chatgpt(self, **fields):
+        store = self.openclaw.store()
+        store['profiles']['openai:default'].update(fields)
+        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
+            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
+            db.commit()
+
+    def assert_rolled_back(self, move=None):
+        move = move or (lambda: handover.take_over(self.broker, self.openclaw.side, self.prove))
+        with self.assertRaises(handover.HandoverError):
+            move()
+        self.assertTrue(self.openclaw.running)  # the Gateway runs again, whatever failed
+        self.assertIsNone(self.doc().get('handover'))
+        self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
+
+    # HIGH 1: every failure during a move rolls back and resumes the Gateway
+    def test_unreadable_store_during_a_move_rolls_back(self):
+        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
+            db.execute("UPDATE auth_profile_store SET store_json='{not json' WHERE store_key='primary'")
+            db.commit()
+        self.assert_rolled_back()
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+
+    def test_database_error_during_a_move_rolls_back(self):
+        with unittest.mock.patch.object(Side, 'read_api_keys', side_effect=sqlite3.DatabaseError('disk I/O error')):
+            self.assert_rolled_back()
+        self.assertIsNone(self.record())
+        self.take_over()
+        with unittest.mock.patch.object(Side, 'read_chatgpt', side_effect=sqlite3.OperationalError('locked')):
+            self.assert_rolled_back(lambda: handover.hand_back(self.broker, self.openclaw.side))
+        self.assertEqual(handover.owner(self.broker), 'broker')
+        self.assert_signed_in()
+
+    def test_resume_timeout_still_ends_with_the_gateway_running(self):
+        import subprocess
+        self.openclaw.fail['resume'] = subprocess.TimeoutExpired('systemctl', 120)
+        self.assert_rolled_back()
+        self.assert_signed_in()
+
+    def test_none_refresh_in_openclaws_store_rolls_back(self):
+        self.set_chatgpt(refresh=None)
+        self.assert_rolled_back()
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+
+    def test_access_token_that_is_not_a_jwt_moves_with_openclaws_expiry(self):
+        opaque = 'opaque_fake_' + secrets.token_hex(8)
+        self.oauth.valid_access.add(opaque)
+        ends = int(time.time()) + 3 * DAY
+        self.set_chatgpt(access=opaque, expires=ends * 1000)
+        self.take_over()
+        self.assertEqual(self.record()['expires_at'], ends)
+        self.assertTrue(self.openclaw.running)
+
+    def test_running_broker_rolls_back_a_move_whose_process_died(self):
+        handover._mark(self.broker, 'forward', 'paused')
+        (self.tmp / 'vault' / handover.PAUSED_MARK).touch(mode=0o600)
+        self.openclaw.running = False  # paused by a process that was killed
+        self.broker.tick()
+        self.assertTrue(self.openclaw.running)
+        self.assertIsNone(self.doc().get('handover'))
+        self.assertIn('handover_rolled_back', [e['kind'] for e in self.doc()['events']])
+
+    # HIGH 2: the new pair is never lost after the exchange
+    def test_answer_without_exp_rotates_with_an_early_refresh(self):
+        self.take_over()
+        new_rt = 'rt_fake_' + secrets.token_hex(8)
+
+        def opaque(record, now):
+            return json.dumps({'access_token': 'opaque_fake_access', 'refresh_token': new_rt}), 0
+        broker = self.make(exchange=opaque, on_rotated=None)
+        self.assertEqual(broker.refresh(CHATGPT, force=True), 'rotated')
+        record = self.record()
+        self.assertEqual(record['refresh_token'], new_rt)
+        self.assertTrue(record['expiry_unknown'])
+        self.assertLessEqual(refresh.next_due(record, self.clock[0]), DAY)
+
+    def test_full_disk_after_the_exchange_keeps_the_new_pair(self):
+        self.take_over()
+        alerts = []
+        self.broker.alert = lambda *a: alerts.append(a[0])
+        full = [False]
+        real_write = vault_mod.write_private
+
+        def write(path, data):
+            if full[0] and Path(path).name == 'vault.sealed':
+                raise OSError(28, 'No space left on device')
+            return real_write(path, data)
+
+        def exchange_then_full(record, now):
+            answer = refresh.exchange(record, url=self.oauth.url, now=now)
+            full[0] = True
+            return answer
+        self.broker.exchange = exchange_then_full
+        with unittest.mock.patch.object(vault_mod, 'write_private', write):
+            self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'rotated')
+            self.assertIn('vault_write_failed', alerts)
+            self.assertFalse(self.broker.status()['vault_saved'])
+            newest = self.broker.unsaved['credentials'][CHATGPT]['refresh_token']
+            self.assertEqual(self.openclaw.chatgpt()['refresh'], newest)  # a second copy, on OpenClaw's side
+            self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'unsaved')  # nothing goes out meanwhile
+            full[0] = False
+            self.broker.tick()
+        self.assertTrue(self.broker.status()['vault_saved'])
+        self.assertEqual(self.record()['refresh_token'], newest)
+        self.assert_signed_in()
+
+    def test_crash_after_the_answer_was_written_ahead_is_applied_at_start(self):
+        self.take_over()
+        with unittest.mock.patch.object(Broker, '_apply_answer', side_effect=Crash('killed before parsing')):
+            with self.assertRaises(Crash):
+                self.broker.refresh(CHATGPT, force=True)
+        self.assertIsNotNone(self.record()['pending'].get('answer'))
+        broker = self.make()  # the next start
+        self.assertEqual(self.record()['generation'], 1)
+        self.assertNotIn('pending', self.record())
+        self.assertIn('answer_applied_after_crash', [e['kind'] for e in self.doc()['events']])
+        self.assertEqual(self.openclaw.chatgpt()['refresh'], self.record()['refresh_token'])
+        self.assertEqual(broker.refresh(CHATGPT), 'not_due')
+        self.assert_signed_in()
+
+    def test_tick_survives_any_error_and_alerts(self):
+        alerts = []
+        self.broker.alert = lambda *a: alerts.append(a[0])
+        self.broker.housekeeping = unittest.mock.Mock(side_effect=KeyError('anything'))
+        self.assertEqual(self.broker.tick(), 60)
+        self.assertEqual(alerts, ['broker_error'])
+        thread = threading.Thread(target=self.broker.run, kwargs={'step': 0.02}, daemon=True)
+        thread.start()
+        self.broker.wake.set()
+        time.sleep(0.2)
+        self.assertTrue(thread.is_alive())
+        self.broker.stop.set()
+        self.broker.wake.set()
+        thread.join(5)
+
+    def test_serve_never_ends_quietly(self):
+        path = self.tmp / 'run' / 'broker.sock'
+        with unittest.mock.patch.object(Broker, 'run', lambda broker, step=30: None):  # the refresher dies
+            self.assertEqual(cli.serve_until_stopped(self.make(), self.openclaw.side, path), 1)
+        self.assertIn('a thread ended', '\n'.join(self.lines))
+
+    # HIGH 3: OpenClaw's own refresh after the take-over is adopted, never a sign-out
+    def test_openclaw_refresh_after_take_over_is_adopted_before_the_exchange(self):
+        self.take_over()
+        self.assertEqual(self.openclaw.openclaw_refreshes(), 200)
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'adopted')
+        self.assertEqual(self.record()['refresh_token'], self.openclaw.chatgpt()['refresh'])
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assert_signed_in()
+
+    def test_refresh_token_reused_is_adopted_when_openclaw_holds_a_newer_pair(self):
+        self.take_over()
+
+        def openclaw_first():
+            self.oauth.on_request = None
+            self.openclaw.openclaw_refreshes()  # OpenClaw refreshed just before the service's request
+        self.oauth.on_request = openclaw_first
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'adopted')
+        self.assertNotEqual(self.record().get('state'), 'revoked')
+        self.assertEqual(self.record()['refresh_token'], self.openclaw.chatgpt()['refresh'])
+        self.assertEqual(self.openclaw.probe(), (True, None))
+
+    # MED 4: writes fail closed; the Gateway is found as onboarding finds it
+    def test_pause_check_fails_closed(self):
+        import subprocess
+        for answer in ('deactivating\n', 'unknown\n', '', 'inactive\nactive\n'):
+            side = Side(self.openclaw.config, run=lambda *a, **k: unittest.mock.Mock(stdout=answer, returncode=3))
+            self.assertFalse(side.paused(), answer)
+        side = Side(self.openclaw.config, run=unittest.mock.Mock(side_effect=subprocess.TimeoutExpired('x', 30)))
+        self.assertFalse(side.paused())
+        before = self.openclaw.chatgpt()
+        with self.assertRaisesRegex(OpenClawError, 'not paused'):
+            self.openclaw.side.write_chatgpt({'access': 'a_fake', 'refresh': 'rt_fake_new'}, before['refresh'])
+        self.assertEqual(self.openclaw.chatgpt(), before)
+
+    def test_gateway_units_and_state_found_as_onboarding_does(self):
+        config = {'openclaw_state': str(self.openclaw.db_path)}  # onboarding's setting; no pause commands
+        side = Side(config, run=self.openclaw.run)
+        self.assertEqual(side.read_chatgpt()['refresh'], self.openclaw.chatgpt()['refresh'])
+        side.pause()
+        self.assertFalse(self.openclaw.running)
+        self.assertIn(['systemctl', '--user', 'stop', 'openclaw-gateway.service'], self.openclaw.commands)
+        self.assertNotIn('openclaw-node.service', json.dumps(self.openclaw.commands))
+        side.resume()
+        self.assertTrue(self.openclaw.running)
+        self.assertEqual(side.chatgpt_model(), 'openai/' + refresh.PROBE_MODEL)
+
+    # MED 5: no older vault kept; the key apart from the vault
+    def test_no_older_vault_copy_is_kept(self):
+        stale = self.tmp / 'vault' / 'vault.sealed.prev'
+        stale.write_bytes(b'old')
+        self.take_over()
+        self.assertFalse(stale.exists())
+        self.assertEqual(sorted(p.name for p in (self.tmp / 'vault').glob('*.prev')), [])
+
+    def test_key_lives_outside_the_vault_folder(self):
+        self.assertNotIn(vault_mod.folder({}), vault_mod.key_file({}).parents)
+        self.take_over()
+        self.assertTrue(self.key_path.exists())
+        self.assertEqual(sorted(p.name for p in (self.tmp / 'vault').iterdir() if 'key' in p.name), [])
+        chosen = vault_mod.choose_key(self.tmp / 'vault', self.key_path, prefer_keyring=False)
+        self.assertEqual(chosen.path, self.key_path)
+
+    # MED 6: the take-over proves the service's own copy with a model call on the ChatGPT route
+    def test_take_over_proves_its_own_copy_on_the_chatgpt_route(self):
+        self.take_over()
+        self.assertEqual(self.oauth.model_calls, [{'model': refresh.PROBE_MODEL, 'account': 'acct-fake'}])
+        handover.hand_back(self.broker, self.openclaw.side)
+        self.assert_rolled_back(lambda: handover.take_over(self.broker, self.openclaw.side,
+                                                           lambda record: (False, 'http_401')))
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+        self.assertIsNone(self.record())
+        self.assertEqual(refresh.probe({'access_token': 'dead', 'account_id': 'acct-fake'}, url=self.oauth.model_url),
+                         (False, 'http_401'))
+
+    # LOW 7: the key created once; a live socket kept; a locked keyring waited for
+    def test_key_is_created_exclusively(self):
+        first = FileKey(self.key_path).load(create=True)
+        self.assertFalse(vault_mod.create_private(self.key_path, b'x' * 32))
+        self.assertEqual(FileKey(self.key_path).load(create=True), first)
+        keys, shared = [], self.tmp / 'race' / 'shared.key'
+        racers = [threading.Thread(target=lambda: keys.append(FileKey(shared).load(create=True))) for _ in range(8)]
+        for thread in racers:
+            thread.start()
+        for thread in racers:
+            thread.join(10)
+        self.assertEqual(len(set(keys)), 1)
+
+    def test_second_serve_keeps_the_live_socket(self):
+        path = self.tmp / 'run' / 'broker.sock'
+        server, _ = serve(self.broker, path)
+        self.addCleanup(lambda: (self.broker.stop.set(), self.broker.wake.set(), server.shutdown(), server.server_close()))
+        with self.assertRaises(broker_mod.AlreadyServing):
+            broker_mod.Server(path, self.make())
+        token = self.broker.add_caller('runner', [CHATGPT])
+        client = Client(token, path)
+        self.addCleanup(client.close)
+        self.assertEqual(client.status()['owner'], 'openclaw')  # the first one still answers
+        stale = self.tmp / 'run' / 'stale.sock'
+        dead = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        dead.bind(str(stale))
+        dead.close()
+        replaced = broker_mod.Server(stale, self.broker)
+        replaced.server_close()
+
+    def test_locked_keyring_waits_with_a_clear_line(self):
+        backend = unittest.mock.Mock()
+        backend.read.side_effect = message_keyring.Unavailable('locked')
+        (self.tmp / 'locked').mkdir(mode=0o700)
+        (self.tmp / 'locked' / vault_mod.KEYRING_MARK).write_text(json.dumps({'id': 'abc123', 'check': 'x'}))
+        key = vault_mod.KeyringKey(self.tmp / 'locked', backend)
+        with self.assertRaisesRegex(vault_mod.KeyLocked, 'keyring is locked'):
+            key.load(create=False)
+        broker = Broker(Vault(self.tmp / 'locked', key), say=self.lines.append)
+        (self.tmp / 'locked' / 'vault.sealed').write_bytes(b'sealed')
+        os.chmod(self.tmp / 'locked' / 'vault.sealed', 0o600)
+        done = []
+        thread = threading.Thread(target=lambda: done.append(
+            cli.serve_until_stopped(broker, self.openclaw.side, self.tmp / 'run' / 'b.sock', retry=0.05)))
+        thread.start()
+        deadline = time.monotonic() + 5
+        while vault_mod.read_status(self.tmp / 'locked') is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        broker.stop.set()
+        thread.join(5)
+        self.assertEqual(done, [0])
+        self.assertEqual(vault_mod.read_status(self.tmp / 'locked')['line'], vault_mod.KEYRING_LOCKED)
 
 
 if __name__ == '__main__':
