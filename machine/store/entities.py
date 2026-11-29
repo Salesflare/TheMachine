@@ -29,18 +29,39 @@ entity its identifiers had before when that one has none left (so a join undone 
 one; one `split`. An identifier the Graph no longer has (faded past its horizon) stays with its entity. The owner's
 merges and "not the same" win as they do in the build (graph.Union), and are what the next build finds again.
 
+Where a row names a person or an organization by a string, it carries their entity next to it (link, after assign;
+the columns are the Store's, core.ENTITY_REFS): `promises.entity_id` beside `who`, when who names exactly one person on
+the promise's message (graph_promises.whose; a first name, a role or two people give none); `fact_about.entity_id`
+beside `node_id`; `suggestions.org_entity_id` beside `org`; `record_changes.entity_id` beside `node_id`. Each is set
+once, by the first build that can tell, and not re-pointed by a join: the id may be one that became part of another,
+which entity_assertions says. When the name itself is rewritten, a trigger clears the id (core.entity_columns) and the
+next build sets the new name's. A row older
+than the oldest entity was filled back, not stamped when it was written. Projects have no entity, so a fact about a
+project has none. The histories kept since (a message's earlier readings, the proposal log, a to-do's moves) name a
+signal or a to-do, never a person, and get no column.
+
 Nothing reads these yet: no prompt, share, export for other AIs or page. A split or a join moves no permission, share
 or deletion, since none is keyed on an entity. Deleting wins: Delete permanently (forget) takes the person's entity,
-every row that names one of their identifiers and each assertion about it, and a forgotten identifier never gets a
-row again; Work Fleet removal takes the rows by `event_id` (work_removal.purge sweeps that column) and the next build
-drops what is left without any (tidy); account deletion wipes the Machine. No model is called."""
+every row that names one of their identifiers and each assertion about it, clears their id from every row that
+carries it, and a forgotten identifier never gets a row again; Work Fleet removal takes the rows by `event_id`
+(work_removal.purge sweeps that column) and the next build drops what is left without any (tidy); account deletion
+wipes the Machine. No model is called.
+
+Work Fleet removal and an id that should stay: a row's `event_id` is the first signal its identifier was on, which may
+be a work one for someone the owner also knows personally. So before the sweep (leaving), each row that is about to go
+leaves a line in `entity_returns`: a salted hash of the identifier, never the identifier, with its entity. The rebuild
+that removal runs right after gives the entity back to each identifier that is still on a signal that stayed, and
+then empties the table, claimed or not. An identifier only the company's signals had is not in that rebuild, so its
+row and, with no row left, its entity are gone."""
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 import time
 
 import graph_publish
+from machine.store import graph_promises
 
 FLAG = 'entity_ids'
 KINDS = ('person', 'org')
@@ -56,6 +77,9 @@ CREATE = (
     'CREATE INDEX IF NOT EXISTS entity_assertions_entity ON entity_assertions(entity_id)',
     'CREATE INDEX IF NOT EXISTS entity_assertions_other ON entity_assertions(other_id)',
 )
+# Made last by ensure, so having it means everything above and every column is there
+RETURNS = ('CREATE TABLE IF NOT EXISTS entity_returns(digest TEXT PRIMARY KEY,salt TEXT NOT NULL,entity_id TEXT NOT NULL,kind TEXT NOT NULL,'
+           'created_at TEXT NOT NULL,valid_from TEXT NOT NULL,basis TEXT NOT NULL,at TEXT NOT NULL)')
 SAID_BY = {'owner': 'owner', 'agent': 'agent'}  # a join's reason -> who said so; any other reason is a rule's: machine
 
 
@@ -69,13 +93,84 @@ def _has(db, table):
 
 
 def ensure(db):
-    """The tables, their indexes and graph_nodes.entity_id, each only when missing. Called by a build with the flag on,
-    so a Machine that never turned it on has none of them."""
-    if _has(db, 'entity_assertions') and 'entity_id' in {r[1] for r in db.execute('PRAGMA table_info(graph_nodes)')}:
-        return
-    for sql in CREATE:
-        db.execute(sql)
-    graph_publish.entity_column(db)
+    """The tables, their indexes, graph_nodes.entity_id and the id columns next to names (core.ENTITY_REFS), each only
+    when missing. Called by a build with the flag on, so a Machine that never turned it on has none of them. The id
+    columns are looked at each time (four table infos), so a table made after the first build gets one too."""
+    from machine.store import core  # it imports graph, which imports this module
+    if not _has(db, 'entity_returns'):
+        for sql in CREATE:
+            db.execute(sql)
+        graph_publish.entity_column(db)
+        db.execute(RETURNS)
+    core.entity_columns(db)
+
+
+def settle(db):
+    """A build with the flag off: what a Work Fleet removal kept back for a rebuild with it on is not kept longer."""
+    if _has(db, 'entity_returns'):
+        db.execute('DELETE FROM entity_returns')
+
+
+def _digest(salt, identifier):
+    return hashlib.sha256(f'{salt}\n{identifier}'.encode()).hexdigest()
+
+
+def leaving(db, events, config, now):
+    """Work Fleet removal, before its sweep takes every row with one of these event ids: each open row that is about
+    to go leaves its entity under a salted hash of its identifier (entity_returns), for the rebuild right after
+    (_returned). Nothing with the flag off or before a first build. Returns how many."""
+    if not on(config) or not events or not _has(db, 'entity_returns'):
+        return 0
+    salt = (db.execute('SELECT salt FROM entity_returns LIMIT 1').fetchone() or [secrets.token_hex(16)])[0]
+    going, events = [], sorted(events)
+    for i in range(0, len(events), 500):
+        part = events[i:i + 500]
+        going += db.execute('SELECT i.identifier,i.entity_id,e.kind,e.created_at,i.valid_from,i.basis FROM entity_identifiers i JOIN entities e ON e.id=i.entity_id '
+                            f"WHERE i.valid_to IS NULL AND i.event_id IN ({','.join('?' * len(part))})", part).fetchall()
+    db.executemany('INSERT OR REPLACE INTO entity_returns(digest,salt,entity_id,kind,created_at,valid_from,basis,at) VALUES(?,?,?,?,?,?,?,?)',
+                   [(_digest(salt, r[0]), salt, *tuple(r)[1:], now) for r in going])
+    return len(going)
+
+
+def _returned(db, found, owner, first_event):
+    """After a Work Fleet removal: an identifier the Graph still has (it is on a signal that stayed) whose row the
+    sweep took gets its entity back, with the row's first date and reason. Then entity_returns is emptied: what was
+    not claimed is on no signal any more. Returns how many came back."""
+    kept = {r[0]: tuple(r) for r in db.execute('SELECT digest,salt,entity_id,kind,created_at,valid_from,basis FROM entity_returns')}
+    if not kept:
+        return 0
+    salts = sorted({r[1] for r in kept.values()})
+    have = {r[0] for r in db.execute('SELECT identifier FROM entity_identifiers WHERE valid_to IS NULL')}
+    back = 0
+    for identifier, node in owner.items():
+        row = None if identifier in have else next((kept[d] for d in (_digest(s, identifier) for s in salts) if d in kept), None)
+        if row and row[3] == found[node][0]:
+            db.execute('INSERT OR IGNORE INTO entities(id,kind,created_at) VALUES(?,?,?)', row[2:5])
+            db.execute('INSERT INTO entity_identifiers(entity_id,identifier,valid_from,basis,event_id) VALUES(?,?,?,?,?)',
+                       (row[2], identifier, row[5], row[6], first_event(node, identifier)))
+            back += 1
+    db.execute('DELETE FROM entity_returns')
+    return back
+
+
+def link(db):
+    """The entity next to each name that has none yet (core.ENTITY_REFS), set once through the Store's own function.
+    Returns how many rows got one."""
+    from machine.store import core  # it imports graph, which imports this module
+    count = 0
+    for table, name, column in core.ENTITY_REFS:
+        if column not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+            continue
+        if table == 'promises':
+            nodes = graph_promises.whose(db, f'p.{column} IS NULL')
+            of = dict(db.execute("SELECT id,entity_id FROM graph_nodes WHERE kind='person' AND entity_id IS NOT NULL")) if nodes else {}
+            pairs = [(of[node], promise) for promise, node in sorted(nodes.items()) if node in of]
+        else:
+            pairs = [tuple(r) for r in db.execute(f'SELECT i.entity_id,t.rowid FROM {table} t JOIN entity_identifiers i ON i.identifier=t.{name} AND i.valid_to IS NULL '
+                                                  f'WHERE t.{column} IS NULL')]
+        core.entity_link(db, table, pairs)
+        count += len(pairs)
+    return count
 
 
 def groups(nodes, gone=None):
@@ -170,6 +265,7 @@ def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
     found = groups(nodes, gone)
     first_event = _first_events(found, signals, links)
     owner = {i: node for node, (_, ids) in found.items() for i in ids}
+    back = _returned(db, found, owner, first_event)
     open_of, rows_of = {}, {}  # identifier -> its entity; entity -> its open rows [(row id, identifier, event)], oldest first
     for row_id, entity, identifier, event in db.execute('SELECT id,entity_id,identifier,event_id FROM entity_identifiers WHERE valid_to IS NULL ORDER BY id'):
         open_of[identifier] = entity
@@ -235,15 +331,21 @@ def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
     db.executemany('INSERT INTO entity_identifiers(entity_id,identifier,valid_from,basis,assertion_id,event_id) VALUES(?,?,?,?,?,?)', opens)
     graph_publish.entity_ids(db, wanted)
     tidy(db)
-    return {'entities': len(wanted), **counts, 'ms': round((time.perf_counter() - started) * 1000, 1)}
+    linked = link(db)
+    return {'entities': len(wanted), **counts, 'back': back, 'linked': linked, 'ms': round((time.perf_counter() - started) * 1000, 1)}
 
 
 def tidy(db):
-    """An entity with no identifier row left (a delete took them) goes, and each assertion about one that is gone.
-    Returns how many rows."""
-    gone = db.execute('DELETE FROM entities WHERE NOT EXISTS (SELECT 1 FROM entity_identifiers i WHERE i.entity_id=entities.id)').rowcount
-    return gone + db.execute('DELETE FROM entity_assertions WHERE entity_id NOT IN (SELECT id FROM entities) '
-                             'OR other_id NOT IN (SELECT id FROM entities)').rowcount
+    """An entity with no identifier row left (a delete took them) goes, with its id on any row that carries it and
+    each assertion about one that is gone. Returns how many rows."""
+    gone = [r[0] for r in db.execute('SELECT id FROM entities WHERE NOT EXISTS (SELECT 1 FROM entity_identifiers i WHERE i.entity_id=entities.id)')]
+    if not gone:
+        return 0
+    from machine.store import core  # it imports graph, which imports this module
+    count = core.entity_unlink(db, gone)
+    count += db.execute('DELETE FROM entities WHERE NOT EXISTS (SELECT 1 FROM entity_identifiers i WHERE i.entity_id=entities.id)').rowcount
+    return count + db.execute('DELETE FROM entity_assertions WHERE entity_id NOT IN (SELECT id FROM entities) '
+                              'OR other_id NOT IN (SELECT id FROM entities)').rowcount
 
 
 def forget(db, identifiers):
@@ -259,7 +361,10 @@ def forget(db, identifiers):
         marks = ','.join('?' * len(part))
         gone |= {r[0] for r in db.execute(f'SELECT entity_id FROM entity_identifiers WHERE valid_to IS NULL AND identifier IN ({marks})', part)}
         count += db.execute(f'DELETE FROM entity_identifiers WHERE identifier IN ({marks})', part).rowcount
+    from machine.store import core  # it imports graph, which imports this module
     for entity in sorted(gone):  # their graph_nodes rows, with the id on them, went before this (graph.delete_person)
         count += db.execute('DELETE FROM entity_identifiers WHERE entity_id=?', (entity,)).rowcount
         count += db.execute('DELETE FROM entities WHERE id=?', (entity,)).rowcount
-    return count + tidy(db)
+        if _has(db, 'entity_returns'):
+            count += db.execute('DELETE FROM entity_returns WHERE entity_id=?', (entity,)).rowcount
+    return count + core.entity_unlink(db, sorted(gone)) + tidy(db)

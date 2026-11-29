@@ -646,13 +646,37 @@ faded from the Graph and came back. Only a record none of whose identifiers has 
   identifier keeps the id. The other gets back the id its identifiers had before, else a new one. One `split`.
 - Your Merge and Not the same win over every join rule, as in the build, and each later build finds the same ids.
 
-**Limits.** Nothing reads these tables yet: no prompt, page, share, Fleet, Network, connected AI or knowledge export.
-A join or a split moves no sharing setting, Keep private or deletion, since none is kept by entity. No model is
-called. A build writes only what changed: on a test Graph of 7,300 people and 4,100 organizations from 30,400 signals
-it adds about 0.7 s the first time and 0.15 to 0.2 s after, to a build of 5.4 s. [Delete permanently](#deleting-someone) takes the person's entity, every row that
-names one of their identifiers and each assertion about it, and they never get an id again. Leaving a Work Fleet takes
-the rows of what its accounts brought in (by `event_id`), and the build right after drops what is left of them.
-Someone a personal account also knows, but a work account showed first, gets a new id then.
+**Next to a name.** Where a row names someone by a string, the build puts their entity in a column beside it:
+
+| Row | The name | The id | When it gets one |
+|---|---|---|---|
+| A promise | `promises.who` | `promises.entity_id` | who is exactly one person on the promise's message: their name or an address. A first name, a role or two people: none |
+| Who a learned note is about | `fact_about.node_id` | `fact_about.entity_id` | the record is a person or an organization (a project has no entity) |
+| A to-do's organization | `suggestions.org` | `suggestions.org_entity_id` | the review named one |
+| A line in a record's history | `record_changes.node_id` | `record_changes.entity_id` | the record is a person or an organization |
+
+The id is set once, by the first build that can tell. When two entities later become one, it is not changed: a row
+may carry the one that was folded in, and `entity_assertions` says where it went. When the name itself changes (a
+review names another organization), a trigger clears the id and the next build sets the new name's. A row older than
+the oldest entity was filled back, not stamped when it was written. The histories of signals and to-dos
+(`event_versions`, `proposal_revisions`, `proposal_evidence`, `todo_moves`) name a signal or a to-do, never a person,
+so they get no column; `graph_events` and `graph_history_events` are rebuilt each time and reach the id through
+`graph_nodes.entity_id`.
+
+**Limits.** Nothing reads these tables or columns yet: no prompt, page, share, Fleet, Network, connected AI or
+knowledge export. A join or a split moves no sharing setting, Keep private or deletion, since none is kept by entity.
+No model is called. A build writes only what changed: on a test Graph of 7,300 people and 4,100 organizations from
+30,400 signals, with 3,000 promises, 5,000 notes, 20,000 to-dos and 5,000 history lines, it adds about 1.4 s the
+first time and 0.2 s after, to a build of 7 to 8 s. [Delete permanently](#deleting-someone) takes the person's entity, every row that
+names one of their identifiers and each assertion about it, clears their id from every row that carried it, and they
+never get an id again.
+
+**Leaving a Work Fleet** takes the rows of what its accounts brought in (by `event_id`: the first signal an identifier
+was on), and the build right after drops what is left of them. Someone you also know personally keeps their id, even
+when a work account showed them first: before the rows go, each leaves its entity in `entity_returns` under a salted
+hash of the identifier, never the identifier itself. The rebuild that the removal runs gives the entity back to each
+identifier that is still on a message that stayed, then empties the table. An address only the company's messages
+had is not in that rebuild, so it and, with nothing left, its entity are gone.
 
 ### Tables and uses
 
@@ -1704,7 +1728,7 @@ reaches it.
 **Delete permanently…**, in the ⋯ menu on a person's page, removes them and everything The Machine knows about them:
 
 - their graph entry, links, aliases and addresses, looked-up details and saved photo, relationship scores, and
-  with `entity_ids` on their [permanent id](#permanent-ids) with its history;
+  with `entity_ids` on their [permanent id](#permanent-ids) with its history, also on rows that stay;
 - the messages they sent or that were only between you and them, with every [earlier reading](#earlier-readings) of them;
 - the notes learned about them (also the lines in the agent's memory notes that name them).
 

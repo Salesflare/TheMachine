@@ -12,8 +12,9 @@ from pinned import pinned
 import test_graph as tg
 
 import experience
+import graph
 import machine.main as machine_main
-from machine.store import first_pass
+from machine.store import core, first_pass
 import retention
 import security_levels
 import work_removal
@@ -254,26 +255,46 @@ EVERY = {
     ('memory_use', 'other'): (1, 1, 1),
     ('first_pass', 'gone'): (0, 0, 0),
     ('first_pass', 'other'): (1, 1, 1),
+    # Permanent ids (entity_ids on): the sender's entity, and their id on a note about them that is no company's. An
+    # exclusion takes a message, not who wrote it; the others take the person and clear their id where it stays.
+    ('entities', 'gone'): (1, 0, 0),
+    ('entities', 'other'): (1, 1, 1),
+    ('entity_id', 'gone'): (1, 0, 0),
+    ('entity_id', 'other'): (1, 1, 1),
 }
+ENTITY_STORES = ('entities', 'entity_id')
 DELETES = ('exclusion', 'work_fleet_removal', 'delete_permanently')
 
 
 class EveryDelete(unittest.TestCase):
     """Each owner delete reaches every kept store by every tie to what it deletes, and nothing else."""
-    add, build = tg.Graph.add, tg.Graph.build
+    add = tg.Graph.add
+    CONFIG = {**tg.CONFIG, 'entity_ids': True}
 
     def setUp(self):
         tg.Graph.setUp(self)
-        self.app.config = tg.CONFIG
+        self.app.config = self.CONFIG
         self.app.graph_later = lambda: None
 
+    def build(self):
+        with self.store.connect() as db:
+            db.isolation_level = None
+            return graph.build(db, {**self.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, tg.NOW.isoformat())
+
     def test_the_table_covers_every_kept_store(self):
-        self.assertEqual({store for store, _ in EVERY}, set(experience.STORES))
+        self.assertEqual({store for store, _ in EVERY}, set(experience.STORES) | set(ENTITY_STORES))
 
     def fill(self):
         self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001', SUBJECT, BODY),
                  message('msg-other-00001', 'home', 'Ann Bell <ann@home.example>', 2, 'thread-other-001'))
+        with self.store.connect() as db:  # a note about each sender, made from no to-do
+            for n, about in enumerate(('email:lee@globex.com', 'email:ann@home.example'), 1):
+                db.execute("INSERT INTO facts(id,text,decision_id,created_at) VALUES(?,'Prefers calls','d-none',?)", (n, tg.at(1)))
+                db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'owner',?)", (n, about, tg.at(1)))
         self.build()
+        with self.store.connect() as db:
+            self.entity = {tie: db.execute('SELECT entity_id FROM entity_identifiers WHERE identifier=?', (about,)).fetchone()[0]
+                           for tie, about in (('gone', 'email:lee@globex.com'), ('other', 'email:ann@home.example'))}
         gone, other = tg.Graph.ids(self, ['msg-gone-000001', 'msg-other-00001'])
         after, before = tg.at(1), tg.at(10)
         call = lambda db, tie, text, at=after: db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES(?,'c1','exec',?,?,?)",
@@ -311,7 +332,7 @@ class EveryDelete(unittest.TestCase):
             with self.store.connect() as db:
                 self.store.exclude_sources(db, 'work', ['msg-gone-000001'], reason='owner_exclude_rule')
         elif which == 'work_fleet_removal':
-            config = {'database': str(self.store.path), 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'sam@acme.com'},
+            config = {'database': str(self.store.path), 'entity_ids': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'sam@acme.com'},
                                                                      {'id': 'home', 'service': 'gmail', 'email': 'sam@home.example'}]}
             work_removal.purge(config, ['work'], self.store)
         else:
@@ -328,6 +349,10 @@ class EveryDelete(unittest.TestCase):
                     out[store, tie] = one('SELECT count(*) FROM profile_runs WHERE run_id=? AND evidence IS NOT NULL', 'run-' + tie)
                 elif store == 'memory_use':
                     out[store, tie] = one("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id=?", str(gone if tie == 'gone' else other))
+                elif store == 'entities':
+                    out[store, tie] = one('SELECT count(*) FROM entities WHERE id=?', self.entity[tie])
+                elif store == 'entity_id':
+                    out[store, tie] = min(1, sum(one(f'SELECT count(*) FROM {table} WHERE {column}=?', self.entity[tie]) for table, _, column in core.ENTITY_REFS))
                 else:
                     out[store, tie] = one('SELECT count(*) FROM first_pass WHERE event_id=?', gone if tie == 'gone' else other)
             return out
