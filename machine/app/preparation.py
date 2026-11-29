@@ -893,10 +893,10 @@ class PreparationApp:
                 LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
         payload={k:v for k,v in sent.items() if not k.startswith('_')}
-        def program():
+        def program(timeout=30):
             try:
                 result=subprocess.run([node_bin(self.config),str(ROOT/'preparation-run.mjs')],env=node_env(self.config),
-                                      input=encoded(payload),capture_output=True,text=True,timeout=30)
+                                      input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}

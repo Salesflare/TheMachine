@@ -225,7 +225,7 @@ class Lifecycle(Rig):
         hang, pids = self.temp / 'hang.cjs', self.temp / 'hung'
         hang.write_text('require("fs").appendFileSync(process.argv[2], process.pid + "\\n"); setInterval(() => {}, 1000);\n')
         helper = run_status.Helper([NODE, str(hang), str(pids)], {})
-        with patch.object(run_status, 'START_SECONDS', 0.5), patch.object(run_status, 'helper', lambda config: helper), \
+        with patch.object(run_status, 'HELPER_SECONDS', 0.5), patch.object(run_status, 'helper', lambda config: helper), \
                 self.assertLogs(run_status.LOG, 'WARNING') as logs:
             for _ in range(run_status.FAILS_BEFORE_PAUSE + 2):
                 self.assertEqual(self.check(requested('review'))['status'], 'pending')
@@ -237,6 +237,102 @@ class Lifecycle(Rig):
         self.assertIn('paused=', logs.output[-1])
         self.assertEqual(len(self.loads('preparation-run.mjs')), run_status.FAILS_BEFORE_PAUSE + 2)
         self.assertEqual(len(logs.output), run_status.FAILS_BEFORE_PAUSE, 'paused: no more tries')
+
+    def stand_in(self, script):
+        """A Helper on a stand-in script that says it's ready, logs its pid, then does `script` with each request."""
+        path, pids = self.temp / 'stand_in.cjs', self.temp / 'pids'
+        path.write_text('require("fs").appendFileSync(process.argv[2], process.pid + "\\n");\n'
+                        'process.stdout.write(JSON.stringify({ready: true}) + "\\n");\n'
+                        'require("readline").createInterface({input: process.stdin}).on("line", line => {' + script + '});\n')
+        helper = run_status.Helper([NODE, str(path), str(pids)], {})
+        self.addCleanup(self.stop, helper)
+        return helper, pids
+
+    def stop(self, helper):
+        proc = helper.service.proc
+        if proc and proc.poll() is None:
+            proc.kill()
+            proc.wait(5)
+
+    def test_a_helper_that_hangs_is_stopped_at_once_and_the_program_gets_the_rest_of_the_30_seconds(self):
+        helper, pids = self.stand_in('')  # never answers
+        given = []
+
+        def program(timeout):
+            pid = int(pids.read_text().split()[0])
+            with self.assertRaises(ProcessLookupError, msg='stopped before the program runs'):
+                os.kill(pid, 0)
+            given.append(timeout)
+            return {'status': 'pending'}
+        with patch.object(run_status, 'HELPER_SECONDS', 0.5), self.assertLogs(run_status.LOG, 'WARNING') as logs:
+            began = time.monotonic()
+            self.assertEqual(helper.check(requested('review'), program), {'status': 'pending'})
+            spent = time.monotonic() - began
+        self.assertIn('status helper hung', logs.output[0])
+        self.assertLess(spent, 5)
+        self.assertLessEqual(given[0], run_status.BUDGET_SECONDS - 0.5)  # one budget: what the helper took is gone
+        self.assertGreater(given[0], run_status.BUDGET_SECONDS - 3)
+
+    def test_a_helper_that_never_gets_ready_leaves_the_program_the_rest_of_the_budget(self):
+        hang = self.temp / 'hang.cjs'
+        hang.write_text('setInterval(() => {}, 1000);\n')
+        helper, given = run_status.Helper([NODE, str(hang)], {}), []
+        with patch.object(run_status, 'HELPER_SECONDS', 0.5), self.assertLogs(run_status.LOG, 'WARNING'):
+            helper.check(requested('review'), lambda timeout: given.append(timeout) or {'status': 'pending'})
+        self.assertLessEqual(given[0], run_status.BUDGET_SECONDS - 0.5)
+        self.assertGreater(given[0], run_status.BUDGET_SECONDS - 3)
+
+    def test_the_checks_a_hung_helper_held_count_as_one_failure(self):
+        helper, pids = self.stand_in('')
+        out = []
+        with patch.object(run_status, 'HELPER_SECONDS', 1), self.assertLogs(run_status.LOG, 'WARNING') as logs:
+            helper.service.start()[1].wait(10)  # loaded, so all four reach it
+            threads = [threading.Thread(target=lambda: out.append(helper.check(requested('review'), lambda timeout: {'status': 'pending'})))
+                       for _ in range(4)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+        self.assertEqual(out, [{'status': 'pending'}] * 4)
+        self.assertEqual(len(logs.output), 1, logs.output)
+        self.assertEqual(helper.fails, 1)
+        self.assertEqual(helper.paused_until, 0.0)
+
+    def test_a_helper_that_leaves_as_planned_is_no_failure_even_with_checks_in_hand(self):
+        helper, pids = self.stand_in('process.stdout.write(JSON.stringify({bye: true}) + "\\n"); process.exit(0);')
+        for _ in range(run_status.FAILS_BEFORE_PAUSE + 1):
+            out = []
+            helper.service.start()[1].wait(10)
+            threads = [threading.Thread(target=lambda: out.append(helper.check(requested('review'), lambda timeout: {'status': 'pending'})))
+                       for _ in range(3)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+            self.assertEqual(out, [{'status': 'pending'}] * 3)
+        self.assertEqual(helper.fails, 0)
+        self.assertEqual(helper.paused_until, 0.0, 'never rested')
+        self.assertGreater(len(pids.read_text().split()), run_status.FAILS_BEFORE_PAUSE)  # each next check started one again
+
+    def test_a_helper_that_crashes_with_checks_in_hand_counts_once(self):
+        helper, pids = self.stand_in('setTimeout(() => process.exit(3), 50);')
+        out = []
+        with self.assertLogs(run_status.LOG, 'WARNING') as logs:
+            helper.service.start()[1].wait(10)
+            threads = [threading.Thread(target=lambda: out.append(helper.check(requested('review'), lambda timeout: {'status': 'pending'})))
+                       for _ in range(3)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+        self.assertEqual(out, [{'status': 'pending'}] * 3)
+        self.assertEqual((helper.fails, len(logs.output)), (1, 1), logs.output)
+
+    def test_the_helper_runs_with_a_small_heap(self):
+        self.check(requested('review'))
+        command = next(iter(run_status._helpers))
+        self.assertEqual(command[1:-1], run_status.NODE_FLAGS)
+        self.assertTrue(command[-1].endswith('preparation-status-service.mjs'))
 
     def test_checks_on_runs_at_once_each_get_their_own_receipt(self):
         jobs = {format(n, 'x') * 32: s for n, s in zip(range(1, 9), ['ok', 'error', 'aborted', 'timeout'] * 2)}

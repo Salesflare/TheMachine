@@ -1,7 +1,7 @@
 // preparation-status-service.mjs: status checks answered from one process with the runner's own handle(), several at
-// once, each by its id; anything but a status check, and every check once it is on its way out (an hour old, OpenClaw
+// once, each by its id; anything but a status check, and every check once it is on its way out (too old, too big, OpenClaw
 // updated), goes back to the program; it exits when its input closes, when idle, or once retired and nothing is in
-// flight. The Gateway is stubbed.
+// flight, saying bye first. The Gateway is stubbed.
 import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -84,7 +84,7 @@ function harness({runs = {}, ...options} = {}) {
   h.input.end();
 }
 
-// An hour old: what is in flight finishes, everything after goes back to the program, then it exits
+// Too old: what is in flight finishes, everything after goes back to the program, then it exits
 {
   let now = 0;
   const h = harness({runs: {[id(1)]: 'slow'}, clock: () => now, maxAgeMs: 1000});
@@ -126,11 +126,46 @@ function harness({runs = {}, ...options} = {}) {
   } finally { rmSync(root, {recursive: true, force: true}); }
 }
 
-// Idle: it exits on its own
+// Over its memory cap: retired the same way, after what is in flight; the cap is never below its own start plus 50 MB
+{
+  const MB = 1024 * 1024;
+  let rss = 150 * MB;
+  const h = harness({runs: {[id(1)]: 'slow'}, rss: () => rss, maxRss: 250 * MB});
+  await h.started;
+  h.send('a', {action: 'status', job_id: id(1)});
+  await wait(5);
+  rss = 260 * MB;
+  h.send('b', {action: 'status', job_id: id(2)});
+  await wait(20);
+  assert.deepEqual(h.by().b, {id: 'b', program: true});
+  assert.equal(h.exited(), null, 'not while a check is in flight');
+  await wait(100);
+  assert.equal(h.by().a.receipt.status, 'ok');
+  assert.equal(h.exited(), 0);
+  rss = 240 * MB;  // a start already near the cap: it gets 50 MB of room, so it doesn't retire on every check
+  const big = harness({rss: () => rss, maxRss: 250 * MB});
+  await big.started;
+  rss = 285 * MB;
+  big.send('c', {action: 'status', job_id: id(1)});
+  await wait(10);
+  assert.equal(big.by().c.receipt.status, 'pending');
+  rss = 295 * MB;
+  big.send('d', {action: 'status', job_id: id(1)});
+  await wait(10);
+  assert.deepEqual(big.by().d, {id: 'd', program: true});
+}
+
+// Idle: it exits on its own, and every planned exit says bye first, so the service doesn't count it as a failure
 {
   const h = harness({idleMs: 20});
   await h.started;
   await wait(60);
   assert.equal(h.exited(), 0);
+  assert.deepEqual(h.lines.at(-1), {bye: true});
+  const closed = harness();
+  await closed.started;
+  closed.input.end();
+  await wait(10);
+  assert.deepEqual(closed.lines.at(-1), {bye: true});
 }
 console.log('preparation-status-service ok');
