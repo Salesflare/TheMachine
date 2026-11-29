@@ -123,6 +123,10 @@ class CardChatApp:
                   'title': card['title'], 'title_suggested': card['title_suggested']}
         if not job or fix_only:  # fix_only: Do it ran a computer-log fix (Store.machine_fix), no AI session to read
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
+        if not active and run_record.reads(self.config):  # own_transcript_reads: ended runs from The Machine's own record
+            with self.store.connect() as db:
+                messages = run_record.chat_messages(db, suggestion_id)
+            return {**result, 'items': chat_items(messages, owner, results), 'cursor': None, 'own_record': True}
         # The run's latest journaled step, for a run whose own steps don't reach the chat (Claude Code). Read before the
         # conversation: a run whose steps do reach it has written the step there by then, so it never shows as well.
         step = None

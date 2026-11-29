@@ -1189,7 +1189,10 @@ nothing, and a log write that fails never fails the prompt.
 The prompt as sent, the model's replies and The Machine's side of a to-do's chat used to exist only in OpenClaw's
 session store. With `own_transcript` on (the default), The Machine writes them into its own database at the moment a
 run starts and a reply comes in (`run_record.py`), so they outlive a change of runtime. Chat still reads the session
-as before: nothing reads these rows yet except `run_record.conversation` and the tests.
+as before. With `own_transcript_reads` on (off for now), a to-do's chat reads its ended runs from these rows
+(`run_record.chat_messages`) and loads with the Gateway gone. It shows the replies, saved results and the owner's
+own turns, but not a run's steps. A running run still reads the session for its live reply. The flag goes on once
+the one import of older runs (below) has run on the internal Machines.
 
 | Table | One row per | Holds |
 | --- | --- | --- |

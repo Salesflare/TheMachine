@@ -49,6 +49,7 @@ import preparation_state
 LOG = logging.getLogger('personal-assistant')
 
 FLAG = 'own_transcript'
+READS = 'own_transcript_reads'
 KEEP_DAYS = 60    # with keep_experience off: as memory_use, whose lines link a start to what it read
 SETTLE_DAYS = 2   # a run with no ending receipt after this long reads `unknown`, not `running`
 KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'summary', 'photo')  # the last two: direct model calls (run_stamp.direct)
@@ -102,6 +103,12 @@ def ensure(db):
 def on(config):
     """Whether The Machine keeps its own record of runs and their conversation (the default)."""
     return (config or {}).get(FLAG, True) is not False
+
+
+def reads(config):
+    """Whether a to-do's chat reads its ended runs from this record instead of OpenClaw's session (`own_transcript_reads`,
+    off until the one import of the past, run_import.py, has run on the internal Machines)."""
+    return on(config) and (config or {}).get(READS) is True
 
 
 def _has(db):
@@ -473,6 +480,21 @@ def conversation(db, suggestion_id, starts=False):
                         'gap': 'not_captured' if run[2] else ('unknown' if run[3] == UNKNOWN else 'not_yet'), 'id': 0})
     out.sort(key=lambda t: (t['at'], t['id'] or 1 << 62))
     return [{k: v for k, v in t.items() if k != 'id'} for t in out]
+
+
+def chat_messages(db, suggestion_id):
+    """A to-do's ended runs as the chat reads a session (machine.chat.chat_items), from these rows alone: each kept
+    free-text reply as an assistant message of its run. Saved results and the owner's own notes and taps come from the
+    service as before. A run's steps are not kept here, so they don't show."""
+    out = []
+    for turn in conversation(db, suggestion_id):
+        if turn['role'] == 'reply' and turn['text'] and turn['source'] in ('history', 'import', 'plugin'):
+            try:
+                at = int(dt.datetime.fromisoformat(turn['at']).timestamp() * 1000)
+            except (TypeError, ValueError):
+                at = 0
+            out.append({'role': 'assistant', 'content': [{'type': 'text', 'text': turn['text']}], 'timestamp': at, '__openclaw': {'runId': turn['run_id']}})
+    return out
 
 
 def inputs(db, run_id):
