@@ -5,6 +5,7 @@ batches. OpenClaw's store is a made-up one in a temporary folder (its agent data
 No model call, no send."""
 import contextlib
 import datetime as dt
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -97,6 +98,39 @@ class Rig(unittest.TestCase):
             db.execute("INSERT INTO session_transcript_archives VALUES(?,1,?,'reset',?,?,?,1,NULL)",
                        (session_id, key, 'zstd' if packed else 'identity', zstd.compress(data) if packed else data, session_id + '.jsonl.reset.x'))
             db.commit()
+
+    def cold(self, key, messages, storage='file', packed=True, damage=False):
+        """A window OpenClaw moved to cold storage: its events stay in transcript_events without bodies (the session
+        header keeps its own), and the archive holds them as OpenClaw writes it, a header then one row per kind."""
+        session_id = 'c-' + key[-8:]
+        header = {'type': 'session', 'version': 3}
+        events = [header] + [{'type': 'message', 'message': m} for m in messages]
+        lines = [{'kind': 'header', 'version': 1, 'sessionId': session_id, 'generation': 'g1'}]
+        lines += [{'kind': 'event', 'row': {'seq': n, 'event_json': json.dumps(e), 'created_at': n}} for n, e in enumerate(events)]
+        lines += [{'kind': 'identity', 'row': {'seq': n, 'event_id': f'e{n}', 'event_type': e['type']}} for n, e in enumerate(events)]
+        data = ('\n'.join(json.dumps(line) for line in lines) + '\n').encode()
+        data = zstd.compress(data) if packed else data
+        digest = hashlib.sha256(data).hexdigest()
+        name = digest + ('.jsonl.zst' if packed else '.jsonl')
+        if damage:
+            data = data[:-3] + b'xyz'
+        with self.openclaw() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS session_windows(session_id TEXT PRIMARY KEY,session_key TEXT,created_at INTEGER)')
+            db.execute('CREATE TABLE IF NOT EXISTS transcript_events(session_id TEXT,seq INTEGER,event_json TEXT,event_zstd BLOB,message_role TEXT)')
+            db.execute('CREATE TABLE IF NOT EXISTS session_transcript_cold_archives(session_id TEXT PRIMARY KEY,generation TEXT,archive_name TEXT,'
+                       'archive_sha256 TEXT,event_count INTEGER,raw_bytes INTEGER,archive_bytes INTEGER,last_seq INTEGER,archived_at INTEGER,'
+                       'storage TEXT,archive_blob BLOB)')
+            db.execute('INSERT INTO session_windows VALUES(?,?,1)', (session_id, key))
+            for n, event in enumerate(events):
+                db.execute('INSERT INTO transcript_events VALUES(?,?,?,NULL,?)', (session_id, n, json.dumps(event) if n == 0 else None,
+                                                                                  (event.get('message') or {}).get('role')))
+            db.execute("INSERT INTO session_transcript_cold_archives VALUES(?,'g1',?,?,?,?,?,?,1,?,?)",
+                       (session_id, name, digest, len(events), len(data), len(data), len(events) - 1, storage, data if storage == 'sqlite' else None))
+            db.commit()
+        if storage == 'file':
+            (self.sessions / 'cold').mkdir(exist_ok=True)
+            (self.sessions / 'cold' / name).write_bytes(data)
+        return session_id
 
     def imports(self, **more):
         return run_import.run(self.store, self.config, now=self.now, pause=0, **more)
@@ -213,6 +247,60 @@ class ImportTests(Rig):
         self.imports()
         self.assertEqual(self.rows("SELECT run_id,text FROM run_turns WHERE role='reply' ORDER BY run_id"),
                          [{'run_id': 'job-a', 'text': 'Packed in the database.'}, {'run_id': 'job-f', 'text': 'Packed in a file.'}])
+
+    @unittest.skipIf(zstd is None, 'zstd comes with Python 3.14')
+    def test_a_window_moved_to_cold_storage_is_read_from_its_cold_archive_and_left_as_it_was(self):
+        self.past('job-f')
+        self.cold(KEY + 'job-f', self.messages('job-f', reply='From a cold file.'))
+        self.review('rev-s', started=(dt.datetime.fromisoformat(self.then) + dt.timedelta(hours=1)).isoformat())
+        self.cold(run_record.SESSIONS['review'] + 'rev-s', self.messages('rev-s', reply='Cold in the database.'), storage='sqlite', packed=False)
+        files = {p.name: p.read_bytes() for p in (self.sessions / 'cold').iterdir()}
+        self.imports()
+        self.assertEqual({r['run_id']: (r['found'], r['turns']) for r in self.rows('SELECT * FROM run_imports')}, {'job-f': ('cold', 2), 'rev-s': ('cold', 2)})
+        self.assertEqual(self.rows("SELECT run_id,text FROM run_turns WHERE role='reply' ORDER BY run_id"),
+                         [{'run_id': 'job-f', 'text': 'From a cold file.'}, {'run_id': 'rev-s', 'text': 'Cold in the database.'}])
+        self.assertNotIn('HIDDEN PLAN', json.dumps(self.everything()))
+        self.assertEqual({p.name: p.read_bytes() for p in (self.sessions / 'cold').iterdir()}, files)  # nothing written, moved or deleted
+
+    @unittest.skipIf(zstd is None, 'zstd comes with Python 3.14')
+    def test_a_cold_archive_that_is_damaged_or_gone_reads_unreadable(self):
+        self.past('job-d')
+        self.cold(KEY + 'job-d', self.messages('job-d'), damage=True)  # its sha256 no longer matches
+        self.past('job-g', started=(dt.datetime.fromisoformat(self.then) + dt.timedelta(hours=1)).isoformat())
+        session = self.cold(KEY + 'job-g', self.messages('job-g'))
+        with self.openclaw() as db:
+            name = db.execute('SELECT archive_name FROM session_transcript_cold_archives WHERE session_id=?', (session,)).fetchone()[0]
+        (self.sessions / 'cold' / name).unlink()
+        self.imports()
+        self.assertEqual({r['run_id']: (r['found'], r['turns']) for r in self.rows('SELECT * FROM run_imports')},
+                         {'job-d': ('unreadable', 0), 'job-g': ('unreadable', 0)})
+        self.assertEqual(self.one('SELECT count(*) FROM runs'), 0)
+
+    @unittest.skipIf(zstd is None, 'zstd comes with Python 3.14')
+    def test_a_pass_that_ended_before_cold_archives_were_read_looks_at_its_unmatched_runs_once_more(self):
+        self.past('job-live')
+        self.live(KEY + 'job-live', self.messages('job-live'))
+        self.review('rev-c')
+        self.cold(run_record.SESSIONS['review'] + 'rev-c', self.messages('rev-c', reply='Two to-dos made.'))
+        self.past('job-other', 'shared')  # its session holds another run's messages only: unmatched again
+        self.live(KEY + 'shared', self.messages('job-someone'))
+        with self.store.connect() as db:  # how the first pass left it: done, the cold review unmatched
+            run_import.ensure(db)
+            for run_id, kind, found, turns in (('job-live', 'preparation', 'live', 2), ('rev-c', 'review', 'unmatched', 0),
+                                               ('job-other', 'preparation', 'unmatched', 0)):
+                db.execute('INSERT INTO run_imports(run_id,kind,found,turns,at) VALUES(?,?,?,?,?)', (run_id, kind, found, turns, self.then))
+        self.store.mark_fix_done(run_import.BEGAN)
+        self.store.mark_fix_done(run_import.NAME)
+        said = self.imports()
+        self.assertEqual((said['state'], said['found']), ('done', {'live': 1, 'cold': 1, 'unmatched': 1}))
+        self.assertEqual(self.rows("SELECT run_id,found,turns FROM run_imports ORDER BY run_id"), [
+            {'run_id': 'job-live', 'found': 'live', 'turns': 2}, {'run_id': 'job-other', 'found': 'unmatched', 'turns': 0},
+            {'run_id': 'rev-c', 'found': 'cold', 'turns': 2}])
+        self.assertEqual(self.one('SELECT count(*) FROM run_turns WHERE run_id=?', 'job-live'), 0)  # a run looked at is not again
+        self.assertEqual(self.rows("SELECT text FROM run_turns WHERE run_id='rev-c' AND role='reply'"), [{'text': 'Two to-dos made.'}])
+        before = self.everything()
+        self.assertIsNone(self.imports())  # once
+        self.assertEqual(self.everything(), before)
 
     def test_a_damaged_transcript_reads_unreadable(self):
         self.past('job-1')

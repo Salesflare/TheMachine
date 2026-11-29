@@ -1248,7 +1248,8 @@ What the installed plugin does not report is labeled, never guessed:
 
 Once after the update, `run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
 Machine kept its own record. It reads OpenClaw's store and never writes to it: the session's windows and events, the
-transcripts it archived at a reset or a delete, and the transcript files of those sessions. It takes:
+cold archive of a window OpenClaw moved to cold storage, the transcripts it archived at a reset or a delete, and the
+transcript files of those sessions. It takes:
 
 - a to-do run's start message, and a review's start by hash and size only (`not_yet`), as when captured live;
 - the replies the chat shows, under the same refs as the chat's own read, so neither adds one twice;
@@ -1264,8 +1265,10 @@ took whole is not imported again.
 
 It runs in batches of 20 runs with a pause between them, ten minutes after the service starts, and goes on where it
 stopped. A session is read up to 20,000 events, and an archive or file up to 64 MB. Packed archives need Python 3.14;
-older ones read `unreadable`. OpenClaw's cold archives are not read. With `keep_experience` off, only runs from the last
-60 days are imported. `run_imports` keeps, per run, where its transcript was found and how many turns came in.
+older ones read `unreadable`, as does a cold archive that is gone or no longer matches its checksum. With
+`keep_experience` off, only runs from the last 60 days are imported. `run_imports` keeps, per run, where its transcript
+was found (`live`, `cold`, `archive` or `file`) and how many turns came in. A pass that ended before cold archives were
+read looks once more at the runs it marked `unmatched`.
 
 ### Run stamps
 
