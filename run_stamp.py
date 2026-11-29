@@ -62,7 +62,7 @@ OWN_SESSION_PREFIXES = (REVIEW_PREFIX, 'agent:main:assistant-review-profile-', '
 STAMP_COLUMNS = ('run_id TEXT', 'run_attempt INTEGER')  # on each table whose rows the AI writes (columns)
 # The tables that carry them (columns): a new one is added here, so no table name from a caller reaches the SQL
 STAMPED_TABLES = ('facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations', 'person_summaries', 'skills',
-                  'whatsapp_photos')
+                  'whatsapp_photos', 'whatsapp_voice_notes')
 _COLUMN_SQL = {table: (f'PRAGMA table_info("{table}")',
                        tuple((column.split()[0], f'ALTER TABLE "{table}" ADD COLUMN {column}') for column in STAMP_COLUMNS))
                for table in STAMPED_TABLES}

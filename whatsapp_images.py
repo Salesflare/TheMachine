@@ -27,7 +27,9 @@ and so do a connection's photos once it is removed (`sweep`). A readable copy ex
 in the runs' private folder (mail_attachments.open_root), and goes right after.
 
 The dashboard shows a photo where its message shows (a to-do's messages, Messages) and on the to-do it is the
-source of: small ones come inline (INLINE_BYTES), the rest from /api/whatsapp-photo, and a tap opens it large."""
+source of: small ones come inline (INLINE_BYTES), the rest from /api/whatsapp-photo, and a tap opens it large.
+
+The same switches write voice notes down (whatsapp_voice.py), from the moment the switch is on (voice_since)."""
 from __future__ import annotations
 
 import base64
@@ -46,6 +48,7 @@ import graph
 import mail_attachments
 import message_seal
 import run_stamp
+import timeutil
 from machine.owner_error import OwnerError
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)
@@ -74,6 +77,11 @@ def ensure(db):
     run_stamp.columns(db, 'whatsapp_photos')  # the call that read it (read_done; run_stamp.py, 2026-11-29)
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
+    # since when the switch is on: voice notes are written down only from then on (whatsapp_voice.py). One already on
+    # before the column came starts now, so no older voice note is taken in.
+    if 'voice_since' not in {r[1] for r in db.execute('PRAGMA table_info(whatsapp_photo_prefs)')}:
+        db.execute('ALTER TABLE whatsapp_photo_prefs ADD COLUMN voice_since TEXT')
+    db.execute('UPDATE whatsapp_photo_prefs SET voice_since=? WHERE read=1 AND voice_since IS NULL', (timeutil.now(),))
 
 
 def folder(config):
@@ -89,10 +97,18 @@ def prefs(db, account_id):
 
 
 def set_prefs(db, account_id, read, personal, stamp):
-    db.execute('INSERT INTO whatsapp_photo_prefs(account_id,read,personal,updated_at) VALUES(?,?,?,?) ON CONFLICT(account_id) '
-               'DO UPDATE SET read=excluded.read,personal=excluded.personal,updated_at=excluded.updated_at',
-               (account_id, int(bool(read)), int(bool(read and personal)), stamp))
+    db.execute('INSERT INTO whatsapp_photo_prefs(account_id,read,personal,updated_at,voice_since) VALUES(?,?,?,?,?) ON CONFLICT(account_id) '
+               'DO UPDATE SET read=excluded.read,personal=excluded.personal,updated_at=excluded.updated_at,'
+               'voice_since=CASE WHEN NOT excluded.read THEN NULL WHEN whatsapp_photo_prefs.read THEN COALESCE(whatsapp_photo_prefs.voice_since,excluded.voice_since) '
+               'ELSE excluded.voice_since END',
+               (account_id, int(bool(read)), int(bool(read and personal)), stamp, stamp if read else None))
     return prefs(db, account_id)
+
+
+def voice_since(db, account_id):
+    """When the switch was turned on (whatsapp_voice.note takes voice notes from then on), or None while it is off."""
+    row = db.execute('SELECT voice_since FROM whatsapp_photo_prefs WHERE account_id=? AND read=1', (account_id,)).fetchone()
+    return row[0] if row else None
 
 
 def view(db, account):

@@ -71,6 +71,7 @@ LEFT_OUT = {
     'message contents and their search index (only references go in)': {
         'chat_files', 'chats', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'signal_chats', 'signal_messages', 'signal_outbox',
+        'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
     'teammates\' and other Machines\' data, not this Machine\'s learning': {
         'fleet_claims', 'fleet_handled', 'fleet_in', 'fleet_learn_read', 'fleet_learn_removed', 'fleet_learn_seen', 'fleet_learn_used',

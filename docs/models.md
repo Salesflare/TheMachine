@@ -80,6 +80,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved
   session, and a one-line system prompt. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
+- WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
+  (`openclaw infer audio transcribe`, no model named), so whatever audio provider the Machine has answers: an OpenAI
+  key or ChatGPT sign-in, a Google or Deepgram key. With none configured they wait, and stay "Sent audio".
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.

@@ -57,7 +57,7 @@ try{
   await details.locator('summary').click();const read=details.locator('[data-wa-photos="home-whatsapp"][data-field="read"]');await read.waitFor();
   assert.equal(await read.getAttribute('aria-checked'),'false');
   assert.equal(await page.locator('[data-wa-photos][data-field="personal"]').count(),0);
-  assert.match(await page.locator('[data-conn="home-whatsapp"] .wa-read').innerText(),/^Read photos\s+Reads receipts, screenshots and documents in work chats\.$/);
+  assert.match(await page.locator('[data-conn="home-whatsapp"] .wa-read').innerText(),/^Read photos and voice notes\s+Reads receipts, screenshots and voice notes in work chats\.$/);
   await read.click();await page.waitForFunction(()=>document.querySelector('[data-wa-photos][data-field="personal"]'));
   assert.deepEqual(posted[0],{account:'home-whatsapp',read:true,personal:false});
   await page.locator('[data-wa-photos][data-field="personal"]').click();await page.waitForFunction(()=>document.querySelector('[data-wa-photos][data-field="personal"]')?.getAttribute('aria-checked')==='true');

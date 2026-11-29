@@ -54,7 +54,7 @@ FLAG = 'own_transcript'
 READS = 'own_transcript_reads'
 KEEP_DAYS = 60    # with keep_experience off: as memory_use, whose lines link a start to what it read
 SETTLE_DAYS = 2   # a run with no ending receipt after this long reads `unknown`, not `running`
-KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'summary', 'photo')  # the last two: direct model calls (run_stamp.direct)
+KINDS = ('preparation', 'review', 'profile', 'skills', 'routine', 'summary', 'photo', 'voice')  # the last three: direct model calls (run_stamp.direct)
 ROLES = ('start', 'owner', 'reply', 'asked', 'stopped')
 # Why a turn has no text: the installed plugin doesn't report it; its days passed; a delete took it; nobody knows;
 # there is none for this kind of turn; a later release will keep it.

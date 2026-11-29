@@ -66,6 +66,7 @@ import team_learnings
 from timeutil import now
 import voice_input
 import whatsapp_images
+import whatsapp_voice
 import timeutil
 
 
@@ -567,6 +568,7 @@ class StoreCore:
             retention.initialize(db)
             chat_files.initialize(db)
             whatsapp_images.ensure(db)
+            whatsapp_voice.ensure(db)
             chat_model.initialize(db)
             voice_input.initialize(db)
             talk_live.initialize(db)

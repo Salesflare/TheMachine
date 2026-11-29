@@ -41,10 +41,10 @@ function openPhoto(u,alt){let d=$('#wa-photo-view');
  setHTML(d,html`<button type="button" class="wa-photo-close" data-photo-close aria-label="${t('Close the photo')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button><img src="${u}" alt="${alt||t('Photo')}">`);d.showModal();d.querySelector('[data-photo-close]').focus()}
 document.addEventListener('click',e=>{const b=e.target.closest?.('button.wa-photo');if(!b)return;e.preventDefault();e.stopPropagation();openPhoto(b.dataset.photo,b.dataset.alt)},true);
 // The WhatsApp connection's switches, under Details like its other switches (whatsapp_images_app.whatsapp_photos_action):
-// Read photos (work chats), then Also in personal chats once it is on. Plain rows: the label, the switch.
+// Read photos and voice notes (work chats), then Also in personal chats once it is on. Plain rows: the label, the switch.
 function photosRow(c){const p=c.photos;if(c.service!=='whatsapp'||!p||c.shared_by)return '';
  const row=(field,on,label,note)=>html`<label class="wa-read"><span>${t(label)}${note?html`<small>${t(note)}</small>`:''}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on?'true':'false'}" aria-label="${t(label)}" data-wa-photos="${c.id}" data-field="${field}"></button></label>`;
- return html`<div class="wa-reads">${row('read',p.read,'Read photos','Reads receipts, screenshots and documents in work chats.')}${p.read?row('personal',p.personal,'Also in personal chats',''):''}</div>`}
+ return html`<div class="wa-reads">${row('read',p.read,'Read photos and voice notes','Reads receipts, screenshots and voice notes in work chats.')}${p.read?row('personal',p.personal,'Also in personal chats',''):''}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-wa-photos]');if(!b||b.disabled)return;
  const c=(state.connectors||[]).find(x=>x.id===b.dataset.waPhotos),p={...(c?.photos||{})};p[b.dataset.field]=b.getAttribute('aria-checked')!=='true';if(!p.read)p.personal=false;
  b.disabled=true;try{const r=await connectPost('whatsapp_photos',{account:b.dataset.waPhotos,read:!!p.read,personal:!!p.personal});if(c)c.photos=r.result||r;b.setAttribute('aria-checked',p[b.dataset.field]?'true':'false');toast(t('Saved'));setTimeout(refresh,300)}

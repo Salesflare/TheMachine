@@ -30,6 +30,7 @@ from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import whatsapp_images
+import whatsapp_voice
 from machine.owner_error import OwnerError
 
 
@@ -936,4 +937,18 @@ class SyncApp:
         event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
                  'body': whatsapp_images.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': bool(row['deleted'])}
         self.store.commit_page(account_id, None, [whatsapp_images.with_photo(event, dict(photo))], record_sync=False)
+        return True
+
+    def whatsapp_voice_event(self, account_id, source_id):
+        """A message whose voice note was written down, with what was said joined in (whatsapp_voice.with_voice), the
+        way its next sync builds it: a new version, so the review reads what was said."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted FROM events WHERE account_id=? AND source_id=?',
+                             (account_id, source_id)).fetchone()
+            note = db.execute('SELECT * FROM whatsapp_voice_notes WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+        if not row or not note or row['kind'] != 'whatsapp.message' or row['deleted']:
+            return False
+        event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
+                 'body': whatsapp_voice.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': False}
+        self.store.commit_page(account_id, None, [whatsapp_voice.with_voice(event, dict(note))], record_sync=False)
         return True

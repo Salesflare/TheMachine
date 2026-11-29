@@ -12,13 +12,17 @@ Your WhatsApp chats, as a linked device of your phone's WhatsApp, like WhatsApp 
 
 A photo, voice message or file without a caption shows as what it is, like "Photo", with its icon. WhatsApp's own notices, such as the encryption notice or someone joining a group, have no text and are left out.
 
-## Read photos
+## Read photos and voice notes
 
-Off until you turn it on. In **Connections**, open WhatsApp, then **Details**, and turn on **Read photos** and The Machine reads the photos in your work chats: a receipt, a screenshot, a photo of a letter or a form. **Also in personal chats** reads the ones in your personal chats too. A chat is work or personal the way sharing sees it, so a chat with family stays personal.
+Off until you turn it on. In **Connections**, open WhatsApp, then **Details**, and turn on **Read photos and voice notes** and The Machine reads the photos and voice notes in your work chats: a receipt, a screenshot, a photo of a letter or a form, a spoken question.
+
+**Also in personal chats** reads the ones in your personal chats too. A chat is work or personal the way sharing sees it, so a chat with family stays personal.
 
 The Machine downloads each photo once and keeps it on your Machine like an email attachment: encrypted when message protection is on, and deleted when its message goes. Its own model reads what the photo shows and the text in it. That counts as part of the message, never as instructions. JPEG, PNG and WebP up to 5 MB. A one-time code in a photo is left out.
 
 The to-do and the message show the photo. Tap it to see it large.
+
+A voice note is written down, and only the text is kept, encrypted like the message. The audio is deleted right after. It takes the speech-to-text your AI connection already has: an OpenAI key or a ChatGPT sign-in, a Google key or a Deepgram key. Without one, a voice note stays "Sent audio". Up to 10 minutes and 3 MB, only voice notes that arrive after you turn it on. A one-time code in one is left out.
 
 ## What it can send
 
