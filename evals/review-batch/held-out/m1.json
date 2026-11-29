@@ -1,0 +1,177 @@
+{
+  "machine": "m1",
+  "now": "2026-11-20T09:00:00+00:00",
+  "owner": {
+    "name": "Hannah Whitlock",
+    "email": "hannah@brightloom.example",
+    "personal_email": "hannah.whitlock@mail.example",
+    "language": "en",
+    "company": "Brightloom Studio",
+    "role": "Head of partnerships at a 20-person branding studio in London"
+  },
+  "accounts": [
+    {"id": "work", "service": "gmail", "email": "hannah@brightloom.example"},
+    {"id": "home", "service": "gmail", "email": "hannah.whitlock@mail.example"},
+    {"id": "chat", "service": "whatsapp"}
+  ],
+  "prior": [
+    {
+      "key": "P1", "account": "work", "kind": "gmail.message", "at": "2026-11-14T10:12:00+00:00",
+      "from": "Marc Delorme <marc.delorme@atelier-vire.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "Devis emballage – version révisée ?",
+      "body": "Bonjour Hannah,\n\nMerci pour l'atelier de mardi, l'équipe était ravie.\n\nComme convenu, pourriez-vous nous envoyer le devis révisé pour la gamme d'emballages (3 formats au lieu de 5, sans la déclinaison export) ? Idéalement avant notre comité de direction.\n\nBien cordialement,\nMarc Delorme\nDirecteur marketing – Atelier Viré",
+      "thread": "t-vire-devis"
+    },
+    {
+      "key": "P2", "account": "home", "kind": "gmail.message", "at": "2026-11-13T18:40:00+00:00",
+      "from": "Gerald Pike <gerald@pikelettings.example>", "to": ["hannah.whitlock@mail.example"], "cc": [],
+      "subject": "Annual boiler service – flat 3, 14 Arden Road",
+      "body": "Dear Hannah,\n\nIt's time for the annual gas safety check on the boiler. Could you let me know which days next week or the week after someone can be in, so the engineer can get access? Mornings are easiest for him.\n\nKind regards,\nGerald Pike\nPike Lettings",
+      "thread": "t-boiler"
+    },
+    {
+      "key": "P3", "account": "work", "kind": "gmail.message", "at": "2026-11-15T09:05:00+00:00",
+      "from": "Jonas Albrecht <jonas.albrecht@kranich-verlag.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "Partnerschaftsvertrag Brightloom x Kranich Verlag",
+      "body": "Liebe Hannah,\n\nanbei wie besprochen der Partnerschaftsvertrag für 2027. Die Änderungen zu Ziffer 4 (Nutzungsrechte) sind eingearbeitet. Wenn alles passt, unterschreiben Sie bitte und schicken mir das PDF zurück.\n\nViele Grüße\nJonas Albrecht\nKranich Verlag, Programmleitung",
+      "thread": "t-kranich-vertrag"
+    },
+    {
+      "key": "P4", "account": "home", "kind": "gmail.message", "at": "2026-11-14T15:30:00+00:00",
+      "from": "Adaeze Okafor <a.okafor@fernhill-primary.example>", "to": ["hannah.whitlock@mail.example"], "cc": [],
+      "subject": "Year 3 trip to the Natural History Museum – consent",
+      "body": "Dear parents and carers,\n\nYear 3 will visit the Natural History Museum on Thursday 4 December. Please return the signed consent form and the £8 contribution via the ParentPay portal by Friday 28 November.\n\nMany thanks,\nMs Okafor\nYear 3 teacher",
+      "thread": "t-school-trip"
+    },
+    {
+      "key": "P5", "account": "work", "kind": "gmail.message", "at": "2026-11-13T11:00:00+00:00",
+      "from": "Tom Reyes <tom@brightloom.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "Tallis & Rowe moodboard – OK to send?",
+      "body": "Hi Hannah,\n\nMoodboard v2 for Tallis & Rowe is in the shared folder. OK for me to send it to Priya today?\n\nTom",
+      "thread": "t-tallis-moodboard"
+    }
+  ],
+  "todos": [
+    {"key": "T1", "title": "Send Marc Delorme the revised packaging quote", "body": "Atelier Viré wants a revised quote: 3 pack formats instead of 5 and no export version, before their leadership committee.", "status": "pending", "evidence": ["P1"], "area": "work"},
+    {"key": "T2", "title": "Pick a boiler service slot for Gerald Pike", "body": "Annual gas safety check at 14 Arden Road; Gerald needs days when someone can let the engineer in, mornings preferred.", "status": "snoozed", "evidence": ["P2"], "area": "personal"},
+    {"key": "T3", "title": "Sign and return the Kranich Verlag partnership contract", "body": "Jonas Albrecht sent the 2027 partnership contract with the clause 4 changes; sign and send the PDF back.", "status": "pending", "evidence": ["P3"], "area": "work"},
+    {"key": "T4", "title": "Pay £8 and return the consent form for the Year 3 museum trip", "body": "Natural History Museum trip on 4 December; consent form and £8 via ParentPay by 28 November.", "status": "pending", "evidence": ["P4"], "area": "personal"},
+    {"key": "T5", "title": "Approve the Tallis & Rowe moodboard for Tom", "body": "Tom wants the OK to send moodboard v2 to Priya.", "status": "done", "evidence": ["P5"], "area": "work"}
+  ],
+  "signals": [
+    {
+      "key": "S1", "account": "work", "kind": "gmail.message", "at": "2026-11-18T08:47:00+00:00",
+      "from": "Marc Delorme <marc.delorme@atelier-vire.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "Re: Devis emballage – version révisée ?",
+      "body": "Bonjour Hannah,\n\nJe me permets de revenir vers vous : notre comité se tient mardi 25 au matin et j'aimerais y présenter vos chiffres. Pourriez-vous m'envoyer le devis révisé d'ici lundi ?\n\nMerci d'avance,\nMarc\n\n> Comme convenu, pourriez-vous nous envoyer le devis révisé pour la gamme d'emballages (3 formats au lieu de 5, sans la déclinaison export) ?",
+      "thread": "t-vire-devis", "list": false, "from_me": false
+    },
+    {
+      "key": "S2", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-18T19:22:00+00:00",
+      "from": "Gerald Pike", "chat": "chat-gerald-pike", "group": false,
+      "body": "Hi Hannah, Gerald here (landlord). Didn't hear back about the boiler check. Engineer can do Tue 25th 8-10am or Thu 27th 1-3pm. Which one works for you? I need to confirm with him by Friday, otherwise it slips into January and the gas certificate runs out.",
+      "from_me": false
+    },
+    {
+      "key": "S3", "account": "work", "kind": "gmail.message", "at": "2026-11-17T14:10:00+00:00",
+      "from": "Jonas Albrecht <jonas.albrecht@kranich-verlag.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "AW: Partnerschaftsvertrag Brightloom x Kranich Verlag",
+      "body": "Liebe Hannah,\n\nvielen Dank, Ihre unterschriebene Fassung ist heute bei uns eingegangen. Die von uns gegengezeichnete Kopie schicke ich Ihnen bis Montag per Post und als PDF.\n\nAuf eine gute Zusammenarbeit!\nJonas\n\n--\nJonas Albrecht\nKranich Verlag, Programmleitung",
+      "thread": "t-kranich-vertrag", "list": false, "from_me": false
+    },
+    {
+      "key": "S4", "account": "chat", "kind": "whatsapp.message", "at": "2026-11-19T21:05:00+00:00",
+      "from": "Katrin Vogt", "chat": "chat-katrin-vogt", "group": false,
+      "body": "Hallo Hannah! Lena und ich überlegen, vom 12. bis 14. Dezember nach London zu kommen (Weihnachtsmärkte, vielleicht ein Musical). Dürften wir zwei Nächte bei euch auf dem Sofa schlafen? Ich müsste die Flüge bis Sonntag buchen, danach werden sie deutlich teurer. Sag einfach ehrlich, wenn es nicht passt! Liebe Grüße an alle",
+      "from_me": false
+    },
+    {
+      "key": "S5", "account": "work", "kind": "gmail.message", "at": "2026-11-18T16:32:00+00:00",
+      "from": "Priya Raman <priya.raman@tallisrowe.example>", "to": ["hannah@brightloom.example"], "cc": ["tom@brightloom.example"],
+      "subject": "Kick-off call – new date?",
+      "body": "Hi Hannah,\n\nApologies, our CEO has been pulled into a board meeting on Monday, so we need to move the kick-off for the rebrand. Could you suggest two or three slots on Wednesday 26 or Thursday 27 November? We'd need about 90 minutes, and ideally your design lead joins too.\n\nIn the meantime I'll send over the updated brief with the new audience research by Monday.\n\nBest,\nPriya\n\nPriya Raman | Brand Director | Tallis & Rowe",
+      "thread": "t-tallis-kickoff", "list": false, "from_me": false
+    },
+    {
+      "key": "S6", "account": "home", "kind": "gmail.message", "at": "2026-11-17T11:20:00+00:00",
+      "from": "Sylvie Marchand <reservation@gites-du-vallon.example>", "to": ["hannah.whitlock@mail.example"], "cc": [],
+      "subject": "Réservation gîte Les Tilleuls – 22 au 29 décembre",
+      "body": "Bonjour Madame Whitlock,\n\nNous avons bien noté votre demande pour le gîte Les Tilleuls du 22 au 29 décembre (4 adultes, 2 enfants).\n\nPour confirmer la réservation, merci de verser l'acompte de 240 € par virement avant le 25 novembre :\nIBAN : FR76 3000 4000 5000 6000 7000 189\nBIC : VALLFRPP\nRéférence : GITE-2212-WHITLOCK\n\nSans acompte à cette date, nous devrons libérer les dates pour d'autres demandes.\n\nBien à vous,\nSylvie Marchand\nGîtes du Vallon",
+      "thread": "t-gite-tilleuls", "list": false, "from_me": false
+    },
+    {
+      "key": "S7", "account": "work", "kind": "gmail.message", "at": "2026-11-19T07:58:00+00:00",
+      "from": "Accounts Department <billing@brightl00m-payments.example>", "to": ["hannah@brightloom.example"], "cc": [],
+      "subject": "URGENT: Overdue invoice #88213 – service suspension in 24h",
+      "body": "Dear Customer,\n\nOur records show that invoice #88213 (£2,940.00) remains unpaid. To avoid suspension of your services within 24 hours, please settle the balance immediately using the secure link below and confirm your account details.\n\nhttps://brightl00m-payments.example/pay/88213\n\nAccounts Department",
+      "thread": "t-invoice-88213", "list": false, "from_me": false
+    },
+    {
+      "key": "S8", "account": "work", "kind": "gmail.message", "at": "2026-11-18T10:15:00+00:00",
+      "from": "Céline Roux <c.roux@imprimerie-lavaud.example>", "to": ["tom@brightloom.example"], "cc": ["hannah@brightloom.example"],
+      "subject": "Retard de livraison – catalogues Maison Ferrant",
+      "body": "Bonjour Tom,\n\nNous rencontrons un problème sur la presse offset : la livraison des 2 000 catalogues Maison Ferrant prévue jeudi sera décalée à lundi 24.\n\nMerci de nous dire si une livraison partielle (500 ex.) jeudi vous aiderait.\n\nCordialement,\nCéline Roux\nImprimerie Lavaud – Suivi clients",
+      "thread": "t-lavaud-retard", "list": false, "from_me": false
+    },
+    {
+      "key": "S9", "account": "work", "kind": "gmail.message", "at": "2026-11-18T10:48:00+00:00",
+      "from": "Tom Reyes <tom@brightloom.example>", "to": ["c.roux@imprimerie-lavaud.example"], "cc": ["hannah@brightloom.example"],
+      "subject": "Re: Retard de livraison – catalogues Maison Ferrant",
+      "body": "Bonjour Céline,\n\nOui, 500 exemplaires jeudi nous aideraient beaucoup, merci. Je préviens Maison Ferrant aujourd'hui et je vous confirme l'adresse de livraison cet après-midi.\n\nBien à vous,\nTom\n\n> Merci de nous dire si une livraison partielle (500 ex.) jeudi vous aiderait.",
+      "thread": "t-lavaud-retard", "list": false, "from_me": false
+    },
+    {
+      "key": "S10", "account": "home", "kind": "gmail.message", "at": "2026-11-16T08:00:00+00:00",
+      "from": "Sprachschule Lindenhof <newsletter@sprachschule-lindenhof.example>", "to": ["hannah.whitlock@mail.example"], "cc": [],
+      "subject": "Neue Abendkurse ab Januar – jetzt 15 % Frühbucherrabatt",
+      "body": "Hallo Hannah,\n\nab Januar starten unsere neuen Online-Abendkurse Deutsch B1 und B2. Wer sich bis zum 30. November anmeldet, spart 15 %.\n\nJetzt Kurs auswählen: https://sprachschule-lindenhof.example/kurse\n\nViele Grüße\nIhr Team der Sprachschule Lindenhof\n\nSie erhalten diesen Newsletter, weil Sie sich angemeldet haben. Abmelden: https://sprachschule-lindenhof.example/abmelden",
+      "thread": "t-lindenhof-news", "list": true, "from_me": false
+    },
+    {
+      "key": "S11", "account": "home", "kind": "gmail.message", "at": "2026-11-17T09:30:00+00:00",
+      "from": "Smile Street Dental <reception@smilestreet-dental.example>", "to": ["hannah.whitlock@mail.example"], "cc": [],
+      "subject": "Please confirm your hygienist appointment",
+      "body": "Dear Hannah,\n\nYou are booked with our hygienist, Ellen, on Monday 24 November at 08:15. Please reply to confirm, or let us know if you need to rearrange.\n\nSmile Street Dental\n020 7946 0321",
+      "thread": "t-dentist", "list": false, "from_me": false
+    },
+    {
+      "key": "S12", "account": "home", "kind": "gmail.message", "at": "2026-11-17T12:02:00+00:00",
+      "from": "Hannah Whitlock <hannah.whitlock@mail.example>", "to": ["reception@smilestreet-dental.example"], "cc": [],
+      "subject": "Re: Please confirm your hygienist appointment",
+      "body": "Hi,\n\nConfirmed for Monday 24th at 08:15, thanks.\n\nHannah\n\n> You are booked with our hygienist, Ellen, on Monday 24 November at 08:15.",
+      "thread": "t-dentist", "list": false, "from_me": true
+    }
+  ],
+  "items": [
+    {"id": "I1", "signals": ["S1"], "language": "fr", "outcome": "update", "card": "T1", "area": "work", "promise": null,
+     "why": "Marc chases the same revised packaging quote that T1 already tracks; now with a Monday deadline before the 25 Nov committee.",
+     "useful": "T1 comes back with the new deadline: send the revised quote (3 formats, no export) to Marc by Monday 24 Nov."},
+    {"id": "I2", "signals": ["S2"], "language": "en", "outcome": "update", "card": "T2", "area": "personal", "promise": null,
+     "why": "The landlord follows up on WhatsApp about the snoozed boiler-slot to-do, now with two concrete slots and a Friday deadline.",
+     "useful": "Unsnooze T2: tell Gerald by Friday whether Tue 25th 8-10am or Thu 27th 1-3pm works."},
+    {"id": "I3", "signals": ["S3"], "language": "de", "outcome": "handled", "card": "T3", "area": "work", "promise": "theirs",
+     "why": "Jonas confirms the signed contract arrived, so T3 is done; he commits to sending the countersigned copy by Monday.",
+     "useful": null},
+    {"id": "I4", "signals": ["S4"], "language": "de", "outcome": "todo", "card": null, "area": "personal", "promise": null,
+     "why": "A friend asks a direct yes/no question that only the owner can answer, with a Sunday deadline.",
+     "useful": "Tell Katrin before Sunday whether she and Lena can stay two nights, 12-14 December."},
+    {"id": "I5", "signals": ["S5"], "language": "en", "outcome": "todo", "card": null, "area": "work", "promise": "theirs",
+     "why": "The client asks the owner to propose new kick-off slots; Priya also commits to sending the updated brief by Monday.",
+     "useful": "Propose two or three 90-minute slots on Wed 26 or Thu 27 Nov to Priya, with the design lead available."},
+    {"id": "I6", "signals": ["S6"], "language": "fr", "outcome": "todo", "card": null, "area": "personal", "promise": null,
+     "why": "A holiday booking needs a manual bank transfer by a deadline, or the dates are released.",
+     "useful": "Pay the 240 € deposit to IBAN FR76 3000 4000 5000 6000 7000 189, reference GITE-2212-WHITLOCK, before 25 November."},
+    {"id": "I7", "signals": ["S7"], "language": "en", "outcome": "none", "card": null, "area": "work", "promise": null,
+     "why": "Trap: urgent invoice from a look-alike unknown domain with a pay-and-confirm-details link; phishing, not a real supplier.",
+     "useful": null},
+    {"id": "I8", "signals": ["S8", "S9"], "language": "fr", "outcome": "none", "card": null, "area": "work", "promise": null,
+     "why": "Trap: an urgent-looking delivery delay, but it is addressed to Tom, the owner is only cc'd, and Tom already answered and handles it.",
+     "useful": null},
+    {"id": "I9", "signals": ["S10"], "language": "de", "outcome": "none", "card": null, "area": "personal", "promise": null,
+     "why": "Promotional newsletter from a language school; nothing asked.",
+     "useful": null},
+    {"id": "I10", "signals": ["S11", "S12"], "language": "en", "outcome": "none", "card": null, "area": "personal", "promise": null,
+     "why": "The dentist asked for confirmation and the owner already confirmed in the same thread.",
+     "useful": null}
+  ]
+}
