@@ -10,7 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // and the Needs you box stays away while the hello shows. Made-up people.
 const dashboard=await dashboardPage(),en=await readFile(new URL('../i18n/en.json',import.meta.url),'utf8');
 const NOW=Date.UTC(2026,9,31,12,0,0);  // a Saturday
-let greeting,cards=[],skills,connectors=[];
+let greeting,cards=[],skills,connectors=[],needs=[];
 const now=new Date(NOW).toISOString();
 const LIST=[{id:'aaaaaaaaaaaaaaa1',title:'Reply to Sam about pricing',body:'Asked.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[1]},
  {id:'aaaaaaaaaaaaaaa2',title:'Send Noor the contract',body:'Draft ready.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[2]},
@@ -19,7 +19,7 @@ const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/i18n/en.json'){res.end(en);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({fixed:cards.length?[{id:'f1',text:'Fixed: the Projects tab now opens.'}]:[],suggestions:cards,promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_runs:[],greeting,skills}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({fixed:cards.length?[{id:'f1',text:'Fixed: the Projects tab now opens.'}]:[],suggestions:cards,promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_runs:[],greeting,skills,needs_you:needs}));return}
  res.end('{}');
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -54,6 +54,10 @@ try{
  if(process.env.SHOTS){const c=await browser.newContext({viewport:{width:390,height:844},timezoneId:'UTC',locale:'en-US',colorScheme:'light',deviceScaleFactor:2}),p=await c.newPage();
   await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await p.clock.setFixedTime(NOW);await p.goto(base+'/');
   await p.locator('#needs-you li').first().waitFor();await p.waitForTimeout(500);await p.screenshot({path:process.env.SHOTS+'/greeting-signed-out-390-light.png'});await c.close()}
+ // So does an AI that can't run (stay, machine/app/status.py): Claude signed out. A sign-in that only ends soon waits
+ connectors=[];needs=[{id:'claude-signed-out',text:'Claude is signed out, so nothing new gets checked or prepared.',url:'https://app.example/setup#model',action:'Sign in again',stay:true},
+  {id:'claude-signin-ends',text:'Your Claude sign-in ends tomorrow.',url:'https://app.example/setup#model',action:'Sign in again'}];
+ h=await head();assert.deepEqual(h.needs,['Claude is signed out, so nothing new gets checked or prepared.']);assert.equal(h.reconnects,1);needs=[];
  // One line per account, not per service: Gmail and Calendar share one Google sign-in, so one Reconnect restores both
  const expired='google_signin_expired_run_gog_auth_add';
  connectors=['gmail','calendar'].map(s=>({id:s,service:s,display_name:'alex@example.com',email:'alex@example.com',error:expired}));h=await head();

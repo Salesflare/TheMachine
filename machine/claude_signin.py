@@ -130,6 +130,13 @@ def refused():
         _cache.update(refused=(stamp(),), stale=True)
 
 
+def refusing():
+    """A refusal (refused) holds in this process. It lives in memory only: after a restart the stored check says it again
+    (App.model_check_kick)."""
+    with _lock:
+        return _cache['refused'] is not None
+
+
 def answered():
     """The AI's check passed: a refusal (refused) no longer holds."""
     with _lock:
