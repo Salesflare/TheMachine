@@ -17,7 +17,7 @@ Cette fonction utilise le modèle de votre Machine dans un chat court et sépar�
 
 Les réponses s’adaptent à votre niveau : elles sont formulées simplement pour la plupart des personnes et plus en détail si vos questions sont techniques. Aide estime votre niveau à partir de votre configuration, de votre rôle et de votre façon de poser vos questions. Seule cette estimation est transmise.
 
-Aide indique d’abord ce que The Machine sait déjà faire et ne suggère une compétence que si aucune fonction intégrée ne convient. Voir [Personnaliser](personalize.md).
+Aide indique d’abord ce que The Machine sait déjà faire et ne suggère une compétence que si aucune fonction intégrée ne convient. Voir [Personnalisez votre Machine](personalize.md).
 
 ## Ce que voit l’équipe
 

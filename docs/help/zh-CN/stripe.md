@@ -40,7 +40,7 @@ translated: 85e6e07cca1a8e8d
 1. 在你自己的Machine上连接Stripe（见上文）。Fleet标签页的**共享连接**框中也有**连接Stripe**。
 2. 在Fleet标签页中打开**分享Stripe**。默认会勾选所有人，取消勾选不应获得访问权限的成员，然后点击**分享**。
 
-之后，队友的Machine也可以读取Stripe信息。“连接”会显示分享者，只有Fleet管理员可以更改或停止共享。你的Machine每小时会续期队友的访问权限，因此你的Machine关闭期间，他们将无法访问Stripe。没人会获得你的登录信息。详情请见：[Fleet](fleet.md)。
+之后，队友的Machine也可以读取Stripe信息。“连接”会显示分享者，只有Fleet管理员可以更改或停止共享。你的Machine每小时会续期队友的访问权限，因此你的Machine关闭期间，他们将无法访问Stripe。没人会获得你的登录信息。详情请见：[Fleets](fleet.md)。
 
 如果队友也自行连接了同一个Stripe账号，信息只会读取一次：共享的连接会暂停使用。
 

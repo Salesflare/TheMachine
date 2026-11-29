@@ -17,7 +17,7 @@ Help draait op het eigen model van je Machine, in een korte, aparte chat. Onder 
 
 Help geeft antwoord op jouw niveau: in gewone woorden voor de meeste mensen en met meer details als je vragen technisch zijn. Help schat je niveau in op basis van je installatie, je rol en hoe je je vragen stelt. Alleen die inschatting wordt meegestuurd.
 
-Help wijst eerst op wat The Machine al kan en stelt alleen een skill voor als er geen ingebouwde functie is die het kan. Zie [Personaliseren](personalize.md).
+Help wijst eerst op wat The Machine al kan en stelt alleen een skill voor als er geen ingebouwde functie is die het kan. Zie [Stel je Machine op jou af](personalize.md).
 
 ## Wat het team ziet
 

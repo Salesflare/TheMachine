@@ -120,7 +120,7 @@ Fai domande sulla riunione nella sua chat o aggiungi quello che sai. The Machine
 
 Le riunioni precedenti vengono considerate se hanno avuto la partecipazione di una persona esterna in entrambi i casi, indipendentemente dal nome della riunione e dall’indirizzo usato. La tua Machine legge le note disponibili: le tue, quelle dell’app per le riunioni o quelle inviate via email. Se non ci sono, legge la trascrizione o le note nell’evento del calendario. Le note più recenti hanno più peso e un punto risolto in seguito non viene mostrato come ancora aperto.
 
-Vengono considerate anche le note e i messaggi della [Cronologia](history.md), così il briefing può includere riunioni precedenti al tuo inizio.
+Vengono considerate anche le note e i messaggi della [Storico](history.md), così il briefing può includere riunioni precedenti al tuo inizio.
 
 Un briefing di lavoro non legge note personali né contenuti dalla Machine di qualcun altro. Il testo resta con te: il briefing non viene incluso in un passaggio e non può essere inviato per la revisione. Se non ci sono note, queste sezioni non vengono mostrate.
 

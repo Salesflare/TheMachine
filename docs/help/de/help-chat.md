@@ -17,7 +17,7 @@ Die Hilfe läuft auf dem eigenen Modell deiner Machine als kurzer, separater Cha
 
 Die Hilfe passt die Antworten an dein Kenntnisniveau an: meist in einfachen Worten, bei technischen Fragen mit mehr Details. Sie schätzt dein Niveau anhand deiner Einrichtung, deiner Rolle und der Art, wie du fragst. Übermittelt wird nur diese Einschätzung.
 
-Die Hilfe verweist zuerst auf Funktionen, die The Machine bereits bietet, und schlägt nur dann einen Skill vor, wenn keine integrierte Funktion dafür infrage kommt. Siehe [Anpassen](personalize.md).
+Die Hilfe verweist zuerst auf Funktionen, die The Machine bereits bietet, und schlägt nur dann einen Skill vor, wenn keine integrierte Funktion dafür infrage kommt. Siehe [Gestalte deine Machine nach deinen Wünschen](personalize.md).
 
 ## Was das Team sieht
 

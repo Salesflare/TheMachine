@@ -1,58 +1,62 @@
 ---
 title: Histórico
 area: connections
-summary: Cerca de um ano de e-mails antigos, reuniões e mensagens do WhatsApp, Slack e Teams, para buscar, ler e conhecer as pessoas. Nunca vira tarefa.
+summary: Por padrão, um ano de e-mails, reuniões e mensagens antigas do WhatsApp, Slack e Teams, ou tudo, para você pesquisar, ler e conhecer melhor as pessoas. Nunca vira tarefa.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
-keywords: older messages, backfill, archive, past emails
-translated: d3a8872155938421
+keywords: older messages, backfill, archive, past emails, all history, how far back
+translated: 5629d9da33b3629c
 ---
-## O que é armazenado
+## O que é mantido
 
-Sua Machine importa cerca de um ano de e-mails antigos, reuniões e mensagens do WhatsApp, Slack e Teams. A busca encontra esse conteúdo, inclusive por significado, as conversas mostram as mensagens e o [Calendário](calendar.md) mostra as reuniões passadas.
+Sua Machine importa cerca de um ano de e-mails, reuniões e mensagens antigas do WhatsApp, Slack e Teams, ou mais, se você escolher (veja Até quando, abaixo). A busca encontra esse conteúdo, inclusive por significado, as conversas mostram as mensagens e o [Calendário](calendar.md) mostra reuniões passadas.
 
-Em **Conexões**, cada conexão informa até quando vai o histórico, como **Histórico: desde** novembro de 2025.
+Em **Conexões**, cada conexão informa até quando os dados vão, como **Histórico: até** novembro de 2025.
 
 ## O que isso acrescenta ao seu Graph
 
-Seu [Graph](graph.md) leva esse conteúdo em conta: o quanto você é próximo das pessoas, quando conversou com elas pela última vez, quem conhece quem e as próprias pessoas e organizações. A Linha do tempo de cada pessoa ou organização também mostra esse conteúdo, para que o último contato esteja sempre visível. As respostas do Fleet sobre “quem conhece alguém” usam esse conteúdo das contas de trabalho, seguindo as mesmas [regras de compartilhamento](sharing-rules.md) das mensagens novas.
+Seu [Graph](graph.md) leva esses dados em conta: o quanto você é próximo das pessoas, quando conversou com elas pela última vez, quem conhece quem e as próprias pessoas e organizações. A linha do tempo de uma pessoa ou organização também mostra esses dados, então o último contato está sempre lá. As respostas do seu Fleet à pergunta “quem conhece alguém” usam os dados das contas de trabalho, seguindo as mesmas [regras de compartilhamento](sharing-rules.md) que valem para novos e-mails.
 
-## O que nunca faz
+São considerados cerca de 13 meses recentes. O histórico mais antigo fica disponível para pesquisa e leitura.
 
-Nunca cria uma tarefa nem uma promessa, nunca conta como conteúdo novo, nunca inicia uma verificação e nunca é adicionado a um projeto. O histórico pessoal continua pessoal, como os e-mails pessoais.
+## O que isso nunca faz
+
+Nunca cria uma tarefa nem uma promessa, nunca conta como novidade, nunca inicia uma verificação e nunca é adicionado a um projeto. O histórico pessoal continua pessoal, assim como os e-mails pessoais.
 
 Além da busca por significado, seu modelo de IA só lê esse conteúdo em quatro situações:
 
-- no que uma busca encontra, por exemplo, para responder a uma pergunta sua ou trabalhar em uma tarefa
-- em e-mails com detalhes de reservas, para [viagens e eventos](calendar.md#trips-and-events)
-- em um [resumo de reunião](calendar.md#ready-for-your-meetings): notas de reuniões anteriores e algumas mensagens antigas das pessoas com quem você vai se reunir
-- uma vez por caixa de entrada, nos e-mails que você mesmo escreveu, para aprender como trabalha (veja Notas dos seus e-mails antigos abaixo)
+- quando a busca encontra algo, por exemplo, para responder a uma pergunta sua ou realizar uma tarefa
+- e-mails com detalhes de reservas, para [viagens e eventos](calendar.md#trips-and-events)
+- um [resumo de reunião](calendar.md#ready-for-your-meetings): anotações de reuniões anteriores e algumas mensagens antigas das pessoas que você vai encontrar
+- uma vez por caixa de e-mail, os e-mails que você mesma escreveu, para aprender como você trabalha (veja Anotações dos seus e-mails antigos, abaixo)
 
-## Quando acontece
+## Quando isso acontece
 
-Começa depois da primeira análise das suas mensagens. Para cada conexão, só começa quando a primeira semana de conteúdo é importada, inclusive no caso de uma conexão adicionada depois. O processo é lento, acontece em segundo plano e é pausado enquanto uma verificação ou sincronização está em andamento, quando um serviço pede para reduzir o ritmo ou quando falta espaço na sua Machine. As mensagens novas sempre têm prioridade.
+O processo começa depois da primeira análise das suas mensagens. Para cada conexão, começa quando a primeira semana de dados é importada. Isso também vale para conexões adicionadas depois. O processo acontece devagar em segundo plano e pausa enquanto uma verificação ou sincronização está em andamento, quando um serviço pede para diminuir o ritmo ou quando falta espaço na sua Machine. As mensagens novas sempre têm prioridade.
 
-Depois que o histórico de uma caixa de entrada é importado, sua Machine lê mais uma vez os e-mails armazenados para encontrar detalhes de reservas e ingressos. Assim, reservas antigas também aparecem em [viagens e eventos](calendar.md#trips-and-events). O processo é igualmente lento e tem as mesmas pausas.
+Quando o histórico de uma caixa de e-mail é importado, sua Machine lê mais uma vez os e-mails que mantém para encontrar detalhes de reservas e passagens. Assim, reservas antigas também aparecem em [viagens e eventos](calendar.md#trips-and-events). O processo acontece no mesmo ritmo lento e pausa pelos mesmos motivos.
 
-Usa as permissões que cada conexão já tem. Não é preciso aprovar nada de novo.
+O processo usa o acesso que cada conexão já tem. Você não precisa aprovar nada de novo.
 
-## Notas dos seus e-mails antigos
+## Anotações dos seus e-mails antigos
 
-Depois que o histórico e os e-mails novos de uma caixa de entrada são importados, sua Machine lê uma vez os e-mails que você mesmo escreveu e guarda informações sobre como você trabalha: seus valores e condições, como gosta que as coisas sejam feitas e do que cuida. Elas aparecem em **Aprendizado**, em **O que aprendi**, com o dia em que você escreveu cada uma e as suas próprias palavras. Você pode **Editar** ou **Remover** qualquer uma delas. As que forem removidas não voltam.
+Depois de importar o histórico e os e-mails novos de uma caixa de e-mail, sua Machine lê uma vez os e-mails que você mesma escreveu e registra como você trabalha: seus preços e condições, como prefere que as coisas sejam feitas e do que você cuida. As anotações aparecem em **Aprendizado**, em **O que aprendi**, cada uma com o dia em que você a escreveu e as suas próprias palavras. Você pode **Editar** ou **Remover** qualquer anotação. Uma anotação removida não volta.
 
 - Só contam as suas próprias palavras. O que outra pessoa pediu não define como você trabalha.
-- Algo que você disse a um cliente fica associado a ele, na página do Graph, a menos que o que você escreveu mostre que é assim que trabalha com todos ou que você tenha dito isso apenas aos seus colegas. Várias pessoas da mesma empresa ainda contam como um único cliente. Um acordo para um cliente continua associado a ele mesmo que você o tenha mencionado a um colega.
+- Algo que você disse a um cliente fica associado a ele, na página do Graph dele, a menos que o que você escreveu mostre que é assim que você trabalha com todos ou que tenha contado isso apenas aos seus colegas. Várias pessoas da mesma empresa continuam sendo um só cliente. Um acordo de um cliente continua associado a ele mesmo quando você contou a um colega.
 - Quando um e-mail seu mais recente muda alguma coisa, vale o mais recente.
-- Cada caixa de entrada tem sua própria análise, em qualquer idioma em que você escreva.
-- Uma regra escrita duas vezes, com outras palavras ou de dois pontos de vista, ou em partes (um objetivo e sua meta), é guardada uma única vez.
-- Uma nota que diria apenas “ele” ou “ela” identifica a pessoa com base na sua mensagem ou é deixada de fora.
-- A classificação como Trabalho ou Pessoal depende do motivo. Uma noite reservada para o seu coral é Pessoal, mesmo que você tenha contado isso a um cliente. Uma nota Pessoal não aparece no trabalho.
-- Nunca cria uma tarefa, uma promessa ou uma resposta. O que já acabou continua no passado.
+- Cada caixa de e-mail é analisada separadamente, em qualquer idioma em que você escreva.
+- Uma regra escrita duas vezes, com outras palavras ou de duas perspectivas, ou em partes (um objetivo e sua meta), é registrada uma só vez.
+- Se uma anotação só disser “ele” ou “ela”, o nome da pessoa é identificado pela sua mensagem ou a anotação é deixada de fora.
+- O que define se algo é de Trabalho ou Pessoal é o motivo. Uma noite reservada para o seu coral é Pessoal, mesmo que você tenha contado isso a um cliente. Uma anotação Pessoal não aparece no trabalho.
+- Nunca é uma tarefa, uma promessa ou uma resposta. O que já passou fica no passado.
 
-A análise acontece em segundo plano depois da primeira análise das mensagens, respeita os limites do seu plano como outros processos em segundo plano e usa no máximo 8 interações curtas por caixa de entrada. `history_notes: false` no arquivo de configurações desativa esse recurso.
+O processo acontece em segundo plano depois da primeira análise e respeita os limites do seu plano, como os outros trabalhos em segundo plano. São usadas no máximo 8 pequenas etapas por caixa de e-mail. `history_notes: false` no arquivo de configurações desativa esse recurso.
 
-## Até quando volta
+## Até quando
 
-Cerca de um ano. No seu próprio computador, `history_days` no arquivo de configurações altera esse período (0 desativa o recurso; o máximo é 730). O Telegram e outras fontes não importam o histórico antigo.
+Cerca de um ano. Para mudar esse período em uma conexão, abra o cartão dela em **Conexões**, toque em **Detalhes** e escolha **Histórico**: **Desativado**, **1 ano**, **2 anos** ou **Todos**. Para buscar um período maior, o processo continua de onde parou. Para um período menor, os dados já importados são mantidos. No seu próprio computador, `history_days` no arquivo de configurações define o período para todas as conexões (0 desativa o recurso, ou `"all"`). O Telegram e outras fontes não importam histórico antigo.
 
-As mensagens do LinkedIn e do X abrangem os últimos 90 dias e são lidas bem devagar: algumas leituras curtas por hora, apenas durante o dia, e nenhuma leitura por um dia se o site reagir, para manter sua conta segura (`social_history_days`, 0 desativa esse recurso).
+**Todos** busca até onde a fonte tiver dados, no mesmo ritmo lento, depois das mensagens novas e do primeiro ou segundo ano de cada uma das outras conexões. Uma caixa de e-mail com 100.000 e-mails leva cerca de um dia e meio e ocupa de 0,3 a 1,5 GB em disco.
+
+As mensagens do LinkedIn e do X vão até 90 dias atrás e são lidas muito lentamente: algumas leituras pequenas por hora, só durante o dia. Se o site bloquear o acesso, não há leituras por um dia, para manter sua conta segura (`social_history_days`, 0 desativa esse recurso).

@@ -1,46 +1,47 @@
 ---
 title: Beveiligingsniveaus
 area: security
-summary: Met één schakelaar kies je Standaard of Voorzichtig voor je beveiligings- en privacyinstellingen. De beheerder van een Werk-Fleet kiest een niveau voor de Fleet.
+summary: Eén schakelaar bepaalt je beveiligings- en privacyinstellingen: **Standaard** of **Voorzichtig**. De beheerder van een Werk-Fleet kiest een niveau voor de Fleet.
 covers: settings:security
 code: security_levels.py, dashboard.html, fleet.py
 order: 2
-translated: 9e607c8503623763
+translated: 6b5ff7d5803b6c7b
 ---
 ## Twee niveaus
 
-Open **Instellingen** en tik op **Beveiliging**.
+Open **Instellingen** en daarna **Beveiliging**.
 
-- **Standaard**: de instellingen van vandaag. Er verandert niets.
-- **Voorzichtig**: strenger, voor als je minder op je telefoon wilt zien en minder wilt bewaren.
+- **Standaard**: de huidige standaardinstellingen. Er verandert niets.
+- **Voorzichtig**: strenger, voor als je minder op je telefoon wilt en minder wilt delen.
 
-Een niveau is een uitgangspunt. Pas je daarna een instelling aan, dan wordt het niveau **Aangepast**. Kies opnieuw een niveau om de instellingen terug te zetten.
+Een niveau is een startpunt. Pas je daarna een instelling aan, dan wordt het niveau **Aangepast**. Kies opnieuw een niveau om de instellingen te herstellen.
 
 ## Wat Voorzichtig voor je verandert
 
-- **Tekst in meldingen** staat uit: een melding zegt ‘Nieuwe to-do’ of ‘Klaargezet’, niet wat er in de to-do staat.
-- **Aanbieden om logins op te slaan** staat uit. Opgeslagen logins blijven bewaard totdat je op **Alle opgeslagen logins vergeten** tikt.
-- **Werkcontacten opzoeken**, **Aanbieden om inzichten te delen** en **Delen wat aan Help gevraagd wordt** staan uit.
-- **Checken welke van mijn contacten een Machine hebben** en **Laat mensen die mijn e-mailadres hebben mij vinden** staan uit.
-- **Details van Doe het behouden** staat uit: ze worden 30 dagen bewaard, niet totdat je ze verwijdert.
+- **Tekst in meldingen** uit: een melding zegt ‘Nieuwe to-do’ of ‘Klaargezet’, niet wat er in de to-do staat.
+- **Aanbieden om logins op te slaan** uit. Sites waarbij je bent ingelogd en die je hebt opgeslagen, blijven bewaard totdat je op **Alle opgeslagen logins vergeten** tikt.
+- **Werkcontacten opzoeken**, **Aanbieden om inzichten te delen** en **Delen wat aan Help gevraagd wordt** uit.
+- **Checken welke van mijn contacten een Machine hebben** en **Laat mensen die mijn e-mailadres hebben mij vinden** uit.
 - **Wat andere Machines de mijne mogen vragen** staat op **Uit**: je kunt niet met andere Machines plannen. Zie [Vrienden en het Network](friends.md#scheduling-with-other-machines).
-- In een gezin wordt eerst om je toestemming gevraagd voordat je beschikbaarheidsgegevens worden gedeeld. Met vrienden wordt de context van meetings geweigerd.
+- In een gezin wordt eerst om je toestemming gevraagd voor je vrije en bezette tijden. Met vrienden wordt de context van meetings geweigerd.
+
+Voorzichtig bewaart je geschiedenis net als Standaard: hoe je Machine zijn werk heeft gedaan, blijft bewaard totdat je verwijdert waar die informatie over gaat. De gegevens worden op dezelfde manier beveiligd op schijf.
 
 ## Het niveau van een Werk-Fleet
 
-De eigenaar of beheerder van de Fleet kiest het niveau via de Fleet-instellingen: open **Instellingen** › **Account** en tik op **Fleet**. Iedereen in de Fleet kan het zien. Als het niveau Voorzichtig is:
+De eigenaar of een beheerder van de Fleet kiest het niveau bij de Fleet-instellingen: open **Instellingen** › **Account** en tik op **Fleet**. Iedereen in de Fleet ziet het. Als het niveau Voorzichtig is:
 
-- Antwoorden aan teamgenoten wachten op je goedkeuring, zonder namen en alleen over mensen uit je werkaccounts.
-- Introducties en overdrachten wachten ook op je goedkeuring.
-- De Team-Graph deelt e-mailadressen van klanten, maar niet hun bijlagen.
-- Meldingen voor werk-to-do's bevatten geen tekst.
+- Antwoorden aan teamgenoten wachten op jouw goedkeuring, bevatten geen namen en gaan alleen over mensen uit je werkaccounts.
+- Ook introducties en overdrachten wachten op jouw goedkeuring.
+- De Team-Graph deelt e-mails van klanten zonder bijlagen.
+- Meldingen voor werkgerelateerde to-do's bevatten geen tekst.
 - Werkcontacten worden niet opgezocht.
 - Je Machine controleert je contacten niet op het Network en maakt je niet vindbaar via e-mail, tenzij je dat zelf hebt ingeschakeld.
 - Iedereen moet elke 7 dagen opnieuw inloggen.
 - Een uitnodigingslink werkt alleen voor het e-mailadres waarnaar die is verstuurd.
 
-Leden kunnen strengere instellingen kiezen dan de Fleet, maar geen minder strenge. Hun eigen keuzes blijven bewaard en worden weer actief als de Fleet teruggaat naar Standaard.
+Leden kunnen strengere instellingen kiezen dan de Fleet, maar geen minder strenge. Hun eigen instellingen blijven bewaard en worden weer van kracht als de Fleet teruggaat naar Standaard.
 
-## In beide niveaus hetzelfde
+## Hetzelfde voor beide
 
-Er wordt niets verstuurd zonder je goedkeuring: je ziet elk concept en tikt op **Versturen**. Doe het en codeeragents werken hetzelfde. Inloggen vereist altijd een code van een authenticator of een passkey.
+Er wordt niets verstuurd zonder jouw toestemming: je ziet elk concept en drukt op **Versturen**. **Doe het** en codeeragenten werken hetzelfde. Voor een login heb je altijd een code van een authenticatie-app of een passkey nodig.
