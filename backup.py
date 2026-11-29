@@ -736,7 +736,7 @@ def restrict(store, config_path):
     """A restored Machine with no journal it can read: what the owner took away after the snapshot is unknown, so what
     acts or shares for them without asking waits for them, through the same setters as Settings: connected AIs Off,
     Send without asking off for follow-ups and learnings, and a Fleet's questions answered by themselves (Always)
-    asked first (one that follows the Team Graph held there: Fleet.hold_for_restore). Nothing is deleted and nothing
+    asked first (one that follows the Team Graph held there: security_levels.hold_for_restore). Nothing is deleted and nothing
     else changes (Do it, its tools and coding agents stay as they were). Returns what it restricted, each with its
     value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (backup_review.py)."""
     import ai_access  # noqa: PLC0415
@@ -764,19 +764,23 @@ def restrict(store, config_path):
                 team_learnings.set_pref(db, key, 'off')
                 out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
     if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
+        import security_levels  # noqa: PLC0415
         found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
         with store.connect() as db:
             always = [(ref, fleet_module.ALL, kind) for ref in found.fleets() for kind in fleet_module.RULE_KINDS.get(found.kind_of(ref), ())
                       if found.rule(db, ref, fleet_module.ALL, kind, raw=True)[0] == 'always']
             always += [tuple(r) for r in db.execute("SELECT fleet,member_id,kind FROM fleet_rules WHERE rule='always' AND member_id!=?", (fleet_module.ALL,))]
         for ref, member, kind in always:
-            if member == fleet_module.ALL and found.follows_graph(ref, kind):
-                found.hold_for_restore(ref, kind)  # Always or Never only while it follows the Team Graph: held at Ask me first
+            held = member == fleet_module.ALL and found.follows_graph(ref, kind)
+            if held:  # Always or Never only while it follows the Team Graph: held at Ask me first
+                security_levels.hold_for_restore(found, ref, kind)
             for rule in ('ask', 'never'):  # one that takes no Ask me first at all (brief facts, a teammate's own) goes to Never
                 try:
                     found.set_rule(ref, member, kind, rule=rule)
                 except (OwnerError, ValueError):
                     continue
+                if held:
+                    security_levels.hold_for_restore(found, ref, kind, setting=False)
                 out.append({'kind': 'fleet', 'ref': ref, 'setting': f'rule:{kind}:{member}', 'now': rule, 'back': 'always'})
                 break
     backup_review.add(config['database'], out, 'restricted', timeutil.stamp())

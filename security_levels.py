@@ -200,3 +200,28 @@ def view(db):
             'fleets': [{'id': f.get('id'), 'name': str(f.get('name') or 'Work Fleet')[:80], 'level': fleet_level(f)}
                        for f in directory(db) if f.get('kind') == 'work'],
             'floor': bool(careful_fleets(db))}
+
+
+# ------------------------------------------------------------------ a restore that couldn't read its journal
+
+RESTORE_HOLD = 'restore_hold'  # fleet_meta: {fleet: {kind: 'setting' or 'set'}}, through the Fleet's own set_meta
+
+
+def hold_for_restore(found, fleet, kind, setting=True):
+    """A restore with no journal it can read (backup.restrict): a Fleet's ask that follows the Team Graph, which takes
+    Always or Never only, stops following it while the restore sets Ask me first (setting), and after that while Ask
+    me first is still its rule (Fleet.follows_graph, restore_held)."""
+    ref, held = found.ref(fleet), dict(found.meta(RESTORE_HOLD) or {})
+    found.set_meta(RESTORE_HOLD, {**held, ref: {**(held.get(ref) or {}), kind: 'setting' if setting else 'set'}})
+
+
+def restore_held(found, fleet, kind):
+    """Whether a restore holds this ask at Ask me first. A rule the owner sets since (Always or Never, or Put back under
+    Backup) ends it: the ask follows the Team Graph again."""
+    ref = found.ref(fleet)
+    state = ((found.meta(RESTORE_HOLD) or {}).get(ref) or {}).get(kind)
+    if state != 'set':
+        return state == 'setting'
+    with found.connect() as db:
+        row = db.execute('SELECT rule FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, '*', kind)).fetchone()
+    return bool(row) and row[0] == 'ask'
