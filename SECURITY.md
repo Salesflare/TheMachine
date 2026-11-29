@@ -50,6 +50,8 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 - Keep config, SQLite data, attachments and credentials outside the Git checkout. The installer uses a private data
   directory and mode 600 secret files.
 - Backups contain private evidence and may include secrets. Protect them like the live data.
+- The built-in backup's recovery key opens the whole backup. It is shown once and never kept on the computer, logged
+  or sent. Keep it off the computer, and make a new one (`assistant backup key`) when someone else may have seen it.
 
 ### The model and Do it
 

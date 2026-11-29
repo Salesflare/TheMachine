@@ -263,3 +263,41 @@ Other programs own these: OpenClaw's session transcripts and caches (review and 
 include message text; OpenClaw's `session.maintenance` settings, such as `pruneAfter` and `maxDiskBytes`, bound what it
 keeps), WhatsApp's `wacli` store (`wacli store cleanup --days N` drops chats quiet that long) and browser profiles.
 
+## Backup
+
+`backup` in config.json turns on the built-in backup of a self-hosted Machine (`backup.py`). It is off until
+`assistant backup setup --repository <where>` sets `{"on": true, "repository": "<where>"}`; `restic` names the
+program when it is not on the PATH. The repository is any place restic takes: a folder on another disk, `sftp:`, or a
+cloud bucket, whose access keys go in `restic.env` as `KEY=value` lines.
+
+**The recovery key** is made at setup and shown once (`--save <file>` writes it to a file instead). It is not kept
+on this computer. The repository's password and the key that opens the backed-up messages both come from it, so with
+the key alone a clean install can restore. `assistant backup key` makes a new one: the old one no longer opens the
+backup, and a fresh snapshot follows. A snapshot from before the change also needs the key it was made with
+(`assistant backup restore --earlier-key`).
+
+**What a snapshot holds** is what a full export holds ([Export and import](moving.md)): the databases with their
+messages still sealed, settings, keys and tokens, the workspace and OpenClaw's settings and conversations. The
+message key is never in it, only its copy sealed with the recovery key. Copies of a database made before a change
+go in as snapshots of their own, and only the newest of each kind stays on the disk.
+
+**When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
+taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and
+the newest value of each permission. A restore applies the newest journal before the service starts, whatever
+snapshot it puts back.
+
+**What is kept:** 7 daily, 5 weekly, 12 monthly and every yearly snapshot, the newest 3 before-change snapshots of
+each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
+snapshot's database is restored into a private folder and read, then shredded.
+
+| Command | Does |
+|---|---|
+| `assistant backup status` | On or off, the recovery key's id, the last runs and the last failure (no content) |
+| `assistant backup setup --repository <where>` | Make the repository and the recovery key, and turn it on |
+| `assistant backup now` / `check` | A snapshot or a restore check right away |
+| `assistant backup key` | A new recovery key in place of the current one |
+| `assistant backup restore --repository <where>` | With the service stopped on a clean install: the newest snapshot back (`--snapshot <id>` for another) |
+
+Next to the data folder, `.<data folder>.backup/` holds the repository's password (owner-only, derived from the
+key), `restic.env` and `state.json` (times, snapshot ids and sizes of the last runs). Nothing in it goes into an
+export or a snapshot.

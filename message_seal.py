@@ -23,6 +23,8 @@ protects against reading the database without that account: a copied database fi
 file, someone signed in as another user. It does not protect against root on the same server, which can read the key
 or the running app's memory; nor against what other programs keep (OpenClaw's session transcripts, a chat bridge's
 own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin (INBOX). Backups and exports carry the key with the database, so they stay readable for the owner.
+The built-in backup (backup.py) never carries the key itself: it carries the key sealed with the owner's recovery key
+(RECOVERY_NAME, below), which only the owner holds.
 
 A hosting layer may keep the key off the disk instead (`held_elsewhere`): `message-content.key` is then a link to a file
 in memory (under /run) that the host puts there at every start. Backups of the disk then don't hold the key, and a
@@ -39,6 +41,7 @@ library only, as in network_crypto.py."""
 from __future__ import annotations
 
 import base64
+import contextlib
 import functools
 import hashlib
 import hmac
@@ -47,6 +50,7 @@ import os
 import re
 import secrets
 import sqlite3
+import tempfile
 import time
 import unicodedata
 import zlib
@@ -336,6 +340,112 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
     finally:
         if told:
             waiting(None)
+
+
+# The recovery key (docs/configuration.md#backup): one key the owner prints or stores away from the Machine. It is
+# never written to the disk here. What is kept is the message key sealed with it (RECOVERY_NAME, next to the database,
+# so every backup carries it) and, with backups on, the backup repository's password derived from it (backup.py). With
+# the printed key alone a restore opens the backup repository and then the message key.
+RECOVERY_NAME = 'message-content.recovery'
+RECOVERY_BYTES = 20  # 160 random bits: 32 letters and digits, then a group that catches a typo
+RECOVERY_GROUP = 4
+
+
+class RecoveryError(SealError):
+    pass
+
+
+def _recovery_check(raw):
+    return base64.b32encode(hashlib.blake2b(raw, person=b'mc1-recovery-ck', digest_size=5).digest()).decode()[:RECOVERY_GROUP]
+
+
+def new_recovery_key():
+    """A new recovery key as the owner writes it down: nine groups of four letters and digits. Shown once, kept nowhere."""
+    raw = secrets.token_bytes(RECOVERY_BYTES)
+    letters = base64.b32encode(raw).decode() + _recovery_check(raw)
+    return '-'.join(letters[i:i + RECOVERY_GROUP] for i in range(0, len(letters), RECOVERY_GROUP))
+
+
+def recovery_bytes(text):
+    """The key as typed (any case, with or without spaces and dashes; 0, 1 and 8 read as O, I and B) as its bytes.
+    RecoveryError when it is not one, or a letter is wrong."""
+    letters = re.sub(r'[\s-]', '', str(text or '')).upper().translate(str.maketrans('018', 'OIB'))
+    size = len(base64.b32encode(bytes(RECOVERY_BYTES)))
+    if len(letters) != size + RECOVERY_GROUP or not re.fullmatch('[A-Z2-7]+', letters):
+        raise RecoveryError('That is not a recovery key: it has nine groups of four letters and digits')
+    raw = base64.b32decode(letters[:size])
+    if not hmac.compare_digest(letters[size:], _recovery_check(raw)):
+        raise RecoveryError('A letter or digit of the recovery key is wrong')
+    return raw
+
+
+def _recovery_secret(text, purpose):
+    return hashlib.blake2b(b'mc1-recovery-' + purpose, key=recovery_bytes(text), digest_size=32).digest()
+
+
+def recovery_id(text):
+    """Eight letters that tell recovery keys apart, shown next to the key and kept with what it seals: never the key."""
+    return base64.b32encode(_recovery_secret(text, b'id')).decode()[:8]
+
+
+def repository_password(text):
+    """The backup repository's password, derived from the recovery key, so the printed key alone opens the backups."""
+    return _recovery_secret(text, b'repository').hex()
+
+
+def recovery_path(database):
+    return Path(database).expanduser().parent / RECOVERY_NAME
+
+
+def recovery_info(database):
+    """{'id', 'at'} of the message key's copy sealed with a recovery key, or None when there is none."""
+    try:
+        found = json.loads(recovery_path(database).read_text())
+        return {'id': str(found['id']), 'at': str(found.get('at') or '')}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def seal_with_recovery(database, text, key=None, at=''):
+    """Keep this Machine's message key sealed with the recovery key `text`, next to the database (RECOVERY_NAME,
+    owner-only). Returns the key's id, or None when the database has no message key (message protection off)."""
+    key = key or load_key(database)
+    if not key:
+        return None
+    sealed = Sealer(_recovery_secret(text, b'wrap')).seal_bytes(key)
+    path = recovery_path(database)
+    body = json.dumps({'format': 1, 'id': recovery_id(text), 'at': at, 'sealed': base64.b64encode(sealed).decode()})
+    fd, name = tempfile.mkstemp(prefix='.' + RECOVERY_NAME + '-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            out.write(body + '\n')
+            out.flush()
+            os.fsync(out.fileno())
+        os.chmod(name, 0o600)
+        os.replace(name, path)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(name)
+    return recovery_id(text)
+
+
+def open_with_recovery(path, text):
+    """The message key from a RECOVERY_NAME file (a restored backup's), opened with the recovery key as typed.
+    RecoveryError when the key is not the one it was sealed with."""
+    try:
+        found = json.loads(Path(path).read_text())
+        sealed = base64.b64decode(found['sealed'])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RecoveryError('The backup holds no readable copy of the message key') from None
+    if not hmac.compare_digest(str(found.get('id', '')), recovery_id(text)):
+        raise RecoveryError('This recovery key is not the one this snapshot was made with; a snapshot from before a key change needs the earlier key')
+    try:
+        key = Sealer(_recovery_secret(text, b'wrap')).open_bytes(sealed)
+    except SealError:
+        raise RecoveryError('This recovery key does not open the message key in this backup') from None
+    if len(key) != 32:
+        raise RecoveryError('The backup holds no readable copy of the message key')
+    return key
 
 
 class Sealer:
