@@ -222,7 +222,7 @@ class Tunnel:
             stream = self.streams.pop(sid, None)
         if stream and not stream.closed:
             stream.closed = True
-            _close(stream.local)
+            _end(stream.local)  # the listener's thread for it closes it
         if tell:
             try:
                 self.send(END, sid)
@@ -289,7 +289,7 @@ class Tunnel:
             try:
                 self.send(PING, 0, b'm')
             except OSError:
-                _close(self.sock)
+                _end(self.sock)  # run() sees it end; the request's thread closes it
                 return
 
 
@@ -309,11 +309,11 @@ def carry(rfile, connection, seen_as=None):
         _tunnels.append(tunnel)
         while len(_tunnels) > TUNNELS:
             old = _tunnels.pop(0)
-            _close(old.sock)
+            _end(old.sock)
         _lock.notify_all()
         moved = list(_direct)
     for conn in moved:  # the browser opens them again, through the computer
-        _close(conn)
+        _end(conn)
     LOG.info('browser exit: a computer connected (%s)', str(tunnel.app.get('os') or '?')[:12])
     try:
         tunnel.welcome()  # once it is the one in use: what the app sends after this has a tunnel to go to
@@ -383,14 +383,25 @@ def challenge(config, host, what, now=None):
 def reset():
     with _lock:
         for t in _tunnels:
-            _close(t.sock)
+            _end(t.sock)
         _tunnels.clear()
         _ways.clear()
         _told.clear()
         _direct.clear()
 
 
+def _end(sock):
+    """Ends a socket another thread is using: shutdown wakes that thread's read or write, and only the thread that owns
+    the socket closes it. A close from here frees the socket's number at once; the owner, about to wait on it, then
+    waits on whichever connection opens next with that number (WRITE seconds, or reads its bytes)."""
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 def _close(sock):
+    """Closes a socket this thread owns."""
     try:
         sock.shutdown(socket.SHUT_RDWR)
     except OSError:
@@ -475,10 +486,10 @@ class Listener(socketserver.ThreadingTCPServer):
         super().__init__(('127.0.0.1', port), _Handler)
 
     def server_close(self):
-        """Closed with the browser's connections that are still open."""
+        """Closed with the browser's connections that are still open (ended here, closed by their own threads)."""
         super().server_close()
         for conn in list(self.open):
-            _close(conn)
+            _end(conn)
 
 
 class _Handler(socketserver.BaseRequestHandler):

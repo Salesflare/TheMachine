@@ -753,11 +753,17 @@ class AppSocket:
         except (EOFError, OSError, struct.error, ValueError):
             return b''
 
-    def close(self):
+    def end(self):
+        """From another thread (cancel, the timeout): the reader's readline() returns b''; the reader closes it. A close
+        here would free the socket's number while the reader may be about to wait on it, and it would wait on whatever
+        connection takes that number next."""
         try:
             self.sock.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+
+    def close(self):
+        self.end()
         try:
             self.sock.close()
         except OSError:
@@ -1055,7 +1061,7 @@ class AppServerCodex:
             stop_unit(live['unit'])
             (folder / SERVER_FILE).unlink(missing_ok=True)
             raise Stopped('failed', 'I could not reach the Codex app server I started') from None
-        flags = Handle(lambda: (stop_unit(live['unit']), chan.close()))
+        flags = Handle(lambda: (stop_unit(live['unit']), chan.end()))  # the finally below closes it
         procs[job['id']] = flags
         state = {'size': 0, 'n': 0, 'summary': '', 'error': '', 'status': None}
         dog = Watchdog(state, timeout, epoch(job.get('started_at')), lambda kind: (setattr(flags, 'timed_out', kind), stop_proc(flags)))
