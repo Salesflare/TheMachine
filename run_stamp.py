@@ -317,7 +317,8 @@ def models(db, run_id, session_key, agent_db, at):
 
 def resolve(db, run_id, attempt):
     """What a stamp says, from the rows alone: the run (kind, code version, status), the attempt (asked and reported
-    model, effort, failure code) and the fixed prompt parts it was given with their text. None when the run is not
+    model, effort, failure code), the fixed prompt parts it was given with their text, and everything else it was given
+    (run_record.inputs: its references and the memory it read). None when the run is not
     in the record."""
     run = db.execute('SELECT id,kind,code_version,status,started_at,finished_at FROM runs WHERE id=?', (str(run_id),)).fetchone()
     if not run:
@@ -328,4 +329,4 @@ def resolve(db, run_id, attempt):
         "SELECT i.ref,i.version,p.text FROM run_inputs i LEFT JOIN prompt_parts p ON p.hash=i.version WHERE i.run_id=? AND i.kind='instructions' ORDER BY i.id",
         (str(run_id),))]
     return {'run': dict(zip(('id', 'kind', 'code_version', 'status', 'started_at', 'finished_at'), run)),
-            'attempt': dict(zip(keys, try_row)) if try_row else None, 'instructions': parts}
+            'attempt': dict(zip(keys, try_row)) if try_row else None, 'instructions': parts, 'inputs': run_record.inputs(db, run_id)}

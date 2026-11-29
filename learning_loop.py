@@ -34,7 +34,20 @@ CREATE TABLE IF NOT EXISTS learning_signals(kind TEXT NOT NULL,ref TEXT NOT NULL
   tries INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,PRIMARY KEY(kind,ref));
 CREATE TABLE IF NOT EXISTS learning_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS learned_fixes(key TEXT PRIMARY KEY,state TEXT NOT NULL,text TEXT,at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS learning_claims(kind TEXT NOT NULL,ref TEXT NOT NULL,run_id TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(kind,ref,run_id));
+CREATE INDEX IF NOT EXISTS learning_claims_run ON learning_claims(run_id);
+CREATE TABLE IF NOT EXISTS learning_change_signals(change_id INTEGER NOT NULL,kind TEXT NOT NULL,ref TEXT NOT NULL,basis TEXT NOT NULL,
+  PRIMARY KEY(change_id,kind,ref));
+CREATE INDEX IF NOT EXISTS learning_change_signals_ref ON learning_change_signals(kind,ref);
+CREATE TABLE IF NOT EXISTS fact_overturns(fact_id INTEGER NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,PRIMARY KEY(fact_id,event_id));
+CREATE INDEX IF NOT EXISTS fact_overturns_event ON fact_overturns(event_id);
 '''
+# The trail (ids only, no text): learning_claims keeps every pass that claimed a signal (learning_signals.run_id is the
+# latest only); learning_change_signals the signals each applied change came from: `cited` (the pass named them, from)
+# or `batch` (it named none: the whole page it read); fact_overturns the newer messages that ended a fact
+# (Store.fact_overturned). Rows stay with the change, the claim or the fact; a message delete takes the rows naming it
+# (forget_events).
+BASES = ('cited', 'batch')
 # learned_fixes: what the owner left off the first look's old summary (removed). Machines that used it keep the rows,
 # and Undo of such a change under Learning, Changes still clears it.
 HOURS = 12            # a pass at most this often
@@ -234,10 +247,81 @@ def waiting(db, since):
 
 
 def claim(db, run_id, keys):
-    """The signals a starting pass reads: in flight until it is applied (done) or ends without (pending again)."""
+    """The signals a starting pass reads: in flight until it is applied (done) or ends without (pending again). Each
+    claim is also kept (learning_claims), so a retry adds its run next to the one before instead of overwriting it."""
+    at = now()
     db.executemany("INSERT INTO learning_signals(kind,ref,at,status,run_id,tries,updated_at) VALUES(?,?,?,'claimed',?,0,?) "
                    "ON CONFLICT(kind,ref) DO UPDATE SET status='claimed',run_id=excluded.run_id,updated_at=excluded.updated_at",
-                   [(kind, ref, at, run_id, now()) for kind, ref, at in keys])
+                   [(kind, ref, when, run_id, at) for kind, ref, when in keys])
+    db.executemany('INSERT OR IGNORE INTO learning_claims(kind,ref,run_id,at) VALUES(?,?,?,?)', [(kind, str(ref), run_id, at) for kind, ref, _ in keys])
+
+
+def trail(db, change_id, change, keys):
+    """The signals a change came from, as rows: the ones it cites (from: the n of a signal on the page, 1-based, in the
+    order of keys), else the whole batch the pass read. Returns how many."""
+    keys = [k for k in keys or () if isinstance(k, (list, tuple)) and len(k) >= 2]
+    cited = sorted({n for n in change.get('from') or () if isinstance(n, int) and 1 <= n <= len(keys)})
+    picked, basis = ([keys[n - 1] for n in cited], 'cited') if cited else (keys, 'batch')
+    db.executemany('INSERT OR IGNORE INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,?,?,?)',
+                   [(change_id, str(k[0]), str(k[1]), basis) for k in picked])
+    return len(picked)
+
+
+def signals_of(db, fact_id):
+    """[(kind, ref, basis)] of the signals the loop learned a fact or rule from (learning_change_signals), [] for one it
+    didn't learn or learned before the trail was kept."""
+    ensure(db)
+    return [tuple(r) for r in db.execute(
+        "SELECT s.kind,s.ref,s.basis FROM learning_change_signals s JOIN learning_changes c ON c.id=s.change_id "
+        "WHERE c.kind IN ('fact','draft') AND c.target=? ORDER BY s.kind,s.ref", (str(int(fact_id)),))]
+
+
+def turned_down(db, kind, text):
+    """Whether the owner took this fact or rule out before: one with these words (case and spacing aside) that they
+    forgot, removed or whose learning they undid. One the loop itself replaced, merged, ended or set aside is not: its
+    newer wording may come back. A text-free check on rows that stay, so a forgotten fact is never learned again."""
+    said = ' '.join(str(text or '').casefold().split())
+    rows = [r[0] for r in db.execute('SELECT id,text FROM facts WHERE kind=? AND removed_at IS NOT NULL AND merged_into IS NULL', (kind,))
+            if ' '.join(str(r[1] or '').casefold().split()) == said]
+    if not rows:
+        return False
+    replaced = set()
+    for (before,) in db.execute("SELECT before FROM learning_changes WHERE kind IN ('fact','draft') AND status='applied' AND before IS NOT NULL"):
+        try:
+            replaced.add(int(json.loads(before).get('id')))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return any(r not in replaced for r in rows)
+
+
+def forget_events(db, event_ids):
+    """Messages that were deleted: the trail rows that name them go (a miss signal is its message's id; a fact's
+    overturning message). Returns how many."""
+    ensure(db)
+    ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    gone = 0
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        marks = ','.join('?' * len(part))
+        gone += db.execute(f'DELETE FROM fact_overturns WHERE event_id IN ({marks})', part).rowcount
+        for table in ('learning_claims', 'learning_change_signals'):
+            gone += db.execute(f"DELETE FROM {table} WHERE kind='miss' AND ref IN ({marks})", [str(p) for p in part]).rowcount
+    return gone
+
+
+def overturned(db, fact_id, event_ids):
+    """Keep the messages that ended a fact with it (Store.fact_overturned): ids only, and a Bring back leaves them."""
+    ensure(db)
+    at = timeutil.now()
+    db.executemany('INSERT OR IGNORE INTO fact_overturns(fact_id,event_id,at) VALUES(?,?,?)', [(int(fact_id), int(i), at) for i in event_ids])
+
+
+def forget_facts(db, fact_ids):
+    """Facts deleted for good (a person deleted, Work Fleet removal): their overturning links go. Returns how many."""
+    ensure(db)
+    ids = sorted({int(i) for i in fact_ids or () if str(i).lstrip('-').isdigit()})
+    return sum(db.execute(f"DELETE FROM fact_overturns WHERE fact_id IN ({','.join('?' * len(ids[i:i + 500]))})", ids[i:i + 500]).rowcount
+               for i in range(0, len(ids), 500))
 
 
 def unapplied(db):
@@ -459,7 +543,7 @@ def apply(db, run_id, voice_check, link=None):
                 db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES(?,?,'learned',?,?) ON CONFLICT(channel) DO UPDATE SET "
                            'text=excluded.text,source=excluded.source,ref=excluded.ref,updated_at=excluded.updated_at', (channel, text, 'tune:' + run_id, now()))
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (now(), f'{channel} voice: {text}', 'tune:' + run_id))
-                _record(db, run_id, 'voice', channel, json.dumps(dict(current)) if current else None, text, change['why'])
+                trail(db, _record(db, run_id, 'voice', channel, json.dumps(dict(current)) if current else None, text, change['why']), change, given.get('keys'))
             else:
                 from machine.store import facts  # it imports this module
                 kind, text = change['kind'], change['text']
@@ -468,6 +552,8 @@ def apply(db, run_id, voice_check, link=None):
                     continue
                 scope, side, node = placed
                 if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (kind, text)).fetchone():
+                    continue
+                if turned_down(db, kind, text):  # the owner took it out: never learned again
                     continue
                 old = db.execute('SELECT id,text FROM facts WHERE id=? AND kind=? AND removed_at IS NULL', (change.get('replaces'), kind)).fetchone() \
                     if change.get('replaces') else None
@@ -489,7 +575,8 @@ def apply(db, run_id, voice_check, link=None):
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
                 elif link and not node:  # a fact that names one record is tied to it (fact_links.py)
                     link(db, fact_id, text)
-                _record(db, run_id, kind, fact_id, json.dumps({'id': old['id'], 'text': old['text']}) if old else None, text, change['why'])
+                trail(db, _record(db, run_id, kind, fact_id, json.dumps({'id': old['id'], 'text': old['text']}) if old else None, text, change['why']),
+                      change, given.get('keys'))
             done += 1
         except (ValueError, KeyError, TypeError):
             continue

@@ -1034,6 +1034,13 @@ names you needs a to-do"). It costs no turn of its own.
   from their last pass that went through.
 - Each change is applied and kept in `learning_changes` with what it replaced and why. **Learning, Changes** lists them
   with **Undo**.
+- **The trail.** Each change names the signals it came from (`learning_change_signals`: the ones the pass cited, basis
+  `cited`, or its whole batch, basis `batch`), and every pass that claimed a signal is kept (`learning_claims`, by run
+  id), so a fact resolves to its signals and runs after a retry (`learning_loop.signals_of`). The messages that ended a
+  fact are kept with it (`fact_overturns`); a **Bring back** keeps them as history. The trail is ids only. A message
+  deleted for good takes the rows that name it, and a fact deleted for good takes its `fact_overturns`.
+- A fact or rule the owner forgot or undid is never learned again from new signals that say the same words
+  (`learning_loop.turned_down`). One the loop itself replaced can come back.
 - A voice the owner wrote is never changed by the loop, and an undo is refused when the owner changed that voice or fact
   since.
 - **Where it holds** (config `learning_scope`). Each signal keeps the context it came from (`learning_loop.contexts`):
@@ -1174,7 +1181,7 @@ as before: nothing reads these rows yet except `run_record.conversation` and the
 | --- | --- | --- |
 | `runs` | piece of AI work (the Gateway job id) | kind, session, to-do, the turn that started it, code version, times, how it ended |
 | `run_attempts` | model try | what was asked (`asked_provider`, `asked_model`, `asked_effort`; `default` when the start named none) and what ran (`provider`, `model`, `effort`), `basis` (`reported` or `unknown`), `fallback`, status, a failure code, token counts |
-| `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version, the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id |
+| `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version, the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id; `run_record.inputs` reads the two as one list (kind `memory.<kind>` for memory) |
 | `run_turns` | turn of the conversation | `role` (`start`, `owner`, `reply`, `asked`, `stopped`), the text (sealed at rest), when, where it came from, and `gap` when the text is not there |
 
 `run_record.open_run` and `open_attempt` are the one place a writer opens a run and a try. Today the Gateway runs call
@@ -1216,7 +1223,8 @@ What the installed plugin does not report is labeled, never guessed:
 A row The Machine's AI writes names the run and the try that wrote it (`run_stamp.py`), so a later reader can tell
 which model, which instructions and which release produced it. From the rows alone a stamp resolves to the run (kind,
 code version from the release tag, how it ended), the try (what was asked and what ran, `fallback`, a failure code)
-and the fixed instructions it was given, with their text (`run_stamp.resolve`).
+and the fixed instructions it was given, with their text, and everything the run had, memory included
+(`run_stamp.resolve`).
 
 | Table | One row per | Holds |
 | --- | --- | --- |

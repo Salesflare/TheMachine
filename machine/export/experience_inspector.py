@@ -664,7 +664,7 @@ def outcome(r):
 
 # ------------------------------------------------------------------ learned
 
-@reads('facts', 'rule_changes', 'learning_changes', 'learning_signals', 'profile_runs', 'decisions', 'draft_edits')
+@reads('facts', 'rule_changes', 'learning_changes', 'learning_signals', 'learning_change_signals', 'profile_runs', 'decisions', 'draft_edits')
 def learned(r):
     sid = r.todo['id']
     choices = [d['id'] for d in r.rows('SELECT * FROM decisions WHERE suggestion_id=?', (sid,)) if r.before(d['created_at'])]
@@ -709,9 +709,15 @@ def learned(r):
         run = r.rows('SELECT * FROM profile_runs WHERE run_id=?', (s['run_id'],)) if read and s['run_id'] else []
         if run and run[0]['finished_at'] and 'evidence' in run[0].keys() and run[0]['evidence'] is None:
             r.gap('learned', 'run.evidence', *r.missing(run[0]['finished_at'], retention.PROFILE_EVIDENCE_DAYS), 'learning_run:' + s['run_id'])
-    if signals:
-        r.gap('learned', 'change.from_signal', 'never_recorded', 'A learning run\'s changes do not name the signals they came from, '
-              'so what this to-do taught is not linked to it.')
+    trail = [t for s in signals for t in r.rows('SELECT t.*,c.at FROM learning_change_signals t JOIN learning_changes c ON c.id=t.change_id '
+                                                'WHERE t.kind=? AND t.ref=? ORDER BY t.change_id', (s['kind'], s['ref'])) if r.before(t['at'])] \
+        if signals else []
+    for t in trail:  # the change a signal of this to-do went into (learning_loop.trail)
+        r.add('learned', 'change.from_signal', t['at'], 'machine', 'learning_change_signals', 'recorded', f"change:{t['change_id']}",
+              signal=f"{t['kind']}:{t['ref']}", basis=t['basis'])
+    if signals and not trail:
+        r.gap('learned', 'change.from_signal', 'never_recorded', 'No learning change names the signals of this to-do: none was learned from them, '
+              'or it was learned before changes kept the signals they came from.')
     if len(r.steps['learned']) == before:
         r.gap('learned', 'learned', 'unknown', 'Nothing learned is linked to this to-do. A rule learned from it would not say so.')
 
