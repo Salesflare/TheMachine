@@ -125,8 +125,13 @@ class FourStates(Case):
             world.send(todo, revision)
         world.read_at = '2026-10-06T08:00:00+00:00'
         sent, = read(world, todo)['steps']['executed']
-        self.assertEqual(sent['sent'], 'as_written')  # the payload hashes to the revision the run made, and the owner edited nothing
-        # The same send, when the owner had edited an earlier draft: not provable either way, so it says so
+        # the delivery outcome stored when it settled (action_outcomes.settled): the payload hashes to the run's revision, no edit
+        self.assertEqual((sent['sent'], sent['sent_judged_by']), ('as_written', 'rule:hash_and_no_edit'))
+        # A job from before outcomes were kept: worked out from the rows. When the owner had edited an earlier draft,
+        # it is not provable either way, so it says so
+        world.sql("DELETE FROM outcome_links")
+        world.sql("DELETE FROM outcomes")
+        self.assertEqual(read(world, todo)['steps']['executed'][0]['sent'], 'as_written')
         world.sql("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
                   "VALUES('e1',?,'000000000000','111111111111','email','x','y','dashboard',?)", todo, fx.START)
         found = read(world, todo)
@@ -185,7 +190,7 @@ class AsOf(Case):
         text = json.dumps(found)
         for later in ('valid until Friday', 'signing it today', 'sent-', 'approval-1', 'completed'):
             self.assertNotIn(later, text)
-        self.assertEqual([i['what'] for i in found['steps']['proposed']], ['todo', 'run', 'draft'])
+        self.assertEqual([i['what'] for i in found['steps']['proposed']], ['todo', 'proposal.revision', 'run', 'proposal.revision', 'draft'])
         # Its text is known today only from the edit that replaced it, and that edit is later: so then, it is a gap
         self.assertNotIn('text', found['steps']['proposed'][-1])
         self.assertNotIn('The quote is attached', text)
@@ -193,24 +198,66 @@ class AsOf(Case):
         self.assertEqual(found['steps']['proposed'][-1]['states']['shown'], {'at': '2026-10-05T08:30:00+00:00'})
         self.assertEqual(found['steps']['executed'], [])
         self.assertEqual(found['status'], {'value': 'prepared', 'state': 'recorded'})
-        self.assertNotIn('text', found['steps']['proposed'][0])  # the to-do's row was rewritten since: today's text is not then's
-        self.assertIn(('proposed', 'todo.text', 'overwritten'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
+        # the to-do's row was rewritten since: what it read then comes from the proposal log, the run's revision
+        todo_then, revision = found['steps']['proposed'][0], found['steps']['proposed'][3]
+        self.assertEqual((todo_then['revision'], todo_then['text']), (revision['revision'], revision['text']))
+        self.assertEqual(revision['made_by'], 'preparation')
+        self.assertNotIn(('proposed', 'todo.text', 'overwritten'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
 
-    def test_a_row_rewritten_after_the_cutoff_is_a_gap_and_never_its_later_value(self):
+    def test_a_job_reads_as_its_kept_states_then_and_never_its_later_value(self):
         world, todo = self.case(fx.proposal_edit_send_reply)
         found = read(world, todo, '2026-10-05T08:50:30+00:00')  # approved, the outbox job made, not gone out yet
         job, = found['steps']['executed']
-        self.assertNotIn('status', job)
+        self.assertEqual((job['status'], [p['state'] for p in job['passed']]), ('queued', ['queued']))  # action_states, as of then
         self.assertNotIn('receipt', job)
+        self.assertNotIn('sent', json.dumps(job))
+        self.assertNotIn('action.state', {g['what'] for g in found['gaps']})
+        # Without the job's kept states (an older Machine), the row of today is not read back: a gap
+        world.sql('DELETE FROM action_states')
+        found = read(world, todo, '2026-10-05T08:50:30+00:00')
+        job, = found['steps']['executed']
+        self.assertNotIn('status', job)
         self.assertIn(('executed', 'action.state', 'overwritten'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
 
-    def test_a_changed_message_shows_no_text_as_of_before_the_change(self):
+    def test_a_changed_message_reads_as_it_did_then_and_its_earlier_reading_is_listed_today(self):
         world, todo = self.case(fx.overwritten_evidence)
+        then, now = read(world, todo, world.as_of), read(world, todo)
+        seen, = then['steps']['seen']
+        self.assertEqual((seen['version'], seen['text'], seen['built_from_version']), (1, 'The meeting is at ten.', 1))
+        self.assertNotIn(fx.LATER, json.dumps(then))
+        self.assertEqual(then['steps']['proposed'][0]['text'], 'Robin moved nothing yet.')  # the revision it read as then
+        current, = now['steps']['seen']
+        self.assertEqual((current['version'], current['state']), (2, 'recorded'))  # the reading before it is kept, so this one is as written
+        self.assertEqual([(x['version'], x['text']) for x in current['earlier']], [(1, 'The meeting is at ten.')])
+        self.assertNotIn('evidence.earlier_readings', {g['what'] for g in now['gaps']})
+
+    def test_without_kept_readings_a_changed_message_shows_no_text_as_of_before_the_change(self):
+        world, todo = self.case(fx.overwritten_evidence_unkept)
         then, now = read(world, todo, world.as_of), read(world, todo)
         self.assertEqual(then['steps']['seen'], [])
         self.assertNotIn('The meeting is at', json.dumps(then))  # neither the old reading (not kept) nor the new one (later)
         self.assertEqual((now['steps']['seen'][0]['version'], now['steps']['seen'][0]['state']), (2, 'current'))
         self.assertIn(('seen', 'evidence.earlier_readings', 'overwritten'), {(g['step'], g['what'], g['kind']) for g in now['gaps']})
+
+    def test_an_earlier_reading_under_an_exclusion_or_of_a_deleted_message_never_shows(self):
+        world, todo = self.case(fx.overwritten_evidence)
+        world.config = {'accounts': [{**fx.OWN, 'exclude': [{'text': [r'at ten\.']}]}]}
+        found = read(world, todo)  # today's reading is not excluded by that rule; the earlier one is
+        current, = found['steps']['seen']
+        self.assertEqual(current['earlier'], [{'version': 1, 'seen_at': current['earlier'][0]['seen_at'], 'replaced_at': current['earlier'][0]['replaced_at']}])
+        self.assertIn(('seen', 'evidence.earlier_readings', 'redacted'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
+        self.assertNotIn('at ten.', json.dumps(found['steps']['seen']))
+        world.config = {'accounts': [dict(fx.OWN)]}
+        with pinned(world.read_at):
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')])
+        for cutoff in (None, world.as_of, world.read_at):
+            with self.subTest(cutoff=cutoff):
+                found = read(world, todo, cutoff)
+                self.assertNotIn('The meeting is at', json.dumps(found))
+                revision = next(i for i in found['steps']['proposed'] if i['what'] == 'proposal.revision')
+                self.assertNotIn('text', revision)  # the revision that rested on it lost its words too
+                if cutoff:  # and so the to-do as it read then; today's to-do row is the app's own, as the owner sees it
+                    self.assertNotIn('Robin moved nothing yet', json.dumps(found))
 
     def test_before_the_to_do_existed_there_is_nothing_at_all(self):
         world, todo = self.case(fx.dismissal)
@@ -223,6 +270,93 @@ class AsOf(Case):
         with pinned(fx.START):
             self.assertEqual(experience.cutoff_of('2026-10-05'), dt.datetime(2026, 10, 5, 23, 59, 59, tzinfo=timeutil.local_tz()))
         self.assertIsNone(experience.cutoff_of(None))
+
+
+class Records(Case):
+    """The newer records fill what the older rows lost: the run record, and outcomes joined with their proof."""
+
+    def gaps(self, found):
+        return {(g['step'], g['what'], g['kind']) for g in found['gaps']}
+
+    def test_a_kept_run_names_its_model_and_its_conversation_and_only_what_had_happened_by_then(self):
+        world, todo = self.case(fx.run_with_its_own_record)
+        found = read(world, todo, detail=True)
+        run = next(i for i in found['steps']['proposed'] if i['what'] == 'run')
+        self.assertEqual((run['kind'], run['code_version'], run['tries'][0]['model'], run['inputs']), ('preparation', 'v-test', 'model-ran', 1))
+        said = {i['what']: i.get('text') for items in found['steps'].values() for i in items if i['store'] == 'run_turns'}
+        self.assertEqual(said, {'run.start': 'Look at the to-do and the message it rests on.', 'chat.owner': 'Keep it short, please.',
+                                'run.reply': 'The team plan fits five people.'})
+        self.assertNotIn('run.start', {i['what']: i.get('text') for i in read(world, todo)['steps']['proposed'] if i.get('text')})  # start text: detail only
+        self.assertFalse({'proposal.model_and_prompt', 'proposal.model_exchange'} & {g['what'] for g in found['gaps']})
+        then = read(world, todo, '2026-10-05T08:10:30+00:00')  # started, before the owner's word and the reply
+        self.assertEqual([i['what'] for i in then['steps']['proposed'] if i['store'] == 'run_turns'], ['run.start'])
+        self.assertEqual(then['steps']['decided'], [])
+        self.assertNotIn('five people', json.dumps(then))
+        self.assertNotIn('status', next(i for i in then['steps']['proposed'] if i['what'] == 'run'))
+
+    def test_a_run_given_a_message_hidden_today_keeps_the_owners_words_only(self):
+        world, todo = self.case(fx.run_with_its_own_record)
+        world.config = {'accounts': [{**fx.OWN, 'exclude': [{'senders': ['robin@client.example']}]}]}
+        found = read(world, todo, detail=True)
+        text = json.dumps(found)
+        for gone in ('team plan fits', 'message it rests on', 'Which plan fits'):
+            self.assertNotIn(gone, text)
+        self.assertIn('Keep it short, please.', text)
+        self.assertIn(('proposed', 'run.turn', 'redacted'), self.gaps(found))
+
+    def test_a_reply_joined_to_the_send_is_its_result_and_goes_with_the_message(self):
+        world, todo = self.case(fx.reply_joined_to_the_send)
+        reply = next(i for i in read(world, todo)['steps']['outcome'] if i['what'] == 'reply')
+        self.assertEqual((reply['certainty'], reply['judged_by']), ('likely', 'rule:same_thread'))
+        self.assertTrue(any(p.startswith('event:') for p in reply['proof']))
+        self.assertNotIn('reply', [i['what'] for i in read(world, todo, '2026-10-05T09:00:00+00:00')['steps']['outcome']])
+        with pinned(world.read_at):  # the answer is deleted at its source: its link goes, the reply stays a bare fact
+            world.store.commit_page('own', {}, [world.store.tombstone('own', 'm2')])
+        found = read(world, todo)
+        reply = next(i for i in found['steps']['outcome'] if i['what'] == 'reply')
+        self.assertFalse(any(p.startswith('event:') for p in reply['proof']))
+        self.assertNotIn('signing it today', json.dumps(found))
+
+
+class Situation(Case):
+    """A situation read from a message: across the to-dos of its conversation, and what never became a to-do."""
+
+    def situation(self, world, event_id, as_of=None):
+        db = experience.connect(world.path)
+        try:
+            with pinned(world.read_at):
+                return experience.situation(db, event_id, as_of, world.config)
+        finally:
+            db.close()
+
+    def test_one_conversation_gives_both_to_dos_and_what_made_none_and_nothing_from_another(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        found = self.situation(world, first)
+        self.assertEqual([m['event'] for m in found['thread']], [first, first + 1, first + 2])
+        self.assertEqual([t['steps']['proposed'][0]['title'] for t in found['todos']], ['Send Robin the pilot quote', 'Send Robin the contract'])
+        made_none, = found['not_made']
+        self.assertEqual((made_none['kind'], made_none['reason']), ('no_todo', 'A thank-you needs no to-do.'))
+        self.assertNotIn('Another conversation', json.dumps(found))
+        self.assertIn('Made no to-do of', experience.situation_text(found))
+        # As of before the second message: one to-do, and nothing weighed yet
+        then = self.situation(world, first, '2026-10-05T08:05:00+00:00')
+        self.assertEqual(([m['event'] for m in then['thread']], len(then['todos']), then['not_made']), ([first], 1, []))
+        self.assertNotIn('contract', json.dumps(then))
+        self.assertFalse(self.situation(world, first, '2026-10-01')['existed'])
+
+    def test_a_message_hidden_today_is_not_found_and_takes_the_words_that_rested_on_it(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        world.config = {'accounts': [{**fx.OWN, 'exclude': [{'text': ['good weekend']}]}]}
+        found = self.situation(world, first)
+        self.assertEqual((len(found['thread']), found['not_made']), (2, []))  # what rested on it alone is not read at all
+        self.assertNotIn('thank-you', json.dumps(found))
+        self.assertNotIn('good weekend', json.dumps(found))
+        self.assertIn(('seen', 'evidence.message', 'redacted'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
+        with self.assertRaises(experience.NotFound):
+            self.situation(world, first + 2)
+        for missing in ('999', 'abc', ''):
+            with self.subTest(missing), self.assertRaises(experience.NotFound):
+                self.situation(world, missing)
 
 
 class ReadOnly(Case):
@@ -297,14 +431,24 @@ class Access(Case):
             self.assertNotIn('REMOVED', json.dumps(experience.coverage(db, None, world.config)))
         db.close()
 
-    def test_a_removed_fact_is_a_gap_without_its_words_and_an_edited_one_does_not_claim_its_old_wording(self):
+    def test_a_removed_fact_is_a_gap_without_its_words_and_an_edited_one_shows_its_old_wording_from_the_change_log(self):
         world, todo = self.case(fx.corrected_fact)
         found = read(world, todo)
-        fact, = found['steps']['learned']
+        fact, reworded = found['steps']['learned']
         self.assertEqual((fact['text'], fact['state'], fact['voice']), ('You keep Tuesday mornings free for deep work.', 'current', 'owner'))
+        self.assertEqual((reworded['before'], reworded['after'], reworded['by']),
+                         ('You keep Tuesdays free for deep work.', 'You keep Tuesday mornings free for deep work.', 'owner'))
         self.assertNotIn('REMOVED', json.dumps(found))
+        self.assertEqual(sorted(g['kind'] for g in found['gaps'] if g['step'] == 'learned'), ['redacted'])
+        # As of before the edit, the fact reads as it did then, and the edit is not there yet
+        then = read(world, todo, '2026-10-05T12:00:00+00:00')
+        self.assertEqual([(i['what'], i.get('text')) for i in then['steps']['learned']], [('fact', 'You keep Tuesdays free for deep work.')])
+        self.assertNotIn('mornings', json.dumps(then))
+        # Without the change log (an older Machine), the earlier wording is not claimed
+        world.sql('DELETE FROM changes')
+        found = read(world, todo)
         self.assertNotIn('Tuesdays free', json.dumps(found))
-        self.assertEqual(sorted(g['kind'] for g in found['gaps'] if g['step'] == 'learned'), ['redacted', 'unknown'])
+        self.assertIn(('learned', 'fact.earlier_wording', 'unknown'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
 
     def test_a_message_under_an_exclusion_rule_of_today_or_from_an_account_that_left_is_hidden(self):
         world, todo = self.case(fx.nothing_proposed)

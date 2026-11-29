@@ -11,10 +11,11 @@ from pathlib import Path
 import test_ux  # noqa: F401  (puts the app on the path)
 import machine.main as machine_main
 import next_actions
+import run_record
 import talk_live
 import timeutil
 import work_removal
-from machine.store import first_pass
+from machine.store import action_outcomes, first_pass, proposals
 from pinned import pinned
 
 START = '2026-10-05T08:00:00+00:00'
@@ -99,6 +100,9 @@ class World:
         self.app().action('confirm_action', {'suggestion_id': sid, 'revision': revision, 'approval_id': approval}, owner_dashboard=True)
         self.tick(minutes=1)
         self.app().action_step(Transport())
+        # sending and sent fall on one pinned moment, so the job-state trigger takes SQLite's own clock, which no pin
+        # moves: put those states back on the case's clock
+        self.sql("UPDATE action_states SET at=? WHERE at>?", timeutil.now(), timeutil.now())
 
 
 def world(build):
@@ -114,13 +118,14 @@ def world(build):
 
 # ------------------------------------------------------------------ the cases
 
-@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo', 'run', 'draft', 'draft'], 'shown': ['draft.shown'],
+@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo', 'proposal.revision', 'run', 'proposal.revision', 'draft', 'proposal.revision', 'draft',
+                                                                'proposal.revision'], 'shown': ['draft.shown'],
                 'decided': ['decision', 'todo.moved', 'todo.moved', 'draft.edit', 'decision', 'decision', 'todo.moved'], 'executed': ['action'],
                 'outcome': ['todo.closed', 'message_after_send'], 'learned': ['signal']},
-         gaps=['proposed todo.earlier_text overwritten', 'proposed proposal.model_and_prompt never_recorded',
+         gaps=['proposed proposal.unattributed unknown', 'proposed proposal.model_and_prompt never_recorded',
                'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded',
                'shown todo.opened never_recorded', 'decided decision.what_was_on_screen never_recorded', 'proposed run.memory_read unknown',
-               'outcome reply.link never_recorded', 'learned change.from_signal never_recorded'])
+               'outcome reply.link not_yet', 'learned change.from_signal never_recorded'])
 def proposal_edit_send_reply(w):
     """The Machine drafts a reply, the owner sees it, rewrites it and sends it, and an answer comes back."""
     first, = w.arrive(mail('m1', START, 'Could you send the quote for the pilot this week?'))
@@ -146,7 +151,7 @@ def proposal_edit_send_reply(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence', 'first_pass'], 'proposed': ['todo'], 'decided': ['decision', 'todo.moved'], 'outcome': ['todo.closed']},
+@fixture(chain={'seen': ['evidence', 'first_pass'], 'proposed': ['todo', 'proposal.revision'], 'decided': ['decision', 'todo.moved'], 'outcome': ['todo.closed']},
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision.what_was_on_screen never_recorded', 'learned learned unknown'])
@@ -162,7 +167,7 @@ def dismissal(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo']},
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision']},
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision not_yet', 'outcome outcome not_yet', 'learned learned unknown'])
@@ -172,9 +177,9 @@ def nothing_proposed(w):
     return w.todo('lease', 'Lease renews in March', 'Heads-up only.', [first])
 
 
-@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo', 'draft'], 'decided': ['decision', 'todo.moved', 'todo.moved'],
-                'executed': ['outside.action'], 'outcome': ['result.state']},
-         gaps=['proposed todo.earlier_text overwritten', 'proposed proposal.model_and_prompt never_recorded',
+@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo', 'proposal.revision', 'proposal.revision', 'draft'],
+                'decided': ['decision', 'todo.moved', 'todo.moved'], 'executed': ['outside.action'], 'outcome': ['result.state']},
+         gaps=['proposed proposal.model_and_prompt never_recorded',
                'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded', 'shown draft.shown unknown',
                'shown todo.opened never_recorded', 'decided decision.what_was_on_screen never_recorded', 'outcome outcome not_yet',
                'learned learned unknown'])
@@ -194,7 +199,8 @@ def action_outside(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo'], 'decided': ['decision', 'todo.moved', 'talk.line', 'talk.line'], 'learned': ['fact']},
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision'], 'decided': ['decision', 'todo.moved', 'talk.line', 'talk.line'],
+                'learned': ['fact']},
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision.what_was_on_screen never_recorded', 'decided conversation.machine_side openclaw_only', 'outcome outcome not_yet'])
@@ -212,11 +218,12 @@ def conversation_only_learning(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo'], 'decided': ['decision', 'todo.moved', 'decision'], 'learned': ['fact']},
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision'], 'decided': ['decision', 'todo.moved', 'decision'],
+                'learned': ['fact', 'fact.reworded']},
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision.what_was_on_screen never_recorded', 'decided conversation.machine_side openclaw_only', 'outcome outcome not_yet',
-               'learned fact.earlier_wording unknown', 'learned fact redacted', 'seen coverage.since_last_read not_yet'])
+               'learned fact redacted', 'seen coverage.since_last_read not_yet'])
 def corrected_fact(w):
     """Two facts are kept from the owner's notes; they reword one and remove the other."""
     first, = w.arrive(mail('m1', START, 'Is Tuesday fine for the review?'))
@@ -233,13 +240,13 @@ def corrected_fact(w):
     return sid
 
 
-@fixture(chain={'proposed': ['todo']},
-         gaps=['seen evidence.list overwritten', 'seen evidence.reading overwritten', 'proposed todo.text overwritten',
-               'proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision']},
+         gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'shown todo.opened never_recorded', 'decided decision unknown',
                'decided todo.status never_recorded', 'outcome outcome unknown', 'outcome result.state overwritten', 'learned learned unknown'])
 def overwritten_evidence(w):
-    """A message changes after its to-do was made. Read as of before the change, how it read then is not there."""
+    """A message changes after its to-do was made. Read as of before the change, it reads as it did then: the earlier
+    reading (event_versions) and the to-do's revision that rested on it (the proposal log)."""
     first, = w.arrive(mail('m1', START, 'The meeting is at ten.'))
     sid = w.todo('meeting', 'Meeting at ten', 'Robin moved nothing yet.', [first])
     w.tick()
@@ -248,8 +255,19 @@ def overwritten_evidence(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo'], 'decided': ['decision', 'todo.moved']},
-         gaps=['seen evidence.message redacted', 'proposed proposal.model_and_prompt never_recorded',
+@fixture(chain={'proposed': ['todo']},
+         gaps=['seen evidence.list overwritten', 'seen evidence.reading overwritten', 'proposed todo.text overwritten',
+               'proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
+               'proposed proposal.options_left_out never_recorded', 'shown todo.opened never_recorded', 'decided decision unknown',
+               'decided todo.status never_recorded', 'outcome outcome unknown', 'outcome result.state overwritten', 'learned learned unknown'])
+def overwritten_evidence_unkept(w):
+    """The same, on a Machine that keeps no earlier readings and no proposal log: how it read then is not there."""
+    w.store.config = {**w.store.config, 'keep_versions': False, 'keep_proposals': False}  # its own: Store.config is the class's
+    return overwritten_evidence(w)
+
+
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision'], 'decided': ['decision', 'todo.moved']},
+         gaps=['seen evidence.message redacted', 'proposed proposal.revision redacted', 'proposed proposal.model_and_prompt never_recorded',
                'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded', 'proposed draft unknown',
                'shown todo.opened never_recorded', 'decided decision.what_was_on_screen never_recorded', 'outcome outcome not_yet',
                'learned learned unknown', 'seen coverage.since_last_read not_yet'])
@@ -268,7 +286,7 @@ def work_fleet_removal(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'run'], 'decided': ['decision', 'todo.moved'], 'outcome': ['todo.closed']},
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision', 'run'], 'decided': ['decision', 'todo.moved'], 'outcome': ['todo.closed']},
          gaps=['proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
                'decided decision.what_was_on_screen never_recorded', 'proposed run.tool_calls expired', 'proposed run.memory_read expired',
@@ -287,7 +305,7 @@ def expired_run(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo']},
+@fixture(chain={'seen': ['evidence', 'evidence'], 'proposed': ['todo', 'proposal.revision']},
          gaps=['seen coverage.pause never_recorded', 'proposed proposal.model_and_prompt never_recorded',
                'proposed proposal.model_exchange openclaw_only', 'proposed proposal.options_left_out never_recorded', 'proposed draft unknown',
                'shown todo.opened never_recorded', 'decided decision not_yet', 'outcome outcome not_yet', 'learned learned unknown'])
@@ -312,8 +330,8 @@ def work_fleet_removal_whole_todo(w):
     return sid
 
 
-@fixture(chain={'seen': ['evidence'], 'proposed': ['todo']},
-         gaps=['seen evidence.text redacted', 'seen evidence.list overwritten', 'proposed todo.text overwritten',
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision']},
+         gaps=['seen evidence.text redacted', 'seen evidence.list redacted', 'proposed todo.text redacted', 'proposed proposal.revision redacted',
                'proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
                'proposed proposal.options_left_out never_recorded', 'shown todo.opened never_recorded',
                'decided decision unknown', 'decided todo.status never_recorded', 'outcome outcome unknown', 'outcome result.state overwritten',
@@ -325,4 +343,72 @@ def deleted_at_source(w):
     w.tick()
     w.cut()
     w.store.commit_page('own', {}, [w.store.tombstone('own', 'm1')])
+    return sid
+
+
+def one_conversation_two_todos(w):
+    """Not a corpus case: a situation read from a message. One conversation brings two to-dos, and a last message the
+    review made no to-do of, with its reason. Returns the first message's id."""
+    first, = w.arrive(mail('m1', START, 'Could you send the quote for the pilot?'))
+    w.todo('quote', 'Send Robin the pilot quote', 'Robin asked for the quote.', [first])
+    w.tick()
+    second, = w.arrive(mail('m2', timeutil.now(), 'And the contract too, please.'))
+    w.todo('contract', 'Send Robin the contract', 'Robin asked for the contract.', [second])
+    w.tick()
+    third, = w.arrive(mail('m3', timeutil.now(), 'Thanks, have a good weekend.'))
+    with w.store.connect() as db:
+        proposals.no_todo(db, 'review-1', [{'id': third, 'version': 1}], no_todo=[{'event_id': third, 'why': 'A thank-you needs no to-do.'}])
+    w.tick()
+    w.arrive(mail('x1', timeutil.now(), 'Another conversation entirely.', thread='z9', title='Unrelated'))
+    return first
+
+
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision', 'run', 'run.start', 'run.reply'], 'decided': ['chat.owner']},
+         gaps=['proposed proposal.options_left_out never_recorded', 'proposed draft unknown', 'shown todo.opened never_recorded',
+               'decided decision not_yet', 'outcome outcome not_yet', 'learned learned unknown'])
+def run_with_its_own_record(w):
+    """A run kept in The Machine's own record (run_record.py): the model the runner reported, the message it was given,
+    its start, a word of the owner in the chat, and its reply."""
+    first, = w.arrive(mail('m1', START, 'Which plan fits a team of five?'))
+    sid = w.todo('plan', 'Answer Robin about the plan', 'Robin asks which plan fits.', [first])
+    w.tick()
+    at = timeutil.now()
+    with w.store.connect() as db:
+        fx_run = 'run-own-1'
+        run_record.ensure(db)
+        run_record.open_run(db, fx_run, 'preparation', at, code_version='v-test', suggestion_id=sid)
+        run_record.open_attempt(db, fx_run, at, reported={'provider': 'made-up', 'model': 'model-ran'})
+        run_record.add_input(db, fx_run, 'event', first, at, 1, 'todo', first, sid)
+        run_record.add_turn(db, fx_run, 'start', 'Look at the to-do and the message it rests on.', at, 'start', suggestion_id=sid)
+    w.tick(minutes=1)
+    with w.store.connect() as db:
+        run_record.add_turn(db, fx_run, 'owner', 'Keep it short, please.', timeutil.now(), 'owner-1', source='chat', suggestion_id=sid)
+    w.tick(minutes=1)
+    with w.store.connect() as db:
+        run_record.add_turn(db, fx_run, 'reply', 'The team plan fits five people.', timeutil.now(), 'reply-1', source='result', suggestion_id=sid)
+        run_record.finish(db, fx_run, 'ok', timeutil.now())
+    return sid
+
+
+@fixture(chain={'seen': ['evidence'], 'proposed': ['todo', 'proposal.revision', 'proposal.revision', 'draft', 'proposal.revision'],
+                'decided': ['decision', 'todo.moved', 'todo.moved', 'decision', 'decision', 'todo.moved'], 'executed': ['action'],
+                'outcome': ['todo.closed', 'reply']},
+         gaps=['proposed proposal.unattributed unknown', 'proposed proposal.model_and_prompt never_recorded', 'proposed proposal.model_exchange openclaw_only',
+               'proposed proposal.options_left_out never_recorded', 'shown draft.shown unknown', 'shown todo.opened never_recorded',
+               'decided decision.what_was_on_screen never_recorded', 'learned learned unknown'])
+def reply_joined_to_the_send(w):
+    """A draft goes out as written and an answer comes back in its thread. The reply pass (action_outcomes.replies)
+    joins the answer to the send: the reply is a recorded result, not a later message that happens to be there."""
+    first, = w.arrive(mail('m1', START, 'Could you send the quote for the pilot this week?'))
+    sid = w.todo('quote', 'Send Robin the pilot quote', 'Robin asked for the quote.', [first])
+    w.tick()
+    revision = w.draft(sid, 'Hi Robin,\n\nThe quote is attached.\n\nOwner')
+    w.tick()
+    w.send(sid, revision)
+    with w.store.connect() as db:
+        action_outcomes.replies(db)  # the pass starts reading from here
+    w.tick(hours=2)
+    w.arrive(mail('m2', timeutil.now(), 'Thanks, signing it today.'))
+    with w.store.connect() as db:
+        action_outcomes.replies(db, ['owner@home.example'])
     return sid
