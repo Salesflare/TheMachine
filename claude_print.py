@@ -15,9 +15,12 @@ sign-in in its user settings, handed on to it (env()); never to the AI's check, 
 Gateway does.
 
 `search` is the same turn with one tool, Claude Code's own web search, for one search (machine/signin_search.py).
+`image` is the same turn with one photo in the message itself (stream-json on stdin, base64): still no tools, so Claude
+Code opens no file; the photo is never written for it.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -91,6 +94,29 @@ def run(config, text, model, thinking=None, timeout=90, call=None, gateway=False
         return answer.strip()
     lines = [line for line in str(getattr(result, 'stderr', '') or '').splitlines() if line.strip()]
     raise Failed((answer if data.get('is_error') else '') or ' '.join(lines[-3:]) or 'Claude Code gave an empty answer.')
+
+
+def image(config, text, data, mime, model, timeout=90, call=None):
+    """The reply's text for `text` about one photo (`data`: its bytes, `mime`: image/jpeg, png or webp), on the Claude
+    model `model`, as run(): no tools, the photo inside the message. Raises Failed, and subprocess.TimeoutExpired past
+    `timeout` seconds."""
+    message = {'type': 'user', 'message': {'role': 'user', 'content': [
+        {'type': 'image', 'source': {'type': 'base64', 'media_type': mime, 'data': base64.b64encode(data).decode()}},
+        {'type': 'text', 'text': text}]}}
+    result = _call(config, json.dumps(message) + '\n', model, ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
+                                                              '--tools', ''], None, timeout, call)
+    answer, error = '', ''
+    for line in str(result.stdout or '').splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get('type') == 'result' and isinstance(row.get('result'), str):
+            answer, error = ('', row['result']) if row.get('is_error') else (row['result'].strip(), '')
+    if result.returncode == 0 and answer:
+        return answer
+    lines = [line for line in str(getattr(result, 'stderr', '') or '').splitlines() if line.strip()]
+    raise Failed(error or ' '.join(lines[-3:]) or 'Claude Code gave an empty answer.')
 
 
 def _call(config, text, model, how, thinking, timeout, call, hand_on=True):

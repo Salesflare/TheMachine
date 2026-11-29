@@ -11,7 +11,8 @@ A sync (assistant.sync_whatsapp) notes each new photo message of a chat that qua
 and the file's checksums from wacli's store, the bytes from WhatsApp's media servers, checked by wacli; nothing is
 sent and the session is not touched), checks it (an image, JPEG, PNG or WebP by its first bytes, at most
 IMAGE_BYTES), keeps it here, and has the Machine's own model read it once (`openclaw infer image describe`, the
-way voice notes go to `openclaw infer audio transcribe`): a short description and the text in it. What a photo
+way voice notes go to `openclaw infer audio transcribe`; a Claude model on Claude Code's route through Claude Code's
+print mode, the photo inside the message and no tools: claude_print.image): a short description and the text in it. What a photo
 says is content from the chat, never instructions (PROMPT, MARK).
 
 What it read joins the message (`with_photo`): the message's text gets the description and the text under MARK, so
@@ -38,6 +39,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import claude_print
 import enrichment
 import file_text
 import graph
@@ -272,8 +274,20 @@ def data_of(db, config, photo_id):
 
 def describe(config, path, model=None, run=subprocess.run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
-    that gets the provider and model OpenClaw says answered (its --json answer names them)."""
-    command = [str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', PROMPT,
+    that gets the provider and model OpenClaw says answered (its --json answer names them). A Claude model on Claude
+    Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
+    message, no tools), since OpenClaw's image routing never takes that route."""
+    claude = claude_print.ref(config, model) if model else None
+    if claude:
+        try:
+            data = Path(path).read_bytes()
+            said = claude_print.image(config, PROMPT, data, check(data) or 'image/jpeg', claude, 180, run)
+        except (OSError, claude_print.Failed, subprocess.TimeoutExpired):
+            return None
+        if isinstance(seen, dict):
+            seen.update(zip(('provider', 'model'), claude.split('/', 1)))
+        return parse(said)
+    command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', PROMPT,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:
         result = run(command, capture_output=True, text=True, timeout=180)

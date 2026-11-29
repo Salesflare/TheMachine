@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'claude-photos', 'date': '2026-11-29', 'weight': 1, 'title': 'Photos read with Claude too',
+     'text': 'With Claude as your AI, The Machine now reads WhatsApp photos and second-hand listing photos, and runs its '
+             'weekly check for missed work.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'outdated-learnings', 'date': '2026-11-29', 'weight': 1, 'title': 'Old learnings make way',
      'text': 'When a newer learning says otherwise, or you stop doing what one says, it counts less or is set aside. '
              'Undo it under Changes in What I’ve learned.',

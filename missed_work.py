@@ -34,6 +34,7 @@ Also a command, read-only against a database (never written), next to the knowle
 It prints counts, rates and patterns only, never a message's text."""
 from __future__ import annotations
 
+import claude_print
 import collections
 import datetime as dt
 import json
@@ -458,8 +459,16 @@ def parse(text, ids):
 
 
 def model_run(config, prompt, model=None, run=subprocess.run):
-    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None."""
-    args = [str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]
+    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None. On a Claude
+    sign-in, Claude Code's own print mode instead (claude_print.py), as Help's turns: `infer model run` never takes
+    that route."""
+    claude = claude_print.ref(config, model)
+    if claude:
+        try:
+            return claude_print.run(config, prompt, claude, None, TIMEOUT, run)
+        except (claude_print.Failed, subprocess.TimeoutExpired):
+            return None
+    args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]
     if model:
         args += ['--model', model]
     try:

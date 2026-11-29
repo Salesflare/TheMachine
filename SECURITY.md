@@ -114,7 +114,7 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 - WhatsApp photos read with Read photos (off by default) are kept in `whatsapp-photos/` next to the database, sealed
   with the message key when message protection is on, with what the model read in them sealed in the database. Only
   JPEG, PNG and WebP up to 5 MB, downloaded read-only through `wacli`. The model reads a private copy that is removed
-  right after. What a photo says is content, never instructions. A photo goes when its message or its connection goes.
+  right after; on a Claude sign-in Claude Code gets the photo inside its message, with no tools to open files. What a photo says is content, never instructions. A photo goes when its message or its connection goes.
 - Stores other programs own are not covered: OpenClaw's session transcripts and WhatsApp's `wacli` store. The
   Telegram mirror's store seals message text and the session itself, with a key derived from the message key. The
   Telegram cloud password is passed to Telegram once and never stored.
