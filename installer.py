@@ -59,8 +59,8 @@ PLUGIN_ID = 'personal-assistant-bridge'
 UNIT_NAME = service.UNIT_NAME
 MIN_PYTHON = (3, 12)
 # The Node.js an OpenClaw that is already set up runs The Machine with, and the one installing the pinned OpenClaw
-# needs (the Node releases with October 2026's TLS fixes, which OpenClaw required from 2026.10.6; 2026.11.2 accepts
-# 24.16+ and 26.1+ again, and installs keep the stricter floor).
+# needs (the Node releases with October 2026's TLS fixes, which OpenClaw required from 2026.10.6; 2026.11.2 and
+# 2026.11.10 accept 24.16+ and 26.1+ again, and installs keep the stricter floor).
 NODE_REQUIREMENT = '>=24.16.0 <25 or >=26.1.0'
 NODE_FLOORS = {24: (24, 16, 0), 26: (26, 1, 0)}
 OPENCLAW_NODE_REQUIREMENT = '>=24.22.1 <25 or >=26.12.1'

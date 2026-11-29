@@ -12,7 +12,7 @@ REBUILD_STUCK = installer.rebuild_stuck  # the same
 STUB = '''#!/bin/sh
 echo "{name} $*" >> "{log}"
 if [ "$*" = "$ASSISTANT_TEST_FAIL" ]; then echo "Synthetic failure" >&2; exit 1; fi
-case "$*" in --version) echo "OpenClaw 2026.11.2 (test)";; *list-unit-files*) echo "openclaw-gateway.service enabled enabled";;
+case "$*" in --version) echo "OpenClaw 2026.11.10 (test)";; *list-unit-files*) echo "openclaw-gateway.service enabled enabled";;
   "--user is-active "*) case " $ASSISTANT_TEST_ACTIVE " in *" $3 "*) echo active;; *) echo inactive; exit 3;; esac;; esac
 exit 0
 '''
@@ -68,7 +68,7 @@ class InstallerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(installer, 'run', side_effect=run), \
                 mock.patch.object(installer, 'say'):
             stamp = Path(tmp) / 'plugin-installed'
-            facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}
+            facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}
             self.assertTrue(installer.install_plugin(facts, stamp=stamp))
             self.assertIn(['plugins', 'reload'], calls)
             calls.clear()
@@ -415,7 +415,7 @@ class InstallerTest(unittest.TestCase):
                 mock.patch.object(installer, 'say', side_effect=said.append), \
                 mock.patch.object(installer.onboarding, 'gateway_units', return_value=[unit] if unit else []), \
                 mock.patch.dict(os.environ, {'ASSISTANT_GATEWAY_WAIT': '60'}):
-            ok = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}, stamp=stamp)
+            ok = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp)
         return ok, calls, '\n'.join(said), stamp.exists()
 
     def swap(self, fail=(), breaks=None, reload_heals=False, busy=(), unit='openclaw-gateway.service', restart=True, wait='600'):
@@ -461,7 +461,7 @@ class InstallerTest(unittest.TestCase):
                 mock.patch.object(installer, 'gateway_started', return_value=None), \
                 mock.patch.object(installer.onboarding, 'gateway_units', return_value=[unit] if unit else []), \
                 mock.patch.dict(os.environ, {'ASSISTANT_GATEWAY_WAIT': '60', 'ASSISTANT_SWAP_WAIT': wait, 'ASSISTANT_PLUGIN_RETRY_WAIT': '0'}):
-            ok = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}, stamp=stamp, restart=restart)
+            ok = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp, restart=restart)
         self.waiting = (tmp / installer.BRIDGE_WAITING).exists()
         return ok, calls, '\n'.join(said), stamp.exists(), slept.call_count
 
@@ -827,7 +827,7 @@ class InstallerTest(unittest.TestCase):
                     self.assertEqual(calls, [])
 
     def test_a_stamp_from_before_its_parts_were_kept_still_counts_and_gets_them(self):
-        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}
+        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}
         run, calls, settings = self.openclaw_has()
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(installer, 'run', side_effect=run), mock.patch.object(installer, 'say'), \
                 mock.patch.object(installer, 'index_busy', return_value=None), mock.patch.object(installer.time, 'sleep'), \
@@ -851,7 +851,7 @@ class InstallerTest(unittest.TestCase):
     def old_stamp_install(self, stamp_text, started, case=None):
         """install_plugin over a stamp written as `stamp_text` (None: no stamp), with plugin-waiting set, on a Gateway
         that started `started` seconds after the bridge's files last changed (negative: before)."""
-        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}
+        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}
         run, calls, settings = self.openclaw_has(**(case or {}))
         tmp = Path(tempfile.mkdtemp(prefix='machine-stamp-'))
         self.addCleanup(shutil.rmtree, tmp, True)
@@ -921,7 +921,7 @@ class InstallerTest(unittest.TestCase):
                 calls.append(command[1:3])
                 return subprocess.CompletedProcess(command, 1 if ['plugins', 'reload'] not in calls else 0, '', '')
             return run(command, **kwargs)
-        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}
+        facts = {'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(installer, 'run', side_effect=failing), mock.patch.object(installer, 'say'), \
                 mock.patch.object(installer, 'index_busy', return_value=None), mock.patch.object(installer.time, 'sleep'), \
                 mock.patch.object(installer, 'gateway_started', return_value=None), \
@@ -1125,7 +1125,7 @@ class InstallerTest(unittest.TestCase):
             path.chmod(0o755)
         package = self.tmp / 'lib/node_modules/openclaw'
         package.mkdir(parents=True)
-        (package / 'package.json').write_text(json.dumps({'name':'openclaw','version':'2026.11.2'}))
+        (package / 'package.json').write_text(json.dumps({'name':'openclaw','version':'2026.11.10'}))
         (self.bin / 'node').symlink_to(shutil.which('node'))
         self.data = self.home / '.local/share/personal-assistant'
         self.config = self.data / 'config.json'
@@ -1350,7 +1350,7 @@ class InstallerTest(unittest.TestCase):
         result = self.install('--no-start')
         self.assertEqual(result.returncode, 1)
         self.assertIn('FAIL  openclaw CLI not found', result.stdout)
-        self.assertIn('npm install -g openclaw@2026.11.2', result.stdout)
+        self.assertIn('npm install -g openclaw@2026.11.10', result.stdout)
         self.assertFalse(self.config.exists())
 
     def test_without_openclaw_it_offers_to_install_it_and_walks_through_its_setup(self):
@@ -1395,18 +1395,18 @@ class InstallerTest(unittest.TestCase):
             self.assertIn('was not installed: the registry checksum does not match', '\n'.join(said))
             pinned.side_effect = None
             installer.offer_openclaw(UI([True, True]))
-            pinned.assert_called_with('2026.11.2')
+            pinned.assert_called_with('2026.11.10')
             self.assertIn(str(self.home / '.local/bin'), os.environ['PATH'])  # the rest of this run finds it
         local = self.home / '.local'
-        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.2', '--prefix', str(local)], ran)
+        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.10', '--prefix', str(local)], ran)
         # npm 11 held back the install scripts: the install runs again with exactly those allowed, as npm says (no rebuild)
-        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.2', '--prefix', str(local), '--allow-scripts=esbuild,koffi,openclaw'], ran)
+        self.assertIn([str(self.bin / 'npm'), 'install', '-g', 'openclaw@2026.11.10', '--prefix', str(local), '--allow-scripts=esbuild,koffi,openclaw'], ran)
         self.assertFalse(any('rebuild' in a for a in ran))
         self.assertIn([str(local / 'bin/openclaw'), 'onboard', '--install-daemon'], ran)
         self.assertIn([str(local / 'bin/openclaw'), 'health'], ran)
         self.assertFalse(any('channels' in a for a in ran))  # the wizard already added the bot
         text = '\n'.join(said)
-        self.assertIn('Install OpenClaw 2026.11.2 now? (runs: npm install -g openclaw@2026.11.2 --prefix', text)
+        self.assertIn('Install OpenClaw 2026.11.10 now? (runs: npm install -g openclaw@2026.11.10 --prefix', text)
         self.assertIn('@BotFather', text)
         self.assertIn('Gateway: say yes to running it as a service', text)
 
@@ -1456,7 +1456,7 @@ class InstallerTest(unittest.TestCase):
         (self.bin / 'openclaw').write_text(f'''#!/bin/sh
 echo "openclaw $*" >> "{self.log}"
 case "$*" in
-  --version) echo "OpenClaw 2026.11.2 (test)";;
+  --version) echo "OpenClaw 2026.11.10 (test)";;
   "plugins install"*) echo "Plugin replacement failed and its previous instance could not be restored" >&2; exit 1;;
   "gateway call models.list"*) echo "UNAVAILABLE: runtime owner was not published for main" >&2; exit 1;;
   "gateway health"*) echo '{{"ok": true, "plugins": {{"loaded": []}}}}';;
@@ -1512,7 +1512,7 @@ exit 0
         (self.bin / 'openclaw').write_text(f'''#!/bin/sh
 echo "openclaw $*" >> "{self.log}"
 case "$*" in
-  --version) echo "OpenClaw 2026.11.2 (test)";;
+  --version) echo "OpenClaw 2026.11.10 (test)";;
   "plugins inspect"*) echo '{json.dumps(found)}';;
   "gateway health"*) echo '{{"ok": true, "plugins": {{"loaded": ["{installer.PLUGIN_ID}"]}}}}';;
 esac
@@ -1833,7 +1833,7 @@ class StagedSwapTest(unittest.TestCase):
                 mock.patch.object(installer.onboarding, 'gateway_units', return_value=[unit] if unit else []), \
                 mock.patch.dict(os.environ, {'ASSISTANT_GATEWAY_WAIT': '0', 'ASSISTANT_SWAP_WAIT': '0'}):
             os.environ.pop('ASSISTANT_QUIET_HOURS', None)
-            result = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}, stamp=stamp, restart=restart,
+            result = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp, restart=restart,
                                               unattended=True)
         state = installer.bridge_wait.read(tmp / installer.BRIDGE_WAITING)
         return result, calls, '\n'.join(said), installer.read_stamp(stamp)[0] != '0' * 64, state
@@ -1938,7 +1938,7 @@ class StagedSwapTest(unittest.TestCase):
                 mock.patch.object(installer, 'gateway_started', return_value=None), tempfile.TemporaryDirectory() as tmp:
             stamp = Path(tmp) / 'plugin-installed'
             stamp.write_text('0' * 64 + '\n' + json.dumps({'files': 'older', 'root': 'elsewhere'}) + '\n')
-            self.assertTrue(installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.2'}, stamp=stamp))
+            self.assertTrue(installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp))
         staged.assert_not_called()
 
 
