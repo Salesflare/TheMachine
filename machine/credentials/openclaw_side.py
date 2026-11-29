@@ -191,8 +191,8 @@ class Side:
         return 'written'
 
     # ----------------------------------------------------------------- the Gateway
-    def _command(self, name):
-        own = self.config.get(f'credential_broker_{name}')
+    def _command(self, key):
+        own = self.config.get(key)
         return list(own) if isinstance(own, list) and own else None
 
     def units(self):
@@ -210,7 +210,7 @@ class Side:
         """True only when OpenClaw is positively stopped: every Gateway unit says inactive or failed. Anything else (a
         unit still stopping, a check that fails or times out, an answer it does not know) counts as running."""
         try:
-            command = self._command('is_active') or ['systemctl', '--user', 'is-active', *self.units()]
+            command = self._command('credential_broker_is_active') or ['systemctl', '--user', 'is-active', *self.units()]
             result = self.run(command, capture_output=True, text=True, timeout=30)
         except Exception:  # noqa: BLE001 - fail closed
             return False
@@ -218,13 +218,13 @@ class Side:
         return bool(states) and all(state in ('inactive', 'failed') for state in states)
 
     def pause(self):
-        self.run(self._command('pause') or ['systemctl', '--user', 'stop', *self.units()], capture_output=True,
+        self.run(self._command('credential_broker_pause') or ['systemctl', '--user', 'stop', *self.units()], capture_output=True,
                  timeout=120)
         if not self.paused():
             raise OpenClawError('OpenClaw did not pause')
 
     def resume(self):
-        self.run(self._command('resume') or ['systemctl', '--user', 'start', *self.units()], capture_output=True,
+        self.run(self._command('credential_broker_resume') or ['systemctl', '--user', 'start', *self.units()], capture_output=True,
                  timeout=120)
 
     def chatgpt_model(self):
