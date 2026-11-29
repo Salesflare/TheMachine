@@ -20,6 +20,7 @@ comes back. A voice the owner wrote or edited themselves is never changed by the
 what the owner changed since."""
 from __future__ import annotations
 
+import change_log
 import datetime as dt
 import json
 import re
@@ -499,6 +500,7 @@ def set_fact(db, fact_id, text, removed_at, ref):
     """A learned fact or rule as the owner says it is (corrections.py, and its undo): its text, and removed or not. A
     draft rule's change is logged like the loop's own."""
     row = db.execute('SELECT kind,text FROM facts WHERE id=?', (int(fact_id),)).fetchone()
+    change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'owner')  # what it said, kept first
     db.execute('UPDATE facts SET text=?,removed_at=? WHERE id=?', (text, removed_at, int(fact_id)))
     if row and row['kind'] == 'draft':
         said = 'Removed draft rule: ' + row['text'] if removed_at else 'Fixed draft rule: ' + text
@@ -653,6 +655,7 @@ def apply(db, run_id, voice_check, link=None):
                     continue
                 if not current and db.execute('SELECT count(*) FROM voices').fetchone()[0] >= 10:
                     continue
+                change_log.keep(db, 'voices', current, text, now(), 'learned')  # what it was, kept first
                 db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES(?,?,'learned',?,?) ON CONFLICT(channel) DO UPDATE SET "
                            'text=excluded.text,source=excluded.source,ref=excluded.ref,updated_at=excluded.updated_at', (channel, text, 'tune:' + run_id, now()))
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (now(), f'{channel} voice: {text}', 'tune:' + run_id))
@@ -790,6 +793,7 @@ def undo(db, change_id, unlink=None):
         current = db.execute('SELECT text,ref FROM voices WHERE channel=?', (row['target'],)).fetchone()
         if current and (current['text'] != row['after'] or current['ref'] != ref):
             raise OwnerError(f"The {row['target']} voice changed since. Edit it in Settings instead")
+        change_log.replace(db, 'voices', (row['target'],), before['text'] if before else None, now(), 'owner', 'undo')  # kept first
         if before:
             db.execute('INSERT INTO voices(channel,text,source,ref,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(channel) DO UPDATE SET '
                        'text=excluded.text,source=excluded.source,ref=excluded.ref,updated_at=excluded.updated_at',

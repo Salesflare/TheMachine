@@ -1834,7 +1834,8 @@ A person's role, organization, name, relations, merges, connector facts and your
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
 there into `changes`, in the same transaction (`change_log.py`), so "what was their role in March" has an answer.
 The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
-date and note, the words of something learned when you rewrite them, a skill's name, description and steps, and a
+date and note, the words of something learned (rewritten by you, a correction, the learning loop, an undo or a
+one-time cleanup), a skill's name, description and steps, and a
 project's done-when, proof, blocker and evidence. For those last ones only these columns count: a check time or a
 status alone is bookkeeping, and a column filled where it was empty replaces nothing.
 
