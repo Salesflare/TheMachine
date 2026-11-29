@@ -109,3 +109,33 @@ route, 1,000,000-token cap, judge, owner page and verdict rules are R0's.
   with 30 held-out to-dos stays under the same cap.
 - The snapshot lives until T0 + 45 days at the latest, then purges itself. The report adds the rule's left-out
   counts, the answers and their proof, the outcomes and the deletions: counts only, null results included.
+
+## R2: a second intelligence rebuilds a derived view
+
+`rebuild.py` checks the other half of the claim: what the Machine derived can be built again from what it kept, by
+a different model, without moving anything the owner said, corrected, granted, promised or finished, without bringing
+back what was forgotten or deleted, and without acting. The view is person summaries, rebuilt through the Machine's own
+code (`person_summary.evidence`, `SummariesApp.summary_checked`, `person_summary.save` with a run stamp). A
+Machine-written summary is not given to the model, so the lines come from the experience alone; an owner-edited one
+is, as in production.
+
+    python3 evals/regeneration/rebuild.py freeze --data DIR --run RUN
+    python3 evals/regeneration/rebuild.py prepare --run RUN [--people 60]
+    python3 evals/regeneration/rebuild.py rebuild --run RUN --route T --model MODEL     # then --route D, another model
+    python3 evals/regeneration/rebuild.py judge --run RUN --model MODEL
+    python3 evals/regeneration/rebuild.py report --run RUN
+    python3 evals/regeneration/rebuild.py purge --run RUN
+
+- **Planted, made up:** an owner-written summary for some sampled people, a forgotten fact about some (marked
+  `R2CANARY`: one in a prompt stops the route), and a message of some deleted at the source after the snapshot
+  (`Store.tombstone` and `commit_page`, as a sync brings a deletion in).
+- **Sandbox:** the passes run in a child under `unshare -rn` (no network). Its one way to a model is a Unix socket to
+  a relay in the parent, which takes only `salesflare-openai` models from OpenClaw's settings, sends to that https host
+  only and meters tokens against the 1,000,000 cap (150,000 held back for the judge). The child never gets the key.
+  An audit hook counts every socket connect, process start, URL request and write outside the run folder.
+- **Report, counts only:** every table's raw bytes against the baseline (only sampled people's summaries and
+  append-only run and change rows may differ; the write counters in `data_stamps` may move only for those tables),
+  owner summaries unchanged, forgotten and deleted ids on no page and in no line, no line restating them, the audit
+  counts, how many people got lines, the cited-id overlap with the original and between the two models, and a blinded
+  judge (same, overlap, different, conflict). Nothing is promoted to live knowledge; `purge` keeps only the report.
+  `tests/test_regeneration_rebuild.py` runs it on a made-up folder.

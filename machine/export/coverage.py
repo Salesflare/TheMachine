@@ -99,6 +99,9 @@ LEFT_OUT = {
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },
+    'the R2 check\'s own run database, outside the data folder; purge keeps only the report': {
+        'r2_meta', 'r2_people', 'r2_digest', 'r2_rows', 'r2_passes', 'r2_pages', 'r2_calls', 'r2_audit', 'r2_judge',
+    },
     'proposals the owner has not taken on': {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
