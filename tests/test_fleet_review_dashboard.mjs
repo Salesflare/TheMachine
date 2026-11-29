@@ -90,9 +90,9 @@ try{for(const [w,h] of sizes)for(const colorScheme of schemes){reset();
  assert.deepEqual(await tc.locator('.actions button').allInnerTexts(),['Accept selected','Accept all','Ignore']);
  assert.equal(await tc.locator('button.primary').innerText(),'Accept selected');
  await shot(page,'c1','4-owner-changes',w,colorScheme);
- await tc.locator('[data-review-apply=some]').click();await page.waitForTimeout(300);
+ await tc.locator('[data-review-apply=some]').click();
+ await page.locator('#task-c1 .review-line',{hasText:'Accepted some of Pat’s changes'}).waitFor({timeout:10000});
  assert.deepEqual(last(),{action:'fleet_review_apply',args:{suggestion_id:'c1',picks:['s','b1']}});
- assert.match(await page.locator('#task-c1 .review-line').innerText(),/Accepted some of Pat’s changes/);
  assert.ok(!calls.some(x=>/confirm|send/.test(x.action)),'nothing was sent');
  assert.deepEqual(errors,[]);
  await page.context().close()}

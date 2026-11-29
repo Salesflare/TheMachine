@@ -103,7 +103,7 @@ WAITS = {
     'tests/test_fleet_learnings_dashboard.mjs': 1,
     'tests/test_fleet_refresh_dashboard.mjs': 4,
     'tests/test_fleet_requests_dashboard.mjs': 1,
-    'tests/test_fleet_review_dashboard.mjs': 3,
+    'tests/test_fleet_review_dashboard.mjs': 2,
     'tests/test_fleet_stamp_dashboard.mjs': 2,
     'tests/test_follow_ups_dashboard.mjs': 2,
     'tests/test_friends_dashboard.mjs': 4,
