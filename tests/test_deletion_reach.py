@@ -367,12 +367,13 @@ class Reach(unittest.TestCase):
         self.assertEqual((json.loads(found[0]), json.loads(found[1]), found[2]), ([self.kept['message']], ['Weekend plans with the cousins'], 1))
 
     def test_a_list_drops_only_ids(self):
-        """JSON true is never message 1, and a null stays where it is: only ids leave a list."""
+        """JSON true is never message 1, and what else the list holds stays as it was: only ids leave a list."""
         import deletion_reach
         with self.store.connect() as db:
-            row = put(db, 'card_uses', {'event_ids': json.dumps([True, None, 1])}, OTHER)
+            row = put(db, 'card_uses', {'event_ids': json.dumps([1, True, False, 2.5, None, 'x', {'id': 3}])}, OTHER)
             deletion_reach.gone(db, 'message', [1])
-            self.assertEqual(json.loads(db.execute('SELECT event_ids FROM card_uses WHERE rowid=?', (row,)).fetchone()[0]), [True, None])
+            self.assertEqual(db.execute('SELECT event_ids FROM card_uses WHERE rowid=?', (row,)).fetchone()[0],
+                             '[true,false,2.5,null,"x",{"id":3}]')  # the text: in Python, 1 == True
 
     def test_delete_permanently_leaves_what_stays_with_its_link_cleared(self):
         """(A change resting on their message goes by the kept changes' own rule, change_log.forget.)"""

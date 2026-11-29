@@ -81,7 +81,8 @@ def gone(db, kind, values, words=False, origins=None):
                                    f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
                                    f"WHERE NOT (type IN ('integer','text') AND value IN ({marks})))", part + extra + part).rowcount
                 done += db.execute(f'UPDATE "{link.table}" SET {c}='
-                                   f"(SELECT json_group_array(value) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
+                                   # a kept true or false stays one (json_each gives them as 1 and 0)
+                                   f"(SELECT json_group_array(CASE type WHEN 'true' THEN json('true') WHEN 'false' THEN json('false') ELSE value END) FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
                                    f"WHERE NOT (type IN ('integer','text') AND value IN ({marks}))) WHERE {test}", part + part + extra).rowcount
                 if touched:
                     AFTER_LIST[link.table](db, touched)
