@@ -1283,7 +1283,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
     private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows)  # only what changed: a short write lock
-    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else None  # permanent ids (entity_ids, off by default)
+    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows)
     mailings.publish(db, nodes)  # Hidden senders, under People

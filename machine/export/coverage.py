@@ -71,7 +71,7 @@ LEFT_OUT = {
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
     'permanent ids for people and organizations (entity_ids, off by default): kept by the full export, read by nothing yet': {
-        'entities', 'entity_identifiers', 'entity_assertions'},
+        'entities', 'entity_identifiers', 'entity_assertions', 'entity_returns'},
     'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending','section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
                                                                                      'memory_seed_pages', 'memory_seed_state'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},

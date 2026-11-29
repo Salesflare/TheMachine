@@ -14,13 +14,14 @@ import crm
 import graph
 import graph_joins
 import machine.main as machine_main
-from machine.store import entities
+from machine.store import core, entities
 import shared_graph
 import work_removal
 
 NOW = tg.NOW
 ANN, ANN_SLACK = 'email:ann@client.com', 'slack:U0ANN'
-NEW_TABLES = ('entities', 'entity_identifiers', 'entity_assertions')
+NEW_TABLES = ('entities', 'entity_identifiers', 'entity_assertions', 'entity_returns')
+NEW_COLUMNS = {('graph_nodes', 'entity_id'), *((table, column) for table, _, column in core.ENTITY_REFS)}
 # what a build writes about itself, not about the Graph: how long it took, and the counters its own writes move
 BOOKKEEPING = ('graph_state', 'graph_edits', 'data_stamps', 'sqlite_sequence')
 
@@ -32,12 +33,12 @@ def slack(days_ago, user):
 
 
 def dump(db, skip=()):
-    """Every table's rows but the new ones and the build's own bookkeeping, graph_nodes without entity_id."""
+    """Every table's rows but the new ones and the build's own bookkeeping, without the new id columns."""
     out = {}
     for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' ORDER BY name").fetchall():
         if table in NEW_TABLES or table in BOOKKEEPING or table in skip or table.startswith('event_search'):
             continue
-        columns = [r[1] for r in db.execute(f'PRAGMA table_info("{table}")') if (table, r[1]) != ('graph_nodes', 'entity_id')]
+        columns = [r[1] for r in db.execute(f'PRAGMA table_info("{table}")') if (table, r[1]) not in NEW_COLUMNS]
         out[table] = sorted(repr(tuple(r)) for r in db.execute('SELECT %s FROM "%s"' % (','.join(f'"{c}"' for c in columns), table)).fetchall())
     return out
 
@@ -86,7 +87,9 @@ class FlagOff(Base):
             self.assertNotIn('entities', self.build(**config))
         with self.store.connect() as db:
             self.assertFalse(db.execute("SELECT name FROM sqlite_master WHERE name LIKE 'entit%'").fetchall())
-            self.assertNotIn('entity_id', [r[1] for r in db.execute('PRAGMA table_info(graph_nodes)')])
+            for table, column in sorted(NEW_COLUMNS):
+                self.assertNotIn(column, [r[1] for r in db.execute(f'PRAGMA table_info({table})')])
+            self.assertEqual(entities.leaving(db, {1}, {}, NOW.isoformat()), 0)  # and a Work Fleet removal keeps nothing back
             self.assertEqual(entities.forget(db, [ANN]), 0)  # Delete permanently on such a Machine: nothing to do
         self.assertFalse(entities.on({}) or entities.on(None))
 
@@ -327,6 +330,157 @@ class WorkFleetRemoval(unittest.TestCase):
             self.assertEqual(after, {k: v for k, v in before.items() if 'friends' in k})
             self.assertEqual({r[0] for r in db.execute('SELECT id FROM entities')}, set(after.values()))
             self.assertEqual({r[0] for r in db.execute('SELECT entity_id FROM graph_nodes WHERE entity_id IS NOT NULL')}, set(after.values()))
+
+
+class NamesCarryIds(Base):
+    """A promise, a fact and a to-do carry the entity of who they name, next to the name, set once."""
+    BO = 'email:bo@client.com'
+
+    def seed(self):
+        """Ann and Bo of one organization, and an Ann elsewhere; promises, facts and to-dos that name them or nobody."""
+        self.add(tg.mail(4, 'Ann Example <ann@client.com>', 'sam@acme.com'), tg.mail(3, 'Bo Baker <bo@client.com>', 'sam@acme.com'),
+                 tg.mail(2, 'Ann Other <ann@elsewhere.example>', 'sam@acme.com'))
+        stamp = NOW.isoformat()
+        with self.store.connect() as db:
+            ann, bo, other = [r[0] for r in db.execute('SELECT id FROM events ORDER BY id')]
+            for who, event in (('Ann Example', ann), ('bo@client.com', bo), ('Ann', other), ('The supplier', ann)):
+                db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('theirs',?,'send the plan',?,?,'work','open',?,?)",
+                           (who, stamp, event, stamp, stamp))
+            for n, about in enumerate((ANN, 'org:client.com', 'project:1'), 1):
+                db.execute("INSERT INTO facts(id,text,decision_id,created_at) VALUES(?,?,'d1',?)", (n, f'Note {n}', stamp))
+                db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (n, about, stamp))
+            for n, org in enumerate(('org:client.com', '', None), 1):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,org) VALUES(?,?,'Reply','','[]','[\"work\"]',?,?)", (f's{n}', f'k{n}', stamp, org))
+            crm.ensure(db)
+            for node in (self.BO, 'project:1'):
+                crm.change(db, node, 'owner', None, 'me', stamp)
+
+    def carried(self):
+        with self.store.connect() as db:
+            return {'promises': dict(db.execute('SELECT who,entity_id FROM promises').fetchall()),
+                    'facts': dict(db.execute('SELECT node_id,entity_id FROM fact_about').fetchall()),
+                    'todos': dict(db.execute('SELECT id,org_entity_id FROM suggestions').fetchall()),
+                    'history': dict(db.execute('SELECT node_id,entity_id FROM record_changes').fetchall())}
+
+    def test_each_gets_the_entity_of_who_it_names_and_nothing_is_guessed(self):
+        self.seed()
+        first = self.build()['entities']
+        ann, bo, org = self.entity(ANN), self.entity(self.BO), self.entity('org:client.com')
+        self.assertEqual(self.carried(), {'promises': {'Ann Example': ann, 'bo@client.com': bo, 'Ann': None, 'The supplier': None},  # a first name, a role: none
+                                         'facts': {ANN: ann, 'org:client.com': org, 'project:1': None},  # a project has no entity
+                                         'todos': {'s1': org, 's2': None, 's3': None},
+                                         'history': {self.BO: bo, 'project:1': None}})
+        self.assertEqual(first['linked'], 6)
+        again = self.build(NOW + dt.timedelta(hours=1))['entities']
+        self.assertEqual((again['linked'], again['new']), (0, 0))
+
+    def test_a_name_that_changes_gets_the_id_of_the_new_name(self):
+        """Whoever rewrites the name, its id is cleared with it and the next build sets the new one's."""
+        self.seed()
+        self.build()
+        ann, bo = self.entity(ANN), self.entity(self.BO)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET org=NULL WHERE id='s1'")
+            db.execute("UPDATE promises SET who='The client' WHERE who='Ann Example'")
+            db.execute("UPDATE promises SET who='Bo Baker' WHERE who='bo@client.com'")
+            db.execute("UPDATE fact_about SET created_at=? WHERE node_id=?", (NOW.isoformat(), ANN))  # another column: the id stays
+        self.assertEqual(self.carried()['promises'], {'The client': None, 'Bo Baker': None, 'Ann': None, 'The supplier': None})
+        self.assertEqual((self.carried()['todos']['s1'], self.carried()['facts'][ANN]), (None, ann))
+        self.build(NOW + dt.timedelta(hours=1))
+        self.assertEqual(self.carried()['promises'], {'The client': None, 'Bo Baker': bo, 'Ann': None, 'The supplier': None})
+        self.assertEqual(self.carried()['todos']['s1'], None)
+
+    def test_an_id_is_set_once_and_a_join_says_where_it_went(self):
+        self.ann_on_two_channels()
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE kind='slack.message'").fetchone()[0]
+            db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('theirs','Ann Example','call back',?,?,'slack','open',?,?)",
+                       (NOW.isoformat(), event, NOW.isoformat(), NOW.isoformat()))
+        with mock.patch.object(graph_joins.Keys, 'join_names', lambda *args, **kwargs: None):
+            self.build()  # two people for now: the promise is the Slack one's
+        was = self.open_rows()
+        self.assertEqual(self.carried()['promises'], {'Ann Example': was[ANN_SLACK]})
+        self.build(NOW + dt.timedelta(hours=1))  # they are one: the id on the promise is not re-pointed, the join is on record
+        kept, gone = self.entity(ANN), (set(was.values()) - set(self.open_rows().values())).pop()
+        self.assertEqual(self.carried()['promises'], {'Ann Example': was[ANN_SLACK]})
+        self.assertEqual([a[:3] for a in self.assertions()], [('join', kept, gone)])
+        self.assertIn(was[ANN_SLACK], (kept, gone))
+        with self.store.connect() as db:  # and the Store's own function never replaces one
+            core.entity_link(db, 'promises', [('e-other', r[0]) for r in db.execute('SELECT id FROM promises')])
+        self.assertEqual(self.carried()['promises'], {'Ann Example': was[ANN_SLACK]})
+
+    def test_delete_permanently_clears_their_id_from_every_row_that_stays(self):
+        self.seed()
+        self.build()
+        ann, bo = self.entity(ANN), self.entity(self.BO)
+        self.app.delete_person(ANN, workspace=Path(self.temp.name) / 'workspace')
+        with self.store.connect() as db:
+            for table, _, column in core.ENTITY_REFS:
+                self.assertNotIn(ann, [r[0] for r in db.execute(f'SELECT {column} FROM {table}')], table)
+            self.assertEqual([r[0] for r in db.execute("SELECT entity_id FROM promises WHERE who='bo@client.com'")], [bo])  # someone else's stays
+        self.build(NOW + dt.timedelta(hours=1))
+        self.assertNotIn(ann, [v for part in self.carried().values() for v in part.values()])
+
+
+class KnownPersonallyToo(unittest.TestCase):
+    """Work Fleet removal: someone first seen through the work account who also writes to a personal one keeps their
+    id; what only the company's signals had is gone, and nothing is kept back after the rebuild."""
+
+    def test_their_id_stays_and_the_company_only_ones_go(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / 'events.sqlite'
+        store = machine_main.Store(path)
+        config = {'database': str(path), 'entity_ids': True, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'sam@acme.com'},
+                                                                           {'id': 'home', 'service': 'gmail', 'email': 'sam@home.example'}]}
+        day = lambda days: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat()
+        for n, (account, days, sender, to) in enumerate((('work', 9, 'Pat Doe <pat@friends.example>', 'sam@acme.com'),  # Pat wrote to the work address first
+                                                         ('work', 8, 'Lee Parker <lee@globex.com>', 'sam@acme.com'),
+                                                         ('home', 2, 'Pat Doe <pat@friends.example>', 'sam@home.example'))):
+            store.commit_page(account, {}, [{'account_id': account, 'source_id': f'src-{n}', 'kind': 'gmail.message', 'occurred_at': day(days),
+                                             'title': 'Note', 'body': 'Hello', 'deleted': False, 'metadata': {'from': sender, 'to': to, 'message-id': f'<{n}@x>'}}])
+        pat = 'email:pat@friends.example'
+        with store.connect() as db:
+            db.execute("INSERT INTO facts(id,text,decision_id,created_at) VALUES(1,'Likes tea','d1',?)", (day(1),))
+            db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(1,?,'owner',?)", (pat, day(1)))
+            db.commit()
+            db.isolation_level = None
+            graph.build(db, config, day(0))
+            before = dict(db.execute('SELECT identifier,entity_id FROM entity_identifiers').fetchall())
+            work = {r[0] for r in db.execute("SELECT id FROM events WHERE account_id='work'")}
+            # the case this is about: Pat's rows hang on a work signal, which the removal's sweep takes
+            self.assertTrue({r[0] for r in db.execute('SELECT event_id FROM entity_identifiers WHERE identifier IN (?,?)', (pat, 'org:friends.example'))} <= work)
+        work_removal.purge(config, ['work'], store)
+        with store.connect() as db:
+            after = dict(db.execute('SELECT identifier,entity_id FROM entity_identifiers').fetchall())
+            self.assertEqual(after, {k: v for k, v in before.items() if 'friends' in k})
+            self.assertEqual(len(after), 2)
+            self.assertEqual({r[0] for r in db.execute('SELECT id FROM entities')}, set(after.values()))
+            self.assertEqual(db.execute('SELECT entity_id FROM fact_about').fetchall()[0][0], before[pat])  # and what carried it still does
+            self.assertFalse({r[0] for r in db.execute('SELECT event_id FROM entity_identifiers')} & work)
+            self.assertEqual(db.execute('SELECT count(*) FROM entity_returns').fetchone()[0], 0)  # claimed or not, nothing is kept back
+            for table in NEW_TABLES:
+                self.assertFalse([r for r in db.execute(f'SELECT * FROM {table}') if 'globex' in repr(tuple(r))], table)
+
+    def test_what_is_kept_until_the_rebuild_is_a_hash_and_not_with_the_flag_off(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store = machine_main.Store(Path(temp.name) / 'events.sqlite')
+        nodes = [('email:lee@globex.com', 'person', 'x', 1.0, None, 1, None, 0, None, json.dumps({'identifiers': ['email:lee@globex.com']}))]
+        with store.connect() as db:
+            entities.assign(db, nodes, NOW.isoformat(), signals={'email:lee@globex.com': {7}})
+            entity = db.execute('SELECT entity_id FROM entity_identifiers').fetchone()[0]
+            self.assertEqual(entities.leaving(db, {7}, {}, NOW.isoformat()), 0)
+            self.assertEqual(entities.leaving(db, {8}, {'entity_ids': True}, NOW.isoformat()), 0)  # not a row that goes
+            self.assertEqual(entities.leaving(db, {7}, {'entity_ids': True}, NOW.isoformat()), 1)
+            self.assertEqual(entities.leaving(db, {7}, {'entity_ids': True}, NOW.isoformat()), 1)  # asked twice (a removal that settles): one line
+            kept = [tuple(r) for r in db.execute('SELECT * FROM entity_returns')]
+            self.assertEqual(len(kept), 1)
+            self.assertNotIn('globex', repr(kept))
+            db.execute('DELETE FROM entity_identifiers WHERE event_id=7')  # the sweep
+            entities.assign(db, [], NOW.isoformat())  # the rebuild no longer has them: nothing comes back, nothing is kept
+            self.assertEqual([db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in NEW_TABLES], [0, 0, 0, 0])
+            self.assertFalse(db.execute('SELECT 1 FROM entities WHERE id=?', (entity,)).fetchone())
 
 
 class Bounded(Base):

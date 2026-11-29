@@ -109,6 +109,42 @@ def fix_done(db, name):
     return bool(db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone())
 
 
+# Where a row names a person or an organization by a string, and the column next to it for their permanent id
+# (machine/store/entities.py, entity_ids, off by default): (table, the string's column, the id's column). The columns
+# are only made on a Machine that turned entity_ids on, and nothing reads them yet. record_changes is a record's
+# timeline (crm.py): the history that names someone.
+ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'entity_id'), ('suggestions', 'org', 'org_entity_id'),
+               ('record_changes', 'node_id', 'entity_id'))
+
+
+def entity_columns(db):
+    """Adds each ENTITY_REFS id column that is missing (a table that isn't there is skipped), with a trigger that
+    clears the id when its row's name changes, so the next build sets the one of the new name: every writer of the name
+    is covered without knowing of the id."""
+    for table, name, column in ENTITY_REFS:
+        have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
+        if have and column not in have:
+            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} TEXT')
+        if have:
+            db.execute(f'CREATE TRIGGER IF NOT EXISTS entity_ref_{table} AFTER UPDATE OF {name} ON {table} WHEN old.{name} IS NOT new.{name} '
+                       f'BEGIN UPDATE {table} SET {column}=NULL WHERE rowid=new.rowid; END')
+
+
+def entity_link(db, table, pairs):
+    """Sets a row's permanent id once: pairs of (entity id, rowid). A row that has one keeps it, whatever is passed."""
+    column = {t: c for t, _, c in ENTITY_REFS}[table]
+    db.executemany(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL', pairs)
+
+
+def entity_unlink(db, gone):
+    """Takes these entity ids off every row that carries one (Delete permanently). Returns how many rows."""
+    count = 0
+    for table, _, column in ENTITY_REFS:
+        if column in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+            count += sum(db.execute(f'UPDATE {table} SET {column}=NULL WHERE {column}=?', (entity,)).rowcount for entity in gone)
+    return count
+
+
 class StoreCore:
     """The database: one per Machine. Store (assistant.py) adds the methods by table group."""
 

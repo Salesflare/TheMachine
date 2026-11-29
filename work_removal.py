@@ -39,7 +39,7 @@ import experience
 import kept_lessons
 import sources
 import timeutil
-from machine.store import review_whys
+from machine.store import entities, review_whys
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
@@ -244,6 +244,7 @@ def purge(config, account_ids, store=None, keep=()):
         experience.clear_evidence(db)
         if keep:  # the owner's own lessons leave their to-do, note and quote behind and wait for the owner
             kept_lessons.hold(db, keep, facts, BACKUP_DAYS)
+        entities.leaving(db, events, config, timeutil.stamp())  # a permanent id someone known personally too gets back on the rebuild below
         # Everything linked to them, by its column: rows from those accounts, events, cards and decisions on those cards
         for table in sorted(tables):
             columns = tables[table]
