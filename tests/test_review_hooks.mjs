@@ -233,6 +233,27 @@ assert.equal(await prepOutcome('exec',{},{toolKind:'code_mode_exec'}),'run');  /
  await prepOutcome('assistant_signals',{action:'preparation_history'});
  assert.equal(calls.at(-1).action,'preparation_tool_intent');assert.equal(calls.at(-1).args.tool,'assistant_signals');
 }
+{ // What a to-do's run said (llm_output) reaches The Machine's own record: model, effort, tokens and the text parts of its
+  // last message, never its thinking; a review's or the main chat's call sends nothing; an older service refusing the
+  // action breaks nothing.
+ const before=calls.length;
+ const output={runId:'trusted-run',provider:'openai-codex',model:'gpt-made-up',reasoningEffort:'high',usage:{input:1200,output:80,total:1280},
+  assistantTexts:['A WORKING NOTE','The draft is ready.'],lastAssistant:{role:'assistant',content:[{type:'thinking',thinking:'HIDDEN PLAN'},
+  {type:'text',text:'The draft is ready.',textSignature:'{"phase":"final_answer"}'},{type:'toolCall',name:'x',arguments:{}}]}};
+ await hooks.llm_output(output,prepCtx);
+ assert.equal(calls.at(-1).action,'preparation_run_said');
+ assert.deepEqual(calls.at(-1).args,{job_id:'trusted-run',provider:'openai-codex',model:'gpt-made-up',effort:'high',tokens_in:1200,tokens_out:80,
+  text:[{text:'The draft is ready.',signature:'{"phase":"final_answer"}'}]});
+ assert.ok(!JSON.stringify(calls.at(-1)).includes('HIDDEN')&&!JSON.stringify(calls.at(-1)).includes('WORKING NOTE'));
+ await hooks.llm_output({...output,lastAssistant:{...output.lastAssistant,openclawStreamFallback:{}}},prepCtx);
+ assert.deepEqual(calls.at(-1).args.text,[]);
+ await hooks.llm_output(output,ctx);await hooks.llm_output(output,main);
+ assert.equal(calls.length,before+2);
+ const {runSaid}=await import('../openclaw-plugin/review-recovery.ts');
+ assert.deepEqual(runSaid({}),{provider:undefined,model:undefined,effort:undefined,tokens_in:undefined,tokens_out:undefined,text:[]});
+ const refusing={};registerReviewRecovery({on(name,fn){refusing[name]=fn}},async()=>{throw new Error('Unknown action')});
+ assert.equal(await refusing.llm_output(output,prepCtx),undefined);
+}
 // No ask tier any more (October 12): approvals can't reach a background run, so everything not blocked runs.
 await expect('run',[['sessions_spawn',{}],['browser',{action:'act',request:{kind:'click'}}],['browser',{}],
   ['exec',{command:'python3 assistant.py call'}],['exec',{command:'npm test'}],['exec',{command:'cat $(ls)'}],

@@ -420,6 +420,24 @@ export function commandLimit(params: any, ahead: boolean): number {
   return (ahead ? COMMAND_SECONDS.ahead : COMMAND_SECONDS.asked) + (wait ? Number(wait[1]) * 60 : 0);
 }
 
+// The report of one model call of a to-do's run (llm_output): provider, model, effort and token counts, and the text
+// parts of its last message with their phase signature. Never its thinking or tool calls; a stream fallback copy (the
+// Gateway's progress notes) sends no text.
+export const SAID_TEXT = 400_000;
+export function runSaid(event: any) {
+  const count = (value: any) => Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  const last = event?.lastAssistant && typeof event.lastAssistant === 'object' ? event.lastAssistant : {};
+  const content = Array.isArray(last.content) && !last.openclawStreamFallback ? last.content : [];
+  let left = SAID_TEXT;
+  const text = content.filter((part: any) => part?.type === 'text' && typeof part.text === 'string').slice(0, 50).map((part: any) => {
+    const kept = part.text.slice(0, Math.max(left, 0));
+    left -= kept.length;
+    return {text: kept, ...(typeof part.textSignature === 'string' ? {signature: part.textSignature.slice(0, 8000)} : {})};
+  }).filter((part: any) => part.text);
+  return {provider: event?.provider, model: event?.model, effort: event?.reasoningEffort,
+    tokens_in: count(event?.usage?.input), tokens_out: count(event?.usage?.output), text};
+}
+
 // How long a review's prompt waits for the service's word on an unfinished review (review_context).
 export const REVIEW_CONTEXT_MS = 3000;
 
@@ -551,6 +569,14 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
     if (job_id) await call('preparation_tool_result',{job_id,call_id:ctx.toolCallId || event.toolCallId || `${event.toolName}:${JSON.stringify(event.params)}`,
       result:journalValue(event.result),error:event.error?.slice(0,2000)});
   },{timeoutMs:5000});
+
+  // What a to-do's run said as it ends a model call, for The Machine's own record of it (run_record.said): an older
+  // service doesn't know the action and nothing breaks (its reply stays not_captured until the chat is opened).
+  api.on('llm_output', async (event: any, ctx: any) => {
+    if (!preparationSession(ctx.sessionKey) || !privateReviewContext(ctx) || assistantConfig().own_transcript === false) return;
+    const job_id = ctx.runId || event.runId || sessionRuns.get(ctx.sessionKey);
+    if (job_id) await call('preparation_run_said', {job_id, ...runSaid(event)}).catch(() => undefined);
+  }, {timeoutMs: 5000});
 
   api.on('reply_payload_sending', async (event: any, ctx: any) => {
     const owner = runs.get(event.runId);
