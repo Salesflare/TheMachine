@@ -1,7 +1,6 @@
 /*@lazy*/
-/* Settings, Export, Backup (settings-backup.js): the recovery key, and a page of its own when printed */
 .backup-key{padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--sunken)}
-.backup-key code{display:block;font:600 1.15rem/1.4 var(--mono);letter-spacing:.04em;margin:4px 0 2px;user-select:all;overflow-wrap:anywhere}
+.backup-key code{display:block;font:600 1.15rem/1.4 var(--mono);letter-spacing:.04em;margin:4px 0 2px;user-select:all}.backup-key code span{display:inline-block}
 .backup-key .actions{flex-wrap:wrap;margin-top:10px}.backup-key .actions button{flex:0 0 auto}
 .backup-form{display:grid;gap:8px;max-width:420px}.backup-form small{margin-top:0}
 .backup-form label>span{display:block;font-weight:var(--fw-medium)}

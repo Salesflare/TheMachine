@@ -64,6 +64,8 @@ try{
   await page.locator('.backup-key code').waitFor();
   assert.deepEqual(calls.findLast(c=>c[0]==='backup_setup')[1],{repository:'/media/backup-disk/machine'});
   assert.equal(await page.locator('.backup-key code').innerText(),FAKE_KEY);
+  // it wraps between its groups only: each group stays on one line
+  assert.ok(await page.$$eval('.backup-key code span',s=>s.length===9&&s.every(g=>g.getClientRects().length===1&&g.getBoundingClientRect().height<40)),tag);
   assert.ok(await fits(page),tag);await shot(page,`backup-key-${tag}`);
   // Print: a page of its own with the key; Save as file: a text file with it
   await page.locator('[data-export-go="backup:print"]').click();
