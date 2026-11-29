@@ -31,7 +31,7 @@ On your own computer nothing backs up by itself, and we have no copy. Your backu
 
 ## Security levels
 
-**Standard** keeps today's defaults. **Careful** shows no text in notifications, saves no sign-ins and keeps less. A Work Fleet's admin can make the Fleet Careful. See [Security levels](security-levels.md).
+**Standard** keeps today's defaults. **Careful** shows no text in notifications, saves no sign-ins and shares less. It keeps all your history, like Standard. A Work Fleet's admin can make the Fleet Careful. See [Security levels](security-levels.md).
 
 ## Sign-in
 
