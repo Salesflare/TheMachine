@@ -162,6 +162,40 @@ class DeletePermanently(unittest.TestCase):
             self.assertTrue(telegram_store.forgotten(db)('7'))
         self.assertEqual(graph_actions.retry_chats(self.store, config), 0)  # nothing owed: nothing opened
 
+    def test_a_deletion_during_a_retry_keeps_what_it_owes(self):
+        """A retry waits on a store while a Delete permanently runs: what that deletion owes stays owed, and a store the
+        retry worked through with the list from before stays owed when someone was deleted meanwhile."""
+        import forgotten_people
+        import telegram_store
+        from machine.app import graph_actions
+        place = Path(self.temp.name) / 'telegram'
+        with telegram_store.connect(place) as db:
+            db.commit()
+        config = {**tg.CONFIG, 'accounts': [{'id': 'tg-home', 'service': 'telegram', 'store': str(place)}]}
+        real = graph_actions.forget_in_chats
+        for someone_deleted, expected in ((False, ['sig-home']), (True, ['sig-home', 'tg-home'])):
+            with self.subTest(someone_deleted=someone_deleted):
+                with self.store.connect() as db:
+                    forgotten_people.ensure(db)
+                    forgotten_people.remember(db, ['tg:7'], 'now')
+                    forgotten_people.settle_chats(db, ['sig-home', 'tg-home'], [], forgotten_people.people_now(db))  # a clean start
+                    forgotten_people.owe_chats(db, ['tg-home'])  # the store the retry is on
+
+                def meanwhile(*args, **kwargs):  # another Delete permanently while the retry is on the store
+                    with self.store.connect() as db:
+                        if someone_deleted:
+                            forgotten_people.remember(db, ['tg:9'], 'now')
+                        forgotten_people.owe_chats(db, ['sig-home'])
+                    return real(*args, **kwargs)
+                graph_actions.forget_in_chats = meanwhile
+                try:
+                    graph_actions.retry_chats(self.store, config)
+                finally:
+                    graph_actions.forget_in_chats = real
+                with self.store.connect() as db:
+                    self.assertEqual(forgotten_people.chats_owed(db), expected)
+                    forgotten_people.unforget(db, ['tg:9'])
+
 
 if __name__ == '__main__':
     unittest.main()

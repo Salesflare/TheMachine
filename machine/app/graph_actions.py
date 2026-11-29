@@ -151,21 +151,23 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
     removed, missed = forget_in_chats(config, gone)
     if missed:
         with store.connect() as db:
-            forgotten_people.owe_chats(db, set(missed) | set(forgotten_people.chats_owed(db)))
+            forgotten_people.owe_chats(db, missed)
     return {**done, 'notes': notes, 'chat_messages': removed}
 
 
 def retry_chats(store, config):
     """The service's round (workers.py): the chat stores a Delete permanently could not open (locked, say) drop the
-    people deleted permanently now; one still closed waits for the next round. Returns how many messages went."""
+    people deleted permanently now; one still closed waits for the next round. A deletion while it waits on a store
+    keeps what it owes (forgotten_people.settle_chats). Returns how many messages went."""
     with store.connect() as db:
         owed = forgotten_people.chats_owed(db)
+        before = forgotten_people.people_now(db) if owed else None
         gone = graph.forgotten(db) if owed else None
     if not owed:
         return 0
     removed, missed = forget_in_chats(config, gone, owed)
     with store.connect() as db:
-        forgotten_people.owe_chats(db, missed)
+        forgotten_people.settle_chats(db, owed, missed, before)
     return removed
 
 

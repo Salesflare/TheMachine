@@ -36,10 +36,35 @@ def chats_owed(db):
         return []
 
 
-def owe_chats(db, accounts):
-    """The chat stores that still have to drop them: these accounts, none when empty."""
+def people_now(db):
+    """Who is deleted permanently, as one value: a retry compares it before and after (settle_chats)."""
+    try:
+        return hashlib.sha256('\n'.join(all_digests(db)).encode()).hexdigest()
+    except sqlite3.OperationalError:
+        return ''
+
+
+def _owed_write(db, change):
+    """change(owed now) -> the accounts owed after, read and written in one write transaction: a deletion and a retry
+    running side by side each keep what the other added."""
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
     ensure(db)
-    db.execute('UPDATE forgotten_salt SET chats_owed=? WHERE id=1', (json.dumps(sorted(set(accounts))) if accounts else None,))
+    after = sorted(set(change(set(chats_owed(db)))))
+    db.execute('UPDATE forgotten_salt SET chats_owed=? WHERE id=1', (json.dumps(after) if after else None,))
+    return after
+
+
+def owe_chats(db, accounts):
+    """A deletion could not open these accounts' chat stores: they are owed, with those owed already."""
+    return _owed_write(db, lambda owed: owed | set(accounts or ()))
+
+
+def settle_chats(db, tried, missed, people_before):
+    """A retry tried these owed stores and could not open `missed`. A store owed since it started stays owed, and every
+    store it tried stays owed when someone was deleted (or added back) meanwhile: it worked from the list before."""
+    changed = people_now(db) != people_before
+    return _owed_write(db, lambda owed: (owed - set(tried)) | set(missed) | (owed & set(tried) if changed else set()))
 
 
 def salt(db, create=False):
