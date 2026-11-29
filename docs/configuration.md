@@ -287,6 +287,11 @@ messages still sealed, settings, keys and tokens, the workspace and OpenClaw's s
 message key is never in it, only its copy sealed with the recovery key. Copies of a database made before a change
 go in as snapshots of their own, and only the newest of each kind stays on the disk.
 
+**No journal to read:** when a restore finds no journal, one from a newer version, or a newer one it can't read, it
+can't know what was taken away since, so the Machine starts restricted: connected AIs are Off, follow-ups and
+learnings wait for you instead of going out by themselves, and a Fleet's Always rules ask first. Nothing is deleted,
+and Do it keeps what you set. The restore lists these to check in Settings.
+
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and
 the newest value of each permission. A restore applies the newest journal before the service starts, whatever
