@@ -63,9 +63,10 @@ SECRET_FILE = re.compile(r'^openclaw.*\.json$')
 TOKEN_LIKE = re.compile(rb'(?i)(?:token|api[_-]?key|secret|password|bearer)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}')
 SCAN_SUFFIXES = ('.json', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
 SCAN_LIMIT = 1_000_000
-# Older copies of a database or a folder kept by hand (events.sqlite.bak-20261020): not needed to move
-COPY_NAME = re.compile(r'\.(?:bak|backup)[-.]|\.before-|\.pre-[^.]*\d{8}')
-COPIES = 'older copies (.bak, .before-, dated .pre-)'
+# Older copies of a database or a file kept by hand or before a change (events.sqlite.bak-20261020,
+# events-before-port-20261116.sqlite): not needed to move. The one pattern the nightly rotation shares.
+COPY_NAME = inventory.COPY_NAME
+COPIES = 'older copies (.bak, made before a change)'
 # Folders any computer rebuilds by itself (installed packages, caches, git's own history): left out wherever they sit
 REBUILDABLE = {'.git', 'node_modules', '.venv', '.venvs', 'venv', '__pycache__', '.cache', '.pytest_cache', '.mypy_cache',
                '.ruff_cache', '.tox', 'signal-cli'}
@@ -104,9 +105,11 @@ def _size(root):
     return total
 
 
-def _files(root, skip_top=(), left_out=None):
+def _files(root, skip_top=(), left_out=None, live=None):
     """The files under root worth moving. Folders any computer rebuilds (REBUILDABLE) and hand-made copies stay out;
-    left_out, when given, counts their bytes by name so the export can say what it skipped."""
+    left_out, when given, counts their bytes by name so the export can say what it skipped. `live`: root is the data
+    folder and this its main database: database files in a folder of copies stay out too (inventory.is_copy), and
+    the main database always comes, whatever its name."""
     found = []
     for base, dirs, names in os.walk(root):
         here = Path(base)
@@ -122,7 +125,8 @@ def _files(root, skip_top=(), left_out=None):
             path = here / name
             if path.is_symlink() or not path.is_file() or name.endswith(SKIP_SUFFIXES):
                 continue
-            if COPY_NAME.search(name):
+            copy = (inventory.is_copy(path.relative_to(root)) and path.resolve() != live.resolve()) if live else COPY_NAME.search(name)
+            if copy:
                 if left_out is not None:
                     left_out[COPIES] = left_out.get(COPIES, 0) + path.stat().st_size
                 continue
@@ -160,7 +164,8 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         keys.add(network_key.resolve())
     hosted = {Path(p).expanduser().resolve() for name, p in (config.get('credentials') or {}).items() if name in HOSTED_ONLY}
     items = [('file', config_path, 'config/config.json')]
-    for path, relative in _files(data, left_out=left_out):
+    main = Path(config.get('database') or data / 'events.sqlite').expanduser()
+    for path, relative in _files(data, left_out=left_out, live=main):
         resolved = path.resolve()
         if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving'):
             continue
@@ -189,7 +194,6 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         items.append(('secret', home / 'openclaw.json', 'secrets/openclaw/openclaw.json'))
     if (home / 'credentials').is_dir():
         items += [('secret', path, f'secrets/openclaw/credentials/{relative}') for path, relative in _files(home / 'credentials')]
-    main = Path(config.get('database') or data / 'events.sqlite').expanduser()
     items += elsewhere.items(home, home_dir, main, config, left_out)
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.

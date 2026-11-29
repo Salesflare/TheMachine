@@ -40,6 +40,7 @@ import experience
 import learned_skills
 import memory_use
 from machine import todo_states
+from machine.export import inventory
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -60,12 +61,13 @@ CLOSED_CARDS = todo_states.CLOSED
 
 SQLITE_HEADER = b'SQLite format 3\x00'
 COMPANIONS = ('-wal', '-shm', '-journal')
-# Older copies next to the database (events.sqlite.bak-20261020, events.sqlite.before-merge, …); the copy message
-# protection keeps while it switches (.before-protection) has its own life and is left alone.
-COPY_NAME = re.compile(r'\.(?:bak|backup)(?:[-._]|$)|\.before-|\.pre-[^.]*\d{8}')
+# Older copies next to the database (events.sqlite.bak-20261020, events.sqlite.before-merge, events-before-port-….sqlite,
+# events-pre-fix.db, …), by the one pattern the export shares; the copy message protection keeps while it switches
+# (.before-protection) has its own life and is left alone.
+COPY_NAME = inventory.COPY_NAME
 OWN_COPIES = re.compile(r'\.before-protection')
 # Folders of copies next to the database: backups/, backups-manual/, repair-backups/, deployment-backup/, …
-BACKUP_FOLDER = re.compile(r'backup', re.I)
+BACKUP_FOLDER = inventory.BACKUP_FOLDER
 # A copy made before a change: `before`/`pre` as a word of its name or of a folder it is in (events-before-release-…,
 # events.sqlite.pre-fix-…, before-port-…/events.sqlite, backup-…-pre1909/config.json); not `prepared`, `preview`.
 BEFORE_CHANGE = re.compile(r'(?:^|[-._/ ])(?:before|pre)(?=[-._ ]|\d)', re.I)
