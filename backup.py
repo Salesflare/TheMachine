@@ -30,6 +30,7 @@ access keys, as KEY=value lines, written by the owner), the folder a snapshot is
 from __future__ import annotations
 
 import contextlib
+import copy
 import datetime as dt
 import hashlib
 import hmac
@@ -243,11 +244,8 @@ def journal(db, now):
         out['facts'] = [r[0] for r in db.execute('SELECT id FROM facts WHERE removed_at IS NOT NULL ORDER BY id')]
     if _has(db, 'events') and salt:
         out['events'] = sorted(_digest(salt, r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=1'))
-    if _has(db, 'grant_history'):
-        names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at')
-        out['grants'] = [dict(zip(names, r)) for r in db.execute(
-            'SELECT target_kind,target_id,setting,change,now,at FROM grant_history WHERE id IN '
-            '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
+    import grant_history  # noqa: PLC0415
+    out['grants'] = grant_history.newest(db)
     return out
 
 
@@ -281,8 +279,8 @@ def _revoke(db, config, grant):
             changed = config['gbrain'].get(key) is not False
             config['gbrain'][key] = False
             return changed
-        default = grant_history.CONFIG.get(setting, (None, None))[1]
-        if setting not in grant_history.CONFIG:
+        known, default = grant_history.config_default(setting)
+        if not known:
             return False
         if isinstance(default, bool):
             changed = config.get(setting, default) is not False
@@ -318,7 +316,11 @@ def _revoke(db, config, grant):
         return False
     if kind == 'fleet' and setting.startswith('rule:') and gone and _has(db, 'fleet_rules'):
         rule_kind, _, member = setting[len('rule:'):].partition(':')
-        return db.execute('DELETE FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).rowcount > 0
+        if not db.execute('DELETE FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (ref, member, rule_kind)).rowcount:
+            return False
+        import grant_history  # noqa: PLC0415
+        grant_history.note(db, 'fleet', 'owner', 'backup.restore', config)
+        return True
     if kind in ('board', 'project') and setting in ('follow_ups', 'follow_ups_auto') and _has(db, 'follow_up_rules'):
         row = db.execute('SELECT settings FROM follow_up_rules WHERE scope=? AND ref=?', (kind, ref)).fetchone()
         found = json.loads(row[0]) if row and row[0] else {}
@@ -343,10 +345,7 @@ def _differs(db, config, grants):
     applied (grant_history's own readers): as `kind:setting` words, no ids. A setting turned on later is not
     turned on by a restore, so it is listed too: the owner turns it on again."""
     import grant_history  # noqa: PLC0415
-    now = {}
-    for source, (reader, _, _) in grant_history.SOURCES.items():
-        with contextlib.suppress(sqlite3.Error):
-            now.update(dict(reader(db, config) or []))
+    now = grant_history.held(db, config)
     out = set()
     for grant in grants:
         held = now.get((grant['target_kind'], grant['target_id'], grant['setting']))
@@ -366,7 +365,7 @@ def apply_journal(store, config_path, found, workspace=None):
     import onboarding  # noqa: PLC0415
     config_path = Path(config_path)
     config = json.loads(config_path.read_text())
-    before = json.dumps(config)
+    before = copy.deepcopy(config)
     done = {'people': 0, 'facts': 0, 'events': 0, 'revoked': 0, 'not_applied': []}
     salt = found.get('salt')
     with store.connect() as db:
@@ -407,10 +406,9 @@ def apply_journal(store, config_path, found, workspace=None):
     with store.connect() as db:
         for grant in found.get('grants') or []:
             done['revoked'] += _revoke(db, config, grant)
-        for source in grant_history.DB_SOURCES:
-            grant_history.note(db, source, 'owner', 'backup.restore', config)
+        grant_history.note_restore(db, config)
         done['not_applied'] += _differs(db, config, found.get('grants') or [])
-    if json.dumps(config) != before:
+    if config != before:
         onboarding.save(config_path, config)
     done['not_applied'] = sorted(set(done['not_applied']))
     return done
