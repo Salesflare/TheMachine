@@ -1,4 +1,4 @@
-"""The full export is the supported backup of a self-hosted Machine (docs/getting-started.md#later): it restores into
+"""The full export is the supported backup of a self-hosted Machine (Getting started, Later): it restores into
 an empty folder and opens with its passphrase, and the messages, sealed at rest on both sides, read back the same.
 Older copies of a database next to it (machine/export/inventory.py COPY_NAME, in every name form) are never exported
 as live databases. Everything here is made up, in a temporary folder."""
