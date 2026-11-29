@@ -110,6 +110,7 @@ def keep(db, table, before, new, at, actor, why=None, event_id=None):
     node, other = _node(table, [before.get(k) for k in keys])
     import run_stamp  # here, not on import: enrichment and crm import this module early
     run_id, attempt = run_stamp.stamp(db)
+    ensure(db)  # a database the Graph's setup hasn't run on yet (a repair, a test's own tables)
     db.execute('INSERT INTO changes(at,tbl,node_id,other_id,field,old,new,old_row,actor,why,event_id,old_event_id,run_id,run_attempt) '
                'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (str(at), table, node, other, before['field'] if table == 'person_facts' else column, old, new,

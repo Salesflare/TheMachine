@@ -1,4 +1,4 @@
-"""Deletion reaches every store (docs/intelligence.md, "Deleting someone"): a store added to keep history is filled
+"""Deletion reaches every store ("Deleting someone" in the intelligence doc): a store added to keep history is filled
 through its real writers, then Delete permanently and Work Fleet removal run, and nothing about the person or the
 company's messages is left in it. A new store that keeps what people said or were gets a case here (STORES).
 A temporary store with made-up data, no model call, no send."""
