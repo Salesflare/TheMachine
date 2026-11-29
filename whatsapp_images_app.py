@@ -72,6 +72,10 @@ class WhatsAppImagesApp:
         done = 0
         for row in rows:
             account = accounts[row['account_id']]
+            with self.store.connect() as db:  # the switches again, right before: turned off since, it goes unread
+                if not whatsapp_images.wanted(db, account, row['chat_id']):
+                    whatsapp_images.forget(db, self.config, row)
+                    continue
             if row['status'] == 'waiting':
                 row = self.whatsapp_photo_fetch(account, row)
             if row and row['status'] == 'kept' and not paused:
@@ -167,12 +171,17 @@ class WhatsAppImagesApp:
         done = 0
         for row in rows:
             done += self.whatsapp_voice_take(accounts[row['account_id']], row, run)
+            if not self.whatsapp_voice_ready(run):
+                break  # the provider refused: the rest wait too
         return done
 
     def whatsapp_voice_take(self, account, row, run=subprocess.run):
         """Download one voice note read-only into a private folder, write it down, and delete the folder: True when its
-        text joined its message."""
+        text joined its message. The switches are checked again first: turned off since it was noted, it goes."""
         with self.store.connect() as db:
+            if not whatsapp_voice.still_wanted(db, account, row):
+                whatsapp_voice.forget(db, row)
+                return False
             event_id = whatsapp_voice.message_of(db, row)
         if not event_id:
             return False  # its message isn't stored (yet), or went: the sweep decides
@@ -189,7 +198,15 @@ class WhatsAppImagesApp:
                 length = whatsapp_voice.check(data, said.get('bytes') if isinstance(said, dict) and isinstance(said.get('bytes'), int) else None)
                 del data
                 if length is not None:
+                    with self.store.connect() as db:
+                        whatsapp_voice.asking(db, row, now())  # counts toward today's DAILY
                     text = whatsapp_voice.transcribe(self.config, target, run, seen)
+        except whatsapp_voice.Refused:
+            # the provider said no (a sign-in or key that stopped working, quota): no try counted, the note waits, and
+            # voice notes hold for an hour (whatsapp_voice_ready) instead of each failing the same way
+            self._wa_voice_ready = (time.monotonic() + 3600, False)
+            LOG.info('whatsapp voice notes held: the audio provider refused')
+            return False
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
         with self.store.connect() as db:

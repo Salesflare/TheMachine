@@ -242,6 +242,25 @@ class PhotoTests(unittest.TestCase):
         app.whatsapp_photo_step(answered(READ))
         self.assertEqual(self.photos()[0]['status'], 'kept')
 
+    def test_turned_off_since_it_was_noted_it_is_never_fetched_or_read(self):
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+        self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+        self.assertEqual(self.app().whatsapp_photo_step(answered(READ)), 0)
+        self.assertEqual((self.source.calls, self.photos()), ([], []))
+        # kept while it was on (the read waited), then a personal chat's switch off: the kept copy goes, unread
+        self.turn_on(HOME, personal=True)
+        self.sync(HOME, raw('PHOTO-2'))
+        app = self.app()
+        app.background_pause = lambda **kw: 'budget'
+        app.whatsapp_photo_step(answered(READ))
+        self.assertEqual([p['status'] for p in self.photos()], ['kept'])
+        self.turn_on(HOME, personal=False)
+        self.app().whatsapp_photo_step(answered(READ))
+        self.assertEqual(self.photos(), [])
+        self.assertFalse(any(w.folder(self.config).glob('wp_*')))
+        self.assertEqual(self.body(HOME)[0].split('\n\n')[0], self.body(HOME)[0])  # nothing read into its message
+
     def test_a_photo_goes_with_its_message_and_with_its_connection(self):
         self.turn_on(WORK)
         self.sync(WORK, raw(), raw('PHOTO-2'))

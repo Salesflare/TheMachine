@@ -246,6 +246,13 @@ def keep(db, config, row, data, mime, stamp):
     db.execute("UPDATE whatsapp_photos SET status='kept',mime=?,size=?,tries=0,updated_at=? WHERE id=?", (mime, len(data), stamp, row['id']))
 
 
+def forget(db, config, row):
+    """A photo not yet read that the switches no longer take (Read photos, or Also in personal chats, turned off since
+    it was noted): it goes, with its kept file, and its message stays as it was."""
+    if db.execute("DELETE FROM whatsapp_photos WHERE id=? AND status IN ('waiting','kept')", (row['id'],)).rowcount:
+        (folder(config) / row['id']).unlink(missing_ok=True)
+
+
 def failed(db, row, stamp, gone=False):
     """One try that didn't work. After TRIES, a download gives up (the message stays as it was) and a read keeps the photo
     without text ('unread'). gone: it can't be had at all (not an image, too big)."""
