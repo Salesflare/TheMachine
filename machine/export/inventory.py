@@ -8,8 +8,10 @@ for another AI, say) read from, so none of them misses a table, a folder or a co
 - HOME_AREAS: what lives outside the data folder, under the home folder (OpenClaw's conversations, the send logs).
 - NOT_EXPORTED: what can't move, and why. An export's manifest carries it, with what is true on that install.
 
+- COPY_NAME, is_copy: older copies of a database, one rule for the rotation (retention.py), the export and below.
+
 Reading:
-- databases(config_path): the SQLite files of an install, [(name, path)].
+- databases(config_path): the live SQLite files of an install, [(name, path)].
 - rows(path, table, key): one table's rows as dicts, opened (sealed message text in the clear), streamed.
 - walk(config_path, ...): one iterator over everything, [Item]: each row of each table, each file. It reads, never
   writes, and holds one row or one file name at a time, so it runs on a small hosted Machine too.
@@ -102,6 +104,25 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own
 INNER = re.compile(r'^sqlite_|_(?:data|idx|docsize|config|content)$')
 
+# Copies of a database, by name: the one pattern the nightly rotation (retention.py), the export (moving.py) and
+# databases() below share. Any file: events.sqlite.bak-20261020, events.sqlite.before-merge,
+# events.pre-fix-20261020T101010Z.sqlite3. A database file also with a dash or an underscore, dated or not:
+# events-before-port-20261116.sqlite, events-pre-fix.db, events_before_x.sqlite. Not `prepared` or `preview`.
+COPY_NAME = re.compile(r'\.(?:bak|backup)(?:[-._]|$)|\.before-|\.pre-[^.]*\d{8}'
+                       r'|[-._](?:before|pre)(?=[-._]|\d)[^/]*\.(?:sqlite3?|db)$')
+# Folders of copies next to the database: backups/, backups-manual/, repair-backups/, deployment-backup/, …
+BACKUP_FOLDER = re.compile(r'backup', re.I)
+DB_SUFFIXES = ('.sqlite', '.sqlite3', '.db')
+
+
+def is_copy(relative, folders=True):
+    """Whether a file (its path relative to the data folder) is an older copy of a database rather than a live one:
+    named as one (COPY_NAME), or, with `folders`, a database file in a folder of copies (BACKUP_FOLDER)."""
+    relative = Path(relative)
+    if COPY_NAME.search(relative.name):
+        return True
+    return folders and relative.suffix in DB_SUFFIXES and any(BACKUP_FOLDER.search(p) for p in relative.parts[:-1])
+
 # The data folder by name (the whole folder moves; files are found by walking it). Keys are kept apart (moving.plan).
 DATA_FILES = {
     'config.json': 'settings', 'events.sqlite': 'messages', 'telegram.sqlite': 'messages', 'telegram': 'messages', 'signal': 'messages', 'chat-files': 'attachments',
@@ -190,7 +211,8 @@ def part_of(table):
 
 
 def databases(config_path):
-    """The SQLite files in an install's data folder, [(name relative to it, path)], the main database first."""
+    """The live SQLite files in an install's data folder, [(name relative to it, path)], the main database first.
+    Older copies (is_copy) are left out; the main database never is, whatever its name."""
     config_path = Path(config_path).expanduser()
     data = config_path.parent
     try:
@@ -199,10 +221,10 @@ def databases(config_path):
         main = data / 'events.sqlite'
     found = []
     for base, dirs, names in os.walk(data):
-        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', '__pycache__', 'backups', 'backups-manual')]
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', '__pycache__') and not BACKUP_FOLDER.search(d)]
         for name in names:
             path = Path(base) / name
-            if path.suffix in ('.sqlite', '.db') and not path.is_symlink() and not re.search(r'\.(?:bak|backup)[-.]|\.before-|\.pre-', name):
+            if path.suffix in ('.sqlite', '.db') and not path.is_symlink() and (path.resolve() == main.resolve() or not is_copy(path.relative_to(data))):
                 found.append((str(path.relative_to(data)), path))
     return sorted(found, key=lambda item: (item[1] != main, item[0]))
 

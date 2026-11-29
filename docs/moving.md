@@ -6,6 +6,10 @@ Everything your AI learns belongs to you. You can take it all with you, also whe
 `assistant import` puts it back on a fresh install, self-hosted or hosted, without losing anything. How to run them:
 [operations.md](operations.md#moving-to-another-computer). Code: `moving.py` and `machine/export/`.
 
+On your own computer it is also the supported backup: `tests/test_export_restore.py` exports a Machine with sealed
+messages, imports it into an empty folder and reads them back. Older copies of a database (`.bak`, made before a change,
+in a `backup` folder) stay out, with their size under `left_out`.
+
 ## What is in it
 
 `machine/export/inventory.py` is the one list of what a Machine keeps, by part. The export, the import and any other way

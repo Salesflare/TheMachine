@@ -27,7 +27,7 @@ Can we open them? Yes, to restore a failed Machine: we hold the key, apart from 
 
 They are a safety net, so keep your own copy of what you can't lose: **Everything**, in **Settings** › **General** › **Export**. See [Move to another computer](moving.md).
 
-On your own computer nothing backs up by itself, and we have no copy. A nightly encrypted backup of your home folder is enough: see [Getting started](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
+On your own computer nothing backs up by itself, and we have no copy. Your backup is an export of **Everything** with a passphrase: keep it on another disk, and import it to restore. A nightly encrypted backup of your home folder works too: see [Getting started](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
 ## Security levels
 

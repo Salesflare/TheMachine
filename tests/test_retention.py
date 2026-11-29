@@ -303,6 +303,38 @@ class Backups(unittest.TestCase):
         self.assertEqual(sorted(p.parent.name for p in switch.glob('*/events.sqlite')), ['backup-20261102-pre2', 'backup-20261103-pre3', 'backup-20261104-pre4'])
         self.assertEqual(len(list(switch.glob('*/USER.md'))), 5)
 
+    def test_copies_next_to_the_database_in_every_name_form_rotate_and_nothing_else_goes(self):
+        """Dot, dash and underscore forms of `before`/`pre` and `.bak` (machine/export/inventory.py COPY_NAME): the
+        exact files that go, and every other file, live or the owner's own, stays."""
+        d = self.dir
+        for end in ('-wal', '-shm'):
+            Path(str(self.live) + end).write_bytes(b'live')
+        made_before = {  # one kind (events): the newest 3 stay, whatever their age
+            'events-before-port-20261116.sqlite': 1, 'events-before-release-20261101.sqlite': 20,
+            'events-pre-fix-20261020.sqlite': 30, 'events_pre_fix.sqlite': 45, 'events.sqlite.before-merge': 50}
+        for name, days in made_before.items():
+            sqlite_file(d / name, self.at(days))
+        sqlite_file(d / 'events.sqlite.bak-20261020', self.at(3))
+        old = sqlite_file(d / 'events.sqlite.bak-20261001', self.at(40))
+        for end in ('-wal', '-shm'):
+            Path(str(old) + end).write_bytes(b'x')
+        live_like_a_copy = sqlite_file(d / 'signal-before-port-live.sqlite', self.at(90), events=False)
+        for name in ('events-preview.sqlite', 'prepared.sqlite', 'presets.db'):  # live databases, not copies
+            sqlite_file(d / name, self.at(90), events=False)
+        for name in ('notes-before-trip.md', 'events-before-port-20261001.sqlite.txt', 'old-before-port-20261001.sqlite',
+                     'config-before-port.json'):  # the owner's own files, and a name without a database inside
+            (d / name).write_text('mine')
+            os.utime(d / name, (self.at(90).timestamp(),) * 2)
+        before = {p.name for p in d.iterdir()}
+        result = retention.rotate_backups(d, NOW, live=[self.live, live_like_a_copy], local_tz=ZONE)
+        gone = {'events_pre_fix.sqlite', 'events.sqlite.before-merge', 'events.sqlite.bak-20261001',
+                'events.sqlite.bak-20261001-wal', 'events.sqlite.bak-20261001-shm'}
+        self.assertEqual(sorted(result['removed_files']), ['events.sqlite.bak-20261001', 'events.sqlite.before-merge', 'events_pre_fix.sqlite'])
+        self.assertEqual({p.name for p in d.iterdir()}, before - gone)
+        self.assertEqual(result['kept'], 4)  # three made before a change, one from the last week
+        again = retention.rotate_backups(d, NOW, live=[self.live, live_like_a_copy], local_tz=ZONE)
+        self.assertEqual((again['removed'], again['kept']), (0, 4))  # a second run removes nothing more
+
     def test_the_live_database_is_never_a_copy_even_in_a_backup_folder(self):
         live = sqlite_file(self.dir / 'backups' / 'events.sqlite', self.at(50))
         self.assertEqual(retention.rotate_backups(self.dir, NOW, live=[live])['removed'], 0)
