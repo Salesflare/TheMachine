@@ -1111,6 +1111,7 @@ def may_restart_gateway(paths):
 REINDEX_FRESH = 120  # seconds since the last write to a rebuild's database within which the rebuild counts as running
 BRIDGE_WAITING = bridge_wait.NAME  # in the data folder, next to the stamp: a changed bridge that is not in OpenClaw yet
 SWAP_WAIT = 600  # seconds an update waits for a running index before the bridge goes in
+SWAP_RETRY_PAUSE = 30  # seconds before the one more try of a swap OpenClaw did not apply (install_plugin)
 REBUILD_WAIT = 1200  # the same for a rebuild on local embeddings (local_rebuild); one still running then is never swapped into
 SWAP_QUIET = 60  # seconds the embedding server has to stay quiet, without a break, before the index counts as stopped
 EMBEDDING_COUNTS = re.compile(r'^llamacpp:requests_(?:processing|deferred)\s+([0-9.]+(?:[eE][+-]?[0-9]+)?)\s*$', re.M)
@@ -1393,6 +1394,15 @@ def install_plugin(facts, reload=True, stamp=None, restart=True, unattended=Fals
         return service.model_runtime(openclaw, run) is not False or restore_model_runtime(openclaw, restart, after)
     say('Installing the local bridge and accepting its declared OpenClaw capabilities (see README Security model).')
     result = run([openclaw, 'plugins', 'install', '--link', '--force', '--accept-capabilities', plugin], timeout=300, capture_output=False)
+    if result.returncode != 0 and service.model_runtime(openclaw, run) is not False:
+        # A swap OpenClaw did not apply while the Gateway still runs models on the old bridge: most often a plugin
+        # service that did not stop within the 5 seconds a swap gives it ("plugin service stop timed out ...
+        # memory-core-index"), a moment the index check could not see. Once more after a pause and the same quiet wait,
+        # as the "run ./install.sh again" below would (a hosted update failed this way and only went in 2 hours later).
+        say('  plugin install failed; trying once more in a moment')
+        time.sleep(SWAP_RETRY_PAUSE)
+        gateway_idle('the bridge goes in again')
+        result = run([openclaw, 'plugins', 'install', '--link', '--force', '--accept-capabilities', plugin], timeout=300, capture_output=False)
     if result.returncode != 0:
         say(f'  plugin install failed; run it yourself: openclaw plugins install --link --force --accept-capabilities {plugin}')
         recovered = service.model_runtime(openclaw, run) is not False or restore_model_runtime(openclaw, restart, 'the failed plugin install')

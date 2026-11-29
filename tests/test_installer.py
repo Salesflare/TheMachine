@@ -418,12 +418,14 @@ class InstallerTest(unittest.TestCase):
             ok = installer.install_plugin({'openclaw': 'openclaw', 'openclaw_version': '2026.11.10'}, stamp=stamp)
         return ok, calls, '\n'.join(said), stamp.exists()
 
-    def swap(self, fail=(), breaks=None, reload_heals=False, busy=(), unit='openclaw-gateway.service', restart=True, wait='600'):
+    def swap(self, fail=(), breaks=None, reload_heals=False, busy=(), unit='openclaw-gateway.service', restart=True, wait='600', once=()):
         """install_plugin against a fake Gateway with a model runtime: the plugin step `breaks` unpublishes it (as a
         swap OpenClaw could neither finish nor roll back does), a Gateway restart brings it back, a second reload only
-        with `reload_heals`. `fail`: the plugin steps that fail. `busy`: what the memory index says in turn (None: nothing
-        can tell), then nothing. The clock is a fake one that only time.sleep moves."""
+        with `reload_heals`. `fail`: the plugin steps that fail; `once`: those that fail the first time only. `busy`:
+        what the memory index says in turn (None: nothing can tell), then nothing. The clock is a fake one that only
+        time.sleep moves."""
         calls, state, looks, clock = [], {'models': True, 'reloads': 0}, iter(busy), [1000.0]
+        once = set(once)
         self.clock = clock
         loaded = {'ok': True, 'plugins': {'loaded': [installer.PLUGIN_ID], 'errors': []}}
         def run(command, **kwargs):
@@ -437,8 +439,9 @@ class InstallerTest(unittest.TestCase):
                     return subprocess.CompletedProcess(command, 0, '', '')
             if step and step == breaks and (step != 'reload' or state['reloads'] == 1):
                 state['models'] = False
-            if step in fail:
+            if step in fail or step in once:
                 code = 1
+                once.discard(step)
             if command[1:4] == ['gateway', 'call', 'models.list']:
                 code = 0 if state['models'] else 1
             if command[1:3] == ['gateway', 'health']:
@@ -593,6 +596,23 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual((ok, stamped, self.waiting), (True, True, False))
         ok, _, _, stamped, _ = self.swap(fail=['install'])  # one that failed is tried again by the nightly update too
         self.assertEqual((ok, stamped, self.waiting), (False, False, True))
+
+    def test_a_swap_openclaw_did_not_apply_is_tried_once_more(self):
+        # 2026-11: a hosted update failed on "plugin service stop timed out ... memory-core-index" with models still
+        # running on the old bridge; the next try, two hours later, went in.
+        ok, calls, said, stamped, _ = self.swap(once=['install'])
+        self.assertEqual((ok, stamped, self.waiting), (True, True, False), said)
+        self.assertEqual(calls.count('plugins install'), 2, calls)
+        self.assertGreaterEqual(self.clock[0] - 1000.0, installer.SWAP_RETRY_PAUSE)  # a pause before the second try
+        self.assertIn('trying once more', said)
+        self.assertNotIn('run it yourself', said)
+        ok, calls, said, stamped, _ = self.swap(fail=['install'])  # failing again: once more only, then as before
+        self.assertEqual((ok, stamped), (False, False))
+        self.assertEqual(calls.count('plugins install'), 2, calls)
+        self.assertIn('run ./install.sh again', said)
+        ok, calls, said, _, _ = self.swap(fail=['install'], breaks='install', reload_heals=True)  # models broken: recovery first, no second try
+        self.assertEqual(calls.count('plugins install'), 1, calls)
+        self.assertNotIn('trying once more', said)
 
     def test_a_bridge_that_waits_for_the_index_lets_the_rest_of_the_install_go_on(self):
         folder = tempfile.TemporaryDirectory()

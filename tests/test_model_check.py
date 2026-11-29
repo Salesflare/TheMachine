@@ -370,6 +370,39 @@ class Check(unittest.TestCase):
         with self.later(21.5):
             self.assertEqual(self.app.review_step(Runner('admitted')), 'admitted')
 
+    def test_background_turns_wait_while_signed_out_and_the_owners_go(self):
+        """2026-11: a hosted Machine signed out of Claude for days held its reviews, but its own profile and learning
+        turns (profile_runs) still started and failed, each one an ops alert."""
+        from machine import claude_signin
+        claude_signin.reset(); self.addCleanup(claude_signin.reset)
+        self.assertIsNone(self.app.background_pause(job='profile:x'))  # nothing refused: no read, the turn goes
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, 'Failed to authenticate: OAuth session expired and could not be refreshed')))
+        self.assertTrue(claude_signin.refusing())
+        held = self.app.background_pause(job='profile:x')
+        self.assertEqual((held['window'], held['limited']), ('signin', False))
+        with self.store.connect() as db:
+            self.assertEqual(self.app.background_pause(job='update:x', db=db)['window'], 'signin')  # a caller's own connection
+        self.assertIsNone(self.app.background_pause(owner=True))  # what the owner asks for still goes
+        self.assertIsNone(self.app.review_pause())  # Needs you says it, not the review line
+        # A profile turn of The Machine's own waits; the owner's own one goes
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'{}')", (a.now(),))
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES('mine','starting',?,?,'{}','tune',1)",
+                       (a.now(), a.now()))
+        runner = Runner('admitted')
+        self.assertIsNone(self.app.profile_step(runner))
+        self.assertEqual(runner.requests, [])
+        # Another AI that stands in: the turns go again (as reviews do)
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': MAIN, 'fallbacks': [OTHER]}}}}))
+        self.assertIsNone(self.app.background_pause(job='profile:x'))
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': MAIN}}}))
+        # The check answers again: the hold ends with it
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(True, None)), 70)
+        self.assertFalse(claude_signin.refusing())
+        self.assertIsNone(self.app.background_pause(job='profile:x'))
+
     def test_reviews_go_on_while_signed_out_when_another_ai_stands_in(self):
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': MAIN, 'fallbacks': [OTHER]}}}}))
         with self.assertLogs(a.LOG, 'INFO'):

@@ -11,7 +11,7 @@ import time
 import embeddings
 import graph
 import graph_board_reviews
-from machine import ai_training
+from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 import model_budget
 import model_fallback
@@ -135,6 +135,8 @@ class ModelPacingApp:
         held = hold() if hold else None
         if held:
             return held
+        if self.signed_out_hold(db):
+            return {'window': 'signin', 'until': None, 'limited': False}
         found = model_budget.pause(usage, now_s, first=first, signals=signals)
         tracker = getattr(self, 'pacing', None)
         if tracker is None and getattr(self, 'store', None) is not None:
@@ -143,6 +145,23 @@ class ModelPacingApp:
         if tracker and not (signals and not found and model_budget.pause(usage, now_s, first=first)):
             tracker.note(found, job, first=first, now_s=now_s, db=db)  # db: a caller's write transaction (preparation_step)
         return {**found, 'limited': False} if found else None
+
+    def signed_out_hold(self, db=None):
+        """Claude Code is signed out and nothing else can stand in (first_look.claude_signed_out_hold): every background
+        turn would fail the same way, so none starts until the AI's check answers again (reviews hold the same way, and
+        Needs you tells the owner). Asked only while this process holds a refusal (claude_signin.refusing), so the usual
+        case costs no read. The owner's own turns still go (background_pause's `owner`)."""
+        check = getattr(self, 'claude_signed_out_hold', None)
+        if not check or not claude_signin.refusing():
+            return False
+        try:
+            if db is not None:
+                return bool(check(db))
+            with self.store.connect() as own:
+                return bool(check(own))
+        except (sqlite3.Error, OSError, ValueError) as error:  # unknown: the turn goes and fails as before
+            LOG.info('signed out hold error=%s', type(error).__name__)
+            return False
 
     def background_started(self):
         self.background_at = time.time()
@@ -192,7 +211,7 @@ class ModelPacingApp:
         which window, until when, the sign-in's name. None when they don't wait, or a usage limit holds them (model_pause
         says that)."""
         found = getattr(self, 'review_paused', None)
-        if not found or found.get('limited') or found.get('window') == 'memory' or not (self.config.get('review_worker') or {}).get('enabled') \
+        if not found or found.get('limited') or found.get('window') in ('memory', 'signin') or not (self.config.get('review_worker') or {}).get('enabled') \
                 or self.fallback_covers():
             return None
         if found.get('until') and found['until'] <= time.time():
