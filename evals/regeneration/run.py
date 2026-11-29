@@ -311,7 +311,7 @@ def route_call(run, model, prompt, out):
         run.stop('host')
     body = {'model': model, 'input': prompt, 'max_output_tokens': out}
     request = urllib.request.Request(base + '/responses', json.dumps(body).encode(),
-                                     {'Authorization': 'Bearer ' + os.environ.get('OPENAI_API_KEY', ''), 'Content-Type': 'application/json'})
+                                     {'Authorization': os.environ.get('OPENAI_API_KEY', ''), 'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(request, timeout=180) as r:
             reply = json.load(r)

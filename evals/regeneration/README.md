@@ -34,7 +34,8 @@ The harness reads these and nothing else, and never prints a key:
 - **Base URL:** the `OPENAI_BASE_URL` environment variable. Set it to that provider's `baseUrl`; preflight refuses
   another host, and so does every call.
 - **Key:** the `OPENAI_API_KEY` environment variable, the key that provider is set up with. It is sent as
-  `Authorization: Bearer <key>` and read from nowhere else.
+  the whole `Authorization` value, as in the other evals (`Bearer <key>` where the provider wants that), and read from
+  nowhere else.
 
 `preflight` prints one line per check (route, base URL, key, load, clock, database). Each "no" says what failed and
 what would pass.

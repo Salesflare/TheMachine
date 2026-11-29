@@ -374,6 +374,26 @@ class RegenerationEvalTest(unittest.TestCase):
                 r0.ask(run, 'read', 'B1', 0, 'a prompt')
         self.assertEqual(stopped.exception.reason, 'host')
 
+    def test_the_key_is_the_whole_authorization_value_as_in_the_other_evals(self):
+        run = self.fresh('auth')
+        run.set('route_host', 'fixture-route.invalid')
+        sent = {}
+
+        class Reply(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def urlopen(request, timeout):
+            sent.update(url=request.full_url, auth=request.get_header('Authorization'))
+            return Reply(json.dumps({'output': [{'content': [{'text': 'ok'}]}], 'usage': {'input_tokens': 3, 'output_tokens': 1}}).encode())
+        with mock.patch.dict(os.environ, {'OPENAI_BASE_URL': 'https://fixture-route.invalid/openai/v1', 'OPENAI_API_KEY': 'fixture-key'}), \
+                mock.patch.object(r0.urllib.request, 'urlopen', urlopen):
+            self.assertEqual(r0.route_call(run, 'fixture-model', 'a prompt', 20), ('ok', 3, 1))
+        self.assertEqual(sent, {'url': 'https://fixture-route.invalid/openai/v1/responses', 'auth': 'fixture-key'})
+
     # -------------------------------------------------------------- preflight: each refusal says what failed and what passes
 
     def machine(self, name, model, providers=None):
