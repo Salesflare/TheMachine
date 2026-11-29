@@ -1,20 +1,22 @@
 ---
 title: History
 area: connections
-summary: About a year of older mail, meetings and WhatsApp, Slack and Teams messages, to search, read and know your people. Never a to-do.
+summary: A year of older mail, meetings and WhatsApp, Slack and Teams messages by default, or all of it, to search, read and know your people. Never a to-do.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
-keywords: older messages, backfill, archive, past emails
+keywords: older messages, backfill, archive, past emails, all history, how far back
 ---
 ## What it keeps
 
-Your Machine brings in about a year of older email, meetings and WhatsApp, Slack and Teams messages. Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
+Your Machine brings in about a year of older email, meetings and WhatsApp, Slack and Teams messages, or more if you pick it (see How far back, below). Search finds them, also by meaning, threads show them, and the [Calendar](calendar.md) shows past meetings.
 
 Each connection in **Connections** says how far back it reaches, like **History: back to** November 2025.
 
 ## What it adds to your Graph
 
 Your [Graph](graph.md) counts it: how close you are to people, when you last talked, who knows whom, and the people and organizations themselves. A person's or organization's Timeline shows it too, so its last contact is always there. Your Fleet's "who knows someone" answers use it from work accounts, with the same [sharing rules](sharing-rules.md) as new mail.
+
+It counts about the last 13 months. Older history is there to search and read.
 
 ## What it never does
 
@@ -52,6 +54,8 @@ It runs in the background after the first look, waits for your plan's limits lik
 
 ## How far back
 
-About a year. On your own computer, `history_days` in the settings file changes it (0 turns it off, up to 730). Telegram and other sources don't bring in older history.
+About a year. To change it for one connection, open its card in **Connections**, then **Details**, and pick **History**: **Off**, **1 year**, **2 years** or **All**. Deeper goes on from where it stopped; shallower keeps what came in. On your own computer, `history_days` in the settings file sets it for every connection (0 turns it off, or `"all"`). Telegram and other sources don't bring in older history.
+
+**All** goes as far back as the source has, at the same slow pace, after new messages and after every other connection's first year or two. A mailbox of 100,000 emails takes about a day and a half, and 0.3 to 1.5 GB on disk.
 
 LinkedIn and X messages go back 90 days, read very slowly: a few small reads an hour, only in the daytime, and none for a day if the site pushes back, so your account stays safe (`social_history_days`, 0 turns it off).

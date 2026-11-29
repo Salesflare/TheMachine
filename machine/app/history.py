@@ -30,6 +30,7 @@ import graph
 import trip_notes
 from machine.store import graph_history
 from machine.store import history
+from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
@@ -70,9 +71,14 @@ PASSAGE_GAP_SECONDS, PASSAGE_REST, PASSAGE_LOOK_GAP_SECONDS = 20, 10, 5
 SLACK_GAP_SECONDS = 180
 SLACK_WAIT_MAX = 60  # seconds a step may wait for the connection's minute of the round; longer: another step tries
 SLACK_THREADS_KEEP = 5000  # threads with replies queued for the walk's second pass
-MAIL, CALENDAR, WHATSAPP = ('gmail', 'outlook', 'imap'), ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'), ('whatsapp',)
-CONNECTOR_HISTORY = ('teams', 'linkedin', 'x')  # a connector with its own history_page (connectors/teams.py, ...)
+MAIL, CALENDAR, WHATSAPP, CONNECTOR_HISTORY, kind = history.MAIL, history.CALENDAR, history.WHATSAPP, history.CONNECTOR_HISTORY, history.kind
+CALENDAR_WINDOW_DAYS = history.OLD_CAP_DAYS  # one calendar read spans at most this, as the deepest walk before "all" did
+WHATSAPP_WIDE_DAYS = 365  # past the old cap, an empty WhatsApp read doubles the next one up to this
 PACED_STOP_DAYS = 1  # a paced connector (HISTORY_PACE) stops its history this long after any failed or odd read
+
+
+class Wider(Exception):
+    """A widened WhatsApp read (history_whatsapp) came back full: read that stretch again a week at a time."""
 
 
 def connector_pace(account):
@@ -120,12 +126,6 @@ def pace_after(pace, state, current, failed=None):
         state['stopped_until'] = (current + dt.timedelta(days=PACED_STOP_DAYS)).isoformat()
 
 
-def kind(account):
-    service = account.get('service', 'gmail')
-    return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
-            else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY else None)
-
-
 def free_disk(database):
     """Room on the disk that holds the database file (see FREE_DISK_BYTES). Can't tell: no reason to wait."""
     database = Path(database)
@@ -167,7 +167,23 @@ def lowest_priority():
 
 
 class HistoryApp:
-    ACTIONS = {}
+    # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
+    ACTIONS = {'history_depth': 'history_depth_action'}
+
+    def history_depth_action(self, name, args, owner_dashboard=False):
+        """How far back one connection's history goes, from its card: one of history.CHOICES. Deeper walks on from
+        where it stopped, after the first look and its own first week as always; shallower keeps what came in."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner changes how far back history goes, on Connections')
+        account = next((a for a in self.history_accounts() if a['id'] == args.get('account')), None)
+        if not account or not history.card(self.config, account, None):
+            raise OwnerError('That connection has no history to change here')
+        if str(args.get('choice')) not in history.CHOICES:
+            raise OwnerError('Pick how far back')
+        with self.store.connect() as db:
+            choice = history.choose(db, account['id'], args.get('choice'), now())
+        LOG.info('history account=%s depth=%s', account['id'], choice)
+        return history.card(self.config, account, choice)
 
     def history_worker(self):
         lowest_priority()
@@ -193,9 +209,25 @@ class HistoryApp:
         a review or a first import runs, a source asked to slow down, or the disk or memory is short. A connection's
         own sync read, or its own first import not being in yet, only holds back that connection (history_step), so on
         a Machine with many sources there's always a gap to step in."""
-        if not any(history.depth(self.config, a) for a in self.history_accounts()):
+        if not any(self.history_depths().values()):
             return 'off'
         return self.history_hold(current)
+
+    def history_depths(self):
+        """{account id: how many days back} for history_accounts: the owner's choice on its card, else the setting."""
+        with self.store.connect() as db:
+            chosen = history.choices(db)
+        return {a['id']: history.depth(self.config, a, chosen.get(a['id'])) for a in self.history_accounts()}
+
+    def history_order(self, db, accounts, stamp):
+        """The connections in the order their next step goes: one still inside the old cap (OLD_CAP_DAYS) before any
+        that walks further back ("all"), and among those the one whose last step is longest ago first, so a deep
+        walk of one mailbox never holds back another connection's history."""
+        rows = {r[0]: (r[1] or '', r[2]) for r in db.execute('SELECT account_id,updated_at,oldest FROM history_backfill')}
+        def key(account):
+            at, oldest = rows.get(account['id'], ('', None))
+            return (bool(oldest) and history.wide(stamp, oldest), at)
+        return sorted(accounts, key=key)
 
     def history_rest(self, error):
         """A 429 or quota answer to a history read: all history work (backfill, Graph passes, embeddings) rests for
@@ -245,8 +277,11 @@ class HistoryApp:
             return self.history_waits(why)
         stamp = now()
         resting, reading = self.__dict__.get('collector_resting'), False
-        for account in self.history_accounts():
-            days = history.depth(self.config, account)
+        depths = self.history_depths()
+        with self.store.connect() as db:
+            accounts = self.history_order(db, self.history_accounts(), stamp)
+        for account in accounts:
+            days = depths.get(account['id'])
             if not days:
                 continue  # its kind of history is off (history_days, or social_history_days for LinkedIn and X)
             with self.store.connect() as db:
@@ -284,7 +319,7 @@ class HistoryApp:
                 for key in ('chats', 'channels', 'threads', 'link', 'page'):
                     state.pop(key, None)  # a connector's, Slack's, LinkedIn's or X's walk lists its conversations again
             state['upper'] = state.get('upper') or self.history_upper(account, stamp)
-            state['target'] = state.get('target') or history.before(stamp, days)  # fixed for the walk: a page token holds its query
+            state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
             state.pop('error_at', None)
             try:
                 stepped = getattr(self, 'history_' + kind(account))(account, state)
@@ -323,6 +358,7 @@ class HistoryApp:
         come there mostly, and a work mailbox can take days.
         True when it did a step."""
         resting = self.__dict__.get('collector_resting')
+        depths = self.history_depths()
         personal_first = sorted(self.history_accounts(), key=lambda a: todo_areas.area_of_account(a) != todo_areas.PERSONAL)
         for account in personal_first:
             if kind(account) != 'mail' or (resting is not None and account['id'] not in resting):
@@ -335,7 +371,7 @@ class HistoryApp:
             walk = dict(state.get('bookings') or {})
             if walk.get('version') != trip_notes.WALK_VERSION:
                 walk = {'version': trip_notes.WALK_VERSION, 'upper': stamp,
-                        'target': state.get('target') or history.before(stamp, history.depth(self.config, account))}
+                        'target': state.get('target') or history.target(stamp, depths.get(account['id']) or 0)}
             if walk.get('done') or walk.get('error_at', '') > history.before(stamp, ERROR_WAIT_DAYS):
                 continue
             walk.pop('error_at', None)
@@ -474,14 +510,17 @@ class HistoryApp:
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):
-        """One local read of the WhatsApp store (wacli, read-only): WHATSAPP_DAYS further back. A full window splits."""
+        """One local read of the WhatsApp store (wacli, read-only): WHATSAPP_DAYS further back. A full window splits.
+        Past the old cap ("all"), an empty read doubles the next one (up to WHATSAPP_WIDE_DAYS), so the years before the
+        chats began take a few steps, not hundreds."""
         reader, event = self.HISTORY_SOURCES['whatsapp']
         source = reader(self.config, account)
         end = dt.datetime.fromisoformat(state.get('cursor') or state['upper'])
         target = dt.datetime.fromisoformat(state['target'])
         if end <= target:
             return 0, None, True
-        start = max(target, end - dt.timedelta(days=WHATSAPP_DAYS))
+        span = int(state.get('span') or WHATSAPP_DAYS) if history.wide(now(), end.isoformat()) else WHATSAPP_DAYS
+        start = max(target, end - dt.timedelta(days=span))
 
         def read(a, b):
             rows = source.read(['messages', 'list', '--after', a.isoformat(), '--before', b.isoformat(), '--limit', str(WHATSAPP_LIMIT)]).get('messages')
@@ -489,11 +528,18 @@ class HistoryApp:
                 raise SourceError('whatsapp_invalid_page')
             if len(rows) < WHATSAPP_LIMIT or b - a <= dt.timedelta(hours=1):
                 return rows  # a saturated hour keeps what it has: history needs no proof of completeness
+            if span > WHATSAPP_DAYS:
+                raise Wider  # a widened read that found the chats: the next step reads that stretch a week at a time
             middle = a + (b - a) / 2
             return read(a, middle) + read(middle, b)
 
         events = {}
-        for raw in read(start, end):
+        try:
+            found = read(start, end)
+        except Wider:
+            state['span'] = WHATSAPP_DAYS
+            return 0, None, False
+        for raw in found:
             try:
                 e = event(account, raw if isinstance(raw, dict) else {})
             except SourceError:
@@ -502,6 +548,7 @@ class HistoryApp:
                 events[e['source_id']] = e
         kept, oldest = self.history_keep(account, list(events.values()))
         state['cursor'] = start.isoformat()
+        state['span'] = WHATSAPP_DAYS if found else min(span * 2, WHATSAPP_WIDE_DAYS)
         return kept, oldest, start <= target
 
     def history_connector(self, account, state):
@@ -612,14 +659,18 @@ class HistoryApp:
         return kept, oldest, not state['token']
 
     def history_calendar(self, account, state):
-        """One page of the calendar's earlier meetings (the read-only sign-in it has), over the whole history window."""
+        """One page of the calendar's earlier meetings (the read-only sign-in it has), over the history window, at most
+        CALENDAR_WINDOW_DAYS of it at a time (the window before "all" is one read, as it was), newest window first."""
         reader, event, excluded = self.HISTORY_SOURCES['calendar']
         source = reader(self.config, account)
         timezone = source.profile().get('timeZone') or 'UTC'
-        if state['upper'] <= state['target']:
+        end = state.get('cursor') or state['upper']
+        if end <= state['target']:
             return 0, None, True
+        earliest = dt.datetime.fromisoformat(end) - dt.timedelta(days=CALENDAR_WINDOW_DAYS)
+        start = state['target'] if earliest <= dt.datetime.fromisoformat(state['target']) else earliest.isoformat()
         params = {'singleEvents': True, 'showDeleted': False, 'maxResults': CALENDAR_PAGE,
-                  'timeMin': state['target'], 'timeMax': state['upper']}
+                  'timeMin': start, 'timeMax': end}
         if state.get('token'):
             params['pageToken'] = state['token']
         page = source.get('events.list', params)
@@ -632,7 +683,12 @@ class HistoryApp:
                 events.append(e)
         kept, oldest = self.history_keep(account, events)
         state['token'] = page.get('nextPageToken')
-        return kept, oldest, not state['token']
+        if state['token']:
+            return kept, oldest, False
+        if start == state['target']:
+            return kept, oldest, True
+        state['cursor'] = start  # this window is in: the one before it next
+        return kept, oldest, False
 
     def history_view(self, db, account_ids):
         """For the Connected cards: {account id: {'back_to': 'YYYY-MM', 'done', 'kept'}} (history.progress)."""

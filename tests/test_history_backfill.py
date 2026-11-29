@@ -21,6 +21,7 @@ import graph  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.store import graph_history  # noqa: E402
 from machine.app import history as app_history  # noqa: E402
+from machine.owner_error import OwnerError  # noqa: E402
 from machine.store import history  # noqa: E402
 
 FREE_DISK = app_history.free_disk  # the real one: the tests below patch it out
@@ -645,6 +646,137 @@ class TeamsHistory(Base):
             self.assertFalse(self.app.history_step())  # its channels are in: done again
         self.assertEqual(seen[0][1:], ('2026-10-29T09:00:00+00:00', '2025-11-06T09:00:00+00:00'))  # the same window
         self.assertEqual(seen[0][0]['chats'], [])  # its chats are not read again
+
+
+class AllHistory(Base):
+    """"All" per connection (2026-11-29): past the old 730-day cap with the clock pinned, never before the first look
+    or a connection's own first week, fair between connections, and resumable. Every mail and chat is made up."""
+    accounts = [MAIL, WA, CAL]
+
+    def choose(self, account, choice):
+        return self.app.history_depth_action('history_depth', {'account': account, 'choice': choice}, owner_dashboard=True)
+
+    def test_the_choice_wins_over_the_setting_and_all_is_as_far_as_the_source_has(self):
+        self.assertEqual(history.depth({'history_days': 'all'}), history.ALL_DAYS)
+        self.assertEqual(history.depth({'history_days': 90}, MAIL, 'all'), history.ALL_DAYS)
+        self.assertEqual(history.depth({'history_days': 'all'}, MAIL, '0'), 0)
+        self.assertEqual(history.depth({}, MAIL, '730'), 730)
+        self.assertEqual(history.depth({'social_history_days': 30}, {'service': 'linkedin'}, 'all'), 30)  # their own slow setting
+        self.assertEqual(history.target(NOW, history.ALL_DAYS), history.FLOOR)
+        self.assertEqual(history.target(NOW, 365), '2025-11-06T09:00:00+00:00')
+        with self.assertRaises(OwnerError):
+            self.app.history_depth_action('history_depth', {'account': 'work', 'choice': 'all'}, owner_dashboard=False)
+        with self.assertRaises(OwnerError):
+            self.choose('work', '9999')
+        with self.assertRaises(OwnerError):
+            self.choose('nowhere', 'all')
+        self.assertEqual(self.choose('work', 'all'), {'choice': 'all', 'days': history.ALL_DAYS, 'all': history.ALL_DAYS,
+                                                      'choices': list(history.CHOICES)})
+        card = next(c for c in self.store.snapshot([MAIL])['connectors'] if c['id'] == 'work')
+        self.assertEqual((card['history_depth']['choice'], card['backfill']), ('all', None))  # chosen, not started: no History line
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT depth_choice_at FROM history_backfill WHERE account_id='work'").fetchone()[0], NOW)
+            self.assertFalse(history.calendar_coming(db, ['work']))
+        self.assertEqual(self.app.history_depths(), {'work': history.ALL_DAYS, 'wa': 365, 'cal': 365})
+
+    def test_never_before_the_first_look_or_its_own_first_week(self):
+        self.choose('work', 'all')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO sync_activity VALUES('s1','work',?,'success',3,NULL,NULL)", (NOW,))
+            db.execute("DELETE FROM milestones WHERE name='first_import:work'")
+        self.assertEqual(self.app.history_wait(), 'first_look')
+        self.first_look_over()
+        self.app.config['accounts'] = [MAIL]
+        self.assertFalse(self.app.history_step())
+        self.assertEqual((FakeGmail.reads, self.app.history_why), ([], 'first_import'))
+
+    def test_a_mailbox_walks_past_the_old_cap_and_a_restart_goes_on(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [MAIL]
+        self.choose('work', 'all')
+        FakeGmail.messages = {'m1': mail(1, '2026-01-10T10:00:00+00:00'), 'm2': mail(2, '2021-03-01T10:00:00+00:00', 'Lease'),
+                              'm3': mail(3, '2009-06-01T10:00:00+00:00', 'Old offer')}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}, {'id': 'm2'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm3'}]}}
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertTrue(self.app.history_step())
+            again = object.__new__(a.App); again.__dict__.update(self.app.__dict__)  # a restart between two steps
+            self.assertTrue(again.history_step())
+            self.assertFalse(again.history_step())
+        self.assertTrue(FakeGmail.reads[0][1]['q'].startswith('after:86400 before:'))  # 1970-01-02: every reader's "after:"
+        self.assertEqual(FakeGmail.reads[-1][0], 'messages/m3')
+        self.assertEqual(self.rows('SELECT source_id,history FROM events ORDER BY source_id'), [('m1', 1), ('m2', 1), ('m3', 1)])
+        with self.store.connect() as db:
+            self.assertEqual(history.progress(db, ['work'])['work'], {'back_to': '2009-06', 'done': True, 'kept': 3})
+        self.choose('work', '365')  # shallower: what came in stays, nothing more is read
+        reads = len(FakeGmail.reads)
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertFalse(self.app.history_step())
+        self.assertEqual((len(FakeGmail.reads), len(self.rows())), (reads, 3))
+
+    def test_a_deep_walk_never_holds_back_another_connections_year(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [MAIL, CAL]
+        with self.store.connect() as db:  # the mailbox is far into "all"; the calendar has not started
+            history.choose(db, 'work', 'all', NOW)
+            history.save(db, 'work', {'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR, 'token': 'p9'}, NOW, 900,
+                         '2019-01-01T00:00:00+00:00', False, history.ALL_DAYS)
+        with self.store.connect() as db:
+            self.assertEqual([x['id'] for x in self.app.history_order(db, self.app.history_accounts(), NOW)], ['cal', 'work'])
+        FakeCalendar.items = []
+        self.assertTrue(self.app.history_step())
+        self.assertEqual((len(FakeCalendar.reads), FakeGmail.reads), (1, []))  # the calendar's year went first
+        with self.store.connect() as db:  # two walks inside the old cap: the one stepped longest ago goes first
+            history.save(db, 'work', {'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'}, '2026-11-06T08:00:00+00:00')
+            db.execute("UPDATE history_backfill SET oldest='2026-05-01T00:00:00+00:00',done_at=NULL WHERE account_id='work'")
+            db.execute("UPDATE history_backfill SET done_at=NULL,updated_at=? WHERE account_id='cal'", (NOW,))
+            self.assertEqual([x['id'] for x in self.app.history_order(db, self.app.history_accounts(), NOW)], ['work', 'cal'])
+
+    def test_a_calendar_reads_two_years_at_a_time_back_to_the_floor(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [CAL]
+        self.choose('cal', 'all')
+        FakeCalendar.items = []
+        steps = 0
+        while self.app.history_step():
+            steps += 1
+            self.assertLess(steps, 40)
+        spans = [(dt.datetime.fromisoformat(r['timeMax']) - dt.datetime.fromisoformat(r['timeMin'])).days for r in FakeCalendar.reads]
+        self.assertEqual(max(spans), app_history.CALENDAR_WINDOW_DAYS)  # never wider than before "all"
+        self.assertEqual(FakeCalendar.reads[-1]['timeMin'], history.FLOOR)
+        self.assertEqual(steps, len(FakeCalendar.reads))  # 56 years of empty calendar: one read per two years
+        self.assertLess(steps, 30)
+
+    def test_whatsapp_skips_empty_years_fast_and_reads_found_chats_a_week_at_a_time(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [WA]
+        self.choose('wa', 'all')
+        FakeWhatsApp.rows = [wa_row(n, f'2026-{m:02d}-15T10:00:00Z') for n, m in ((1, 3), (2, 6))] + [wa_row(3, '2016-05-04T10:00:00Z', 'First chat')]
+        steps = 0
+        while self.app.history_step():
+            steps += 1
+            self.assertLess(steps, 400)
+        self.assertEqual(sorted(r[0] for r in self.rows('SELECT body FROM events')), ['First chat', 'Hello', 'Hello'])
+        inside = 730 // app_history.WHATSAPP_DAYS + 1  # within the old cap: a week a read, as before
+        self.assertLess(steps, inside + 70)  # 2 to 56 years back: about a read a year, not 2,800 weekly ones
+        reads = [(c[c.index('--after') + 1], c[c.index('--before') + 1]) for c in FakeWhatsApp.reads]
+        widest = max((dt.datetime.fromisoformat(b) - dt.datetime.fromisoformat(f)).days for f, b in reads)
+        self.assertEqual(widest, app_history.WHATSAPP_WIDE_DAYS)
+
+    def test_a_full_widened_whatsapp_read_is_read_again_a_week_at_a_time(self):
+        self.first_look_over()
+        self.app.config['accounts'] = [WA]
+        with self.store.connect() as db:
+            history.choose(db, 'wa', 'all', NOW)
+            history.save(db, 'wa', {'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
+                                    'cursor': '2020-01-01T00:00:00+00:00', 'span': 112}, NOW, 0, None, False, history.ALL_DAYS)
+        FakeWhatsApp.rows = [wa_row(n, f'2019-12-{1 + n % 28:02d}T10:{n % 60:02d}:{n // 60 % 60:02d}Z') for n in range(app_history.WHATSAPP_LIMIT)]
+        self.assertTrue(self.app.history_step())
+        with self.store.connect() as db:
+            state = history.get(db, 'wa')['state']
+        self.assertEqual((state['cursor'], state['span'], self.rows()), ('2020-01-01T00:00:00+00:00', app_history.WHATSAPP_DAYS, []))
+        self.assertTrue(self.app.history_step())
+        last = FakeWhatsApp.reads[-1]
+        self.assertEqual(last[last.index('--after') + 1][:10], '2019-12-25')  # a week now
 
 
 if __name__ == '__main__':

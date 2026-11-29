@@ -413,8 +413,10 @@ Connect it with **Sign in with Linear** (Connections, **+ Add**, on a hosted Mac
 ### History
 
 Signals start with the import window above (seven days for most sources). Older WhatsApp messages, Teams chats, email (Gmail and
-Outlook) and meetings come in afterwards as history, a year back by default (`history_days`, 0 to 730, 0 turns it
-off), with the sign-ins the connections already have: no new scopes (`machine/app/history.py`).
+Outlook) and meetings come in afterwards as history, a year back by default (`history_days`, a number of days or
+`"all"`, 0 turns it off), with the sign-ins the connections already have: no new scopes (`machine/app/history.py`).
+Each connection's card has its own choice (Details, History: Off, 1 year, 2 years or All; `history_depth`, kept with
+when it was made in `history_backfill.depth_choice`), which wins over `history_days`.
 
 - **History is never a signal.** It is stored reviewed (`events.history` = 1) and stays so through later edits, so no
   review, first look, to-do, promise, Graph link or "new" count comes from it. Search, threads, a message and the
@@ -427,8 +429,17 @@ off), with the sign-ins the connections already have: no new scopes (`machine/ap
   so steps slot in between syncs on a Machine with many sources. One small step every 20 seconds: a week of the
   local WhatsApp store, 20 messages of a mailbox, or 100 meetings. The log says `history waits reason=...` once per
   change of reason, and `history goes` when it steps again.
-- **How far:** WhatsApp has what `wacli` stored; email and calendars go back `history_days`. A deeper setting walks on
-  from where the last walk stopped; a shallower one keeps what came in.
+- **How far:** WhatsApp has what `wacli` stored; email and calendars go back `history_days` or the card's choice. A
+  deeper setting walks on from where the last walk stopped; a shallower one keeps what came in. "All" walks back to
+  1970-01-02 (`history.FLOOR`): mail in one query, calendars two years per read, and past two years an empty WhatsApp
+  week doubles the next read (up to a year), so the years before the chats began take a few steps.
+- **Fair between connections:** each step goes to the connection whose last step is longest ago, and a walk past two
+  years ("All") steps only when no other connection's first two years wait. Live sync keeps every hold above.
+- **Cost of "All":** at most 3,600 mails an hour (20 a step, a step every 20 seconds, shared by the connections that
+  walk), so 100,000 take about a day and a half. On disk a history mail takes 2 to 12 KB with its search index (800 to 6,000 characters,
+  `tests/history_measure.py` on made-up mail), plus its vector. No model call more a day: the Graph counts history of
+  the last 400 days only, notes from older email are one pass per mailbox, never again after a deeper choice (at most
+  8 turns, `history_notes.py`), and older booking mail waits for at most 12 calls a day (`machine/app/trips.py`).
 - **Resumable:** each step saves its cursor in `history_backfill`, and a row already here is never written again, so
   a restart or a replayed step keeps nothing twice. Every Machine starts it by itself after an update.
 - **LinkedIn and X:** read through the owner's own signed-in browser with no API, where bulk reads could get the
