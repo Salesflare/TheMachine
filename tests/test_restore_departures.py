@@ -1,9 +1,12 @@
 """A restore never brings back a connection, a Work Fleet's company data or an exclusion rule the owner took away
 after the backup (backup.apply_journal, the journal's connection, Fleet and exclusion lists): one Machine is copied
 (the snapshot), then the owner leaves a Work Fleet, removes a connection or adds an exclusion, and the copy with the
-journal of the Machine at its loss applied must not have it back. Made-up data only, in a temporary folder."""
+journal of the Machine at its loss applied must not have it back. The journal's lists are keyed with a key from the
+message key, which no journal holds: its reader can neither test a guess nor read an exclusion rule. Made-up data
+only, in a temporary folder."""
 import datetime as dt
 import json
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -16,6 +19,7 @@ from test_assistant import event
 import backup
 import fleet
 import grant_history
+import message_seal
 import machine.main as machine_main
 import onboarding
 import work_removal
@@ -46,6 +50,8 @@ class Departures(unittest.TestCase):
         self.config = {'database': str(self.db), 'credentials': {'work-token': str(self.token)},
                        'accounts': [dict(WORK), dict(OTHER), dict(HOME), dict(SPARE)]}
         onboarding.save(self.config_path, self.config)
+        message_seal.load_key(self.db, create=True)  # the message key: a restore gets it back with the recovery key
+        backup.folder(self.db).mkdir(mode=0o700)  # backups on: where note_left keeps the Fleets left
         self.store = machine_main.Store(self.db)
         for account in ('work', 'other', 'home', 'spare'):
             self.store.commit_page(account, {}, [event(account=account, source=account + '-1')])
@@ -62,6 +68,7 @@ class Departures(unittest.TestCase):
         self.snap.parent.mkdir()
         with closing(sqlite3.connect(self.db)) as source, closing(sqlite3.connect(self.snap)) as target:
             source.backup(target)
+        shutil.copy2(message_seal.key_path(self.db), message_seal.key_path(self.snap))
         config = json.loads(self.config_path.read_text())
         config['database'] = str(self.snap)
         self.snap_config = self.snap.with_name('config.json')
@@ -150,11 +157,64 @@ class Departures(unittest.TestCase):
         self.assertEqual(self.restore()['exclusions'], 0)
         self.assertEqual(next(a for a in json.loads(self.snap_config.read_text())['accounts'] if a['id'] == 'home')['exclude'], [RULE])
 
-    def test_the_lists_name_no_account_or_fleet(self):
-        text = json.dumps({k: v for k, v in self.journal().items() if k in ('accounts', 'kept')})
-        for needle in ('work', 'home', 'spare', 'acme', 'sam@', LEFT, STAYS):
+    def test_the_lists_name_no_account_fleet_or_rule_and_hold_no_key(self):
+        self.save(lambda c: (next(a for a in c['accounts'] if a['id'] == 'home').update(exclude=[RULE], excluded_terms=['newsletter']),
+                             c.update(excluded_email_subjects=['^Out of office'])))
+        self.leave()
+        found = self.journal()
+        text, lists = json.dumps(found), json.dumps(found['lists'])
+        for needle in ('work', 'home', 'spare', 'acme', 'sam@', LEFT, STAYS):  # the permissions name ids as codes; the lists don't
+            self.assertNotIn(needle, lists)
+        for needle in ('news@lists', 'newsletter', 'Out of office'):
             self.assertNotIn(needle, text)
+        self.assertEqual(len(found['lists']['left']), 1)
+        # the salt next to the people's hashes doesn't open them: the key comes from the message key, never in a journal
+        guesses = {backup._digest(found['salt'], 'account', i) for i in ('work', 'other', 'home', 'spare')} if found.get('salt') else set()
+        self.assertFalse(guesses & set(found['lists']['accounts'] + found['lists']['kept']))
+        key = message_seal.load_key(self.db)
+        self.assertNotIn(key.hex(), text)
+        # the same lists give the same digest: a journal isn't sent again for its fresh seal alone
+        self.assertEqual(backup.journal_digest(found), backup.journal_digest(self.journal()))
 
+    def test_a_fleet_whose_rows_are_missing_is_not_left_by_a_restore(self):
+        """Rows can be missing for other reasons (a removal sent without the Fleet's id, a note that failed): only a
+        Fleet the journal says was left goes."""
+        self.snapshot()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM grant_history WHERE target_id=?', (STAYS,))
+        work_removal.remove(self.config_path, domains=['acme.example'], store=self.store)  # no Fleet id
+        self.restore()
+        self.assertEqual(self.count("SELECT count(*) FROM events WHERE account_id='work'"), 0)  # its messages went: they go again
+        with self.restored.connect() as db:
+            self.assertEqual(sorted(backup._fleet_ids(db)), sorted([LEFT, STAYS]))
+        self.assertGreater(self.count('SELECT count(*) FROM grant_history WHERE target_id=?', (STAYS,)), 0)
+
+    def test_a_fleet_rejoined_is_not_left(self):
+        self.snapshot()
+        self.leave()
+        self.assertEqual(len(self.journal()['lists']['left']), 1)
+        with self.store.connect() as db:  # joined again: the Network's next directory lists it, and its history says so
+            db.execute("UPDATE fleet_meta SET value=? WHERE key='directory'",
+                       (json.dumps({'fleets': [{'id': LEFT, 'kind': 'work', 'name': 'Acme Rockets'}, {'id': STAYS, 'kind': 'work', 'name': 'Initech'}]}),))
+            grant_history.meta_saved(db, 'directory')
+        self.assertEqual(self.journal()['lists']['left'], [])
+
+    def test_lists_made_with_another_key_remove_nothing(self):
+        self.snapshot()
+        self.leave()
+        found = self.journal()
+        message_seal.key_path(self.snap).unlink()
+        message_seal.load_key(self.snap, create=True)  # another Machine's key
+        done = self.restore(found)
+        self.assertEqual((done['connections'], done['exclusions']), (0, 0))
+        self.assertIn('connections', done['not_applied'])
+        self.assertIn('work', self.accounts())
+
+    def test_no_journal_with_exclusions_configured_adds_nothing_and_does_not_fail(self):
+        self.save(lambda c: next(a for a in c['accounts'] if a['id'] == 'home').update(exclude=[RULE]))
+        self.snapshot()
+        done = self.restore({})
+        self.assertEqual((done['connections'], done['exclusions']), (0, 0))
 
 if __name__ == '__main__':
     unittest.main()

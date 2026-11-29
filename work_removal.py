@@ -428,6 +428,9 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     out['signins'] = _forget_google(config, found, run) + len(outlook - {None})
     Path(config_path).with_name(config_path.name + '.bak').unlink(missing_ok=True)  # it still lists them
     out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask), fleet_ids(fleet_id)))
+    if fleet_ids(fleet_id) and config.get('database'):
+        import backup as nightly_backup  # noqa: PLC0415 - backup() here is the removal's own copy
+        nightly_backup.note_left(config['database'], fleet_ids(fleet_id))  # the journal says so: a restore leaves it again
     out.update(backup=folder.name, kept_days=BACKUP_DAYS)
     if restart:
         restart()
