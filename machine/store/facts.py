@@ -251,11 +251,19 @@ def fact_weight(fact, at=None):
     if fact_expired(fact, at[:10]):
         return 0.0
     since = fact.get('confirmed_at') or fact.get('created_at') or at
+    lower = learning_loop.OUTDATED_WEIGHT if fact_outdated(fact) else 1.0
     try:
         age = (dt.datetime.fromisoformat(at) - dt.datetime.fromisoformat(since)).total_seconds() / 86400
     except (TypeError, ValueError):
-        return 1.0
-    return math.exp(-max(0.0, age) / FACT_HALF_LIFE.get(fact.get('fact_kind') or 'fact', FACT_HALF_LIFE['fact']))
+        return lower
+    return lower * math.exp(-max(0.0, age) / FACT_HALF_LIFE.get(fact.get('fact_kind') or 'fact', FACT_HALF_LIFE['fact']))
+
+
+def fact_outdated(fact):
+    """Whether the learning loop marked it outdated (learning_outdated, Store.facts' outdated_at) since it was last
+    said: it counts less, and a review reads it last."""
+    marked = fact.get('outdated_at')
+    return bool(marked) and str(marked) > max(str(fact.get('created_at') or ''), str(fact.get('confirmed_at') or ''))
 
 
 def suggestion_scope(account_ids, accounts, area=None):
@@ -1042,7 +1050,8 @@ class FactsStore:
         """What is learned now: past their end day they are left out (the condense pass retires them)."""
         with self.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,kept_at,scope,'
-                                                + LAST_USE + ' last_use FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
+                                                + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
+                                                'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
         today = now()[:10]
         return [f for f in rows if not fact_expired(f, today)]
 
@@ -1058,13 +1067,14 @@ class FactsStore:
 
     def facts_text(self, limit=3000, kind='fact', ids=False):
         """Everything learned for a review, up to limit characters: the ones used or said most lately first, so a long
-        list leaves out the stalest, not the newest (a review that never saw a new fact saved it again). ids: each line
+        list leaves out the stalest, not the newest (a review that never saw a new fact saved it again); one marked
+        outdated (fact_outdated) last. ids: each line
         starts with its id ("[12] "), for the review to end one a newer message overturned."""
         facts = [f for f in self.facts() if f['kind'] == kind]
         if memory_use.collecting():  # the use log says which records each is about
             with self.connect() as db:
                 with_about(db, facts)
-        return self.facts_within(sorted(facts, key=lambda f: (f['last_use'], f['created_at'], f['id']), reverse=True), limit, ids)
+        return self.facts_within(sorted(facts, key=lambda f: (not fact_outdated(f), f['last_use'], f['created_at'], f['id']), reverse=True), limit, ids)
 
     @classmethod
     def facts_within(cls, facts, limit, ids=False):

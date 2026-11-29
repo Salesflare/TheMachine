@@ -1041,6 +1041,17 @@ names you needs a to-do"). It costs no turn of its own.
   deleted for good takes the rows that name it, and a fact deleted for good takes its `fact_overturns`.
 - A fact or rule the owner forgot or undid is never learned again from new signals that say the same words
   (`learning_loop.turned_down`). One the loop itself replaced can come back.
+- **Outdated learnings** (config `learning_outdated`, on by default; off: as before). The page says since when each rule and fact
+  holds (the day it was last said), and the pass may name one that no longer holds. The code keeps the mark only when
+  rows bear it out (`learning_loop.outdated_reason`): a newer rule or fact of the same kind says otherwise
+  (`contradicted`), or at least two signals it cites came after that day (`not_followed`). A single exception, or
+  signals from before it was said again, mark nothing.
+  - The mark is a row (`learning_outdated`: the rule or fact, why as a code, the newer one's id, the effect), and the
+    signals it cites go in the trail. **Learning, Changes** shows it with **Undo**.
+  - Its effect: `lowered`, it counts half (`facts.fact_weight`) and a review reads it last, until it is said again. Or
+    `retired`, set aside (`merged_into` `outdated:<id>`), never deleted: when a newer one says otherwise, or when it was
+    lowered before and still isn't followed. One the owner kept or edited is only ever lowered.
+  - Measured on 30 made-up cases (`evals/learning-outdated`).
 - A voice the owner wrote is never changed by the loop, and an undo is refused when the owner changed that voice or fact
   since.
 - **Where it holds** (config `learning_scope`). Each signal keeps the context it came from (`learning_loop.contexts`):

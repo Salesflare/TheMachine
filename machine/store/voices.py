@@ -498,7 +498,8 @@ class VoicesStore:
             if not learning_loop.due(db, current):
                 return None
             config = self.own_config()  # where each signal came from, and where what it learns holds (off: global, as before)
-            evidence = learning_loop.evidence(db, self.voices(db), current, config.get('accounts'), config.get(learning_loop.FLAG, True) is not False)
+            evidence = learning_loop.evidence(db, self.voices(db), current, config.get('accounts'), config.get(learning_loop.FLAG, True) is not False,
+                                              config.get(learning_loop.OUTDATED_FLAG, True) is not False)  # outdated learnings (off: as before)
             run_id, started = uuid.uuid4().hex, now()
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto) VALUES(?,'starting',?,?,?,'tune',1)",
                        (run_id, started, started, journal_scrub.dumps(db, evidence)))

@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'outdated-learnings', 'date': '2026-11-29', 'weight': 1, 'title': 'Old learnings make way',
+     'text': 'When a newer learning says otherwise, or you stop doing what one says, it counts less or is set aside. '
+             'Undo it under Changes in What I’ve learned.',
+     'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'learn'},
     {'id': 'history-all', 'date': '2026-11-29', 'weight': 2, 'title': 'History as far back as you like',
      'text': 'Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
