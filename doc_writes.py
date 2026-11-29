@@ -577,6 +577,8 @@ def failed(action, status, reason=None):
         return file_writes.failed(action, status, reason)
     if status in (409, 412):
         return 'The doc changed since this was drafted. Nothing was changed; ask for a new draft.'
+    if status in (404, 410) and action.get('op') != 'create':
+        return 'The doc was deleted or is no longer shared. Nothing was changed.'
     if status == 423:
         return 'The doc is locked (open with a lock somewhere). Nothing was changed; try again later.'
     create = action.get('op') == 'create'
@@ -1118,7 +1120,9 @@ class DocWriteTransport:
                                       if writer.lookup(name) is None), None)
                 if not proof['name']:
                     raise OwnerError('Files with that name are in your OneDrive already. Nothing was created; give it another title.')
-        except self.helpers.SourceError:
+        except self.helpers.SourceError as error:
+            if error.category == 'docs_gone':
+                raise OwnerError('The doc was deleted or is no longer shared. Nothing was changed.') from None  # tapping again won't bring it back
             raise OwnerError('I couldn’t reach the doc. Nothing was changed; tap it again.') from None
 
     def send(self, action, job):

@@ -420,6 +420,61 @@ class NotionTests(unittest.TestCase):
             doc_writes.validate({'kind': 'doc_write', 'op': 'done', 'file_id': MINE}, context)
         self.assertEqual(doc_writes.file_id_of(f'https://www.notion.so/Launch-plan-{MINE}?pvs=4'), MINE)
 
+    def test_a_page_gone_from_a_to_do_says_so_plainly_and_is_not_tried_again(self):
+        # A page trashed, deleted or no longer shared with the integration answered 404 to a read for a to-do, an approved
+        # edit, a reply or marking its task done: notion_http:HTTP_404 ("tap it again", "refused the changes (error 404)").
+        docs = machine_sources_connectors.load_connector('docs')
+        transport = doc_writes.DocWriteTransport(self.config, docs, self.helpers)
+        gone = 'The doc was deleted or is no longer shared. Nothing was changed.'
+        writer = notion.Writer(self.config, self.account, self.helpers)
+        seen = writer.snapshot(MINE)
+        edit = {'kind': 'doc_write', 'op': 'edit', 'account_id': 'notion', 'provider': 'notion', 'file_id': MINE,
+                'doc_title': 'Launch plan', 'version': seen['version'], 'changes': doc_writes.resolve(seen, [{'find': 'May', 'replace': 'June'}])}
+        self.api.pages[MINE]['in_trash'] = True  # in the trash: Notion still answers the page itself
+        for status in (None, 404, 403):  # trashed, deleted, no longer shared
+            if status:
+                self.api.fail[('GET', 'pages/' + MINE, None)] = status
+            for read in (lambda: notion.read_text(self.config, self.account, MINE, self.helpers), lambda: writer.snapshot(MINE)):
+                with self.assertRaises(sources.SourceError) as caught:
+                    read()
+                self.assertEqual(caught.exception.category, 'docs_gone')  # what every Docs provider says (doc_writes.CANT_OPEN)
+            self.assertEqual(doc_writes.read_error(caught.exception), 'That file was deleted, or its link is wrong')
+            with self.assertRaises(doc_writes.OwnerError) as said:
+                transport.preflight(dict(edit))
+            self.assertEqual(str(said.exception), gone)  # never "tap it again"
+            self.assertEqual(self.api.writes, [])
+        # its comments' page gone: the discussion is gone too, never a failed reply
+        self.api.fail[('GET', f'blocks/{MINE}/children', None)] = 404
+        self.api.fail[('GET', 'comments', None)] = 404
+        self.assertEqual(notion.Replier(self.config, self.account, self.helpers).comment(MINE, D1), {'deleted': True})
+        # a task trashed before its approved done: refused plainly, once
+        self.api.pages[TASK]['in_trash'] = True
+        done = {'kind': 'doc_write', 'op': 'done', 'account_id': 'notion', 'provider': 'notion', 'file_id': TASK, 'doc_title': 'Write the launch notes'}
+        refused = transport.send(done, {})
+        self.assertEqual(refused, {'rejected': 404})
+        self.assertEqual(doc_writes.failed(done, refused['rejected']), gone)
+        self.assertEqual(transport.reconcile(done, {}), {})  # unclear stays unclear: never marked done by a guess
+        self.assertEqual(self.api.writes, [])
+        # Notion's own trouble is still the connection's
+        self.api.fail[('GET', 'pages/' + MINE, None)] = 500
+        with self.assertRaises(sources.SourceError) as caught:
+            writer.snapshot(MINE)
+        self.assertEqual(caught.exception.category, 'notion_http')
+
+    def test_a_block_gone_between_the_read_and_an_approved_edit_writes_nothing(self):
+        writer = notion.Writer(self.config, self.account, self.helpers)
+        seen = writer.snapshot(MINE)
+        changes = doc_writes.resolve(seen, [{'find': 'May', 'replace': 'June'}, {'after': 'Next steps', 'insert': 'Tell partners'}])
+        self.api.fail[('PATCH', 'blocks/' + B1, None)] = 404  # deleted right after the read just before the write
+        self.assertEqual(writer.edit(MINE, changes, seen['version']), {'rejected': 409})  # a new draft, nothing written
+        self.assertEqual(self.api.writes, [])
+        del self.api.fail[('PATCH', 'blocks/' + B1, None)]
+        self.api.fail[('PATCH', f'blocks/{MINE}/children', None)] = 404  # after part of it went in: unclear, read back
+        self.assertEqual(writer.edit(MINE, changes, seen['version']), {})
+        self.api.fail[('PATCH', f'blocks/{MINE}/children', None)] = 500
+        with self.assertRaises(sources.SourceError):
+            writer.edit(MINE, changes, seen['version'])
+
     def test_an_expired_sign_in_refreshes_through_the_control_plane_and_is_kept_privately(self):
         self.cred.write_text(json.dumps({**SIGNIN, 'expires_at': 1}))
         self.api.token = 'ntn_fixture_new'
