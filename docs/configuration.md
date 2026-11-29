@@ -290,6 +290,11 @@ snapshot it puts back.
 each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
 snapshot's database is restored into a private folder and read, then shredded.
 
+**Connections and exclusions in the journal:** it also holds digests of the connections there are and of those
+whose messages are kept, and the exclusion rules as config.json has them. A connection removed after the snapshot
+goes again on a restore. After a Work Fleet removal, what it brought in goes too, with its own sign-in. Exclusion
+rules added since are added back; one taken out since stays.
+
 **A hosted Machine** is backed up by its server every night (the cloud repository's `cloud/backups.py`), with a
 password the control plane keeps. Its owner can hold a recovery key of their own (Make a recovery key in Settings,
 General, Export; `backup.hosted_key`): it is made on the Machine and shown once, so the server never sees it. The

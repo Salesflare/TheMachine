@@ -434,6 +434,16 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     return out
 
 
+def replay(config, removed, account_ids, store=None, fleets=(), run=None):
+    """A restore (backup.apply_journal), before the service first starts: what a removal took after the snapshot goes
+    again. removed: the accounts, already out of `config` (the caller saves it); account_ids: those and the ones
+    whose messages alone stayed; fleets: the Work Fleets left, by id ([]: none known, so no other Fleet's rows go).
+    Their own sign-ins go when no account that stays uses them, then what they brought in. Returns purge's counts."""
+    _drop_secrets(config, removed)
+    _forget_google(config, removed, run)
+    return purge(config, account_ids, store, fleets=sorted(set(fleets)))
+
+
 def settle(config, store=None):
     """At the service's start: what a sync finishing during a removal still stored goes too. Once."""
     try:

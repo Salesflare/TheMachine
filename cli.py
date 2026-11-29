@@ -892,7 +892,8 @@ def cmd_backup(config, args):
                 return out_json(found)
             applied = found['applied']
             print(f'Restored the snapshot of {found["made_at"]}. Applied since then: {applied["people"]} people deleted, '
-                  f'{applied["facts"]} facts removed, {applied["events"]} messages deleted at their source, {applied["revoked"]} permissions taken back.')
+                  f'{applied["facts"]} facts removed, {applied["events"]} messages deleted at their source, {applied["connections"]} connections removed, '
+                  f'{applied["exclusions"]} exclusion rules added back, {applied["revoked"]} permissions taken back.')
             if applied['not_applied']:
                 print('Set differently than before the loss (check them in Settings): ' + ', '.join(applied['not_applied']))
             for line in found['reconnect']:
