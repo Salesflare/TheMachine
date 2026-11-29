@@ -2,10 +2,10 @@
 
 The snapshot is frozen at T0 (`prospective.py freeze`). The decisions the owner makes after T0, and what came of them,
 are the held-out set. This module says which ones, and what each one's answer is. It reads plain rows handed to it
-and opens nothing. FROZEN is the hash of this file's rule (RULE_TEXT and the constants); `freeze` records it with the
-snapshot and every later command refuses a rule that differs, so the rule cannot move once outcomes exist.
+and opens nothing. FROZEN is the hash of this whole file, words and code; `freeze` records it with the snapshot and
+every later command refuses a file that differs, so the rule cannot move once outcomes exist.
 
-The rule, in words (RULE_TEXT is the binding copy):
+The rule, in words (the code below does exactly this):
 
 1. A candidate is a row of `decisions` in the later copy (made at eval time) whose id is not in the snapshot, whose
    created_at is at or after T0, whose actor is the owner (step 7's `actor`), and whose choice is accept (Do it), send
@@ -41,14 +41,14 @@ OUTCOME_CLASS = {
     'not_needed': 'completion', 'result': 'result',
 }
 
-RULE_TEXT = __doc__.split('The rule, in words (RULE_TEXT is the binding copy):', 1)[1]
-FROZEN = '0e54c6d6fb1745b2afc921a5f6cb72e542f20539b806fdcdb5d368c1670d7050'
+FROZEN = '0cf228157442991a3b83a5d4c42059fd9dbdea3b7a8a49904420542730dff125'
 
 
 def digest():
-    parts = [RULE_TEXT, str(HELDOUT_N), str(SETTLE.total_seconds()), OWNER, repr(sorted(TAKEN.items())),
-             repr(MACHINE_EDITS), repr(sorted(OUTCOME_CLASS.items()))]
-    return hashlib.sha256('\x00'.join(parts).encode()).hexdigest()
+    """The hash of this whole file, its words and its code, with the FROZEN line itself left out."""
+    with open(__file__, encoding='utf-8') as f:
+        source = ''.join(line for line in f if not line.startswith('FROZEN = '))
+    return hashlib.sha256(source.encode()).hexdigest()
 
 
 def at(value):
@@ -63,6 +63,14 @@ def select(t0, now, decisions, snapshot_ids, usable):
     decision ids in the snapshot. usable(suggestion_id, decided_at): None, or why the to-do cannot be used ('gone',
     'no_messages'). Returns (chosen, counts, ready, ready_at): chosen are the first HELDOUT_N candidates in order;
     counts are the left-out rows by reason; ready_at is when the set settles (None until HELDOUT_N exist)."""
+    firsts, counts = candidates(t0, decisions, snapshot_ids, usable)
+    chosen = firsts[:HELDOUT_N]
+    ready_at = at(chosen[-1]['created_at']) + SETTLE if len(chosen) == HELDOUT_N else None
+    return chosen, counts, bool(ready_at and now >= ready_at), ready_at
+
+
+def candidates(t0, decisions, snapshot_ids, usable):
+    """Rules 1-3: ([every candidate, in order], {left-out reason: rows}). Also what the freeze's rate estimate counts."""
     counts, firsts, seen = {}, [], set()
 
     def out(reason):
@@ -85,9 +93,7 @@ def select(t0, now, decisions, snapshot_ids, usable):
             out(why)
             continue
         firsts.append(d)
-    chosen = firsts[:HELDOUT_N]
-    ready_at = at(chosen[-1]['created_at']) + SETTLE if len(chosen) == HELDOUT_N else None
-    return chosen, counts, bool(ready_at and now >= ready_at), ready_at
+    return firsts, counts
 
 
 def answer(decision, edits, outcomes):
