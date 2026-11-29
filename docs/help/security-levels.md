@@ -11,7 +11,7 @@ order: 2
 Open **Settings**, then **Security**.
 
 - **Standard**: today's defaults. Nothing changes.
-- **Careful**: stricter, for when you want less on your phone and less kept.
+- **Careful**: stricter, for when you want less on your phone and less shared.
 
 A level is a starting point. Change any setting after, and the level shows **Custom**. Pick a level again to reset them.
 
@@ -21,9 +21,10 @@ A level is a starting point. Change any setting after, and the level shows **Cus
 - **Offer to save sign-ins** off. Signed-in sites you saved stay until you tap **Forget all saved sign-ins**.
 - **Look up work contacts**, **Offer to share learnings** and **Share what Help is asked** off.
 - **Check which of my contacts have a Machine** and **Let people who have my email find me** off.
-- **Keep Do it details** off: they're kept 30 days, not until you delete them.
 - **What other Machines may ask mine** set to **Off**: no scheduling with other Machines. See [Friends and the Network](friends.md#scheduling-with-other-machines).
 - In a Family, free/busy times ask you first. With Friends, meeting context is declined.
+
+Careful keeps your history as Standard does: how your Machine did its work stays until you delete what it's about, protected on disk the same way.
 
 ## A Work Fleet's level
 

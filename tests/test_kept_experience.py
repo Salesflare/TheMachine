@@ -1,5 +1,5 @@
 """Run detail kept for good (experience.py, keep_experience): Do it tool calls, run evidence, memory use and first-pass
-verdicts outlive every clock while the flag is on, go by their old clocks with it off, keep Careful's 30 days, and the
+verdicts outlive every clock while the flag is on, go by their old clocks with it off, the same at Careful, and the
 owner's deletes still reach them. KEPT names each kept store with how to seed a row and how to count what is left: a
 store added to experience.STORES must be added here, and every delete below is checked against all of them."""
 import datetime as dt
@@ -86,7 +86,7 @@ def left(store, key):
 
 
 class Clocks(unittest.TestCase):
-    """Day 91 with a pinned clock: everything stays with the flag on, goes with it off; Careful still cuts at 30 days."""
+    """Day 91 with a pinned clock: everything stays with the flag on, goes with it off; Careful keeps it the same."""
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -119,24 +119,34 @@ class Clocks(unittest.TestCase):
         self.assertEqual(left(self.store, 'old'), dict.fromkeys(KEPT, 0))
         self.assertEqual(left(self.store, 'new'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
 
-    def test_careful_still_cuts_at_30_days_with_the_flag_on(self):
-        seed(self.store, 'month', ago(31))
-        seed(self.store, 'fresh', ago(29))
+    def careful(self):
+        """The Careful level, also with the 30 days it stored before every level kept history the same."""
         with self.store.connect() as db:
-            security_levels.set_pref(db, 'keep_days', '30')
-        self.night({})
-        self.assertEqual(left(self.store, 'month'), dict.fromkeys(KEPT, 0))
-        self.assertEqual(left(self.store, 'fresh'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1})
+            security_levels.apply(db, 'careful')
+            db.execute(security_levels.SCHEMA)
+            db.execute("INSERT OR REPLACE INTO security_prefs(key,value) VALUES('keep_days','30')")
+            self.assertEqual(security_levels.label(db), 'careful')
+
+    def test_careful_keeps_every_store_as_standard_does(self):
+        seed(self.store, 'month', ago(31))
+        seed(self.store, 'old', ago(91))
+        self.careful()
+        report = self.night({})
+        self.assertEqual((report['preparation_calls'], report['profile_evidence'], report['memory_use']), ('kept', 'kept', 'kept'))
+        for key in ('month', 'old'):  # content and the content-free record alike
+            self.assertEqual(left(self.store, key), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 1}, key)
+        self.night({'keep_experience': False})  # the owner's own choice: the old clocks, the same as at Standard
+        self.assertEqual(left(self.store, 'old'), dict.fromkeys(KEPT, 0))
+        self.assertEqual(left(self.store, 'month'), {'preparation_calls': 1, 'profile_runs.evidence': 1, 'memory_use': 2, 'first_pass': 0})
 
     def test_the_days_each_setting_gives(self):
         with self.store.connect() as db:
             self.assertIsNone(experience.prune_days(db, {}, 90))
             self.assertEqual(experience.prune_days(db, {'keep_experience': False}, 60), 60)
-            security_levels.set_pref(db, 'keep_days', '90')  # Standard picked again: still for good
+        self.careful()
+        with self.store.connect() as db:  # the same at Careful
             self.assertIsNone(experience.prune_days(db, {}, 30))
-            security_levels.set_pref(db, 'keep_days', '30')
-            self.assertEqual([experience.prune_days(db, config, 90) for config in ({}, {'keep_experience': False})], [30, 30])
-            self.assertEqual(experience.prune_days(db, {}, 60), 30)
+            self.assertEqual([experience.prune_days(db, {'keep_experience': False}, d) for d in (90, 60, 30)], [90, 60, 30])
 
 
 class DeletePermanently(unittest.TestCase):

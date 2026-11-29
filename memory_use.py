@@ -16,7 +16,7 @@ How it fits together:
 
 The table stays on this Machine: it is in the owner's full export and goes with a delete (work_removal.purge by its
 suggestion_id, forget_person for a deleted person's records, experience.py for deleted messages and notes), and
-nothing shares it. Rows stay while keep_experience is on (experience.py); at the Careful level or with it off, rows
+nothing shares it. Rows stay while keep_experience is on (experience.py), at every security level; with it off, rows
 older than KEEP_DAYS go in the nightly retention pass (retention.run).
 
 outcomes() and summary() join the log with what the owner then did with the to-do (sent as written, edited, done,
@@ -36,7 +36,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
-KEEP_DAYS = 60   # with keep_experience off, a use older than this is gone (fewer at the Careful level, as for a run's tool calls)
+KEEP_DAYS = 60   # with keep_experience off, a use older than this is gone (the same at every security level)
 # The prompt it went into; run: no prompt, what a run itself did with a skill (learned_skills.py), with a how of its own:
 # opened (it read its SKILL.md), failed (it did, and said its steps no longer work).
 PURPOSES = ('review', 'preparation', 'ask', 'routine', 'talk', 'chat', 'todo_chat', 'run')

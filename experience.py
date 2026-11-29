@@ -5,8 +5,9 @@ With `"keep_experience"` on in config.json (the default), no clock deletes these
 - what a profile or learnings run read (`profile_runs.evidence`), cleared after 90 days (retention.py);
 - the log of what prompts read of memory (`memory_use`, ids and numbers only), deleted after 60 days (retention.py);
 - the first pass's verdicts (`first_pass`, no message text), deleted after 30 days with each review (machine/store/review.py).
-The Careful security level keeps its shorter time (security_levels.py, keep_days: 30), and `"keep_experience": false`
-brings back the old clocks. Nothing is copied and no model is called: the rows simply stay.
+Every security level keeps them the same way: Careful too (security_levels.py), with the same sealing at rest
+(message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
+copied and no model is called: the rows simply stay.
 
 With no clock to clear them, the owner's deletes reach them here, and deletion always wins over keeping:
 - Delete permanently (graph.delete_person): what reaches their messages (forget_messages), the memory-use lines of
@@ -38,11 +39,9 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-import sqlite3
 
 import memory_use
 import preparation_state
-import security_levels
 
 FLAG = 'keep_experience'
 STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass')
@@ -55,15 +54,9 @@ def keeps(config):
 
 def prune_days(db, config, default):
     """Days after which one of STORES is deleted by time, or None when it stays (keep_experience). `default`: the store's
-    old time. Careful's keep_days (fewer than Standard's) always holds; with the flag off, keep_days caps the default."""
-    try:
-        row = db.execute("SELECT value FROM security_prefs WHERE key='keep_days'").fetchone()
-    except sqlite3.Error:
-        row = None
-    days = int(row[0]) if row and str(row[0]).isdigit() and int(row[0]) > 0 else None
-    if keeps(config):
-        return min(default, days) if days and days < int(security_levels.OWN['keep_days'][0]) else None
-    return min(default, days) if days else default
+    old time. The same at every security level: a keep_days that Careful stored before (30) no longer shortens it. db:
+    kept for the callers, read by nothing."""
+    return None if keeps(config) else default
 
 
 def _has(db, table):
