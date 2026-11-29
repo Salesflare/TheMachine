@@ -58,7 +58,7 @@ def _names(text):
 # Every table The Machine creates (CREATE TABLE in the code), by part. An index (search, similarity) is exported too:
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
-    'messages': _names('''events event_versions source_deletions checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox
+    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox photo_asks email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
@@ -337,6 +337,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     skill_hints todo:suggestion_id
     slipped message:event_id
     source_deletions message:event_id account:account_id
+    private_gone message:event_id
     state store:key
     subs_items todo:suggestion_id
     suggestion_keys todo:suggestion_id
@@ -505,7 +506,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     trip_state: a cursor
     voice_prefs: settings
 '''.strip().splitlines()}
-LEDGER = _names('analyses events event_versions source_deletions')
+LEDGER = _names('analyses events event_versions source_deletions private_gone')
 # Tables whose linked rows a path's own code decides on, by a rule of its own (deletion_reach.py leaves them)
 OWN = {
     'suggestions': "a to-do is the owner's work: Delete permanently takes the person's name and addresses out of it, "

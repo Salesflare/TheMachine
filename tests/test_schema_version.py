@@ -50,7 +50,7 @@ class SchemaVersion(unittest.TestCase):
         path = self.old_database()
         machine_main.Store(path)
         version, rows = self.migrations(path)
-        self.assertEqual((version, [r[3] for r in rows]), (schema_version.SCHEMA_VERSION, ['network_sent: dropped, empty']))
+        self.assertEqual((version, [r[3] for r in rows]), (schema_version.SCHEMA_VERSION, ['network_sent: dropped, empty', *[None] * (len(schema_version.MIGRATIONS) - 1)]))  # later steps change no data
         with closing(sqlite3.connect(path)) as db:
             self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='network_sent'").fetchone())
 
@@ -58,7 +58,7 @@ class SchemaVersion(unittest.TestCase):
     def test_an_orphan_with_a_row_stays_as_it_is(self):
         path = self.old_database(('ask-1', NOW))
         machine_main.Store(path)
-        self.assertEqual([r[3] for r in self.migrations(path)[1]], ['network_sent: kept, 1 row(s)'])
+        self.assertEqual([r[3] for r in self.migrations(path)[1]], ['network_sent: kept, 1 row(s)', *[None] * (len(schema_version.MIGRATIONS) - 1)])
         with closing(sqlite3.connect(path)) as db:
             self.assertEqual(db.execute('SELECT * FROM network_sent').fetchall(), [('ask-1', NOW)])
 

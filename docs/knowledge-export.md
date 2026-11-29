@@ -127,6 +127,11 @@ Several values in one cell are separated by `; `.
 - The experience follows the same rules: only on to-dos and records the export has; a version, outcome, change or
   edit that rests on a private message is left out and counted; a teammate's words on a decision stay out while a
   Careful Fleet exists. What the owner deleted is gone from these records before the export reads them.
+- A message that is gone (excluded, or its person deleted permanently) takes its thread's privacy
+  marks with it, so a content-free mark (`private_gone`: its id and when) keeps that it was private: what still rests
+  on it (a fact, a to-do, a promise) stays out unless Private and Careful is on. Any other gone message is only a
+  reference that no longer resolves; the row stays. A message deleted at its source is checked on the thread it keeps.
+  A version that rested on any such message has no words, whatever the options (`gap`: `redacted`), as in the app.
 - Out always: other Machines' and teammates' data, settings, photos, proposals the owner has not taken on (skill and
   board ideas, team learnings), and how The Machine runs (queues, logs, caches). `machine/export/coverage.py` lists every table with where it goes or why it
   stays out, and `tests/test_knowledge_export.py` fails on a new table that is in neither.

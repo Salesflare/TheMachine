@@ -16,6 +16,7 @@ import io
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -151,6 +152,14 @@ def experience(db, events, todos, project, quiet, ago, lines):
     db.execute("INSERT INTO event_versions(event_id,version,seen_at,replaced_at,kind,occurred_at,title,body,metadata,content_hash) "
                "SELECT id,1,?,?,kind,occurred_at,title,?,metadata,'h0' FROM events WHERE id=?", (ago(6), ago(2), EARLIER_BODY, events['pricing']))
     db.execute("UPDATE events SET version=2,side='personal',side_by='written' WHERE id=?", (events['pricing'],))
+
+
+def knowledge_marks(db):
+    """The private_gone ids, or none when no private message went yet (the table is made on the first)."""
+    try:
+        return [r[0] for r in db.execute('SELECT event_id FROM private_gone')]
+    except sqlite3.OperationalError:
+        return []
 
 
 def build(folder):
@@ -638,6 +647,89 @@ class KnowledgeExport(unittest.TestCase):
 
         kept = knowledge.collect(Kept(self.store, self.config, FakeFleet(), self.space))['facts']
         self.assertEqual(next(f for f in kept if 'pricing questions' in f['text'])['said_by'], 'owner')  # the owner kept it: theirs
+
+    def own_machine(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        return build(temp.name)
+
+    def test_what_rested_on_an_excluded_private_message_stays_out(self):
+        """Excluding a message takes its thread's privacy marks with it; private_gone keeps that it was private, so a fact
+        and a to-do from it stay out unless private is on."""
+        from machine.store import core
+        store, config, space = self.own_machine()
+        with store.connect() as db:
+            core.exclude_sources(db, 'work', ['gm-merger'], reason='owner_excluded')
+        reader = knowledge.StoreReader(store, config, FakeFleet(), space)
+        text = '\n'.join(d.decode() for d in knowledge.render(knowledge.collect(reader)).values())
+        for words in ('Wants the merger kept quiet', 'Reply about the quiet merger', 'MERGER-PAST-SENTINEL', 'MERGER-PROPOSAL-SENTINEL'):
+            self.assertNotIn(words, text)
+        self.assertIn('Send Avery the pricing sheet', text)  # what rests on messages still here stays
+        everything = knowledge.collect(reader, knowledge.Options(private=True))
+        self.assertIn('Reply about the quiet merger', [t['title'] for t in everything['todos']])  # the owner's own to-do, when they ask for all
+        with store.connect() as db:
+            merger = db.execute("SELECT id FROM events WHERE source_id='gm-merger'").fetchone()
+            self.assertIsNone(merger)
+            self.assertEqual([r[1] for r in db.execute('PRAGMA table_info(private_gone)')], ['event_id', 'at'])  # an id and when, nothing else
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM private_gone').fetchone()[0], 1)
+
+    @staticmethod
+    def kept(bundle):
+        return ({t['title'] for t in bundle['todos']}, {f['text'] for f in bundle['facts']}, {p['what'] for p in bundle['promises']},
+                {p['id'] for p in bundle['proposals']})
+
+    def test_an_excluded_ordinary_message_leaves_what_rested_on_it(self):
+        """A message that was not private, excluded: the to-do, facts, promise and versions that rested on it stay (a
+        version that rested on it has no words, as in the app); only its reference goes."""
+        from machine.store import core
+        store, config, space = self.own_machine()
+        reader = knowledge.StoreReader(store, config, FakeFleet(), space)
+        before = self.kept(knowledge.collect(reader))
+        with store.connect() as db:
+            core.exclude_sources(db, 'work', ['gm-pricing'], reason='owner_excluded')
+            self.assertFalse(knowledge_marks(db))  # not private: no mark
+            promises = {r[0] for r in db.execute('SELECT what FROM promises')}  # the app takes a promise with its message
+        bundle = knowledge.collect(reader)
+        self.assertEqual(self.kept(bundle), (*before[:2], before[2] & promises, before[3]))
+        self.assertTrue(before[0] and before[1] and before[3])
+        pricing = knowledge.source_id('gmail.message', 'sam@owner.example', 'gm-pricing')
+        self.assertNotIn(pricing, '\n'.join(d.decode() for d in knowledge.render(bundle).values()))  # its reference goes
+
+    def test_after_delete_permanently_what_the_app_keeps_stays(self):
+        """Delete permanently on a person: the to-dos and facts the app keeps (their name taken out) stay in the export;
+        only what rested on a private message of theirs stays out."""
+        from machine.app import graph_actions
+        store, config, space = self.own_machine()
+        graph_actions.delete_person_everywhere(store, config, AVERY, workspace=space)
+        with store.connect() as db:
+            todos = {r[0] for r in db.execute("SELECT title FROM suggestions WHERE status='pending' AND id!='s-merger'")}
+            private = len(knowledge_marks(db))
+        facts = {f['text'] for f in store.facts() if f.get('kind') in ('fact', 'draft') and 'merger' not in f['text']}
+        bundle = knowledge.collect(knowledge.StoreReader(store, config, FakeFleet(), space))
+        self.assertTrue(todos and facts)
+        self.assertEqual({t['title'] for t in bundle['todos']}, todos)
+        self.assertLessEqual(facts, {f['text'] for f in bundle['facts'] + bundle['rules']})
+        self.assertEqual(private, 1)  # the private thread's message
+        self.assertNotIn('Reply about the quiet merger', [t['title'] for t in bundle['todos']])
+
+    def test_a_proposal_resting_on_a_message_deleted_at_its_source_has_no_words(self):
+        """A version written after its message was deleted at the source (a run that read it just before) loses its
+        words in the export, as proposals.events_gone does in the app, whatever the options."""
+        store, config, space = self.own_machine()
+        store.commit_page('work', {}, [store.tombstone('work', 'gm-pricing')])
+        with store.connect() as db:
+            pricing = db.execute("SELECT id FROM events WHERE source_id='gm-pricing'").fetchone()[0]
+            db.execute('INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,made_at,logged_at,title,body,next_action) '
+                       "VALUES('s-pricing#4','s-pricing',4,'pending','review','machine',?,?,'LATE-TITLE-SENTINEL','LATE-BODY-SENTINEL',?)",
+                       (NOW.isoformat(timespec='seconds'), NOW.isoformat(timespec='seconds'), json.dumps({'kind': 'email', 'revision': 'r4', 'subject': 'Pricing', 'body': 'LATE-DRAFT-SENTINEL'})))
+            db.execute("INSERT INTO proposal_evidence(proposal_id,suggestion_id,revision,event_id,event_version) VALUES('s-pricing#4','s-pricing',4,?,1)", (pricing,))
+        reader = knowledge.StoreReader(store, config, FakeFleet(), space)
+        for options in (knowledge.Options(), knowledge.Options(messages=True, private=True)):
+            bundle = knowledge.collect(reader, options)
+            text = '\n'.join(d.decode() for d in knowledge.render(bundle).values())
+            self.assertNotIn('LATE-', text, options)
+            late = [p for p in bundle['proposals'] if p['id'].endswith('#4')]
+            self.assertEqual([(p.get('gap'), p.get('title'), p.get('evidence')) for p in late], [('redacted', None, None)])  # its place and time stay
 
     def test_message_text_in_the_experience_only_when_asked(self):
         for left in (ELSEWHERE_BODY, 'mail.example.com/sent-1', REPLY_BODY):

@@ -47,6 +47,7 @@ READ = {
     'event_projects': 'which messages belong to an Only-you project (left out unless private is on)',
     'fleet_meta': 'which Work Fleets are Careful',
     'graph_events': 'which records a source message is about',
+    'private_gone': 'which messages that went were private then (what rests on them stays out unless private is on)',
     'run_inputs': 'which fixed prompt parts a run started from (runs: prompts; kind instructions only)',
     'share_threads': 'threads kept private or judged sensitive (left out unless private is on)',
 }

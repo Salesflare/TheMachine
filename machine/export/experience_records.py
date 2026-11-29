@@ -160,10 +160,11 @@ def _decision_by(row):
     return actor, 'the-machine' if actor in MACHINE else 'unknown'
 
 
-def rows(raw, todos, ref, held, leave, options, careful, targets):
+def rows(raw, todos, ref, held, leave, options, careful, targets, gone=frozenset()):
     """{file: [row]} of the experience. todos: {to-do id: its row id} of the to-dos in the export; ref(event id) -> its
     source id, or None when it is gone or private; held: the private event ids; targets: {stored record id: export id}
-    of everything else in the export (records, facts, rules, promises, skills, writing styles)."""
+    of everything else in the export (records, facts, rules, promises, skills, writing styles); gone: messages
+    excluded, forgotten or deleted at their source, whose proposals lose their words (as proposals.events_gone does)."""
     out = {name: [] for name in FILES if name != 'closed_todos'}
 
     def private(event_ids):
@@ -177,6 +178,9 @@ def rows(raw, todos, ref, held, leave, options, careful, targets):
             if private([e for e, _ in r['evidence']]):
                 leave('private_proposals')
                 continue
+            if gone & {e for e, _ in r['evidence'] if isinstance(e, int)}:  # rested on a message that went: no words
+                r = {**r, 'title': None, 'body': None, 'next_action': None, 'reason': None, 'gap': 'redacted', 'evidence': [], 'shown': [],
+                     'shown_state': 'unknown'}
             said = {'machine': 'the-machine', 'owner': 'owner'}.get(r['said_by'], 'unknown')
             row = {'id': f'proposal-{sid}#{r["revision"]}', 'todo': todos[sid], 'revision': r['revision'], 'state': r['state'], 'said_by': said,
                    'made_by': r['made_by'], 'run': r['run'], 'attempt': r['attempt'], 'made_at': r['made_at'], 'logged_at': r['logged_at'],
