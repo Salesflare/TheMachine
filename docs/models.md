@@ -73,10 +73,19 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
   again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is
   yours to fix, not a bug: the failed test, reviews and preparations it stops are not sent as error reports.
-- One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions) run through
+- One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
+  the weekly missed-work audit) run through
   Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved
   session, and a one-line system prompt. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
+- Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
+  (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
+  print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
+  When one of these turns or the missed-work audit finds Claude Code signed out, it is noted as the AI's test notes it
+  and the test runs again soon, so background work holds from then on: the photo waits without a try counted, and the
+  audit stays due.
+  The first-meeting web search on the owner's sign-in already had its Claude route (`meeting_prep_signin_search`, off by
+  default; `machine/signin_search.py`).
 
 ### Mistral
 

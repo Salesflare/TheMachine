@@ -31,8 +31,10 @@ import sys
 import urllib.request
 
 import browser_login
+import claude_print
 import help_chat
 import i18n
+import model_check
 import models
 import routine_templates
 import routines
@@ -337,7 +339,8 @@ class SecondhandTemplate(routine_templates.Template):
 
     def secondhand_photo_ask(self, prompt, data, ext):
         """The prompt with one photo (`openclaw infer image describe`): the reply's text, or None. The photo's copy lives
-        in a private folder only while the model reads it."""
+        in a private folder only while the model reads it. A Claude model on Claude Code's route reads it through Claude
+        Code instead (claude_print.image: the photo inside the message, no tools)."""
         folder = whatsapp_images.private_dir(self.config)
         try:
             path = folder / ('listing.' + ext)
@@ -346,7 +349,18 @@ class SecondhandTemplate(routine_templates.Template):
             swap = models.background_model(self.config)
             fallback = '/'.join(swap) if swap else models.openclaw_model(self.config)
             for model in (None, fallback) if fallback else (None,):
-                command = [str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
+                claude = claude_print.ref(self.config, model) if model else None
+                if claude:
+                    try:
+                        return claude_print.image(self.config, prompt, data, 'image/' + ('jpeg' if ext == 'jpg' else ext), claude, CHECK_TIMEOUT)
+                    except claude_print.Failed as error:
+                        if claude_print.refused(error):  # signed out: background work holds once the check says so too
+                            with self.store.connect() as db:
+                                model_check.ask_recheck(db)
+                        return None
+                    except subprocess.TimeoutExpired:
+                        return None
+                command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]
                 try:
                     done = subprocess.run(command, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 30)

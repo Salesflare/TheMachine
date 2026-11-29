@@ -34,6 +34,7 @@ Also a command, read-only against a database (never written), next to the knowle
 It prints counts, rates and patterns only, never a message's text."""
 from __future__ import annotations
 
+import claude_print
 import collections
 import datetime as dt
 import json
@@ -457,9 +458,28 @@ def parse(text, ids):
     return out
 
 
+class SignedOut(Exception):
+    """Claude Code said its sign-in can't be used: the audit was never judged, so it stays due (SIGNED_OUT)."""
+
+
+SIGNED_OUT = 'signed_out'  # an audit's error when Claude Code was signed out: due() doesn't count it as this week's
+
+
 def model_run(config, prompt, model=None, run=subprocess.run):
-    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None."""
-    args = [str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]
+    """One raw model turn through the Gateway (its own session, no tools); the reply's text, or None. On a Claude
+    sign-in, Claude Code's own print mode instead (claude_print.py), as Help's turns: `infer model run` never takes
+    that route. Raises SignedOut when Claude Code says its sign-in can't be used (noted: claude_print.refused)."""
+    claude = claude_print.ref(config, model)
+    if claude:
+        try:
+            return claude_print.run(config, prompt, claude, None, TIMEOUT, run)
+        except claude_print.Failed as error:
+            if claude_print.refused(error):
+                raise SignedOut() from None
+            return None
+        except subprocess.TimeoutExpired:
+            return None
+    args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]
     if model:
         args += ['--model', model]
     try:
@@ -656,14 +676,15 @@ def save(db, audit_id, found):
 
 
 def due(db, current=None):
-    """An audit is due: none started in the last EVERY_DAYS, and none running (one stuck past STALE_HOURS is closed)."""
+    """An audit is due: none started in the last EVERY_DAYS, and none running (one stuck past STALE_HOURS is closed).
+    One that ended because Claude Code was signed out (SIGNED_OUT) judged nothing: it is kept, but doesn't count."""
     ensure(db)
     current = current or timeutil.clock()
     db.execute("UPDATE missed_audits SET status='error',error='stale',finished_at=? WHERE status='running' AND started_at<?",
                (now(), (current - dt.timedelta(hours=STALE_HOURS)).isoformat()))
     if db.execute("SELECT 1 FROM missed_audits WHERE status='running'").fetchone():
         return False
-    last = db.execute("SELECT max(started_at) FROM missed_audits").fetchone()[0]
+    last = db.execute("SELECT max(started_at) FROM missed_audits WHERE error IS NOT ?",(SIGNED_OUT,)).fetchone()[0]
     return not last or last <= (current - dt.timedelta(days=EVERY_DAYS)).isoformat()
 
 
