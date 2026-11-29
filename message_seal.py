@@ -102,6 +102,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (chat_files.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (run_record.py)
+           'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)
            'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (note_pages.py), and the kept notes of the Notes feature that is gone
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them

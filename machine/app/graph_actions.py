@@ -29,6 +29,7 @@ import graph_show
 import graph_updates
 import learned_skills
 import mail_senders
+import note_history
 import signal_store
 import telegram_store
 from machine.actions import CRM_ACTIONS
@@ -146,6 +147,7 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
         learned_skills.forget(db)  # nor a procedure that still waits for its check
+        note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)
     notes = forget_in_notes((workspace or WORKSPACE) / 'memory', done.pop('needles'))
     removed, missed = forget_in_chats(config, gone)

@@ -50,6 +50,7 @@ from machine.text import encoded
 import learned_skills
 import meeting_prep
 import memory_use
+import note_history
 import run_record
 import run_stamp
 import model_budget
@@ -759,6 +760,7 @@ class PreparationApp:
         """A preparation's full context in `start` (the instructions, then its blocks by rank); returns what it read of
         what was learned."""
         self.store.note_rule_files(RULE_FILES)
+        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
         try:style=self.store.style_text(job['suggestion_id'])
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
@@ -909,6 +911,8 @@ class PreparationApp:
                 preparation_state.start_settled(db,request['job_id'])
                 run_record.capture(db,self.config,request,receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
                 run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
+                if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
+                    note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
         self.note_usage_limit(receipt)
         return receipt
 

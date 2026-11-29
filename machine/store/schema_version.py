@@ -16,15 +16,16 @@ import hashlib
 
 import timeutil
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
     2: 'private_gone: ids of private messages that went (an exclusion or Delete permanently), for the knowledge export',
+    3: 'note_versions: earlier versions of USER.md and MEMORY.md (note_history.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'e272328523ff5bd079ed30ef257c910874ac8870453cb702fd9033c21e380969'
+TABLES_DIGEST = '7f61f4316bd7f9d79ba5d8f4516a614a3afac295c4eba11229444c5173b9c673'
 
 
 def tables_digest(names):
