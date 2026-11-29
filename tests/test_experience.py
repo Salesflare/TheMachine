@@ -14,6 +14,7 @@ from unittest import mock
 
 import experience_fixtures as fx
 import cli
+import run_record
 import machine.main as machine_main
 import timeutil
 from machine.export import experience_inspector as experience
@@ -293,6 +294,21 @@ class Records(Case):
         self.assertEqual(then['steps']['decided'], [])
         self.assertNotIn('five people', json.dumps(then))
         self.assertNotIn('status', next(i for i in then['steps']['proposed'] if i['what'] == 'run'))
+        # what ran is filled in while the try runs, with no time of its own: a try still running then names no model
+        try_then, = next(i for i in then['steps']['proposed'] if i['what'] == 'run')['tries']
+        self.assertFalse({'provider', 'model', 'basis'} & set(try_then))
+        self.assertNotIn('model-ran', json.dumps(then))
+
+    def test_a_run_whose_message_was_deleted_keeps_the_owners_words_only(self):
+        world, todo = self.case(fx.run_with_its_own_record)
+        first = world.sql("SELECT id FROM events WHERE source_id='m1'")[0][0]
+        with world.store.connect() as db:  # a real deletion: the input rows go and the start loses its text
+            run_record.forget_events(db, [first])
+        self.assertEqual(world.sql('SELECT count(*) FROM run_inputs')[0][0], 0)
+        found = read(world, todo, detail=True)
+        self.assertNotIn('team plan fits', json.dumps(found))
+        self.assertIn('Keep it short, please.', json.dumps(found))
+        self.assertIn(('proposed', 'run.turn', 'redacted'), self.gaps(found))
 
     def test_a_run_given_a_message_hidden_today_keeps_the_owners_words_only(self):
         world, todo = self.case(fx.run_with_its_own_record)
@@ -358,6 +374,35 @@ class Situation(Case):
             with self.subTest(missing), self.assertRaises(experience.NotFound):
                 self.situation(world, missing)
 
+    def test_a_past_read_names_each_message_as_it_read_then(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        at = world.sql('SELECT occurred_at FROM events WHERE id=?', first + 1)[0][0]
+        with pinned(world.read_at):  # the second message changes after the cutoff: new subject, new sender
+            world.arrive(fx.mail('m2', at, f'{fx.LATER} Something else.', sender=f'{fx.LATER} Name <later@client.example>', title=f'{fx.LATER} subject'))
+        self.assertIn(fx.LATER, json.dumps(self.situation(world, first)['thread']))
+        then = self.situation(world, first, '2026-10-05T08:15:00+00:00')
+        second = next(m for m in then['thread'] if m['event'] == first + 1)
+        self.assertEqual((second.get('title'), second.get('sender')), ('Quote for the pilot', 'Robin Vale <robin@client.example>'))
+        self.assertNotIn(fx.LATER, json.dumps(then))
+        # a rule of today that covers the reading of then: its words and sender stay out, the message itself stays listed
+        world.config = {'accounts': [{**fx.OWN, 'exclude': [{'text': ['contract too']}]}]}
+        then = self.situation(world, first, '2026-10-05T08:15:00+00:00')
+        second = next(m for m in then['thread'] if m['event'] == first + 1)
+        self.assertFalse({'title', 'sender'} & set(second))
+        self.assertNotIn(fx.LATER, json.dumps(then['thread']))
+
+    def test_runs_of_no_to_do_are_capped(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        with pinned(world.read_at), world.store.connect() as db:
+            run_record.ensure(db)
+            for n in range(3):
+                run_record.open_run(db, f'run-free-{n}', 'chat', timeutil.now(), code_version='v-test')
+                run_record.add_input(db, f'run-free-{n}', 'event', first, timeutil.now(), 1, 'related', first, None)
+        with mock.patch.object(experience, 'RUNS_LIMIT', 2):
+            found = self.situation(world, first)
+        self.assertEqual(len(found['runs']), 2)
+        self.assertIn(('proposed', 'situation.runs', 'unknown'), {(g['step'], g['what'], g['kind']) for g in found['gaps']})
+
 
 class ReadOnly(Case):
     """Zero writes: the files are the same after, and the connection refuses anything but a read."""
@@ -375,9 +420,31 @@ class ReadOnly(Case):
                         experience.experience(db, todo, None, world.config, detail=True)
                         experience.experience(db, todo, fx.START, world.config)
                     experience.coverage(db, None, world.config)
+                    for event_id, in world.sql('SELECT id FROM events ORDER BY id'):
+                        with contextlib.suppress(experience.NotFound):
+                            experience.situation(db, event_id, None, world.config, detail=True)
+                            experience.situation(db, event_id, fx.START, world.config)
                 self.assertEqual(db.total_changes, 0)
                 db.close()
                 self.assertEqual(fingerprint(world.path), before)
+
+    def test_a_situation_and_its_command_change_no_byte(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        with world.store.connect() as db:
+            db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        before = fingerprint(world.path)
+        db = experience.connect(world.path)
+        with pinned(world.read_at):
+            for as_of in (None, '2026-10-05T08:15:00+00:00'):
+                self.assertTrue(experience.situation(db, first, as_of, world.config, detail=True)['todos'])
+        self.assertEqual(db.total_changes, 0)
+        db.close()
+        out = io.StringIO()
+        with mock.patch.object(cli, 'load_config', return_value=world.config), contextlib.redirect_stdout(out), pinned(world.read_at):
+            cli.main(['experience-situation', str(first)])
+            cli.main(['experience-situation', str(first), '--as-of', '2026-10-05T08:15:00+00:00', '--detail'])
+        self.assertIn('Made no to-do of', out.getvalue())
+        self.assertEqual(fingerprint(world.path), before)
 
     def test_the_connection_refuses_every_write(self):
         world, todo = self.case(fx.dismissal)
@@ -440,7 +507,14 @@ class Access(Case):
                          ('You keep Tuesdays free for deep work.', 'You keep Tuesday mornings free for deep work.', 'owner'))
         self.assertNotIn('REMOVED', json.dumps(found))
         self.assertEqual(sorted(g['kind'] for g in found['gaps'] if g['step'] == 'learned'), ['redacted'])
-        # As of before the edit, the fact reads as it did then, and the edit is not there yet
+        # As of before the edit, with a change log that starts after then: an unlogged rewording could have come first,
+        # so the wording then is not known, and the first logged "before" is not claimed for it
+        then = read(world, todo, '2026-10-05T12:00:00+00:00')
+        self.assertEqual([(i['what'], i.get('text')) for i in then['steps']['learned']], [('fact', None)])
+        self.assertIn(('learned', 'fact.text', 'unknown'), {(g['step'], g['what'], g['kind']) for g in then['gaps']})
+        self.assertNotIn('Tuesday', json.dumps(then['steps']['learned']))
+        # The log ran by then (a change of another record before it): the fact reads as it did then, without the edit
+        world.sql("INSERT INTO changes(at,tbl,node_id,field,old,new,actor,why) VALUES(?,'promises','promise:other','due','a','b','machine','test')", fx.START)
         then = read(world, todo, '2026-10-05T12:00:00+00:00')
         self.assertEqual([(i['what'], i.get('text')) for i in then['steps']['learned']], [('fact', 'You keep Tuesdays free for deep work.')])
         self.assertNotIn('mornings', json.dumps(then))

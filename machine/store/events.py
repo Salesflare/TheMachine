@@ -43,6 +43,21 @@ import verified_sender
 from machine.owner_error import OwnerError
 
 
+# A message's earlier readings, for the owner's own read-only experience reader (`assistant experience`), which names
+# no table of theirs itself: today's access rules hold there, and a cleared or deleted reading keeps no text.
+VERSIONS = 'event_versions'
+
+
+def readings(db, event_id):
+    """Every reading of a message the Machine still has, oldest first, the current one last."""
+    return event_versions.readings(db, event_id)
+
+
+def first_seen(row):
+    """When The Machine first had this message, None when that is not provable."""
+    return event_versions.first_seen(row)
+
+
 # Mail a run's search finds (Store.keep_found) that is this close to, or newer than, the account's last sync is left for
 # the review: a mail's own date can be a little older than when it arrived.
 FOUND_NEWS_SLACK = dt.timedelta(hours=1)

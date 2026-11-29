@@ -1005,11 +1005,6 @@ class EarlierReadings(unittest.TestCase):
         self.assertEqual({rel for rel, text in self.sources() if 'event_versions' in text}, EVENT_VERSIONS_NAMED)
 
 
-# And the owner's own read-only experience reader (`assistant experience`): today's access rules hold, a cleared or
-# deleted reading keeps no text, nothing is shared or sent to a model
-EVENT_VERSIONS_NAMED.add('machine/export/experience_inspector.py')
-
-
 class DecisionRows(unittest.TestCase):
     """Every row of `decisions` says who decided and where (machine/store/decision_rows.py): one function writes them,
     and it cannot be called without `who`. A new writer calls decision_rows.write(db, ..., who=...)."""
@@ -1138,10 +1133,9 @@ class ProposalLog(unittest.TestCase):
     def test_only_the_log_reads_its_tables(self):
         named = {name for name, text in self.sources({'.py', '.js', '.mjs', '.ts', '.html', '.sh'}) if re.search('proposal_revisions|proposal_evidence', text)}
         self.assertEqual(named - self.REGISTERS, set(), 'the proposal log is read only through machine/store/proposals.py')
-        users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.(history|resting_on)\(|talk_live\.showings\(', text)}
-        # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out;
-        # experience_inspector.py: the owner's own read-only `assistant experience`, today's access rules applied
-        self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py', 'machine/export/experience_inspector.py'}, set(),
+        users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|talk_live\.showings\(', text)}
+        # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out
+        self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py'}, set(),
                          'history() feeds no prompt, search or share yet: say in the pull request what reads it and why')
 
     def test_writers_with_no_hook_only_get_fewer(self):

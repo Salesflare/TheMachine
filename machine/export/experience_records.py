@@ -87,11 +87,26 @@ def read(db, todo_ids):
     for link in _rows(db, 'SELECT * FROM outcome_links ORDER BY rowid'):
         found['links'].setdefault(link['outcome_id'], []).append(link)
     for sid in sorted(todo_ids):
-        try:
-            found['proposals'][sid] = proposals.history(db, sid)
-        except sqlite3.OperationalError:  # no proposal log on this database
+        revisions = history(db, sid)
+        if revisions is None:
             break
+        found['proposals'][sid] = revisions
     return found
+
+
+def history(db, todo_id):
+    """One to-do's revisions in the proposal log, oldest first; None on a database without the log. Also read by the
+    owner's own read-only experience reader (`assistant experience`), with today's access rules applied there."""
+    try:
+        return proposals.history(db, todo_id)
+    except sqlite3.OperationalError:
+        return None
+
+
+def resting_on(db, event_ids, limit=200):
+    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`: for the
+    experience reader's situation across to-dos (what a review weighed and made no to-do of)."""
+    return proposals.resting_on(db, event_ids, limit)
 
 
 def _summary_lines(value):

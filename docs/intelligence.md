@@ -1349,16 +1349,17 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
   have changed since is left out and named as a gap. A row from later is not mentioned.
 - **What was known then comes from the kept history.** A message reads as it did then, from its
   [earlier readings](#earlier-readings); the to-do reads as its revision from then, with the messages that revision
-  rested on ([the proposal log](#the-proposal-log)); a send passes through its kept states; a fact reads as worded then (the change log).
-  Only where none of these reach back is it a gap. Without a cutoff, every revision, earlier reading and rewording is
+  rested on ([the proposal log](#the-proposal-log)); a send passes through its kept states; a fact reads as worded then (the change log, when it ran by then).
+  Only where none of these reach back is it a gap. A run's model shows only for a try that ended by then. Without a cutoff, every revision, earlier reading and rewording is
   listed too.
 - **The run and its conversation** come from The Machine's own record (`run_record.py`): which model the runner
   reported, the code version, the messages it was given, the owner's chat words and the replies. The start message as
   sent shows with `--detail` only.
 - **A situation across to-dos.** `assistant experience-situation <message id>` starts from a message instead: its
   conversation, every to-do built on any of its messages (each read as above), what a review weighed and made no to-do
-  of with its reason, and runs given those messages that belong to no to-do. A message that is gone or hidden today
-  is not found.
+  of with its reason, and runs given those messages that belong to no to-do. At a cutoff each message shows its
+  subject and sender as they read then, or none when that reading is cleared or hidden. It reads at most 50 messages,
+  20 to-dos and 20 such runs, with a gap past each. A message that is gone or hidden today is not found.
 - **Outcomes with proof.** A reply joined to a send, a promise kept and a to-do that closed by itself come from the
   stored outcomes, with what proves them. How a send relates to the draft is the outcome stored when it settled.
 - **Every missing piece is a gap** with one kind and its reason. Absence is never read as proof: no edit row is not

@@ -39,9 +39,10 @@ import run_record
 import timeutil
 import change_log
 from machine import todo_states
-from machine.export import inventory
+from machine.export import experience_records, inventory
 from machine.sources.exclusions import default_exclusions, excluded_by_rules, routine_rules
-from machine.store import action_outcomes, coverage_spans, event_versions, proposals
+from machine.store import action_outcomes, coverage_spans, proposals
+from machine.store import events as event_store
 
 STEPS = ('seen', 'proposed', 'shown', 'decided', 'executed', 'outcome', 'learned')
 # Why a piece is not there. The one list: the reader, the coverage counts, the docs and the tests name these.
@@ -241,10 +242,10 @@ def _access(r):
 
 
 def revisions(r):
-    """The to-do's revisions in the proposal log (proposals.history), oldest first, as far as the cutoff reaches: one
-    made by then, or logged by then when who made it and when are not known."""
+    """The to-do's revisions in the proposal log (experience_records.history), oldest first, as far as the cutoff
+    reaches: one made by then, or logged by then when who made it and when are not known."""
     if 'revisions' not in r.memo or r.memo['revisions'][0] != r.todo['id']:
-        found = proposals.history(r.db, r.todo['id']) if proposals.TABLES[0] in r.memo['tables'] else []
+        found = (experience_records.history(r.db, r.todo['id']) or []) if proposals.TABLES[0] in r.memo['tables'] else []
         r.memo['revisions'] = (r.todo['id'], found)
     return [v for v in r.memo['revisions'][1] if r.before(v['made_at'] or v['logged_at'])]
 
@@ -267,14 +268,14 @@ def as_it_read(r):
 
 
 def _first_seen(row):
-    """When The Machine first had this message (event_versions.first_seen), None when that is not provable."""
-    return event_versions.first_seen(row) if 'first_seen_at' in row.keys() else (row['ingested_at'] if row['version'] == 1 else None)
+    """When The Machine first had this message (event_store.first_seen), None when that is not provable."""
+    return event_store.first_seen(row) if 'first_seen_at' in row.keys() else (row['ingested_at'] if row['version'] == 1 else None)
 
 
 def _readings(r, row):
-    """Every reading of a message this Machine keeps, oldest first, the current one last (event_versions.readings)."""
-    if 'event_versions' in r.memo['tables']:
-        return event_versions.readings(r.db, row['id'])
+    """Every reading of a message this Machine keeps, oldest first, the current one last (event_store.readings)."""
+    if event_store.VERSIONS in r.memo['tables']:
+        return event_store.readings(r.db, row['id'])
     return [{**{k: row[k] for k in ('version', 'kind', 'occurred_at', 'title', 'body', 'metadata', 'deleted')}, 'seen_at': row['ingested_at'],
              'replaced_at': None, 'state': 'kept', 'dropped': 0, 'current': True}]
 
@@ -316,7 +317,7 @@ def _earlier(r, row, readings, then, ref, hidden):
     return out
 
 
-@reads('events', 'event_versions', 'analyses', 'source_deletions', *proposals.TABLES)
+@reads('events', event_store.VERSIONS, 'analyses', 'source_deletions', *proposals.TABLES)
 def evidence(r):
     ids = [i for i in _json(r.todo['event_ids'], []) if isinstance(i, int) and not isinstance(i, bool)]
     built_from = {} if r.cutoff else _json(r.todo['evidence_versions'], {})
@@ -506,14 +507,16 @@ def _runs_of(r):
 
 
 def _tries(r, run_id):
-    """A run's model tries as of the cutoff: what was asked and what the runner said ran. Status and tokens are
-    rewritten when a try ends, so they show only for one that ended by then."""
+    """A run's model tries as of the cutoff: what was asked and what the runner said ran. What ran, status and tokens
+    are filled in or rewritten while a try runs (run_record.report) with no time of their own, so they show only for
+    one that ended by then."""
     out = []
     for a in r.rows('SELECT * FROM run_attempts WHERE run_id=? ORDER BY attempt', (run_id,)):
         if r.before(a['started_at']):
-            ended = a['finished_at'] and r.before(a['finished_at'])
-            out.append({k: a[k] for k in ('attempt', 'asked_model', 'provider', 'model', 'effort', 'basis', 'fallback')
-                        if a[k] not in (None, '')} | ({'status': a['status'], 'tokens_in': a['tokens_in'], 'tokens_out': a['tokens_out']} if ended else {}))
+            ended = not r.cutoff or (a['finished_at'] and r.before(a['finished_at']))
+            out.append({k: a[k] for k in ('attempt', 'asked_model', 'fallback') + (('provider', 'model', 'effort', 'basis') if ended else ())
+                        if a[k] not in (None, '')} | ({'status': a['status'], 'tokens_in': a['tokens_in'], 'tokens_out': a['tokens_out']}
+                                                     if ended and a['finished_at'] else {}))
     return out
 
 
@@ -816,11 +819,13 @@ TURN_GAPS = {'not_captured': 'openclaw_only', 'expired': 'expired', 'redacted': 
 
 def _turns(r):
     """The to-do's conversation from The Machine's own record (run_record.conversation), up to the cutoff, each turn
-    with its text or None. A run that was given a message hidden today keeps the owner's words only."""
+    with its text or None. A run that was given a message hidden today keeps the owner's words only. So does one
+    whose start a deletion blanked (run_record.forget_events): its input rows went with the message."""
     if 'turns' not in r.memo or r.memo['turns'][0] != r.todo['id']:
         found = run_record.conversation(r.db, r.todo['id'], starts=True) if 'run_turns' in r.memo['tables'] else []
-        check, hidden = _access(r), set()
-        for run_id in {t['run_id'] for t in found}:
+        check = _access(r)
+        hidden = {t['run_id'] for t in found if t['role'] == 'start' and t['gap'] == 'redacted'}
+        for run_id in {t['run_id'] for t in found} - hidden:
             ids = [i['event_id'] for i in run_record.input_rows(r.db, run_id) if i['event_id'] is not None]
             rows = {row['id']: row for row in r.rows('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
             if any(i not in rows or check(rows[i]) for i in ids):
@@ -940,6 +945,14 @@ def outcome(r):
 
 # ------------------------------------------------------------------ learned
 
+def _log_ran_by(r):
+    """Whether the change log was running by the cutoff: its first kept row is from by then."""
+    if 'log_start' not in r.memo:
+        first = r.rows('SELECT min(at) FROM changes')
+        r.memo['log_start'] = first[0][0] if first else None
+    return bool(r.memo['log_start']) and r.before(r.memo['log_start'])
+
+
 @reads('facts', 'rule_changes', 'changes', 'learning_changes', 'learning_signals', 'learning_change_signals', 'profile_runs', 'decisions', 'draft_edits')
 def learned(r):
     sid = r.todo['id']
@@ -957,11 +970,15 @@ def learned(r):
         # its wording before each change (change_log: the old value is kept before the write, in the same transaction)
         words = [c for c in change_log.history(r.db, [ref], 'facts') if c['field'] == 'text'] if 'changes' in r.memo['tables'] else []
         if r.cutoff:
+            # the log's words hold for then only when it ran by then: an unlogged rewording could come before its first row
+            logged = words and _log_ran_by(r)
             later = [c for c in words if not r.before(c['at'])]
-            text = later[0]['old'] if later else f['text'] if words else None  # kept since before then: today's is then's
+            text = (later[0]['old'] if later else f['text']) if logged else None  # kept since before then: today's is then's
             r.add('learned', 'fact', f['created_at'], 'machine', 'facts', 'recorded', ref, kind=f['kind'], from_decision=f['decision_id'],
                   text=text, kept_at=f['kept_at'] if f['kept_at'] and r.before(f['kept_at']) else None)
-            if text is None:
+            if text is None and words:
+                r.gap('learned', 'fact.text', 'unknown', 'The change log starts after then, so its wording then is not known.', ref)
+            elif text is None:
                 r.gap('learned', 'fact.text', 'overwritten', 'A fact is one row. Its wording and standing then are not kept.', ref)
             continue
         r.add('learned', 'fact', f['created_at'], 'owner' if f['kept_at'] else 'machine', 'facts', 'current', ref, kind=f['kind'], text=f['text'],
@@ -1084,6 +1101,8 @@ def coverage(db, as_of=None, config=None, limit=None):
 
 THREAD_LIMIT = 50  # messages of one conversation a situation reads
 TODO_LIMIT = 20    # to-dos a situation reads in full
+RUNS_LIMIT = 20    # runs of no to-do a situation lists
+INPUTS_LIMIT = 500  # run input rows a situation reads to find them
 # A conversation's messages by each key of _SPOT, written out: all are plain keys of a sealed Machine (message_seal.PLAIN_METADATA)
 THREAD_SQL = {
     'thread_id': "SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,id LIMIT ?",
@@ -1128,10 +1147,15 @@ def situation(db, event_id, as_of=None, config=None, detail=False):
             r.gap('seen', 'evidence.message', 'redacted', why, f"event:{x['id']}")
             continue
         ids.append(x['id'])
-        gone = x['deleted'] or _reading_then(_readings(r, x), cutoff) is None
-        out['thread'].append({k: v for k, v in (('event', x['id']), ('occurred_at', x['occurred_at']), ('kind', x['kind']),
-                                                 ('sender', _json(x['metadata'], {}).get('from')), ('title', None if gone else x['title'])) if v})
-    revisions = [v for v in proposals.resting_on(db, ids) if r.before(v['made_at'] or v['logged_at'])] if proposals.TABLES[0] in memo['tables'] else []
+        # its subject and sender as the reading of then had them; none when that reading is not kept, cleared or hidden
+        then = _reading_then(_readings(r, x), cutoff)
+        said = then if then and then['state'] == 'kept' and not x['deleted'] and not check({**dict(x), **then}) else None
+        if then and not said:
+            r.gap('seen', 'evidence.reading', 'redacted', 'Deleted, cleared or hidden by a rule of today, so what it said then is left out.', f"event:{x['id']}")
+        out['thread'].append({k: v for k, v in (('event', x['id']), ('occurred_at', said['occurred_at'] if said else x['occurred_at']), ('kind', x['kind']),
+                                                 ('sender', _json(said['metadata'], {}).get('from') if said else None),
+                                                 ('title', said['title'] if said else None)) if v})
+    revisions = [v for v in experience_records.resting_on(db, ids) if r.before(v['made_at'] or v['logged_at'])] if proposals.TABLES[0] in memo['tables'] else []
     if proposals.TABLES[0] not in memo['tables']:
         r.gap('proposed', 'situation.not_made', 'never_recorded', 'What a review weighed and made no to-do of is kept only from the proposal log on.')
     found = r.rows('SELECT * FROM suggestions WHERE EXISTS (SELECT 1 FROM json_each(suggestions.event_ids) WHERE value IN (SELECT value FROM json_each(?))) '
@@ -1163,10 +1187,15 @@ def situation(db, event_id, as_of=None, config=None, detail=False):
             r.gap('proposed', 'situation.not_made', 'redacted', why, 'proposal:' + v['id'])
     mine = set(todos)
     if 'run_inputs' in memo['tables'] and 'runs' in memo['tables']:
-        given = r.rows('SELECT * FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY at', (json.dumps(ids),))
+        given = r.rows('SELECT * FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY at LIMIT ?', (json.dumps(ids), INPUTS_LIMIT))
+        if len(given) >= INPUTS_LIMIT:
+            r.gap('proposed', 'situation.runs', 'unknown', f'Only the first {INPUTS_LIMIT} times a run was given these messages are read.')
         for run_id in dict.fromkeys(g['run_id'] for g in given if r.before(g['at'])):
             run = next(iter(r.rows('SELECT * FROM runs WHERE id=?', (run_id,))), None)
             if run and run['suggestion_id'] not in mine and r.before(run['started_at']):
+                if len(out['runs']) >= RUNS_LIMIT:
+                    r.gap('proposed', 'situation.runs', 'unknown', f'Only the first {RUNS_LIMIT} runs of no to-do are read.')
+                    break
                 ended = run['finished_at'] and r.before(run['finished_at'])
                 out['runs'].append({k: val for k, val in (('run', run_id), ('kind', run['kind']), ('started_at', run['started_at']),
                                                          ('status', run['status'] if ended else None), ('tries', _tries(r, run_id))) if val})
