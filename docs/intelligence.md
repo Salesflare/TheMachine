@@ -1714,7 +1714,8 @@ front of you.
 - A to-do written by code with no hook of its own is still caught: what it reads is logged before the next overwrite,
   at every decision, at every approval and when it is shown, with who made it and when left unknown.
 
-No model is asked anything for this, and nothing reads the log but its own module: not search, not sharing with a Work
+No model is asked anything for this, and nothing reads the log but its own module and [outcomes](#outcomes-with-proof),
+which asks it which revision put an approved draft forward: not search, not sharing with a Work
 Fleet, not a connected AI and not the knowledge export. Your own full export has it, as it has every table. The words
 are sealed at rest like the to-do's own.
 
@@ -1757,6 +1758,43 @@ This is a record only. It adds no check and no question, and changes nothing abo
 teammate can do: a send still goes for exactly the draft you approved, as before. No model is asked anything. The four
 columns hold no message text, and the rows leave with their to-do as they did. About 50 bytes per decision: under 2 MB
 a year at 100 decisions a day.
+
+## Outcomes with proof
+
+What happened after you approved something is kept apart from the approval, each with what proves it
+(`machine/store/action_outcomes.py`). No model is asked anything for this.
+
+- **Job states** (`action_states`): every state an outbox job passed through (queued, sending, sent, failed and the
+  rest), with its time and the first 300 characters of an error. Rows are only added, never changed.
+- **An outcome** (`outcomes`) is one result of one thing: of a sent job (`of_kind` `action_job`), of a to-do (`todo`)
+  or of a promise (`promise`). It says when, its kind, how long after the send it came (`latency`, seconds), who judged
+  it (`judged_by`: `owner`, a `rule:` or a `model:`) and how sure that is (`certainty`: `proven`, `likely` or
+  `unknown`). Its evidence is rows in `outcome_links` with a kind, an id and a version: the job, the decision, the
+  proposal revision, a draft edit, a message (with the version read) or a promise. Never a list inside a column.
+- **Kinds** are kept apart, so one never stands in for another:
+  - delivery: `sent_as_written`, `sent_after_edit`, `sent`, `bounced`
+  - reply: `replied`
+  - completion: `done`, `promise_kept`
+  - business result: `result`
+- **Sent as written** only when the words of the approved revision hash the same as the words that went out, and no
+  edit by a person sits on the chain of draft edits back to the Machine's revision. Picking a recipient is not an
+  edit; a rewording by a Do it run is still the Machine's. A proven edit by a person gives `sent_after_edit`. Anything
+  else is `sent` with certainty `unknown`. The approved revision is the earliest proposal revision that held the draft
+  you approved, even when a newer one exists.
+- **A reply** is a message from someone else in the thread of an email sent from a to-do, after it went, read once as
+  messages come in. In-Reply-To or References naming the sent message proves it; the same thread only makes it likely.
+- **A bounce** links the delivery report to the job it names.
+- **A close** (handled, looks done, answered elsewhere, bill paid, a result check) and a kept promise store the
+  messages that showed it.
+
+No outcome row means unknown, never "not replied" or "not done". Nothing reads outcomes yet but their own module and
+your full export. A note on an outcome passes the same scrubber as kept run detail (`journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
+leaves with a Work Fleet, or a person you delete permanently takes the outcome's link to that message and its note;
+the rest of the row stays as a dated marker. A to-do removed with a Work Fleet takes its outcomes. A sent action keeps
+about 0.9 KB (three states, one outcome and its links), about 33 MB a year at 100 a day.
+
+`"outcomes": false` in config.json turns it off: nothing new is kept, what was kept stays, and deletion still reaches
+it.
 
 ## Deleting someone
 

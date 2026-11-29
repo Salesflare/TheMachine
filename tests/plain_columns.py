@@ -14,7 +14,7 @@ CODE_NAME = re.compile(
 
 # Other names, the same: what the code writes there is a code, an id, a time, a number, or JSON of those.
 CODES = '''
-activity_accounts.service activity_seen.ref agent_jobs.outcome ai_activity.outcome ai_activity.args
+activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
@@ -75,7 +75,7 @@ WORDS = {
     "the code's own fixed lines (a source's coverage, why an address is the owner's, how a promise was kept), or formatted for reading": '''
         checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint''',
     'errors: the code\'s own line, or what a service answered': '''
-        action_jobs.error activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error
+        action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error
         feedback_prompts.error faults.message faults.frames faults.location error_feed.message error_feed.location meeting_writes.error
         missed_audits.error network_outbox.error person_summary_runs.error preparations.error profile_runs.error project_stall_runs.error opportunity_runs.error recaps.error
         review_runs.error review_runs.last_error routine_runs.error sync_activity.error team_learnings.error team_learning_votes.error''',

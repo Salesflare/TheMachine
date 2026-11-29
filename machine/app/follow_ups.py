@@ -16,6 +16,7 @@ import follow_ups
 import graph
 import i18n
 from machine.config import WORKSPACE
+from machine.store import action_outcomes
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail
 from machine.store import decision_rows
@@ -210,6 +211,10 @@ class FollowUpsApp:
             for event_id, address, _ in flagged:
                 bounces.requeue_lookup(db, address)
                 follow_ups.bounced(db, event_id, address, now())
+            # the first reply to an email a to-do sent, read from new mail once (bounded per pass, its own cursor)
+            replied = action_outcomes.replies(db, own)
+        if replied:
+            LOG.info('outcomes replies=%s', replied)
         if flagged or cleared:
             LOG.info('bounces flagged=%s cleared=%s', len(flagged), len(cleared))
         return {'flagged': len(flagged), 'cleared': len(cleared)}

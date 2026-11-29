@@ -8,6 +8,8 @@ With `"keep_experience"` on in config.json (the default), no clock deletes these
 Every security level keeps them the same way: Careful too (security_levels.py), with the same sealing at rest
 (message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
 copied and no model is called: the rows simply stay.
+- What came of an action, with its proof (`outcomes`, machine/store/action_outcomes.py) never had a clock: records like
+  decisions, they stay at every setting; the deletes below reach their links to messages and the notes those proved.
 
 With no clock to clear them, the owner's deletes reach them here, and deletion always wins over keeping:
 - Delete permanently (graph.delete_person): what reaches their messages (forget_messages), the memory-use lines of
@@ -32,7 +34,8 @@ Only rows that started after the earliest of the messages are read, so a delete 
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
 brought in, and no to-do is deleted by the owner (Not needed and Done keep it): none of them deletes data, so none
 reaches these stores. Account deletion wipes the whole Machine. Each store's owner does the delete
-(preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads, first_pass.forget). STORES lists
+(preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads, first_pass.forget,
+action_outcomes.forget_events). STORES lists
 what is kept; tests/test_kept_experience.py checks each delete against every store in it."""
 from __future__ import annotations
 
@@ -44,7 +47,7 @@ import memory_use
 import preparation_state
 
 FLAG = 'keep_experience'
-STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass')
+STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass', 'outcomes')
 
 
 def keeps(config):
@@ -66,9 +69,9 @@ def _has(db, table):
 def forget_events(db, event_ids):
     """Messages that were deleted: their first-pass verdicts and the memory-use lines that a prompt read them go.
     Returns how many rows."""
-    from machine.store import first_pass  # graph.py imports this module, and the store's modules import graph
+    from machine.store import action_outcomes, first_pass  # graph.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
-    return first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids)
+    return first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
 
 
 MESSAGE_KEYS = ('event_id', 'event_ids', 'signal_id', 'signal_ids')  # keys whose numbers are message ids

@@ -159,10 +159,15 @@ def result_summaries(cards):
             card['body'] = check['line']
 
 
-def close_handled(db, row, decision_id, reason, stamp, undo_hours=24):
-    """Close an open to-do that a signal shows done: Done, "Closed by itself: <reason>", with Undo for undo_hours."""
+def close_handled(db, row, decision_id, reason, stamp, undo_hours=24, proof=None):
+    """Close an open to-do that a signal shows done: Done, "Closed by itself: <reason>", with Undo for undo_hours.
+    proof: (kind, judged_by, certainty, event ids) for its outcome with the messages behind it (action_outcomes.closed)."""
     from machine.store.decisions import close_by_itself
     close_by_itself(db, row, decision_id, ' '.join(str(reason).split())[:200], 'handled', stamp, undo_hours)
+    if proof:
+        from machine.store import action_outcomes
+        kind, judged_by, certainty, event_ids = proof
+        action_outcomes.closed(db, row['id'], decision_id, kind, judged_by, certainty, event_ids, note=reason, at=stamp)
     db.execute('UPDATE suggestions SET early=0 WHERE id=?', (row['id'],))
 
 

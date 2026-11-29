@@ -1,0 +1,413 @@
+"""Outcomes with proof: what an action did and what came of it, each pointing at its proof (docs/intelligence.md,
+"Outcomes with proof").
+
+Before this, a result lived as words in several places (a to-do's closing line, a decision's feedback, a promise's
+note) and "sent as written" was read from the absence of an edit. Now:
+
+- `action_states(job_id, suggestion_id, at, state, detail)`: every state an outbox job (`action_jobs`) passed through,
+  append-only. Two triggers on `action_jobs` write it, so no writer of a job can skip it: a new job, and each change of
+  its status. `detail` is the job's error as the code or the service wrote it, when it changed with the state.
+- `outcomes(id, at, of_kind, of_id, kind, latency, judged_by, certainty, note, suggestion_id)`: one result of one
+  thing (`of_kind` 'action_job', 'todo' or 'promise', and its id). Delivery, reply, completion and business result
+  are separate kinds (KINDS), never one word for all. `latency` is seconds from the action (or the to-do) to the
+  result; `judged_by` says what decided it (a fixed rule, a model's judgment, the owner); `certainty` is 'proven',
+  'likely' or 'unknown'. `note` is the line the judging code had (sealed, message_seal.DERIVED).
+- `outcome_links(outcome_id, kind, id, version)`: the proof, one row per thing it rests on (a message with the
+  version read, the job, the approving decision, the proposal revision, an owner edit). A reference is always a row
+  with its kind, id and version in columns, never a JSON list or text.
+
+"Sent as written" (settled) is stored only when the words of the approved revision hash the same as the words of the
+payload that went out, and no row in `draft_edits` by anyone but The Machine sits on the chain from that revision back
+to the Machine's own (an owner edit mints a new revision, so the hash alone would call an edited draft "as written").
+A proven edit on that chain gives 'sent_after_edit'. Anything else is 'sent' with certainty 'unknown': nobody can say.
+No outcome row means unknown, never "not replied" or "not done" (I4).
+
+Writers, each once per thing (the id is derived, so a second pass writes nothing): settle_sent (settled); a close by
+itself because a message or a page showed it done or its result came (closed); a promise kept, with the message that
+showed it (promise_kept); a reply in the thread of a sent email (replies, a bounded pass with its own cursor); a
+delivery report about a sent email (bounced). Outcomes are history: an Undo of a close adds its own decision and
+leaves the outcome as it was judged then.
+
+Deletion wins. A to-do that goes takes its outcomes and job states (both carry suggestion_id, which Work Fleet
+removal deletes by); their links go with them (a trigger). A message that goes (experience.forget_messages:
+Delete permanently, Work Fleet removal, an exclusion) takes every link to it and the note of each outcome it proved.
+Nothing here is pruned by time.
+
+Off with "outcomes": false in config.json: nothing new is written and the triggers are dropped; what was kept stays,
+and deletion still reaches it. No model is called and nothing is sent: these are records only."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+
+import journal_scrub
+from machine import kinds
+from machine.store import proposals
+import next_actions
+from timeutil import now
+
+FLAG = 'outcomes'
+# kind -> its class. A send has one delivery outcome; a reply, a completion and a business result are their own.
+KINDS = {
+    'sent_as_written': 'delivery', 'sent_after_edit': 'delivery', 'sent': 'delivery', 'bounced': 'delivery',
+    'replied': 'reply',
+    'done': 'completion', 'promise_kept': 'completion',
+    'result': 'result',
+}
+CERTAINTY = ('proven', 'likely', 'unknown')
+LINKS = ('action_job', 'decision', 'proposal', 'proposal_first', 'draft_edit', 'event', 'promise')
+MAIL = tuple(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'])  # the owner's own mailboxes (refunds.py reads the same)
+CHAIN = 50  # edits followed back from an approved revision, at most
+REPLY_PASS = 2000  # new messages read per replies pass
+REPLY_DAYS = 120  # a sent email's thread is watched this long for its first reply
+NOTE_CHARS = 300
+
+
+def ensure(db, config=None):
+    db.execute('CREATE TABLE IF NOT EXISTS outcomes(id TEXT PRIMARY KEY, at TEXT NOT NULL, of_kind TEXT NOT NULL, of_id TEXT NOT NULL, '
+               'kind TEXT NOT NULL, latency INTEGER, judged_by TEXT NOT NULL, certainty TEXT NOT NULL, note TEXT, suggestion_id TEXT)')
+    db.execute('CREATE INDEX IF NOT EXISTS outcomes_of ON outcomes(of_kind, of_id)')
+    db.execute('CREATE INDEX IF NOT EXISTS outcomes_todo ON outcomes(suggestion_id)')
+    db.execute('CREATE TABLE IF NOT EXISTS outcome_links(outcome_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT, '
+               'PRIMARY KEY(outcome_id, kind, id))')
+    db.execute('CREATE INDEX IF NOT EXISTS outcome_links_ref ON outcome_links(kind, id)')
+    db.execute('CREATE TABLE IF NOT EXISTS action_states(job_id TEXT NOT NULL, suggestion_id TEXT, at TEXT NOT NULL, state TEXT NOT NULL, detail TEXT)')
+    db.execute('CREATE INDEX IF NOT EXISTS action_states_job ON action_states(job_id)')
+    db.execute('CREATE TABLE IF NOT EXISTS outcome_reply_scan(id INTEGER PRIMARY KEY CHECK(id=1), last_event INTEGER NOT NULL)')
+    # an outcome that goes takes its proof rows: whoever deletes it (Work Fleet removal by suggestion_id) needs no call here
+    db.execute('CREATE TRIGGER IF NOT EXISTS outcomes_gone AFTER DELETE ON outcomes BEGIN DELETE FROM outcome_links WHERE outcome_id=old.id; END')
+    triggers(db, keeps(config))
+
+
+def triggers(db, on):
+    """Keep action_states filling from action_jobs while the flag is on; off drops the two triggers.
+
+    The store runs this on connect too: its config arrives after ensure() ran."""
+    if on:
+        db.execute('CREATE TRIGGER IF NOT EXISTS action_states_new AFTER INSERT ON action_jobs BEGIN '
+                   'INSERT INTO action_states(job_id,suggestion_id,at,state,detail) VALUES(new.id,new.suggestion_id,new.updated_at,new.status,'
+                   "substr(new.error,1,300)); END")
+        # a status change keeps the writer's time when it gave one; one that left updated_at as it was gets the clock's
+        db.execute('CREATE TRIGGER IF NOT EXISTS action_states_moved AFTER UPDATE OF status ON action_jobs WHEN new.status IS NOT old.status BEGIN '
+                   'INSERT INTO action_states(job_id,suggestion_id,at,state,detail) VALUES(new.id,new.suggestion_id,'
+                   "CASE WHEN new.updated_at IS NOT old.updated_at THEN new.updated_at ELSE strftime('%Y-%m-%dT%H:%M:%f+00:00','now') END,new.status,"
+                   'CASE WHEN new.error IS NOT old.error THEN substr(new.error,1,300) END); END')
+    else:
+        db.execute('DROP TRIGGER IF EXISTS action_states_new')
+        db.execute('DROP TRIGGER IF EXISTS action_states_moved')
+
+
+def keeps(config):
+    """Whether outcomes are kept (config outcomes, on unless false)."""
+    return (config or {}).get(FLAG, True) is not False
+
+
+def on(db):
+    """Whether this connection writes outcomes (StoreCore._connect sets it from the config)."""
+    return getattr(db, 'keep_outcomes', True) is not False
+
+
+def _has(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='outcomes'").fetchone())
+
+
+def _json(value):
+    try:
+        found = json.loads(value) if isinstance(value, str) else value
+    except (TypeError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _seconds(start, end):
+    try:
+        return max(0, int((dt.datetime.fromisoformat(str(end)) - dt.datetime.fromisoformat(str(start))).total_seconds()))
+    except (TypeError, ValueError):
+        return None
+
+
+def write(db, outcome_id, of_kind, of_id, kind, judged_by, certainty, links=(), at=None, latency=None, note=None, suggestion_id=None):
+    """One outcome and its proof rows. links: (kind, id, version) each. The same id again writes nothing (a retry, a
+    second pass). Returns whether it was written."""
+    if not on(db) or kind not in KINDS or certainty not in CERTAINTY:
+        return False
+    if not db.execute('INSERT OR IGNORE INTO outcomes(id,at,of_kind,of_id,kind,latency,judged_by,certainty,note,suggestion_id) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                      (outcome_id, at or now(), of_kind, str(of_id), kind, latency, judged_by, certainty,
+                       journal_scrub.kept(db, ' '.join(str(note).split())[:NOTE_CHARS]) if note else None, suggestion_id)).rowcount:
+        return False
+    db.executemany('INSERT OR IGNORE INTO outcome_links(outcome_id,kind,id,version) VALUES(?,?,?,?)',
+                   [(outcome_id, k, str(i), None if v is None else str(v)) for k, i, v in links if k in LINKS and i not in (None, '')])
+    return True
+
+
+def _events(db, event_ids):
+    """(event, its id, the version read now) for messages that are still there."""
+    ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})[:20]
+    if not ids:
+        return []
+    return [('event', r[0], r[1]) for r in db.execute(f"SELECT id,version FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+
+
+# ------------------------------------------------------------------ sent as written
+
+def words(action):
+    """A hash of what a draft says: its kind, subject, text and attachments. Who it goes to and from which address are
+    picked from what the draft offered (confirm_action) and are not its words."""
+    if not isinstance(action, dict) or not action.get('kind'):
+        return None
+    try:
+        text = next_actions.draft_text(action)
+    except (KeyError, TypeError, ValueError):
+        text = action.get('body')
+    said = {'kind': action.get('kind'), 'subject': action.get('subject'), 'text': text, 'attachments': action.get('attachments')}
+    return hashlib.sha256(next_actions.canonical(said).encode()).hexdigest()
+
+
+def revision_hash(action):
+    """The hash a draft's revision is named by (next_actions: the draft without its own name)."""
+    return hashlib.sha256(next_actions.canonical({k: v for k, v in action.items() if k != 'revision'}).encode()).hexdigest()[:12]
+
+
+def _approved(db, suggestion_id, draft_revision):
+    """The draft as approved, and the first proposal revision that put it forward: from the proposal log when it holds
+    it (never changed), else from the to-do as it reads now. Only a draft whose content still hashes to its revision's
+    name counts. (None, None) when neither can stand behind it."""
+    first, found = None, None
+    for revision, value in proposals.made(db, suggestion_id):
+        try:
+            action = next_actions.selected(value, draft_revision) if value else None
+        except (TypeError, ValueError, KeyError, AttributeError):
+            action = None
+        if action:
+            first, found = revision, action
+            break
+    if found is None:
+        row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        try:
+            found = next_actions.selected(row['next_action'], draft_revision) if row and row['next_action'] else None
+        except (TypeError, ValueError, KeyError, AttributeError):
+            found = None
+    if found is None or revision_hash(found) != draft_revision:
+        return None, None
+    return found, first
+
+
+def edits(db, suggestion_id, draft_revision):
+    """The edits on the chain from an approved draft revision back to the Machine's own, newest first:
+    [(draft_edits id, source)]. An edit's new revision is the next one's start; the chain ends at a revision no edit
+    made (CHAIN at most, and never round a loop)."""
+    chain, seen, current = [], set(), draft_revision
+    for _ in range(CHAIN):
+        row = db.execute('SELECT id,old_revision,source FROM draft_edits WHERE suggestion_id=? AND new_revision=? ORDER BY created_at DESC,rowid DESC LIMIT 1',
+                         (suggestion_id, current)).fetchone()
+        if not row or current in seen:
+            break
+        seen.add(current)
+        chain.append((row['id'], row['source']))
+        current = row['old_revision']
+    return chain
+
+
+def shown(db, suggestion_id, draft_revision, approval_id, before):
+    """The proposal revision the owner had in front of them when they approved, when something proves it: the revision
+    their tap named (decisions.on_revision, where this database has it) holding this draft, else the last presentation
+    of this draft (draft_seen) at or before the approval. None when nothing does: never the newest by default."""
+    try:
+        tapped = db.execute('SELECT on_revision FROM decisions WHERE id=?', (approval_id,)).fetchone()
+    except Exception:  # noqa: BLE001 - a database whose decisions have no on_revision yet
+        tapped = None
+    if tapped and tapped[0]:
+        for _, value in proposals.made(db, suggestion_id, tapped[0]):
+            try:
+                if value and next_actions.selected(value, draft_revision):
+                    return tapped[0]
+            except (TypeError, ValueError, KeyError, AttributeError):
+                pass
+    try:
+        row = db.execute('SELECT proposal_revision FROM draft_seen WHERE suggestion_id=? AND revision=? AND proposal_revision>0 '
+                         'AND seen_at<=? ORDER BY coalesce(last_at,seen_at) DESC LIMIT 1', (suggestion_id, draft_revision, before)).fetchone()
+    except Exception:  # noqa: BLE001 - no draft_seen on this database
+        row = None
+    return row[0] if row else None
+
+
+def settled(db, suggestion_id, job_id, at=None):
+    """The delivery outcome of a job that went through (settle_sent): sent_as_written, sent_after_edit, or sent with
+    certainty unknown. Returns its kind, or None when nothing was written."""
+    if not on(db) or not _has(db):
+        return None
+    job = db.execute('SELECT * FROM action_jobs WHERE id=?', (job_id,)).fetchone()
+    if not job or job['status'] not in ('sent', 'done') or job['suggestion_id'] != suggestion_id:
+        return None
+    at = at or now()
+    approved, first = _approved(db, suggestion_id, job['revision'])
+    chain = edits(db, suggestion_id, job['revision'])
+    by_people = [edit_id for edit_id, source in chain if source != 'agent']
+    same = approved is not None and words(approved) is not None and words(approved) == words(_json(job['payload']))
+    if by_people:
+        kind, certainty, judged = 'sent_after_edit', 'proven', 'rule:edit_on_chain'
+    elif same:
+        kind, certainty, judged = 'sent_as_written', 'proven', 'rule:hash_and_no_edit'
+    else:
+        kind, certainty, judged = 'sent', 'unknown', 'rule:hash_and_no_edit'
+    links = [('action_job', job_id, job['revision']), ('decision', job['approval_id'], None),
+             ('proposal', suggestion_id, shown(db, suggestion_id, job['revision'], job['approval_id'], job['created_at'])),
+             ('proposal_first', suggestion_id, first)]
+    links = [l for l in links if l[0] not in ('proposal', 'proposal_first') or l[2] is not None]
+    links += [('draft_edit', edit_id, None) for edit_id, _ in chain]
+    write(db, 'delivery:' + job_id, 'action_job', job_id, kind, judged, certainty, links, at=at, latency=_seconds(job['created_at'], at),
+          suggestion_id=suggestion_id)
+    return kind
+
+
+# ------------------------------------------------------------------ closes, promises, replies, bounces
+
+def closed(db, suggestion_id, decision_id, kind, judged_by, certainty, event_ids=(), note=None, at=None):
+    """A to-do that closed by itself because something showed it done (kind 'done') or its agreed result came ('result'):
+    the close's decision and the messages that showed it, with the version read."""
+    if not on(db) or not _has(db):
+        return False
+    at = at or now()
+    row = db.execute('SELECT created_at FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    return write(db, f'{kind}:{decision_id}', 'todo', suggestion_id, kind, judged_by, certainty,
+                 [('decision', decision_id, None)] + _events(db, event_ids), at=at, latency=_seconds(row['created_at'], at) if row else None,
+                 note=note, suggestion_id=suggestion_id)
+
+
+def promise_kept(db, promise_id, detail, event_ids=(), note=None, at=None):
+    """A promise closed as kept (promise_log 'kept', its detail): by a check that read a message ('check:<event>'), a
+    refund that came in ('refund:<event>'), a review run that named the messages ('assistant', event_ids), or the owner
+    (any other detail: where they said it). Returns whether it was written."""
+    if not on(db) or not _has(db):
+        return False
+    at = at or now()
+    detail = str(detail or '')
+    how, _, ref = detail.partition(':')
+    event = ref if how in ('check', 'refund') and ref.isdigit() else None
+    if event:
+        judged, certainty = {'check': ('model:promise_check', 'likely'), 'refund': ('rule:refund', 'proven')}[how]
+    elif detail == 'assistant':
+        judged, certainty = 'model:review', 'likely'
+    else:
+        judged, certainty = 'owner', 'proven'
+    try:
+        row = db.execute('SELECT created_at,suggestion_id FROM promises WHERE id=?', (promise_id,)).fetchone()
+    except Exception:  # noqa: BLE001 - no promises table
+        row = None
+    return write(db, f'promise_kept:{promise_id}', 'promise', promise_id, 'promise_kept', judged, certainty,
+                 [('promise', promise_id, None)] + _events(db, [event] if event else event_ids), at=at,
+                 latency=_seconds(row['created_at'], at) if row and 'created_at' in row.keys() else None, note=note,
+                 suggestion_id=row['suggestion_id'] if row else None)
+
+
+def _sent_emails(db, since):
+    """Sent emails since then, by (account, thread) and by Message-ID. The payload is read in Python: it may be sealed."""
+    threads, ids = {}, {}
+    for j in db.execute("SELECT id,suggestion_id,rfc_message_id,payload,updated_at FROM action_jobs WHERE status='sent' AND updated_at>=? "
+                        'ORDER BY updated_at DESC LIMIT 2000', (since,)).fetchall():
+        payload = _json(j['payload'])
+        if payload.get('kind') != 'email':
+            continue
+        job = {k: j[k] for k in ('id', 'suggestion_id', 'updated_at')}
+        job['to'] = ' '.join(' '.join(map(str, v)) if isinstance(v, list) else str(v or '') for v in (payload.get(k) for k in ('to', 'cc', 'bcc'))).lower()
+        job['sent_at'] = (db.execute("SELECT min(at) FROM action_states WHERE job_id=? AND state='sent'", (j['id'],)).fetchone() or [None])[0] or j['updated_at']
+        if payload.get('thread_id') and payload.get('account_id'):
+            threads.setdefault((payload['account_id'], payload['thread_id']), []).append(job)
+        if j['rfc_message_id']:
+            ids[str(j['rfc_message_id']).strip()] = job
+    return threads, ids
+
+
+def replies(db, own=(), limit=REPLY_PASS):
+    """New messages read once, in order: one in the thread of an email sent from a to-do, from someone else and after it
+    went, is that job's reply (its first only). In-Reply-To or References naming the sent message proves it; the same
+    thread only makes it likely. Returns how many were written."""
+    if not on(db) or not _has(db):
+        return 0
+    state = db.execute('SELECT last_event FROM outcome_reply_scan WHERE id=1').fetchone()
+    if state is None:  # from now on: messages from before were never read for this
+        top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+        db.execute('INSERT INTO outcome_reply_scan(id,last_event) VALUES(1,?)', (top,))
+        return 0
+    top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+    if top <= state['last_event']:
+        return 0
+    rows = db.execute(f"SELECT id,account_id,occurred_at,version,metadata FROM events WHERE id>? AND kind IN ({','.join('?' * len(MAIL))}) AND deleted=0 "
+                      'ORDER BY id LIMIT ?', (state['last_event'], *MAIL, limit)).fetchall()
+    # past every message read; a full pass stops at its last one and the next pass goes on from there
+    db.execute('UPDATE outcome_reply_scan SET last_event=? WHERE id=1', (rows[-1]['id'] if len(rows) >= limit else top,))
+    if not rows:
+        return 0
+    since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=REPLY_DAYS)).isoformat()
+    threads, ids = _sent_emails(db, since)
+    if not threads and not ids:
+        return 0
+    own = {str(o).lower() for o in own}
+    written = 0
+    for e in rows:
+        meta = _json(e['metadata'])
+        sender = str(meta.get('from') or '').lower()
+        if meta.get('from_me') or any(o and o in sender for o in own) or 'mailer-daemon' in sender or 'postmaster' in sender:
+            continue
+        named = {str(meta.get(k) or '').strip() for k in ('in-reply-to', 'in_reply_to')} | set(str(meta.get('references') or '').split())
+        proven = [ids[n] for n in named if n in ids]
+        jobs = proven or threads.get((e['account_id'], meta.get('thread_id') or meta.get('conversation_id')), [])
+        for job in jobs:
+            if str(e['occurred_at']) <= str(job['sent_at']):
+                continue
+            written += write(db, 'reply:' + job['id'], 'action_job', job['id'], 'replied', 'rule:in_reply_to' if proven else 'rule:same_thread',
+                             'proven' if proven else 'likely', [('action_job', job['id'], None), ('event', e['id'], e['version'])],
+                             at=e['occurred_at'], latency=_seconds(job['sent_at'], e['occurred_at']), suggestion_id=job['suggestion_id'])
+    return written
+
+
+def bounced(db, event, address, bounce, original_id, thread_id, account_id):
+    """A delivery report about one recipient (bounces.record; bounce 'hard' or 'soft'): the sent email it names by
+    Message-ID (proven) or by its thread (likely), and that went to that address before the report, gets a bounced
+    outcome linked to the report. Returns how many."""
+    if not on(db) or not _has(db) or not (original_id or thread_id) or not address:
+        return 0
+    try:
+        since = (dt.datetime.fromisoformat(str(event['occurred_at'])) - dt.timedelta(days=30)).isoformat()
+    except ValueError:
+        return 0
+    threads, ids = _sent_emails(db, since)
+    proven = ids.get(str(original_id or '').strip())
+    jobs = [proven] if proven else threads.get((account_id, thread_id), [])
+    written = 0
+    for job in jobs:
+        if address.lower() not in job['to'] or str(job['sent_at']) > str(event['occurred_at']):
+            continue
+        written += write(db, f"bounce:{job['id']}:{address.lower()}", 'action_job', job['id'], 'bounced', f'rule:delivery_report_{bounce}',
+                         'proven' if proven else 'likely', [('action_job', job['id'], None)] + _events(db, [event['id']]), at=event['occurred_at'],
+                         latency=_seconds(job['sent_at'], event['occurred_at']), suggestion_id=job['suggestion_id'])
+    return written
+
+
+# ------------------------------------------------------------------ reading and deletion
+
+def of(db, of_kind, of_id):
+    """The outcomes of one thing, oldest first, each with its proof rows. An empty list means unknown, never "none"."""
+    if not _has(db):
+        return []
+    out = []
+    for r in db.execute('SELECT * FROM outcomes WHERE of_kind=? AND of_id=? ORDER BY at,rowid', (of_kind, str(of_id))).fetchall():
+        links = [{'kind': l['kind'], 'id': l['id'], 'version': l['version']}
+                 for l in db.execute('SELECT kind,id,version FROM outcome_links WHERE outcome_id=? ORDER BY rowid', (r['id'],))]
+        out.append({**{k: r[k] for k in r.keys()}, 'class': KINDS.get(r['kind']), 'links': links})
+    return out
+
+
+def forget_events(db, event_ids):
+    """Messages that go: every link to one of them, and the note of each outcome one proved. Returns how many links."""
+    ids = sorted({str(int(i)) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    if not ids or not _has(db):
+        return 0
+    gone = 0
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        marks = ','.join('?' * len(part))
+        db.execute(f"UPDATE outcomes SET note=NULL WHERE id IN (SELECT outcome_id FROM outcome_links WHERE kind='event' AND id IN ({marks}))", part)
+        gone += db.execute(f"DELETE FROM outcome_links WHERE kind='event' AND id IN ({marks})", part).rowcount
+    return gone

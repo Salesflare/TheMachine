@@ -250,9 +250,11 @@ def record(db, event, found, own=()):
         address = str(r.get('address') or '').lower()
         if not address or address in own or r.get('kind') not in ('hard', 'soft'):
             continue
-        db.execute('INSERT OR IGNORE INTO email_bounce_events(event_id,address,kind,status,original_id,thread_id,account_id,at,via) VALUES(?,?,?,?,?,?,?,?,?)',
-                   (event['id'], address, r['kind'], r.get('status'), found.get('original_id'), m.get('thread_id'), event['account_id'],
-                    event['occurred_at'], found.get('via') or 'report'))
+        if db.execute('INSERT OR IGNORE INTO email_bounce_events(event_id,address,kind,status,original_id,thread_id,account_id,at,via) VALUES(?,?,?,?,?,?,?,?,?)',
+                      (event['id'], address, r['kind'], r.get('status'), found.get('original_id'), m.get('thread_id'), event['account_id'],
+                       event['occurred_at'], found.get('via') or 'report')).rowcount:
+            from machine.store import action_outcomes  # the sent email it is about gets its delivery outcome, linked to this report
+            action_outcomes.bounced(db, event, address, r['kind'], found.get('original_id'), m.get('thread_id'), event['account_id'])
         kind = r['kind']
         if kind == 'soft':
             kind = 'soft' if repeated_soft(db, address) else None

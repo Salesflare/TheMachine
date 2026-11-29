@@ -743,7 +743,7 @@ class VoicesStore:
                 reason, stamp = i18n.t(ANSWERED_ELSEWHERE[kind]), now()
                 db.execute('UPDATE suggestions SET handled_hint=? WHERE id=?',  # Done shows what closed it under the title
                            (encoded({'reason': reason, 'event_ids': [found['id']], 'at': stamp}), row['id']))
-                outcomes.close_handled(db, row, decision_id, reason, stamp)
+                outcomes.close_handled(db, row, decision_id, reason, stamp, proof=('done', 'rule:own_answer', 'proven', [found['id']]))
                 marked.append(row['id'])
         return marked
 

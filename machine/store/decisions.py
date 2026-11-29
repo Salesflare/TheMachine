@@ -42,7 +42,7 @@ from machine.store.cards import return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
-from machine.store import decision_rows, outcomes
+from machine.store import action_outcomes, decision_rows, outcomes
 from machine.store.review import intercom_handled
 import skills
 from timeutil import local_tz, now
@@ -66,6 +66,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
     steps still waits, not for a handoff (that card waits for the reply) and not for a merge (it keeps
     Undo merge). The preparation's "Nothing sent." no longer holds and its needs-you outcome is answered. A to-do with
     a done when (outcomes.py) isn't done by the send: it waits for that result under Waiting on others."""
+    action_outcomes.settled(db, suggestion_id, job_id)  # what went out, against what was approved, whatever the card does next
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row or row['status'] != 'prepared':
         return False
@@ -619,7 +620,7 @@ class DecisionsStore:
             if (newest > row['created_at'] and not (said and newest <= said)
                     and not db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone()
                     and not db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (suggestion_id,)).fetchone()):
-                outcomes.close_handled(db, row, decision_id, reason, now(), undo_hours)
+                outcomes.close_handled(db, row, decision_id, reason, now(), undo_hours, proof=('done', 'model:bill_paid', 'likely', ids))
                 db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?', (suggestion_id,))
                 return {'closed': True, 'note': 'Paid: it closed by itself, with Undo for a day.'}
         return self.looks_handled(suggestion_id, reason, ids)
@@ -1162,6 +1163,7 @@ class DecisionsStore:
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                     continue  # a send on its way settles first
                 close_by_itself(db, row, decision_id, name, 'intercom', stamp, undo_hours)
+                action_outcomes.closed(db, sid, decision_id, 'done', 'rule:intercom_handled', 'proven', [e['id'] for e in self.intercom_only(db, row)], at=stamp)
                 db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
                 closed.append(sid)
         if closed:
@@ -1224,6 +1226,8 @@ class DecisionsStore:
                     said = {}
                 why = ' '.join(str((said.get('reason') if isinstance(said, dict) else '') or first_sentence(row['body']) or '').split())[:200]
                 close_by_itself(db, row, decision_id, why or i18n.t('Looks done'), 'handled', stamp, undo_hours)
+                action_outcomes.closed(db, row['id'], decision_id, 'done', 'model:looks_done', 'likely',
+                                       said.get('event_ids') if isinstance(said, dict) else (), note=why, at=stamp)
                 db.execute('UPDATE suggestions SET early=0 WHERE id=?', (row['id'],))
                 closed.append(row['id'])
         if closed:
@@ -1247,6 +1251,7 @@ class DecisionsStore:
             prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
             decision_rows.write(db, decision_id, suggestion_id, 'complete', ' '.join(str(reason or '').split())[:200], 'handled', stamp, who=decision_rows.AS_NAMED)
+            action_outcomes.closed(db, suggestion_id, decision_id, 'done', 'model:handled_check', 'likely', event_ids, note=reason, at=stamp)
             db.execute("UPDATE suggestions SET completed_from=?,closed_from=?,closed_decision_id=?,undo_until=?,closed_state=?,"
                        'snoozed_until=NULL,resume_status=NULL,feedback_until=NULL,early=0 WHERE id=?',
                        (resume if resume in todo_states.OPEN_NOT_SNOOZED else 'pending', row['status'], decision_id,

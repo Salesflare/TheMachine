@@ -32,6 +32,7 @@ EXCEPTIONS = {
     'scheduled_sends': ('state', 'job_id', 'updated_at'),            # a scheduled message asks (its to-do: ASKING)
     'agent_jobs': ('status', 'error', 'error_kind', 'progress', 'updated_at', 'finished_at'),  # local jobs stop, work kept
     'activity_blocks': None,                                         # the hold's line, per held send
+    'action_states': None,                                           # the hold's state, per held send (checked below)
     'follow_up_pauses': None,                                        # automated follow-ups paused
     'notify_queue': None,                                            # notifications for the old Machine dropped
     'ai_tokens': None, 'ai_codes': None, 'push_subscriptions': None,  # tokens for the old address, without keys
@@ -276,6 +277,11 @@ class RoundTrip(unittest.TestCase):
         job = next(r for r in after['action_jobs'] if r['id'] == 'job-queued')
         self.assertEqual(('blocked', hold.MOVED_SEND), (job['status'], job['error']))
         self.assertFalse([r for r in after['action_jobs'] if r['status'] in ('queued', 'sending')])
+        states = self.before['events.sqlite']['action_states']  # every state kept, and the hold's added after them
+        self.assertEqual(states, after['action_states'][:len(states)])
+        blocked = sorted(r['id'] for r in after['action_jobs'] if r['status'] == 'blocked')
+        self.assertIn('job-queued', blocked)
+        self.assertEqual([(j, 'blocked') for j in blocked], sorted((r['job_id'], r['state']) for r in after['action_states'][len(states):]))
         self.assertEqual(['failed'], sorted({r['status'] for r in after['agent_jobs']}))
         self.assertEqual('moved', after['agent_jobs'][0]['error_kind'])
         self.assertEqual([], after['notify_queue'])
