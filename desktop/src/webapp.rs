@@ -89,7 +89,8 @@ fn id(manifest: &str) -> String {
 #[cfg(target_os = "linux")]
 mod system {
     use super::Entry;
-    use gtk::gio::{self, prelude::*};
+    use gio_unix::DesktopAppInfo;
+    use gtk::gio::prelude::*;
     use gtk::{gdk, glib};
     use std::process::Command;
 
@@ -108,7 +109,7 @@ mod system {
 
     /// Nothing for one that is hidden, or whose browser is gone.
     fn entry(file: std::path::PathBuf, id: &str) -> Option<Entry> {
-        let line = gio::DesktopAppInfo::from_filename(&file)?.commandline()?;
+        let line = DesktopAppInfo::from_filename(&file)?.commandline()?;
         Some(Entry { argv: argv(line.to_str()?, id)?, file })
     }
 
@@ -122,8 +123,8 @@ mod system {
     pub fn prepare(entry: &Entry, command: &mut Command) {
         let token = gdk::Display::default()
             .and_then(|d| d.app_launch_context())
-            .zip(gio::DesktopAppInfo::from_filename(&entry.file))
-            .and_then(|(context, info)| context.startup_notify_id(&info, &[]));
+            .zip(DesktopAppInfo::from_filename(&entry.file))
+            .and_then(|(context, info)| context.startup_notify_id(Some(&info), &[]));
         if let Some(token) = token {
             command.env("XDG_ACTIVATION_TOKEN", &token).env("DESKTOP_STARTUP_ID", &token);
         }
