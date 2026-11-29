@@ -26,6 +26,7 @@ from machine.sources.calendar import (
     calendar_owner_name,
     calendar_room,
     calendar_rooms,
+    event_files,
     room_name,
 )
 from machine.sources.exclusions import excluded_by_rules, first_rule, routine_rules
@@ -674,6 +675,7 @@ class EventsStore:
                 **({'rooms': [n[:120] for n in where if n.casefold() not in str(m.get('location') or '').casefold()][:4]} if where else {}),
                 'people': list(dict.fromkeys(people))[:20], 'with': met, 'shared': ((names or {}).get(r['account_id']) or calendar_owner_name(m)) if theirs else None,
                 'url': url if isinstance(url, str) and urllib.parse.urlsplit(url).scheme == 'https' else None,
+                **({'files': files} if (files := event_files(m)) else {}),  # the invite's files, as links
                 **({'edit': dict(zip(('start', 'end', 'all_day'), calendar_edit_times(m)))}
                    if r['account_id'] in writable and not calendar_guests(m, owner) else {})}))
         # Who it's with, by name: the invite's name, else the Graph's for that address, else the address

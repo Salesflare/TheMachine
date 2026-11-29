@@ -617,7 +617,10 @@ def build(profile):
     hanne = person_of['Hanne Ashgrove']
     add('work-calendar', 'calendar.event', -2900, 'Demo with Brightpath Logistics', 'Video call. Hanne and Elif from operations: reminders on shared inboxes.',
         {'attendees': [OWNER['email'], hanne['email'], person_of['Elif Everly']['email']], 'organizer': OWNER['email'], 'start_minutes_ago': -2900,
-         'duration_minutes': 45, 'status': 'confirmed', 'location': 'https://meet.example/brightpath-demo', 'source_url': 'https://calendar.example/event/brightpath-demo'}, 'story:demo:meeting')
+         'duration_minutes': 45, 'status': 'confirmed', 'location': 'https://meet.example/brightpath-demo', 'source_url': 'https://calendar.example/event/brightpath-demo',
+         'attachments': [{'title': 'Brightpath rollout plan', 'url': 'https://docs.example/brightpath-rollout-plan', 'type': 'application/vnd.google-apps.document'},
+                         {'title': 'Shared inbox reminders, pricing', 'url': 'https://docs.example/brightpath-pricing', 'type': 'application/vnd.google-apps.spreadsheet'}]},
+        'story:demo:meeting')
     cards[1]['events'].append('story:demo:meeting')
     add('work-stripe', 'stripe.event', 20160, 'invoice.payment_failed', 'Cobalt & Finch: €1,180.00, card expired',
         {'customer_name': 'Cobalt & Finch', 'type': 'invoice', 'source_url': 'https://dashboard.stripe.example/invoices/inv-4821'}, 'story:invoice:stripe')

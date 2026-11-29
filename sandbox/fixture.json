@@ -6398,7 +6398,19 @@
     "duration_minutes": 45,
     "status": "confirmed",
     "location": "https://meet.example/brightpath-demo",
-    "source_url": "https://calendar.example/event/brightpath-demo"
+    "source_url": "https://calendar.example/event/brightpath-demo",
+    "attachments": [
+     {
+      "title": "Brightpath rollout plan",
+      "url": "https://docs.example/brightpath-rollout-plan",
+      "type": "application/vnd.google-apps.document"
+     },
+     {
+      "title": "Shared inbox reminders, pricing",
+      "url": "https://docs.example/brightpath-pricing",
+      "type": "application/vnd.google-apps.spreadsheet"
+     }
+    ]
    }
   },
   {

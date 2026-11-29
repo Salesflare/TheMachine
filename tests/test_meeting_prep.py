@@ -159,6 +159,15 @@ class MeetingPrep(unittest.TestCase):
         self.assertIsNone(self.run_pass())  # once
         self.assertEqual(len(self.prompts), 1)
 
+    def test_the_files_on_the_invite_reach_the_turn_by_title_only(self):
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        self.add(meeting('g1', '10:00', attachments=[{'title': 'Pilot plan', 'url': 'https://docs.example/pilot-plan', 'type': 'application/pdf'},
+                                                     {'title': 'Sneaky', 'url': 'javascript:alert(1)'}]))
+        self.run_pass()
+        self.assertIn('"files": ["Pilot plan"]', self.prompts[0])
+        self.assertNotIn('docs.example', self.prompts[0])  # a link costs tokens and says nothing the title doesn't
+        self.assertNotIn('Sneaky', self.prompts[0])  # only an http(s) link's file is kept
+
     def test_the_briefing_turn_gets_its_models_own_bias_correction(self):
         import machine.app.meeting_prep as app_meeting_prep
         from machine.prompts import bias
