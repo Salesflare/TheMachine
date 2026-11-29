@@ -117,24 +117,29 @@ def fix_done(db, name):
 # timeline (crm.py): the history that names someone.
 ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'entity_id'), ('suggestions', 'org', 'org_entity_id'),
                ('record_changes', 'node_id', 'entity_id'))
+# Where a row names a project by its name, and the column next to it for the project's own id (projects.id, which a
+# project keeps through a rename): the same rules as ENTITY_REFS, with entity_ids on. A to-do keeps its project by name.
+PROJECT_REFS = (('suggestions', 'project', 'project_id'),)
 
 
 def entity_columns(db):
-    """Adds each ENTITY_REFS id column that is missing (a table that isn't there is skipped), with a trigger that
-    clears the id when its row's name changes, so the next build sets the one of the new name: every writer of the name
-    is covered without knowing of the id."""
-    for table, name, column in ENTITY_REFS:
-        have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
-        if have and column not in have:
-            db.execute(f'ALTER TABLE {table} ADD COLUMN {column} TEXT')
-        if have:
-            db.execute(f'CREATE TRIGGER IF NOT EXISTS entity_ref_{table} AFTER UPDATE OF {name} ON {table} WHEN old.{name} IS NOT new.{name} '
-                       f'BEGIN UPDATE {table} SET {column}=NULL WHERE rowid=new.rowid; END')
+    """Adds each ENTITY_REFS and PROJECT_REFS id column that is missing (a table that isn't there is skipped), with a
+    trigger that clears the id when its row's name changes, so the next build sets the one of the new name: every
+    writer of the name is covered without knowing of the id."""
+    for refs, kind, prefix in ((ENTITY_REFS, 'TEXT', 'entity_ref'), (PROJECT_REFS, 'INTEGER', 'project_ref')):
+        for table, name, column in refs:
+            have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
+            if have and column not in have:
+                db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {kind}')
+            if have:
+                db.execute(f'CREATE TRIGGER IF NOT EXISTS {prefix}_{table} AFTER UPDATE OF {name} ON {table} WHEN old.{name} IS NOT new.{name} '
+                           f'BEGIN UPDATE {table} SET {column}=NULL WHERE rowid=new.rowid; END')
 
 
-def entity_link(db, table, pairs):
-    """Sets a row's permanent id once: pairs of (entity id, rowid). A row that has one keeps it, whatever is passed."""
-    column = {t: c for t, _, c in ENTITY_REFS}[table]
+def entity_link(db, table, pairs, column=None):
+    """Sets a row's permanent id once: pairs of (entity id, rowid). A row that has one keeps it, whatever is passed.
+    column: a PROJECT_REFS one (a project's id); else the table's ENTITY_REFS column."""
+    column = {t: c for t, _, c in ENTITY_REFS}[table] if column is None else {(t, c): c for t, _, c in PROJECT_REFS}[table, column]
     db.executemany(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL', pairs)
 
 

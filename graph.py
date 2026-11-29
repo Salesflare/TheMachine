@@ -3724,6 +3724,7 @@ def delete_project(db, node_id):
     for sql in ('DELETE FROM event_projects WHERE project_id=?', 'DELETE FROM project_moves WHERE project_id=?', 'DELETE FROM project_people WHERE project_id=?',
                 'DELETE FROM board_fits WHERE project_id=?', 'DELETE FROM projects WHERE id=?'):
         db.execute(sql, (row['id'],))
+    entities.project_gone(db, row['id'])  # its id on the to-dos that named it (entity_ids)
     for sql in ('DELETE FROM graph_links WHERE a=? OR b=?', 'DELETE FROM graph_events WHERE node_id=?', 'DELETE FROM graph_nodes WHERE id=?'):
         db.execute(sql, (node, node)[:sql.count('?')])
     return {'deleted': row['name']}

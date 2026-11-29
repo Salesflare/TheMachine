@@ -654,10 +654,13 @@ faded from the Graph and came back. Only a record none of whose identifiers has 
 | Who a learned note is about | `fact_about.node_id` | `fact_about.entity_id` | the record is a person or an organization (a project has no entity) |
 | A to-do's organization | `suggestions.org` | `suggestions.org_entity_id` | the review named one |
 | A line in a record's history | `record_changes.node_id` | `record_changes.entity_id` | the record is a person or an organization |
+| A to-do's project | `suggestions.project` | `suggestions.project_id` | a project has that name. This is the project's own id (`projects.id`), which a rename keeps; projects get no entity |
 
 The id is set once, by the first build that can tell. When two entities later become one, it is not changed: a row
 may carry the one that was folded in, and `entity_assertions` says where it went. When the name itself changes (a
-review names another organization), a trigger clears the id and the next build sets the new name's. A row older than
+review names another organization, a project is renamed), a trigger clears the id and the next build sets the new
+name's: the same project's id after a rename, the other one's after a project is renamed onto another's name.
+Deleting a project takes its id off its to-dos at once. A row older than
 the oldest entity was filled back, not stamped when it was written. The histories of signals and to-dos
 (`event_versions`, `proposal_revisions`, `proposal_evidence`, `todo_moves`) name a signal or a to-do, never a person,
 so they get no column; `graph_events` and `graph_history_events` are rebuilt each time and reach the id through
