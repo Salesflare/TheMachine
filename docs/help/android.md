@@ -3,12 +3,16 @@ title: Android notifications
 area: connections
 summary: The notifications on your Android phone, through The Machine app. It only reads.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, android-notifications.mjs
 site: Allow notification access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 ---
 ## What it reads
 
-The notifications on your Android phone, through The Machine app. One-time codes stay out, and so do WhatsApp, Telegram, Signal and Discord notifications, and ongoing ones like music.
+The notifications on your Android phone, through The Machine app. One-time codes stay out, and so do ongoing ones like music. So do new mail and chat notifications from an app your Machine already reads through its own connection, like Gmail, Slack or Signal, while that connection works. Calls, reminders and events from those apps still come in.
+
+For an app with several accounts, like Gmail or Slack, only the connected account's stay out, when the notification's account line is exactly that account's address or workspace. Without a connection, or while it has a problem, they come in. Notifications that already came in stay.
+
+Notifications from other apps always come in, including WhatsApp, Teams, LinkedIn, X, Salesflare and Google Calendar, since their connections read only part of what they notify or can't tell which account a notification is for. Through the OpenClaw app, WhatsApp, Telegram, Signal and Discord stay out.
 
 ## What it can do
 

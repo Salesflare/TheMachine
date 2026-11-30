@@ -29,7 +29,8 @@ from machine.sources.calendar import (
     event_files,
     room_name,
 )
-from machine.sources.exclusions import default_exclusions, excluded_by_rules, first_rule, routine_rules
+from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, connected_app, connected_apps, default_exclusions,
+                                        excluded_by_rules, first_rule, healthy as connections_healthy, routine_rules)
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
@@ -452,6 +453,26 @@ class EventsStore:
                     events[event['source_id']] = json.loads(encoded(event))
         return list(events.values()), consumed
 
+    def connected_app_repeats(self, db, account, events):
+        """(events, refs): a phone page without the new notifications that repeat a connection reading well right now
+        (exclusions.connected_apps, worked out here each page, so a connection added, signed out or back takes effect
+        on the next one), and for each left out its (kind, ref_id, version) for coverage_spans. A notification already
+        kept stays and takes its updates: what was kept before is never taken away."""
+        phone = next((a for a in (getattr(self, 'config', None) or {}).get('accounts') or () if isinstance(a, dict) and a.get('id') == account), None)
+        notes = [e for e in events if e.get('kind') == 'android.notification']
+        if not phone or phone.get('service') != 'android' or not notes:
+            return events, []
+        apps = connected_apps(self.config, phone, connections_healthy(db))
+        if not apps:
+            return events, []
+        hits = {e['source_id']: c for e in notes if (c := connected_app(apps, e))}
+        if hits:
+            marks = ','.join('?' * len(hits))
+            kept = {r[0] for r in db.execute(f'SELECT source_id FROM events WHERE account_id=? AND source_id IN ({marks})', (account, *hits))}
+            hits = {s: c for s, c in hits.items() if s not in kept}
+        refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
+        return [e for e in events if e['source_id'] not in hits], refs
+
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         rules = self.exclusions.get(account)
@@ -465,6 +486,8 @@ class EventsStore:
                 excluded_source_ids = [*excluded_source_ids, *dropped]
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
         with self.connect() as db:
+            events, repeats = self.connected_app_repeats(db, account, events)
+            by_rule += repeats
             if events and graph.anyone_forgotten(db):  # someone the owner deleted permanently: what they send is not kept or learned from
                 gone, owner = graph.forgotten(db), graph.Owner({})
                 dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], e['metadata'], owner, gone)]

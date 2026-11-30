@@ -4,7 +4,11 @@ import datetime as dt
 import html
 import re
 
-from sources import CALENDAR_SERVICES
+from abilities import signals_on
+from machine.names import account_service
+from machine.services import SERVICES
+from sources import CALENDAR_SERVICES, short_outage
+from timeutil import now
 
 
 def routine_recurring_instance(metadata):
@@ -76,28 +80,109 @@ def routine_rules(rules):
     return [r for r in rules if not r.get('routine_recurring')], [r for r in rules if r.get('routine_recurring')]
 
 
-# Chat apps' phone notifications never come in (docs/help/android.md promises it). The OpenClaw Android app already
-# drops them (NotificationForwardingPolicy.kt, the same list); this keeps the promise with an older OpenClaw build or
-# another app that forwards notifications. Their chats come in through their own connections instead. Not
-# `default_exclude`: it holds for every owner.
-ANDROID_CHAT_APPS = {'packages': ['com.discord', 'com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger',
-                                  'org.telegram.messenger.web', 'org.thunderdog.challegram', 'org.thoughtcrime.securesms']}
-
-
 # The default rules by name, for what a sync counts as left out by which rule (machine/store/coverage_spans.py)
-DEFAULT_RULES = {'android_status_notices': ANDROID_STATUS_NOTICES, 'routine_calendar': ROUTINE_CALENDAR, 'android_chat_apps': ANDROID_CHAT_APPS}
+DEFAULT_RULES = {'android_status_notices': ANDROID_STATUS_NOTICES, 'routine_calendar': ROUTINE_CALENDAR}
+
+# The phone's notifications from an app whose own connection reads the same account (connected_apps). Not an `exclude`
+# rule: it is worked out for each page from the connections and their health right then (EventsStore.commit_page), only
+# keeps new notifications out (a row already kept stays, and updates), and each one it keeps out is counted with the
+# connection and CONNECTED_APPS_VERSION (coverage_spans `default_rule`, ref 'android_connected_apps:<connection id>').
+CONNECTED_APPS, CONNECTED_APPS_VERSION = 'android_connected_apps', '5'
+# What each app's connection brings in, by Android's notification category (metadata `category`: 'email', 'msg'):
+# only those notifications stay out. Anything else (a calendar reminder in Outlook, a Slack reminder) and one with no
+# category come in: a copy twice is better than one lost. An app not listed always comes in: Teams (its connection reads
+# channel posts only with an admin's OK, often missing, a few channels a run, and a notification doesn't say chat or
+# channel, so a channel post would be lost),
+# LinkedIn (invites, comments, mentions: its connection reads only messages, which its notifications don't tell apart),
+# Salesflare (reminders, tasks), X (likes, follows, posts), GitHub, WhatsApp and WhatsApp Business (which number a
+# WhatsApp connection reads is not recorded, and Business holds its own), Google Calendar, Stripe and Intercom (several
+# calendars, accounts or workspaces, and an account line that doesn't tell which).
+MAIL_ONLY, CHAT_ONLY = frozenset({'email'}), frozenset({'msg'})
+COVERS = {'com.google.android.gm': MAIL_ONLY, 'com.google.android.gm.lite': MAIL_ONLY, 'com.microsoft.office.outlook': MAIL_ONLY,
+          'com.microsoft.outlooklite': MAIL_ONLY, 'com.Slack': CHAT_ONLY,
+          'org.telegram.messenger': CHAT_ONLY, 'org.telegram.messenger.web': CHAT_ONLY, 'org.thunderdog.challegram': CHAT_ONLY,
+          'org.thoughtcrime.securesms': CHAT_ONLY}
+# Apps that can hold several accounts at once (mailboxes, workspaces, Telegram's accounts): a notification stays out
+# only when its account line (Android's subText, metadata `account_line`) is exactly a connected account's address or
+# workspace or team name (casefolded, spaces collapsed): a longer line that contains one is another account. Never its
+# title or text, which can mention any address or company, and never a person's username or handle, which can be
+# someone's first name or another workspace's. No account line, or another account's, and it comes in.
+SEVERAL_ACCOUNTS = {'com.google.android.gm', 'com.google.android.gm.lite', 'com.microsoft.office.outlook', 'com.microsoft.outlooklite',
+                    'com.Slack', 'org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram'}
+NAME_FIELDS = ('email', 'workspace_name', 'account_name', 'workspace')  # an address, workspace or team: never a username or handle
+NAME_MIN = 3  # shorter names are not looked for in a notification
+LIVE_MAX = 6 * 3600  # a connection with no good read for this long is not counted on: the phone's copies come in
+
+
+def account_names(account):
+    """What a connection's notifications on the phone can name it by: its address, workspace or team (NAME_FIELDS). Not
+    a person's name, username or handle, which a message or another workspace can say too."""
+    found = [account.get(field) for field in NAME_FIELDS]
+    return sorted({' '.join(str(n).split()).casefold() for n in found if n and len(str(n).strip()) >= NAME_MIN})
+
+
+def healthy(db):
+    """The ids of connections that read without trouble now: a good read within LIVE_MAX and no error since, or a short
+    outage (sources.short_outage). A signed-out WhatsApp, an expired Gmail or a sync that stopped is not one: the phone's
+    copy comes in then."""
+    return healthy_rows(db.execute('SELECT account_id,last_success,error,failures FROM checkpoints').fetchall())
+
+
+def healthy_rows(rows, at=None):
+    """healthy, from (account_id, last_success, error, failures) rows."""
+    at = at or dt.datetime.fromisoformat(now())
+    return {r[0] for r in rows if recent(r[1], at) and (not r[2] or short_outage(r[2], r[3]))}
+
+
+def recent(last_success, at):
+    """Whether the last good read was within LIVE_MAX of `at`. Unreadable or in the future: no."""
+    try:
+        when = dt.datetime.fromisoformat(str(last_success))
+    except ValueError:
+        return False
+    when = when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
+    return 0 <= (at - when).total_seconds() <= LIVE_MAX
+
+
+def connected_apps(config, account, ok):
+    """{package: [(connection id, names or None, categories)]} for the phone account `account`: the apps whose notifications repeat
+    a connection that is on here, reads (Brings in signals), is the owner's own and is in `ok` (healthy). Names for an
+    app with several accounts (SEVERAL_ACCOUNTS), None for one with one; the categories it brings in (COVERS). One
+    mapping for every source (machine/services.py `android`)."""
+    apps = {}
+    for a in config.get('accounts') or []:
+        if not isinstance(a, dict) or a.get('id') == account.get('id') or a.get('shared') or not signals_on(a) or a.get('id') not in ok:
+            continue
+        for package in SERVICES.get(account_service(a), {}).get('android', ()):
+            if package not in COVERS:
+                continue
+            names = account_names(a) if package in SEVERAL_ACCOUNTS else None
+            if names != []:
+                apps.setdefault(package, []).append((a['id'], names, COVERS[package]))
+    return apps
+
+
+def connected_app(apps, event):
+    """The id of the connection a notification repeats (connected_apps), None when it is for none, or it can't be told.
+    Only a notification of a category the connection brings in (COVERS); an app with several accounts: only by its
+    account line (metadata `account_line`), never its title or text."""
+    meta = event.get('metadata') or {}
+    category = str(meta.get('category') or '')
+    line = ' '.join(str(meta.get('account_line') or '').split()).casefold().removeprefix('@')
+    for connection, names, categories in apps.get(meta.get('package_name')) or ():
+        if category not in categories:  # a reminder, call or event, or no category: the connection doesn't read it
+            continue
+        # the whole line is the name: "Acme Community" is not workspace "Acme", "Sam Doe" not handle "sam"
+        if names is None or line and line in {n.removeprefix('@') for n in names}:
+            return connection
+    return None
 
 
 def default_exclusions(config, account):
-    if account.get('service') == 'android' and account.get('default_exclude') is False:
-        return [ANDROID_CHAT_APPS]
+    if account.get('service') == 'android':
+        return [] if account.get('default_exclude') is False else [ANDROID_STATUS_NOTICES]
     if account.get('default_exclude') is False:
         return []
-    if account.get('service') == 'android':
-        # One connected work account does not cover every mailbox/workspace in
-        # the phone app. Unknown account previews stay; explicit owner exclusions
-        # can still suppress a whole package when that is genuinely wanted.
-        return [ANDROID_CHAT_APPS, ANDROID_STATUS_NOTICES]
     if account.get('service') in CALENDAR_SERVICES:
         return [ROUTINE_CALENDAR]
     return []
