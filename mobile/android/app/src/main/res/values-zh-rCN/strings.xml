@@ -5,10 +5,10 @@
     <string name="not_saved">无法保存文件。</string>
     <string name="push_open">点按打开。</string>
     <string name="notes_title">读取这部手机的通知</string>
-    <string name="notes_body">每条通知的应用、账号行、标题和内容都会发送到你的Machine，由它找出需要你处理的事。如果使用托管的Machine，它们会保存在The Machine的服务器上。接下来，请为The Machine开启通知使用权。</string>
+    <string name="notes_body">每条通知的应用、账号行、标题和内容都会发送到你的 Machine，由它找出需要你处理的事。如果使用托管的 Machine，它们会保存在 The Machine 的服务器上。接下来，请为 The Machine 开启通知使用权。</string>
     <string name="notes_continue">继续</string>
     <string name="notes_later">暂不</string>
-    <string name="notes_service">发给你的Machine的通知</string>
+    <string name="notes_service">发给你的 Machine 的通知</string>
     <string name="notes_battery">请将电池用量设为“无限制”，这样手机就不会暂停此功能。</string>
     <string name="notes_battery_how">在下一页点按“应用电池用量”（或“电池”），然后选择“无限制”。</string>
     <string name="notes_battery_open">打开设置</string>
