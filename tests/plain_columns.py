@@ -18,6 +18,8 @@ activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcom
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
+ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
+ref_graph_unnamed_events.ref
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking

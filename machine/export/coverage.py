@@ -91,6 +91,9 @@ LEFT_OUT = {
         'ms_photo_asks', 'photo_asks', 'telegram_photo_asks', 'whatsapp_photo_asks', 'whatsapp_photos',
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
+    'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {
+        'ref_suggestion_events', 'ref_suggestion_accounts', 'ref_analysis_events', 'ref_card_use_events',
+        'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},
     'permanent ids for people and organizations (entity_ids, off by default): kept by the full export, read by nothing yet': {
         'entities', 'entity_identifiers', 'entity_assertions', 'entity_returns'},
     'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending','section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',

@@ -282,6 +282,10 @@ class Reach(unittest.TestCase):
 
     def test_every_table_has_an_entry_and_every_link_a_column(self):
         named = set(inventory.LINKS) | set(inventory.TEXT)
+        # a list's side table follows its list, which must be a '[]' link a deletion reaches
+        self.assertEqual({(link.table, link.column) for link in inventory.links() if link.json} >= set(inventory.LIST_ROWS.values()), True)
+        self.assertEqual(set(inventory.LIST_ROWS) & (named | set(inventory.NO_PERSONAL)), set())
+        named |= set(inventory.LIST_ROWS)
         self.assertEqual(set(inventory.TABLES) - named - set(inventory.NO_PERSONAL), set())
         self.assertEqual(named & set(inventory.NO_PERSONAL), set())
         self.assertEqual((named | set(inventory.NO_PERSONAL)) - set(inventory.TABLES), set())

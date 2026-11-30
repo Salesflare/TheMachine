@@ -2155,3 +2155,31 @@ What stays on purpose:
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
   versions of USER.md and MEMORY.md); the
   others are listed in the registry (`TEXT`) and keep their words.
+
+## Ids in a list, as rows
+
+Six columns keep message or account ids as a JSON list: a to-do's messages and accounts (`suggestions.event_ids`,
+`account_ids`), a review's receipt (`analyses.items`), what a sent to-do used (`card_uses.event_ids`), a board's ask
+(`board_backfill_asks.event_ids`) and unnamed work (`graph_unnamed.event_ids`). Each has a side table with one row per
+id (`machine/store/list_refs.py`, `ref_*`), indexed on the id, so "which to-dos rest on this message" and a deletion's
+"which rows hold it" read an index instead of opening every list.
+
+- The list stays what is kept: its order (a to-do's first message is the one it was made from), duplicates and
+  anything that is not an id are only there. The side table is an index rebuilt from it, left out of the knowledge
+  export.
+- Triggers keep each side table in step with every write to its list, whoever makes it. A schema step fills them
+  from the lists at the first start, in chunks, and running that again gives the same rows. A side table that is
+  missing, or whose triggers are, is made and filled again at the next start.
+- A side table keeps every value a lookup by id matched in a valid JSON list before: a whole number (`5.0` as 5), a
+  text with its type (5 and "5" stay two values), and `true` and `false` as 1 and 0. `null`, a fraction, an object
+  or a list is never one. A JSON5 list (`[5,]`, `[0x5]`) holds none: the check is the one-argument `json_valid`,
+  because the JSON5 form needs SQLite 3.45 or newer.
+- A reader with a narrower rule checks each row found against its own list with that rule, so it decides as before:
+  deletion reach (only whole numbers and texts of valid JSON; `true` is never message 1), Delete permanently's
+  to-dos and receipts, and merging an account's or a phone's history.
+- Every reader joins the list's table on its key, so side rows of a to-do that an INSERT OR REPLACE took out on its
+  dedupe key are never read.
+- Deletion reach, Delete permanently and the two merges read the lists as before when a database has no side table
+  (`list_refs.holding`, `keys` and `where` say so). The other reverse lookups (the timeline's to-dos, a mail's to-do,
+  promise dues, the review's last look, board replies waiting, system log to-dos) read the side table only: the Store's start makes it.
+- Readers that use a list's order or show it read the list as before.

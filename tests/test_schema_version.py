@@ -11,9 +11,16 @@ from pinned import pinned
 
 import machine.main as machine_main
 from machine.export import inventory
-from machine.store import schema_version
+from machine.store import list_refs, schema_version
 
 NOW = '2026-11-29T09:00:00+00:00'
+
+
+def notes(first):
+    """Every step's note on an old database with no other data: the first step's as given, the side tables' fill with
+    nothing in the lists (list_refs.py), and None for a step that changes no data."""
+    known = {1: first, list_refs.STEP: list_refs.note({mirror: 0 for mirror in list_refs.MIRRORS})}
+    return [known.get(n) for n in sorted(schema_version.MIGRATIONS)]
 
 
 class SchemaVersion(unittest.TestCase):
@@ -50,7 +57,7 @@ class SchemaVersion(unittest.TestCase):
         path = self.old_database()
         machine_main.Store(path)
         version, rows = self.migrations(path)
-        self.assertEqual((version, [r[3] for r in rows]), (schema_version.SCHEMA_VERSION, ['network_sent: dropped, empty', *[None] * (len(schema_version.MIGRATIONS) - 1)]))  # later steps change no data
+        self.assertEqual((version, [r[3] for r in rows]), (schema_version.SCHEMA_VERSION, notes('network_sent: dropped, empty')))
         with closing(sqlite3.connect(path)) as db:
             self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='network_sent'").fetchone())
 
@@ -58,7 +65,7 @@ class SchemaVersion(unittest.TestCase):
     def test_an_orphan_with_a_row_stays_as_it_is(self):
         path = self.old_database(('ask-1', NOW))
         machine_main.Store(path)
-        self.assertEqual([r[3] for r in self.migrations(path)[1]], ['network_sent: kept, 1 row(s)', *[None] * (len(schema_version.MIGRATIONS) - 1)])
+        self.assertEqual([r[3] for r in self.migrations(path)[1]], notes('network_sent: kept, 1 row(s)'))
         with closing(sqlite3.connect(path)) as db:
             self.assertEqual(db.execute('SELECT * FROM network_sent').fetchall(), [('ask-1', NOW)])
 

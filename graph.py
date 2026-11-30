@@ -66,7 +66,7 @@ from machine import stamps, todo_states
 from machine.kinds import KINDS, of
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
-from machine.store import entities, graph_history, graph_identifiers, graph_promises, review_whys, row_sides
+from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
 from machine.text import said_in
 
 SCHEMA = '''
@@ -1781,7 +1781,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         for start in range(0, len(ids), 400):
             chunk = ids[start:start + 400]
             marks = ','.join('?' * len(chunk))
-            for r in db.execute(f"SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.due FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN ({marks}) "
+            for r in db.execute(f"SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.due FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref IN ({marks}) "
                                 f"AND s.status IN ({','.join('?' * len(TIMELINE_CARDS))})", (*chunk, *TIMELINE_CARDS)):
                 cards[r['id']] = r
             promised += db.execute(f"SELECT id,direction,who,what,due,status,created_at FROM promises WHERE event_id IN ({marks})", chunk).fetchall()
@@ -4014,7 +4014,9 @@ def delete_person(db, node_id, config, now):
             db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(i,) for i in dropped])
     if dropped and _table(db, 'analyses'):
         gone_events = set(dropped)
-        for review in db.execute('SELECT id,items FROM analyses').fetchall():
+        held = list_refs.keys(db, 'analyses', 'items', dropped)  # the receipts that hold one, by its side table
+        for review in (db.execute('SELECT id,items FROM analyses').fetchall() if held is None else
+                       db.execute('SELECT id,items FROM analyses WHERE id IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps(sorted(held)),)).fetchall()):
             items = json.loads(review['items'] or '[]')
             if any(isinstance(item, dict) and item.get('id') in gone_events for item in items):
                 for item in items:
@@ -4053,11 +4055,14 @@ def delete_person(db, node_id, config, now):
     cards, about_them = 0, {}
     if _table(db, 'suggestions'):
         dropped_set = set(dropped)
+        on_them = list_refs.keys(db, 'suggestions', 'event_ids', dropped)  # the to-dos resting on their messages
         for card in db.execute('SELECT id,title,body,event_ids FROM suggestions').fetchall():
-            try:
-                linked = bool(dropped_set & set(json.loads(card['event_ids'] or '[]')))
-            except (TypeError, ValueError):
-                linked = False
+            linked = False
+            if on_them is None or card['id'] in on_them:  # the side table narrows, the list decides
+                try:
+                    linked = bool(dropped_set & set(json.loads(card['event_ids'] or '[]')))
+                except (TypeError, ValueError):
+                    linked = False
             if not (linked or mentions(card['title'], needles) or mentions(card['body'], needles)):
                 continue
             cards += 1

@@ -5,12 +5,16 @@ Each deletion path runs its own code first (what it keeps, scrubs or marks, by i
 each kind it removes, so a table its code never names is reached too, and a new table only needs its line in LINKS.
 - A row whose link holds a removed value goes; a link marked '-' is cleared, with the words the row quoted from that
   message (inventory.CLEARED_WITH), and the row stays; a link marked '=' keeps the bare id (no words) and the row.
-- A list loses the removed values; the row goes only when its list is left empty.
+- A list loses the removed values; the row goes only when its list is left empty. Which rows hold one comes from the
+  list's side table (machine/store/list_refs.py) when there is one; each row is still checked against its own list.
 - Ledger lines (LEDGER) and the tables a path's own code decides on (OWN) are left to that code.
 - A name in text ('~') is the path's own code's: it reads the text.
 - words=True (deleted or revoked at the source, D4): only the links marked '*', the copies of the message's words.
 """
+import json
+
 from machine.export import inventory
+from machine.store import list_refs
 
 CHUNK = 400
 
@@ -76,17 +80,24 @@ def gone(db, kind, values, words=False, origins=None):
                 # an id is a number or a text: JSON true is never id 1, and a null stays where it is
                 test = (f"EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
                         f"WHERE type IN ('integer','text') AND value IN ({marks})){where}")
-                touched = [r[0] for r in db.execute(f'SELECT rowid FROM "{link.table}" WHERE {test}', part + extra)] if link.table in AFTER_LIST else []
+                args = part + extra
+                # the rows its side table names (machine/store/list_refs.py), each still checked against its own list
+                held = list_refs.holding(db, link.table, c, part)
+                if held is not None:
+                    if not held:
+                        continue
+                    test, args = 'rowid IN (SELECT value FROM json_each(?)) AND ' + test, [json.dumps([r[0] for r in held])] + args
+                touched = [r[0] for r in db.execute(f'SELECT rowid FROM "{link.table}" WHERE {test}', args)] if link.table in AFTER_LIST else []
                 done += db.execute(f'DELETE FROM "{link.table}" WHERE {test} AND NOT EXISTS '
                                    f"(SELECT 1 FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
-                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks})))", part + extra + part).rowcount
+                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks})))", args + part).rowcount
                 done += db.execute(f'UPDATE "{link.table}" SET {c}='
                                    # what stays keeps its JSON type, written out as text: json_each gives true and false
                                    # as 1 and 0, and older SQLite turns an object passed through a CASE into a string
                                    f"(SELECT '[' || coalesce(group_concat(CASE WHEN type IN ('object','array') THEN value "
                                    f"WHEN type='text' THEN json_quote(value) WHEN type IN ('true','false','null') THEN type "
                                    f"ELSE CAST(value AS TEXT) END, ','), '') || ']' FROM json_each(CASE WHEN json_valid({c}) THEN {c} ELSE '[]' END) "
-                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks}))) WHERE {test}", part + part + extra).rowcount
+                                   f"WHERE NOT (type IN ('integer','text') AND value IN ({marks}))) WHERE {test}", part + args).rowcount
                 if touched:
                     AFTER_LIST[link.table](db, touched)
                 continue

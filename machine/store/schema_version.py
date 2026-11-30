@@ -15,8 +15,9 @@ nothing is undone, and the newer code's rows stay."""
 import hashlib
 
 import timeutil
+from machine.store import list_refs
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -24,10 +25,11 @@ MIGRATIONS = {
     3: 'note_versions: earlier versions of USER.md and MEMORY.md (note_history.py), a new table, empty',
     4: "r2_*: the R2 check's own run database (evals/regeneration/rebuild.py), listed; a Machine's tables are unchanged",
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
+    list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '13eb256714c935d96852aaf30d96c30951ef0d2ef5117d94ae178f86a73d766f'
+TABLES_DIGEST = '19388ecfda9729ac219fe272e7706e72fa1e9e171483852668e5682fec92b523'
 
 
 def tables_digest(names):
@@ -46,7 +48,12 @@ def _drop_network_sent(db):
     return 'network_sent: dropped, empty'
 
 
-STEPS = {1: _drop_network_sent}
+def _fill_list_refs(db):
+    """The side tables of the six id lists, filled from every list in chunks (list_refs.fill); again gives the same."""
+    return list_refs.note(list_refs.fill(db))
+
+
+STEPS = {1: _drop_network_sent, list_refs.STEP: _fill_list_refs}
 
 
 def version(db):

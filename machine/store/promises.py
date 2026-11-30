@@ -55,7 +55,7 @@ def before_blocked(db, event_id, check_at, digest_at='08:30', thread=True):
     thread the one in its thread): checked the morning before that deadline when that is sooner (never sooner than three
     hours from now), so the chase comes while it can still help. check_at as it was otherwise."""
     marks = ','.join('?' * len(CARD_OPEN))
-    dues = [r['due'] for r in db.execute(f"SELECT s.due,s.dedupe_key FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN ({marks}) "
+    dues = [r['due'] for r in db.execute(f"SELECT s.due,s.dedupe_key FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref=? AND s.status IN ({marks}) "
                                          "AND s.due IS NOT NULL", (event_id, *CARD_OPEN)) if not r['dedupe_key'].startswith('promise:')]
     if not dues and thread:
         row = db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
