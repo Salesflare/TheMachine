@@ -731,18 +731,34 @@ def label(db, event_id, value):
 def review_said(db, event_id):
     """The review's own line on why a message needed no to-do (finish_analysis no_todo, or its no_reply reason), from the
     latest finished review that read it: '' when it gave none, None when no finished review read it."""
-    row = db.execute('SELECT ingested_at FROM events WHERE id=?', (int(event_id),)).fetchone()
-    if not row:
-        return None
-    for (items, whys) in db.execute("SELECT items,whys FROM analyses WHERE status='complete' AND finished_at>=? ORDER BY finished_at DESC", (row[0] or '',)):
+    return reviews_said(db, [event_id]).get(int(event_id))
+
+
+def reviews_said(db, event_ids, chars=REASON_CHARS):
+    """review_said for many messages in one pass over the reviews, newest first: {event id: its line} for each one a
+    finished review read ('' when it gave none); one that no finished review read is left out. chars: of each line
+    (a connected AI's why_not keeps more of it)."""
+    ids = sorted({int(i) for i in event_ids or () if str(i).isdigit()})[:500]
+    since = {r[0]: r[1] or '' for r in db.execute(f"SELECT id,ingested_at FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
+    keys, out = {str(i): i for i in since}, {}
+    if not since:
+        return out
+    for (items, whys, finished) in db.execute("SELECT items,whys,finished_at FROM analyses WHERE status='complete' AND finished_at>=? "
+                                              'ORDER BY finished_at DESC', (min(since.values()),)):
         try:
             found = json.loads(items or '[]')
         except (TypeError, ValueError):
             continue
+        said = None
         for item in found if isinstance(found, list) else ():
-            if isinstance(item, dict) and str(item.get('id')) == str(int(event_id)) and not item.get('excluded') and not item.get('deferred'):
-                return ' '.join(review_whys.said(review_whys.read(whys), event_id).split())[:REASON_CHARS]
-    return None
+            event_id = keys.get(str(item.get('id'))) if isinstance(item, dict) else None
+            if event_id is None or event_id in out or item.get('excluded') or item.get('deferred') or str(finished) < since[event_id]:
+                continue
+            said = review_whys.read(whys) if said is None else said
+            out[event_id] = ' '.join(review_whys.said(said, event_id).split())[:chars]
+        if len(out) == len(since):
+            break
+    return out
 
 
 def holder(db, event_id, other_than=None):

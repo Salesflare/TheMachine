@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ai-experience', 'date': '2026-11-30', 'weight': 2, 'title': 'Ask Claude how a to-do came about',
+     'text': 'Claude and ChatGPT can now see why a to-do was made, how it changed and what came of it. With Messages on, '
+             'they can also ask why a message got no to-do.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'meeting-files', 'date': '2026-11-29', 'weight': 1, 'title': 'Files on a meeting',
      'text': 'Files attached to a Google Calendar invite now show in the meeting’s details, one tap away. Only their links are kept.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},

@@ -727,7 +727,7 @@ class Arguments(Base):
 
     def test_what_is_wrong_comes_back_in_one_message(self):
         self.assertEqual(self.wrong('list_todos', state='snoozed'), 'list_todos takes status, area, limit and offset, not state')
-        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id, not todo_id; id is missing')
+        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id and history, not todo_id; id is missing')
         self.assertEqual(self.wrong('list_todos', status='all', area='home', limit='all'),
                          'status is open, snoozed or done; area is work or personal; limit is a whole number from 1 to 50')
         self.assertEqual(self.wrong('create_draft', to='Sam', subject=['x']), 'to is a list of email addresses; subject is text; body is missing')
@@ -1301,7 +1301,8 @@ class Messages(Base):
             key = ai_access.new_key(db, 'Script', 'read', 'both', '7d')
             self.assertEqual([c['messages'] for c in ai_access.connections(db)], [False, False])
         for bearer in (token, key['key']):
-            for name, args in (('search_messages', {'query': 'renewal'}), ('read_thread', {'id': self.ids['t1a']})):
+            for name, args in (('search_messages', {'query': 'renewal'}), ('read_thread', {'id': self.ids['t1a']}),
+                               ('why_not', {'id': self.ids['t1a']})):
                 error, text = self.tool(bearer, name, **args)
                 self.assertTrue(error)
                 self.assertIn('Messages is off', text)
@@ -1642,7 +1643,7 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        self.assertEqual(len(tools['result']['tools']), 16)  # the 16 the plugin lists
+        self.assertEqual(len(tools['result']['tools']), 17)  # the 16 the plugin lists, and why_not
         status, events = self.modern(bearer, 'events/list', ident=3)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(events)['result'], {'events': ai_access.ai_events.catalog()})

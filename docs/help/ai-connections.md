@@ -23,6 +23,8 @@ When a chat starts, the AI gets a short brief: who you are, your top rules, and 
 
 With **Read & edit**, it can save what you settle in the chat. A fact goes in right away, with **Undo** in **Activity**. A rule steers your Machine's own work, so it waits in **Learning** until you press **Approve** or **Dismiss**. It never changes how you write.
 
+It can also ask how a to-do came about: why it was made, how it changed and what came of it. With **Messages** on, it can ask why no to-do came of a message. What you kept private stays out.
+
 A draft with something left to fill in, a file it mentions but doesn't have, or only your own address on it goes back to the AI to fix first. When an AI asks for the same to-do or draft twice in a row, you get one.
 
 ## Connect one

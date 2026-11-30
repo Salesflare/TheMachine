@@ -25,9 +25,10 @@ trigger in ensure): the row stays as a marker with its times and gap_state 'reda
 (events_gone), a person deleted for good (graph.delete_person's list of tables, and person_gone for what names them)
 and messages that leave with a Work Fleet all reach it. Nothing here is pruned by time.
 
-Nothing reads these tables but this module (a test checks that): no search, no sharing and no connected AI. The
-knowledge export asks history() for the to-dos it carries (machine/export/experience_records.py), with private
-evidence left out. The owner's own full export has them, as it has every table.
+Nothing reads these tables but this module (a test checks that): no search and no sharing. The knowledge export asks
+history() for the to-dos it carries (machine/export/experience_records.py), with private evidence left out. The
+owner's connected AIs read them only through that module's history() and resting_on(), which apply today's rules
+(ai_experience.py: get_todo's history, why_not). The owner's own full export has them, as it has every table.
 
 Off with "keep_proposals": false in config.json: nothing new is logged; rows already kept stay, and deletion still
 reaches them."""
