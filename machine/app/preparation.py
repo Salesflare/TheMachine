@@ -664,6 +664,8 @@ class PreparationApp:
             elif status=='admitted':
                 db.execute("UPDATE preparation_runs SET status='running' WHERE job_id=?",(job['job_id'],))
             if not current or current['job_id']!=job['job_id'] or current['status'] not in ('starting','running'):return
+            if status in preparation_state.TERMINAL and db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND held IS NOT NULL',(job['job_id'],)).fetchone():
+                return  # it ended with its save held for Slack's reads: that save lands, or fails, by itself (handled_check.held_release)
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
                 db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))

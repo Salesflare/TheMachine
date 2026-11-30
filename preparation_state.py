@@ -95,6 +95,14 @@ def initialize(db):
     if 'slack_resume_at' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_resume_at REAL')
     db.execute('CREATE INDEX IF NOT EXISTS preparation_runs_slack_resume ON preparation_runs(slack_resume_at) WHERE slack_resume_at IS NOT NULL')
+    # A run's save held until Slack has read its people's conversations (handled_check.py, held_release): the save's
+    # arguments (sealed, message_seal.DERIVED) until it lands, when it was held, and how the hold ended
+    if 'held' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN held TEXT')
+    if 'held_at' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN held_at TEXT')
+    if 'held_end' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN held_end TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -180,6 +188,18 @@ def note_slack_told(db, job_id, stamp):
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
+
+
+def hold_save(db, job_id, kept, stamp):
+    """A save held until Slack has read its people's conversations (handled_check.hold_save): the newest one of the run
+    wins, held since the first. False when there is no run on record to keep it with."""
+    return bool(db.execute('UPDATE preparation_runs SET held=?,held_at=coalesce(held_at,?),held_end=NULL WHERE job_id=?',
+                           (kept, stamp, job_id)).rowcount)
+
+
+def end_hold(db, job_id, end):
+    """The held save is over (handled_check.held_end): its arguments go, how it ended stays."""
+    db.execute('UPDATE preparation_runs SET held=NULL,held_end=? WHERE job_id=?', (end, job_id))
 
 
 def forget_calls(db, job_ids=(), rowids=()):

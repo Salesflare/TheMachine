@@ -307,8 +307,12 @@ class ActionRunsApp:
             job=dict(row);self.merge_effect(job,json.loads(job['payload']),json.loads(job['receipt']),job['operation'],next_actions.MergeTransport(self.config,restart_with_mirrors))
 
     def action_worker(self):
-        promised = styled = followed = handled = 0
+        promised = styled = followed = handled = held = 0
         while not self.stop.wait(3):
+            if time.monotonic() - held >= 10:
+                held = time.monotonic()
+                try:self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)
+                except Exception as error:loop_failed(LOG,'held save',error)
             if time.monotonic() - promised >= 60:
                 promised = time.monotonic()
                 try:self.promise_step()

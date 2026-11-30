@@ -90,6 +90,7 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',), 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
            'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
+           'preparation_runs': ('held',),  # a save held for Slack's reads: its draft too (handled_check.py)
            # why a run stopped, in the model's words, and what it asks the owner (decisions.preparation_blocked)
            'preparations': ('reason', 'details', 'questions'), 'tool_approval_proposals': ('title', 'detail'),
            'gateway_starts': ('request',),  # a run's whole start, its prompt too, while it may have to be sent again (preparation_state.py)

@@ -1382,6 +1382,13 @@ class DecisionsStore:
     def _not_done(self, db, row, feedback, decision_id, source):
         return _not_done(db, row, feedback, decision_id, source)
 
+    @staticmethod
+    def prepare_check(body):
+        """What prepare refuses in a to-do's result whatever else holds (not a meeting briefing's): also said to a run
+        before its save is held for Slack's reads (handled_check.hold_save), while the run can still fix it."""
+        if len(body) > 1000:
+            raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
+
     def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
@@ -1409,8 +1416,7 @@ class DecisionsStore:
             if len(body) > meeting_prep.BODY_CHARS:
                 raise ValueError(f'Keep the briefing within {meeting_prep.BODY_CHARS} characters (meeting_prep.BODY_CHARS)')
             return self._briefing_saved(suggestion_id, body, job_id, outcome, note_kind, require_note)
-        if len(body) > 1000:
-            raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
+        self.prepare_check(body)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
