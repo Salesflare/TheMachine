@@ -111,8 +111,13 @@ OpenClaw 2026.11.10 has two supported ways to take a credential from outside, an
 - **External auth profiles** (`resolveExternalAuthProfiles`) work only for a provider the plugin itself owns, not
   OpenClaw's bundled `openai` provider. A provider of our own for the ChatGPT route would make it possible: a later step.
 
-So for the ChatGPT sign-in **the service writes OpenClaw's own auth store** (the `auth_profile_store` table of its
-SQLite database, found from `openclaw_state` as onboarding finds it), only while OpenClaw's Gateway is positively
+So for the ChatGPT sign-in **the service writes OpenClaw's own auth store** in its SQLite database, found from
+`openclaw_state` as onboarding finds it. From OpenClaw 2026.11.10 the shared store is the `authProfiles.store` row of
+its `config_machine_state` table; before that, and for an agent's own store, it is the `auth_profile_store` table. Both
+are read and written (`CELLS` in machine/credentials/openclaw_side.py). OpenClaw may keep an older ChatGPT sign-in next
+to the one in use (a second setup); then the one openclaw.json's `auth.profiles` names moves, the other stays OpenClaw's
+own, and two named, or none, means no move. A drift guard has the installed OpenClaw write its store and read back the
+service's write (fake keys; it fails in CI, which installs OpenClaw, when the store moves again). The write happens only while OpenClaw's Gateway is positively
 stopped (every Gateway unit, found as onboarding finds them, says inactive or failed; a check that fails, times out or
 says anything else means no write), as one transaction and a compare-and-swap: the profile
 changes only while it still holds the refresh token the service expects, and only its token fields change. OpenClaw

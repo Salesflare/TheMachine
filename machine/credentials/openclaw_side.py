@@ -10,16 +10,21 @@ So the broker writes OpenClaw's auth store, and OpenClaw never refreshes on its 
 minutes of the access token's end (or after a `token_expired` answer), and the broker always hands it a fresh pair long
 before that (broker.URGENT, refresh.MIN_LEFT).
 
-The store: OpenClaw keeps auth profiles as one JSON document, {"version": 1, "profiles": {id: credential}}, in the
-`auth_profile_store` table (row `primary`) of a SQLite database: the shared one (`state/openclaw.sqlite`) once Doctor
-moved it there, else the main agent's (`agents/main/agent/openclaw-agent.sqlite`). A ChatGPT sign-in is a profile with
-type "oauth", provider "openai" (or the older "openai-codex"), and access, refresh, expires (ms), accountId, idToken.
+The store: OpenClaw keeps auth profiles as one JSON document, {"version": 1, "profiles": {id: credential}}, in one
+cell of a SQLite database (CELLS). From OpenClaw 2026.11.10 the shared store (`state/openclaw.sqlite`) is the
+`authProfiles.store` row of its `config_machine_state` table (column `value_json`); before that, and for an agent's own
+store (`agents/<id>/agent/openclaw-agent.sqlite`), it is the `primary` row of the `auth_profile_store` table. Both are
+read. A ChatGPT sign-in is a profile with type "oauth", provider "openai" (or the older "openai-codex"), and access,
+refresh, expires (ms), accountId, idToken. From 2026.11.10 the document may also hold `authorizationLifetimes` (an id per
+profile that OpenClaw keeps across its own refreshes): kept as it is, as a refresh by OpenClaw keeps it.
+tests/test_credential_broker.py OpenClawLayoutTest has the installed OpenClaw write and read this store (fake keys).
 
 Rules kept here:
 - write only while OpenClaw is positively stopped (the caller pauses it; write_chatgpt checks `paused()` itself, which
   fails closed); reads are read-only opens, safe while it runs;
-- exactly one ChatGPT profile, of type oauth; anything else (none, two, a refresh marker OpenClaw left mid-refresh)
-  is refused and nothing changes;
+- exactly one ChatGPT profile, of type oauth; with more than one, the one openclaw.json's `auth.profiles` names (an
+  older sign-in left in the store stays OpenClaw's own); anything else (none, two it does not tell apart, a refresh
+  marker OpenClaw left mid-refresh) is refused and nothing changes;
 - a write is one SQLite transaction (BEGIN IMMEDIATE ... COMMIT), and a compare-and-swap: it changes the profile only
   while it still holds the refresh token the caller expects, so a newer pair is never overwritten;
 - only the token fields change; every other field and profile, and the store's other rows, stay exactly as they were."""
@@ -27,6 +32,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sqlite3
 import subprocess
 import time
@@ -37,6 +43,10 @@ from machine import openclaw_gateway
 
 PROVIDERS = ('openai', 'openai-codex')
 TABLE, ROW = 'auth_profile_store', 'primary'
+# (table, key column, value column, time column, key): OpenClaw's SHARED_AUTH_CELL_KEYS (2026.11.10 on), then its
+# AGENT_AUTH_CELLS (an agent's own store, and the shared one before 2026.11.10)
+CELLS = (('config_machine_state', 'state_key', 'value_json', 'updated_at_ms', 'authProfiles.store'),
+         (TABLE, 'store_key', 'store_json', 'updated_at', ROW))
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
 
 
@@ -74,26 +84,46 @@ def databases(config):
     return [path for path in found if path.exists()]
 
 
-def _profiles(db):
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (TABLE,)).fetchone():
-        return None
-    row = db.execute(f'SELECT store_json FROM {TABLE} WHERE store_key=?', (ROW,)).fetchone()
-    if not row:
-        return None
-    store = json.loads(row[0])
-    if not isinstance(store, dict) or not isinstance(store.get('profiles'), dict):
-        raise OpenClawError('OpenClaw\'s auth store has a shape this does not know')
-    return store
+def _stores(db):
+    """[(cell, store)]: every auth profile store in this database (CELLS)."""
+    found = []
+    for cell in CELLS:
+        table, key, value, _, row_key = cell
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            continue
+        row = db.execute(f'SELECT {value} FROM {table} WHERE {key}=?', (row_key,)).fetchone()
+        if not row:
+            continue
+        store = json.loads(row[0])
+        if not isinstance(store, dict) or not isinstance(store.get('profiles'), dict):
+            raise OpenClawError('OpenClaw\'s auth store has a shape this does not know')
+        found.append((cell, store))
+    return found
 
 
-def _chatgpt(store):
-    """(profile id, credential) of the one ChatGPT sign-in, or raises OpenClawError."""
+def configured(config):
+    """The ChatGPT profile ids openclaw.json's `auth.profiles` names (read for those ids only)."""
+    path = (config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() \
+        or state_dir(config) / 'openclaw.json'
+    try:
+        named = (json.loads(Path(path).expanduser().read_text()).get('auth') or {}).get('profiles') or {}
+    except (OSError, ValueError, AttributeError):
+        return set()
+    return {pid for pid, entry in named.items() if isinstance(entry, dict) and entry.get('provider') in PROVIDERS} \
+        if isinstance(named, dict) else set()
+
+
+def _chatgpt(store, named=frozenset()):
+    """(profile id, credential) of the one ChatGPT sign-in, or raises OpenClawError. With more than one, the one
+    openclaw.json names (`named`)."""
     found = [(pid, cred) for pid, cred in store['profiles'].items()  # a sign-in, or OpenClaw's marker in its place
              if isinstance(cred, dict) and cred.get('provider') in PROVIDERS and cred.get('type') not in ('api_key', 'token')]
     if not found:
         return None, None
     if len(found) > 1:
-        raise OpenClawError('OpenClaw holds more than one ChatGPT sign-in')
+        found = [(pid, cred) for pid, cred in found if pid in named]
+        if len(found) != 1:
+            raise OpenClawError('OpenClaw holds more than one ChatGPT sign-in')
     pid, cred = found[0]
     if cred.get('type') != 'oauth' or not all(isinstance(cred.get(k), str) and cred[k] for k in ('access', 'refresh')):
         raise OpenClawError('OpenClaw\'s ChatGPT sign-in is mid-refresh or incomplete')
@@ -124,33 +154,32 @@ class Side:
 
     # ----------------------------------------------------------------- the store
     def locate(self):
-        """(database, profile id) of the ChatGPT sign-in, or (None, None) when OpenClaw has none."""
-        hits = []
+        """(database, cell, profile id) of the ChatGPT sign-in (CELLS), or (None, None, None) when OpenClaw has none."""
+        hits, named = [], configured(self.config)
         for path in databases(self.config):
-            try:
-                with _open(path) as db:
-                    store = _profiles(db)
-            except (sqlite3.Error, ValueError):
-                raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
-            if store:
-                pid, _ = _chatgpt(store)
+            for cell, store in self._read(path):
+                pid, _ = _chatgpt(store, named)
                 if pid:
-                    hits.append((path, pid))
+                    hits.append((path, cell, pid))
         if len(hits) > 1:
             raise OpenClawError('OpenClaw holds a ChatGPT sign-in in more than one store')
-        return hits[0] if hits else (None, None)
+        return hits[0] if hits else (None, None, None)
+
+    @staticmethod
+    def _read(path):
+        try:
+            with _open(path) as db:
+                return _stores(db)
+        except (sqlite3.Error, ValueError):
+            raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
 
     def read_chatgpt(self):
         """The ChatGPT sign-in's tokens from OpenClaw's store: {access, refresh, expires, accountId, idToken,
         profile, database}, or None when it has none."""
-        path, pid = self.locate()
+        path, cell, pid = self.locate()
         if not path:
             return None
-        try:
-            with _open(path) as db:
-                found = _chatgpt(_profiles(db) or {'profiles': {}})
-        except (sqlite3.Error, ValueError):
-            raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
+        found = _chatgpt(dict(self._read(path)).get(cell) or {'profiles': {}}, configured(self.config))
         if found[0] != pid:
             raise OpenClawError('OpenClaw\'s ChatGPT sign-in changed while reading')
         return {**{k: found[1].get(k) for k in TOKEN_FIELDS}, 'profile': pid, 'database': str(path)}
@@ -160,14 +189,10 @@ class Side:
         where it is (it has an owner already)."""
         keys = []
         for path in databases(self.config):
-            try:
-                with _open(path) as db:
-                    store = _profiles(db) or {'profiles': {}}
-            except (sqlite3.Error, ValueError):
-                raise OpenClawError(f'OpenClaw\'s {path.name} could not be read') from None
-            for pid, cred in store['profiles'].items():
-                if isinstance(cred, dict) and cred.get('type') == 'api_key' and isinstance(cred.get('key'), str) and cred['key']:
-                    keys.append({'profile': pid, 'provider': str(cred.get('provider') or ''), 'key': cred['key']})
+            for _, store in self._read(path):
+                for pid, cred in store['profiles'].items():
+                    if isinstance(cred, dict) and cred.get('type') == 'api_key' and isinstance(cred.get('key'), str) and cred['key']:
+                        keys.append({'profile': pid, 'provider': str(cred.get('provider') or ''), 'key': cred['key']})
         return keys
 
     def write_chatgpt(self, tokens, expect_refresh):
@@ -179,20 +204,21 @@ class Side:
             raise OpenClawError('the pair to write is incomplete; nothing changed')
         if not self.paused():  # fail closed: never a write while OpenClaw may be running
             raise OpenClawError('OpenClaw is not paused; nothing changed')
-        path, pid = self.locate()
+        path, cell, pid = self.locate()
         if not path:
             raise OpenClawError('OpenClaw has no ChatGPT sign-in to write into')
         try:
-            return self._write(path, pid, tokens, expect)
+            return self._write(path, cell, pid, tokens, expect)
         except sqlite3.Error:
             raise OpenClawError(f'OpenClaw\'s {path.name} could not be written; nothing changed') from None
 
-    def _write(self, path, pid, tokens, expect):
+    def _write(self, path, cell, pid, tokens, expect):
+        table, key, value, stamp, row_key = cell
         with _open(path, write=True) as db:
             db.execute('BEGIN IMMEDIATE')
             try:
-                store = _profiles(db)
-                pid_now, cred = _chatgpt(store)
+                store = dict(_stores(db)).get(cell) or {'profiles': {}}
+                pid_now, cred = _chatgpt(store, configured(self.config))
                 if pid_now != pid:
                     raise OpenClawError('OpenClaw\'s ChatGPT sign-in changed while writing')
                 if cred['refresh'] == tokens['refresh'] and cred['access'] == tokens['access']:
@@ -201,8 +227,8 @@ class Side:
                 if cred['refresh'] not in expect:
                     raise OpenClawError('OpenClaw holds a different ChatGPT sign-in than expected; nothing changed')
                 cred.update({k: tokens[k] for k in TOKEN_FIELDS if tokens.get(k) is not None})
-                db.execute(f'UPDATE {TABLE} SET store_json=?, updated_at=? WHERE store_key=?',
-                           (json.dumps(store, separators=(',', ':')), int(tokens.get('written_at_ms') or 0) or _ms(), ROW))
+                db.execute(f'UPDATE {table} SET {value}=?, {stamp}=? WHERE {key}=?',
+                           (json.dumps(store, separators=(',', ':')), int(tokens.get('written_at_ms') or 0) or _ms(), row_key))
                 db.execute('COMMIT')
             except BaseException:
                 with contextlib.suppress(sqlite3.Error):
@@ -315,10 +341,9 @@ class Side:
         the small one), so a model retired there is retired here too. `credential_broker_probe_model` overrides it."""
         provider = 'openai'
         try:
-            path, pid = self.locate()
+            path, cell, pid = self.locate()
             if path:
-                with _open(path) as db:
-                    provider = _chatgpt(_profiles(db))[1].get('provider') or provider
+                provider = _chatgpt(dict(self._read(path))[cell], configured(self.config))[1].get('provider') or provider
         except (OpenClawError, sqlite3.Error, ValueError, TypeError):
             pass
         return f'{provider}/{self.config.get("credential_broker_probe_model") or chatgpt_model_name(self.config)}'

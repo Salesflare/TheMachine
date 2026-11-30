@@ -19,6 +19,7 @@ import shutil
 import socket
 import sqlite3
 import stat
+import subprocess
 import tempfile
 import threading
 import time
@@ -30,7 +31,8 @@ from machine.credentials import CHATGPT, enabled, handover, refresh
 from machine.credentials import __main__ as cli
 from machine.credentials import broker as broker_mod
 from machine.credentials.broker import Broker, Client, Refused, redact, serve
-from machine.credentials.openclaw_side import OpenClawError, Side
+from machine.credentials.openclaw_side import TOKEN_FIELDS, OpenClawError, Side
+from machine.credentials import openclaw_side
 from machine.credentials import vault as vault_mod
 from machine.credentials.vault import FileKey, Vault, VaultError
 import message_keyring
@@ -149,7 +151,10 @@ class FakeOpenClaw:
     """OpenClaw's auth store in a SQLite file, a Gateway that is running or paused, and a model call that works when
     the store's sign-in is a live one at the fake server."""
 
-    def __init__(self, base, oauth, with_key=True):
+    SHARED = ('config_machine_state', 'state_key', 'value_json', 'updated_at_ms', 'authProfiles.store')  # 2026.11.10
+    OLD = ('auth_profile_store', 'store_key', 'store_json', 'updated_at', 'primary')  # before, and an agent's own
+
+    def __init__(self, base, oauth, with_key=True, layout=SHARED):
         self.base, self.oauth, self.running = Path(base), oauth, True
         self.pauses, self.crash_on = 0, {}
         self.boot, self.booting = 0, 0  # a slow start: how many looks after a start find the Gateway not up yet
@@ -162,11 +167,17 @@ class FakeOpenClaw:
                     'other:default': {'type': 'token', 'provider': 'other', 'token': 'tok_fake_other'}}
         if with_key:
             profiles['anthropic:key'] = {'type': 'api_key', 'provider': 'anthropic', 'key': 'sk-fake-' + 'k' * 24}
+        self.layout = layout
+        table, key, value, stamp, row = layout
+        store = {'version': 1, 'profiles': profiles}
+        if layout == self.SHARED:  # OpenClaw 2026.11.10's id per sign-in, which a refresh keeps
+            store['authorizationLifetimes'] = {'openai:default': '0f0f0f0f-1111-4222-8333-444455556666'}
         with contextlib.closing(sqlite3.connect(db_path)) as db:
-            db.execute('CREATE TABLE auth_profile_store(store_key TEXT PRIMARY KEY, store_json TEXT, updated_at INTEGER)')
+            db.execute(f'CREATE TABLE {table}({key} TEXT PRIMARY KEY, {value} TEXT NOT NULL, {stamp} INTEGER NOT NULL)')
             db.execute('CREATE TABLE other(x)')
-            db.execute('INSERT INTO auth_profile_store VALUES (?,?,?)',
-                       ('primary', json.dumps({'version': 1, 'profiles': profiles}), 1))
+            if layout == self.SHARED:  # the machine state's other rows stay as they are
+                db.execute(f'INSERT INTO {table} VALUES (?,?,?)', ('auth.sharedStore', '{"location":"state-db"}', 1))
+            db.execute(f'INSERT INTO {table} VALUES (?,?,?)', (row, json.dumps(store), 1))
             db.commit()
         self.db_path = db_path
         self.config = {'openclaw_state': str(db_path), 'credential_broker_pause': ['pause'],
@@ -197,8 +208,16 @@ class FakeOpenClaw:
         return unittest.mock.Mock(stdout='active\n' if self.running else 'inactive\n', returncode=0)
 
     def store(self):
+        table, key, value, _, row = self.layout
         with contextlib.closing(sqlite3.connect(self.db_path)) as db:
-            return json.loads(db.execute("SELECT store_json FROM auth_profile_store WHERE store_key='primary'").fetchone()[0])
+            return json.loads(db.execute(f'SELECT {value} FROM {table} WHERE {key}=?', (row,)).fetchone()[0])
+
+    def save(self, store):
+        """OpenClaw (or a backup) writing its store: a document, or raw text."""
+        table, key, value, _, row = self.layout
+        with contextlib.closing(sqlite3.connect(self.db_path)) as db:
+            db.execute(f'UPDATE {table} SET {value}=? WHERE {key}=?', (store if isinstance(store, str) else json.dumps(store), row))
+            db.commit()
 
     def chatgpt(self):
         return self.store()['profiles']['openai:default']
@@ -224,9 +243,7 @@ class FakeOpenClaw:
                                             'client_id': CLIENT})
         if status == 200:
             cred.update(access=answer['access_token'], refresh=answer['refresh_token'])
-            with contextlib.closing(sqlite3.connect(self.db_path)) as db:
-                db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
-                db.commit()
+            self.save(store)
         return status
 
 
@@ -235,6 +252,8 @@ class Crash(BaseException):
 
 
 class Base(unittest.TestCase):
+    LAYOUT = FakeOpenClaw.SHARED  # OpenClaw 2026.11.10's; OldLayout* run the same tests on the one before
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix='broker-test-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -247,7 +266,7 @@ class Base(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.oauth = FakeOAuth()
         self.addCleanup(self.oauth.close)
-        self.openclaw = FakeOpenClaw(self.tmp / 'openclaw', self.oauth)
+        self.openclaw = FakeOpenClaw(self.tmp / 'openclaw', self.oauth, layout=self.LAYOUT)
         self.clock = [time.time()]
         self.lines = []
         self.broker = self.make()
@@ -635,9 +654,7 @@ class HandoverTest(Base):
         stranger = self.openclaw.store()
         stranger['profiles']['openai:default']['refresh'] = 'rt_fake_unknown'  # changed under the service's feet
         self.broker.peer = None  # and not one it may adopt
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(stranger),))
-            db.commit()
+        self.openclaw.save(stranger)
         with self.assertRaises(handover.HandoverError):
             handover.hand_back(self.broker, self.openclaw.side)
         self.assertEqual(self.openclaw.chatgpt()['refresh'], 'rt_fake_unknown')  # never overwritten
@@ -670,11 +687,9 @@ class HandoverTest(Base):
         self.assert_signed_in()
 
     def test_mid_refresh_store_is_refused(self):
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            store = self.openclaw.store()
-            store['profiles']['openai:default'] = {'type': 'oauth', 'provider': 'openai', 'refreshing': True}
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
-            db.commit()
+        store = self.openclaw.store()
+        store['profiles']['openai:default'] = {'type': 'oauth', 'provider': 'openai', 'refreshing': True}
+        self.openclaw.save(store)
         with self.assertRaisesRegex(handover.HandoverError, 'mid-refresh'):
             handover.take_over(self.broker, self.openclaw.side, self.prove)
         self.assertEqual(handover.owner(self.broker), 'openclaw')
@@ -802,11 +817,49 @@ class VaultTest(Base):
     def test_side_refuses_two_chatgpt_sign_ins(self):
         store = self.openclaw.store()
         store['profiles']['openai:second'] = dict(store['profiles']['openai:default'])
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
-            db.commit()
+        self.openclaw.save(store)
         with self.assertRaises(OpenClawError):
             self.openclaw.side.read_chatgpt()
+
+    def test_with_two_chatgpt_sign_ins_the_one_openclaw_json_names(self):
+        """OpenClaw keeps an older sign-in in its store (a second setup); openclaw.json's auth.profiles names the one in
+        use. That one moves; the other stays OpenClaw's own, untouched."""
+        store = self.openclaw.store()
+        second = dict(store['profiles']['openai:default'], access='access-fake-second', refresh='rt_fake_second')
+        store['profiles']['openai:second'] = second
+        self.openclaw.save(store)
+        (self.openclaw.base / 'openclaw.json').write_text(json.dumps(
+            {'auth': {'profiles': {'openai:default': {'provider': 'openai', 'mode': 'oauth'}}}}))
+        self.assertEqual(self.openclaw.side.read_chatgpt()['profile'], 'openai:default')
+        before = self.openclaw.chatgpt()['refresh']
+        self.take_over()
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assertNotEqual(self.openclaw.chatgpt()['refresh'], before)  # the new pair went to the named one
+        self.assertEqual(self.openclaw.store()['profiles']['openai:second'], second)
+        (self.openclaw.base / 'openclaw.json').write_text(json.dumps(
+            {'auth': {'profiles': {'openai:default': {'provider': 'openai'}, 'openai:second': {'provider': 'openai'}}}}))
+        with self.assertRaisesRegex(OpenClawError, 'more than one'):  # two named: never a guess
+            self.openclaw.side.read_chatgpt()
+
+    def test_a_write_changes_only_the_token_fields(self):
+        """Everything else in the document (2026.11.10's authorizationLifetimes too: OpenClaw keeps it across its own
+        refreshes) and the database's other rows stay as they were."""
+        def rest():
+            with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
+                table, key = self.openclaw.layout[:2]
+                rows = db.execute(f'SELECT * FROM {table} WHERE {key}!=?', (self.openclaw.layout[4],)).fetchall()
+            store = self.openclaw.store()
+            store['profiles']['openai:default'] = {k: v for k, v in store['profiles']['openai:default'].items()
+                                                   if k not in TOKEN_FIELDS}
+            return rows, store
+        before = rest()
+        self.take_over()
+        self.clock[0] += 6 * DAY
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assertEqual(rest(), before)
+        if self.LAYOUT == FakeOpenClaw.SHARED:
+            self.assertIn('authorizationLifetimes', before[1])
 
 
 class ReviewTest(Base):
@@ -815,9 +868,7 @@ class ReviewTest(Base):
     def set_chatgpt(self, **fields):
         store = self.openclaw.store()
         store['profiles']['openai:default'].update(fields)
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
-            db.commit()
+        self.openclaw.save(store)
 
     def assert_rolled_back(self, move=None):
         move = move or (lambda: handover.take_over(self.broker, self.openclaw.side, self.prove))
@@ -829,9 +880,7 @@ class ReviewTest(Base):
 
     # HIGH 1: every failure during a move rolls back and resumes the Gateway
     def test_unreadable_store_during_a_move_rolls_back(self):
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            db.execute("UPDATE auth_profile_store SET store_json='{not json' WHERE store_key='primary'")
-            db.commit()
+        self.openclaw.save('{not json')
         self.assert_rolled_back()
         self.assertEqual(handover.owner(self.broker), 'openclaw')
 
@@ -1123,9 +1172,7 @@ class ReReviewTest(Base):
         self.take_over()
         old_store = self.openclaw.store()
         self.rotate(2)
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:  # OpenClaw's store from a backup
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(old_store),))
-            db.commit()
+        self.openclaw.save(old_store)  # OpenClaw's store from a backup
         self.clock[0] += 6 * DAY
         self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
         self.clock[0] += 6 * DAY
@@ -1270,9 +1317,7 @@ class ThirdReviewTest(Base):
         self.oauth.valid_access.add(opaque)
         store = self.openclaw.store()
         store['profiles']['openai:default'].update(access=opaque, expires=None)  # nothing to tell its age by
-        with contextlib.closing(sqlite3.connect(self.openclaw.db_path)) as db:
-            db.execute("UPDATE auth_profile_store SET store_json=? WHERE store_key='primary'", (json.dumps(store),))
-            db.commit()
+        self.openclaw.save(store)
         self.clock[0] += 6 * DAY
         self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
         self.assertEqual(self.record()['state'], 'ok')
@@ -1341,6 +1386,86 @@ class SlowStartTest(Base):
             port = listener.getsockname()[1]
             self.assertTrue(openclaw_side.accepts(port))
         self.assertFalse(openclaw_side.accepts(port))
+
+
+
+class OldLayoutHandoverTest(HandoverTest):
+    """The same moves on OpenClaw's store before 2026.11.10 (the auth_profile_store table), still read and written."""
+    LAYOUT = FakeOpenClaw.OLD
+
+
+class OldLayoutVaultTest(VaultTest):
+    LAYOUT = FakeOpenClaw.OLD
+
+
+
+def installed_openclaw(test):
+    """The installed `openclaw` for a drift guard. Skipped where there is none, but never in CI, which installs the
+    pinned OpenClaw: a guard that skips there guards nothing."""
+    found = shutil.which('openclaw')
+    if not found:
+        if os.environ.get('GITHUB_ACTIONS') or os.environ.get('CI'):
+            test.fail('CI installs OpenClaw: this drift guard must run there')
+        test.skipTest('OpenClaw is not installed here')
+    return found
+
+
+class OpenClawLayoutTest(unittest.TestCase):
+    """Drift guard on the real store: the installed OpenClaw writes its own auth store (a fake API key, in a state
+    folder of its own), the sign-in service must find it there, and OpenClaw must read back a ChatGPT sign-in the
+    service wrote. When OpenClaw moves its store again (2026.11.10 moved it to config_machine_state, and only fakes in
+    our own guessed layout were tested before), this fails in CI. Fake credentials only; no Gateway, no network."""
+
+    def setUp(self):
+        self.binary = installed_openclaw(self)
+        self.tmp = Path(tempfile.mkdtemp(prefix='openclaw-layout-'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        state = self.tmp / '.openclaw'
+        self.env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(self.tmp), 'OPENCLAW_STATE_DIR': str(state),
+                    'OPENCLAW_SYSTEMD_UNIT': 'openclaw-layout-test-absent.service',  # never this computer's Gateway
+                    'OPENCLAW_GATEWAY_PORT': '1', 'NO_COLOR': '1'}  # nothing listens there: no Gateway is reached
+        patcher = unittest.mock.patch.dict(os.environ, self.env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.config = {'openclaw_state': str(state / 'state' / 'openclaw.sqlite')}
+        self.side = Side(self.config, run=lambda *a, **k: None, probe=lambda: (True, None), ready=lambda: True)
+
+    def openclaw(self, *args, stdin=None):
+        done = subprocess.run([self.binary, *args], input=stdin, env=self.env, cwd=self.tmp, capture_output=True,
+                              text=True, timeout=180)
+        self.assertEqual(done.returncode, 0, done.stderr[-800:])
+        return done.stdout
+
+    def oauth_seen(self):
+        """OpenClaw's own reading of its sign-ins: {profile id: expiresAt}."""
+        data = json.loads(self.openclaw('models', 'status', '--json'))
+        return {p['profileId']: p.get('expiresAt') for p in data['auth']['oauth']['profiles'] if p.get('type') == 'oauth'}
+
+    def test_the_service_reads_and_writes_the_store_where_openclaw_keeps_it(self):
+        key = 'sk-fake-layout-' + 'k' * 24
+        self.openclaw('models', 'auth', 'paste-api-key', '--provider', 'openrouter', stdin=key + '\n')
+        self.assertIn(key, [k['key'] for k in self.side.read_api_keys()],
+                      'OpenClaw keeps its auth profiles somewhere the sign-in service does not read (openclaw_side.CELLS)')
+        path = Path(self.config['openclaw_state'])
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            cells = openclaw_side._stores(db)
+        self.assertEqual(len(cells), 1)
+        cell, store = cells[0]
+        ends = int(time.time() * 1000) + 5 * DAY * 1000
+        store['profiles']['openai:fake'] = {'type': 'oauth', 'provider': 'openai', 'access': fake_jwt({'sub': 'fake'}),
+                                            'refresh': 'rt_fake_layout_1', 'expires': ends, 'accountId': 'acct-fake'}
+        table, column, value, _, row = cell
+        with contextlib.closing(sqlite3.connect(path)) as db:  # a sign-in as OpenClaw's own setup leaves it
+            db.execute(f'UPDATE {table} SET {value}=? WHERE {column}=?', (json.dumps(store), row))
+            db.commit()
+        self.assertEqual(self.oauth_seen(), {'openai:fake': ends})
+        self.assertEqual(self.side.read_chatgpt()['refresh'], 'rt_fake_layout_1')
+        later = ends + 3 * DAY * 1000
+        with unittest.mock.patch.object(self.side, 'paused', return_value=True):
+            self.assertEqual(self.side.write_chatgpt({'access': fake_jwt({'sub': 'fake', 'n': 2}), 'refresh': 'rt_fake_layout_2',
+                                                      'expires': later, 'accountId': 'acct-fake'}, 'rt_fake_layout_1'), 'written')
+        self.assertEqual(self.oauth_seen(), {'openai:fake': later})  # OpenClaw reads the service's write
+        self.assertIn(key, [k['key'] for k in self.side.read_api_keys()])  # and the rest of its store is as it was
 
 
 if __name__ == '__main__':
