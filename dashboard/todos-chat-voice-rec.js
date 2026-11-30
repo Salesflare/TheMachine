@@ -35,10 +35,10 @@ function micPaint(v){if(!v.box.isConnected){const box=document.getElementById(v.
 function micFail(v,msg){v.state='error';v.error=msg;micRelease(v);micPaint(v)}
 // The microphone, for dictation and Talk. A failure other than a No or no device is asked once more: in the Mac app the
 // first ask, right after macOS' own question was allowed, can fail. A second one goes to the error reports with only the
-// browser's name for it (MicStart_<name>); the page says what to do.
+// browser's name for it (MicStart_<name>); the page says what to do. gone(): closed meanwhile, so no second ask.
 const MIC_AUDIO={audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}},MIC_NO=/^(NotAllowed|Security|NotFound|Overconstrained)Error$/;
-async function micStream(){try{return await navigator.mediaDevices.getUserMedia(MIC_AUDIO)}catch(e){if(MIC_NO.test(e?.name))throw e}
- await new Promise(r=>setTimeout(r,800));try{return await navigator.mediaDevices.getUserMedia(MIC_AUDIO)}
+async function micStream(gone){try{return await navigator.mediaDevices.getUserMedia(MIC_AUDIO)}catch(e){if(MIC_NO.test(e?.name))throw e}
+ await new Promise(r=>setTimeout(r,800));if(gone())throw new DOMException('','AbortError');try{return await navigator.mediaDevices.getUserMedia(MIC_AUDIO)}
  catch(e){errReport(new Error(''),'MicStart_'+String(e?.name||'').replace(/\W/g,'').slice(0,40));throw e}}
 // What to say when it won't start: {msg, settings}, or null when the phone's own No just stops. In the desktop app a No
 // is the computer's privacy setting, not a site's.
@@ -51,7 +51,7 @@ async function micStart(btn,down){if(mic)return;const box=btn.closest('.chat-box
  if(!micOk()){micFail(v,t('Voice input doesn’t work in this browser.'));return}
  if(micDemo){micFail(v,t(MIC_DEMO));return}
  micPaint(v);const prep=micPrep();
- let stream;try{stream=await micStream()}
+ let stream;try{stream=await micStream(()=>mic!==v)}
  catch(e){await prep;if(mic!==v)return;const d=micDemo?{msg:t(MIC_DEMO)}:await micTrouble(e);if(mic!==v)return;if(!d){micCancel();return}
   v.settings=!!d.settings;micFail(v,d.msg);return}
  if(mic!==v){stream.getTracks().forEach(x=>x.stop());return}  // canceled while the browser asked

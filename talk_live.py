@@ -58,8 +58,8 @@ ROLES = ('user', 'assistant')
 SESSION_PREFIX = 'agent:main:assistant-talk-'
 # What the owner reads when the Gateway can't open a session, by the helper's reason (talk-live-run.mjs failure())
 START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.',
-                'timeout': 'Talk live couldn’t start: OpenAI didn’t answer in time. Try again in a minute.',
-                'offline': 'Talk live couldn’t start: the AI on this Machine is restarting. Try again in a minute.',
+                'timeout': 'Talk took too long to start. Try again.',  # the Gateway, its helper or OpenAI: all three time out alike
+                'offline': 'Talk live couldn’t start: the AI on this Machine isn’t answering. Try again in a minute.',
                 'other': 'Talk live couldn’t start. Try again.'}
 UNDO_SECONDS = 10            # a send approved by voice waits this long, with Undo in the chat
 ASK_SECONDS = 180            # a confirm question older than this needs asking again

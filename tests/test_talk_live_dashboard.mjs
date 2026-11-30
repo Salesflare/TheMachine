@@ -56,6 +56,7 @@ const SHOTS=process.env.SHOT_DIR;
 // talking on the data channel; __dc.sent is what the page told it. Date.now can be moved on (__skew) to the limit.
 const FAKE_RTC=()=>{const real=Date.now;window.__skew=0;Date.now=()=>real()+window.__skew;window.__mic={mode:'ok'};
  navigator.mediaDevices.getUserMedia=async()=>{const m=window.__mic.mode;window.__mic.asked=(window.__mic.asked||0)+1;if(m==='denied')throw new DOMException('Permission denied','NotAllowedError');
+  if(m==='none')throw new DOMException('Requested device not found','NotFoundError');
   // busy: a microphone that won't start (another app has it); busy-once: only the first ask fails, as right after macOS' own question
   if(m==='busy'||m==='busy-once'){if(m==='busy-once')window.__mic.mode='ok';throw new DOMException('Could not start audio source','NotReadableError')}
   const ac=new AudioContext(),osc=ac.createOscillator(),dest=ac.createMediaStreamDestination();osc.connect(dest);osc.start();window.__stream=dest.stream;return dest.stream};
@@ -267,29 +268,41 @@ try{
    await page.evaluate(()=>{window.__closed=0});
 
    // The microphone is blocked, or the Machine can't start it: it says so
-   await page.evaluate(()=>{window.__mic.mode='denied'});await tap(wave);
-   await page.waitForSelector(bar+' .talk-err');assert.match(await page.locator(bar+' .talk-err').textContent(),/microphone is blocked/);
-   await tap(bar+' [data-talk-close]');
-   // In the desktop app a No is the computer's privacy setting: it says where to turn it on
-   await page.evaluate(()=>{window.machineDesktop={version:1};Object.defineProperty(navigator,'platform',{get:()=>'MacIntel',configurable:true})});await tap(wave);
-   await page.waitForSelector(bar+' .talk-err');
-   assert.equal(await page.locator(bar+' .talk-err .grow').textContent(),'The microphone is off for The Machine. Turn it on in System Settings, Privacy & Security, Microphone.');
-   await tap(bar+' [data-talk-close]');await page.evaluate(()=>{delete window.machineDesktop;delete navigator.platform});
+   // A No and no microphone are asked once only: asking again wouldn't change them
+   for(const [mode,text] of [['denied',/microphone is blocked/],['none',/No microphone found/]]){
+    await page.evaluate(m=>{window.__mic.mode=m;window.__mic.asked=0},mode);await tap(wave);
+    await page.waitForSelector(bar+' .talk-err');assert.match(await page.locator(bar+' .talk-err').textContent(),text);
+    assert.equal(await page.evaluate(()=>window.__mic.asked),1,mode+' is asked once');await tap(bar+' [data-talk-close]')}
+   await page.evaluate(()=>{window.__mic.mode='denied'});
+   // In the desktop app a No is the computer's privacy setting: where to turn it on, on a Mac and on Windows; on Linux
+   // (no such setting for an app) the browser's line
+   for(const [platform,text] of [['MacIntel','The microphone is off for The Machine. Turn it on in System Settings, Privacy & Security, Microphone.'],
+                                 ['Win32','The microphone is off for The Machine. Turn it on in Settings, Privacy & security, Microphone.'],
+                                 ['Linux x86_64','The microphone is blocked. Allow it for this site in your browser’s settings.']]){
+    await page.evaluate(p=>{window.machineDesktop={version:1};Object.defineProperty(navigator,'platform',{get:()=>p,configurable:true})},platform);await tap(wave);
+    await page.waitForSelector(bar+' .talk-err');
+    assert.equal(await page.locator(bar+' .talk-err .grow').textContent(),text,platform);
+    await tap(bar+' [data-talk-close]');await page.evaluate(()=>{delete window.machineDesktop;delete navigator.platform})}
    // The first ask fails right after the system's own question was allowed: asked once more, it starts
    await page.evaluate(()=>{window.__mic.mode='busy-once';window.__mic.asked=0});const starts=actions.filter(a=>a.action==='talk_start').length;await tap(wave);
    await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Live');
    assert.equal(await page.evaluate(()=>window.__mic.asked),2);assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1);
    await tap(bar+' [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));
+   // Ended while it waits to ask again: no second ask, no error line and no report
+   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await tap(wave);
+   await page.waitForFunction(()=>window.__mic.asked===1);await page.evaluate(()=>talkEnd());
+   const t0=await page.evaluate(()=>performance.now());await page.waitForFunction(t=>performance.now()-t>1200,t0);  // past the 800 ms retry
+   assert.equal(await page.evaluate(()=>window.__mic.asked),1,'no second ask once ended');
+   assert.ok(!await page.$(bar+' .talk-err'),'no error line once ended');
    // It won't start at all: what to do, nothing asked of the Machine, and the browser's name for it in the error reports
-   await page.evaluate(()=>{window.__mic.mode='busy'});await tap(wave);
+   const report=page.waitForRequest(r=>r.url().endsWith('/api/action')&&(r.postData()||'').includes('"client_error"'));
+   await tap(wave);
    await page.waitForSelector(bar+' .talk-err');
    assert.equal(await page.locator(bar+' .talk-err .grow').textContent(),'The microphone couldn’t start. Close other apps that use it, then try again.');
    assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1,'the Machine is not asked');
-   for(let i=0;i<60&&!actions.some(a=>a.action==='client_error');i++)await page.waitForTimeout(100);
-   const reported=actions.filter(a=>a.action==='client_error').flatMap(a=>a.args.errors);
-   assert.deepEqual(reported.map(e=>[e.kind,e.message,e.function]),[['MicStart_NotReadableError','','micStream']]);
+   const reported=JSON.parse((await report).postData()).args.errors;
+   assert.deepEqual(reported.map(e=>[e.kind,e.message,e.function]),[['MicStart_NotReadableError','','micStream']],'one report, from this failure only');
    await tap(bar+' [data-talk-close]');await page.evaluate(()=>{window.__mic.mode='denied'});
-   actions.splice(0,actions.length,...actions.filter(a=>a.action!=='client_error'));
    // In the phone app: a No in the phone's question just ends it; a No for good is one line with Open settings
    await page.evaluate(()=>{window.__phone={mic:'prompt',asked:0,opened:0};
     window.machinePhone={state:async()=>{window.__phone.asked++;return window.__phone.mic},settings:async()=>{window.__phone.opened++}}});

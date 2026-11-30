@@ -307,8 +307,8 @@ export async function callGatewayFromCli(method, options, params, extra) {
             self.talk.start(SID, {})
         # Each reason says what went wrong and what to do, and leaves a line in the journal with the helper's word only
         # (a start that failed left no trace before, so support couldn't tell a Machine-side failure from the page's)
-        for reason, said in [('timeout', 'OpenAI didn’t answer in time. Try again in a minute'),
-                             ('offline', 'the AI on this Machine is restarting. Try again in a minute'),
+        for reason, said in [('timeout', 'Talk took too long to start. Try again'),
+                             ('offline', 'the AI on this Machine isn’t answering. Try again in a minute'),
                              ('other', 'couldn’t start. Try again'), ('Some Gateway text', 'couldn’t start. Try again')]:
             with self.subTest(reason=reason):
                 self.gateway.answers['start'] = {'error': 'unavailable', 'reason': reason}
