@@ -75,7 +75,7 @@ public class NotificationReader extends NotificationListenerService {
         if (PhoneNotes.skip(sbn.getPackageName(), getPackageName(), ongoing, summary, n.category, title, body, removed)) return;
         Context app = getApplicationContext();
         String sub = text(extras, Notification.EXTRA_SUB_TEXT);
-        PhoneQueue.add(app, PhoneNotes.item(sbn.getKey(), sbn.getPackageName(), sbn.getPostTime(), removed, title, body, sub),
+        PhoneQueue.add(app, PhoneNotes.item(sbn.getKey(), sbn.getPackageName(), sbn.getPostTime(), removed, title, body, sub, n.category),
             () -> PhoneUpload.soon(app));
     }
 

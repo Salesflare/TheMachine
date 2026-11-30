@@ -35,14 +35,24 @@ public class PhoneNotesTest {
     public void anItemIsOneJsonLineAndARemovalCarriesNoWords() {
         String line = PhoneNotes.item("0|com.example.chat|7|null|10", "com.example.chat", 1764500000000L, false, "Robin \"R\"", "Line one\nline two");
         assertEquals("{\"key\":\"0|com.example.chat|7|null|10\",\"package\":\"com.example.chat\",\"posted_at_ms\":1764500000000,"
-            + "\"change\":\"posted\",\"title\":\"Robin \\\"R\\\"\",\"text\":\"Line one\\nline two\"}", line);
+            + "\"change\":\"posted\",\"category\":null,\"title\":\"Robin \\\"R\\\"\",\"text\":\"Line one\\nline two\"}", line);
         assertFalse(line.contains("\n"));
         String gone = PhoneNotes.item("k", "com.example.chat", 5L, true, "Robin", "Lunch");
-        assertEquals("{\"key\":\"k\",\"package\":\"com.example.chat\",\"posted_at_ms\":5,\"change\":\"removed\"}", gone);
+        assertEquals("{\"key\":\"k\",\"package\":\"com.example.chat\",\"posted_at_ms\":5,\"change\":\"removed\",\"category\":null}", gone);
         assertTrue(PhoneNotes.item("k", "com.example.mail", 5L, false, "Robin", "Lunch", " robin@example.com ")
             .endsWith(",\"subtext\":\"robin@example.com\"}"));
         assertFalse(PhoneNotes.item("k", "com.example.mail", 5L, true, "Robin", "Lunch", "robin@example.com").contains("subtext"));
         assertEquals("\"\\u0001\\u2028\"", PhoneNotes.quote("\u0001 "));
+    }
+
+    @Test
+    public void eachItemCarriesAndroidsCategoryOrNull() {
+        assertTrue(PhoneNotes.item("k", "com.example.mail", 5L, false, "Robin", "Lunch", null, "email").contains(",\"category\":\"email\","));
+        assertTrue(PhoneNotes.item("k", "com.example.chat", 5L, true, "Robin", "Lunch", null, "msg").endsWith(",\"category\":\"msg\"}"));
+        assertTrue(PhoneNotes.item("k", "com.example.chat", 5L, false, "Robin", "Lunch", null, null).contains(",\"category\":null,"));
+        assertTrue(PhoneNotes.item("k", "com.example.chat", 5L, false, "Robin", "Lunch", null, " ").contains(",\"category\":null,"));
+        String odd = PhoneNotes.item("k", "com.example.chat", 5L, false, "Robin", "Lunch", null, "x\"" + "y".repeat(100));
+        assertTrue(odd.contains(",\"category\":\"x\\\"" + "y".repeat(62) + "\","));  // quoted and capped; the Machine checks it
     }
 
     @Test

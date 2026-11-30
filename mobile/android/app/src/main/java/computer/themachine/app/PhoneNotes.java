@@ -19,7 +19,7 @@ final class PhoneNotes {
     static final Pattern DEVICE = Pattern.compile("ph_[0-9a-f]{16}");
     /** The Machine's own limits (phone_app.BATCH_MAX, BATCH_BYTES): a batch stays under both. */
     static final int BATCH_MAX = 100, BATCH_BYTES = 200 * 1024;
-    static final int TITLE_MAX = 1000, TEXT_MAX = 4000, KEY_MAX = 512, SUBTEXT_MAX = 200;
+    static final int TITLE_MAX = 1000, TEXT_MAX = 4000, KEY_MAX = 512, SUBTEXT_MAX = 200, CATEGORY_MAX = 64;
     /** What the phone keeps while the Machine can't be reached: the oldest go first beyond it. */
     static final int QUEUE_MAX = 2000;
     /** Android's own and the system's notifications (charging, USB, the status bar) never go. */
@@ -48,11 +48,20 @@ final class PhoneNotes {
      * only when it is for an account that is connected there itself.
      */
     static String item(String key, String pkg, long postedAt, boolean removed, String title, String text, String subText) {
+        return item(key, pkg, postedAt, removed, title, text, subText, null);
+    }
+
+    /**
+     * With Android's category (Notification.category: "email", "msg", "call", "event", ...; null when the app sets
+     * none): the Machine leaves out only the kinds a connection there brings in itself (mail, chat messages).
+     */
+    static String item(String key, String pkg, long postedAt, boolean removed, String title, String text, String subText, String category) {
         StringBuilder out = new StringBuilder(64);
         out.append("{\"key\":").append(quote(cut(key, KEY_MAX)))
             .append(",\"package\":").append(quote(pkg))
             .append(",\"posted_at_ms\":").append(postedAt)
-            .append(",\"change\":").append(removed ? "\"removed\"" : "\"posted\"");
+            .append(",\"change\":").append(removed ? "\"removed\"" : "\"posted\"")
+            .append(",\"category\":").append(blank(category) ? "null" : quote(cut(category.trim(), CATEGORY_MAX)));
         if (!removed) {
             out.append(",\"title\":").append(quote(cut(title, TITLE_MAX)))
                 .append(",\"text\":").append(quote(cut(text, TEXT_MAX)));

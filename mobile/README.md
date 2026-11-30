@@ -175,8 +175,9 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
 3. `NotificationReader` (a `NotificationListenerService`) hands each notification, and each one taken away, to
    `PhoneQueue`'s own thread, which appends it to a file that is never backed up (at most 2,000). Never the app's own,
    ongoing ones (music, navigation, downloads), group summaries or the system's (`PhoneNotes.skip`). The text is the
-   long text, else an inbox style's lines, else the short text, plus the account line an app shows (`subtext`). When
-   Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
+   long text, else an inbox style's lines, else the short text, plus the account line an app shows (`subtext`) and
+   Android's category (`category`, null when unset: the Machine leaves out only the kinds a connection there reads
+   itself). When Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
 4. `PhoneUpload`, a job that needs a network (so Doze only delays it), sends them in batches of at most 100 over
    https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour an
    empty batch to say the phone is still there, with `"access": "off"` when notification access was turned off. One
