@@ -59,7 +59,7 @@ Quando viene lanciata una nuova funzionalità o un miglioramento, una breve nota
 
 Apri la ricerca con `⌘K` su Mac oppure `Ctrl K` su Windows e Linux, o tocca l’icona di ricerca sul telefono. Digita almeno due lettere: **Messaggi** mostra i risultati migliori tra tutti i contenuti letti dalla tua Machine, per significato o per parole. Nella [cronologia](history.md) più vecchia, la ricerca trova corrispondenze per parole.
 
-Puoi anche fare una domanda, come quella suggerita quando la ricerca è vuota, per ricevere una risposta breve dai tuoi messaggi ([Tastiera e tavolozza dei comandi](keyboard.md)).
+Puoi anche fare una domanda, come quella suggerita quando la ricerca è vuota, per ricevere una risposta breve dai tuoi messaggi ([Tastiera e palette dei comandi](keyboard.md)).
 
 **Vedi tutti i risultati** apre l’elenco completo, per tutti gli account o per uno solo. Ogni risultato si apre in un lettore e include un link alla fonte. Se la ricerca è vuota, vengono mostrati i messaggi più recenti.
 
