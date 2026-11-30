@@ -35,14 +35,9 @@ async function notReached(ctx:any){
   await ctx.respond.reply({text:t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.')}).catch(()=>{});
 }
 const TOOL_ACTIONS = ['status', 'events', 'begin_analysis', 'analysis_page', 'finish_analysis', 'suggest', 'prepare', 'preparation_blocked', 'preparation_history', 'remember_fact', 'looks_handled', 'handoff_on_it', 'meeting_notes', 'promise', 'related', 'graph', 'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment', 'slack_read', 'routine_result'];
-// A to-do's run lets its save wait on the Machine for its Slack reads (_wait, machine/sources/slack.py call_wait) instead
-// of sleeping with exec and asking again, each turn resending the whole session. The HTTP call waits as long, plus 30 s.
-// slack_read never waits: a run told 'reading' ends its turn and carries on by itself (SyncApp.slack_park).
-const CALL_WAIT_SECONDS = 240;
 // The calls whose rows name the run that wrote them (run_stamp.py): the proposal log's from a review's suggest, and the
 // facts, promises, roles, organizations and relations a review's, a to-do run's or a profile turn's calls write.
 const STAMPED_ACTIONS = ['suggest', 'remember_fact', 'promise', 'graph'];
-const WAITING_ACTIONS = ['prepare'];
 // dismiss_handled stays for older cards; the service records that reason as done.
 const DISMISS_REASONS: Record<string,string> = {dismiss_irrelevant:'Not relevant', dismiss_handled:'Already handled', dismiss_wrong:'Wrong facts'};
 
@@ -202,7 +197,7 @@ async function call(action: string, args: Record<string, unknown> = {}) {
   const response = await fetch(`http://127.0.0.1:${config.port}/api/action`, {
     // The Find my skills report carries whole skills: sent marked as an upload, which the service takes only for it.
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...owner, ...(action === 'skills_found' ? {'X-Upload': 'skill-import'} : action === 'meeting_notes' ? {'X-Upload': 'meeting-notes'} : {}) },
-    body: JSON.stringify({ action, args }), signal: AbortSignal.timeout(30000 + (Number(args._wait) > 0 ? Number(args._wait) * 1000 : 0)),
+    body: JSON.stringify({ action, args }), signal: AbortSignal.timeout(30000),
   });
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.error || 'Local assistant request failed'),{status:response.status});
@@ -238,7 +233,6 @@ export default definePluginEntry({
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
         delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
-        if (WAITING_ACTIONS.includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key) && currentReviewRun(key)) args._wait=CALL_WAIT_SECONDS;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {
           const run=currentReviewRun(key);

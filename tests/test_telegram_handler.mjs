@@ -212,7 +212,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
   await assert.rejects(toolFactory(c).execute('t',{action:'slack_read',args:{channel:'general'}}),/to-do’s own run/);
  assert.equal(calls.length,1);globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
-// Only a to-do's own save waits on the Machine (prepare); a model-supplied _wait or _held is dropped. Arguments
+// No call waits on the Machine: a model-supplied _wait or _held is dropped (a save held for Slack's reads answers at once). Arguments
 // written beside action (status {suggestion_id}) count as args instead of failing the call.
 {
  const saved=globalThis.fixtureCall,calls=[];const run='b'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
@@ -223,7 +223,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  await todo.execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',_wait:999,_held:true}});
  await todo.execute('t',{action:'preparation_blocked',suggestion_id:'s0',args:{suggestion_id:'s1',reason:'Waiting.'}});
  await own.execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',_wait:999}});
- assert.deepEqual(calls,[['status',{suggestion_id:'s1'}],['prepare',{suggestion_id:'s1',body:'Ready.',_wait:240}],
+ assert.deepEqual(calls,[['status',{suggestion_id:'s1'}],['prepare',{suggestion_id:'s1',body:'Ready.'}],
                          ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.'}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }

@@ -505,9 +505,34 @@ class TwoReads(Blocker):
         self.assertEqual(self.block(sid, prep['job_id'], "Slack didn't let me read the team discussion in time.")['status'], 'blocked')
         self.assertEqual(self.card(sid)['preparation_status'], 'blocked')
 
-    def test_carry_ons_are_capped_per_to_do(self):
+    def test_carry_ons_are_capped_per_conversation(self):
         """Reads that land, then a restart that forgets the ask, then the same again: after SLACK_CARRY_ONS carry-ons
-        its runs no longer end their turn for reads, so the cycle ends."""
+        its runs no longer end their turn for that conversation, so the cycle ends. A conversation the to-do never
+        asked for still gets its one wait: nothing said it wasn't read in time."""
+        sid, job = self.capped()
+        answer = self.read(job, self.GROUPS[0])
+        self.assertTrue(answer.get('waited_out'), answer)
+        self.assertFalse(self.resume_pending(job))
+        first = self.read(job, self.GROUPS[1])  # asked for the first time
+        self.assertNotIn('waited_out', first)
+        self.assertIn('end your turn', first['note'])
+        self.assertTrue(self.resume_pending(job))  # carries on once it is read
+        with self.assertRaisesRegex(ValueError, 'Not recorded: Slack is still reading'):
+            self.block(sid, job)  # a wait, not a blocker, within its 15 minutes
+
+    def test_reads_that_never_came_leave_a_new_conversation_its_wait(self):
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.ended(sid, job)
+        self.earlier(job, app_sync.RESUME_SLACK_MAX, 'slack_resume_at')
+        self.assertEqual(self.app.resume_slack_reads(), [sid])
+        job = self.continued(sid, job)[0]['job_id']
+        self.assertTrue(self.read(job, self.GROUPS[0])['waited_out'])
+        self.assertNotIn('waited_out', self.read(job, self.GROUPS[1]))
+        self.assertTrue(self.resume_pending(job))
+
+    def capped(self):
+        """A to-do carried on SLACK_CARRY_ONS times for the first group's reads, each landed: (its id, the newest run)."""
         sid, job, _ = self.start()
         for _ in range(preparation_state.SLACK_CARRY_ONS):
             self.assertIn('end your turn', self.read(job, self.GROUPS[0])['note'])
@@ -518,9 +543,7 @@ class TwoReads(Blocker):
             self.restarted()  # the ask is forgotten: the same conversation is asked anew
             for g in self.GROUPS:  # the fake has a fresh message there each time
                 self.slack.messages[g] = [{'type': 'message', 'ts': f'{time.time():.6f}', 'user': 'U0SAM00002', 'text': 'Still on it.'}]
-        answer = self.read(job, self.GROUPS[0])
-        self.assertTrue(answer.get('waited_out'), answer)
-        self.assertFalse(self.resume_pending(job))
+        return sid, job
 
     def test_a_restart_keeps_a_run_that_waits_for_its_reads(self):
         sid, job, _ = self.start()
