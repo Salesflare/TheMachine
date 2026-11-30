@@ -67,9 +67,21 @@ def _still(path):
     return st.st_size, st.st_mtime_ns
 
 
-COPY_KEEP_SECONDS = 60  # one copy serves every read in that time while the source stays the same (a view's routines)
-_COPIES = {}            # source path -> (its size and time, the private folder, when it was made)
+COPY_KEEP_SECONDS = 5  # one copy serves the reads of one request (a view asks once per routine), then it goes
+COPY_PREFIX = 'openclaw-state-'  # + this process's id + '-': a folder whose process is gone is a leftover
+_COPIES = {}           # source path -> the _Copy kept for it
 _COPIES_LOCK = threading.Lock()
+_swept = False
+
+
+class _Copy:
+    """A private copy of the state database (credential tables included): deleted once let go and no read uses it."""
+
+    def __init__(self, signature, folder):
+        self.signature, self.folder, self.made, self.users, self.retired = signature, folder, time.monotonic(), 0, False
+
+    def file(self):
+        return self.folder / 'state.sqlite'
 
 
 def _signature(path):
@@ -78,34 +90,78 @@ def _signature(path):
     return _still(path), (_still(wal) if wal.exists() else None)
 
 
-def _drop(path, folder=None):
-    """Delete a copy: this source's (any folder), or only this folder if it is still the one kept."""
-    with _COPIES_LOCK:
-        kept = _COPIES.get(path)
-        if kept and (folder is None or kept[1] == folder):
+def _retire(copy):
+    """Let a copy go: it is deleted now, or by the last read still using it (_release). Call with _COPIES_LOCK held."""
+    for path, kept in list(_COPIES.items()):
+        if kept is copy:
             del _COPIES[path]
-            shutil.rmtree(kept[1], ignore_errors=True)
+    copy.retired = True
+    if copy.users == 0:
+        shutil.rmtree(copy.folder, ignore_errors=True)
+
+
+def _expire(copy):
+    with _COPIES_LOCK:
+        _retire(copy)
+
+
+def _release(copy):
+    with _COPIES_LOCK:
+        copy.users -= 1
+        if copy.retired and copy.users == 0:
+            shutil.rmtree(copy.folder, ignore_errors=True)
 
 
 @atexit.register
 def _drop_all():
-    for path in list(_COPIES):
-        _drop(path)
+    with _COPIES_LOCK:
+        for copy in list(_COPIES.values()):
+            _retire(copy)
 
 
-def _copy(path):
-    """A private copy of the state database (and its -wal), the source the same before and after; reused while the
-    source is unchanged, for COPY_KEEP_SECONDS at most, then deleted."""
+def sweep(root=None):
+    """Delete copies a killed process left (COPY_PREFIX, this user's, their process gone). Returns how many."""
+    root = Path(root or tempfile.gettempdir())
+    gone = 0
+    for folder in root.glob(COPY_PREFIX + '*'):
+        pid = folder.name[len(COPY_PREFIX):].split('-', 1)[0]
+        try:
+            if not pid.isdigit() or not folder.is_dir() or folder.is_symlink() or \
+                    (hasattr(os, 'getuid') and folder.lstat().st_uid != os.getuid()):
+                continue
+            if int(pid) == os.getpid():
+                continue  # this process's own: kept or deleted by it
+            os.kill(int(pid), 0)
+            continue  # its process is running: its copy is in use
+        except ProcessLookupError:
+            pass
+        except (OSError, ValueError):
+            continue  # not ours to judge (another user's process, say)
+        shutil.rmtree(folder, ignore_errors=True)
+        gone += 1
+    return gone
+
+
+def _acquire(path):
+    """The copy to read, counted as in use until _release: the kept one while the source is unchanged and it is
+    younger than COPY_KEEP_SECONDS, else a new one, the source the same before and after (up to COPY_TRIES times)."""
+    global _swept
+    if not _swept:  # this process's first copy: a killed process's leftovers go first
+        _swept = True
+        with contextlib.suppress(OSError):
+            sweep()
+    try:
+        now = _signature(path)
+    except OSError:
+        now = None
     with _COPIES_LOCK:
         kept = _COPIES.get(path)
-        try:
-            now = _signature(path)
-        except OSError:
-            now = None
-        if kept and kept[0] == now and time.monotonic() - kept[2] < COPY_KEEP_SECONDS:
-            return kept[1] / 'state.sqlite'
-    _drop(path)
-    folder = Path(tempfile.mkdtemp(prefix='openclaw-state-'))  # 0700: this user's only
+        if kept and kept.signature == now and time.monotonic() - kept.made < COPY_KEEP_SECONDS:
+            kept.users += 1
+            return kept
+        if kept:
+            _retire(kept)
+    folder = Path(tempfile.mkdtemp(prefix=f'{COPY_PREFIX}{os.getpid()}-'))  # 0700: this user's only
     for _ in range(COPY_TRIES):
         try:
             before = _signature(path)
@@ -118,12 +174,16 @@ def _copy(path):
         except OSError:
             steady = False
         if steady:
+            copy = _Copy(before, folder)
+            copy.users = 1
             with _COPIES_LOCK:
-                _COPIES[path] = (before, folder, time.monotonic())
-            timer = threading.Timer(COPY_KEEP_SECONDS, _drop, (path, folder))
+                if path in _COPIES:  # another read made one meanwhile
+                    _retire(_COPIES[path])
+                _COPIES[path] = copy
+            timer = threading.Timer(COPY_KEEP_SECONDS, _expire, (copy,))
             timer.daemon = True
             timer.start()
-            return folder / 'state.sqlite'
+            return copy
     shutil.rmtree(folder, ignore_errors=True)
     raise Unsteady  # an internal state, never shown: the caller reads nothing this time
 
@@ -140,14 +200,19 @@ def open_state(path, timeout=2):
       next to it, and immutable=1 reads torn pages if OpenClaw starts writing. It is copied, with its -wal, to a private
       temporary folder instead, the source's size and time the same before and after the copy (up to COPY_TRIES
       times), and the copy opened normally. One copy serves every read while the source stays the same, for
-      COPY_KEEP_SECONDS at most (the Routines view asks once per routine), and is deleted after. Never still enough:
-      Unsteady (an sqlite3.OperationalError), and nothing is read this time."""
+      COPY_KEEP_SECONDS at most (the Routines view asks once per routine); it is deleted after, never while a read
+      still uses it, and a killed process's leftover is swept by the next one (sweep). Never still enough: Unsteady
+      (an sqlite3.OperationalError), and nothing is read this time."""
     path = Path(path).absolute()
     live = not _wal_mode(path) or (Path(f'{path}-wal').exists() and Path(f'{path}-shm').exists())
-    target = path if live else _copy(path)
-    with contextlib.closing(sqlite3.connect(f'{target.as_uri()}?mode=ro' if live else str(target), uri=live, timeout=timeout)) as db:
-        db.execute('BEGIN')  # one read transaction: the shared lock is taken by the first query and kept to the end
-        yield db
+    copy = None if live else _acquire(path)
+    try:
+        with contextlib.closing(sqlite3.connect(f'{path.as_uri()}?mode=ro' if live else str(copy.file()), uri=live, timeout=timeout)) as db:
+            db.execute('BEGIN')  # one read transaction: the shared lock is taken by the first query and kept to the end
+            yield db
+    finally:
+        if copy:
+            _release(copy)
 
 
 def scrub(text):
