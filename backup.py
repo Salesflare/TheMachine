@@ -477,7 +477,17 @@ class _NoRelay:
         raise BackupError('The Network is not reached during a restore')
 
 
-def _revoke_fleet(store, config, grants):
+def _same(held, grant):
+    """Whether a setting holds as the journal's row says. An Only about or Never about list's row without its keyed
+    fingerprint (an older row, or a Machine without a message key) has counts only, which a swap within the list
+    keeps: it counts as changed."""
+    newest = None if grant['change'] == 'removed' else grant['now']
+    if newest is not None and str(grant['setting']).startswith('scope:') and ',lists:' not in str(newest):
+        return False
+    return (held or {}).get('now') == newest
+
+
+def _revoke_fleet(store, config, grants, message_key=None):
     """The Network switches and Fleet sharing rules the journal says went off, through fleet.Fleet's own setters
     (set_meta, set_rule), before the service first starts. Returns how many changed."""
     import fleet as fleet_module  # noqa: PLC0415
@@ -485,11 +495,11 @@ def _revoke_fleet(store, config, grants):
     import grant_history  # noqa: PLC0415
     found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
     with store.connect() as db:
-        now = grant_history.held(db, config)
+        now = grant_history.held(db, config, message_key)
     done = 0
     for grant in grants:
         ref, setting = grant['target_id'], grant['setting']
-        if (now.get((grant['target_kind'], ref, setting)) or {}).get('now') == (None if grant['change'] == 'removed' else grant['now']):
+        if _same(now.get((grant['target_kind'], ref, setting)), grant):
             continue  # the snapshot holds it as the journal says
         gone, wanted = grant['change'] == 'removed', grant['now']
         if (grant['target_kind'], ref) == ('machine', 'network'):
@@ -520,8 +530,8 @@ def _revoke_fleet(store, config, grants):
         elif what == 'details' and (gone or wanted == 'off') and held[1]:
             change = {'details': False}
         elif what == 'scope' and not gone and held[0] == 'always':
-            # an Only about or Never about list changed: it can't be rebuilt from counts, so every answer waits for
-            # the owner until they check it (_differs lists it)
+            # an Only about or Never about list changed (its counts or its keyed fingerprint): it can't be rebuilt, so
+            # every answer waits for the owner until they check it (_differs lists it, with no Put back)
             change = {'rule': 'ask'}
         if change:
             with contextlib.suppress(OwnerError, ValueError):  # no longer in that Fleet, or a rule it no longer takes: _differs lists it
@@ -530,19 +540,19 @@ def _revoke_fleet(store, config, grants):
     return done
 
 
-def _differs(db, config, grants):
+def _differs(db, config, grants, message_key=None):
     """Settings a restored Machine still holds otherwise than the journal's newest row says, after what _revoke
     applied (grant_history's own readers): {'kind', 'ref', 'setting', 'now', 'back'}, with `back` the journal's value.
     A setting turned on later is not turned on by a restore, so it is listed too: the owner keeps it as it is or puts
     it back, one by one in Settings (backup_review.py). A connected AI this Machine doesn't have is not listed."""
     import grant_history  # noqa: PLC0415
-    now = grant_history.held(db, config)
+    now = grant_history.held(db, config, message_key)
     out = {}
     for grant in grants:
         key = (grant['target_kind'], grant['target_id'], grant['setting'])
         held = now.get(key)
         newest = None if grant['change'] == 'removed' else grant['now']
-        if (held or {}).get('now') == newest or (held is None and grant['target_kind'] == 'ai_connection'):
+        if _same(held, grant) or (held is None and grant['target_kind'] == 'ai_connection'):
             continue
         out[key] = {'kind': key[0], 'ref': key[1], 'setting': key[2], 'now': (held or {}).get('now'), 'back': newest}
     return list(out.values())
@@ -677,9 +687,9 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
                 done['revoked'] += changed
         grant_history.note_restore(db, config)
     if fleet_grants and _has_tables(store, 'fleet_meta'):
-        done['revoked'] += _revoke_fleet(store, config, fleet_grants)
+        done['revoked'] += _revoke_fleet(store, config, fleet_grants, message_key)
     with store.connect() as db:
-        kept = _differs(db, config, found.get('grants') or [])
+        kept = _differs(db, config, found.get('grants') or [], message_key)
     done['not_applied'] += [f"{i['kind']}:{i['setting'].partition(':')[0]}" for i in kept]
     import backup_review  # noqa: PLC0415
     backup_review.add(config['database'], kept, 'kept', found.get('at') or '')

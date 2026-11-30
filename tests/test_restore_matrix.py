@@ -21,6 +21,7 @@ import fleet
 import follow_ups
 import grant_history
 import machine.main as machine_main
+import message_seal
 import onboarding
 import security_levels
 from machine.app import graph_actions
@@ -87,13 +88,14 @@ class Matrix(unittest.TestCase):
         onboarding.save(self.config_path, config)
         self.config = config
 
-    def restore(self, found=None):
+    def restore(self, found=None, message_key=None):
         """The copy put back, with the journal the old Machine had at its loss (or `found`). Returns the counts."""
         if found is None:
             with self.store.connect() as db:
                 found = backup.journal(db, NOW)
         self.restored = machine_main.Store(self.snap)
-        return backup.apply_journal(self.restored, self.snap_config, json.loads(json.dumps(found)), self.tmp / 'snap-workspace')
+        return backup.apply_journal(self.restored, self.snap_config, json.loads(json.dumps(found)), self.tmp / 'snap-workspace',
+                                    message_key=message_key)
 
     def config_after(self):
         return json.loads(self.snap_config.read_text())
@@ -211,6 +213,37 @@ class Matrix(unittest.TestCase):
             backup_review.settle(self.snap, self.restored, self.snap_config, rule['id'], 'back', fleet=self.fleet(self.restored, self.config_after()))
         self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'ask')
         self.assertTrue(backup_review.settle(self.snap, self.restored, self.snap_config, rule['id'], 'keep'))
+
+    def test_a_name_swapped_within_a_never_about_list_waits_for_the_owner(self):
+        key = message_seal.load_key(self.db, create=True)  # the old Machine's, opened with the recovery key at a restore
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex']})
+        self.snapshot()
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', scope={'never': ['Hooli']})  # same count
+        with self.store.connect() as db:
+            said = grant_history.newest(db)
+        said = next(g['now'] for g in said if g['setting'] == 'scope:relationships:*')
+        self.assertTrue(said.startswith('only:0,never:1,work_only:on,lists:'))
+        self.assertNotIn('Hooli', said)  # keyed, never the names
+        self.restore(message_key=key)
+        self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'ask')
+        rule = next(i for i in self.review() if i['setting'] == 'rule')
+        self.assertEqual((rule['now'], rule['back'], rule['can_back']), ('ask', 'always', False))
+
+    def test_an_unchanged_list_with_its_fingerprint_stays_as_it_was(self):
+        key = message_seal.load_key(self.db, create=True)
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex']})
+        self.snapshot()
+        self.restore(message_key=key)
+        self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'always')
+
+    def test_an_older_list_row_without_a_fingerprint_counts_as_changed(self):
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex']})
+        self.snapshot()
+        with self.store.connect() as db:
+            found = backup.journal(db, NOW)
+        self.assertTrue(any(g['setting'] == 'scope:relationships:*' and ',lists:' not in g['now'] for g in found['grants']))
+        self.restore(found)
+        self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'ask')
 
     def test_a_connection_taken_off_the_team_graph_stays_off(self):
         self.fleet().set_meta('graph_conn:' + WORK_FLEET, {'work': True})

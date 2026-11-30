@@ -19,7 +19,8 @@ the time, and who allowed it?"
 - account_id: the account it is about, so Work Fleet removal's sweep by column reaches it.
 
 It never holds a credential, a token, a key, an address or a name: a reader below copies only the fields it names,
-values that are not short codes are stored as `set`, and a Fleet rule's Only about list as counts.
+values that are not short codes are stored as `set`, and a Fleet rule's Only about and Never about lists as counts
+with a keyed fingerprint (lists_key).
 
 How it is written: every setting it covers has a reader in SOURCES that says how things are now. A writer of such a
 setting calls note() after its write, in the same transaction; note() compares the reader with the last recorded state
@@ -37,6 +38,8 @@ Deletion: an account's rows and links go with its Work Fleet removal (the `accou
 work_removal.purge), and so do the rows about Work Fleets (forget_work). Account deletion deletes the database."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
 import sqlite3
@@ -176,11 +179,33 @@ def _meta(db, key):
     return found if isinstance(found, dict) else {}
 
 
-def _read_fleet(db, config):
+def lists_key(db, message_key=None):
+    """The key a Fleet rule's Only about and Never about lists are fingerprinted with: derived from this Machine's
+    message key (or the one given: a restore's), as backup._journal_key derives the journal's, so a reader of the
+    history can't test a guess at a name. None without a message key: counts only then."""
+    key = message_key
+    if key is None:
+        import message_seal  # noqa: PLC0415
+        main = next((r[2] for r in db.execute('PRAGMA database_list').fetchall() if r[1] == 'main'), '')
+        try:
+            key = message_seal.load_key(Path(main)) if main else None
+        except (message_seal.SealError, OSError, ValueError):
+            return None
+    return hashlib.blake2b(b'grant-scope-lists', key=key, digest_size=32).digest() if key else None
+
+
+def _lists_mac(key, scope):
+    plain = json.dumps([sorted(str(x) for x in scope.get(name) or []) for name in ('only', 'never')], ensure_ascii=False)
+    return hmac.new(key, plain.encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def _read_fleet(db, config, message_key=None):
     """The Fleets this Machine is in with each one's level, the sharing rules per kind of question (a Team Graph's
-    among them), and the Network's two discovery switches. An Only about list is stored as counts, never its terms."""
+    among them), and the Network's two discovery switches. An Only about or Never about list is stored as counts and
+    a keyed fingerprint (lists_key), never its terms."""
     if not _has(db, 'fleet_meta') or not _has(db, 'fleet_rules'):
         return None
+    mac_key = lists_key(db, message_key) if _has(db, 'fleet_scopes') else None
     out, sides = [], {}
     for f in _meta(db, 'directory').get('fleets') or []:
         if not isinstance(f, dict) or not f.get('id'):
@@ -204,6 +229,8 @@ def _read_fleet(db, config):
             scope = scope if isinstance(scope, dict) else {}
             said = 'only:%d,never:%d,work_only:%s' % (len(scope.get('only') or []), len(scope.get('never') or []),
                                                       OFF if scope.get('work_only') is False else ON)
+            if mac_key:  # a swap within a list keeps its counts: the keyed fingerprint tells it (backup.apply_journal)
+                said += ',lists:' + _lists_mac(mac_key, scope)
             out.append(_item('sharing', 'fleet', r[0], f'scope:{r[2]}:{r[1]}', said, sides.get(r[0], '')))
     network = _meta(db, 'network')
     out += [_item('sharing', 'machine', 'network', key, bool(network[key])) for key in NETWORK_SWITCHES if key in network]
@@ -518,12 +545,13 @@ def newest(db):
         '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
 
 
-def held(db, config):
-    """Today's settings as the readers see them: {(target_kind, target_id, setting): item}."""
+def held(db, config, message_key=None):
+    """Today's settings as the readers see them: {(target_kind, target_id, setting): item}. message_key: the one
+    the lists' fingerprints are compared with (a restore's), when it isn't this database's own."""
     out = {}
     for reader, _, _ in SOURCES.values():
         try:
-            out.update(dict(reader(db, config) or []))
+            out.update(dict((reader(db, config, message_key) if reader is _read_fleet else reader(db, config)) or []))
         except sqlite3.Error:
             continue
     return out
