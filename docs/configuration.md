@@ -115,6 +115,7 @@
 | `chat_model`, `chat_fast` | OpenClaw's own | The default model and thinking level for to-do chats (Settings, Model), only what differs from OpenClaw's; and the Fast choice of a chat's model menu |
 | `codex` | `codex` on `PATH` | The Codex CLI that reads ChatGPT usage limit resets; `false` never asks it |
 | `claude` | `claude` on `PATH`, else `~/.local/bin/claude` | The Claude Code CLI whose plan (`claude auth status`) decides whether The Machine asks you to turn off model training, and that reports a Claude plan's usage windows; `false` never asks it for usage |
+| `ai_spoken_brief` | `false` | `true` gives connected AIs `get_spoken_brief`, the morning brief said aloud ([Behind a flag](ai-connections.md#behind-a-flag)) |
 | `ai_learnings` | `true` | `false` turns it off. Connected AIs get `get_learnings`, `get_brief` and `save_learning`, and the brief at the start of each chat ([Learnings and the brief](ai-connections.md#learnings-and-the-brief)) |
 | `ai_calendar` | `false` | `true` gives connected AIs `list_events`, the owner's day from their calendars ([Behind a flag](ai-connections.md#behind-a-flag)) |
 | `ai_training_off` | `[]` | The providers (`chatgpt`, `claude`) you pressed Done for on the line that asks you to turn off model training in a personal plan; the hosted setup page can set it too |
