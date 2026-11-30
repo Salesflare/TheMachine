@@ -38,6 +38,11 @@ PER_HOUR = 3000
 REQUESTS_PER_MINUTE = 30
 INBOX_MAX = 5000
 KEY_MAX, TITLE_MAX, TEXT_MAX, SUB_TEXT_MAX = 512, 1000, 4000, 200
+# Android's notification categories (Notification.CATEGORY_*): what the overlap rule reads (exclusions.COVERS, mail and
+# chat messages a connection brings in itself). Anything else the app sends is kept as none.
+CATEGORIES = frozenset({'alarm', 'call', 'email', 'error', 'event', 'msg', 'navigation', 'progress', 'promo', 'recommendation',
+                        'reminder', 'service', 'social', 'status', 'sys', 'transport', 'missed_call', 'stopwatch',
+                        'location_sharing', 'workout', 'voicemail', 'car_emergency', 'car_warning', 'car_information'})
 AHEAD_MS = 3600 * 1000  # a phone's clock ahead of the Machine's: a time later than this from now counts as now + AHEAD_MS
 PHONES_MAX = 10  # phones with a live token per Machine: a new one beyond it ends the oldest
 SILENT_HOURS = 4  # a phone with notification access silent this long (four missed hourly heartbeats): Needs you says so
@@ -198,7 +203,7 @@ def envelope(device, item, clock=time.time):
     for one that never comes in: the app's own, ongoing, or a malformed one (ValueError). Its time is at most an hour
     ahead of the Machine's (AHEAD_MS), so a phone's wrong clock can't hold a notification above every later one.
     sub_text: Android's line for the account it is about (an address, a workspace), when the app sends one: sealed in
-    the inbox as the text is."""
+    the inbox as the text is. category: Android's (CATEGORIES), else None."""
     if not isinstance(item, dict):
         raise ValueError('notification')
     key, package, at_ms, change = item.get('key'), item.get('package'), item.get('posted_at_ms'), item.get('change', 'posted')
@@ -222,7 +227,8 @@ def envelope(device, item, clock=time.time):
     # One row per phone, key, time and change: the same notification sent twice (a retried batch) is one row
     identity = hashlib.sha256(f'{device}\n{key_hash}\n{at_ms}\n{change}'.encode()).hexdigest()[:40]
     entry = {'id': 'app:' + identity, 'at_ms': at, 'change': change, 'package_name': package, 'notification_key_hash': key_hash,
-             'text': text, 'security_code_omitted': sensitive, 'device': device}
+             'text': text, 'security_code_omitted': sensitive, 'device': device,
+             'category': category if isinstance(category := item.get('category'), str) and category in CATEGORIES else None}
     if sub and not ONE_TIME_CODE.search(sub):
         entry['sub_text'] = sub
     return entry

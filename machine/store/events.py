@@ -443,6 +443,8 @@ class EventsStore:
                         event['metadata']['account_line'] = raw['sub_text']
                     else:
                         event['metadata'].pop('account_line', None)
+                    if 'category' in raw:  # Android's, from The Machine app (phone_app.CATEGORIES): the overlap rule's
+                        event['metadata']['category'] = raw['category']
                     event['metadata'].update(is_active=True, change='posted',
                         security_code_omitted=raw.get('security_code_omitted',False),
                         last_notification_event_ms=raw['at_ms'], last_notification_event_id=raw['id'],

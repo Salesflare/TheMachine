@@ -300,6 +300,18 @@ class PhoneApp(unittest.TestCase):
         import message_seal
         self.assertNotIn('account_line', message_seal.PLAIN_METADATA)  # sealed at rest with the rest of the notification
 
+    def test_androids_category_is_kept_when_it_is_one_of_androids_else_none(self):
+        """The overlap rule (exclusions.COVERS) reads metadata `category`: Android's own words only, never what a phone
+        makes up, and a wrong type is no error."""
+        sent = {'k1': 'email', 'k2': 'msg', 'k3': None, 'k4': 'EMAIL', 'k5': 'msg; drop table', 'k6': ['msg'], 'k7': 7, 'k8': 'missed_call'}
+        with pinned(NOW):
+            self.assertEqual(self.accept(batch(*(note(key=k, category=c) for k, c in sent.items()), note(key='k9')))['accepted'], 9)
+        with pinned('2026-11-30T12:30:00+00:00'):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        kept = sorted(str(e['metadata'].get('category')) for e in self.store.events([ACCOUNT['id']]))
+        self.assertEqual(kept, sorted(['email', 'msg', 'missed_call'] + ['None'] * 6))
+        self.assertTrue({'email', 'msg', 'call', 'event', 'reminder', 'social'} <= phone_app.CATEGORIES)
+
     def test_an_app_phone_offline_says_to_open_the_machine_app_not_openclaw(self):
         import onboarding
         self.assertIn('The Machine app', onboarding.hint('android_offline', ACCOUNT))
