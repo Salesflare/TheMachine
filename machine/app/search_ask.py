@@ -87,6 +87,22 @@ def sender_full(meta, other):
     return f'{name} ({address[0][1]})' if address and name_words(name) == name_words(other) else name
 
 
+def ask_error(step, error):
+    """{'error': True, 'reason', 'message'} for a question its model turn didn't answer, with what the owner can do: the
+    hour's questions were all asked ('limit'), the model was slower than the turn may take ('late': a busy model or
+    Gateway, so a minute later it often answers), or it couldn't be reached ('unreachable': its sign-in or service).
+    Older apps show their own words for {'error': True} and leave the rest."""
+    import help_chat
+    if isinstance(error, search_ask.Unavailable):
+        reason, message = 'limit', i18n.t('That’s a lot of questions for one hour. Try again a bit later.')
+    elif isinstance(error, help_chat.Unavailable) and error.reason == 'late':
+        reason, message = 'late', i18n.t('Your model is slow to answer right now. Try again in a minute.')
+    else:
+        reason, message = 'unreachable', i18n.t('Can’t reach your model right now. Check it in Settings, Model.')
+    LOG.info('search ask not %s error=%s reason=%s', step, type(error).__name__, reason)
+    return {'error': True, 'reason': reason, 'message': message}
+
+
 class SearchAskApp:
     ACTIONS = {'search_ask': 'search_ask_action', 'search_ask_examples': 'search_ask_examples_action'}
 
@@ -489,8 +505,7 @@ class SearchAskApp:
             if read is not None and not read['question']:
                 return {'none': True}
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
-            LOG.info('search ask not planned error=%s', type(error).__name__)
-            return {'error': True}
+            return ask_error('planned', error)
         try:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
@@ -530,8 +545,7 @@ class SearchAskApp:
                         found.pop('short', None)
             memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
-            LOG.info('search ask not answered error=%s', type(error).__name__)
-            return {'error': True}
+            return ask_error('answered', error)
         if found and scope:
             cited = {s['id'] for s in found['sources']}
             rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine) if s['id'] not in cited),

@@ -87,7 +87,7 @@ def late(timeout):
     CLI was stopped (took too long); with more time than the CLI waits, the CLI gave up on the Gateway (can't reach)."""
     if float(timeout) > CLI_GATEWAY_SECONDS:
         return help_chat.Unavailable(help_chat.t('Help can’t reach your model right now.'))
-    return help_chat.Unavailable(help_chat.t('Help took too long to answer. Try again.'))
+    return help_chat.too_long()
 
 
 class Service:

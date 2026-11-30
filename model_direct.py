@@ -41,7 +41,7 @@ import uuid
 from pathlib import Path
 
 import models
-from help_chat import Unavailable
+from help_chat import Unavailable, too_long
 from i18n import t
 from machine.credentials import APP_TOKEN, CHATGPT, enabled
 from machine.credentials.broker import Client, Refused
@@ -260,7 +260,7 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
         error.close()
         raise Down(f'http_{error.code}') from None  # answered with an error, nothing else: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):
-        raise Unavailable(t('Help took too long to answer. Try again.')) from None  # it may be answering: never again
+        raise too_long() from None  # it may be answering: never again
     except urllib.error.URLError as error:  # urllib wraps the connect and send: OpenAI never had the whole turn
         raise Down(type(error.reason).__name__) from None
     except (OSError, http.client.HTTPException):  # sent, then the connection dropped before a status: never again
@@ -272,7 +272,7 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
     except _Refused as refused:
         raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):
-        raise Unavailable(t('Help took too long to answer. Try again.')) from None
+        raise too_long() from None
     except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream
         raise Unavailable(t('Help can’t reach your model right now.')) from None
     if not answer:
