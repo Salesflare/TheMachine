@@ -371,7 +371,52 @@ class Records(unittest.TestCase):
             self.assertEqual(len(oc.read_state(self.config)[0][0]), len(JOBS))
         self.assertEqual(len(copies), 1)
         self.assertNotEqual(copies[0].parent, self.state.parent)
-        self.assertFalse(copies[0].parent.exists())  # the private copy is gone once read
+        self.assertEqual(copies[0].parent.stat().st_mode & 0o777, 0o700)  # this user's only
+        routine_imports._drop_all()
+        self.assertFalse(copies[0].parent.exists())  # and deleted when let go
+
+    def test_one_view_copies_a_stopped_openclaws_database_once(self):
+        """The Routines view asks still_on once per routine: one copy serves them all while the source stays the same,
+        a changed source or the end of COPY_KEEP_SECONDS brings a new one, and the old one is deleted."""
+        import routine_imports
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        copies = []
+        real = routine_imports.shutil.copyfile
+        with patch.object(routine_imports.shutil, 'copyfile', lambda a, b: copies.append(Path(b)) or real(a, b)):
+            routine_imports.jobs(self.config, TODAY)
+            for job_id in (OFF, HOURLY, COMMAND, SORTED, TAKEN) * 4:  # a view with twenty routines
+                routine_imports.still_on(self.config, job_id)
+            self.assertEqual(len(copies), 1)
+            with closing(sqlite3.connect(self.state)) as db, db:  # OpenClaw ran and stopped: a new copy, the old one gone
+                db.execute("UPDATE cron_jobs SET name='Inbox sweep, hourly' WHERE job_id=?", (HOURLY,))
+            self.assertIn('Inbox sweep, hourly', [j['name'] for j in oc.read_state(self.config)[0][0]])
+            self.assertEqual(len(copies), 2)
+            self.assertFalse(copies[0].parent.exists())
+            later = time.monotonic() + routine_imports.COPY_KEEP_SECONDS + 1
+            with patch.object(routine_imports.time, 'monotonic', lambda: later):
+                routine_imports.still_on(self.config, OFF)
+            self.assertEqual(len(copies), 3)
+            self.assertFalse(copies[1].parent.exists())
+        routine_imports._drop_all()
+        self.assertFalse(copies[2].parent.exists())
+
+    def test_a_crashed_openclaws_wal_without_its_shm_gets_no_new_file(self):
+        """After a crash a -wal can be there without its -shm: even mode=ro would make the -shm. It is read from a copy
+        (with the -wal's committed writes) and OpenClaw's folder keeps exactly its files."""
+        import routine_imports
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        self.openclaw('db.execute("PRAGMA journal_mode=WAL")\ndb.execute("PRAGMA wal_autocheckpoint=0")\n'
+                      'db.execute("UPDATE cron_jobs SET name=\'Inbox sweep, in the wal\' WHERE job_id=\'' + HOURLY + '\'")\nos._exit(0)\n')
+        Path(f'{self.state}-shm').unlink(missing_ok=True)
+        self.assertTrue(Path(f'{self.state}-wal').exists())
+        before = files_digest(self.state.parent)
+        self.assertIn('Inbox sweep, in the wal', [j['name'] for j in oc.read_state(self.config)[0][0]])
+        self.assertTrue(routine_imports.still_on(self.config, HOURLY))
+        self.run_pass()
+        self.assertEqual(files_digest(self.state.parent), before)
+        routine_imports._drop_all()
 
     def test_no_openclaw_no_records(self):
         self.config = {'openclaw_state': str(self.dir / 'none' / 'openclaw.sqlite')}

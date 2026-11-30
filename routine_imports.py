@@ -12,6 +12,7 @@ collector and model pair: its prompt names the command job by id or name). A com
 comes along.
 
 Nothing here changes OpenClaw. Turning an old job off happens only on the owner's tap (openclaw-cron-off.mjs)."""
+import atexit
 import contextlib
 import datetime as dt
 import json
@@ -21,6 +22,8 @@ import shlex
 import shutil
 import sqlite3
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 import recurring
@@ -51,8 +54,11 @@ COPY_TRIES = 3
 
 def _wal_mode(path):
     """Whether the database file says WAL (header bytes 18 and 19 are 2)."""
-    with open(path, 'rb') as f:
-        head = f.read(20)
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(20)
+    except OSError:  # not there: the read-only open says so, as an sqlite3 error
+        return False
     return len(head) == 20 and head[18] == 2 and head[19] == 2
 
 
@@ -61,37 +67,85 @@ def _still(path):
     return st.st_size, st.st_mtime_ns
 
 
+COPY_KEEP_SECONDS = 60  # one copy serves every read in that time while the source stays the same (a view's routines)
+_COPIES = {}            # source path -> (its size and time, the private folder, when it was made)
+_COPIES_LOCK = threading.Lock()
+
+
+def _signature(path):
+    """The source's size and time, and its -wal's when there is one."""
+    wal = Path(f'{path}-wal')
+    return _still(path), (_still(wal) if wal.exists() else None)
+
+
+def _drop(path, folder=None):
+    """Delete a copy: this source's (any folder), or only this folder if it is still the one kept."""
+    with _COPIES_LOCK:
+        kept = _COPIES.get(path)
+        if kept and (folder is None or kept[1] == folder):
+            del _COPIES[path]
+            shutil.rmtree(kept[1], ignore_errors=True)
+
+
+@atexit.register
+def _drop_all():
+    for path in list(_COPIES):
+        _drop(path)
+
+
+def _copy(path):
+    """A private copy of the state database (and its -wal), the source the same before and after; reused while the
+    source is unchanged, for COPY_KEEP_SECONDS at most, then deleted."""
+    with _COPIES_LOCK:
+        kept = _COPIES.get(path)
+        try:
+            now = _signature(path)
+        except OSError:
+            now = None
+        if kept and kept[0] == now and time.monotonic() - kept[2] < COPY_KEEP_SECONDS:
+            return kept[1] / 'state.sqlite'
+    _drop(path)
+    folder = Path(tempfile.mkdtemp(prefix='openclaw-state-'))  # 0700: this user's only
+    for _ in range(COPY_TRIES):
+        try:
+            before = _signature(path)
+            shutil.copyfile(path, folder / 'state.sqlite')
+            if before[1] is not None:
+                shutil.copyfile(f'{path}-wal', folder / 'state.sqlite-wal')
+            elif (folder / 'state.sqlite-wal').exists():
+                (folder / 'state.sqlite-wal').unlink()
+            steady = _signature(path) == before
+        except OSError:
+            steady = False
+        if steady:
+            with _COPIES_LOCK:
+                _COPIES[path] = (before, folder, time.monotonic())
+            timer = threading.Timer(COPY_KEEP_SECONDS, _drop, (path, folder))
+            timer.daemon = True
+            timer.start()
+            return folder / 'state.sqlite'
+    shutil.rmtree(folder, ignore_errors=True)
+    raise Unsteady  # an internal state, never shown: the caller reads nothing this time
+
+
 @contextlib.contextmanager
 def open_state(path, timeout=2):
     """OpenClaw's state database, read-only, whole, and leaving no file in its folder. A connection inside one read
     transaction, so every query in it sees the same moment.
 
-    - A rollback-journal database, or a WAL one whose -wal is there (OpenClaw running, keeping those files itself):
-      mode=ro. A reader holds SQLite's shared lock, so a write in progress is never half seen, and a hot journal left by
-      a crash makes the read fail rather than read the half-written pages.
-    - A WAL database with no -wal (OpenClaw stopped): even mode=ro would make a -wal and a -shm next to it, and
-      immutable=1 reads torn pages if OpenClaw starts writing. It is copied to a private temporary folder instead, the
-      file's size and time the same before and after the copy (up to COPY_TRIES times), and the copy opened normally.
-      Never still enough: Unsteady (an sqlite3.OperationalError), and nothing is read this time."""
+    - A rollback-journal database, or a WAL one whose -wal and -shm are both there (OpenClaw running, keeping those
+      files itself): mode=ro. A reader holds SQLite's shared lock, so a write in progress is never half seen, and a hot
+      journal left by a crash makes the read fail rather than read the half-written pages.
+    - A WAL database missing its -wal (OpenClaw stopped) or its -shm (a crash): even mode=ro would make the missing file
+      next to it, and immutable=1 reads torn pages if OpenClaw starts writing. It is copied, with its -wal, to a private
+      temporary folder instead, the source's size and time the same before and after the copy (up to COPY_TRIES
+      times), and the copy opened normally. One copy serves every read while the source stays the same, for
+      COPY_KEEP_SECONDS at most (the Routines view asks once per routine), and is deleted after. Never still enough:
+      Unsteady (an sqlite3.OperationalError), and nothing is read this time."""
     path = Path(path).absolute()
-    with contextlib.ExitStack() as stack:
-        target = path
-        if _wal_mode(path) and not Path(f'{path}-wal').exists():
-            folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='openclaw-state-')))
-            for _ in range(COPY_TRIES):
-                try:
-                    before = _still(path)
-                    shutil.copyfile(path, folder / 'state.sqlite')
-                    steady = _still(path) == before and not Path(f'{path}-wal').exists()
-                except OSError:
-                    steady = False
-                if steady:
-                    target = folder / 'state.sqlite'
-                    break
-            else:
-                raise Unsteady  # an internal state, never shown: the caller reads nothing this time
-        db = stack.enter_context(contextlib.closing(sqlite3.connect(
-            f'{target.as_uri()}?mode=ro' if target == path else str(target), uri=target == path, timeout=timeout)))
+    live = not _wal_mode(path) or (Path(f'{path}-wal').exists() and Path(f'{path}-shm').exists())
+    target = path if live else _copy(path)
+    with contextlib.closing(sqlite3.connect(f'{target.as_uri()}?mode=ro' if live else str(target), uri=live, timeout=timeout)) as db:
         db.execute('BEGIN')  # one read transaction: the shared lock is taken by the first query and kept to the end
         yield db
 

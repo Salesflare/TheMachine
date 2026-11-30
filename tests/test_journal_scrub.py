@@ -70,6 +70,10 @@ SECRETS = [  # (text, the part that must not stay)
     ('curl -H "X-Auth-Tok' + 'en: ' + 'hunter' + '2727' + '" https://api.example.com', 'hunter2727'),
     ('curl -H "PRIVATE' + '-TOKEN: ' + 'abcdef654321xyz' + '" https://gitlab.example.com', 'abcdef654321xyz'),
     ('curl -H "Authorization: token ' + 'ghx9Qw2' + '" https://api.example.com', 'ghx9Qw2'),
+    ('curl -d "{\\"tok' + 'en\\": \\"' + 'hunter' + '3131' + '\\"}" https://x.example.com', 'hunter3131'),
+    ("tool --password='" + 'hunter 22x' + "' --verbose", 'hunter 22x'),
+    ('aws configure set aws_secret_access_key ' + 'zq81xk42' + 'mm77pp', 'zq81xk42mm77pp'),
+    ('config set api-tok' + 'en ' + 'hunter' + '4242', 'hunter4242'),
 ]
 CODES = [
     ('Your verification code is 482913. It expires in 10 minutes.', '482913'),
@@ -147,6 +151,8 @@ ORDINARY = [  # must pass unchanged, byte for byte
     'export GITHUB_TOKEN=$(cat ~/.gh) API_KEY=${API_KEY} DB_PASSWORD=$DB_PASSWORD',
     'The password reset link is below; the password policy changed. Pick a password manager you trust.',
     'Run fetch --token $TOKEN --since 7d, then --password-stdin for the registry.',
+    'export LOG_LEVEL=debug PAGE_TOKEN_LIMIT=500 KEY_ROTATION_ENABLED=true, then run --token-budget=2000.',
+    'Bind it as {"key": "Enter", "max_tokens": "500"}, and read the api_key rotation policy before the secret_santa list.',
 ]
 
 

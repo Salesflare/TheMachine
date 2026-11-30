@@ -1486,11 +1486,14 @@ outlives OpenClaw and a later step can learn from it. At most once a day, from t
   never its environment.
 
 Every text kept passes `journal_scrub.text`, so a secret in any shape it knows stays out: an env variable or flag whose
-name holds pass, pwd, secret, token, key or auth, a header whose name holds token, auth or key, a password in an
-address (with or without a user), on curl, mysql or sshpass, or in words, and a provider's key. OpenClaw's state
+name holds pass, pwd, secret, token, key or auth (a quoted value whole), a quoted JSON key with such a name, a
+setting's name and its value apart, a header whose name holds token, auth or key, a password in an address (with or
+without a user), on curl, mysql or sshpass, or in words, and a provider's key. A short plain number next to a name
+that only holds the word (`PAGE_TOKEN_LIMIT=500`) stays. OpenClaw's state
 database is read whole and read-only (`routine_imports.open_state`): in one read transaction under SQLite's shared
-lock, or, when OpenClaw is stopped, from a copy in a private temporary folder whose source stayed still while it was
-copied, so no `-wal` or `-shm` appears in its folder. A database that is mid-write, crashed mid-write or kept
+lock, or, when OpenClaw is stopped or crashed (a WAL database without its `-wal` or `-shm`), from a copy in a private
+temporary folder whose source stayed still while it was copied, so no `-wal` or `-shm` appears in its folder. One copy
+serves every read while the source is unchanged, for a minute at most, and is then deleted. A database that is mid-write, crashed mid-write or kept
 changing is not read that round, and nothing is marked gone. It may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
 never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
 records.

@@ -153,14 +153,22 @@ def _key_value(match):
 # name holds a secret's word gets its value removed, whatever its length (`PGPASSWORD=…`, `export TOKEN=…`,
 # `--token=…`, `--secret …`); any header whose name holds token, auth or key (`X-Auth-Token:`, `PRIVATE-TOKEN:`,
 # `Authorization: token …`); a user's password on curl (`-u user:…`); mysql's `-p…` and sshpass's `-p …`; a password
-# said in words ("with password hunter2x"). A variable (`$TOKEN`, `$(cat …)`) is a reference, not a secret; a flag's
+# said in words ("with password hunter2x"); a quoted key in JSON, its quotes escaped or not; a setting's name ending in
+# the word and its value apart (`set aws_secret_access_key …`). A quoted value goes whole, spaces and all. A short plain
+# number or switch next to a name that only holds the word is a setting (PAGE_TOKEN_LIMIT=500). A variable (`$TOKEN`, `$(cat …)`) is a reference, not a secret; a flag's
 # value apart from it counts only when the name ends in the word (`--token-ttl 3600` and `--password-file ~/.pw` stay).
 _COMMAND_WORDS = ('pass', 'pwd', 'secret', 'credential', 'token', 'key', 'auth', 'wachtwoord', 'senha',
                   '-u', '--user', 'mysql', 'mariadb', 'sshpass')
 _SECRET_WORD = re.compile(r'pass|pwd|secret|token|key(?!board|note)|auth(?!ors?\b)|credential', re.I)
 _ENDS_SECRET = re.compile(r'(?:pass(?:word|wd|phrase)?|pwd|secret|token|key|auth|credentials?)$', re.I)
-_ENV = re.compile(r'(?<![\w$-])(export[ \t]+[A-Za-z_]\w*|[A-Z_][A-Z0-9_]*)(=["\']?)([^\s"\'`;&|()]{1,512})')
-_FLAG = re.compile(r'(?<![\w-])(--?[A-Za-z][\w-]*)(=["\']?|[ \t]+["\']?)([^\s"\'`;&|<>()]{1,512})')
+_VALUE = r'(\'[^\'\n]{1,512}\'|"[^"\n]{1,512}"|[^\s"\'`;&|<>()]{1,512})'  # quoted (spaces and all) or a bare word
+_ENV = re.compile(r'(?<![\w$-])(export[ \t]+[A-Za-z_]\w*|[A-Z_][A-Z0-9_]*)(=)' + _VALUE)
+_FLAG = re.compile(r'(?<![\w-])(--?[A-Za-z][\w-]*)(=|[ \t]+)' + _VALUE)
+# a quoted key in a JSON-shaped string, its quotes escaped or not: {"token": "…"}, {\"token\": \"…\"}
+_QUOTED_KEY = re.compile(r'(\\?["\'])([A-Za-z][\w.-]{0,64})\1([ \t]*[:=][ \t]*)(\\?["\'])([^"\'\\\n]{1,512})\4')
+# a setting's name and its value apart: `aws configure set aws_secret_access_key …`, `config set api-token …`
+_NAMED_ARG = re.compile(r'(?<![\w$-])([A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+)([ \t]+)([^\s"\'`;&|<>()]{8,512})')
+_PLAIN = re.compile(r'\d{1,6}|true|false|yes|no|on|off|none|null', re.I)  # PAGE_TOKEN_LIMIT=500: a setting, not a secret
 _NAMED_HEADER = re.compile(r'(?<![\w-])([A-Za-z][\w-]*)([ \t]*:[ \t]*)([^\r\n"\'`]+)')
 _USER_PASSWORD = re.compile(r'(?<![\w-])((?:-u|--user)(?:[ \t]+|=)["\']?[^\s:"\'@/]{1,64}:)(?!//)([^\s"\']{1,256})')
 _DASH_P = re.compile(r'\b((?:mysql\w*|mariadb\w*)\b[^\n|;&]*?(?<![\w-])-p|sshpass\b[^\n|;&]*?(?<![\w-])-p[ \t]*)([^\s"\'-][^\s"\']*)')
@@ -173,19 +181,49 @@ def _reference(value):
 
 
 def _env(match):
-    name, value = match.group(1).split()[-1], match.group(3)
-    if not _SECRET_WORD.search(name) or _reference(value):
+    name, value = match.group(1).split()[-1], _unquoted(match.group(3))
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value):
         return match.group(0)
-    return match.group(1) + match.group(2) + mark(SECRET)
+    return match.group(1) + match.group(2) + _marked(match.group(3))
+
+
+def _unquoted(value):
+    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] and value[0] in '"\'' else value
+
+
+def _marked(value):
+    """The secret's mark in place of the value, its quotes kept."""
+    return value[0] + mark(SECRET) + value[0] if _unquoted(value) != value else mark(SECRET)
+
+
+def _setting(name, value):
+    """A short plain number or switch next to a name that only holds a secret's word (PAGE_TOKEN_LIMIT=500): kept."""
+    return not _ENDS_SECRET.search(name) and _PLAIN.fullmatch(value.rstrip('.,:!?')) is not None  # the sentence's own stop
 
 
 def _flag(match):
-    name, joint, value = match.group(1).lstrip('-'), match.group(2), match.group(3)
-    if not _SECRET_WORD.search(name) or _reference(value):
+    name, joint, value = match.group(1).lstrip('-'), match.group(2), _unquoted(match.group(3))
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value):
         return match.group(0)
-    if joint.startswith('=') or (_ENDS_SECRET.search(name) and not value.startswith(('-', '/', '~', '.'))):
-        return match.group(1) + joint + mark(SECRET)
+    if joint == '=' or (_ENDS_SECRET.search(name) and not value.startswith(('-', '/', '~', '.'))):
+        return match.group(1) + joint + _marked(match.group(3))
     return match.group(0)  # a flag's value apart: the next argument, a path, or a name that only holds the word
+
+
+def _quoted_key(match):
+    name, value = match.group(2), match.group(5)
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value) or \
+            (_WORD.fullmatch(value) and _name(name) not in _STRICT_NAMES):  # {"key": "Enter"}: a word, not a secret
+        return match.group(0)
+    return match.group(1) + match.group(2) + match.group(1) + match.group(3) + match.group(4) + mark(SECRET) + match.group(4)
+
+
+def _named_arg(match):
+    name, value = match.group(1), match.group(3)
+    if not _ENDS_SECRET.search(name) or _reference(value) or value.startswith(('-', '/', '~', '.')) or \
+            not (re.search(r'\d', value) or len(value) >= 16) or _WORD.fullmatch(value):
+        return match.group(0)  # "the api_key rotation": a word after it, not a key
+    return match.group(1) + match.group(2) + mark(SECRET)
 
 
 def _named_header(match):
@@ -206,8 +244,10 @@ def _said(match):
 
 
 def _command_line(part):
+    part = _QUOTED_KEY.sub(_quoted_key, part)
     part = _ENV.sub(_env, part)
     part = _FLAG.sub(_flag, part)
+    part = _NAMED_ARG.sub(_named_arg, part)
     part = _NAMED_HEADER.sub(_named_header, part)
     part = _USER_PASSWORD.sub(lambda m: m.group(1) + mark(SECRET), part)
     part = _DASH_P.sub(lambda m: m.group(1) + mark(SECRET), part)
