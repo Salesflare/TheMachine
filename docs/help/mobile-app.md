@@ -5,7 +5,7 @@ summary: The Machine as an app on iPhone and Android: notifications for your to-
 covers: mobile-app
 code: notify.py, assistant.py, file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest
 order: 3
-keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push
+keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice
 ---
 The mobile app opens your own dashboard, signed in as on the web. Get it on the [App Store](https://apps.apple.com/app/id6829875215) for iPhone and iPad, or on [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) for Android.
 
@@ -36,6 +36,18 @@ With **Text in notifications** off in **Settings**, **Security**, it keeps the f
 They follow the same rules as push on the web: what you picked per kind in [Notifications](notifications.md), your [work hours](work-hours.md), and nothing while you are using a dashboard.
 
 Each phone with the app shows in **Settings**, **Notifications** as a **Phone with the app**. **Remove** stops its notifications. A self-hosted Machine needs The Machine Network for them; the app works without them.
+
+## Siri
+
+On iPhone and iPad, Siri works with The Machine without any setup. Say the app's name in the request, like "Add a to-do in The Machine". The same shortcuts are in the Shortcuts app.
+
+- "Add a to-do", in your own words.
+- "What's open with someone": your open to-dos and promises with a person or company.
+- "What did I promise": your open promises, soonest due first.
+- "Snooze a to-do" (until tomorrow) or "Mark a to-do done".
+- "Send a draft", by email, chat or in a doc: Siri shows and reads who it goes to, the subject, the whole draft and its attachments, then asks you to confirm. It goes after 10 seconds, so you can still **Undo** in the to-do's chat. If the draft changed in the meantime, Siri reads the new one and asks again. Activity says it was approved with Siri.
+
+Siri only works with the phone unlocked. It needs a Machine on the latest version.
 
 ## Share to The Machine
 
