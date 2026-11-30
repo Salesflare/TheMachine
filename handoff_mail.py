@@ -144,7 +144,8 @@ class HandoffMail:
             network = getattr(self.app, 'fleet', None)
             labels = network.thread_labels(db, rows) if network and rows else {}
         work = set(fleet.work_accounts(self.app.config))
-        team = {r['id'] for r in rows if r['account_id'] in work and (labels.get(r['id']) or {}).get('share') == 'team'}
+        team = {r['id'] for r in rows if r['account_id'] in work and (labels.get(r['id']) or {}).get('share') == 'team'
+                and not labels[r['id']].get('line_only')}  # a meeting on no board: the team gets its line only, not what was said
         return rows, team
 
     def ready_draft(self, card):

@@ -325,6 +325,42 @@ class SharedGraph(unittest.TestCase):
             opened = fleet._shared_promises(db, 'email:lee@client.example', ['work', 'cal'], gate)
             self.assertEqual([p['what'] for p in opened['you_promised']], ['Promise in work-1'])
 
+    def test_a_project_on_no_board_takes_nothing_from_a_client_meeting_that_goes_as_its_line_only(self):
+        """A client meeting on no board goes as its line on the person's Timeline only. It never makes a project on no
+        board go, nor gives one that goes through mail its next step, stage reason, to-dos or moves."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        self.add(self.own, {'account_id': 'cal', 'source_id': 'cal-1', 'kind': 'calendar.event', 'occurred_at': ago(1), 'title': 'Evaluation call',
+                            'body': 'Agenda', 'deleted': False, 'metadata': {'organizer': {'email': 'own1@acme.example'},
+                                                                             'attendees': [{'email': 'lee@client.example'}], 'end_at': ago(1)}})
+        self.judge(self.own, ('cal-1', 'client', 'Olive walked Lee through the evaluation'))
+        meeting, stamp = self.event_id(self.own, 'cal-1'), timeutil.now()
+        with self.own.store.connect() as db:
+            for name, sources in (('Evaluation: Lee', ['cal-1']), ('Renewal: Lee', ['cal-1', 'work-1'])):
+                pid = graph.label(db, [self.event_id(self.own, s) for s in sources], name, 'review', stamp)
+                db.execute('UPDATE projects SET next_step=?,next_step_event_id=?,stage_reason=?,stage_event_id=? WHERE id=?',
+                           (f'Send the order form for {name}', meeting, f'Lee liked the demo of {name}', meeting, pid))
+                db.execute("INSERT INTO project_moves(project_id,stage,reason,event_id,source,at,created_at) VALUES(?,'Talks',?,?,'review',?,?)",
+                           (pid, f'Lee wants a trial of {name}', meeting, stamp, stamp))
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,project) VALUES(?,?,?,?,?,?,?,?,?)',
+                           (f'c{pid}', f'c{pid}', f'Book the trial for {name}', '', json.dumps([meeting]), '["cal"]', 'pending', stamp, name))
+        with self.own.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, self.own.config, stamp)
+        self.rounds()
+        for box in (self.adm, self.mem):
+            projects, sent = self.projects_of(box), self.received(box) + json.dumps(self.team(box))
+            self.assertNotIn('Evaluation: Lee', projects)  # by the meeting alone it never goes
+            self.assertIn('Renewal: Lee', projects)  # its client email makes it go
+            self.assertEqual((projects['Renewal: Lee'].get('next'), projects['Renewal: Lee'].get('why')), (None, None))
+            for text in ('order form', 'liked the demo', 'wants a trial', 'Book the trial'):
+                self.assertNotIn(text, sent)
+            lee = next(json.loads(r['body']) for r in self.team(box) if r['kind'] == 'person' and json.loads(r['body'])['name'] == 'Lee Park')
+            self.assertIn('Olive walked Lee through the evaluation', {x['line'] for x in lee['timeline']})  # its line still goes
+        with self.own.store.connect() as db:  # nor does a hand-off offer it as the team's context
+            rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,title,metadata FROM events WHERE id=?', (meeting,))]
+            self.assertEqual(self.own.thread_labels(db, rows)[meeting].get('line_only'), True)
+
     def brief(self, box):
         with box.store.connect() as db:
             return box.compute(db, 'brief', {'since': ago(30)[:10]}, False, FLEET)

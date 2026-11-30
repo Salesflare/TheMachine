@@ -834,6 +834,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
             same = shared_graph_lines.event_key(e['kind'], e['metadata'], e['occurred_at'])
             if same:  # the same message as a teammate's Machine has it: one Timeline line for both (shared_graph_lines)
                 same_event[e['id']] = keyed(key, 'event|' + same)
+    deep = {e['id']: views[e['id']] if shared_graph_private.whole(scope, e) else None for e in signals}  # a meeting on no board: its line only
     if held is not None:
         held.update(keyed(secret, 'thread|' + t) for t, seen in thread_views.items() if seen and seen <= {'pending', 'wait'})
     lines = {r['event_id']: r['line'] for r in db.execute('SELECT event_id,line FROM share_lines')}
@@ -892,7 +893,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         """A project's timeline: its signals' lines, and its moves and cards. A move or card goes only when every signal
         it came from went (what came from mail that stays never shows through them)."""
         found = timeline(row['id'], limit)
-        ok = lambda ids: all(views.get(i) == 'team' for i in ids)
+        ok = lambda ids: all(deep.get(i) == 'team' for i in ids)  # never from a meeting that goes as its line only
         for m in db.execute('SELECT stage,reason,event_id,source,at FROM project_moves WHERE project_id=? ORDER BY at DESC,id DESC LIMIT 40', (row['pid'],)):
             if ok([m['event_id']]) if m['event_id'] else (m['source'] == 'owner' or scope.granted_projects):  # the owner's own move
                 found.append({'at': m['at'], 'line': _line(f"Moved to {m['stage']}" + (f": {m['reason']}" if m['reason'] else ''))})
@@ -907,13 +908,13 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         found.sort(key=lambda x: str(x['at'] or ''), reverse=True)
         return unique_lines(found)[:limit]
 
-    def work(node_id):
+    def work(node_id, views=views):
         """(shared, last): a record goes when one of its threads is shared; not when its threads are only sensitive,
-        internal, not looked at yet, unsure or kept to the owner by hand."""
+        internal, not looked at yet, unsure or kept to the owner by hand. A project: not by a meeting on no board (deep)."""
         rows = db.execute('SELECT event_id,at FROM graph_events WHERE node_id=? AND probable=0', (node_id,)).fetchall()
         seen = [(views.get(r[0]), r[1]) for r in rows]
         seen = [(v, at) for v, at in seen if v == 'team']  # when unsure, nothing: not before the review called a thread client
-        seen += [('team', r[1]) for r in rows if r[0] in waiting]  # went before, waits to be sorted again: stays meanwhile
+        seen += [('team', r[1]) for r in rows if r[0] in waiting and views.get(r[0])]  # went before, waits to be sorted again: stays meanwhile
         return bool(seen), max((at for _, at in seen), default=None)
 
     def waiting_since(node_id):
@@ -967,7 +968,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
                           "WHERE n.kind='project' AND p.closed_at IS NULL"):
         if not scope.shareable(row['id']):
             continue
-        ok, last = work(row['id'])
+        ok, last = work(row['id'], deep)
         # A project on a board the team sees goes with its board record (stage, why, next, organization) even before a
         # thread of it is shared; its threads and timeline still only when shared. Never one with a personal conversation.
         on_team_board = bool(row['board']) and (row['bid'] in team_boards or row['id'] in scope.granted_projects) and not any(
@@ -995,12 +996,12 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
                       # since: where the owner's board sorts it and counts its days from; waiting: when the owner last
                       # wrote without an answer, from shared messages only (a held thread's timing never goes)
                       'since': row['stage_at'] or row['pcreated'], **({'waiting': w} if row['board'] and (w := waiting_since(row['id'])) else {}),
-                      **_why(db, row, views),
+                      **_why(db, row, deep),
                       'org': {'name': org['name'], 'd': keyed(key, 'domain:' + domain),
                               **({'logo': team_logo(org['logo'])} if team_logo(org['logo']) else {})} if org else None,
                       'people': sorted({h for p in linked for h in people.get(p, [])}), 'timeline': project_story(row), 'threads': thread_tags(row['id']),
                       **owner_pick(json.loads(row['info'] or '{}')), **crm_fields.shared(db, row)}
-        about = project_about.shared(db, row, views)  # its description, only when every source it stands on went
+        about = project_about.shared(db, row, deep)  # its description, only when every source it stands on went
         if about:
             records[r]['about'] = about
     held_private = {r['thread'] for r in db.execute("SELECT thread FROM share_threads WHERE hand='private' AND hand_at>=?", (week,))}
@@ -2800,7 +2801,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
 
     def thread_labels(self, db, rows):
         """{event id: {'share': 'team' | 'only_you', 'fixed': bool, 'why'}} for messages in a Work Fleet's accounts;
-        nothing for the rest (Personal). fixed: colleagues only or personal, never shared, so no switch."""
+        nothing for the rest (Personal). fixed: colleagues only or personal, never shared, so no switch. line_only: a
+        meeting on no board, of which the team gets its line only (nothing drawn from it: a hand-off's context)."""
         scopes = self.scopes(db)
         names = self.member_names()
         if scopes and rows:  # only these rows' threads are asked whether they are automated mail, or have someone kept private on them
@@ -2823,7 +2825,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 kept = view == 'private' and (any(scope.private_address(a) for a in item_people(metadata) + scope.slack_people(metadata))
                                               or scope.private_on(unit_of(r['kind'], metadata, r['id']), True))
                 out[r['id']] = {'share': label(view) or 'only_you', 'fixed': view in ('internal', 'personal'), 'view': view,
-                                'why': why(view, hand, scope.company(metadata), kept)}
+                                'why': why(view, hand, scope.company(metadata), kept), **({'line_only': True} if not shared_graph_private.whole(scope, r) else {})}
                 if view not in ('internal', 'personal'):
                     people = self.named_shares(db, 'thread', thread_of(r['kind'], metadata, r['id']), names)
                     if people:

@@ -113,7 +113,8 @@ Work records are shared by default:
   stays, and so does one that was canceled or the owner declined. A meeting room is no one (`graph.room_like`), so an
   outside room address doesn't make a colleagues-only meeting a client's. Nothing said in such a meeting is drawn on
   for the team either (`whole`, in `Fleet.team_gate`): no brief facts, promises in meeting context or learnings from
-  it. The history pass judges meetings the review never did, with their guests.
+  it. It never makes a project go, nor gives one its next step, stage reason, to-dos, moves or description (`deep` in
+  `collect`), nor a hand-off its team context (`line_only`). The history pass judges meetings the review never did, with their guests.
 
 - **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `crm.py`), else whoever in the
   team is closest. It travels only with a record that is shared anyway, and so do its own fields and tags
