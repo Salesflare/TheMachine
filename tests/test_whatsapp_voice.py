@@ -23,7 +23,11 @@ import work_removal
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine.app import graph_actions
+from pinned import pinned
 
+# Every test starts at this moment: the daily cap counts per UTC day, and simulated hours that started on the wall
+# clock crossed UTC midnight on a late run (10 hours from 14:00, 93 minutes from 22:30), so "today" began again at zero.
+NOW = '2026-11-09T06:00:00+00:00'
 WORK = {'id': 'work-whatsapp', 'service': 'whatsapp', 'store': '/tmp/wa-store-made-up', 'boundary': 'work:Hollis Heating',
         'identity_sha256': '0' * 64}
 HOME = {**WORK, 'id': 'home-whatsapp', 'boundary': 'personal:me'}
@@ -86,6 +90,7 @@ class Source:
 
 class VoiceTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(pinned(NOW))
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
