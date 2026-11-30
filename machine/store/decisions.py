@@ -696,6 +696,25 @@ class DecisionsStore:
     def queue_preparation(self, db, suggestion_id, decision_id, action_id=None, resume_action=False, keep_retries=False):
         return queue_preparation(db, suggestion_id, decision_id, action_id, resume_action, keep_retries)
 
+    def resume_slack_run(self, suggestion_id, job_id, read=True):
+        """A run that ended its turn for Slack reads (sync.py slack_park, resume_slack_reads): its session carries on
+        (a 'continue' step, as after a doc), with the retries it had left. read: the reads are in; else they never
+        came. True when it was queued; False when that run isn't the to-do's current one any more."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            if not job or job['job_id'] != job_id or job['status'] not in ('starting', 'running'):
+                return False
+            step = ('Slack has read the conversations this run waited for: call slack_read again for each, then carry on '
+                    'where you left off.' if read else
+                    "Slack didn't read the conversations this run waited for in time: carry on without them, and say "
+                    'plainly which one you could not read.')
+            decision = (preparation_state.SLACK_CONTINUED if read else preparation_state.SLACK_UNREAD) + job_id
+            decision_rows.write(db, decision, suggestion_id, 'continue', step, 'assistant', now(), who=decision_rows.BY_RULE)
+            db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
+            self.queue_preparation(db, suggestion_id, decision, keep_retries=True)
+            return True
+
     def routine_change_line(self, db, suggestion_id, name):
         """The to-do's chat line once its routine took the change its note taught (routine_changes.save): "Changed the
         routine X" (card_chat)."""

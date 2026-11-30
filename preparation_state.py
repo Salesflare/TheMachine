@@ -189,6 +189,37 @@ def note_slack_told(db, job_id, stamp):
     db.execute('UPDATE preparation_runs SET slack_told_at=coalesce(slack_told_at,?) WHERE job_id=?', (stamp, str(job_id)))
 
 
+def park_slack_run(db, job_id, stamp):
+    """The run ends its turn for Slack reads still to come (sync.py slack_park): it carries on by itself once they are
+    in, waiting since its first such ask."""
+    db.execute('UPDATE preparation_runs SET slack_resume_at=coalesce(slack_resume_at,?) WHERE job_id=?', (stamp, str(job_id)))
+
+
+# A run carried on after its Slack reads (Store.resume_slack_run): its decision id, then the ended run's job id
+SLACK_CONTINUED, SLACK_UNREAD = 'slack-continue:', 'slack-unread:'
+SLACK_CARRY_ONS = 3  # carry-ons per to-do, since the owner's last word on it, before its runs no longer end their turn for reads
+
+
+def slack_waited_out(db, job_id):
+    """Whether this run's to-do waited for Slack's reads enough, since the owner's last word on it: it was told its
+    reads never came, or it carried on SLACK_CARRY_ONS times. Its runs then never end their turn for reads again: they
+    say plainly what they couldn't read (sync.py slack_read_once), so a to-do is never Preparing for good."""
+    row = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone()
+    if not row:
+        return False
+    since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (row['suggestion_id'],)).fetchone()[0] or ''
+    found = db.execute('SELECT count(*) n, sum(id LIKE ?) unread FROM decisions WHERE suggestion_id=? AND created_at>=? AND (id LIKE ? OR id LIKE ?)',
+                       (SLACK_UNREAD + '%', row['suggestion_id'], since, SLACK_CONTINUED + '%', SLACK_UNREAD + '%')).fetchone()
+    return bool(found['unread']) or found['n'] >= SLACK_CARRY_ONS
+
+
+def slack_parked(db, job_id, ended=False):
+    """Whether the run waits for Slack reads to carry on by itself (park_slack_run, note_slack_resume); ended: and its
+    turn is over."""
+    return db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND slack_resume_at IS NOT NULL'
+                      + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
+
+
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
@@ -196,8 +227,10 @@ def note_slack_resume(db, job_id, stamp):
 
 def hold_save(db, job_id, kept, stamp):
     """A save held until Slack has read its people's conversations (handled_check.hold_save): the newest one of the run
-    wins, held since the first. False when there is no run on record to keep it with."""
-    return bool(db.execute('UPDATE preparation_runs SET held=?,held_at=coalesce(held_at,?),held_end=NULL,held_seq=coalesce(held_seq,0)+1 '
+    wins, held since the first. It ends the run's wait for its own reads (park_slack_run): the held save is what the
+    run did, never carried on over. False when there is no run on record to keep it with."""
+    return bool(db.execute('UPDATE preparation_runs SET held=?,held_at=coalesce(held_at,?),held_end=NULL,held_seq=coalesce(held_seq,0)+1,'
+                           'slack_resume_at=NULL '
                            'WHERE job_id=?', (kept, stamp, job_id)).rowcount)
 
 

@@ -26,6 +26,7 @@ from machine.app import sync as app_sync
 import timeutil
 import machine.config as machine_config
 import result_files
+import preparation_state
 
 SLACK = {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'user_id': 'U0RILEY001', 'slack_host': 'studio.slack.com',
          'boundary': 'work:Studio'}
@@ -400,6 +401,25 @@ class HandledElsewhere(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(len(todo_moves.history(db, sid)), moves)  # not saved again
         self.assertIsNone(self.row(sid, job)['held'])
+
+    def test_a_run_that_ended_its_turn_for_reads_and_then_saved_is_never_carried_on_over_its_held_save(self):
+        """A run told 'reading' ends its turn and is carried on once the reads are in (resume_slack_reads). One that
+        saved meanwhile has its save held: carried on, that save would end replaced and its work be done again."""
+        app = self.team_app()
+        sid, job = self.running(app)
+        with self.store.connect() as db:
+            preparation_state.park_slack_run(db, job, time.time())  # slack_read said 'reading' first
+        self.assertEqual(self.save(app, sid, job)['status'], 'held')
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT slack_resume_at FROM preparation_runs WHERE job_id=?', (job,)).fetchone()[0])
+            preparation_state.park_slack_run(db, job, time.time() - app_sync.RESUME_SLACK_MAX - 1)  # asked again after its save
+        app.preparation_step(lambda request: {'status': 'ok'})  # the run ended its turn
+        self.commit([], trio_scan=time.time())  # read, nothing new there
+        self.assertEqual(app.resume_slack_reads(), [])  # not carried on over the held save
+        self.assertEqual(app.held_run(), ['saved'])
+        state = self.row(sid, job)
+        self.assertEqual((state['status'], state['prep'], state['held_end']), ('prepared', 'done', 'saved'))
+        self.assertEqual(app.resume_slack_reads(), [])  # done: nothing to carry on
 
     def test_a_held_save_a_newer_run_replaced_never_lands(self):
         app = self.team_app()

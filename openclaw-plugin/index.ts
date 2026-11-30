@@ -35,13 +35,14 @@ async function notReached(ctx:any){
   await ctx.respond.reply({text:t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.')}).catch(()=>{});
 }
 const TOOL_ACTIONS = ['status', 'events', 'begin_analysis', 'analysis_page', 'finish_analysis', 'suggest', 'prepare', 'preparation_blocked', 'preparation_history', 'remember_fact', 'looks_handled', 'handoff_on_it', 'meeting_notes', 'promise', 'related', 'graph', 'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment', 'slack_read', 'routine_result'];
-// A to-do's run lets these wait on the Machine for its Slack reads (_wait, machine/sources/slack.py call_wait) instead
+// A to-do's run lets its save wait on the Machine for its Slack reads (_wait, machine/sources/slack.py call_wait) instead
 // of sleeping with exec and asking again, each turn resending the whole session. The HTTP call waits as long, plus 30 s.
+// slack_read never waits: a run told 'reading' ends its turn and carries on by itself (SyncApp.slack_park).
 const CALL_WAIT_SECONDS = 240;
 // The calls whose rows name the run that wrote them (run_stamp.py): the proposal log's from a review's suggest, and the
 // facts, promises, roles, organizations and relations a review's, a to-do run's or a profile turn's calls write.
 const STAMPED_ACTIONS = ['suggest', 'remember_fact', 'promise', 'graph'];
-const WAITING_ACTIONS = ['slack_read', 'prepare', 'preparation_blocked'];
+const WAITING_ACTIONS = ['prepare'];
 // dismiss_handled stays for older cards; the service records that reason as done.
 const DISMISS_REASONS: Record<string,string> = {dismiss_irrelevant:'Not relevant', dismiss_handled:'Already handled', dismiss_wrong:'Wrong facts'};
 
