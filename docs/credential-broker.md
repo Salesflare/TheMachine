@@ -133,8 +133,11 @@ on OpenClaw: a to-do run, a review or a chat turn would be cut off. Right before
 
 A check that fails or times out counts as busy, and so does an OpenClaw folder the service can't find
 (`OPENCLAW_STATE_DIR` is set in the unit). Leftover rows of a process that died stop counting after 30 minutes (a task
-run), two hours (a review) or three hours (the app's own jobs, by their last update), so nothing holds the service back
-for good. The app's check runs first, as it is the slow one; OpenClaw's own is read last, right before the stop.
+run), two hours (a review) or three hours (the app's sends, steps and preparations, by their last update), so nothing
+holds the service back for good. An agent job counts for as long as its worker's heartbeat does (a turn may run six
+hours), never by its row's age. The app's check runs first, as it is the slow one; OpenClaw's own is read last, right
+before the stop, and the Gateway's state is read again just before it: one someone else stopped meanwhile is left
+stopped.
 
 So the stops are few and short: a rotation goes out early (half way through the access token's life), at the first
 quiet moment, and waits 10 minutes between looks while work runs. Only an access token that would end within a day is
@@ -214,7 +217,9 @@ the background passes: everything that goes through model_service.py) whose mode
 the service for the access token and calls the ChatGPT route itself ([model_direct.py](../model_direct.py)): no Gateway
 hop. It is the same call OpenClaw 2026.11 makes for `openclaw infer model run`: the same endpoint, instructions text,
 input, reasoning effort for each thinking level (with OpenClaw's `thinkingDefault` when a turn names none), cache key
-and headers; a test holds it to that. It is plain SSE, not OpenClaw's WebSocket first. Whatever it can't be sure of
+and headers; a test holds it to that, and where OpenClaw is installed another one checks its package still sends
+those fields. OpenClaw's transport default is "auto" (a WebSocket first, then SSE); this call is always plain SSE,
+the way OpenClaw goes without the WebSocket. Whatever it can't be sure of
 goes OpenClaw's way: the levels whose effort depends on the model (max, ultra), the legacy `openai-codex` provider, and
 any model OpenClaw would run on an OpenAI API key.
 

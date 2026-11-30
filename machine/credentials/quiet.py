@@ -7,15 +7,18 @@ The slow check goes first and OpenClaw's own last, so the gap between the last l
 
 - The app's own work, from the app's own gate: `assistant busy --json` (cli.py cmd_busy, action_runs.active_work: agent
   jobs, sends, confirmed steps and preparations, which are also each to-do's chat turns), the same check the port and
-  update scripts use before a restart. Of what it lists, only rows updated in the last APP_STALE count. A failure or
-  timeout of that check counts as busy (fails closed).
+  update scripts use before a restart. An agent job it lists always counts: it already left out jobs whose worker is
+  gone (agent_jobs.working: the heartbeat file, not the row's age, as a turn may run up to RUN_MAX). Of the sends,
+  steps and preparations, only rows updated in the last APP_STALE count. A failure or timeout of that check counts as
+  busy (fails closed).
 - A review of new signals that runs (review_runs starting, running or recovering, updated in the last REVIEW_STALE).
 - OpenClaw's own turns (the owner's chat on Telegram or the dashboard, its jobs), from its shared database read-only:
   a session that changed in the last SESSION_QUIET seconds, or a task run not ended that moved in the last TASK_STALE.
   An OpenClaw that keeps sessions as files instead: a transcript written in the last SESSION_QUIET seconds. With
   neither found (a state folder this can't see), it counts as busy: unknown is never quiet.
 
-Stale rows (a run whose process died without ending it) stop counting after APP_STALE, REVIEW_STALE or TASK_STALE, so
+Stale rows (a run whose process died without ending it) stop counting after APP_STALE, REVIEW_STALE or TASK_STALE (an
+agent job once its heartbeat stops), so
 a leftover never holds a rotation back for good. A copy OpenClaw needs before its own ends is not held back by any of
 it for long: broker.COPY_FORCE (Side.pause's `wait`)."""
 from __future__ import annotations
@@ -34,10 +37,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SESSION_QUIET = 300          # seconds without a change in any OpenClaw session before a pause
 TASK_STALE = 30 * 60         # an OpenClaw task run that has not moved for this long no longer counts
 REVIEW_STALE = '-2 hours'    # a review row not updated for this long no longer counts (SQLite modifier)
-APP_STALE = '-3 hours'       # the app's own busy row not updated for this long no longer counts (SQLite modifier)
+APP_STALE = '-3 hours'       # a send, step or preparation not updated for this long no longer counts (SQLite modifier)
 BUSY_SECONDS = 60            # the app's busy check gets this long; then it counts as busy
 DONE = ('succeeded', 'failed', 'cancelled', 'canceled', 'timed_out', 'lost', 'error', 'completed')
-APP_TABLES = (('agent_jobs', 'id'), ('action_jobs', 'id'), ('preparations', 'job_id'))  # cmd_busy's lists, their key
+LIVE_BY_HEARTBEAT = ('agent_jobs',)  # cmd_busy lists only those whose worker is alive: always busy, never aged out
+APP_TABLES = (('action_jobs', 'id'), ('preparations', 'job_id'))  # cmd_busy's lists aged out by row, with their key
 
 
 def _read(config):
@@ -48,10 +52,10 @@ def _read(config):
 
 
 def _fresh_app_work(config, found):
-    """Whether any row `assistant busy` listed moved in the last APP_STALE. True when that can't be told (also for a
-    kind of work this does not know)."""
+    """Whether `assistant busy` listed live work: any agent job (its worker is alive), or a send, step or preparation
+    that moved in the last APP_STALE. True when that can't be told (also for a kind of work this does not know)."""
     known = {'busy', *(table for table, _ in APP_TABLES)}
-    if any(rows for name, rows in found.items() if name not in known):
+    if any(rows for name, rows in found.items() if name not in known):  # agent jobs, and kinds this doesn't know
         return True
     try:
         db = _read(config)

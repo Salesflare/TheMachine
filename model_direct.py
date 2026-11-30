@@ -6,8 +6,9 @@ service for the access token over its local socket (one connection kept open, fr
 itself. No Gateway hop, no Node process.
 
 It is the same call OpenClaw 2026.11.10 makes for `openclaw infer model run --gateway` (its own session, no tools,
-promptMode none; @openclaw/ai's openai-chatgpt-responses transport over SSE): the same endpoint, instructions text,
-input, `text.verbosity`, `include`, reasoning effort for each thinking level (with thinkingDefault from openclaw.json
+promptMode none; @openclaw/ai's openai-chatgpt-responses transport, whose default is "auto": a WebSocket first, then
+SSE). This one is always plain SSE, OpenClaw's own way when the WebSocket is not there. The same endpoint,
+instructions text, input, `text.verbosity`, `include`, reasoning effort for each thinking level (with thinkingDefault from openclaw.json
 when the turn names none), a new session's cache key, and the same headers (originator openclaw, its User-Agent,
 OpenAI-Beta, session_id). What is not taken here is left to OpenClaw (`request` raises Down): a level whose effort
 depends on the model (max, ultra), a model on the legacy `openai-codex` provider, and a model OpenClaw would run on an

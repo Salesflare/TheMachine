@@ -155,11 +155,10 @@ class QuietTest(unittest.TestCase):
     def test_the_apps_own_busy_rows_age_out(self):
         path = self.app_db()
         config = {'database': str(path)}
-        listed = json.dumps({'busy': 1, 'agent_jobs': [{'id': 'j1'}], 'action_jobs': [], 'preparations': [{'id': 'p1'}]})
+        listed = json.dumps({'busy': 1, 'agent_jobs': [], 'action_jobs': [], 'preparations': [{'id': 'p1'}]})
         run = lambda *a, **k: SimpleNamespace(returncode=3, stdout=listed)  # noqa: E731
         with contextlib.closing(sqlite3.connect(path)) as db:
-            db.execute("INSERT INTO agent_jobs VALUES ('j1', 'running', ?)", (self.stamp(5),))  # left by a dead run
-            db.execute("INSERT INTO preparations VALUES ('p1', 'running', ?)", (self.stamp(4),))
+            db.execute("INSERT INTO preparations VALUES ('p1', 'running', ?)", (self.stamp(4),))  # left by a dead run
             db.commit()
         self.assertIsNone(quiet.app_busy(config, run))
         other = json.dumps({'busy': 1, 'agent_jobs': [], 'new_kind': [{'id': 'n1'}]})
@@ -169,6 +168,28 @@ class QuietTest(unittest.TestCase):
             db.execute("UPDATE preparations SET updated_at=?", (self.stamp(0.1),))  # one that moved lately
             db.commit()
         self.assertEqual(quiet.app_busy(config, run), 'work_running')
+
+    def test_an_agent_job_counts_by_its_heartbeat_not_its_rows_age(self):
+        """A turn may run up to RUN_MAX (6 h) with its row untouched: its liveness is the heartbeat (agent_jobs.working,
+        which `assistant busy` already applies), so an old row with a fresh heartbeat holds the pause back."""
+        import agent_jobs
+        path = self.app_db()
+        job = 'aj_' + '0' * 16
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            db.execute('CREATE TABLE agent_jobs(id TEXT, place TEXT, status TEXT, updated_at TEXT)')
+            db.execute("INSERT INTO agent_jobs VALUES (?, 'local', 'running', ?)", (job, self.stamp(5)))
+            db.commit()
+            heartbeat = self.tmp / 'agent-jobs' / job / agent_jobs.HEARTBEAT_FILE
+            heartbeat.parent.mkdir(parents=True)
+            heartbeat.write_text('')
+            rows = [{'id': job, 'suggestion_id': 's1', 'status': 'running'}]
+            self.assertEqual(agent_jobs.working(db, rows), rows)  # the worker is alive: listed
+            stale = time.time() - agent_jobs.STALE - 60
+            os.utime(heartbeat, (stale, stale))
+            self.assertEqual(agent_jobs.working(db, rows), [])  # its worker is gone: never listed
+        listed = json.dumps({'busy': 1, 'agent_jobs': rows, 'action_jobs': [], 'preparations': []})
+        self.assertEqual(quiet.app_busy({'database': str(path)}, lambda *a, **k: SimpleNamespace(returncode=3, stdout=listed)),
+                         'work_running')  # listed, so alive: never aged out by its row
 
     def test_the_slow_check_first_openclaw_right_before_the_stop(self):
         order = []
@@ -332,6 +353,34 @@ class QuietMomentTest(Base):
         self.assertIsNone(self.record(gated)['openclaw_behind'])
         self.assertIn('openclaw_paused_busy', [a['kind'] for a in gated.alerts])
         self.assertIn('openclaw_paused_busy', health.KINDS)
+        self.assert_signed_in()
+
+    def test_a_gateway_stopped_by_someone_else_during_the_wait_is_never_started(self):
+        self.take_over()
+        side = self.openclaw.side
+        gated = self.make(gate=lambda name, record: cli.rotation_gate({}, side))
+        self.clock[0] += 9.5 * DAY
+        self.why[0] = 'task_run'
+        gated.refresh(CHATGPT)
+        self.openclaw.commands.clear()
+        fake = [0.0]
+        side.clock = lambda: fake[0]
+
+        def sleep(seconds):  # an update stops it while the copy waits for the run
+            fake[0] += seconds
+            self.openclaw.running = False
+        side.sleep = sleep
+        with unittest.mock.patch.object(broker_module, 'COPY_FORCE', 20 * DAY):
+            gated._tick_one(CHATGPT)
+        self.assertEqual([c[0] for c in self.openclaw.commands if c[0] in ('pause', 'resume')], [])  # no stop, no start
+        self.assertFalse(self.openclaw.running)  # the update's own stop stands
+        self.assertEqual(self.openclaw.chatgpt()['refresh'], self.record(gated)['refresh_token'])  # written meanwhile
+        self.assertIsNone(self.record(gated)['openclaw_behind'])
+        self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
+        handover.recover_if_abandoned(gated, side)
+        self.assertFalse(self.openclaw.running)
+        self.assertNotIn('openclaw_paused_busy', [a['kind'] for a in gated.alerts])
+        self.openclaw.running = True
         self.assert_signed_in()
 
     def test_a_copy_about_to_end_goes_as_soon_as_the_run_ends(self):
@@ -567,6 +616,30 @@ class DirectTest(Base):
         for level in ('max', 'ultra'):  # their effort depends on the model: OpenClaw's to decide
             with self.assertRaisesRegex(model_direct.Down, 'level'):
                 model_direct.request(self.config, 'x', None, level)
+
+    def test_the_installed_openclaw_still_sends_these_fields(self):
+        """Drift guard: with OpenClaw installed (read only), its ChatGPT transport and system prompt still hold every
+        field and text this call copies. Skipped where OpenClaw is not installed."""
+        package = installer.openclaw_package_dir(shutil.which('openclaw'))
+        found = sorted((package / 'node_modules' / '@openclaw' / 'ai' / 'dist').glob('openai-chatgpt-responses-*.mjs')) \
+            if package else []
+        if not found:
+            self.skipTest('OpenClaw is not installed here')
+        transport = '\n'.join(path.read_text(errors='replace') for path in found)
+        prompts = '\n'.join(path.read_text(errors='replace') for path in (package / 'dist').glob('system-prompt-*.mjs'))
+        body, headers = model_direct.request(self.config, 'x')
+        for field in ('store: false', 'stream: true', 'verbosity: options?.textVerbosity || "low"',
+                      'include: ["reasoning.encrypted_content"]', 'prompt_cache_key', 'transport || "auto"',
+                      '"OpenAI-Beta", "responses=experimental"', '"accept", "text/event-stream"', '"session_id", sessionId',
+                      '"x-client-request-id", sessionId', 'originator'):
+            self.assertIn(field, transport, field)
+        self.assertEqual(set(body), {'model', 'store', 'stream', 'instructions', 'input', 'text', 'include', 'reasoning',
+                                     'prompt_cache_key'})
+        self.assertTrue({'OpenAI-Beta', 'accept', 'session_id', 'x-client-request-id', 'originator'} <= set(headers))
+        first, _, rest = model_direct.INSTRUCTIONS.partition('\n')
+        self.assertIn(first, prompts)
+        self.assertIn('Current model identity:', prompts)
+        self.assertIn(rest.removeprefix('Current model identity: {ref}'), prompts)
 
     def test_openclaws_thinking_default_and_the_routes_it_leaves_to_openclaw(self):
         def settings(**defaults):

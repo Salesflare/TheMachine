@@ -232,6 +232,16 @@ class Side:
             return []
         return (result.stdout or '').split()
 
+    def _running(self):
+        """True when every Gateway unit is active, False when all are stopped (by someone else: left as they are).
+        Raises Untouched for anything in between or unknown (starting, stopping, a check that fails)."""
+        states = self._states()
+        if states and all(state in ('inactive', 'failed') for state in states):
+            return False
+        if not states or any(state != 'active' for state in states):
+            raise Untouched(f'OpenClaw is {"/".join(states) or "in an unknown state"}; left alone')
+        return True
+
     def paused(self):
         """True only when OpenClaw is positively stopped: every Gateway unit says inactive or failed. Anything else (a
         unit still stopping, a check that fails or times out, an answer it does not know) counts as running."""
@@ -253,11 +263,8 @@ class Side:
         while work runs on it. `wait`: seconds to wait for a quiet moment, then stop anyway (OpenClaw's copy is about to
         end: broker.COPY_FORCE), saying why in `forced`."""
         self.forced = None
-        states = self._states()
-        if states and all(state in ('inactive', 'failed') for state in states):
+        if not self._running():
             return False
-        if not states or any(state != 'active' for state in states):
-            raise Untouched(f'OpenClaw is {"/".join(states) or "in an unknown state"}; left alone')
         stop = self._command('credential_broker_pause') or ['systemctl', '--user', 'stop', *self.units()]
         end = None if wait is None else self.clock() + wait
         why = self.busy()  # the app's check first, OpenClaw's own last (quiet.busy), then the stop at once
@@ -266,6 +273,9 @@ class Side:
             why = self.busy()
         if why and end is None:
             raise Busy(f'OpenClaw is busy ({why}); not paused')
+        # read again: the wait may have been long, and someone else (an update) may have stopped it meanwhile
+        if not self._running():
+            return False
         self.forced = why
         self.run(stop, capture_output=True, timeout=120)
         if not self.paused():
