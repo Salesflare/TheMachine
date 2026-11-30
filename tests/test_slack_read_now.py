@@ -448,10 +448,10 @@ class TwoReads(Blocker):
         self.assertEqual(self.app.resume_slack_reads(), [])  # once
         self.assertFalse(self.resume_pending(job))
 
-    def wait_capped(self, job, channel):
+    def wait_capped(self, job, channel, step=0.02):
         """A slack_read with the plugin's 240 s wait that has to come back within seconds; its answer."""
         self.addCleanup(setattr, slack_source, 'WAIT_STEP', slack_source.WAIT_STEP)
-        slack_source.WAIT_STEP = 0.02
+        slack_source.WAIT_STEP = step
         started = time.monotonic()
         answer = self.app.action('slack_read', {'channel': channel, 'job_id': job, '_wait': 240})
         self.assertLess(time.monotonic() - started, 5)  # not the call's 240 s
@@ -478,6 +478,19 @@ class TwoReads(Blocker):
             self.assertNotIn('Sleep', again['note'])
         self.assertEqual(self.block(sid, job, 'Waiting for Slack to read the team discussion.')['status'], 'blocked')
         self.assertTrue(self.resume_pending(job))  # carries on by itself once read
+
+    def test_the_last_look_says_the_share_is_up_though_the_wait_stopped_a_step_early(self):
+        """wait_until stops when its next step would pass its time, so the call's last look could come a little before
+        the run's share was up and answer a plain 'reading' (flaky on CI, 2026-11-30). A step longer than what is
+        left makes that early stop certain."""
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.earlier(job, app_sync.RUN_READ_WAIT - 0.2)
+        late = self.wait_capped(job, self.GROUPS[0], step=1)
+        self.assertLess(self.app.slack_run_elapsed(job), app_sync.RUN_READ_WAIT)  # the clock is still short of it
+        self.assertTrue(late['waited_enough'])
+        self.assertEqual(self.block(sid, job)['status'], 'blocked')
+        self.assertTrue(self.resume_pending(job))
 
     def test_a_later_ask_never_restarts_the_run_s_clock(self):
         """A read at minute 14, then a first ask for another conversation: the clock is still the run's own first ask."""
