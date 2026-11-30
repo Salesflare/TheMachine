@@ -89,14 +89,23 @@ def phones(db):
         'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
 
 
+def access_off_items(connectors):
+    """Needs you (machine/app/status.py status_fresh): each phone on an app-feed card (the store's snapshot,
+    Store.connector_views) that says Android's notification access is off on it, so nothing comes in from it."""
+    return [{'id': 'phone-access-' + p['id'], 'text': f"Notification access is off on {p['label']}. Turn it on in The Machine app.",
+             'url': None, 'action': None}
+            for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off')]
+
+
 def gate_passed(config, client, headers):
     """An upload a hosted Machine's gate passed on without the owner's sign-in (the app's 30-day sign-in ran out): the
     control plane lets through only POST /api/phone/notifications with a well-formed X-Phone-Token, the body capped and
     rate limited, and this Machine's Caddy (it alone holds the proxy secret) marks it X-Machine-Route: phone and drops
     the owner's login. The token is then the only key, checked in accept: the gate never sees a hash. Never on a Machine
     we don't host (its own Tailscale or Caddy could pass the header on)."""
+    from machine.sources.gateway import hosted
     return (client == '127.0.0.1' and headers.get('X-Machine-Route') == 'phone' and TOKEN.fullmatch(headers.get('X-Phone-Token') or '')
-            is not None and str(config.get('manage_url') or '').startswith('https://'))  # machine/sources/gateway.py hosted
+            is not None and hosted(config))
 
 
 def device_for(db, token):
@@ -112,23 +121,69 @@ class Limits:
     def __init__(self):
         self.lock, self.seen = threading.Lock(), {}
 
-    def take(self, device, count, clock=time.monotonic):
+    def take(self, device, count, clock=time.monotonic, request=True):
+        """request=False: the request was already counted (admit), only its notifications are."""
         at = clock()
         with self.lock:
             requests, notes = self.seen.setdefault(device, ([], []))
             requests[:] = [t for t in requests if at - t < 60]
             notes[:] = [(t, n) for t, n in notes if at - t < 3600]
-            if len(requests) >= REQUESTS_PER_MINUTE:
+            if request and len(requests) >= REQUESTS_PER_MINUTE:
                 raise Refused(429, 'too_many_requests', 60)
             if sum(n for _, n in notes) + count > PER_HOUR:
                 raise Refused(429, 'too_many_notifications', 600)
-            requests.append(at)
+            if request:
+                requests.append(at)
             notes.append((at, count))
             if len(self.seen) > 1000:  # more phones than a Machine has (ended ones): forget the one heard from first
                 self.seen.pop(next(iter(self.seen)))
 
 
 LIMITS = Limits()
+# Tokens this Machine doesn't know, all together: their own small allowance, so a stranger guessing never uses up a
+# real phone's (Limits is per known phone) and the 401s stay cheap
+UNKNOWN_PER_MINUTE = 20
+UNKNOWN = Limits()
+BODY_SECONDS = 15  # the whole body arrives within this, however slowly it trickles: else the connection ends
+
+
+def admit(store, config, token, limits=LIMITS, unknown=UNKNOWN, clock=time.monotonic):
+    """Before the body is read (machine/web/handler.py phone_upload): the phone's row, its request counted, or Refused.
+    An unknown token gets 401 at once, under UNKNOWN's own small limit (429 past it), and its body is never read."""
+    with store.connect() as db:
+        device = device_for(db, token)
+    if not device:
+        with unknown.lock:
+            at, seen = clock(), unknown.seen.setdefault('unknown', ([], []))[0]
+            seen[:] = [t for t in seen if at - t < 60]
+            if len(seen) >= UNKNOWN_PER_MINUTE:
+                raise Refused(429, 'too_many_requests', 60)
+            seen.append(at)
+        raise Refused(401, 'unknown_phone')
+    if not app_account(config):
+        raise Refused(410, 'turned_off')
+    limits.take(device['id'], 0)
+    return device
+
+
+def read_body(connection, rfile, size, seconds=BODY_SECONDS, clock=time.monotonic):
+    """The body, read in pieces within `seconds` in all; None when it doesn't arrive whole in time (or the connection
+    ends), so a slow sender can't hold a Machine thread."""
+    deadline, parts, got = clock() + seconds, [], 0
+    try:
+        while got < size:
+            left = deadline - clock()
+            if left <= 0:
+                return None
+            connection.settimeout(left)
+            part = rfile.read1(min(65536, size - got)) if hasattr(rfile, 'read1') else rfile.read(min(65536, size - got))
+            if not part:
+                return None
+            parts.append(part)
+            got += len(part)
+    except OSError:  # socket.timeout too
+        return None
+    return b''.join(parts)
 
 
 def text_of(item):
@@ -172,15 +227,18 @@ def envelope(device, item, clock=time.time):
     return entry
 
 
-def accept(store, config, token, body, limits=LIMITS):
+def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
     with "access": "off" when Android's notification access is off on it (the card says so). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
-    token). Writes nothing it can't read whole."""
+    token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
+    already counted)."""
     if len(body) > BATCH_BYTES:
         raise Refused(413, 'too_big')
-    with store.connect() as db:
-        device = device_for(db, token)
+    admitted = device is not None
+    if not admitted:
+        with store.connect() as db:
+            device = device_for(db, token)
     if not device:
         raise Refused(401, 'unknown_phone')
     account = app_account(config)
@@ -195,7 +253,7 @@ def accept(store, config, token, body, limits=LIMITS):
         entries = [e for e in (envelope(device['id'], item) for item in items) if e]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
-    limits.take(device['id'], len(items))
+    limits.take(device['id'], len(items), request=not admitted)
     accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access_off=access == 'off')
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again

@@ -438,6 +438,11 @@ class EventsStore:
                     event['title'] = (android_text_shown(raw.get('text'), package) or android_app_shown(package))[:1000]
                     # the app's account line after the text, as the OpenClaw path adds subText (android.py android_event)
                     event['body'] = '\n'.join(x for x in (raw.get('text', ''), raw.get('sub_text', '')) if x)[:40000]
+                    # the account line on its own too (sealed with the rest of metadata): what the overlap rule matches
+                    if raw.get('sub_text'):
+                        event['metadata']['account_line'] = raw['sub_text']
+                    else:
+                        event['metadata'].pop('account_line', None)
                     event['metadata'].update(is_active=True, change='posted',
                         security_code_omitted=raw.get('security_code_omitted',False),
                         last_notification_event_ms=raw['at_ms'], last_notification_event_id=raw['id'],

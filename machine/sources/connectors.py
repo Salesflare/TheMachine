@@ -523,6 +523,7 @@ SILENT_MIN_FAILURES = 3
 
 
 SILENT_MIN_WEEKLY = 21
+NEW_PHONE_DAYS = 1  # an app phone with no rhythm yet: a whole day without a check-in, so one night never counts
 
 
 def silent_failure(db, account, checkpoint, at=None):
@@ -539,10 +540,19 @@ def silent_failure(db, account, checkpoint, at=None):
         phone_away = account.get('service') == 'android' and state.get('reconciliation_error') == 'android_offline'
     except (IndexError, KeyError, TypeError, ValueError, AttributeError):
         state, phone_away = {}, False
-    # The Machine app's phones check in every hour (phone_app.SILENT_HOURS): missed check-ins say it, however quiet
-    # the notifications themselves are
-    if phone_away and state.get('transport') == 'machine_app' and state.get('phone_silent_since'):
-        return {'error': 'android_offline', 'silent_since': state['phone_silent_since']}
+    # The Machine app's phones check in every hour, but a night in airplane mode or in Doze misses some: missed
+    # check-ins count only past the phone's usual rhythm (its longest quiet in the week before), a day while it has none
+    if phone_away and state.get('transport') == 'machine_app':
+        since = state.get('phone_silent_since')
+        if not since:
+            return None
+        week = (dt.datetime.fromisoformat(since) - dt.timedelta(days=7)).isoformat()
+        usual = db.execute('SELECT count(*) n,max(gap) gap FROM (SELECT julianday(occurred_at)-julianday(lag(occurred_at) '
+                           'OVER (ORDER BY occurred_at)) gap FROM events WHERE account_id=? AND occurred_at>=? AND occurred_at<=?)',
+                           (account['id'], week, since)).fetchone()
+        gap = (usual['gap'] or 0) if usual['n'] >= SILENT_MIN_WEEKLY else NEW_PHONE_DAYS
+        quiet = (stamp - dt.datetime.fromisoformat(since)).total_seconds() / 86400
+        return {'error': 'android_offline', 'silent_since': since} if quiet > max(gap, SILENT_HOURS / 24) else None
     # Keeps failing: several failed reads in the window, the latest within the last hour.
     if phone_away:
         error = 'android_offline'

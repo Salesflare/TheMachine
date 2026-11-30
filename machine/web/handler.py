@@ -1163,16 +1163,23 @@ def make_handler(app):
                 self.close_connection = True
                 self.output(413 if size > 0 else 400, {'error': 'too_big' if size > 0 else 'invalid_batch'})
                 return
-            try:
-                body = self.rfile.read(size)
-            except OSError:
+            token = self.headers.get('X-Phone-Token', '')
+            try:  # the token first: an unknown one is answered and the connection closed, its body never read
+                device = phone_app.admit(app.store, app.config, token)
+            except phone_app.Refused as refused:
+                self.close_connection = True
+                self.output(refused.status, {'error': refused.reason, **({'retry_after': refused.retry_after} if refused.retry_after else {})})
+                return
+            except sqlite3.OperationalError:
+                self.close_connection = True
+                self.output(503, {'error': 'busy', 'retry_after': 60})
+                return
+            body = phone_app.read_body(self.connection, self.rfile, size)
+            if body is None:  # too slow, or it ended early: the phone sends it again
                 self.close_connection = True
                 return
-            if len(body) < size:
-                self.close_connection = True
-                return
             try:
-                self.output(200, phone_app.accept(app.store, app.config, self.headers.get('X-Phone-Token', ''), body))
+                self.output(200, phone_app.accept(app.store, app.config, token, body, device=device))
             except phone_app.Refused as refused:
                 self.output(refused.status, {'error': refused.reason, **({'retry_after': refused.retry_after} if refused.retry_after else {})})
             except sqlite3.OperationalError:  # a busy database: the phone keeps them and tries again

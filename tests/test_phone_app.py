@@ -168,7 +168,8 @@ class PhoneApp(unittest.TestCase):
         with pinned(NOW):
             self.accept(batch())  # a check-in
         self.assertIsNone(needs('2026-11-30T15:30:00+00:00'))  # 3.5 hours: recent enough
-        self.assertEqual(needs('2026-11-30T16:30:00+00:00'), {'error': 'android_offline', 'silent_since': NOW})
+        self.assertIsNone(needs('2026-11-30T16:30:00+00:00'))  # no rhythm yet: one night never counts
+        self.assertEqual(needs('2026-12-01T12:30:00+00:00'), {'error': 'android_offline', 'silent_since': NOW})
         with pinned('2026-11-30T16:40:00+00:00'):
             self.accept(json.dumps({'notifications': [], 'access': 'off'}).encode())
         self.assertIsNone(needs('2026-11-30T21:00:00+00:00'))  # access off: the card's own line, not both
@@ -243,6 +244,57 @@ class PhoneApp(unittest.TestCase):
         self.assertIn('Sam Lee - Lunch at noon?', bodies)  # none: the text alone
 
 
+    def test_a_phone_off_overnight_as_every_night_is_no_failure_and_one_quiet_past_its_rhythm_is(self):
+        """Two days of notifications from 08:00 to 22:00 (a 10-hour quiet each night), then the last check-in at 23:00."""
+        days = [f'2026-11-2{d}T{h:02d}:00:00+00:00' for d in (7, 8) for h in range(8, 23)]
+        for n, at in enumerate(days):
+            self.limits = phone_app.Limits()  # each its own hour; the limiter's clock doesn't follow the pinned one
+            with pinned(at):
+                self.accept(batch(note(key=f'k{n}', at=int(phone_app.dt.datetime.fromisoformat(at).timestamp() * 1000))))
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        with pinned('2026-11-28T23:00:00+00:00'):
+            self.accept(batch())
+
+        def needs(at):
+            with pinned(at):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+            with self.store.connect() as db:
+                checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+                return connectors.silent_failure(db, ACCOUNT, checkpoint, at=at)
+        self.assertIsNone(needs('2026-11-29T07:30:00+00:00'))  # 8.5 hours in airplane mode: a usual night
+        self.assertEqual(needs('2026-11-29T10:00:00+00:00'), {'error': 'android_offline', 'silent_since': '2026-11-28T23:00:00+00:00'})
+
+    def test_access_off_shows_on_the_card_through_the_snapshot_and_in_needs_you(self):
+        with pinned(NOW):
+            self.accept(json.dumps({'notifications': [], 'access': 'off'}).encode())
+        self.store.config = CONFIG
+        card = next(c for c in self.store.snapshot([ACCOUNT])['connectors'] if c['id'] == ACCOUNT['id'])
+        self.assertEqual([(p['label'], p['access_off']) for p in card['phones']], [('Moto G', True)])
+        [item] = phone_app.access_off_items([card])
+        self.assertEqual(item['text'], 'Notification access is off on Moto G. Turn it on in The Machine app.')
+        with pinned('2026-11-30T13:00:00+00:00'):
+            self.accept(batch())
+        card = next(c for c in self.store.snapshot([ACCOUNT])['connectors'] if c['id'] == ACCOUNT['id'])
+        self.assertEqual(phone_app.access_off_items([card]), [])
+
+    def test_the_account_line_is_its_own_sealed_metadata_for_the_overlap_rule(self):
+        with pinned(NOW):
+            self.accept(batch(note(subtext='sam@example.com'), note(key='k2')))
+        with pinned('2026-11-30T12:30:00+00:00'):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        lines = sorted(str(e['metadata'].get('account_line')) for e in self.store.events([ACCOUNT['id']]))
+        self.assertEqual(lines, ['None', 'sam@example.com'])
+        import message_seal
+        self.assertNotIn('account_line', message_seal.PLAIN_METADATA)  # sealed at rest with the rest of the notification
+
+    def test_an_app_phone_offline_says_to_open_the_machine_app_not_openclaw(self):
+        import onboarding
+        self.assertIn('The Machine app', onboarding.hint('android_offline', ACCOUNT))
+        self.assertIn('OpenClaw', onboarding.hint('android_offline', {'service': 'android'}))
+        problem = onboarding.setup_problem('android', 'android_offline', ACCOUNT)
+        self.assertNotIn('OpenClaw', str(problem.args))
+
+
 class Actions(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -295,13 +347,15 @@ class Upload(unittest.TestCase):
         _, self.token = phone_app.register(self.app.store, 'Moto G')
         phone_app.LIMITS.seen.clear()
 
-    def post(self, body, owner=True, token=None, length=None, route=None, client='127.0.0.1'):
+    def post(self, body, owner=True, token=None, length=None, route=None, client='127.0.0.1', rfile=None):
         got = []
         headers = {'Content-Length': str(len(body) if length is None else length), 'X-Phone-Token': token or self.token}
-        request = types.SimpleNamespace(owner=lambda: owner, rfile=io.BytesIO(body), close_connection=False, client_address=(client, 1),
+        request = types.SimpleNamespace(owner=lambda: owner, rfile=rfile or io.BytesIO(body), close_connection=False, client_address=(client, 1),
+                                        connection=types.SimpleNamespace(settimeout=lambda seconds: None),
                                         headers={**headers, **({'X-Machine-Route': route} if route else {})},
                                         output=lambda status, data: got.append((status, data)))
         make_handler(self.app).phone_upload(request)
+        self.closed = request.close_connection
         return got[0] if got else None
 
     def test_the_route_needs_the_owner_and_the_token_and_says_why_it_refused(self):
@@ -322,6 +376,39 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(batch(note()), owner=False, route='ai'), (403, {'error': 'Unauthorized'}))
         self.assertEqual(self.post(batch(note()), owner=False, route='phone', client='100.64.0.9'), (403, {'error': 'Unauthorized'}))
 
+
+    def test_an_unknown_token_is_answered_before_its_body_is_read_under_its_own_limit(self):
+        class Unread(io.BytesIO):
+            def read(self, *a):
+                raise AssertionError('the body was read')
+            read1 = read
+        phone_app.UNKNOWN.seen.clear()
+        self.addCleanup(phone_app.UNKNOWN.seen.clear)
+        stranger = 'tmph1_' + 'y' * 43
+        for _ in range(phone_app.UNKNOWN_PER_MINUTE):
+            self.assertEqual(self.post(batch(note()), token=stranger, rfile=Unread()), (401, {'error': 'unknown_phone'}))
+            self.assertTrue(self.closed)
+        self.assertEqual(self.post(batch(note()), token=stranger, rfile=Unread()),
+                         (429, {'error': 'too_many_requests', 'retry_after': 60}))
+        self.assertEqual(self.post(batch(note())), (200, {'accepted': 1, 'duplicates': 0}))  # the real phone's allowance is its own
+        self.assertEqual(phone_app.LIMITS.seen[next(iter(phone_app.LIMITS.seen))][0].__len__(), 1)  # counted once
+
+    def test_a_body_that_trickles_past_the_deadline_ends_the_connection_unread(self):
+        class Slow(io.BytesIO):
+            def read1(self, n):
+                return super().read1(1)
+        ticks = iter(range(0, 1000, 5))
+        self.assertIsNone(phone_app.read_body(types.SimpleNamespace(settimeout=lambda s: None), Slow(b'x' * 10), 10,
+                                              clock=lambda: next(ticks)))
+        self.assertEqual(phone_app.read_body(types.SimpleNamespace(settimeout=lambda s: None), io.BytesIO(b'x' * 10), 10), b'x' * 10)
+
+        class Stalled(io.BytesIO):
+            def read1(self, n):
+                raise TimeoutError
+        self.assertIsNone(self.post(batch(note()), rfile=Stalled()))
+        self.assertTrue(self.closed)
+        self.assertIsNone(self.post(batch(note()), length=len(batch(note())) + 5))  # ends early: no answer, closed
+        self.assertTrue(self.closed)
 
 if __name__ == '__main__':
     unittest.main()

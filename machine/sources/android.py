@@ -156,6 +156,7 @@ def android_event(account, raw):
                          'is_ongoing': bool(raw.get('isOngoing')), 'category': raw.get('category'),
                          'channel_id': raw.get('channelId'), 'source_account': 'unknown',
                          'security_code_omitted': sensitive, 'truncated': True,
+                         **({'account_line': ' '.join(str(raw['subText']).split())[:200]} if raw.get('subText') else {}),
                          'coverage': 'Current notifications only; Android limits each text field to 512 characters.'}}
 
 
