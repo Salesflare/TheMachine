@@ -851,7 +851,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
     titles = {}  # a line for what has none from the review: all of a board shared by name, and boards' meetings and chats
     if scope.granted_projects or on_boards:
         for e in signals:
-            if views.get(e['id']) == 'team' and (scope.granted_projects or e['id'] in on_boards):
+            if deep.get(e['id']) == 'team' and (scope.granted_projects or e['id'] in on_boards):  # not a meeting on no board's title
                 word = ('Meeting notes' if e['kind'] in ('zoom.summary', 'meeting.notes') else 'Meeting transcript' if e['kind'] == 'meeting.transcript'
                         else ITEM_WORDS.get(_source(e['kind']), 'Note'))
                 titles[e['id']] = _line(word + ': ' + (shown_title(full(e), names) or '(no subject)'))

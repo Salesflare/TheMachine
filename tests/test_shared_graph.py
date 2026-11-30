@@ -361,6 +361,21 @@ class SharedGraph(unittest.TestCase):
             rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,title,metadata FROM events WHERE id=?', (meeting,))]
             self.assertEqual(self.own.thread_labels(db, rows)[meeting].get('line_only'), True)
 
+    def test_a_client_meeting_on_no_board_without_a_line_never_goes_as_its_title_to_someone_a_board_was_shared_with(self):
+        """A board shared by name gives that teammate its items' titles as lines. A client meeting on no board is no
+        item of it: without a review line nothing of it goes to them, not even "Meeting: <title>"."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        self.add(self.own, {'account_id': 'cal', 'source_id': 'cal-1', 'kind': 'calendar.event', 'occurred_at': ago(1), 'title': 'Pricing walkthrough',
+                            'body': 'Agenda', 'deleted': False, 'metadata': {'organizer': {'email': 'own1@acme.example'},
+                                                                             'attendees': [{'email': 'lee@client.example'}], 'end_at': ago(1)}})
+        self.judge(self.own, ('cal-1', 'client', ''))
+        board = self.board(self.own, 'Hiring', 'only_you', {'Hire: Ada': ['work-4']})
+        self.own.graph_board_share(board, [{'fleet': FLEET, 'member': 'mem3'}])
+        self.rounds()
+        for box in (self.adm, self.mem):
+            self.assertNotIn('Pricing walkthrough', self.received(box) + json.dumps(self.team(box)))
+
     def brief(self, box):
         with box.store.connect() as db:
             return box.compute(db, 'brief', {'since': ago(30)[:10]}, False, FLEET)
