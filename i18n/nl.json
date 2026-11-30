@@ -572,6 +572,7 @@
  "Approved in the to-do": "Goedgekeurd in de to-do",
  "Approved it": "Goedgekeurd",
  "Approved send": "Versturen goedgekeurd",
+ "Approved with Siri": "Goedgekeurd met Siri",
  "Approved. Connecting your phone…": "Goedgekeurd. Je telefoon wordt verbonden…",
  "Approved. Their Work stops going to the team.": "Goedgekeurd. Hun Werk gaat niet meer naar het team.",
  "Approved. They are in the Fleet now.": "Goedgekeurd. Ze zitten nu in de Fleet.",
@@ -680,6 +681,7 @@
  "At stake": "Wat er op het spel staat",
  "At stake: {}": "Wat er op het spel staat: {}",
  "At {}": "Bij {}",
+ "At {}, {}.": "Om {}, {}.",
  "Attach a message": "Voeg een bericht toe",
  "Attach a message this to-do is about": "Voeg een bericht toe waar deze to-do over gaat",
  "Attach an email": "Voeg een e-mail toe",
@@ -738,6 +740,7 @@
  "Based on {}": "Op basis van {}",
  "Based on {} in {}": "Op basis van {} in {}",
  "Bcc": "Bcc",
+ "Bcc: {}.": "Bcc: {}.",
  "Became a to-do": "Werd een to-do",
  "Before": "Voor",
  "Before a first meeting, a short web search on your ChatGPT or Claude sign-in finds who they are and what their company does.": "Voordat je iemand voor het eerst ontmoet, zoekt een korte webzoekopdracht via je ChatGPT- of Claude-login op wie die persoon is en wat diens bedrijf doet.",
@@ -896,6 +899,7 @@
  "Catch the Zzz · 20s": "Vang de Zzz · 20s",
  "Caught up. Checks for new items every few minutes.": "Helemaal bij. Kijkt om de paar minuten of er iets nieuws is.",
  "Cc": "Cc",
+ "Cc: {}.": "Cc: {}.",
  "Cell": "Cel",
  "Cells {} in “{}”": "Cellen {} in “{}”",
  "Change": "Wijzigen",
@@ -2303,6 +2307,8 @@
  "Help took too long to answer. Try again.": "Hulp deed er te lang over om te antwoorden. Probeer het opnieuw.",
  "Help topics go to the team, never your words.": "Help-onderwerpen gaan naar het team, nooit je woorden.",
  "Help topics won’t go to the team.": "Help-onderwerpen gaan niet naar het team.",
+ "Here is your brief, {}.": "Hier is je briefing, {}.",
+ "Here is your brief.": "Hier is je briefing.",
  "Hey, that tickles.": "Hé, dat kriebelt.",
  "Hi there,": "Hoi,",
  "Hi {}": "Hoi {}",
@@ -2551,6 +2557,7 @@
  "Intercom is shared with you to read only, so this goes by email.": "Intercom is alleen-lezen met je gedeeld, dus dit gaat per e-mail.",
  "Intercom isn’t connected on this Machine, so this goes by email.": "Intercom is niet gekoppeld op deze Machine, dus dit gaat per e-mail.",
  "Intercom profile": "Intercom-profiel",
+ "Intercom replies are not on": "Antwoorden via Intercom staan uit",
  "Intercom replies are not on: {}": "Intercom-antwoorden staan niet aan: {}",
  "Intercom replies are off here, so this goes by email. Sign in with Intercom to reply there.": "Antwoorden via Intercom staan hier uit, dus dit gaat per e-mail. Log in met Intercom om daar te antwoorden.",
  "Intercom replies are on: writing the reply there": "Intercom-antwoorden staan aan: het antwoord wordt daar geschreven",
@@ -3147,6 +3154,7 @@
  "Microsoft didn't allow edits": "Microsoft heeft bewerken niet toegestaan",
  "Microsoft didn't allow reading Teams chats": "Microsoft stond het lezen van Teams-chats niet toe",
  "Microsoft is still setting up access; it retries by itself": "Microsoft is de toegang nog aan het instellen; het probeert vanzelf opnieuw",
+ "Microsoft sign-in failed": "Inloggen bij Microsoft mislukt",
  "Microsoft sign-in failed: {}": "Inloggen bij Microsoft mislukt: {}",
  "Microsoft sign-in for": "Microsoft-login voor",
  "Microsoft sign-in for this account expired": "Microsoft-login voor dit account is verlopen",
@@ -3491,10 +3499,12 @@
  "No new newsletters": "Geen nieuwe nieuwsbrieven",
  "No newsletters": "Geen nieuwsbrieven",
  "No notes yet.": "Nog geen notities.",
+ "No one called {} in your Graph.": "Niemand die {} heet in je Graph.",
  "No one picked yet": "Nog niemand gekozen",
  "No one you write with often yet": "Nog niemand met wie je vaak schrijft",
  "No open invites.": "Geen open uitnodigingen.",
  "No open project by that name": "Geen open project met die naam",
+ "No open promises.": "Geen openstaande beloftes.",
  "No organizations yet.": "Nog geen organisaties.",
  "No password given": "Geen wachtwoord ingevuld",
  "No password saved": "Geen wachtwoord opgeslagen",
@@ -3776,6 +3786,7 @@
  "Nothing matches these filters.": "Niets voldoet aan deze filters.",
  "Nothing matches.": "Niets gevonden.",
  "Nothing more in your history": "Niets meer in je geschiedenis",
+ "Nothing needs you today.": "Vandaag vraagt niets om je aandacht.",
  "Nothing new": "Niets nieuws",
  "Nothing new comes in until you start it.": "Er komt niets nieuws binnen tot je het start.",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "Er gaat niets nieuws. Wat al ging, blijft op de Machines van teamgenoten, tenzij je het verwijdert. Iemand kan het al gelezen hebben.",
@@ -3784,6 +3795,7 @@
  "Nothing new since {}.": "Niets nieuws sinds {}.",
  "Nothing new to add.": "Niets nieuws om toe te voegen.",
  "Nothing new to import.": "Niets nieuws om te importeren.",
+ "Nothing open with {}.": "Er staat niets open met {}.",
  "Nothing planned": "Niets gepland",
  "Nothing remains waiting from this run.": "Van deze run wacht niets meer.",
  "Nothing required.": "Niets vereist.",
@@ -4110,6 +4122,7 @@
  "Only the owner undoes a condense, on the dashboard": "Alleen de eigenaar maakt een samenvatting ongedaan, op het dashboard",
  "Only the owner undoes a learned change, on the dashboard": "Alleen de eigenaar maakt een geleerde wijziging ongedaan, op het dashboard",
  "Only the owner undoes a warm-up domain here, on the dashboard; reviews use graph with warmup": "Alleen de eigenaar maakt hier een opwarmdomein ongedaan, op het dashboard; reviews gebruiken graph met warmup",
+ "Only the owner uses Siri, from their own phone app": "Alleen de eigenaar gebruikt Siri via de app op zijn eigen telefoon",
  "Only the owner uses voice input, on the dashboard": "Alleen de eigenaar gebruikt spraakinvoer, op het dashboard",
  "Only the owner writes an email, from the dashboard": "Alleen de eigenaar schrijft een e-mail, vanaf het dashboard",
  "Only the people on it read this one": "Alleen de mensen die erop staan, lezen dit",
@@ -4681,6 +4694,7 @@
  "Read result": "Resultaat lezen",
  "Read skill instructions and {} notes": "Lees de skill-instructies en {} notities",
  "Read the brief": "Las de briefing",
+ "Read the calendar": "Agenda gelezen",
  "Read the change": "Lees de wijziging",
  "Read the change and {} notes": "Lees de wijziging en {} notities",
  "Read the learnings": "Las de inzichten",
@@ -5091,6 +5105,7 @@
  "Said {}": "Gezegd {}",
  "Salesflare": "Salesflare",
  "Salesflare CRM": "Salesflare CRM",
+ "Salesflare did not answer": "Salesflare gaf geen antwoord",
  "Salesflare did not answer: {}": "Salesflare antwoordde niet: {}",
  "Salesflare doesn’t let this API key open these accounts. Use the key of a user who can see them.": "Salesflare laat deze API-sleutel deze accounts niet openen. Gebruik de sleutel van een gebruiker die ze kan zien.",
  "Salesflare hasn’t switched on feed access for API keys for your team, so no emails or meetings come in. Salesflare support can switch it on.": "Salesflare heeft feed-toegang voor API-sleutels niet aangezet voor je team, dus er komen geen e-mails of meetings binnen. De support van Salesflare kan dat aanzetten.",
@@ -5191,6 +5206,7 @@
  "Say which follow-up": "Zeg welke opvolging",
  "Say which follow-ups": "Zeg welke opvolgingen",
  "Say which projects belong in one sentence (up to 200 characters)": "Zeg in één zin welke projecten erbij horen (tot 200 tekens)",
+ "Say who it is about.": "Zeg over wie het gaat.",
  "Say who you would like to be introduced to": "Zeg aan wie je voorgesteld wilt worden",
  "Say yes to send it.": "Zeg ja om het te versturen.",
  "Scan with your phone’s camera.": "Scan met de camera van je telefoon.",
@@ -5283,8 +5299,11 @@
  "Send this WhatsApp message?": "Dit WhatsApp-bericht versturen?",
  "Send this X message?": "Dit X-bericht versturen?",
  "Send this answer": "Dit antwoord versturen",
+ "Send this email to {}?": "Deze e-mail naar {} versturen?",
  "Send this email?": "Deze e-mail versturen?",
+ "Send this message to {}?": "Dit bericht naar {} versturen?",
  "Send this reply in Intercom?": "Dit antwoord versturen in Intercom?",
+ "Send this {} message to {}?": "Dit {}-bericht naar {} versturen?",
  "Send to {}": "Versturen naar {}",
  "Send without asking": "Versturen zonder te vragen",
  "Send {}": "{} versturen",
@@ -5297,6 +5316,10 @@
  "Sending approval must come from the owner’s controls": "Goedkeuring om te versturen moet van de knoppen van de eigenaar komen",
  "Sending automatically is off": "Automatisch versturen staat uit",
  "Sending in {} s": "Wordt verstuurd over {} s",
+ "Sending in {} seconds. Undo is in its chat in The Machine.": {
+  "one": "Wordt over {} seconde verstuurd. Ongedaan maken kan in de chat in The Machine.",
+  "other": "Wordt over {} seconden verstuurd. Ongedaan maken kan in de chat in The Machine."
+ },
  "Sending to {} in {} s": "Wordt over {1} s verstuurd naar {0}",
  "Sending your approved draft…": "Je goedgekeurde concept versturen…",
  "Sending your email…": "Je e-mail wordt verstuurd…",
@@ -5680,7 +5703,9 @@
  "Slack button labels must say Send, such as Send to Sam": "Labels van Slack-knoppen moeten Send zeggen, zoals Send to Sam",
  "Slack connection mismatch": "Slack-koppeling komt niet overeen",
  "Slack credential unavailable": "Slack-inloggegevens niet beschikbaar",
+ "Slack did not answer": "Slack gaf geen antwoord",
  "Slack did not answer: {}": "Slack antwoordde niet: {}",
+ "Slack did not check out": "Slack kon niet worden gecontroleerd",
  "Slack did not check out ({})": "Slack kwam niet door de controle ({})",
  "Slack direct message unavailable": "Direct bericht in Slack niet beschikbaar",
  "Slack from {} ·": "Slack van {} ·",
@@ -5865,6 +5890,7 @@
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe-account-ID (acct_…)",
  "Stripe asks you to sign in again": "Stripe vraagt je opnieuw in te loggen",
+ "Stripe did not check out": "Stripe kon niet worden gecontroleerd",
  "Stripe for the team": "Stripe voor het team",
  "Stripe for {} did not check out ({})": "Stripe voor {} klopte niet ({})",
  "Stripe turned the key down; sign in with Stripe again, or paste a new restricted key": "Stripe weigerde de sleutel; log opnieuw in met Stripe, of plak een nieuwe beperkte sleutel",
@@ -5875,6 +5901,7 @@
  "Subject": "Onderwerp",
  "Subject cannot contain another header": "Het onderwerp mag geen andere header bevatten",
  "Subject: {}": "Onderwerp: {}",
+ "Subject: {}.": "Onderwerp: {}.",
  "Subscription ended: {}": "Abonnement beëindigd: {}",
  "Subscription past due: {}": "Abonnement met betalingsachterstand: {}",
  "Subscription unpaid: {}": "Onbetaald abonnement: {}",
@@ -6189,6 +6216,7 @@
  "That notification can’t go there": "Die melding kan daar niet heen",
  "That older import has no change history for Undo. Edit its records directly instead.": "Die oudere import heeft geen wijzigingsgeschiedenis voor Ongedaan maken. Bewerk de records in plaats daarvan rechtstreeks.",
  "That one was added or dismissed already": "Die is al toegevoegd of afgewezen",
+ "That one was already answered.": "Die was al beantwoord.",
  "That organization is gone; pick another": "Die organisatie is weg; kies een andere",
  "That page is not on a secure (https) address; open the browser to sign in there": "Die pagina staat niet op een beveiligd (https) adres; open de browser om daar in te loggen",
  "That page is not open in the browser any more": "Die pagina is niet meer open in de browser",
@@ -6253,6 +6281,7 @@
  "That time is skipped by the clock change. Choose another time.": "Dat tijdstip valt weg door het verzetten van de klok. Kies een ander tijdstip.",
  "That to-do did not become yours by itself": "Die to-do werd niet vanzelf van jou",
  "That to-do is gone": "Die to-do is er niet meer",
+ "That to-do is gone.": "Die to-do is weg.",
  "That to-do is no longer here.": "Die to-do is er niet meer.",
  "That to-do is no longer in the team brief": "Die to-do staat niet meer in de teambriefing",
  "That to-do isn’t here anymore.": "Die to-do is er niet meer.",
@@ -6393,6 +6422,7 @@
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "Het document is veranderd sinds dit concept. Er is niets gewijzigd; vraag een nieuw concept.",
  "The doc was deleted or is no longer shared. Nothing was changed.": "Het document is verwijderd of wordt niet meer gedeeld. Er is niets gewijzigd.",
  "The draft changed since. Changes go in where they still fit.": "Het concept is sindsdien veranderd. Wijzigingen komen erin waar ze nog passen.",
+ "The draft changed. Here is the new one.": "Het concept is gewijzigd. Dit is de nieuwe versie.",
  "The draft is ready to send:": "Het concept is klaar om te versturen:",
  "The draft is ready. One question: {}": "Het concept is klaar. Eén vraag: {}",
  "The draft needs some text, within the size limit": "Het concept heeft wat tekst nodig, binnen de groottelimiet",
@@ -6728,6 +6758,8 @@
  "This to-do can’t be reviewed": "Deze to-do kan niet worden gereviewd",
  "This to-do changed since you asked. Ask for a review again.": "Deze to-do is veranderd sinds je het vroeg. Vraag opnieuw om review.",
  "This to-do doesn’t repeat": "Deze to-do wordt niet herhaald",
+ "This to-do has more than one draft. Pick one in The Machine.": "Deze to-do heeft meer dan één concept. Kies er een in The Machine.",
+ "This to-do has no draft ready to send.": "Deze to-do heeft geen concept dat klaarstaat om te versturen.",
  "This to-do has no open task page.": "Deze to-do heeft geen open taakpagina.",
  "This to-do has no project": "Deze to-do heeft geen project",
  "This to-do has no task page to stop.": "Deze to-do heeft geen taakpagina om te stoppen.",
@@ -6781,6 +6813,7 @@
  "To sign in, type the site's address at the top.": "Typ om in te loggen het adres van de site bovenaan.",
  "To you": "Voor jou",
  "To {}": "Aan {}",
+ "To {}.": "Aan {}.",
  "To {}:": "Aan {}:",
  "To {}: {}": "Aan {}: {}",
  "To {}: “{}”": "Aan {}: “{}”",
@@ -7749,6 +7782,7 @@
  "a kept sign-in is for another account": "een bewaarde login is voor een ander account",
  "a learned update keeps most of the block": "een geleerde update behoudt het grootste deel van het blok",
  "a learning": "een inzicht",
+ "a meeting": "een meeting",
  "a page": "een pagina",
  "a teammate": "een teamgenoot",
  "a teammate’s Machine": "de Machine van een teamgenoot",
@@ -7808,6 +7842,7 @@
  "brief facts": "feiten voor de briefing",
  "by an agent": "door een agent",
  "by automated follow-ups": "door automatische opvolging",
+ "by email": "via e-mail",
  "by voice": "met je stem",
  "by {}": "door {}",
  "can’t make it": "kan niet",
@@ -7988,6 +8023,7 @@
  "on the [dashboard]({})": "op het [dashboard]({})",
  "on the dashboard": "op het dashboard",
  "on the same project": "op hetzelfde project",
+ "on {}": "op {}",
  "only records, threads and files are passed on": "alleen records, threads en bestanden worden doorgegeven",
  "only you": "alleen jij",
  "only {}": "alleen {}",
@@ -8385,6 +8421,10 @@
   "other": "{} e-mails · {}"
  },
  "{} evening’s digest": "Avondoverzicht van {}",
+ "{} events": {
+  "one": "{} evenement",
+  "other": "{} evenementen"
+ },
  "{} facts live on Graph pages": {
   "one": "{} feit staat op een Graph-pagina",
   "other": "{} feiten staan op Graph-pagina’s"
@@ -8440,6 +8480,7 @@
   "other": "{} opvolgberichten overgeslagen voor {}"
  },
  "{} for you": "{} voor jou",
+ "{} for {} did not check out": "{} voor {} kon niet worden gecontroleerd",
  "{} for {} did not check out ({})": "{} voor {} klopte niet ({})",
  "{} found": "{} gevonden",
  "{} friend requests waiting": {
@@ -8589,6 +8630,10 @@
   "one": "{} afspraak vandaag, om {}.",
   "other": "{} afspraken vandaag, de eerste om {}."
  },
+ "{} meetings today.": {
+  "one": "{} meeting vandaag.",
+  "other": "{} meetings vandaag."
+ },
  "{} meetings.": {
   "one": "{} afspraak.",
   "other": "{} afspraken."
@@ -8661,6 +8706,10 @@
   "one": "Nog {} klaargezet voor je akkoord.",
   "other": "Nog {} klaargezet voor je akkoord."
  },
+ "{} more waiting.": {
+  "one": "Nog {} in de wachtrij.",
+  "other": "Nog {} in de wachtrij."
+ },
  "{} more, open the day": "Nog {}, open de dag",
  "{} morning’s digest": "Ochtendoverzicht van {}",
  "{} moved to {}": "{} staat nu op {}",
@@ -8683,6 +8732,10 @@
  "{} new to-dos": {
   "one": "{} nieuwe to-do",
   "other": "{} nieuwe to-do's"
+ },
+ "{} new to-dos since yesterday.": {
+  "one": "{} nieuwe to-do sinds gisteren.",
+  "other": "{} nieuwe to-do's sinds gisteren."
  },
  "{} new/changed": "{} nieuw/gewijzigd",
  "{} newsletters": {
@@ -8733,6 +8786,14 @@
  "{} open in {} with a value": "{} open in {} met een waarde",
  "{} open project": "{} open project",
  "{} open projects": "{} open projecten",
+ "{} open promises: {}": {
+  "one": "{} openstaande belofte: {}",
+  "other": "{} openstaande beloftes: {}"
+ },
+ "{} open to-dos with {}: {}": {
+  "one": "{} openstaande to-do met {}: {}",
+  "other": "{} openstaande to-do's met {}: {}"
+ },
  "{} or {}": "{} of {}",
  "{} organizations": {
   "one": "{} organisatie",
@@ -8801,6 +8862,10 @@
  "{} promises due today": {
   "one": "{} belofte voor vandaag",
   "other": "{} beloftes voor vandaag"
+ },
+ "{} promises due today.": {
+  "one": "{} belofte moet vandaag worden nagekomen.",
+  "other": "{} beloftes moeten vandaag worden nagekomen."
  },
  "{} proposed skills already wait for the owner": "Er wachten al {} voorgestelde skills op de eigenaar",
  "{} proposes a plan": "{} stelt een plan voor",
@@ -8990,6 +9055,10 @@
   "one": "{} to-do gedaan.",
   "other": "{} to-do's gedaan."
  },
+ "{} to-dos due today.": {
+  "one": "Deadline vandaag: {} to-do",
+  "other": "Deadline vandaag: {} to-do's"
+ },
  "{} to-dos for you": {
   "one": "{} to-do voor jou",
   "other": "{} to-do's voor jou"
@@ -9001,6 +9070,10 @@
  "{} to-dos held until {}": {
   "one": "{} to-do wacht tot {}",
   "other": "{} to-do's wachten tot {}"
+ },
+ "{} to-dos ready for your OK.": {
+  "one": "{} to-do klaar voor je akkoord.",
+  "other": "{} to-do's klaar voor je akkoord."
  },
  "{} to-dos still need you": {
   "one": "{} to-do wacht nog op je",

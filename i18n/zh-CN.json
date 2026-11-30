@@ -560,6 +560,7 @@
  "Approved in the to-do": "已在待办中批准",
  "Approved it": "已批准",
  "Approved send": "已批准发送",
+ "Approved with Siri": "已通过Siri批准",
  "Approved. Connecting your phone…": "已批准。正在连接你的手机…",
  "Approved. Their Work stops going to the team.": "已批准。他们的工作内容将不再发送给团队。",
  "Approved. They are in the Fleet now.": "已批准。对方现在已加入Fleet。",
@@ -668,6 +669,7 @@
  "At stake": "事关",
  "At stake: {}": "事关：{}",
  "At {}": "在{}",
+ "At {}, {}.": "在{}，{}。",
  "Attach a message": "附加一条消息",
  "Attach a message this to-do is about": "附加与此待办相关的消息",
  "Attach an email": "附加一封邮件",
@@ -726,6 +728,7 @@
  "Based on {}": "根据{}",
  "Based on {} in {}": "根据{1}中的{0}",
  "Bcc": "密送",
+ "Bcc: {}.": "密送：{}。",
  "Became a to-do": "变成了待办",
  "Before": "之前",
  "Before a first meeting, a short web search on your ChatGPT or Claude sign-in finds who they are and what their company does.": "首次会面前，系统会通过你登录ChatGPT或Claude所用的账号进行简短的网页搜索，了解对方是谁以及对方公司的业务。",
@@ -884,6 +887,7 @@
  "Catch the Zzz · 20s": "补个觉 · 20s",
  "Caught up. Checks for new items every few minutes.": "已处理完。每隔几分钟检查一次新内容。",
  "Cc": "抄送",
+ "Cc: {}.": "抄送：{}。",
  "Cell": "单元格",
  "Cells {} in “{}”": "“{}”中的单元格{}",
  "Change": "更改",
@@ -2262,6 +2266,8 @@
  "Help took too long to answer. Try again.": "帮助回复超时，请重试。",
  "Help topics go to the team, never your words.": "帮助主题会发送给团队，不会发送你的原话。",
  "Help topics won’t go to the team.": "帮助主题不会发送给团队。",
+ "Here is your brief, {}.": "这是你的简报，{}。",
+ "Here is your brief.": "这是你的简报。",
  "Hey, that tickles.": "嘿，好痒。",
  "Hi there,": "你好，",
  "Hi {}": "你好，{}",
@@ -2510,6 +2516,7 @@
  "Intercom is shared with you to read only, so this goes by email.": "Intercom仅以只读方式与你分享，因此会通过邮件发送。",
  "Intercom isn’t connected on this Machine, so this goes by email.": "这台Machine尚未连接Intercom，因此会通过邮件发送。",
  "Intercom profile": "Intercom个人资料",
+ "Intercom replies are not on": "Intercom回复未开启",
  "Intercom replies are not on: {}": "Intercom回复未启用：{}",
  "Intercom replies are off here, so this goes by email. Sign in with Intercom to reply there.": "此处未启用Intercom回复，因此会通过邮件发送。登录Intercom即可在那里回复。",
  "Intercom replies are on: writing the reply there": "Intercom回复已启用：正在那里撰写回复",
@@ -3101,6 +3108,7 @@
  "Microsoft didn't allow edits": "Microsoft不允许编辑",
  "Microsoft didn't allow reading Teams chats": "Microsoft不允许读取Teams聊天",
  "Microsoft is still setting up access; it retries by itself": "Microsoft仍在设置访问权限；系统会自动重试",
+ "Microsoft sign-in failed": "Microsoft登录失败",
  "Microsoft sign-in failed: {}": "Microsoft登录失败：{}",
  "Microsoft sign-in for": "Microsoft登录适用于",
  "Microsoft sign-in for this account expired": "此账号的Microsoft登录已过期",
@@ -3440,10 +3448,12 @@
  "No new newsletters": "暂无新的新闻邮件",
  "No newsletters": "暂无新闻邮件",
  "No notes yet.": "还没有笔记。",
+ "No one called {} in your Graph.": "你的Graph中没有名为{}的人。",
  "No one picked yet": "还没有选中任何人",
  "No one you write with often yet": "还没有经常联系的人",
  "No open invites.": "没有待处理的邀请。",
  "No open project by that name": "没有这个名称的进行中项目",
+ "No open promises.": "没有未完成的承诺。",
  "No organizations yet.": "还没有组织。",
  "No password given": "未提供密码",
  "No password saved": "没有保存密码",
@@ -3720,6 +3730,7 @@
  "Nothing matches these filters.": "没有内容符合这些筛选条件。",
  "Nothing matches.": "没有匹配结果。",
  "Nothing more in your history": "历史记录到此为止",
+ "Nothing needs you today.": "今天没有需要你处理的事。",
  "Nothing new": "暂无新内容",
  "Nothing new comes in until you start it.": "在你启动之前，不会有新内容进来。",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "不会再有新内容发出。已发送的内容会保留在队友的Machine上，除非你将其移除。可能已经有人看过了。",
@@ -3728,6 +3739,7 @@
  "Nothing new since {}.": "自{}以来没有新内容。",
  "Nothing new to add.": "没有新内容可添加。",
  "Nothing new to import.": "没有新内容可导入。",
+ "Nothing open with {}.": "和{}没有待处理事项。",
  "Nothing planned": "暂无计划",
  "Nothing remains waiting from this run.": "本次运行没有剩余待处理事项。",
  "Nothing required.": "无需提供任何内容。",
@@ -4047,6 +4059,7 @@
  "Only the owner undoes a condense, on the dashboard": "只有所有者能在控制面板撤销精简操作",
  "Only the owner undoes a learned change, on the dashboard": "只有所有者能在控制面板撤销已学习的更改",
  "Only the owner undoes a warm-up domain here, on the dashboard; reviews use graph with warmup": "只有所有者能在控制面板撤销此处的域名预热；审核时使用graph和warmup",
+ "Only the owner uses Siri, from their own phone app": "只有所有者能通过自己的手机应用使用Siri",
  "Only the owner uses voice input, on the dashboard": "只有所有者能在控制面板使用语音输入",
  "Only the owner writes an email, from the dashboard": "只有所有者能从控制面板撰写邮件",
  "Only the people on it read this one": "只有相关人员能查看这条内容",
@@ -4617,6 +4630,7 @@
  "Read result": "阅读结果",
  "Read skill instructions and {} notes": "阅读技能说明和{}条备注",
  "Read the brief": "已查看简报",
+ "Read the calendar": "已读取日历",
  "Read the change": "阅读更改",
  "Read the change and {} notes": "阅读更改和{}条备注",
  "Read the learnings": "已查看心得",
@@ -5022,6 +5036,7 @@
  "Said {}": "说过{}",
  "Salesflare": "Salesflare",
  "Salesflare CRM": "Salesflare CRM",
+ "Salesflare did not answer": "Salesflare未响应",
  "Salesflare did not answer: {}": "Salesflare未响应：{}",
  "Salesflare doesn’t let this API key open these accounts. Use the key of a user who can see them.": "Salesflare不允许此API密钥访问这些账号。请使用有权查看这些账号的用户密钥。",
  "Salesflare hasn’t switched on feed access for API keys for your team, so no emails or meetings come in. Salesflare support can switch it on.": "Salesflare尚未为你的团队启用API密钥的信息流访问权限，因此不会收到邮件或会议。Salesflare支持团队可以为你启用。",
@@ -5119,6 +5134,7 @@
  "Say which follow-up": "说说是哪项跟进",
  "Say which follow-ups": "说说是哪些跟进",
  "Say which projects belong in one sentence (up to 200 characters)": "用一句话说明哪些项目属于其中（最多200个字符）",
+ "Say who it is about.": "说说这是关于谁的。",
  "Say who you would like to be introduced to": "说说你想认识谁",
  "Say yes to send it.": "说“是”即可发送。",
  "Scan with your phone’s camera.": "用手机相机扫描。",
@@ -5211,8 +5227,11 @@
  "Send this WhatsApp message?": "发送这条WhatsApp消息？",
  "Send this X message?": "发送这条X消息？",
  "Send this answer": "发送此答案",
+ "Send this email to {}?": "要将这封邮件发送给{}吗？",
  "Send this email?": "发送这封邮件？",
+ "Send this message to {}?": "要将这条消息发送给{}吗？",
  "Send this reply in Intercom?": "在Intercom中发送这条回复？",
+ "Send this {} message to {}?": "要将这条{}消息发送给{}吗？",
  "Send to {}": "发送给{}",
  "Send without asking": "直接发送",
  "Send {}": "发送{}",
@@ -5224,6 +5243,9 @@
  "Sending approval must come from the owner’s controls": "发送审批必须由所有者通过控制设置完成",
  "Sending automatically is off": "自动发送已关闭",
  "Sending in {} s": "{}秒后发送",
+ "Sending in {} seconds. Undo is in its chat in The Machine.": {
+  "other": "将在{}秒后发送。可在The Machine的聊天中撤销。"
+ },
  "Sending to {} in {} s": "发送给{}，将在{}秒后发送",
  "Sending your approved draft…": "正在发送你已批准的草稿…",
  "Sending your email…": "正在发送你的邮件…",
@@ -5599,7 +5621,9 @@
  "Slack button labels must say Send, such as Send to Sam": "Slack按钮标签必须包含“发送”，例如“发送给Sam”",
  "Slack connection mismatch": "Slack连接不匹配",
  "Slack credential unavailable": "Slack凭据不可用",
+ "Slack did not answer": "Slack未响应",
  "Slack did not answer: {}": "Slack未响应：{}",
+ "Slack did not check out": "Slack未通过验证",
  "Slack did not check out ({})": "Slack检查未通过（{}）",
  "Slack direct message unavailable": "Slack私信不可用",
  "Slack from {} ·": "来自{}的Slack ·",
@@ -5782,6 +5806,7 @@
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe账号ID（acct_…）",
  "Stripe asks you to sign in again": "Stripe要求你重新登录",
+ "Stripe did not check out": "Stripe未通过验证",
  "Stripe for the team": "Stripe团队版",
  "Stripe for {} did not check out ({})": "Stripe的{}未通过检查（{}）",
  "Stripe turned the key down; sign in with Stripe again, or paste a new restricted key": "Stripe拒绝了这个密钥；请重新登录Stripe，或粘贴新的受限密钥",
@@ -5792,6 +5817,7 @@
  "Subject": "主题",
  "Subject cannot contain another header": "主题中不能包含其他标头",
  "Subject: {}": "主题：{}",
+ "Subject: {}.": "主题：{}。",
  "Subscription ended: {}": "订阅已结束：{}",
  "Subscription past due: {}": "订阅已逾期：{}",
  "Subscription unpaid: {}": "订阅未付款：{}",
@@ -6105,6 +6131,7 @@
  "That notification can’t go there": "无法将此通知发送到那里",
  "That older import has no change history for Undo. Edit its records directly instead.": "这次较早的导入没有可用于撤销的更改历史记录。请直接编辑其中的记录。",
  "That one was added or dismissed already": "此项已添加或忽略",
+ "That one was already answered.": "这条已经回复过了。",
  "That organization is gone; pick another": "此组织已不存在，请选择其他组织",
  "That page is not on a secure (https) address; open the browser to sign in there": "此页面不是安全地址（https），请在浏览器中打开并登录",
  "That page is not open in the browser any more": "此页面已不在浏览器中打开",
@@ -6169,6 +6196,7 @@
  "That time is skipped by the clock change. Choose another time.": "时钟调整会跳过这个时间。请选择其他时间。",
  "That to-do did not become yours by itself": "该待办不会自动归到你名下",
  "That to-do is gone": "该待办已不存在",
+ "That to-do is gone.": "这个待办已不存在。",
  "That to-do is no longer here.": "该待办已不在这里。",
  "That to-do is no longer in the team brief": "该待办已不在团队简报中",
  "That to-do isn’t here anymore.": "该待办已不在这里。",
@@ -6309,6 +6337,7 @@
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "文档在起草后发生了更改。内容未作任何更改，请重新生成草稿。",
  "The doc was deleted or is no longer shared. Nothing was changed.": "文档已删除或不再共享。未做任何更改。",
  "The draft changed since. Changes go in where they still fit.": "草稿后来有了更改。只应用仍然适用的更改。",
+ "The draft changed. Here is the new one.": "草稿已更改。这是新的草稿。",
  "The draft is ready to send:": "草稿已备好，可以发送：",
  "The draft is ready. One question: {}": "草稿已备好。有一个问题：{}",
  "The draft needs some text, within the size limit": "草稿需要包含文本，且不能超过大小限制",
@@ -6644,6 +6673,8 @@
  "This to-do can’t be reviewed": "无法审核此待办",
  "This to-do changed since you asked. Ask for a review again.": "此待办在你提出请求后发生了变化。请重新申请审核。",
  "This to-do doesn’t repeat": "此待办不会重复",
+ "This to-do has more than one draft. Pick one in The Machine.": "这个待办有多个草稿。请在The Machine中选择一个。",
+ "This to-do has no draft ready to send.": "这个待办没有可发送的草稿。",
  "This to-do has no open task page.": "此待办没有打开的待办页面。",
  "This to-do has no project": "此待办没有项目",
  "This to-do has no task page to stop.": "此待办没有可停止的待办页面。",
@@ -6696,6 +6727,7 @@
  "To sign in, type the site's address at the top.": "要登录，请在顶部输入网站地址。",
  "To you": "角色",
  "To {}": "给{}",
+ "To {}.": "收件人：{}。",
  "To {}:": "给{}：",
  "To {}: {}": "给{}：{}",
  "To {}: “{}”": "给{}：“{}”",
@@ -7658,6 +7690,7 @@
  "a kept sign-in is for another account": "保留的登录信息属于其他账号",
  "a learned update keeps most of the block": "更新后的心得保留了大部分内容",
  "a learning": "一条心得",
+ "a meeting": "一场会议",
  "a page": "一个页面",
  "a teammate": "队友",
  "a teammate’s Machine": "队友的Machine",
@@ -7717,6 +7750,7 @@
  "brief facts": "简报要点",
  "by an agent": "由智能体执行",
  "by automated follow-ups": "通过自动跟进",
+ "by email": "通过邮件",
  "by voice": "通过语音",
  "by {}": "由{}",
  "can’t make it": "来不了",
@@ -7897,6 +7931,7 @@
  "on the [dashboard]({})": "在[控制面板]({})上",
  "on the dashboard": "在控制面板上",
  "on the same project": "在同一项目中",
+ "on {}": "在{}",
  "only records, threads and files are passed on": "仅转交记录、对话串和文件",
  "only you": "只有你",
  "only {}": "仅{}",
@@ -8275,6 +8310,9 @@
   "other": "{}封邮件 · {}"
  },
  "{} evening’s digest": "{}晚间摘要",
+ "{} events": {
+  "other": "{}个事件"
+ },
  "{} facts live on Graph pages": {
   "other": "{}条事实记录在Graph页面上"
  },
@@ -8317,6 +8355,7 @@
   "other": "已跳过给{1}的{0}条跟进"
  },
  "{} for you": "{}项待你处理",
+ "{} for {} did not check out": "{}（用于{}）未通过验证",
  "{} for {} did not check out ({})": "{}用于{}时未通过检查（{}）",
  "{} found": "{}项结果",
  "{} friend requests waiting": {
@@ -8453,6 +8492,9 @@
  "{} meetings today, the first at {}.": {
   "other": "今天有{}场会议，第一场在{}。"
  },
+ "{} meetings today.": {
+  "other": "今天有{}场会议。"
+ },
  "{} meetings.": {
   "other": "{}场会议。"
  },
@@ -8509,6 +8551,9 @@
  "{} more ready for your OK.": {
   "other": "还有{}项已备好，等你确认。"
  },
+ "{} more waiting.": {
+  "other": "还有{}项待处理。"
+ },
  "{} more, open the day": "还有{}条，打开当天",
  "{} morning’s digest": "{}早上的摘要",
  "{} moved to {}": "{}已移至{}",
@@ -8528,6 +8573,9 @@
  },
  "{} new to-dos": {
   "other": "{}个新待办"
+ },
+ "{} new to-dos since yesterday.": {
+  "other": "从昨天起新增了{}个待办。"
  },
  "{} new/changed": "新增或更改{}条",
  "{} newsletters": {
@@ -8570,6 +8618,12 @@
  "{} open in {} with a value": "{}未成交，共{}笔有金额",
  "{} open project": "{}个未关闭项目",
  "{} open projects": "{}个未关闭项目",
+ "{} open promises: {}": {
+  "other": "{}项未完成的承诺：{}"
+ },
+ "{} open to-dos with {}: {}": {
+  "other": "{}个与{}相关的未完成待办：{}"
+ },
  "{} or {}": "{}或{}",
  "{} organizations": {
   "other": "{}个组织"
@@ -8623,6 +8677,9 @@
  },
  "{} promises due today": {
   "other": "{}项承诺今天截止"
+ },
+ "{} promises due today.": {
+  "other": "{}项承诺今天截止。"
  },
  "{} proposed skills already wait for the owner": "已有{}项待所有者确认的技能提案",
  "{} proposes a plan": "{}提出了一个计划",
@@ -8781,6 +8838,9 @@
  "{} to-dos done.": {
   "other": "{}项待办已完成。"
  },
+ "{} to-dos due today.": {
+  "other": "{}项待办今天截止。"
+ },
  "{} to-dos for you": {
   "other": "{}项待办等你处理"
  },
@@ -8789,6 +8849,9 @@
  },
  "{} to-dos held until {}": {
   "other": "{}项待办已暂缓至{}"
+ },
+ "{} to-dos ready for your OK.": {
+  "other": "{}项待办已备好，等你确认。"
  },
  "{} to-dos still need you": {
   "other": "{}项待办仍需你处理"
