@@ -431,7 +431,8 @@ class StatusApp:
         skills and agents in use."""
         result = dict(built)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
-        result['needs_you'] = needs_you(self.config)
+        from machine.sources import phone_app
+        result['needs_you'] = needs_you(self.config) + phone_app.access_off_items(result.get('connectors') or [])
         result['model_usage'] = getattr(self, 'model_usage', None)
         result['model_status'] = getattr(self, 'model_status', None)
         result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)

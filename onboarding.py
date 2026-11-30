@@ -38,7 +38,7 @@ import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
-from machine.sources import calendar_setup, groups, imap_setup, teams_setup
+from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -60,7 +60,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'outlook_calendar': 'Your Outlook meetings, so you go in prepared and follow up.',
         'slack': 'Your direct messages, mentions and the threads you are in.',
         'salesflare': 'Accounts, contacts and deals, so it knows who matters.',
-        'android': 'The notifications on your Android phone, through the OpenClaw app.',
+        'android': 'The notifications on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
@@ -900,7 +900,7 @@ def fix_command(config, account, error):
     return 'assistant connect ' + connect_name(account, config) if str(error or '').endswith(NOT_SET_UP) else ''
 
 
-def hint(error):
+def hint(error, account=None):
     name, _, code = str(error or '').rpartition(':')
     if ':' + code == NOT_SET_UP:
         return 'not signed in or no key yet; run: assistant connect'
@@ -908,14 +908,14 @@ def hint(error):
         program = program_of(name)
         return f'{PROGRAMS.get(program, "the program that reads it, or Node.js,")} is not where the service looks: install it if it is missing, then ' + (
             f'run: assistant connect {"gmail" if name == "docs" else name}' if program else 'run ./install.sh again')
-    return next((text for prefix, text in HINTS if str(error or '').startswith(prefix)), '')
+    return next((text for prefix, text in phone_words.own_hints(account, HINTS) if str(error or '').startswith(prefix)), '')
 
 
-def setup_problem(service, error):
+def setup_problem(service, error, account=None):
     """The SetupError for a source whose check failed with error (a redacted label), in the owner's words: its own
     (SETUP 'errors' or 'hints', ERRORS for a built-in one), else a HINTS line, else FALLBACK, under the source's label.
     Never an account ID or the raw code: that stays on the error (code) for logs, the terminal and the control plane."""
-    own = next((text for prefix, text in [*(setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
+    own = next((text for prefix, text in [*phone_words.own_errors(account, setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
     return SetupError(*own, code=error) if isinstance(own, tuple) else SetupError(f'Couldn’t connect {label(service)}', own or hint(error) or FALLBACK, code=error)
 
 
@@ -2246,7 +2246,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
     elif error:
         logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
-        raise setup_problem(service, error)
+        raise setup_problem(service, error, account)
     offer_phone_skip(config, account, ui)
     if not existing and getattr(ui, 'guess', False) and account.get('email'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
@@ -3049,16 +3049,16 @@ def doctor(config_path, workspace=None):
         elif reason:
             add('✗', f'{title}: not set up ({reason})', f'assistant connect {name}')
         elif not point.get('last_success') and point.get('error'):
-            add('✗', f'{title}: {point["error"]}' + (f': {hint(point["error"])}' if hint(point['error']) else ''), f'assistant connect {name}')
+            add('✗', f'{title}: {point["error"]}' + (f': {hint(point["error"], account)}' if hint(point['error'], account) else ''), f'assistant connect {name}')
         elif not point.get('last_success'):
             add('!', f'{title}: no sync yet', 'give it a few minutes after a restart; then assistant sources')
         elif point['last_success'] < (timeutil.clock() - dt.timedelta(days=2)).isoformat():
             add('✗' if point.get('error') else '!', f'{title}: last sync {ago(point["last_success"])}'
-                + (f'; now failing with {point["error"]}' + (f': {hint(point["error"])}' if hint(point['error']) else '') if point.get('error') else ''),
+                + (f'; now failing with {point["error"]}' + (f': {hint(point["error"], account)}' if hint(point['error'], account) else '') if point.get('error') else ''),
                 f'assistant connect {name}' if point.get('error') else 'assistant sources; ' + service.hint('logs'))
         elif point.get('error') and str(point.get('error_at') or '') >= str(point['last_success']):
             add('!', f'{title}: synced {ago(point["last_success"])}; the last try failed with {point["error"]}'
-                + (f' ({hint(point["error"])})' if hint(point['error']) else ''), '' if hint(point['error']) else f'assistant connect {name}')
+                + (f' ({hint(point["error"], account)})' if hint(point['error'], account) else ''), '' if hint(point['error'], account) else f'assistant connect {name}')
         else:
             add('✓', f'{title}: synced {ago(point["last_success"])}, {counts.get(account["id"], 0)} signals')
     if not config.get('accounts'):

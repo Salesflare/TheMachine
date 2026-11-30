@@ -134,15 +134,16 @@ class CatalogTest(unittest.TestCase):
         allowed = {
             # Connections, Reviews: the one place that says what OpenClaw is
             'Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.',
-            # Android: the owner installs and opens the OpenClaw app on their phone
+            # Android: The Machine app first; the owner can still install and pair the OpenClaw app on their phone
+            'Use the OpenClaw app instead',
             'In the OpenClaw app on your phone, add a Gateway and scan this code, or copy it and paste it there:',
             'Install OpenClaw from Google Play on your Android phone.',
-            'Open the OpenClaw app on the phone.',
             'The notifications on your Android phone, through the OpenClaw app.',
-            'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.',
             '{} is connected. Now allow notification access for OpenClaw on the phone.',
-            '{} is not connected. Open the OpenClaw app on it.',
             '{} is paired but not connected. Open the OpenClaw app on it.',
+            'OpenClaw',  # "{} is not connected. Open {} on it." for a phone paired through it
+            'Open the OpenClaw app on the phone.',
+            'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.',
             'No Android phone is paired with OpenClaw',
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',

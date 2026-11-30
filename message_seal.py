@@ -22,7 +22,7 @@ On by default, on every Machine: only `"message_protection": false` in config.js
 protects against reading the database without that account: a copied database file, a support tool that opens the
 file, someone signed in as another user. It does not protect against root on the same server, which can read the key
 or the running app's memory; nor against what other programs keep (OpenClaw's session transcripts, a chat bridge's
-own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin (INBOX). Backups and exports carry the key with the database, so they stay readable for the owner.
+own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin, or by the upload from The Machine app (machine/sources/phone_app.py), both INBOX. Backups and exports carry the key with the database, so they stay readable for the owner.
 The built-in backup (backup.py) never carries the key itself: it carries the key sealed with the owner's recovery key
 (RECOVERY_NAME, below), which only the owner holds.
 
@@ -523,7 +523,8 @@ class Sealer:
         return (int.from_bytes(sealed, 'little') ^ int.from_bytes(self._stream(nonce, len(sealed)), 'little')).to_bytes(len(sealed), 'little')
 
     def seal_inbox(self, text):
-        """Text the Gateway's plugin writes for the app to read (INBOX), as the plugin seals it; for tests."""
+        """Text waiting in android_inbox (INBOX), as the Gateway's plugin seals it: The Machine app's uploads
+        (machine/sources/phone_app.py), and tests."""
         if not isinstance(text, str) or not text:
             return text
         data, nonce = text.encode('utf-8'), os.urandom(NONCE)

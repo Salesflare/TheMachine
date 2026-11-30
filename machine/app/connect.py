@@ -22,6 +22,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
+from machine.sources import phone_app
 from sources import MICROSOFT_SERVICES
 from machine.owner_error import OwnerError
 
@@ -85,6 +86,11 @@ class ConnectApp:
             if agent_jobs.settings(self.config) is not None:
                 # Codex (codex_signin.py): its own tile, signed in with a code from OpenAI right here
                 found['codex'] = {'status': codex_signin.status(self.config)}
+            # Android: a new phone connects from The Machine's own app (machine/sources/phone_app.py); pairing the
+            # OpenClaw app with a setup code stays the other way (its hosted_signin), and phones paired so keep working
+            for source in found['sources']:
+                if source['service'] == 'android':
+                    source['phone_app'] = True
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first
             failed = [v['source'] for v in sessions.values() if v['state'] == 'failed']
             found['suggested'] = self.connect_suggested([x for x in found['sources'] if hosted or not x.get('broker')], failed)
@@ -217,6 +223,8 @@ class ConnectApp:
                     raise ValueError(error.message) from None
                 if not hosted:
                     self.forget_device_grant(account)
+                if account.get('transport') == phone_app.TRANSPORT:  # its phones' tokens end with it
+                    self.store.phone_revoke(why='disconnected')
             LOG.info('connect removed account=%s', account['id'])
             return {'removed': account['id'], 'restarting': restart_self(3)}
         if name == 'connect_start':

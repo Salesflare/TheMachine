@@ -116,7 +116,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
                 'team_blobs', 'team_files', 'team_mail')
 # What only the connections' cards read (connector_views): a sync round writes these, and only the cards are made again.
-SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'sync_activity')
+SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'phone_devices', 'sync_activity')
 # Tables the status reads only a part of, kept by that part's own counter (stamps): activity_seen's opens of a to-do
 # (stamps.activity_opened). Its other rows come from the page's own load and poll, which made each next status build again.
 STATUS_NARROW = {'activity_seen': 'activity_opened'}
@@ -1082,6 +1082,10 @@ class ViewsStore(ConversationStore):
             if account.get('service') == 'android':
                 feed = db.execute('SELECT last_checked,last_recorded,error FROM android_feed_health WHERE id=1').fetchone()
                 channel_health = {'transport':account.get('transport'), 'feed_health':dict(feed) if feed else None}
+                if account.get('transport') == 'app-feed':  # The Machine app's phones, each with Remove (phone_app.phones)
+                    from machine.sources import phone_app
+                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off')}
+                                                                                            for p in phone_app.phones(db)]}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':

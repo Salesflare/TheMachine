@@ -1,14 +1,14 @@
 ---
 title: Android notifications
 area: connections
-summary: The notifications on your Android phone, through the OpenClaw app. It only reads.
+summary: The notifications on your Android phone, through The Machine app. It only reads.
 covers: connector:android
-code: onboarding.py, android-notifications.mjs
-site: Show a setup code, Approve, Remove
+code: onboarding.py, machine/sources/phone_app.py, android-notifications.mjs
+site: Allow notification access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 ---
 ## What it reads
 
-The notifications on your Android phone, through the OpenClaw app. One-time codes stay out, and so do WhatsApp, Telegram, Signal and Discord notifications.
+The notifications on your Android phone, through The Machine app. One-time codes stay out, and so do WhatsApp, Telegram, Signal and Discord notifications, and ongoing ones like music.
 
 ## What it can do
 
@@ -16,29 +16,41 @@ Nothing on your phone. It only reads notifications.
 
 ## Connect it
 
+1. Install The Machine app from Google Play and sign in.
+2. In the app, open **Connections**, then **Other**, pick Android notifications and press **Allow notification access**.
+3. Turn on The Machine in Android's notification access screen, then go back to the app.
+
+Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later.
+
+### Or through the OpenClaw app
+
 On a hosted Machine:
 
 1. Install OpenClaw from Google Play on your phone.
-2. In the dashboard, open **Connections**, then **Other**, pick Android notifications and press **Show a setup code**.
+2. In the dashboard, open **Connections**, then **Other**, pick Android notifications, press **Use the OpenClaw app instead**, then **Show a setup code**.
 3. In the OpenClaw app, add a Gateway and scan the code. Back in the dashboard, press **Approve**.
 4. Allow notification access when the app asks. Then turn on Forward Notification Events in the app's settings, so notifications come in as they arrive, not only at the check every 10 minutes.
 
 On your own computer, pair the phone in the OpenClaw app, then run `assistant connect android`.
 
+## Remove a phone
+
+In the dashboard: **Connections**, open Android, then **Remove** next to the phone. It stops sending right away, and what it sent that wasn't read yet goes too. What it already brought in stays.
+
 ## Phone not connected
 
-Open the OpenClaw app on the phone, then try again.
+Open The Machine app on the phone. If the card says notification access is off, press **Allow notification access** in the app again.
 
-A new phone needs pairing first:
+A phone paired through the OpenClaw app: open the OpenClaw app on it. A new phone needs pairing first:
 
 - On a hosted Machine: press **Show a setup code** and scan it in the OpenClaw app, as in Connect it.
 - On your own computer: run `openclaw qr` in a terminal, then scan the code in the OpenClaw app.
 
 ## Remove it
 
-- In the dashboard: **Connections**, open Android, **Details**, then **Disconnect**.
+- In the dashboard: **Connections**, open Android, **Details**, then **Disconnect**. Every phone stops sending.
 - On a hosted Machine you can also press **Remove** next to it on your setup page.
 
 ## Remove it on the phone
 
-Turn off notification access for the OpenClaw app in Android's settings, or unpair the phone in the OpenClaw app.
+Turn off notification access for The Machine app in Android's settings, or for the OpenClaw app, or unpair the phone in the OpenClaw app.
