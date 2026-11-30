@@ -25,7 +25,9 @@ class IOSSiri(unittest.TestCase):
         self.assertLess(send.index('"siri_draft"'), confirm)
         self.assertLess(confirm, sent)
         self.assertIn('confirmationActionName: .send', send)
-        self.assertIn('"revision": revision, "digest": digest', send)
+        self.assertIn('["id": todo.id, "confirm": confirm]', send)    # the Machine's one-time id, never a pin of its own
+        for shown in ('list("cc")', 'list("bcc")', 'list("attachments")'):
+            self.assertIn(shown, send)
         self.assertIn('== "changed"', send)              # a changed draft is asked again, never sent unseen
         self.assertEqual(self.siri.count('"siri_send"'), 1)
         self.assertNotIn('"send"', (IOS / 'Shared/MachineNotice.swift').read_text())  # notification buttons never send

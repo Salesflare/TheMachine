@@ -109,10 +109,12 @@ removes them.
 most 10. Every intent has `.requiresAuthentication` and asks the owner's Machine with the sign-in the notification
 buttons use (`MachineNotice.act`: `GET api/session` for the CSRF token, then `POST api/action`). The Machine side is
 `machine/app/siri.py` (`siri_*` actions, owner only): Add a to-do is New to-do, reads are the connected AIs' tools,
-Snooze and Mark done are `decide` with a `siri-` decision id. Send: `siri_draft` pins the to-do's only draft (revision
-and digest) and gives recipient, subject and full text; the app shows and speaks them, `requestConfirmation(...,
-confirmationActionName: .send)`, then `siri_send` approves exactly that draft with source `voice` and Talk's Undo
-hold. A changed draft is refused and Siri asks again. A Machine without the actions answers "Your Machine needs an
+Snooze and Mark done are `decide` with a `siri-` decision id. Send (any draft Talk sends: email, chats,
+docs): `siri_draft` pins the to-do's only draft on the Machine and hands out a one-time `confirm` id, with recipients,
+Cc, Bcc, subject, full text and attachment names; the app shows and speaks them, `requestConfirmation(...,
+confirmationActionName: .send)`, then `siri_send` with that id approves exactly that draft, once, with source
+`voice` and Talk's Undo hold (a replay is a duplicate). A changed draft or an old id (180 s) is refused and Siri asks
+again; Can do things off ends with its reason. A Machine without the actions answers "Your Machine needs an
 update for this." Spoken words come from the Machine (i18n); phrases and fallback lines are English.
 
 ## Building

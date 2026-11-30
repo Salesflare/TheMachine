@@ -7,9 +7,10 @@ import SwiftUI
 /// as New to-do makes it, reads through the connected AIs' tools, Snooze and Mark done as the notification buttons'
 /// decide. The phone must be unlocked for every one of them (.requiresAuthentication).
 ///
-/// Send: the Machine pins the to-do's only draft (siri_draft), Siri shows and says who it goes to, the subject and the
-/// whole text, then asks its own confirmation (Send). Only then does siri_send approve exactly that draft, held for
-/// Undo in the to-do's chat. A draft that changed in between is never sent: Siri asks again with the new one.
+/// Send: the Machine pins the to-do's only draft (siri_draft) and hands out a one-time confirmation id. Siri shows and
+/// says who it goes to (Cc, Bcc), the subject, the whole text and the attachments, then asks its own confirmation
+/// (Send). Only then does siri_send take that id, once, and approve exactly that draft, held for Undo in the to-do's
+/// chat. A draft that changed in between, or a confirmation too old, is never sent: Siri asks again with the new one.
 @available(iOS 16.0, *)
 enum MachineSiri {
     struct Failure: Error, CustomLocalizedStringResourceConvertible {
@@ -186,14 +187,16 @@ struct MachineSendDraft: AppIntent {
         var before = ""
         for _ in 0..<3 {  // a draft that changed is asked again, never sent unseen
             let draft = try await MachineSiri.ask("siri_draft", ["id": todo.id])
-            guard draft["status"] as? String == "ready", let revision = draft["revision"] as? String,
-                  let digest = draft["digest"] as? String else { return .result(dialog: MachineSiri.said(draft)) }
-            let to = (draft["to"] as? [String] ?? []).joined(separator: ", "), how = draft["how"] as? String ?? ""
-            let subject = draft["subject"] as? String ?? "", text = draft["text"] as? String ?? ""
-            try await requestConfirmation(result: .result(dialog: MachineSiri.said(draft, before: before)) {
-                MachineDraftCard(to: how.isEmpty ? to : to + " " + how, subject: subject, text: text)
-            }, confirmationActionName: .send)
-            let sent = try await MachineSiri.ask("siri_send", ["id": todo.id, "revision": revision, "digest": digest])
+            guard draft["status"] as? String == "ready", let confirm = draft["confirm"] as? String
+            else { return .result(dialog: MachineSiri.said(draft)) }
+            let list = { (key: String) in (draft[key] as? [String] ?? []).joined(separator: ", ") }
+            let to = list("to"), how = draft["how"] as? String ?? ""
+            let card = MachineDraftCard(to: how.isEmpty ? to : to + " " + how, cc: list("cc"), bcc: list("bcc"),
+                                        subject: draft["subject"] as? String ?? "", text: draft["text"] as? String ?? "",
+                                        files: list("attachments"))
+            try await requestConfirmation(result: .result(dialog: MachineSiri.said(draft, before: before)) { card },
+                                          confirmationActionName: .send)
+            let sent = try await MachineSiri.ask("siri_send", ["id": todo.id, "confirm": confirm])
             if sent["status"] as? String == "changed" {
                 before = (sent["say"] as? String ?? "") + " "
                 continue
@@ -204,18 +207,24 @@ struct MachineSendDraft: AppIntent {
     }
 }
 
-/// The draft as Siri shows it before its confirmation: who, the subject and the whole text.
+/// The draft as Siri shows it before its confirmation: who (Cc, Bcc), the subject, the whole text and the attachments.
 @available(iOS 16.0, *)
 struct MachineDraftCard: View {
     let to: String
+    let cc: String
+    let bcc: String
     let subject: String
     let text: String
+    let files: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(to).font(.headline)
+            if !cc.isEmpty { Text("Cc: " + cc).font(.subheadline).foregroundColor(.secondary) }
+            if !bcc.isEmpty { Text("Bcc: " + bcc).font(.subheadline).foregroundColor(.secondary) }
             if !subject.isEmpty { Text(subject).font(.subheadline).foregroundColor(.secondary) }
             Text(text).font(.body)
+            if !files.isEmpty { Label(files, systemImage: "paperclip").font(.subheadline).foregroundColor(.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

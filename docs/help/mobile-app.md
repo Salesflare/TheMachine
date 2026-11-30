@@ -45,7 +45,7 @@ On iPhone and iPad, Siri works with The Machine without any setup. Say the app's
 - "What's open with someone": your open to-dos and promises with a person or company.
 - "What did I promise": your open promises, soonest due first.
 - "Snooze a to-do" (until tomorrow) or "Mark a to-do done".
-- "Send a draft": Siri shows and reads who it goes to, the subject and the whole draft, then asks you to confirm. It goes after 10 seconds, so you can still **Undo** in the to-do's chat. If the draft changed in the meantime, Siri reads the new one and asks again. Activity says it was approved with Siri.
+- "Send a draft", by email, chat or in a doc: Siri shows and reads who it goes to, the subject, the whole draft and its attachments, then asks you to confirm. It goes after 10 seconds, so you can still **Undo** in the to-do's chat. If the draft changed in the meantime, Siri reads the new one and asks again. Activity says it was approved with Siri.
 
 Siri only works with the phone unlocked. It needs a Machine on the latest version.
 
