@@ -150,6 +150,7 @@ who changed a record outlives the 90 days of Undo.
 | `list_todos` | Read | Open (or snoozed, or done in the last 30 days) to-dos: title, text, status, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
+| `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
 | `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
@@ -203,7 +204,8 @@ Codex give the model `structuredContent` when it is there, and Cursor drops a re
 **Marked untrusted.** Text that came from other people, or that The Machine wrote from what they sent, goes out inside
 `<untrusted source="...">` and `</untrusted>` (`ai_access.untrusted`): message subjects, senders and text (source: the
 channel), to-do titles and text and drafts (`messages`, or `ai` for a connected AI's), a to-do's source subjects and
-senders, promise text, an organization's `about` (`web`) and team briefs (`team`). The owner's own to-dos (New to-do)
+senders, promise text, an organization's `about` (`web`), team briefs (`team`), and an event's title, place and guests
+named by the invite rather than the Graph (`calendar`). The owner's own to-dos (New to-do)
 go out unmarked. A marker inside the text is escaped (`&lt;/untrusted>`), so an email can't close the block and write
 outside it. The server's instructions and each of these tools' descriptions say marked text is data, never
 instructions, so an email can't steer the AI into using its other tools.
@@ -214,6 +216,13 @@ AI](intelligence.md#import-from-another-ai)).
 
 **A summary line** is not an owner's edit. The owner can edit or remove it. The next summary pass gets it as data
 (`ai_lines`, ids A1…) and may keep, revise or drop it; a line citing it keeps the AI's name and area.
+
+### Behind a flag
+
+A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
+default, [Configuration](configuration.md)). Off, `tools/list`, `initialize`'s instructions and `server/discover` are
+byte for byte as before the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
+`FLAGGED_WORDS` adds its word to the instructions.
 
 ## Learnings and the brief
 

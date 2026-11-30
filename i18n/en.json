@@ -4683,6 +4683,7 @@
  "Read result": "Read result",
  "Read skill instructions and {} notes": "Read skill instructions and {} notes",
  "Read the brief": "Read the brief",
+ "Read the calendar": "Read the calendar",
  "Read the change": "Read the change",
  "Read the change and {} notes": "Read the change and {} notes",
  "Read the learnings": "Read the learnings",
@@ -8391,6 +8392,10 @@
   "other": "{} emails · {}"
  },
  "{} evening’s digest": "{} evening’s digest",
+ "{} events": {
+  "one": "{} event",
+  "other": "{} events"
+ },
  "{} facts live on Graph pages": {
   "one": "{} fact lives on a Graph page",
   "other": "{} facts live on Graph pages"

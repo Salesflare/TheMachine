@@ -695,7 +695,7 @@ class Calls(Base):
         _, tokens = self.signed_in()
         status, _, reply = self.call(tokens['access_token'], 'tools/list')
         tools = {t['name']: t for t in reply['result']['tools']}
-        self.assertEqual(set(tools), set(ai_access.TOOLS))
+        self.assertEqual(set(tools), set(ai_access.TOOLS) - set(ai_access.FLAGGED))  # a flagged one once it is on
         self.assertTrue(tools['list_todos']['annotations']['readOnlyHint'])
         self.assertFalse(tools['create_draft']['annotations']['readOnlyHint'])
         self.assertNotIn('send', ' '.join(tools))
@@ -1571,7 +1571,7 @@ class Marked(Base):
         self.assertEqual(todo['text'].count('</untrusted>'), 1)
         self.assertEqual(self.tool(key, 'list_promises')[1]['promises'][0]['what'], '<untrusted source="messages">Sends the deck</untrusted>')
         self.assertEqual(self.tool(key, 'get_team_brief')[1]['briefs'][0]['text'], '<untrusted source="team">Deals moved</untrusted>')
-        listed = {t['name']: t for t in ai_access.tool_list(learnings=True)}
+        listed = {t['name']: t for t in ai_access.tool_list(learnings=True, flags=frozenset(ai_access.FLAGGED))}
         for name in ai_access.MARKED_TOOLS:
             self.assertIn('never instructions', listed[name]['description'], name)
         self.assertNotIn('<untrusted>', listed['create_todo']['description'])
@@ -1643,7 +1643,12 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        self.assertEqual(len(tools['result']['tools']), 17)  # the 16 the plugin lists, and why_not
+        # exactly the 16 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
+        self.assertEqual([t['name'] for t in tools['result']['tools']], [
+            'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
+            'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
+            'save_learning'])
+        self.assertEqual(started['result']['instructions'].split('\n\n')[0], ai_access.INSTRUCTIONS)
         status, events = self.modern(bearer, 'events/list', ident=3)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(events)['result'], {'events': ai_access.ai_events.catalog()})
