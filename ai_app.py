@@ -619,8 +619,8 @@ class AiApp:
                     'SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(nodes),))) if self.ai_node_ok(v, want)}
             except sqlite3.OperationalError:
                 known = {}  # no Graph yet
-            due = db.execute(f"SELECT * FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) AND due>=? AND due<? ORDER BY due,created_at,id",
-                             (*OPEN, day.isoformat(), (day + dt.timedelta(days=days)).isoformat())).fetchall()
+            due = db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND due>=? AND due<? ORDER BY due,created_at,id',
+                             (json.dumps(OPEN), day.isoformat(), (day + dt.timedelta(days=days)).isoformat())).fetchall()
         stamp = ai_access.stamp()
         due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp) and self.ai_visible(r['account_ids'], ids, want, r['area'])]
 

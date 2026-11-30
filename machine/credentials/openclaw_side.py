@@ -47,6 +47,14 @@ TABLE, ROW = 'auth_profile_store', 'primary'
 # AGENT_AUTH_CELLS (an agent's own store, and the shared one before 2026.11.10)
 CELLS = (('config_machine_state', 'state_key', 'value_json', 'updated_at_ms', 'authProfiles.store'),
          (TABLE, 'store_key', 'store_json', 'updated_at', ROW))
+# Each cell's read and write as fixed statements, never assembled from names at run time (OpenClawCellSqlTest checks
+# that they name exactly their cell's table and columns)
+CELL_SQL = {
+    CELLS[0]: ('SELECT value_json FROM config_machine_state WHERE state_key=?',
+               'UPDATE config_machine_state SET value_json=?, updated_at_ms=? WHERE state_key=?'),
+    CELLS[1]: ('SELECT store_json FROM auth_profile_store WHERE store_key=?',
+               'UPDATE auth_profile_store SET store_json=?, updated_at=? WHERE store_key=?'),
+}
 TOKEN_FIELDS = ('access', 'refresh', 'expires', 'accountId', 'idToken')
 
 
@@ -88,10 +96,10 @@ def _stores(db):
     """[(cell, store)]: every auth profile store in this database (CELLS)."""
     found = []
     for cell in CELLS:
-        table, key, value, _, row_key = cell
+        table, row_key = cell[0], cell[4]
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             continue
-        row = db.execute(f'SELECT {value} FROM {table} WHERE {key}=?', (row_key,)).fetchone()
+        row = db.execute(CELL_SQL[cell][0], (row_key,)).fetchone()
         if not row:
             continue
         store = json.loads(row[0])
@@ -213,7 +221,7 @@ class Side:
             raise OpenClawError(f'OpenClaw\'s {path.name} could not be written; nothing changed') from None
 
     def _write(self, path, cell, pid, tokens, expect):
-        table, key, value, stamp, row_key = cell
+        row_key = cell[4]
         with _open(path, write=True) as db:
             db.execute('BEGIN IMMEDIATE')
             try:
@@ -227,7 +235,7 @@ class Side:
                 if cred['refresh'] not in expect:
                     raise OpenClawError('OpenClaw holds a different ChatGPT sign-in than expected; nothing changed')
                 cred.update({k: tokens[k] for k in TOKEN_FIELDS if tokens.get(k) is not None})
-                db.execute(f'UPDATE {table} SET {value}=?, {stamp}=? WHERE {key}=?',
+                db.execute(CELL_SQL[cell][1],
                            (json.dumps(store, separators=(',', ':')), int(tokens.get('written_at_ms') or 0) or _ms(), row_key))
                 db.execute('COMMIT')
             except BaseException:

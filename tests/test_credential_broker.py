@@ -1410,6 +1410,28 @@ def installed_openclaw(test):
     return found
 
 
+class OpenClawCellSqlTest(unittest.TestCase):
+    """Each auth store cell is read and written by fixed SQL (openclaw_side.CELL_SQL), never built from names at run
+    time, and that SQL names exactly its cell's table and columns."""
+
+    def test_every_cell_has_fixed_sql_for_its_own_table_and_columns(self):
+        self.assertEqual(set(openclaw_side.CELL_SQL), set(openclaw_side.CELLS))
+        for cell, (read, write) in openclaw_side.CELL_SQL.items():
+            table, key, value, stamp, _ = cell
+            self.assertEqual(read, f'SELECT {value} FROM {table} WHERE {key}=?')
+            self.assertEqual(write, f'UPDATE {table} SET {value}=?, {stamp}=? WHERE {key}=?')
+
+    def test_the_fixed_sql_reads_and_writes_each_cell(self):
+        for cell, (read, write) in openclaw_side.CELL_SQL.items():
+            table, key, value, stamp, row = cell
+            with contextlib.closing(sqlite3.connect(':memory:')) as db:
+                db.execute(f'CREATE TABLE {table}({key} TEXT PRIMARY KEY, {value} TEXT NOT NULL, {stamp} INTEGER NOT NULL)')
+                db.execute(f'INSERT INTO {table} VALUES (?,?,?)', (row, '{"profiles":{}}', 1))
+                self.assertEqual(openclaw_side._stores(db), [(cell, {'profiles': {}})])
+                db.execute(write, ('{"profiles":{"a":{}}}', 2, row))
+                self.assertEqual(db.execute(read, (row,)).fetchone()[0], '{"profiles":{"a":{}}}')
+
+
 class OpenClawLayoutTest(unittest.TestCase):
     """Drift guard on the real store: the installed OpenClaw writes its own auth store (a fake API key, in a state
     folder of its own), the sign-in service must find it there, and OpenClaw must read back a ChatGPT sign-in the
