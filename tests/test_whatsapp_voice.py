@@ -105,9 +105,12 @@ class VoiceTests(unittest.TestCase):
     def step(self, app=None):
         return (app or self.app()).whatsapp_voice_step(self.openclaw)
 
-    def clock(self):
-        """A simulated clock for the voice step from now on: the returned advance(minutes) moves it on."""
+    def clock(self, midnight=False):
+        """A simulated clock for the voice step from now on (or from the start of today, UTC): the returned
+        advance(minutes) moves it on."""
         at = [dt.datetime.fromisoformat(timeutil.now())]
+        if midnight:
+            at[0] = at[0].astimezone(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         patcher = mock.patch('whatsapp_images_app.now', lambda: at[0].isoformat())
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -298,6 +301,17 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual([n['message_id'] for n in notes if n['status'] == 'failed'], [])
         self.assertEqual({n['tries'] for n in notes}, {0})
         self.assertGreater(sum(n['status'] == 'heard' for n in notes), 150)
+
+    def test_a_day_long_outage_makes_at_most_the_ceiling_of_calls(self):
+        advance = self.clock(midnight=True)  # one UTC day, start to end
+        self.turn_on()
+        self.openclaw.ok = False
+        app = self.app()
+        for n in range(480):  # a new voice note every 3 minutes, for 24 hours
+            self.sync(WORK, raw(f'VOICE-{n}'))
+            self.step(app)
+            advance(3)
+        self.assertLessEqual(self.transcribed(), 2 * v.DAILY)  # CEILING
 
     def test_after_a_long_outage_the_day_still_has_room(self):
         # failed calls count toward the daily cap only up to DAILY_FAILED: recovery isn't pushed to the next day

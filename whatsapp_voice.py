@@ -49,6 +49,7 @@ OWN_OK, OWN_RATIO = 3, 4       # a failure is a clip's own when, since its previ
                                # went through, and at least this many times as many as failed
 DAILY = 200                    # transcription calls a Machine makes in one day (UTC); the rest wait for the next day
 DAILY_FAILED = DAILY // 5      # failed calls count toward DAILY only up to this, so an outage never uses up the day
+CEILING = 2 * DAILY            # all calls in one day, failed ones too: reached, the rest wait for the next day
 DAILY_KEY = 'whatsapp_voice_day'  # voice_prefs: "<UTC day> <calls that day>", kept apart from the notes so a deletion never lowers it
 DAILY_FAILED_KEY = 'whatsapp_voice_day_failed'  # the same for calls that failed
 OK_KEY, BAD_KEY = 'whatsapp_voice_ok', 'whatsapp_voice_bad'  # voice_prefs: all clips that went through, and that failed
@@ -155,7 +156,7 @@ def waiting(db, accounts, stamp, limit=PER_STEP):
     ids = list(accounts)
     db.execute("UPDATE whatsapp_voice_notes SET status='failed',updated_at=? WHERE status='waiting' AND created_at<?",
                (stamp, _days_before(stamp, WAIT_DAYS)))
-    limit = min(limit, DAILY - asked_today(db, stamp))
+    limit = min(limit, DAILY - asked_today(db, stamp), CEILING - voice_input.calls_on(db, DAILY_KEY, _day(stamp)))
     if not ids or limit <= 0:
         return []
     return [dict(r) for r in db.execute(
