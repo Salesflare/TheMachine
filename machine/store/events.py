@@ -329,27 +329,27 @@ class EventsStore:
 
     def phone_register(self, device, token_hash, label, replaces=None, keep=10):
         """A phone of The Machine app (machine/sources/phone_app.py): only its token's hash is kept. replaces: the same
-        phone's earlier device id, which ends; beyond `keep` live phones the oldest ends."""
+        phone's earlier device id, which ends; what it sent that wasn't read yet stays (the same phone's). Beyond `keep`
+        live phones the oldest ends."""
         with self.connect() as db:
             if replaces:
-                self.phone_revoke(replaces, 'replaced', db)
+                self.phone_revoke(replaces, 'replaced', db, drop_unread=False)
             db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why) '
                        'VALUES(?,?,?,?,NULL,0,NULL,NULL)', (device, token_hash, label, now()))
             for row in db.execute('SELECT id FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at DESC,rowid DESC').fetchall()[keep:]:
                 self.phone_revoke(row['id'], 'too_many', db)
 
-    def phone_revoke(self, device=None, why='removed', db=None):
+    def phone_revoke(self, device=None, why='removed', db=None, drop_unread=True):
         """End a phone's token (every phone's with device None): it can't upload again, and what it sent that wasn't read
-        yet (its rows still waiting in android_inbox) goes too. The row stays (who, since when, how much it brought, why
-        it ended); what it already brought in stays."""
+        yet (its rows still waiting in android_inbox) goes too, unless drop_unread is False (the phone set up again).
+        The row stays (who, since when, how much it brought, why it ended); what it already brought in stays."""
         if db is None:
             with self.connect() as db:
-                return self.phone_revoke(device, why, db)
+                return self.phone_revoke(device, why, db, drop_unread)
         where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
-        if device is not None:
-            db.execute("DELETE FROM android_inbox WHERE json_extract(payload,'$.device')=?", (device,))
-        else:
-            db.execute("DELETE FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL")
+        if drop_unread:
+            db.execute("DELETE FROM android_inbox WHERE json_extract(payload,'$.device') " + ('=?' if device is not None else 'IS NOT NULL'),
+                       (device,) if device is not None else ())
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 

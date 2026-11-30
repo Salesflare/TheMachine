@@ -67,7 +67,9 @@ class PhoneApp(unittest.TestCase):
         self.assertEqual(self.refused(batch(note())), (401, 'unknown_phone'))
 
     def test_a_phone_set_up_again_replaces_its_old_token_and_the_oldest_ends_beyond_the_cap(self):
+        self.accept(batch(note()))  # sent before it was set up again: the same phone's, so it still comes in
         again, token = phone_app.register(self.store, 'Moto G', replaces=self.device)
+        self.assertEqual([r['device'] for r in self.inbox()], [self.device])
         for n in range(phone_app.PHONES_MAX):
             phone_app.register(self.store, f'Phone {n}')
         with self.store.connect() as db:
@@ -75,6 +77,17 @@ class PhoneApp(unittest.TestCase):
             self.assertEqual(db.execute('SELECT id FROM phone_devices WHERE ended_why=?', ('replaced',)).fetchone()[0], self.device)
             self.assertIsNone(phone_app.device_for(db, token))  # the oldest of 11
             self.assertEqual(len(phone_app.phones(db)), phone_app.PHONES_MAX)
+
+    def test_two_phones_with_the_same_notification_key_stay_two_notifications(self):
+        """Android's keys ('0|com.example.chat|1|null|10123') repeat across phones: the key is hashed with the phone."""
+        other, token = phone_app.register(self.store, 'Pixel')
+        with pinned('2026-11-30T11:20:00+00:00'):
+            self.accept(batch(note(text='On the Moto')))
+            phone_app.accept(self.store, CONFIG, token, batch(note(text='On the Pixel')), self.limits)
+        self.assertEqual(len({r['notification_key_hash'] for r in self.inbox()}), 2)
+        with pinned(NOW):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual(sorted(e['body'] for e in self.store.events([ACCOUNT['id']])), ['Sam Lee - On the Moto', 'Sam Lee - On the Pixel'])
 
     def test_an_upload_without_a_valid_token_or_with_android_off_is_refused(self):
         self.assertEqual(self.refused(batch(note()), token=''), (401, 'unknown_phone'))
@@ -335,6 +348,34 @@ class Actions(unittest.TestCase):
         self.assertEqual(json.loads(self.config_path.read_text())['accounts'], [{'id': 'phone', 'service': 'gmail'}])
         with self.app.store.connect() as db:
             self.assertEqual(phone_app.phones(db), [])  # no token that would only ever get 410
+
+
+class Disconnect(unittest.TestCase):
+    def test_disconnecting_the_phone_account_ends_every_phones_token(self):
+        """Connections, Android, Disconnect (connect_remove): the phones' tokens end with the account, so an old token
+        gets 401 and nothing it sent that wasn't read stays."""
+        import assistant
+        from seams import patch_everywhere
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / 'config.json'
+        path.write_text(json.dumps({'accounts': [ACCOUNT], 'database': str(Path(temp.name) / 'events.sqlite')}))
+        app = object.__new__(assistant.App)
+        app.config, app.config_path = json.loads(path.read_text()), path
+        app.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        limits = phone_app.Limits()
+        tokens = [phone_app.register(app.store, label)[1] for label in ('Moto G', 'Pixel')]
+        phone_app.accept(app.store, CONFIG, tokens[0], batch(note()), limits)
+        with patch_everywhere(assistant, 'restart_self', return_value=True):
+            self.assertEqual(app.action('connect_remove', {'account': 'phone'}, owner_dashboard=True)['removed'], 'phone')
+        with app.store.connect() as db:
+            self.assertEqual(phone_app.phones(db), [])
+            self.assertEqual({r[0] for r in db.execute('SELECT ended_why FROM phone_devices')}, {'disconnected'})
+            self.assertEqual(db.execute('SELECT count(*) FROM android_inbox').fetchone()[0], 0)
+        for token in tokens:
+            with self.assertRaises(phone_app.Refused) as caught:
+                phone_app.accept(app.store, CONFIG, token, batch(note(key='k2')), limits)
+            self.assertEqual((caught.exception.status, caught.exception.reason), (401, 'unknown_phone'))
 
 
 class Upload(unittest.TestCase):

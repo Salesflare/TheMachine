@@ -217,7 +217,8 @@ def envelope(device, item, clock=time.time):
     sensitive = bool(ONE_TIME_CODE.search(text))
     if sensitive:
         text = '[One-time security code omitted]'
-    key_hash = hashlib.sha256(key.encode()).hexdigest()
+    # With the phone: Android's keys ('0|com.example.chat|1|null|10123') repeat across phones, which stay apart
+    key_hash = hashlib.sha256(f'{device}\n{key}'.encode()).hexdigest()
     # One row per phone, key, time and change: the same notification sent twice (a retried batch) is one row
     identity = hashlib.sha256(f'{device}\n{key_hash}\n{at_ms}\n{change}'.encode()).hexdigest()[:40]
     entry = {'id': 'app:' + identity, 'at_ms': at, 'change': change, 'package_name': package, 'notification_key_hash': key_hash,
