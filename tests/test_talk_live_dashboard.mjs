@@ -55,7 +55,10 @@ const SHOTS=process.env.SHOT_DIR;
 // A microphone, a peer connection and its data channel that need no device and no OpenAI. __say(event) is OpenAI
 // talking on the data channel; __dc.sent is what the page told it. Date.now can be moved on (__skew) to the limit.
 const FAKE_RTC=()=>{const real=Date.now;window.__skew=0;Date.now=()=>real()+window.__skew;window.__mic={mode:'ok'};
- navigator.mediaDevices.getUserMedia=async()=>{if(window.__mic.mode==='denied')throw new DOMException('Permission denied','NotAllowedError');
+ navigator.mediaDevices.getUserMedia=async()=>{const m=window.__mic.mode;window.__mic.asked=(window.__mic.asked||0)+1;if(m==='denied')throw new DOMException('Permission denied','NotAllowedError');
+  if(m==='none')throw new DOMException('Requested device not found','NotFoundError');
+  // busy: a microphone that won't start (another app has it); busy-once: only the first ask fails, as right after macOS' own question
+  if(m==='busy'||m==='busy-once'){if(m==='busy-once')window.__mic.mode='ok';throw new DOMException('Could not start audio source','NotReadableError')}
   const ac=new AudioContext(),osc=ac.createOscillator(),dest=ac.createMediaStreamDestination();osc.connect(dest);osc.start();window.__stream=dest.stream;return dest.stream};
  window.RTCPeerConnection=class{constructor(){this.connectionState='new';window.__pc=this}
   addTrack(track){this.track=track}
@@ -265,9 +268,42 @@ try{
    await page.evaluate(()=>{window.__closed=0});
 
    // The microphone is blocked, or the Machine can't start it: it says so
-   await page.evaluate(()=>{window.__mic.mode='denied'});await tap(wave);
-   await page.waitForSelector(bar+' .talk-err');assert.match(await page.locator(bar+' .talk-err').textContent(),/microphone is blocked/);
-   await tap(bar+' [data-talk-close]');
+   // A No and no microphone are asked once only: asking again wouldn't change them
+   for(const [mode,text] of [['denied',/microphone is blocked/],['none',/No microphone found/]]){
+    await page.evaluate(m=>{window.__mic.mode=m;window.__mic.asked=0},mode);await tap(wave);
+    await page.waitForSelector(bar+' .talk-err');assert.match(await page.locator(bar+' .talk-err').textContent(),text);
+    assert.equal(await page.evaluate(()=>window.__mic.asked),1,mode+' is asked once');await tap(bar+' [data-talk-close]')}
+   await page.evaluate(()=>{window.__mic.mode='denied'});
+   // In the desktop app a No is the computer's privacy setting: where to turn it on, on a Mac and on Windows; on Linux
+   // (no such setting for an app) the browser's line
+   for(const [platform,text] of [['MacIntel','The microphone is off for The Machine. Turn it on in System Settings, Privacy & Security, Microphone.'],
+                                 ['Win32','The microphone is off for The Machine. Turn it on in Settings, Privacy & security, Microphone.'],
+                                 ['Linux x86_64','The microphone is blocked. Allow it for this site in your browser’s settings.']]){
+    await page.evaluate(p=>{window.machineDesktop={version:1};Object.defineProperty(navigator,'platform',{get:()=>p,configurable:true})},platform);await tap(wave);
+    await page.waitForSelector(bar+' .talk-err');
+    assert.equal(await page.locator(bar+' .talk-err .grow').textContent(),text,platform);
+    await tap(bar+' [data-talk-close]');await page.evaluate(()=>{delete window.machineDesktop;delete navigator.platform})}
+   // The first ask fails right after the system's own question was allowed: asked once more, it starts
+   await page.evaluate(()=>{window.__mic.mode='busy-once';window.__mic.asked=0});const starts=actions.filter(a=>a.action==='talk_start').length;await tap(wave);
+   await page.waitForFunction(()=>document.querySelector('.chat-compose .talk-live strong')?.textContent==='Live');
+   assert.equal(await page.evaluate(()=>window.__mic.asked),2);assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1);
+   await tap(bar+' [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));
+   // Ended while it waits to ask again: no second ask, no error line and no report
+   // (the page's clock is Playwright's here, so the 800 ms wait passes when the test says, then runs on again)
+   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await page.clock.install();await tap(wave);
+   for(let i=0;i<100&&!await page.evaluate(()=>window.__mic.asked===1);i++)await page.clock.runFor(10);
+   await page.evaluate(()=>talkEnd());await page.clock.runFor(1000);await page.clock.resume();
+   assert.equal(await page.evaluate(()=>window.__mic.asked),1,'no second ask once ended');
+   assert.ok(!await page.$(bar+' .talk-err'),'no error line once ended');
+   // It won't start at all: what to do, nothing asked of the Machine, and the browser's name for it in the error reports
+   const report=page.waitForRequest(r=>r.url().endsWith('/api/action')&&(r.postData()||'').includes('"client_error"'));
+   await tap(wave);
+   await page.waitForSelector(bar+' .talk-err');
+   assert.equal(await page.locator(bar+' .talk-err .grow').textContent(),'The microphone couldn’t start. Close other apps that use it, then try again.');
+   assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1,'the Machine is not asked');
+   const reported=JSON.parse((await report).postData()).args.errors;
+   assert.deepEqual(reported.map(e=>[e.kind,e.message,e.function]),[['MicStart_NotReadableError','','micStream']],'one report, from this failure only');
+   await tap(bar+' [data-talk-close]');await page.evaluate(()=>{window.__mic.mode='denied'});
    // In the phone app: a No in the phone's question just ends it; a No for good is one line with Open settings
    await page.evaluate(()=>{window.__phone={mic:'prompt',asked:0,opened:0};
     window.machinePhone={state:async()=>{window.__phone.asked++;return window.__phone.mic},settings:async()=>{window.__phone.opened++}}});

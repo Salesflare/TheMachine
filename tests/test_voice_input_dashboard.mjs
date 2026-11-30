@@ -48,7 +48,9 @@ const FAKE_MIC=()=>{window.__mic={mode:'ok',started:0,stopped:0};const real=Date
  const wav=()=>{const rate=48000,n=rate*1.5,ch=2,v=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,rate,true);v.setUint32(28,rate*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
   for(let i=0;i<n;i++)for(let c=0;c<ch;c++)v.setInt16(44+(i*ch+c)*2,Math.round(Math.sin(i/rate*2*Math.PI*220)*8000),true);return new Blob([v.buffer],{type:'audio/wav'})};
- navigator.mediaDevices.getUserMedia=async()=>{const m=window.__mic.mode;
+ navigator.mediaDevices.getUserMedia=async()=>{const m=window.__mic.mode;window.__mic.asked=(window.__mic.asked||0)+1;
+  // busy-once: the first ask fails, as right after macOS' own question was allowed; busy: it never starts
+  if(m==='busy'||m==='busy-once'){if(m==='busy-once')window.__mic.mode='ok';throw new DOMException('Could not start audio source','NotReadableError')}
   if(m==='denied')throw new DOMException('Permission denied','NotAllowedError');if(m==='none')throw new DOMException('Requested device not found','NotFoundError');
   const ac=new AudioContext(),osc=ac.createOscillator(),dest=ac.createMediaStreamDestination();osc.connect(dest);osc.start();return dest.stream};
  window.MediaRecorder=class extends EventTarget{constructor(stream,opts){super();this.stream=stream;this.mimeType=opts?.mimeType||'audio/webm';this.state='inactive'}
@@ -160,10 +162,25 @@ try{
    // The microphone is blocked, or there is none: it says so, and × closes it
    await page.locator('#chat-input').fill('');
    for(const [mode,text] of [['denied',/microphone is blocked/],['none',/No microphone found/]]){
-    await page.evaluate(m=>{window.__mic.mode=m},mode);await tap(mic);await page.waitForSelector(box+' .mic-err');
-    assert.match(await page.locator(box+' .mic-err').textContent(),text);
+    await page.evaluate(m=>{window.__mic.mode=m;window.__mic.asked=0},mode);await tap(mic);await page.waitForSelector(box+' .mic-err');
+    assert.match(await page.locator(box+' .mic-err').textContent(),text);assert.equal(await page.evaluate(()=>window.__mic.asked),1,mode+' is asked once');
     assert.ok(await page.evaluate(()=>{const b=document.querySelector('.chat-compose .mic-bar'),e=b.querySelector('.mic-err').getBoundingClientRect(),r=b.getBoundingClientRect();return e.top>=r.top&&e.bottom<=r.bottom}),'the whole message shows');if(mode==='denied')await shot('6-blocked');
     await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)')}
+   // The first ask fails (right after the system's own question): asked once more, it records
+   await page.evaluate(()=>{window.__mic.mode='busy-once';window.__mic.asked=0;window.__mic.started=0});await tap(mic);
+   await page.waitForFunction(()=>window.__mic.started===1);assert.equal(await page.evaluate(()=>window.__mic.asked),2);
+   await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)');
+   // Canceled while it waits to ask again: no second ask and no error line
+   // (the page's clock is Playwright's here, so the 800 ms wait passes when the test says, then runs on again)
+   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await page.clock.install();await tap(mic);
+   for(let i=0;i<100&&!await page.evaluate(()=>window.__mic.asked===1);i++)await page.clock.runFor(10);
+   await page.evaluate(()=>micCancel());await page.clock.runFor(1000);await page.clock.resume();
+   await page.evaluate(()=>{const now=Date.now.bind(Date);Date.now=()=>now()+window.__skew});  // the fake clock's Date: __skew moves it on too
+   assert.equal(await page.evaluate(()=>window.__mic.asked),1,'no second ask once canceled');assert.ok(!await page.$(box+' .mic-err'));
+   // It never starts: what to do
+   await tap(mic);await page.waitForSelector(box+' .mic-err');
+   assert.equal(await page.locator(box+' .mic-err').textContent(),'The microphone couldn’t start. Close other apps that use it, then try again.');
+   await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)');
    // In the phone app the phone asks: a No just closes it; a No for good is one line with Open settings
    await page.evaluate(()=>{window.__mic.mode='denied';window.__phone={mic:'prompt',opened:0,asked:0};
     window.machinePhone={state:async()=>{window.__phone.asked++;return window.__phone.mic},settings:async()=>{window.__phone.opened++}}});

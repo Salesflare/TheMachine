@@ -70,6 +70,9 @@ Talk live uses OpenAI's voice, so your Machine needs one of these:
 ## When it doesn't work
 
 - **The microphone is blocked**: allow the microphone for this site in your browser's settings.
+- **The microphone is off for The Machine**: in the desktop app, turn it on in your computer's settings. On a Mac: System Settings, Privacy & Security, Microphone.
+- **The microphone couldn’t start**: another app may be using it. Close that app and try again.
 - **Talk live couldn’t start**: check your ChatGPT sign-in or OpenAI key and try again.
+- **Talk took too long to start**, or the AI on your Machine **isn’t answering**: try again in a minute.
 - **Talk live lost its connection**: start again. What was said stays in the chat.
 - It says it can't make out your words: check your microphone, or type in the chat.

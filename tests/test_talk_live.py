@@ -305,12 +305,24 @@ export async function callGatewayFromCli(method, options, params, extra) {
         self.gateway.answers['start'] = {'error': 'unavailable', 'reason': 'auth'}
         with self.assertRaisesRegex(ValueError, 'Check the ChatGPT sign-in or OpenAI key'):
             self.talk.start(SID, {})
-        self.gateway.answers['start'] = {'error': 'unavailable', 'reason': 'timeout'}
-        with self.assertRaisesRegex(ValueError, 'couldn’t start. Try again'):
+        # Each reason says what went wrong and what to do, and leaves a line in the journal with the helper's word only
+        # (a start that failed left no trace before, so support couldn't tell a Machine-side failure from the page's)
+        for reason, said in [('timeout', 'Talk took too long to start. Try again'),
+                             ('offline', 'the AI on this Machine isn’t answering. Try again in a minute'),
+                             ('other', 'couldn’t start. Try again'), ('Some Gateway text', 'couldn’t start. Try again')]:
+            with self.subTest(reason=reason):
+                self.gateway.answers['start'] = {'error': 'unavailable', 'reason': reason}
+                with self.assertLogs('personal-assistant', 'WARNING') as logs, self.assertRaisesRegex(ValueError, said):
+                    self.talk.start(SID, {})
+                self.assertEqual(logs.output, [f'WARNING:personal-assistant:talk live start failed reason={reason if reason.islower() else "-"}'])
+        self.gateway.answers['start'] = {'via': 'key'}   # an answer without its secret
+        with self.assertLogs('personal-assistant', 'WARNING') as logs, self.assertRaisesRegex(ValueError, 'couldn’t start. Try again'):
             self.talk.start(SID, {})
+        self.assertEqual(logs.output, ['WARNING:personal-assistant:talk live start failed reason=no_secret'])
         broken = t.Talk({}, runner=self.gateway, clock=self.clock, holder=lambda env: (_ for _ in ()).throw(OSError()))
-        with self.assertRaisesRegex(ValueError, 'couldn’t start'):
+        with self.assertLogs('personal-assistant', 'WARNING') as logs, self.assertRaisesRegex(ValueError, 'couldn’t start. Try again'):
             broken.start(SID, {})
+        self.assertEqual(logs.output, ['WARNING:personal-assistant:talk live start failed reason=helper'])
 
 
 class Tools(unittest.TestCase):
