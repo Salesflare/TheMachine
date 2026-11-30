@@ -112,8 +112,9 @@ class PhoneApp(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         first = rows[0]
         self.assertTrue(first['text'].startswith('mci1:'))
-        self.assertNotIn('Lunch', json.dumps(rows))
-        self.assertNotIn('k1', json.dumps(rows))  # the key only as its hash
+        plain = json.dumps([{k: v for k, v in row.items() if k != 'text'} for row in rows])  # sealed text is random base64
+        self.assertNotIn('Lunch', plain)
+        self.assertNotIn('k1', plain)  # the key only as its hash
         self.assertEqual(self.store.sealer.open_inbox(first['text']), 'Sam Lee - Lunch at noon?')
         self.assertEqual((first['device'], first['package_name'], first['change']), (self.device, 'com.example.chat', 'posted'))
         with self.store.connect() as db:
