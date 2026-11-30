@@ -105,6 +105,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_end TEXT')
     if 'held_seq' not in run_columns:  # which save of the run is held: one ends only the save it read (end_hold)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
+    if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN held_note TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -203,6 +205,27 @@ def end_hold(db, job_id, end, seq):
     """The held save is over (handled_check.held_end): its arguments go, how it ended stays. Only the save that was
     read (held_seq): a newer one the run saved meanwhile stays held. False when it was newer."""
     return bool(db.execute('UPDATE preparation_runs SET held=NULL,held_end=? WHERE job_id=? AND held_seq IS ?', (end, job_id, seq)).rowcount)
+
+
+def held(db, job_id):
+    """Whether the run's save is held for Slack's reads (handled_check.hold_save)."""
+    return db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND held IS NOT NULL', (job_id,)).fetchone() is not None
+
+
+def holds(db, job_id, seq):
+    """Whether the run's newest held save is still the one read (held_seq): Store.prepare saves a released one only then."""
+    row = db.execute('SELECT held_seq FROM preparation_runs WHERE job_id=? AND held IS NOT NULL', (job_id,)).fetchone()
+    return bool(row) and row['held_seq'] == seq
+
+
+def note_hand_back(db, job_id, note):
+    """A held save handed back to its run (Store.hand_back_held): what the next run reads first, kept sealed with this run."""
+    db.execute('UPDATE preparation_runs SET held_note=? WHERE job_id=?', (note, job_id))
+
+
+def hand_back_note(db, job_id):
+    row = db.execute('SELECT held_note FROM preparation_runs WHERE job_id=?', (job_id,)).fetchone()
+    return row['held_note'] if row else None
 
 
 def forget_calls(db, job_ids=(), rowids=()):

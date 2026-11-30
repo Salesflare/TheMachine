@@ -225,7 +225,7 @@ class CardActionsApp:
 
     def prepare_action(self, name, args, owner_dashboard=False, *, held=False):
         # The steps of a save that didn't go through are kept until one does, and given back once (hand_back.py).
-        # held: the Machine releasing a save it held for Slack's reads (handled_check.held_release), never an argument
+        # held: the Machine releasing a save it held for Slack's reads (handled_check.Release), never an argument
         unsaved=self.__dict__.setdefault('_unsaved_steps',{})
         try:saved=self.save_prepared(name,args,unsaved,held)
         except ValueError:
@@ -461,9 +461,9 @@ class CardActionsApp:
             if isinstance(why,handled_check.Hold):
                 self.store.prepare_check(args['body'])  # what the save would refuse, said now while the run is there
                 return self.hold_save(args,next_actions.actions(action),why)
-            if isinstance(why,(handled_check.Done,handled_check.Newer)):raise why  # a held save's (held_release)
+            if isinstance(why,(handled_check.Done,handled_check.Newer,handled_check.Unjudged)):raise why  # a held save's (held_release)
             if why:raise ValueError(why)
-        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True)
+        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None)
         if done_when is not None and not saved.get('replayed'):
             # The result that counts as done ('' clears it): after the send it waits for that, not done (outcomes.py)
             with self.store.connect() as db:

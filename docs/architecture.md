@@ -247,10 +247,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
-  judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read,
-  since its draft may be stale. A restart carries on from the database, a newer run or a Stop drops the held save, and
-  one that can't be released ends the run as without a result, with its retry (`machine/app/handled_check.py`,
-  `held_release`). Under OpenClaw's Code Mode a call that runs
+  judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read
+  (sealed with the run, `preparation_runs.held_note`), since its draft may be stale. That happens once per save, with
+  the retries it had left: after that, or with no judgment before the 15 minutes are up, it lands as it is and the
+  shown to-do's own check reads what came. A restart carries on from the database, a newer run or a Stop drops the held
+  save, a release never saves a hold the run replaced meanwhile, and one that can't be released ends the run as without
+  a result, with its retry (`machine/app/handled_check.py`, `held_release`). Under OpenClaw's Code Mode a call that runs
   long makes the model ask `wait` again and again, each a turn that resends the session, and a run that gave up lost
   its save.
 - **A lean turn.** Every Machine run, a Do it and the to-do's chat included, gets OpenClaw's smaller prompt (the one

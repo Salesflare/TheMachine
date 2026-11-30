@@ -56,6 +56,11 @@ from machine.kinds import SEND
 
 
 LOOKS_DONE_HOURS = 24  # how long a to-do looks done before it closes by itself (Store.close_looks_done)
+HANDED_BACK = 'newer:'  # decision id prefix of a held save handed back to a new run (hand_back_held), then its job id
+
+
+class HoldSuperseded(Exception):
+    """A held save's release found that its run held a newer save meanwhile (Store.prepare held_seq)."""
 
 
 NOTHING_SENT = re.compile(r'\s*Nothing (?:was |has been )?(?:sent|submitted|posted)(?: or (?:changed|submitted|posted|sent))?(?: yet)?\.?\s*$', re.I)
@@ -1385,15 +1390,20 @@ class DecisionsStore:
     def hand_back_held(self, suggestion_id, job_id, step):
         """A run's held save its people wrote after (handled_check.held_release: Newer): its draft may be stale, so its
         session carries on with those messages to read (a 'continue' step, as after a doc) instead of the save
-        showing. The new run's job id; None when that run isn't the to-do's current one any more."""
+        showing. The new run's job id; None when that run isn't the to-do's current one any more. Once per save: the
+        new run keeps the retries left (keep_retries), and its own held save lands as it is (handled_check.Release).
+        What it reads names people and messages, so it stays sealed with the run (preparation_runs.held_note); the
+        decision only says where."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             if not job or job['job_id'] != job_id or job['status'] not in ('starting', 'running'):
                 return None
-            decision_rows.write(db, 'newer:' + job_id, suggestion_id, 'continue', step[:2000], 'assistant', now(), who=decision_rows.BY_RULE)
+            preparation_state.note_hand_back(db, job_id, step)
+            decision_rows.write(db, HANDED_BACK + job_id, suggestion_id, 'continue', 'Newer messages to read before it shows (kept with the run).',
+                                'assistant', now(), who=decision_rows.BY_RULE)
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
-            self.queue_preparation(db, suggestion_id, 'newer:' + job_id)
+            self.queue_preparation(db, suggestion_id, HANDED_BACK + job_id, keep_retries=True)
             return db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()[0]
 
     @staticmethod
@@ -1403,11 +1413,12 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
-        didn't happen."""
+        didn't happen. held_seq: a held save being released (handled_check.held_release): saved only while it is still
+        the run's newest hold, checked in the save's own transaction, else HoldSuperseded."""
         if not body.strip():
             raise OwnerError('A concrete local preparation is required')
         if rename and title is None:
@@ -1433,6 +1444,8 @@ class DecisionsStore:
         self.prepare_check(body)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
+                raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
             row = db.execute('SELECT status,body,next_action,title,title_source,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             action_json=encoded(next_action) if next_action else None

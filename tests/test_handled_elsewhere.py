@@ -24,6 +24,8 @@ import graph
 import machine.main as machine_main
 from machine.app import sync as app_sync
 import timeutil
+import machine.config as machine_config
+import result_files
 
 SLACK = {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'user_id': 'U0RILEY001', 'slack_host': 'studio.slack.com',
          'boundary': 'work:Studio'}
@@ -334,11 +336,46 @@ class HandledElsewhere(unittest.TestCase):
             step = db.execute("SELECT feedback FROM decisions WHERE id=? AND choice='continue'", (prep['decision_id'],)).fetchone()[0]
         self.assertNotEqual(prep['job_id'], job)
         self.assertEqual((prep['status'], prep['session_job_id']), ('queued', job))  # the same session carries on
-        self.assertIn(f'event {yes}', step)
-        with self.store.connect() as db:
-            db.execute("UPDATE preparations SET status='running' WHERE suggestion_id=?", (sid,))
+        for private in (f'event {yes}', 'Sam', 'mpdm-'):  # the decision says where; who and which messages stay sealed
+            self.assertNotIn(private, step)
+        self.ended(job)
+        sent = []
+        app.preparation_step(lambda request: (sent.append(request.get('message') or ''), {'status': 'admitted'})[1])
+        self.assertIn(f'event {yes}', sent[-1])  # the new run is told which messages to read
         self.save(app, sid, prep['job_id'])  # it read them and saves: not stopped to name them again
         self.assertEqual(self.row(sid, job)['status'], 'prepared')
+
+    def test_a_save_handed_back_once_keeps_its_retries_and_then_lands(self):
+        """A busy group DM: held, handed back, held again. The second release never hands back again with fresh retries:
+        it lands, and what came since is the shown to-do's check (handled_step)."""
+        app = self.team_app()
+        sid, job = self.running(app)
+        with self.store.connect() as db:
+            db.execute('UPDATE preparations SET retries_spent=1 WHERE job_id=?', (job,))
+        self.assertEqual(self.save(app, sid, job)['status'], 'held')
+        yes = self.slack_reads()
+        app.handled_check_model = lambda config, text: json.dumps([{'todo': sid, 'state': 'open', 'event_id': yes, 'reason': 'not yet'}])
+        self.assertEqual(app.held_run(), ['handed_back'])
+        with self.store.connect() as db:
+            again = db.execute('SELECT job_id,retries_spent FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
+        self.assertEqual(again['retries_spent'], 1)  # not a fresh budget
+        self.ended(job)
+        app.preparation_step(lambda request: {'status': 'admitted'})
+        self.read_at = time.time() - 6 * 3600
+        self.commit([])  # the group DM rests again: the new run's save is held too
+        self.assertEqual(self.save(app, sid, again['job_id'])['status'], 'held')
+        self.commit([message(TRIO, 'U0SAM00001', '2026-11-09T10:10:00+00:00', 'Wait, which day again?')], trio_scan=time.time())
+        turns = []
+        app.handled_check_model = lambda config, text: (turns.append(text), json.dumps(
+            [{'todo': sid, 'state': 'open', 'event_id': yes, 'reason': 'not yet'}]))[1]
+        self.assertEqual(app.held_run(), ['saved'])  # lands instead of a second hand-back
+        state = self.row(sid, again['job_id'])
+        self.assertEqual((state['status'], state['prep'], state['prep_job'], state['held_end']), ('prepared', 'done', again['job_id'], 'saved'))
+
+    def ended(self, job):
+        """The old run's end, as the stale-run sweep records it (action_runs): the new run of its session may start."""
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET status='ok',finished_at=? WHERE job_id=?", (MONDAY, job))
 
     def test_a_restart_mid_wait_carries_on_from_the_database_and_never_saves_twice(self):
         app = self.team_app()
@@ -458,17 +495,39 @@ class HandledElsewhere(unittest.TestCase):
         self.assertNotIn('Handoff to Sam', repr(kept))
         self.assertNotIn('Can you cover chat', repr(kept))
 
+    def test_what_a_handed_back_run_reads_is_sealed_at_rest(self):
+        _, _, job, yes = self.judged_meanwhile('open')
+        raw = sqlite3.connect(Path(self.tmp.name) / 'events.sqlite')
+        self.addCleanup(raw.close)
+        note = raw.execute('SELECT held_note FROM preparation_runs WHERE job_id=?', (job,)).fetchone()[0]
+        self.assertTrue(note)
+        for private in (f'event {yes}', 'mpdm-riley', 'Sam'):
+            self.assertNotIn(private, repr(note))
+
     def test_a_run_can_t_mark_its_own_save_held(self):
         app, sid, job = self.held()
         self.slack_reads()
         with self.assertRaisesRegex(ValueError, 'read what came after'):  # the run reads them; no background judgment
             self.save(app, sid, job, _held=True)
 
+    def held_since(self, job, seconds):
+        with self.store.connect() as db:
+            db.execute('UPDATE preparation_runs SET held_at=? WHERE job_id=?',
+                       ((dt.datetime.fromisoformat(MONDAY) - dt.timedelta(seconds=seconds)).isoformat(), job))
+
+    def unjudged_holds_then_lands(self, app, sid, job):
+        """No judgment now is no reason for a whole new run: it stays held while its hold lasts, then lands as it is."""
+        self.assertEqual(app.held_run(), ['held'])
+        self.assertEqual((self.row(sid, job)['status'], self.row(sid, job)['prep_job']), ('accepted', job))
+        self.held_since(job, handled_check.HOLD_SECONDS + 1)
+        self.assertEqual(app.held_run(), ['saved'])
+        self.assertEqual((self.row(sid, job)['status'], self.row(sid, job)['prep_job']), ('prepared', job))
+
     def test_no_background_turn_while_the_check_rests(self):
         app, sid, job = self.held()
         self.slack_reads()
         model_reply.waiting(app, 'handled-check').missed(['another'])  # a reply a moment ago couldn't be read
-        self.assertEqual(app.held_run(), ['handed_back'])  # the run reads them instead
+        self.unjudged_holds_then_lands(app, sid, job)
 
     def test_no_background_turn_while_background_work_pauses(self):
         app, sid, job = self.held()
@@ -477,7 +536,62 @@ class HandledElsewhere(unittest.TestCase):
         app.background_pause = lambda **more: True
         with patch.object(handled_check, 'openclaw_model', return_value='model'), \
                 patch('model_service.run', side_effect=AssertionError('no turn while paused')):
-            self.assertEqual(app.held_run(), ['handed_back'])
+            self.unjudged_holds_then_lands(app, sid, job)
+
+    def test_a_release_never_saves_a_hold_the_run_replaced_meanwhile(self):
+        """The release read save 1; the run held save 2 before the release saved: save 1 never lands, save 2 does."""
+        app, sid, job = self.held()
+        self.commit([], trio_scan=time.time())
+        with self.store.connect() as db:
+            read = dict(db.execute('SELECT job_id,suggestion_id,held,held_at,held_seq FROM preparation_runs WHERE job_id=?', (job,)).fetchone())
+        prepare = self.store.prepare
+
+        def meanwhile(*args, **more):
+            with self.store.connect() as db:  # the live run's newer save, held between the read and the save
+                db.execute('UPDATE preparation_runs SET held=?,held_seq=held_seq+1 WHERE job_id=?',
+                           (json.dumps({'args': {**json.loads(read['held'])['args'], 'body': 'Handoff to Sam, newer.'},
+                                        'actions': json.loads(read['held'])['actions']}), job))
+            return prepare(*args, **more)
+        with patch.object(self.store, 'prepare', side_effect=meanwhile):
+            self.assertEqual(app.held_release(read), 'held')
+        self.assertEqual(self.row(sid, job)['status'], 'accepted')  # the older save didn't land
+        self.assertEqual(app.held_run(), ['saved'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT body FROM suggestions WHERE id=?', (sid,)).fetchone()[0], 'Handoff to Sam, newer.')
+
+    def workspace(self):
+        space = Path(self.tmp.name) / 'workspace'
+        (space / 'memory/assistant').mkdir(parents=True)
+        (space / 'memory/assistant/x.md').write_text('Coverage plan\n', encoding='utf-8')
+        clip = patch_everywhere(machine_config, 'WORKSPACE', space)
+        clip.start()
+        self.addCleanup(clip.stop)
+
+    def kept_files(self, sid):
+        with self.store.connect() as db:
+            return [(v['how'], v['job_id'], v['path']) for v in result_files.versions(db, sid)]
+
+    def test_the_files_a_held_save_links_are_kept_once_it_lands(self):
+        self.workspace()
+        app = self.team_app()
+        sid, job = self.running(app)
+        self.assertEqual(self.save(app, sid, job, body='Handoff ready. [Plan](memory/assistant/x.md)')['status'], 'held')
+        for _ in range(2):
+            app.preparation_step(lambda request: {'status': 'ok'})  # the run ended, checked again: nothing kept while held
+        self.assertEqual(self.kept_files(sid), [])
+        self.commit([], trio_scan=time.time())
+        self.assertEqual(app.held_run(), ['saved'])
+        self.assertEqual(self.kept_files(sid), [('saved', job, 'memory/assistant/x.md')])
+
+    def test_a_held_save_closed_as_done_keeps_the_files_its_draft_linked(self):
+        self.workspace()
+        app = self.team_app()
+        sid, job = self.running(app)
+        self.assertEqual(self.save(app, sid, job, body='Handoff ready. [Plan](memory/assistant/x.md)')['status'], 'held')
+        yes = self.slack_reads()
+        app.handled_check_model = lambda config, text: json.dumps([{'todo': sid, 'state': 'done', 'event_id': yes, 'reason': 'Sam said yes'}])
+        self.assertEqual(app.held_run(), ['closed'])
+        self.assertEqual(self.kept_files(sid), [('saved', job, 'memory/assistant/x.md')])
 
     def test_ending_a_hold_never_ends_a_newer_save_of_the_run(self):
         app, sid, job = self.held()

@@ -34,6 +34,7 @@ from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
 from machine.store import evidence_moments, judged_words
+from machine.store.decisions import HANDED_BACK, HoldSuperseded
 from machine.kinds import TO_PERSON
 
 
@@ -169,12 +170,30 @@ class Done(Exception):
 
 
 class Newer(Exception):
-    """handled_gate on a held save: messages came after its evidence and don't show it done (or couldn't be judged
-    now). The draft may be stale, so the run gets them to read and saves again (held_release: Store.hand_back_held).
+    """handled_gate on a held save: messages came after its evidence and don't show it done. The draft may be stale,
+    so the run gets them to read and saves again (held_release: Store.hand_back_held), once per save.
     text: what the run is told; shown: the event ids named."""
     def __init__(self, text, shown):
         super().__init__(text)
         self.text, self.shown = text, shown
+
+
+class Unjudged(Exception):
+    """handled_gate on a held save: messages came after its evidence and there is no judgment now (no model, the
+    check resting or spent, background work paused, no readable answer). Not a reason for a whole new run: the save
+    stays held while its hold lasts, then lands (Release land)."""
+
+
+class Release:
+    """handled_gate's held: the Machine releasing a held save (held_release). seq: the hold read (Store.prepare saves it
+    only while it is the run's newest); spent: the run was handed back once already; land: past its hold. Spent or
+    past its hold, newer messages that aren't judged done don't keep it from showing: handled_step judges them once it
+    is shown."""
+    def __init__(self, seq, spent=False, land=False):
+        self.seq, self.spent, self.land = seq, spent, land
+
+
+OPEN = 'open'  # handled_judge: judged, and not done
 
 
 # A held save that can't be released ends after this many failed tries, or this long past its hold: the run then
@@ -283,8 +302,9 @@ class HandledCheckApp:
         While Slack still reads the conversations with its people that rest: Hold, and the save is held on the Machine
         (save_prepared, held_release) instead of the run waiting for those reads. Then the messages with them that came
         after its evidence are named once, to read: done already is outcome already_done, and it closes by itself
-        (handled_close). held: the held save's own turn (held_release): nobody reads a text, so those messages get one
-        short background judgment (handled_judge), and Done when it shows the to-do done."""
+        (handled_close). held: a Release, the held save's own turn (held_release): nobody reads a text, so those messages
+        get one short background judgment (handled_judge): Done when it shows the to-do done, Newer when not, Unjudged
+        when there is none now. Once handed back (held.spent) or past its hold (held.land), only Done stops it."""
         if not job_id or not any(a.get('kind') in REACHES for a in actions):
             return None
         key = 'job:' + str(job_id)
@@ -308,11 +328,18 @@ class HandledCheckApp:
         new = [x for x in found if x['id'] not in shown]
         if not new:
             return None
-        shown.update(x['id'] for x in new)
         if held:
-            done = self.handled_judge({'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
-            if done:
-                return done
+            verdict = None if held.land else self.handled_judge(
+                {'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
+            if verdict is None and not (held.land or held.spent):
+                return Unjudged()  # nothing named yet: the next pass judges them again
+            shown.update(x['id'] for x in new)
+            if isinstance(verdict, Done):
+                return verdict
+            if held.land or held.spent:
+                return None  # it lands as it is; handled_step judges these once it shows
+        else:
+            shown.update(x['id'] for x in new)
         lines = '\n'.join(f"- event {x['id']}: {x['channel']}, {x['at'][:16].replace('T', ' ')} UTC, from {x['who']}"
                           + (', on another channel' if x['where'] == 'elsewhere' else '') for x in new)
         text = (f'Before this goes to the owner, read what came after its messages with {names} (it may be done already):\n{lines}\n'
@@ -398,7 +425,8 @@ class HandledCheckApp:
     def held_release(self, row):
         """One held save: still waiting ('held'), or saved now as the run gave it, through the same checks as its own call
         (prepare_action, held). A newer run, a Stop or a save of its own took its place: it goes. Newer messages that
-        don't show it done go back to the run to read (Newer: Store.hand_back_held), since its draft may be stale. Kept
+        don't show it done go back to the run to read (Newer: Store.hand_back_held), since its draft may be stale, once
+        per save; with no judgment now it stays held while its hold lasts, then lands as it is (Unjudged). Kept
         in the database, so a restart carries on from it, and the hold's time counts from when it was held. A save that
         lands twice (a restart between the save and this end) is the same save again, which Store.prepare answers as
         replayed."""
@@ -418,16 +446,29 @@ class HandledCheckApp:
             ids = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)] if card else []
             if card and self.handled_wait(db, key, ids, card['title'], actions):
                 return 'held'
+        with self.store.connect() as db:
+            spent = db.execute('SELECT 1 FROM preparations WHERE job_id=? AND decision_id LIKE ?', (job_id, HANDED_BACK + '%')).fetchone()
+        release = Release(row['held_seq'], spent=bool(spent))
         try:
-            saved = self.prepare_action('prepare', args, held=True)
+            saved = self.prepare_action('prepare', args, held=release)
+        except Unjudged:
+            if dt.datetime.fromisoformat(now()).timestamp() - held_at < HOLD_SECONDS:
+                return 'held'  # judged on a later pass, while the hold lasts
+            return self.held_release_as_is(row, args, release.seq)
         except Done as done:
             try:  # saved as done already, which closes it by itself (save_prepared: handled_close)
                 saved = self.prepare_action('prepare', {**{k: v for k, v in args.items() if k not in DONE_DROPS},
-                                                        'outcome': 'already_done', 'body': done.reason}, held=True)
+                                                        'outcome': 'already_done', 'body': done.reason}, held=release)
+            except HoldSuperseded:
+                return 'held'
             except ValueError as error:
                 LOG.warning('held save done refused job=%s error=%s', job_id, type(error).__name__)
                 return self.held_end(row, 'refused')
+            # the held draft was the run's work: the files it links stay with the to-do (result_files.py)
+            self.store.keep_result_files(row['suggestion_id'], job_id, 'saved', self.config, (args.get('body'), args.get('reply')))
             return self.held_end(row, 'closed' if saved.get('status') == 'completed' else 'saved')
+        except HoldSuperseded:  # the run held a newer save meanwhile: that one, on the next pass
+            return 'held'
         except Newer as newer:
             step = ('Your save was held until Slack had read the conversations with its people, and they wrote since. '
                     + newer.text)
@@ -439,6 +480,18 @@ class HandledCheckApp:
             return self.held_end(row, 'handed_back')
         except ValueError as error:  # the run is over: it counts as ended without a result, with its retry
             LOG.warning('held save refused job=%s error=%s', job_id, type(error).__name__)
+            return self.held_end(row, 'refused')
+        return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
+
+    def held_release_as_is(self, row, args, seq):
+        """Past its hold with no judgment of the newer messages: it lands as the run gave it (handled_step judges them
+        once it shows)."""
+        try:
+            saved = self.prepare_action('prepare', args, held=Release(seq, land=True))
+        except HoldSuperseded:
+            return 'held'
+        except (Done, Newer, Unjudged, ValueError) as error:
+            LOG.warning('held save refused job=%s error=%s', row['job_id'], type(error).__name__)
             return self.held_end(row, 'refused')
         return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
 
@@ -584,9 +637,8 @@ class HandledCheckApp:
 
     def handled_judge(self, card, found):
         """A held save's newer messages (handled_gate held): the same short background turn as handled_step, before the
-        to-do shows. Done when they show it done already; None when open, or when there is no turn now (no model, the
-        check resting after unreadable replies, background work paused, or no readable answer): the run then reads them
-        itself (Newer)."""
+        to-do shows. Done when they show it done already, OPEN when not; None when there is no judgment now (no model,
+        the check resting after unreadable replies or spent, background work paused, or no answer for it)."""
         import help_chat
         stand_in = getattr(self, 'handled_check_model', None)
         if not stand_in and not openclaw_model(self.config):
@@ -603,4 +655,6 @@ class HandledCheckApp:
         except (help_chat.Unavailable, ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
             LOG.info('held save check: no answer now error=%s', type(failure).__name__)
             return None
-        return self.handled_answer(card, found, answers)
+        if str(card['id']) not in answers:
+            return None
+        return self.handled_answer(card, found, answers) or OPEN
