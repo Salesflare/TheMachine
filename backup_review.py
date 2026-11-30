@@ -61,7 +61,8 @@ def add(database, items, why, at=''):
         stale = item.get('kind') == 'fleet' and (item.get('ref'), str(item.get('setting'))[len('rule:'):]) in lists
         out.append({'id': top + n, 'why': why, 'at': at, **{k: item.get(k) for k in ('kind', 'ref', 'setting', 'now', 'back')},
                     **({'list_changed': True} if stale and str(item.get('setting')).startswith('rule:') else {}),
-                    **({'unknown': True} if item.get('unknown') else {})})  # a list the Machine can't tell changed
+                    **({'unknown': True} if item.get('unknown') else {}),  # a list the Machine can't tell changed
+                    **({'work_only': True} if item.get('work_only') else {})})  # only its Work-only option changed
     _save(database, out)
     return out
 
@@ -91,7 +92,7 @@ def _shown(item, db, config, found):
     head, _, rest = setting.partition(':')
     out = {'id': item['id'], 'why': item['why'], 'now': item.get('now'), 'back': item.get('back'), 'setting': head,
            'what': '', 'question': '', 'asked': '', 'who': '', 'can_back': _can_back(item),
-           'unknown': bool(item.get('unknown'))}
+           'unknown': bool(item.get('unknown')), 'work_only': bool(item.get('work_only'))}
     if kind == 'ai_connection':
         row = db.execute('SELECT name FROM ai_connections WHERE id=?', (ref,)).fetchone() if _has(db, 'ai_connections') else None
         out['what'] = row[0] if row else ''

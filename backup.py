@@ -477,24 +477,34 @@ class _NoRelay:
         raise BackupError('The Network is not reached during a restore')
 
 
-def _lists_mark(value):
-    """(key check, fingerprint) of a list row's value (grant_history._lists_mac), or None: an older row, counts only."""
-    _, _, mark = str(value or '').partition(',lists:')
-    check, _, mac = mark.partition('-')
-    return (check, mac) if check and mac else None
+def _scope_change(now, newest):
+    """What differs between two Fleet list rows (grant_history._read_fleet): 'same', 'lists', 'work_only', or
+    'unknown'. Different counts changed plainly; same counts are compared by the keyed fingerprint (grant_history.
+    lists_key), which a snapshot carries: a row without one (from before fingerprints) or made with another key (a
+    snapshot from before the key) can't tell a swap within a list from no change."""
+    def parts(value):
+        out = dict(p.partition(':')[::2] for p in str(value).split(','))
+        check, _, mac = out.get('lists', '').partition('-')
+        return (out.get('only'), out.get('never')), out.get('work_only'), (check, mac) if check and mac else None
+    (counts, work, mark), (counts_was, work_was, mark_was) = parts(now), parts(newest)
+    if counts != counts_was:
+        return 'lists'
+    if counts != ('0', '0'):
+        if not mark or not mark_was or mark[0] != mark_was[0]:
+            return 'unknown'
+        if mark != mark_was:
+            return 'lists'
+    return 'same' if work == work_was else 'work_only'
 
 
 def _same(held, grant):
-    """Whether a setting holds as the journal's row says: True, False, or None when that can't be told. An Only about
-    or Never about list is compared by its keyed fingerprint (grant_history.lists_key), which a snapshot carries: a
-    row without one (from before fingerprints) or made with another key (a snapshot from before the key) can't tell
-    a swap within the list from no change."""
+    """Whether a setting holds as the journal's row says: True, False, or None when that can't be told (a Fleet
+    list's, _scope_change)."""
     newest = None if grant['change'] == 'removed' else grant['now']
     now = (held or {}).get('now')
-    if newest is not None and now is not None and str(grant['setting']).startswith('scope:') and not str(newest).startswith('only:0,never:0,'):
-        mine, theirs = _lists_mark(now), _lists_mark(newest)
-        if not mine or not theirs or mine[0] != theirs[0]:
-            return None
+    if newest is not None and now is not None and str(grant['setting']).startswith('scope:'):
+        change = _scope_change(now, newest)
+        return None if change == 'unknown' else change == 'same'
     return now == newest
 
 
@@ -566,8 +576,9 @@ def _differs(db, config, grants):
         same = _same(held, grant)
         if same is True or (held is None and grant['target_kind'] == 'ai_connection'):
             continue
+        only_work = held and newest and key[2].startswith('scope:') and _scope_change(held['now'], newest) == 'work_only'
         out[key] = {'kind': key[0], 'ref': key[1], 'setting': key[2], 'now': (held or {}).get('now'), 'back': newest,
-                    **({'unknown': True} if same is None else {})}
+                    **({'unknown': True} if same is None else {}), **({'work_only': True} if only_work else {})}
     return list(out.values())
 
 

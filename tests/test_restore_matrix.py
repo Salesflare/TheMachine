@@ -231,7 +231,25 @@ class Matrix(unittest.TestCase):
         self.assertEqual(self.rule(), 'ask')
         rule = next(i for i in self.review() if i['setting'] == 'rule')
         self.assertEqual((rule['now'], rule['back'], rule['can_back']), ('ask', 'always', False))
-        self.assertFalse(self.scope_item()['unknown'])  # known to have changed
+        self.assertEqual((self.scope_item()['unknown'], self.scope_item()['work_only']), (False, False))  # known to have changed
+
+    def test_a_list_empty_in_the_snapshot_that_has_a_name_now_plainly_changed(self):
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'only': [], 'never': [], 'work_only': True})
+        self.snapshot()
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', scope={'never': ['Hooli'], 'work_only': True})
+        self.restore()
+        self.assertEqual(self.rule(), 'ask')
+        item = self.scope_item()
+        self.assertEqual((item['unknown'], item['work_only']), (False, False))  # "Its lists changed since the backup."
+
+    def test_only_the_work_only_option_changed_says_so_and_asks(self):
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex'], 'work_only': True})
+        self.snapshot()
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', scope={'never': ['Globex'], 'work_only': False})
+        self.restore()
+        self.assertEqual(self.rule(), 'ask')
+        item = self.scope_item()
+        self.assertEqual((item['unknown'], item['work_only']), (False, True))
 
     def test_an_unchanged_list_stays_as_it_was(self):
         self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex']})
