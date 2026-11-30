@@ -139,6 +139,12 @@ class Rebuild(unittest.TestCase):
         self.assertEqual(_sha(self.data / 'events.sqlite'), self.live)
         left = sorted(p.name for p in (self.home / name).iterdir())
         self.assertEqual(left, ['report.md', 'run.sqlite'])  # the copies, with the deleted message's text, went with the report
+        plain_columns = _load_module('plain_columns', ROOT / 'tests' / 'plain_columns.py')
+        with contextlib.closing(sqlite3.connect(self.home / name / 'run.sqlite')) as db:  # ids, hashes, counts: no words
+            worded = {f'{t}.{c}': db.execute(f'SELECT count(*) FROM {t} WHERE {plain_columns.words(c)}').fetchone()[0]
+                      for t, cs in plain_columns.columns(db).items() if t.startswith('r2_') for c in cs}
+        self.assertIn('r2_meta.value', worded)
+        self.assertEqual({k: n for k, n in worded.items() if n}, {})
         with contextlib.redirect_stdout(io.StringIO()):
             r2.purge(name)
         self.assertFalse((self.home / name).exists())
@@ -177,9 +183,14 @@ class Rebuild(unittest.TestCase):
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
-                hits.append((self.path, self.headers.get('Authorization')))
-                self.send_response(307)
+                hits.append(self.path)
+                self.send_response(int(self.path.rsplit('/', 1)[1]))
                 self.send_header('Location', f'http://127.0.0.1:{self.server.server_port}/elsewhere')
+                self.end_headers()
+
+            def do_GET(self):  # a 302 or 303 is followed as a GET: a hit here is a leak
+                hits.append(self.path)
+                self.send_response(200)
                 self.end_headers()
 
             def log_message(self, *args):
@@ -188,12 +199,15 @@ class Rebuild(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
+        codes = (302, 303, 307)  # 302 and 303 are what plain urlopen follows (as a GET, to any host)
         for opener in (r2.OPENER, run_py.OPENER):
-            request = r2.urllib.request.Request(f'http://127.0.0.1:{server.server_port}/responses', b'{}', {'Authorization': 'k'})
-            with self.assertRaises(urllib.error.HTTPError) as refused:
-                opener.open(request, timeout=10)
-            refused.exception.close()
-        self.assertEqual([path for path, _ in hits], ['/responses', '/responses'])  # never /elsewhere
+            for code in codes:
+                request = r2.urllib.request.Request(f'http://127.0.0.1:{server.server_port}/responses/{code}', b'{}',
+                                                    {'Authorization': 'k'})
+                with self.assertRaises(urllib.error.HTTPError) as refused:
+                    opener.open(request, timeout=10)
+                refused.exception.close()
+        self.assertEqual(hits, [f'/responses/{code}' for code in codes] * 2)  # never /elsewhere
 
     def test_the_report_catches_each_breach(self):
         name = self.run_copy('breach')

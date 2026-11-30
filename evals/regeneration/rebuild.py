@@ -257,14 +257,19 @@ def digests(path):
     return out
 
 
+KEYS = {'rowid': 'rowid', 'node_id': '"node_id"'}  # the only ways rows are keyed here
+
+
 def row_shas(path, table, key='rowid'):
-    """{key: sha} of one table's rows, raw bytes."""
+    """{key: sha} of one table's rows, raw bytes. The table is one the database has, the key one of KEYS."""
+    if key not in KEYS:
+        raise ValueError('row_shas keys rows by rowid or node_id')
     with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
         if table not in _tables(db):
             return {}
         db.text_factory = bytes
         out = {}
-        for row in db.execute(f'SELECT {key} k,* FROM {_quote(table)}'):
+        for row in db.execute(f'SELECT {KEYS[key]} k,* FROM {_quote(table)}'):
             k = row[0].decode() if isinstance(row[0], bytes) else str(row[0])
             out[k] = _row_sha(row[1:])
         return out
