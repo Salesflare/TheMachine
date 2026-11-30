@@ -125,7 +125,7 @@ update for this." Spoken words come from the Machine (i18n); phrases and fallbac
 `MachineFunctionsService` (in the manifest, bound only by the system with `BIND_APP_FUNCTION_SERVICE`, enabled only
 from Android 16 by `res/values-v36/assistant_functions.xml`) and its schema; `res/xml/app_metadata.xml` tells the
 model how to use them, and its description (`assistant_functions_description`, in every language) is what people see;
-Play refuses a bundle without one. The logic is `GeminiCalls.kt` (tests: `GeminiCallsTest.kt`), the requests `GeminiLink.kt`:
+Play refuses a bundle without one, and without the instructions repeated as `appfn:description`. The logic is `GeminiCalls.kt` (tests: `GeminiCallsTest.kt`), the requests `GeminiLink.kt`:
 the saved Machine and the WebView's sign-in, as the notification buttons use them, never handed to the assistant.
 Nothing runs while the phone is locked or the app is signed out, and the Machine takes the `siri_*` actions
 (`machine/app/siri.py`) only from its owner. Everything from other people (titles, names, promises, the draft) is
