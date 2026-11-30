@@ -57,6 +57,6 @@ Wenn ihr beide dieselbe E-Mail, Rechnung oder dasselbe Formular bekommt und eine
 
 ## Regeln
 
-Standardmäßig werden freie und belegte Zeiten geteilt. Bei Aufgaben, Plänen und Fragen wirst du zuerst gefragt. Du kannst das im Bereich „Freigabe“ ändern. Weitere Infos findest du unter [Freigaberegeln](sharing-rules.md).
+Standardmäßig werden freie und belegte Zeiten geteilt. Bei Aufgaben, Plänen und Fragen wirst du zuerst gefragt. Du kannst das im Bereich „Freigabe“ ändern. Weitere Infos findest du unter [Regeln fürs Teilen](sharing-rules.md).
 
 Eine Family Fleet ist kostenlos. Gehostete Machines darin kosten für die ersten beiden zusammen {price.family_pair} pro Monat, danach {price.family_seat} pro Person, zzgl. MwSt. Weitere Infos findest du unter [Tarife und Abrechnung](plans-and-billing.md).

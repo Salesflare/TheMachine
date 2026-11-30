@@ -35,7 +35,7 @@ Die E-Mails kommen weiterhin an. Wenn du das auch verhindern möchtest, kannst d
 
 ## Wer deine Aufgaben sehen kann
 
-Nur du. Deine Machine gehört nur dir, und unsere Support-Tools können deine Nachrichten nicht öffnen. Andere sehen eine Aufgabe nur, wenn du sie mit ihnen teilst, zum Beispiel über **Übergeben…**. Eine Work Fleet sieht die Kundenarbeit, die dein [Team Graph](team-graph.md) teilt, aber nichts Persönliches. Unter [Freigaberegeln](sharing-rules.md) legst du fest, worauf deine Machine antworten darf.
+Nur du. Deine Machine gehört nur dir, und unsere Support-Tools können deine Nachrichten nicht öffnen. Andere sehen eine Aufgabe nur, wenn du sie mit ihnen teilst, zum Beispiel über **Übergeben…**. Eine Work Fleet sieht die Kundenarbeit, die dein [Team Graph](team-graph.md) teilt, aber nichts Persönliches. Unter [Regeln fürs Teilen](sharing-rules.md) legst du fest, worauf deine Machine antworten darf.
 
 ## Eine Aufgabe teilen
 

@@ -34,7 +34,7 @@ Work Fleetでは、CRMのようにクライアントの仕事を自分のMachine
 - 組織のロゴと人物の仕事用写真の小さなコピー。検索結果、Slack、LinkedIn、X、Salesflare、Microsoftから取得したものが対象です。Googleの連絡先、WhatsApp、Telegram、Facebookの画像や、自分で変更または削除した画像は共有されません。
 - チームのボードでは、プロジェクトのミーティング、Zoomのメモ、Intercomでの会話、チャット。同僚だけのチャットや、取引などの機密性の高いものは共有されません。
 - チームメンバーの[チーム概要](fleet.md#brief-requests)の件数と日付。
-- チームメンバーが誰かを知っているか尋ねたり、ミーティングの背景を尋ねたりしたときの回答。[Fleet](fleet.md#answered-by-itself-in-a-work-fleet)をご覧ください。
+- チームメンバーが誰かを知っているか尋ねたり、ミーティングの背景を尋ねたりしたときの回答。[Fleets](fleet.md#answered-by-itself-in-a-work-fleet)をご覧ください。
 - [チームの学び](fleet.md#team-learnings)：名前や顧客の詳細を含まない、チームの仕事の進め方。
 
 ## 自動共有されないもの
@@ -113,4 +113,4 @@ Machineが判断できない場合は共有されません。そうしたスレ�
 
 Fleetで必須に設定されている接続を除き、**接続**で接続をオフにします。そこから共有された情報は取り消されます。
 
-[Fleet](fleet.md)と[セキュリティとプライバシー](security-and-privacy.md)もご覧ください。
+[Fleets](fleet.md)と[セキュリティとプライバシー](security-and-privacy.md)もご覧ください。
