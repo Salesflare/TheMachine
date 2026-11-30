@@ -117,8 +117,28 @@ stopped (every Gateway unit, found as onboarding finds them, says inactive or fa
 says anything else means no write), as one transaction and a compare-and-swap: the profile
 changes only while it still holds the refresh token the service expects, and only its token fields change. OpenClaw
 never refreshes on its own: it would only within 5 minutes of the access token's end, and the service hands it a fresh
-pair days before that. A rotation waits for the nightly window (`credential_broker_window`, 03:30 to 05:00) so the
-pause costs nothing, unless the access token would end within a day.
+pair days before that.
+
+## A quiet moment, never during a run
+
+Each pause of OpenClaw is a Gateway stop of a few seconds. It may happen at any time of day, but never while work runs
+on OpenClaw: a to-do run, a review or a chat turn would be cut off. Right before every pause the service asks
+[quiet.py](../machine/credentials/quiet.py), and a busy answer means no stop at all:
+
+- the app's own work: `assistant busy` (agent jobs, sends, confirmed steps, preparations), the same check the update
+  and port scripts use before a restart;
+- a review of new signals that runs (`review_runs`);
+- OpenClaw's own turns, read-only from its shared database: a session that changed in the last 5 minutes (the owner's
+  chat on Telegram or the dashboard), or a task run not ended that moved in the last 30 minutes.
+
+A check that fails or times out counts as busy. Leftover rows of a process that died stop counting after 30 minutes (a
+task run) or two hours (a review), so nothing holds the service back for good.
+
+So the stops are few and short: a rotation goes out early (half way through the access token's life), at the first
+quiet moment, and waits 10 minutes between looks while work runs. Only an access token that would end within a day is
+renewed while work runs; its copy for OpenClaw still waits for a quiet moment (OpenClaw's old copy stays valid until its
+own end, a day or more later), and `openclaw_behind` alerts after six hours of waiting. `credential_broker_window`
+(`HH:MM-HH:MM`, empty by default) can still limit renewals to some hours.
 
 ## Moving over, and back
 
@@ -136,6 +156,10 @@ holds a valid pair the whole time, so no failure leaves anyone signed out.
   move (from then on the service refreshes nothing; a refresh already running finishes first, and its pair is the one
   handed back), pauses OpenClaw, writes the newest pair into its store, reads it back, resumes it, checks it answers,
   then makes OpenClaw the owner and the service forgets the sign-in, so it can never refresh it again.
+
+Both moves wait for a quiet moment (above): up to 15 minutes by default (`--wait SECONDS`), trying every 15 seconds, and
+end with exit 1 and nothing changed if work kept running. `--now` pauses OpenClaw anyway, for the owner who knows nothing
+runs.
 
 Any failure of any kind during a move (an unreadable store, a database error, a command that times out, a token it
 can't read) rolls it back, and OpenClaw is resumed whatever happened. A crash mid-move leaves the mark, and a file that
@@ -161,21 +185,47 @@ mid-refresh 0.2%. The service loses a sign-in only to the lost answer after rota
 spent the old token and the new one never arrived); OpenClaw loses it to the 503s and the crashes as well. The rates are
 made up to compare the two policies, not measured on the fleet, which has seen no ChatGPT sign-out so far.
 
+## The unit
+
+`install.sh` writes `the-machine-credentials.service` (systemd user unit) on every Machine, hosted ones too, and enables
+it: `python3 <checkout>/machine/credentials/__main__.py serve`, `Restart=on-failure`, ordered before
+`openclaw-gateway.service`. With the flag off, `serve` ends at once with exit 0, so the unit stays quietly inactive;
+with the flag on, install.sh starts it. It names its file by path, so an update restarts it with the rest of the
+Machine's units (service.machine_units). A restart of the service never pauses OpenClaw. Not on launchd yet.
+
+## Callers
+
+At its start the service makes the app's own caller (`app`, the ChatGPT sign-in only) and writes its token next to the
+vault (`app.token`, 0600). Every one-shot model turn (reviews in batches, briefs and summaries, search answers, Help,
+the background passes: everything that goes through model_service.py) whose model is on the ChatGPT sign-in then asks
+the service for the access token and calls the ChatGPT route itself ([model_direct.py](../model_direct.py)): no Gateway
+hop. It falls back to OpenClaw's path, with nothing sent, when the flag is off, the service is down or refuses, OpenClaw
+still owns the sign-in, or OpenAI answers with an error before any answer (a usage limit, a 401, a 5xx). An access
+token that ends within two minutes is never sent: the service renews days ahead, so that means it is late, and
+OpenClaw's own copy takes the turn. A turn whose answer had started is never sent again. Full agent runs (to-do runs,
+reviews that use tools, chat) stay on OpenClaw, which keeps its own copy of the sign-in.
+
+## Health
+
+[health.py](../machine/credentials/health.py) sums the service up in codes, never a value: `kept`, `ready`,
+`signed_out`, `failing` (five failed renewals in a row) or `down` (flag on, no answer on the socket), with the owner,
+the end time and the last day's alert kinds. The app shows it in Settings, AI (one short line next to "Signed in with
+ChatGPT"), puts a signed-out ChatGPT on Needs you, and counts a change into `down` or `failing` in the error feed.
+With the flag off there is no line at all.
+
 ## Rollout
 
-The flag stays off everywhere until each step below has run on one Machine first. Hosted Machines need the cloud repo
-to do the following (nothing of it is in this change):
+The flag stays off everywhere until each step below has run on one Machine first.
 
-1. **A user unit**, `the-machine-credentials.service`: `python3 -m machine.credentials serve`, `Restart=on-failure`,
-   started before `openclaw-gateway.service`. The Gateway's memory crashes must not take the service with them: give
-   the Gateway the higher OOM score (`OOMScoreAdjust`), never the service.
-2. **Health**: the agent reads the service's `status.json` (no secrets: owner, signed in or not, the "sign in again"
-   line, failures, alerts) into the Machine's health, and turns its alerts (`signed_out`, `refresh_failing`,
-   `openclaw_behind`, `openclaw_refreshed`, `vault_write_failed`, `broker_error`) into fleet alerts, so ops sees a
-   sign-out before a review fails.
-3. **Turning it on**: the control plane sets `"credential_broker": true`, starts the unit, then runs `take-over` in the
-   nightly window, when the Gateway's pause costs nothing, and records the result. A failed take-over changed nothing
-   and is tried again the next night. Order: one Machine, then the team's, then a tenth of the fleet, then all.
+1. **The unit** is installed everywhere by install.sh (above), off.
+2. **Health for ops**: the app has `sign_in_service_report` (health.py's summary). The cloud repo's agent still has to
+   read it into the Machine's health and turn `signed_out`, `failing` and `down`, and the alerts (`signed_out`,
+   `refresh_failing`, `openclaw_behind`, `openclaw_refreshed`, `vault_write_failed`, `broker_error`), into fleet alerts,
+   so ops sees a sign-out before a review fails. The Gateway's memory crashes must not take the service with them:
+   give the Gateway the higher OOM score (`OOMScoreAdjust`), never the service.
+3. **Turning it on**: set `"credential_broker": true`, start the unit, then run `take-over` (it waits for a quiet
+   moment, any time of day) and record the result. A failed take-over changed nothing and can be tried again. Order:
+   one Machine, then the team's, then a tenth of the fleet, then all.
 4. **Turning it off** (any time, also long after a good move): run `hand-back`, then set the flag off, then stop the
    unit. Never the flag off alone: the service would stop while it still owns the sign-in. If that happens anyway,
    OpenClaw's copy is the newest pair and OpenClaw refreshes it itself; when the service runs again it sees a pair it
@@ -186,4 +236,4 @@ to do the following (nothing of it is in this change):
 no longer the owner), and works with the flag off. Its exit code: 0 done (or already done), 1 rolled back with nothing
 changed (the service stays the owner and keeps refreshing), 2 not allowed.
 
-Self-hosted Machines: the same unit and commands; with the flag on, `take-over` can run at any quiet time.
+Self-hosted Machines: the same unit and commands.

@@ -24,6 +24,7 @@ from machine.config import LOG, WORKSPACE
 from machine.delivery.push import reminder_channels, reviews_start_by_themselves
 from machine import action_basis, names as display_names
 from machine import claude_signin, stamps
+from machine.credentials import health as credentials_health
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
 from machine.timing import aside
@@ -173,6 +174,38 @@ def claude_signin_item(config, manage, clock=time.time):
             **({'stay': True} if not found['signed_in'] else {})}
 
 
+SERVICE_EVERY = 30  # seconds between reads of the sign-in service's status for the dashboard
+_service = {'at': 0.0, 'view': None, 'state': None}
+
+
+def sign_in_service(config, store=None, clock=time.time):
+    """The sign-in service (machine/credentials/health.py) for Settings and Needs you, read at most every
+    SERVICE_EVERY seconds; None with its flag off. A change into 'down' or 'failing' is counted once in the error
+    reports (error_feed.py, a fixed code: never a value), so the team hears of it."""
+    if clock() - _service['at'] < SERVICE_EVERY:
+        return _service['view']
+    try:
+        view = credentials_health.report(config)
+    except Exception as error:  # noqa: BLE001 - the dashboard shows without it
+        LOG.error('sign-in service status error=%s', type(error).__name__)
+        view = None
+    state = view and view['state']
+    if store is not None and state in ('down', 'failing') and state != _service['state']:
+        store.record_error('service', 'SignInService', f'sign-in service {state}', 'machine/app/status.py', 'sign_in_service')
+    _service.update(at=clock(), view=view, state=state)
+    return view
+
+
+def chatgpt_signin_item(config, manage):
+    """Needs you's line when the sign-in service says OpenAI ended the ChatGPT sign-in (only with the service on)."""
+    view = sign_in_service(config)
+    if not view or view['state'] != 'signed_out':
+        return None
+    return {'id': 'chatgpt-signed-out', 'text': 'ChatGPT is signed out, so nothing new gets checked or prepared.',
+            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'stay': True}
+
+
 def needs_you(config):
     """What only the owner can fix, for the top of the dashboard: sources that are not fully set up, and notes that a
     hosting layer leaves in `needs_you_file` (a JSON list of {id, text, url}). Connections whose sign-in fails are added
@@ -196,9 +229,9 @@ def needs_you(config):
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
                       'Nothing gets checked until it can.', 'url': manage + '#model' if manage else None,
                       'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
-    claude = claude_signin_item(config, manage)
-    if claude:
-        items.append(claude)
+    for item in (claude_signin_item(config, manage), chatgpt_signin_item(config, manage)):
+        if item:
+            items.append(item)
     # The message key (message_seal.py): without it, the messages can't be read after a restart
     try:
         for key, text, fix in message_seal.problems(config['database']) if config.get('database') else []:
@@ -383,6 +416,11 @@ class StatusApp:
                 kept['lock'].notify_all()
         return result
 
+    def sign_in_service_report(self, db=None, config=None):
+        """The sign-in service for the Machine's health (the cloud's agent: owner step, then its ops alerts when it is
+        signed out, failing or down): credentials/health.report, codes and times only. None with the flag off."""
+        return credentials_health.report(config or self.config)
+
     def status_fresh(self, built):
         """The kept status with what changes without the database or config: the workers' and model's state in memory,
         reviews and checks running, the heartbeat, what only the owner can fix (files outside the database) and the
@@ -392,6 +430,7 @@ class StatusApp:
         result['needs_you'] = needs_you(self.config)
         result['model_usage'] = getattr(self, 'model_usage', None)
         result['model_status'] = getattr(self, 'model_status', None)
+        result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets

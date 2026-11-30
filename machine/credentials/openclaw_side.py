@@ -44,6 +44,11 @@ class OpenClawError(RuntimeError):
     """OpenClaw's store can't be read or written safely now; nothing was changed. Never holds a token."""
 
 
+class Busy(OpenClawError):
+    """Work runs on OpenClaw now (quiet.busy): it is not paused, nothing changed, and the pause is tried again later."""
+    waiting = True
+
+
 def state_dir(config):
     """OpenClaw's state folder, found as the rest of the app finds it: from `openclaw_state` in config.json (its shared
     database, <state>/state/openclaw.sqlite), else OPENCLAW_STATE_DIR, else ~/.openclaw (onboarding.openclaw_dir)."""
@@ -97,10 +102,12 @@ def _open(path, write=False):
 
 class Side:
     """OpenClaw on this Machine. `run` runs commands (tests pass a fake); pause/resume use the Gateway's own unit
-    unless config.json names other commands (`credential_broker_pause`, `credential_broker_resume`, lists)."""
+    unless config.json names other commands (`credential_broker_pause`, `credential_broker_resume`, lists).
+    `quiet` -> None or why not now (quiet.busy): checked right before every pause, so OpenClaw is never paused while a
+    to-do run, a review or a chat turn is under way. `force` skips it (a move back the owner asks for with --now)."""
 
-    def __init__(self, config, run=subprocess.run, probe=None):
-        self.config, self.run, self._probe = config or {}, run, probe
+    def __init__(self, config, run=subprocess.run, probe=None, quiet=None):
+        self.config, self.run, self._probe, self.quiet, self.force = config or {}, run, probe, quiet, False
 
     # ----------------------------------------------------------------- the store
     def locate(self):
@@ -217,7 +224,19 @@ class Side:
         states = (result.stdout or '').split()
         return bool(states) and all(state in ('inactive', 'failed') for state in states)
 
+    def busy(self):
+        """Why OpenClaw must not be paused now, or None. A check that raises counts as busy (fails closed)."""
+        if self.quiet is None or self.force:
+            return None
+        try:
+            return self.quiet()
+        except Exception:  # noqa: BLE001 - fail closed
+            return 'unknown'
+
     def pause(self):
+        why = self.busy()
+        if why:
+            raise Busy(f'OpenClaw is busy ({why}); not paused')
         self.run(self._command('credential_broker_pause') or ['systemctl', '--user', 'stop', *self.units()], capture_output=True,
                  timeout=120)
         if not self.paused():

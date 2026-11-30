@@ -23,7 +23,11 @@ even a killed process's pause is undone by whoever comes next). In both directio
 the whole time, so no failure leaves anyone signed out. A crash mid-move leaves the mark: `recover` rolls it back. It
 runs at both commands, at every start of the service, and at every tick of a running service when the move's
 process is gone (`recover_if_abandoned`). A pair OpenClaw refreshed on its own is taken by the service
-(broker.adopt), never treated as a sign-out. Each move and its outcome is kept in the vault's events (no secrets)."""
+(broker.adopt), never treated as a sign-out. Each move and its outcome is kept in the vault's events (no secrets).
+
+OpenClaw is never paused while work runs on it (Side.pause checks quiet.busy first): a move then rolls back with
+nothing changed and no Gateway stop (HandoverError, `busy`), and a rotation's copy stays behind and is tried again at
+the next quiet moment."""
 from __future__ import annotations
 
 import contextlib
@@ -32,14 +36,16 @@ import time
 
 from machine.credentials import CHATGPT, refresh
 from machine.credentials.broker import redact
-from machine.credentials.openclaw_side import tokens_for_openclaw
+from machine.credentials.openclaw_side import Busy, tokens_for_openclaw
 from machine.credentials.vault import OPENCLAW_LOCK
 
 PAUSED_MARK = 'openclaw.paused'  # in the vault folder while this service has OpenClaw paused (no secret)
 
 
 class HandoverError(RuntimeError):
-    """A move that did not happen; everything is as it was before it. Never holds a token."""
+    """A move that did not happen; everything is as it was before it. Never holds a token. `busy`: it did not start
+    because work ran on OpenClaw (try again at a quiet moment)."""
+    busy = False
 
 
 def owner(broker):
@@ -83,6 +89,14 @@ def _paused(broker, side):
     (broker.vault.base / PAUSED_MARK).touch(mode=0o600)
     try:
         side.pause()
+    except Busy:  # never stopped: nothing to resume, no Gateway start either
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(broker.vault.base / PAUSED_MARK)
+        raise
+    except BaseException:
+        _resume(broker, side)
+        raise
+    try:
         yield
     finally:
         _resume(broker, side)
@@ -156,7 +170,9 @@ def _guarded(broker, side, what, body):
         with contextlib.suppress(Exception):
             recover(broker, side, f'{what} failed: {type(error).__name__}')
         text = error if isinstance(error, HandoverError) else f'{type(error).__name__}: {error}'
-        raise HandoverError(f'{what} rolled back: {redact(text, broker._values())[:300]}') from None
+        failed = HandoverError(f'{what} rolled back: {redact(text, broker._values())[:300]}')
+        failed.busy = isinstance(error, Busy)  # nothing was paused: the command waits and tries again (__main__)
+        raise failed from None
     finally:
         _resume(broker, side)  # also after a KeyboardInterrupt or SystemExit; their mark is rolled back next time
 

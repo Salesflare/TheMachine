@@ -172,6 +172,7 @@
  "OpenClaw holds a ChatGPT sign-in in more than one store",
  "OpenClaw holds a different ChatGPT sign-in than expected; nothing changed",
  "OpenClaw holds more than one ChatGPT sign-in",
+ "OpenClaw is busy ({}); not paused",
  "OpenClaw is not paused; nothing changed",
  "OpenClaw's ChatGPT sign-in changed while reading",
  "OpenClaw's ChatGPT sign-in changed while writing",

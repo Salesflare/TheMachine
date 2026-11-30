@@ -126,7 +126,8 @@
 | `clawhub_registry` | `https://clawhub.ai` | Where Skills searches and reads ClawHub skills |
 | `openclaw_config`, `openclaw_workspace` | `~/.openclaw/openclaw.json`, `~/.openclaw/workspace` (or `OPENCLAW_WORKSPACE`) | OpenClaw's config file and workspace |
 | `credential_broker` | `false` | `true` runs The Machine's own sign-in service, the one owner of the ChatGPT sign-in and API keys ([Sign-in service](credential-broker.md)). Off: OpenClaw keeps its own sign-ins, as before |
-| `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, `03:30-05:00` | The sign-in service's sealed vault, and the local hours when it may pause OpenClaw to hand it a new ChatGPT pair |
+| `credential_broker_dir`, `credential_broker_window` | `~/.local/state/the-machine/credentials`, empty | The sign-in service's sealed vault, and optional local hours (`HH:MM-HH:MM`) for its renewals. Empty: any time of day, at a quiet moment (never while a to-do run, a review or a chat turn runs) |
+| `credential_broker_model_url` | ChatGPT's Codex responses endpoint | Where one-shot turns on the ChatGPT sign-in go when they take it from the sign-in service (model_direct.py) |
 | `credential_broker_key` | `~/.local/share/the-machine/credential-broker.key` | The vault's key file when there is no keyring; kept outside the vault's folder |
 | `credential_broker_pause`, `credential_broker_resume`, `credential_broker_is_active` | `systemctl --user stop/start/is-active` on the Gateway units, found as onboarding finds them | The commands that pause, resume and check OpenClaw's Gateway around a write into its auth store. A write happens only when the check says inactive or failed |
 | `credential_broker_probe_model`, `credential_broker_probe_url` | the model the app runs on the ChatGPT sign-in (models.py), ChatGPT's Codex responses endpoint | The model call on the ChatGPT route that proves a take-over worked |

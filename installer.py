@@ -847,6 +847,64 @@ def install_updates(config, facts, paths, start):
     return result.returncode == 0
 
 
+CREDENTIALS_UNIT = 'the-machine-credentials.service'
+
+
+def credentials_unit_text(facts, paths):
+    """The sign-in service's unit (docs/credential-broker.md): `python3 machine/credentials/__main__.py serve` (the
+    file by its path, so service.machine_units sees it runs this checkout and restarts it after an update). With the flag
+    off `serve` ends at once (exit 0), so the unit stays inactive until "credential_broker": true. Ordered before the
+    Gateway so a boot starts it first; restarted on failure, never by the Gateway's own crashes."""
+    return f"""# Written by install.sh from {ROOT}; rerun ./install.sh to update it.
+[Unit]
+Description=The Machine: sign-in service
+After=network-online.target
+Wants=network-online.target
+Before=openclaw-gateway.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory={ROOT}
+ExecStart={quote_unit(facts.get('python') or sys.executable)} {quote_unit(ROOT / 'machine' / 'credentials' / '__main__.py')} serve
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+Environment="PATH={unit_path(facts)}"
+Environment=PYTHONUNBUFFERED=1
+Environment="ASSISTANT_CONFIG={paths.config}"
+
+[Install]
+WantedBy=default.target
+"""
+
+
+def install_credentials(config, facts, paths, start):
+    """The sign-in service's unit on systemd (self-hosted and hosted alike): written and enabled; started only with
+    the flag on. Its later restarts after an update come from restart_machine_units (it runs this checkout's code).
+    None where there is no systemd (launchd: not yet), else whether it is in place."""
+    if service.manager() != 'systemd' or not facts.get('systemctl'):
+        return None
+    path = paths.unit.parent / CREDENTIALS_UNIT
+    text = credentials_unit_text(facts, paths)
+    changed = not path.exists() or path.read_text() != text
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    if not start:
+        say(f'Sign-in service: unit {"written" if changed else "unchanged"}, not turned on (--no-start)')
+        return True
+    run(['systemctl', '--user', 'daemon-reload'])
+    on = (config or {}).get('credential_broker') is True
+    result = run(['systemctl', '--user', 'enable', *(['--now'] if on else []), CREDENTIALS_UNIT])
+    say('Sign-in service: ' + ('could not enable it: ' + (result.stderr or result.stdout or '').strip()[:300] if result.returncode
+                               else 'on' if on else 'installed, off ("credential_broker" in config.json turns it on)'))
+    return result.returncode == 0
+
+
 def machine_units(paths):
     """The Machine's other long-running units that run code from this checkout (service.machine_units)."""
     return service.machine_units(ROOT, paths.home)
@@ -2033,7 +2091,7 @@ def uninstall(paths, purge, interactive):
     if paths.unit.exists():
         paths.unit.unlink()
         say(f'Removed {paths.unit}')
-    for name in (UPDATE_TIMER, UPDATE_UNIT):
+    for name in (UPDATE_TIMER, UPDATE_UNIT, CREDENTIALS_UNIT):
         if (paths.unit.parent / name).exists():
             if service.available():
                 service.disable_now(name, run=run)
@@ -2225,6 +2283,7 @@ def main(argv=None):
     since = onboarding.now()
     started = install_unit(config, facts, paths, start=not args.no_start)
     install_updates(config, facts, paths, start=not args.no_start)
+    install_credentials(config, facts, paths, start=not args.no_start)
     healthy = started and health(config, args.health_timeout)
     # The service restarted on this release above; its other units that run now follow (after its health wait)
     not_restarted = restart_machine_units(paths) if started else []

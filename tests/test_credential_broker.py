@@ -579,7 +579,7 @@ class ServingTest(Base):
         self.assertTrue(enabled({'credential_broker': True}))
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(['take-over'], config={}), 2)
-            self.assertEqual(cli.main(['serve'], config={}), 2)
+            self.assertEqual(cli.main(['serve'], config={}), 0)  # an installed unit stays quietly inactive
 
 
 class HandoverTest(Base):
