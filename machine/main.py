@@ -64,6 +64,7 @@ from machine.app.serve import ServeApp
 from machine.app.settings_actions import SettingsActionsApp
 from machine.app.setup_card import SetupCardApp
 from machine.app.signatures import SignaturesApp
+from machine.app.siri import SiriApp
 from machine.app.status import StatusApp
 from machine.app.summaries import SummariesApp
 from machine.app.sync import SyncApp
@@ -163,6 +164,7 @@ APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)
 APP_MIXINS += (LearnedSkillsApp,)
 APP_MIXINS += (BackupApp,)
+APP_MIXINS += (SiriApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

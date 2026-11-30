@@ -266,6 +266,15 @@ def untrusted(text, source):
     return f'<untrusted source="{source}">' + _MARKER.sub(r'&lt;\1', text) + '</untrusted>'
 
 
+_MARKED = re.compile(r'<untrusted source="[a-z_.-]*">(.*?)</untrusted>', re.S)
+_ESCAPED = re.compile(r'&lt;(\s*/?\s*untrusted)', re.I)
+
+
+def unmarked(text):
+    """untrusted's text back as it was, for the owner's own eyes or ears (Siri, machine/app/siri.py), never a model."""
+    return _MARKED.sub(lambda m: _ESCAPED.sub(r'<\1', m.group(1)), str(text or ''))
+
+
 # ------------------------------------------------------------------ a call's arguments
 
 DATES, EMAILS = ('due', 'until'), ('to',)  # the arguments that are a day, or email addresses (no JSON Schema format: some AIs refuse those)

@@ -1010,7 +1010,7 @@ class CardsStore:
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,
-                   file_texts=None, accepted=False):
+                   file_texts=None, accepted=False, via=None):
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
@@ -1020,7 +1020,8 @@ class CardsStore:
         With files, the words may be empty (a PDF shared from the phone): the first file's name is its title until the
         review fills it in from file_texts ({file id: text}, chat_files.texts), kept sealed with the event's metadata.
         accepted: the owner's step is already written (an invite from a person's page, App.person_invite_draft): no
-        review reads their words, and the to-do takes its draft at once (Store.prepare)."""
+        review reads their words, and the to-do takes its draft at once (Store.prepare). via: 'siri' when the owner
+        said it to Siri (machine/app/siri.py), kept with their words."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1030,7 +1031,7 @@ class CardsStore:
         title = owner_title(words) if words else None
         stamp, sid = now(), uuid.uuid4().hex[:16]
         meta = {'from_me': True, 'sender_display': 'You', 'card_id': sid, 'origin': 'owner', **({'about': list(about)} if about else {}),
-                **({'area_open': [str(x) for x in area_open][:8]} if area_open else {})}
+                **({'area_open': [str(x) for x in area_open][:8]} if area_open else {}), **({'via': 'siri'} if via == 'siri' else {})}
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             body = body_after_title(title, words) or words  # what follows the title; the same words when there is nothing more (shown as none)

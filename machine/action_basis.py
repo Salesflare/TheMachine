@@ -12,7 +12,8 @@ keeps its older wording for them.
 
 A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
 - todo, telegram, voice: the owner's tap on the to-do's own button (Send, Confirm, Merge, Try again), in the
-  dashboard, in Telegram or by voice. 'approval' is that tap's approval id.
+  dashboard, in Telegram or by voice. 'approval' is that tap's approval id. A voice one made with Siri on the iPhone
+  app has 'via': 'siri' (siri()).
 - chat: the owner asked for it in words (a to-do's chat, a Change note, or their own main chat). 'decision' is their
   message (decisions.id, or the main chat's note id) and 'quote' the start of their words. A quote is only shown when
   it is still found in that owner message (quoted), so words never get put in the owner's mouth.
@@ -51,6 +52,15 @@ def chat(decision_id, words=None):
     if str(words or '').strip():
         basis['quote'] = clip(words)
     return basis
+
+
+SIRI = 'siri'
+
+
+def siri(approval_id):
+    """A yes to Siri's own confirmation on the iPhone app (machine/app/siri.py): a voice approval, made with Siri. An
+    older Machine reads it as any voice approval."""
+    return {'kind': 'voice', 'approval': str(approval_id or ''), 'via': SIRI}
 
 
 def for_outbox(source, approval_id):
