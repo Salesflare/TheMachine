@@ -56,6 +56,10 @@ ENTRIES = [
      'text': 'Before a first meeting, a short web search on your ChatGPT or Claude sign-in finds who they are and what '
              'their company does.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
+    {'id': 'recovery-key', 'date': '2026-11-29', 'weight': 2, 'title': 'A key to your own backup',
+     'text': 'Backup in Settings, General now gives you a recovery key. With it, your Machine’s backup opens without '
+             'us.',
+     'action': {'label': 'Open Settings', 'run': 'go-settings-general'}, 'art': 'backup'},
     {'id': 'history-all', 'date': '2026-11-29', 'weight': 2, 'title': 'History as far back as you like',
      'text': 'Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
@@ -67,6 +71,9 @@ ENTRIES = [
      'text': 'A connected Claude or ChatGPT now starts each chat from what The Machine learned about you, and can save '
              'what you settle there.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'learn'},
+    {'id': 'your-profile', 'date': '2026-11-27', 'weight': 2, 'title': 'Your profile, yours to edit',
+     'text': 'What I’ve learned now starts with your profile: your role, languages and tone. Edit or remove any line.',
+     'action': {'label': 'Open What I’ve learned', 'run': 'go-learning'}, 'art': 'profile'},
     {'id': 'ask-older-mail', 'date': '2026-11-27', 'weight': 2, 'title': 'Search reaches older mail',
      'text': 'When nothing kept answers a question, Search looks in your mailboxes too, so older emails count.',
      'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'mail'},
@@ -77,6 +84,13 @@ ENTRIES = [
     {'id': 'send-later', 'date': '2026-11-24', 'weight': 2, 'title': 'Send later',
      'text': 'Approve a message and pick when it goes. If they write first, it stays unsent and the to-do comes back.',
      'art': 'later'},
+    {'id': 'sheets-slides', 'date': '2026-11-24', 'weight': 2, 'title': 'Google Sheets and Slides, read too',
+     'text': 'A Sheet or Slides file linked in a to-do is now read, like a Doc. Allow it on your Google Docs '
+             'connection.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
+    {'id': 'typing-kept', 'date': '2026-11-24', 'weight': 1, 'title': 'Half-typed text stays',
+     'text': 'A message, to-do or answer you started stays after Esc, a reload or another page, on this device.',
+     'art': 'kept'},
     {'id': 'gpt-6-2-sol', 'date': '2026-11-18', 'weight': 2, 'model': 'gpt-6.2-sol', 'title': 'Faster answers on GPT-6.2 Sol',
      'text': 'The Machine now runs on GPT-6.2 Sol with a ChatGPT sign-in: faster answers at the same price. Background '
              'work uses it too.',
@@ -108,21 +122,6 @@ ENTRIES = [
      'text': 'Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any '
              'CalDAV server.',
      'action': {'label': 'Add a connection', 'run': 'add-connection'}, 'art': 'connect'},
-    {'id': 'chat-memory', 'date': '2026-11-11', 'weight': 2, 'title': 'The chat remembers',
-     'text': 'Tell the chat something that stays true, even in passing, and it keeps it. Ask it to forget, and it '
-             'does, with Undo in Activity.',
-     'art': 'memory'},
-    {'id': 'project-descriptions', 'date': '2026-11-10', 'weight': 2, 'title': 'Projects describe themselves',
-     'text': 'A project’s page says what it is and where it stands, and keeps that up to date. Edit it to make it yours.',
-     'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'project'},
-    {'id': 'team-boards-timeline', 'date': '2026-11-10', 'weight': 2, 'who': 'team', 'title': 'More of the team’s work',
-     'text': 'A board shared with the team now shares every project on it. What teammates shared is in the Timeline, '
-             'under Team.',
-     'action': {'label': 'Open Projects', 'run': 'go-projects'}, 'art': 'team'},
-    {'id': 'routines', 'date': '2026-11-09', 'weight': 3, 'title': 'Routines run work for you',
-     'text': 'Tell The Machine what to do and how often, and it does it by itself. Or start from a template, like '
-             'Newsletter cleanup or Birthdays.',
-     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'routines'},
 ]
 
 PICKED = 5  # at most this many in one morning's notice; 0 is fine

@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 // opening.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
-const ROUTINES={id:'routines',title:'Routines run work for you',text:'Tell The Machine what to do and how often.',action:{label:'Open Routines',run:'go-routines'},art:'routines'};
+const ROUTINES={id:'routines',title:'Routines run work for you',text:'Tell The Machine what to do and how often.',action:{label:'Open Routines',run:'go-routines'},art:'later'};
 const SEARCH={id:'ask',title:'Search answers questions',text:'Type a question into Search.',action:{label:'Open Search',run:'search'},art:'mail'};
 const PLAIN={id:'plain',title:'Faster first load',text:'The dashboard opens sooner.',action:null};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
@@ -60,7 +60,7 @@ try{
    assert.ok(Math.abs(box.x+box.width/2-width/2)<10&&box.y>100,'centered: '+JSON.stringify(box));
    assert.ok(Math.abs(pic.x-box.x)<1&&Math.abs(pic.width-box.width)<1&&Math.abs(pic.y-box.y)<1,'picture on top, edge to edge: '+JSON.stringify([pic,box]));
    assert.ok(width>600?pic.height>=160&&pic.height<=200:Math.abs(pic.height-140)<=10,'picture height '+pic.height);
-   assert.ok(await page.locator('#whats-new .wn-art.on svg rect').count()>3,'the routines picture is drawn');
+   assert.ok(await page.locator('#whats-new .wn-art.on svg rect').count()>3,'the entry\'s picture is drawn');
    // Its button closes it, marks it seen and opens the feature
    assert.deepEqual(await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new [data-wn-run]').click()),{action:'whats_new_seen',args:{}});
    assert.equal(await dialog(page).count(),0);assert.equal(await tab(page),'routines');
