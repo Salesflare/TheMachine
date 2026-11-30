@@ -94,6 +94,7 @@ public class MachineShellPlugin extends Plugin {
     @Override
     public void load() {
         handleIntent(getActivity().getIntent());
+        NotificationReader.reattach(getContext()); // Android may have let go of it since the app last ran
     }
 
     /**
@@ -211,6 +212,18 @@ public class MachineShellPlugin extends Plugin {
             case "pushOn":
                 pushOn(reply, id);
                 break;
+            case "notes": // notification access (NotificationReader): with show, the app's own screen, then Android's settings
+                notes(reply, id, m.optBoolean("show", false));
+                break;
+            case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
+                String token = m.optString("token", ""), device = m.optString("device", ""), saved = MachinePushService.machine(getContext());
+                if (!PhoneNotes.TOKEN.matcher(token).matches() || !PhoneNotes.DEVICE.matcher(device).matches() || saved == null) {
+                    answer(reply, id, "off", null);
+                    break;
+                }
+                // only for the Machine the owner said yes to on the app's own screen
+                answer(reply, id, PhoneUpload.keep(getContext(), token, device, saved) ? "on" : "off", null);
+                break;
             case "tailscale": // the offline bar's Open Tailscale: the Tailscale app (queried in AndroidManifest.xml); "off" when it isn't on the phone
                 Intent ts = getContext().getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn");
                 if (ts == null) {
@@ -231,15 +244,145 @@ public class MachineShellPlugin extends Plugin {
     }
 
     private void answer(JavaScriptReplyProxy reply, String id, String state, String token) {
+        answer(reply, id, state, token, null);
+    }
+
+    private void answer(JavaScriptReplyProxy reply, String id, String state, String token, String replaces) {
         bridge.executeOnMainThread(() -> {
             try {
                 JSONObject out = new JSONObject().put("id", id).put("state", state);
                 if (token != null) out.put("token", token);
+                if (replaces != null) out.put("replaces", replaces);
                 reply.postMessage(out.toString());
             } catch (JSONException | RuntimeException e) {
                 // the page is gone
             }
         });
+    }
+
+    // -- notification access (mobile/README.md, Notifications): on (allowed, with a token), token (allowed: the page
+    // asks the Machine for one, replacing this phone's earlier one) or off. The app's own screen (notes_body: what goes
+    // where) comes first, once per Machine, before any token, also when access was allowed in Android's settings
+    // directly. The owner's yes is for one Machine: another Machine or signing out asks again. A phone removed on the
+    // Machine stays off until the owner taps Allow notification access again.
+
+    private JavaScriptReplyProxy notesReply;
+    private String notesId;
+
+    private void notes(JavaScriptReplyProxy reply, String id, boolean ask) {
+        Context c = getContext();
+        if (!ask) { // on each load: only for the Machine the owner said yes to, with access still on
+            if (PhoneUpload.consented(c) && NotificationReader.allowed(c)) answerNotes(reply, id);
+            else answer(reply, id, "off", null);
+            return;
+        }
+        if (PhoneUpload.consented(c)) { // the owner saw the app's screen for this Machine: straight on
+            PhoneUpload.consent(c);
+            notesAllow(reply, id);
+            return;
+        }
+        // The app's own screen first, once per Machine, also when access was already allowed in Android's settings
+        bridge.executeOnMainThread(() -> {
+            try {
+                new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+                    .setTitle(R.string.notes_title)
+                    .setMessage(R.string.notes_body)
+                    .setPositiveButton(R.string.notes_continue, (d, w) -> {
+                        PhoneUpload.consent(c);
+                        notesAllow(reply, id);
+                    })
+                    .setNegativeButton(R.string.notes_later, (d, w) -> answer(reply, id, "off", null))
+                    .setOnCancelListener(d -> answer(reply, id, "off", null))
+                    .show();
+            } catch (RuntimeException e) {
+                answer(reply, id, "off", null);
+            }
+        });
+    }
+
+    /** After the owner's yes: on (or a token) when access is allowed already, else Android's settings. */
+    private void notesAllow(JavaScriptReplyProxy reply, String id) {
+        if (NotificationReader.allowed(getContext())) {
+            answerNotes(reply, id);
+            notesBattery();
+        } else notesSettings(reply, id);
+    }
+
+    /**
+     * Setup's last step, after notification access: set the app's battery use to Unrestricted, so the phone never pauses
+     * the listener or its uploads. Skipped when the phone already counts the app as unrestricted. The button opens the
+     * app's own settings page (where App battery usage is, on Pixel and most phones), else the list of apps. No
+     * foreground service, no ongoing notification and no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Android rebinds the
+     * listener itself (NotificationReader.reattach).
+     */
+    private void notesBattery() {
+        android.os.PowerManager power = getContext().getSystemService(android.os.PowerManager.class);
+        if (power == null || power.isIgnoringBatteryOptimizations(getContext().getPackageName())) return;
+        bridge.executeOnMainThread(() -> {
+            try {
+                Context c = getContext();
+                new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+                    .setMessage(c.getString(R.string.notes_battery) + "\n\n" + c.getString(R.string.notes_battery_how))
+                    .setPositiveButton(R.string.notes_battery_open, (d, w) -> appSettings())
+                    .setNegativeButton(R.string.notes_later, null)
+                    .show();
+            } catch (RuntimeException e) {
+                // the page is gone
+            }
+        });
+    }
+
+    /** This app's page in Android's settings, else the list of apps (a phone without the page). */
+    private void appSettings() {
+        Intent own = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+        for (Intent intent : new Intent[] {own, new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), new Intent(Settings.ACTION_SETTINGS)}) {
+            try {
+                getActivity().startActivity(intent);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // the next one
+            }
+        }
+    }
+
+    private void answerNotes(JavaScriptReplyProxy reply, String id) {
+        Context c = getContext();
+        NotificationReader.reattach(c);
+        if (PhoneUpload.token(c) != null) answer(reply, id, "on", null);
+        else if (PhoneUpload.ended(c)) answer(reply, id, "off", null);
+        else answer(reply, id, "token", null, PhoneUpload.device(c));
+    }
+
+    /** Android's notification access page, this app's own where the phone has one; the answer comes once back here. */
+    private void notesSettings(JavaScriptReplyProxy reply, String id) {
+        Context c = getContext();
+        Intent intent = Build.VERSION.SDK_INT >= 30
+            ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new android.content.ComponentName(c, NotificationReader.class).flattenToString())
+            : new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        try {
+            getActivity().startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            try {
+                getActivity().startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            } catch (ActivityNotFoundException again) {
+                answer(reply, id, "off", null);
+                return;
+            }
+        }
+        notesReply = reply;
+        notesId = id;
+    }
+
+    /** From MainActivity.onResume: back from Android's settings, with notification access or without. */
+    void notesBack() {
+        JavaScriptReplyProxy reply = notesReply;
+        notesReply = null;
+        if (reply == null) return;
+        if (NotificationReader.allowed(getContext())) {
+            answerNotes(reply, notesId);
+            notesBattery();
+        } else answer(reply, notesId, "off", null);
     }
 
     /** granted, prompt (the phone asks) or blocked (only the phone's settings change it). */
@@ -537,6 +680,15 @@ public class MachineShellPlugin extends Plugin {
         return normalMachine(prefs().getString("machine", null));
     }
 
+    /** Saves the Machine the app opens. Another Machine than before: the phone's notification token, queue and the
+     *  owner's yes were for that one, so they go (PhoneUpload.unlink) before anything can reach the new one. */
+    private void saveMachine(String url, boolean newConnect) {
+        if (!url.equals(machine())) PhoneUpload.unlink(getContext());
+        SharedPreferences.Editor edit = prefs().edit().putString("machine", url);
+        if (newConnect) edit.remove("connect");
+        edit.apply();
+    }
+
     private boolean onStartPage() {
         String url = bridge.getWebView().getUrl();
         return url != null && Uri.parse(url).getHost() != null && Uri.parse(url).getHost().equals(bridge.getHost());
@@ -655,7 +807,7 @@ public class MachineShellPlugin extends Plugin {
                 call.reject("not a Machine address");
                 return;
             }
-            prefs().edit().putString("machine", url).remove("connect").apply();
+            saveMachine(url, true);
             ensureFiles();
             call.resolve();
         });
@@ -761,6 +913,7 @@ public class MachineShellPlugin extends Plugin {
                 return;
             }
             prefs().edit().remove("machine").apply();
+            PhoneUpload.unlink(getContext()); // the owner's yes was for that Machine and sign-in: asked again next time
             call.resolve();
         });
     }
@@ -899,7 +1052,7 @@ public class MachineShellPlugin extends Plugin {
             bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
             return;
         }
-        prefs().edit().putString("machine", "https://" + target.getHost() + "/").apply();
+        saveMachine("https://" + target.getHost() + "/", false);
         ensureFiles();
         Uri auth = target.buildUpon().appendQueryParameter("v", verifier).build();
         bridge.getWebView().loadUrl(auth.toString());
@@ -919,7 +1072,7 @@ public class MachineShellPlugin extends Plugin {
             bridge.getWebView().loadUrl(bridge.getLocalUrl() + "/index.html");
             return;
         }
-        prefs().edit().putString("machine", url).apply();
+        saveMachine(url, false);
         ensureFiles();
         bridge.getWebView().loadUrl(url);
     }
@@ -1018,7 +1171,9 @@ public class MachineShellPlugin extends Plugin {
         String host = Uri.parse(url).getHost();
         if (hostedHost(Uri.parse(saved).getHost()) && hostedHost(host) && !host.equals(Uri.parse(saved).getHost())) {
             saved = "https://" + host + "/"; // the hosted Machine moved to its owner's name: follow it
+            String before = machine();
             prefs().edit().putString("machine", saved).apply();
+            PhoneUpload.moved(getContext(), before, saved); // the same Machine: its phone token goes with it
             ensureFiles();
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;

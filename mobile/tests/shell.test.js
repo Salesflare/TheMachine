@@ -353,7 +353,7 @@ test('inject: the phone asks about the microphone and notifications; Open settin
   await p.win.machinePhone.settings();
   // The offline bar's Open Tailscale: the app opens Tailscale itself, or says it isn't on the phone
   assert.equal((await p.win.machinePhone.tailscale()).state, 'off');
-  assert.deepEqual(asked, ['mic', 'push', 'pushOn', 'settings', 'tailscale']);
+  assert.deepEqual(asked, ['notes', 'mic', 'push', 'pushOn', 'settings', 'tailscale']);  // notes: on load, quietly
   assert.equal(p.calls.length, 0);
 
   const q = page(base);
@@ -367,6 +367,40 @@ test('inject: the phone asks about the microphone and notifications; Open settin
   const old = page(base);
   await old.run({base, device});
   assert.equal(old.win.machinePhone, undefined);  // no app bridge on this address: nothing to ask with
+});
+
+test('inject: notification access asks the Machine for the phone\'s token with the page\'s sign-in and hands it to the app', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const sent = [];
+  const p = page(base);
+  p.win.MachinePhone = {postMessage: m => {
+    const q = JSON.parse(m);
+    sent.push(q);
+    const answer = q.ask === 'notes' ? (q.show ? {state: 'token', replaces: 'ph_00000000000000aa'} : {state: 'off'}) : {state: 'on'};
+    setTimeout(() => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...answer})}), 0);
+  }};
+  const real = p.win.fetch;
+  p.win.fetch = async (url, opts = {}) => url.includes('/api/action')
+    ? (p.calls.push({url, method: 'POST', headers: opts.headers, body: JSON.parse(opts.body)}),
+       {ok: true, status: 200, json: async () => ({id: 'ph_00000000000000bb', token: 'tmph1_' + 'a'.repeat(43)})})
+    : real(url, opts);
+  await p.run({base, device});
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(p.calls.length, 0);  // on load: access is off, nothing asked of the Machine
+  assert.equal((await p.win.machinePhone.notificationAccess()).state, 'on');
+  const post = p.calls.find(c => c.method === 'POST');
+  assert.equal(post.headers['X-CSRF-Token'], 'c1');
+  assert.deepEqual(post.body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa'}});
+  const handed = sent.find(q => q.ask === 'notesToken');
+  assert.deepEqual([handed.token, handed.device], ['tmph1_' + 'a'.repeat(43), 'ph_00000000000000bb']);
+  assert.equal(sent.find(q => q.ask === 'notes' && q.show).show, true);
+
+  // a Machine that can't give one (an older Machine, signed out): off, and nothing handed to the app
+  const old = page(base);
+  phone(old, {notes: {state: 'token'}});
+  old.win.fetch = async url => url.includes('/api/action') ? {ok: false, status: 404} : {ok: true, status: 200, json: async () => ({csrf: 'c1'})};
+  await old.run({base, device});
+  assert.equal((await old.win.machinePhone.notificationAccess()).state, 'off');
 });
 
 test('the offline page tries the Machine again by itself once online or in front again, never in a loop', async () => {

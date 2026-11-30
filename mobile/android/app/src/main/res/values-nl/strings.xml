@@ -4,5 +4,13 @@
     <string name="saved_download">Opgeslagen in Downloads: %1$s</string>
     <string name="not_saved">Het bestand kon niet worden opgeslagen.</string>
     <string name="push_open">Tik om te openen.</string>
+    <string name="notes_title">De meldingen van deze telefoon lezen</string>
+    <string name="notes_body">De app, accountregel, titel en tekst van elke melding gaan naar je Machine, die vindt wat jou nodig heeft. Bij een gehoste Machine staan ze op de servers van The Machine. Sta daarna meldingstoegang toe voor The Machine.</string>
+    <string name="notes_continue">Doorgaan</string>
+    <string name="notes_later">Niet nu</string>
+    <string name="notes_service">Meldingen voor je Machine</string>
+    <string name="notes_battery">Zet batterijgebruik op Onbeperkt, zodat je telefoon dit nooit pauzeert.</string>
+    <string name="notes_battery_how">Tik op de volgende pagina op Batterijgebruik van app (of Batterij) en daarna op Onbeperkt.</string>
+    <string name="notes_battery_open">Instellingen openen</string>
     <string name="assistant_functions_description">Je to-do’s, beloftes en concepten op je Machine. Een concept gaat pas weg nadat je ja zegt.</string>
 </resources>

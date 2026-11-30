@@ -4,5 +4,13 @@
     <string name="saved_download">ダウンロードに保存しました：%1$s</string>
     <string name="not_saved">ファイルを保存できませんでした。</string>
     <string name="push_open">タップして開きます。</string>
+    <string name="notes_title">このスマートフォンの通知を読み取る</string>
+    <string name="notes_body">各通知のアプリ名、アカウント行、タイトル、本文がMachineに送られ、対応が必要なものを見つけます。ホスト型のMachineでは、The Machineのサーバーに保存されます。次に、The Machineの通知へのアクセスを許可してください。</string>
+    <string name="notes_continue">続行</string>
+    <string name="notes_later">今はしない</string>
+    <string name="notes_service">Machineへの通知</string>
+    <string name="notes_battery">スマートフォンがこれを一時停止しないよう、電池の使用を「制限なし」に設定してください。</string>
+    <string name="notes_battery_how">次のページで「アプリの電池使用量」（または「電池」）をタップし、「制限なし」を選びます。</string>
+    <string name="notes_battery_open">設定を開く</string>
     <string name="assistant_functions_description">Machine 上の ToDo、約束、下書き。下書きはあなたが「はい」と言ってから送信されます。</string>
 </resources>

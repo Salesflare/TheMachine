@@ -1,0 +1,240 @@
+package computer.themachine.app;
+
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
+import android.content.Context;
+import android.webkit.CookieManager;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Sends the waiting notifications (PhoneQueue) to the saved Machine in batches: POST api/phone/notifications over
+ * https, with the WebView's own sign-in (or Tailscale for a Machine of the owner's own) and the phone's token
+ * (X-Phone-Token), both, as phone_app.accept checks them. A JobScheduler job that needs a network, so Android runs it
+ * when it allows (Doze's windows) and backs off when the Machine can't be reached. Once an hour it says the phone is
+ * still there, with an empty batch, and whether Android's notification access is off. Nothing it sends is logged.
+ *
+ * One run at a time (RUNNING): the jobs can start together (after Doze, or when the network is back), and a second
+ * run asks the first to go on (AGAIN) instead of sending the same lines. Sent lines leave the queue by their content.
+ *
+ * The token comes from the signed-in dashboard (www/inject.js, phone_notifications_register), only for the Machine the
+ * owner said yes to on the app's own screen, and lives in PhoneLink with that Machine. The phone removed on the
+ * Machine, Android turned off there, another Machine saved or the app signed out: the token and the queue go, and the
+ * app asks again only when the owner taps Allow notification access.
+ */
+public class PhoneUpload extends JobService {
+
+    private static final int JOB = 7311, HEARTBEAT_JOB = 7312, LATER_JOB = 7313;
+    private static final long SOON = 20_000, BACKOFF = 60_000, HOUR = 3_600_000;
+    private static final int TIMEOUT = 20_000, ROUNDS = 20;
+
+    private static final PhoneNotes.Single SINGLE = new PhoneNotes.Single();
+    private static final AtomicBoolean STOP = new AtomicBoolean();
+
+    /** The token, only for the Machine it was given by and the owner said yes to (a different Machine saved since: none). */
+    static String token(Context c) {
+        String token = PhoneLink.get(c, "token"), machine = MachinePushService.machine(c);
+        if (token == null || machine == null || !machine.equals(PhoneLink.get(c, "machine")) || !consented(c)) return null;
+        return PhoneNotes.TOKEN.matcher(token).matches() ? token : null;
+    }
+
+    static String device(Context c) {
+        return PhoneLink.get(c, "device");
+    }
+
+    /** Whether the phone was removed on the Machine (or Android turned off there): only a tap asks again. */
+    static boolean ended(Context c) {
+        return PhoneLink.flag(c, "ended");
+    }
+
+    /** Whether the owner said yes on the app's own screen for the Machine saved now. */
+    static boolean consented(Context c) {
+        String machine = MachinePushService.machine(c);
+        return machine != null && machine.equals(PhoneLink.get(c, "consent"));
+    }
+
+    /** The owner said yes on the app's own screen: for this Machine only. */
+    static void consent(Context c) {
+        String machine = MachinePushService.machine(c);
+        if (machine != null) PhoneLink.put(c, "consent", machine, "ended", null);
+    }
+
+    /** Keeps the token the Machine gave, only for the Machine the owner said yes to. */
+    static boolean keep(Context c, String token, String device, String machine) {
+        if (machine == null || !machine.equals(PhoneLink.get(c, "consent"))) return false;
+        PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null);
+        heartbeat(c);
+        soon(c);
+        return true;
+    }
+
+    /** A hosted Machine moved to its owner's name: the same Machine, so its token and the owner's yes stay good there. */
+    static void moved(Context c, String from, String to) {
+        if (from == null || to == null) return;
+        if (from.equals(PhoneLink.get(c, "machine"))) PhoneLink.put(c, "machine", to);
+        if (from.equals(PhoneLink.get(c, "consent"))) PhoneLink.put(c, "consent", to);
+    }
+
+    /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there). */
+    static void forget(Context c, boolean ended) {
+        PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null);
+        PhoneQueue.clear(c);
+        JobScheduler scheduler = c.getSystemService(JobScheduler.class);
+        if (scheduler != null) {
+            scheduler.cancel(JOB);
+            scheduler.cancel(HEARTBEAT_JOB);
+            scheduler.cancel(LATER_JOB);
+        }
+    }
+
+    /** Another Machine saved, or the app signed out: all of it, the owner's yes too. Only a tap starts it again. */
+    static void unlink(Context c) {
+        forget(c, true);
+        PhoneLink.put(c, "consent", null, "device", null);
+    }
+
+    /** A notification is waiting: sent within a short while, together with the ones that come after it. While a run
+     *  is going (its job still counts as pending, so no new one would be scheduled), that run goes round once more. */
+    static void soon(Context c) {
+        if (SINGLE.poke()) return;
+        schedule(c, new JobInfo.Builder(JOB, new ComponentName(c, PhoneUpload.class)).setMinimumLatency(SOON), false);
+    }
+
+    /** The Machine asked to wait, or a long queue goes on: its own job, so the one running now is never replaced. */
+    private static void later(Context c, long seconds) {
+        schedule(c, new JobInfo.Builder(LATER_JOB, new ComponentName(c, PhoneUpload.class)).setMinimumLatency(seconds * 1000), true);
+    }
+
+    /** Once an hour while the phone has its token (again after a restart of the phone, from NotificationReader). */
+    static void heartbeat(Context c) {
+        JobScheduler scheduler = c.getSystemService(JobScheduler.class);
+        if (scheduler == null || scheduler.getPendingJob(HEARTBEAT_JOB) != null) return;
+        schedule(c, new JobInfo.Builder(HEARTBEAT_JOB, new ComponentName(c, PhoneUpload.class)).setPeriodic(HOUR).setPersisted(false), true);
+    }
+
+    private static void schedule(Context c, JobInfo.Builder job, boolean replace) {
+        JobScheduler scheduler = c.getSystemService(JobScheduler.class);
+        if (scheduler == null) return;
+        JobInfo info = job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build();
+        if (!replace && scheduler.getPendingJob(info.getId()) != null) return; // one already waits: it takes this one too
+        if (!info.isPeriodic()) info = job.setBackoffCriteria(BACKOFF, JobInfo.BACKOFF_POLICY_EXPONENTIAL).build();
+        try {
+            scheduler.schedule(info);
+        } catch (RuntimeException e) {
+            // too many jobs right now: the next notification schedules it again
+        }
+    }
+
+    @Override
+    public boolean onStartJob(JobParameters params) {
+        Context c = getApplicationContext();
+        new Thread(() -> jobFinished(params, run(c))).start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters params) {
+        STOP.set(true); // the running batch ends, nothing more starts; once the network is back it goes on
+        return true;
+    }
+
+    /** One run at a time (PhoneNotes.Single): true to try again later. Each run (the hourly one too) also asks Android
+     *  to bind the listener again if it let go of it: no foreground service, no ongoing notification. */
+    static boolean run(Context c) {
+        NotificationReader.reattach(c);
+        return SINGLE.run(() -> send(c), STOP);
+    }
+
+    /** Batches until the queue is empty: true to try again later with backoff. */
+    private static boolean send(Context c) {
+        String token = token(c), url = PushText.route(MachinePushService.machine(c), "api/phone/notifications");
+        if (token == null || url == null) return false;
+        int max = Math.max(1, Math.min(PhoneNotes.BATCH_MAX, PhoneLink.number(c, "batch", PhoneNotes.BATCH_MAX)));
+        for (int round = 0; round < ROUNDS; round++) {
+            if (STOP.get()) return true;
+            List<String> lines = PhoneQueue.peek(c);
+            int n = PhoneNotes.take(lines, max);
+            List<String> sent = new ArrayList<>(lines.subList(0, n));
+            String[] answer = post(url, token, PhoneNotes.batch(sent, n, !NotificationReader.allowed(c)));
+            switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
+                case SENT:
+                    PhoneQueue.drop(c, sent);
+                    if (n >= lines.size()) return false;
+                    break;
+                case DROP:
+                    if (n <= 1) PhoneQueue.drop(c, sent); // the one notification the Machine can't read: only it goes
+                    else max = Math.max(1, n / 2); // halves until it is found, the rest of the batch still goes
+                    break;
+                case SMALLER:
+                    if (n <= 1) PhoneQueue.drop(c, sent); // one notification the Machine won't take: it goes
+                    max = Math.max(1, n / 2);
+                    PhoneLink.put(c, "batch", max);
+                    break;
+                case ENDED:
+                    forget(c, true);
+                    return false;
+                case LATER:
+                    later(c, PhoneNotes.retryAfter(answer[1], 300));
+                    return false;
+                default:
+                    return true;
+            }
+        }
+        later(c, SOON / 1000); // a long queue: the rest in the next run
+        return false;
+    }
+
+    /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). */
+    private static String[] post(String url, String token, String body) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(TIMEOUT);
+            conn.setReadTimeout(TIMEOUT);
+            conn.setUseCaches(false);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("X-Phone-Token", token);
+            String cookies = null;
+            try {
+                cookies = CookieManager.getInstance().getCookie(url);
+            } catch (RuntimeException e) {
+                // no WebView right now: a Machine of their own still answers over Tailscale
+            }
+            if (cookies != null && !cookies.isEmpty()) conn.setRequestProperty("Cookie", cookies);
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            conn.setFixedLengthStreamingMode(bytes.length);
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(bytes);
+            }
+            int status = conn.getResponseCode();
+            InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            ByteArrayOutputStream got = new ByteArrayOutputStream();
+            if (in != null) {
+                try (InputStream stream = in) {
+                    byte[] buf = new byte[1024];
+                    int n;
+                    while ((n = stream.read(buf)) > 0 && got.size() < 4096) got.write(buf, 0, n);
+                }
+            }
+            return new String[] {String.valueOf(status), got.toString(StandardCharsets.UTF_8.name())};
+        } catch (Exception e) {
+            return new String[] {"0", ""};
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+}

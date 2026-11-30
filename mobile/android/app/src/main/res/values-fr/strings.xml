@@ -4,5 +4,13 @@
     <string name="saved_download">Enregistré dans Téléchargements : %1$s</string>
     <string name="not_saved">Le fichier n’a pas pu être enregistré.</string>
     <string name="push_open">Touchez pour ouvrir.</string>
+    <string name="notes_title">Lire les notifications de ce téléphone</string>
+    <string name="notes_body">L’app, la ligne du compte, le titre et le texte de chaque notification vont à votre Machine, qui trouve ce qui a besoin de vous. Avec une Machine hébergée, ils sont conservés sur les serveurs de The Machine. Ensuite, autorisez l’accès aux notifications pour The Machine.</string>
+    <string name="notes_continue">Continuer</string>
+    <string name="notes_later">Pas maintenant</string>
+    <string name="notes_service">Notifications pour votre Machine</string>
+    <string name="notes_battery">Réglez l’utilisation de la batterie sur Non limitée pour que votre téléphone ne mette jamais ceci en pause.</string>
+    <string name="notes_battery_how">Sur la page suivante, touchez Utilisation de la batterie par l’appli (ou Batterie), puis Non limitée.</string>
+    <string name="notes_battery_open">Ouvrir les paramètres</string>
     <string name="assistant_functions_description">Vos tâches, promesses et brouillons sur votre Machine. Un brouillon ne part qu’après votre oui.</string>
 </resources>

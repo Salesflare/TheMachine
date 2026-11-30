@@ -4,5 +4,13 @@
     <string name="saved_download">Salvo em Downloads: %1$s</string>
     <string name="not_saved">Não foi possível salvar o arquivo.</string>
     <string name="push_open">Toque para abrir.</string>
+    <string name="notes_title">Ler as notificações deste celular</string>
+    <string name="notes_body">O app, a linha da conta, o título e o texto de cada notificação vão para a sua Machine, que encontra o que precisa de você. Em uma Machine hospedada, eles ficam nos servidores da The Machine. Em seguida, permita o acesso às notificações para a The Machine.</string>
+    <string name="notes_continue">Continuar</string>
+    <string name="notes_later">Agora não</string>
+    <string name="notes_service">Notificações para a sua Machine</string>
+    <string name="notes_battery">Defina o uso da bateria como Sem restrições para que o celular nunca pause isso.</string>
+    <string name="notes_battery_how">Na próxima página, toque em Uso da bateria do app (ou Bateria) e depois em Sem restrições.</string>
+    <string name="notes_battery_open">Abrir configurações</string>
     <string name="assistant_functions_description">Suas tarefas, promessas e rascunhos na sua Machine. Um rascunho só é enviado depois do seu sim.</string>
 </resources>

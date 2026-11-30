@@ -9,5 +9,13 @@
     <string name="push_channel">To-dos</string>
     <string name="not_saved">The file couldn’t be saved.</string>
     <string name="push_open">Tap to open.</string>
+    <string name="notes_title">Read this phone’s notifications</string>
+    <string name="notes_body">Each notification’s app, account line, title and text go to your Machine, which finds what needs you. On a hosted Machine, they are kept on The Machine’s servers. Next, allow notification access for The Machine.</string>
+    <string name="notes_continue">Continue</string>
+    <string name="notes_later">Not now</string>
+    <string name="notes_service">Notifications for your Machine</string>
+    <string name="notes_battery">Set battery use to Unrestricted so your phone never pauses this.</string>
+    <string name="notes_battery_how">On the next page, tap App battery usage (or Battery), then Unrestricted.</string>
+    <string name="notes_battery_open">Open settings</string>
     <string name="assistant_functions_description">Your to-dos, promises and drafts on your Machine. A draft goes out only after you say yes.</string>
 </resources>

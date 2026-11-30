@@ -4,5 +4,13 @@
     <string name="saved_download">In Downloads gespeichert: %1$s</string>
     <string name="not_saved">Die Datei konnte nicht gespeichert werden.</string>
     <string name="push_open">Zum Öffnen tippen.</string>
+    <string name="notes_title">Benachrichtigungen dieses Telefons lesen</string>
+    <string name="notes_body">App, Kontozeile, Titel und Text jeder Benachrichtigung gehen an deine Machine, die herausfindet, was dich braucht. Bei einer gehosteten Machine liegen sie auf den Servern von The Machine. Erlaube als Nächstes den Benachrichtigungszugriff für The Machine.</string>
+    <string name="notes_continue">Weiter</string>
+    <string name="notes_later">Nicht jetzt</string>
+    <string name="notes_service">Benachrichtigungen für deine Machine</string>
+    <string name="notes_battery">Stell die Akkunutzung auf „Uneingeschränkt“, damit dein Telefon das nie pausiert.</string>
+    <string name="notes_battery_how">Tippe auf der nächsten Seite auf „Akkunutzung der App“ (oder „Akku“) und dann auf „Uneingeschränkt“.</string>
+    <string name="notes_battery_open">Einstellungen öffnen</string>
     <string name="assistant_functions_description">Deine To-dos, Zusagen und Entwürfe auf deiner Machine. Ein Entwurf geht erst raus, wenn du Ja sagst.</string>
 </resources>
