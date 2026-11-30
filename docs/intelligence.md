@@ -1468,6 +1468,36 @@ Learning, and saves only the ones the owner ticks.
   fact about a Personal person stays out of Work prompts and out of the learnings sent to the team, like any fact about
   them. One entry under Learning, Changes undoes it all.
 
+## OpenClaw skills and jobs as records
+
+On a Machine next to OpenClaw, what the owner built there is kept once as a record (`openclaw_records.py`), so it
+outlives OpenClaw and a later step can learn from it. At most once a day, from the background worker, and only reading:
+
+- Skills: each skill folder in the workspace outside `skills/the-machine/`, and each workshop skill, becomes one
+  `skills` row with origin `openclaw` and status `record`: name, description and body from its SKILL.md, the file's
+  hash and path in `imported`. A record is never synced to the workspace, listed, counted, offered to runs, acted on,
+  or exported as knowledge or learnings; skills work exactly as before. Only a changed hash brings it in again,
+  through kept changes, and one that went is marked gone, not removed. The walk is bounded (three folders down, 5,000
+  entries, 200 files, no links, no file over 256 KB opened).
+- Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
+  `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version. A job
+  is marked gone only when two whole reads in a row miss it. A job Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
+  job is run, changed or made a routine. A command job keeps its line only when no argument looks like a key, and
+  never its environment.
+
+Every text kept passes `journal_scrub.text`, so a secret in any shape it knows stays out: an env variable or flag whose
+name holds pass, pwd, secret, token, key or auth (a quoted value whole), a quoted JSON key with such a name, a
+setting's name and its value apart, a header whose name holds token, auth or key, a password in an address (with or
+without a user), on curl, mysql or sshpass, or in words, and a provider's key. A short plain number next to a name
+that only holds the word (`PAGE_TOKEN_LIMIT=500`) stays. OpenClaw's state
+database is read whole and read-only (`routine_imports.open_state`): in one read transaction under SQLite's shared
+lock, or, when OpenClaw is stopped or crashed (a WAL database without its `-wal` or `-shm`), from a copy in a private
+temporary folder whose source stayed still while it was copied, so no `-wal` or `-shm` appears in its folder. One copy
+serves every read while the source is unchanged, for a minute at most, and is then deleted. A database that is mid-write, crashed mid-write or kept
+changing is not read that round, and nothing is marked gone. It may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
+never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
+records.
+
 ## Notes from your older email
 
 History brings in a year of older mail after the first look, and on its own no model reads it. Once a mailbox's history
@@ -2153,7 +2183,7 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md); the
+  versions of USER.md and MEMORY.md, OpenClaw job records); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

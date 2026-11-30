@@ -34,6 +34,7 @@ import message_seal
 from models import background_model, openclaw_model
 import ms_photos
 import next_actions
+import openclaw_records
 import retention
 from sources import credential, gog_read, SourceError
 import team_learnings
@@ -446,6 +447,18 @@ class WorkersApp:
         LOG.info('fact ties status=%s asked=%s linked=%s', found.get('error') or 'ok', state['asked'], found.get('linked', 0))
         return found
 
+    def openclaw_records_step(self):
+        """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
+        day (openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
+        found = getattr(self, 'skills', None)
+        if found is None:
+            return None
+        try:
+            return openclaw_records.run(self.store.connect, self.config, found.workspace, self.routines_now().date(), self.routines_tz())
+        except Exception as error:  # noqa: BLE001 - nothing depends on it; the next pass is a day away
+            LOG.info('openclaw records error=%s', type(error).__name__)
+            return None
+
     def style_step(self):
         """Every ten minutes: a finished profile's channel lines fill voices still empty, and a draft the owner
         answered themselves instead of sending becomes a lesson for the next drafts, and that to-do closes by itself."""
@@ -469,6 +482,7 @@ class WorkersApp:
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
+        self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
         if self.fleet:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)

@@ -89,6 +89,26 @@ class DeletePermanently(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT node_id FROM changes')], [f'fact:{mine}'])
 
+    def test_an_openclaw_jobs_words_lose_their_name(self):
+        """OpenClaw's jobs kept as records (openclaw_records.py): a job that names them keeps its rhythm and its other
+        words, without their name or address; a job about no one stays as it was."""
+        import openclaw_records
+        self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Quote'))
+        self.build()
+        with self.store.connect() as db:
+            openclaw_records.ensure(db)
+            for job_id, name, prompt in (('j1', 'Lee Parker check-in', 'Ask Lee Parker (lee@globex.com) about the quote.'),
+                                         ('j2', 'Morning brief', 'Write the morning brief.')):
+                db.execute("INSERT INTO openclaw_jobs(store_key,job_id,version,name,schedule,prompt,payload_kind,enabled,sha,seen_at) "
+                           "VALUES('main',?,1,?,'{}',?,'agentTurn',0,'x',?)", (job_id, name, prompt, tg.NOW.isoformat()))
+        self.app.delete_person('email:lee@globex.com', workspace=Path(self.temp.name) / 'workspace')
+        text = dump(self.store.path, 'openclaw_jobs')
+        for needle in ('Lee Parker', 'lee@globex.com'):
+            self.assertNotIn(needle, text)
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT job_id,name,prompt FROM openclaw_jobs ORDER BY job_id')],
+                             [('j1', 'someone check-in', 'Ask someone (someone) about the quote.'), ('j2', 'Morning brief', 'Write the morning brief.')])
+
 
 class WorkFleetRemoval(unittest.TestCase):
     def setUp(self):

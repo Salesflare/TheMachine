@@ -41,6 +41,39 @@ SECRETS = [  # (text, the part that must not stay)
     ('-----BEGIN ' + 'PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n' + A36 + '\n-----END ' + 'PRIVATE KEY-----', A36),
     ('Cookie: session=' + A36 + '; theme=dark', A36),
     ('{\\"access_token\\":\\"' + A36 + '\\",\\"expires_in\\":3599}', A36),  # JSON inside a JSON string
+    # a shell's or a scheduled job's command line: an env assignment, a flag and its value, a header, a password said
+    ('export DB_PASSWORD=' + 'Hunter2Hunter' + ' && ./backup.sh', 'Hunter2Hunter'),
+    ('export X_TOKEN=' + 'ab12cd34ef56gh78ij90', 'ab12cd34ef56gh78ij90'),
+    ('STRIPE_KEY="' + 'zzqq9911aabbccddee' + '" node sync.js', 'zzqq9911aabbccddee'),
+    ('report --token ' + 'ab12cd34ef56gh78ij90' + ' --out /tmp/r.csv', 'ab12cd34ef56gh78ij90'),
+    ('report --token=' + 'ab12cd34ef56gh78ij90', 'ab12cd34ef56gh78ij90'),
+    ('mysql -u app --password ' + 'Tulp#2024x' + ' shop', 'Tulp#2024x'),
+    ('fetch --api-key ' + 'abcd1234efgh5678' + ' --since 7d', 'abcd1234efgh5678'),
+    ('curl -H "X-Api' + '-Key: ' + 'k3y9' + 'Wq2Lm8Zp4Rt6' + '" https://api.example.com', 'k3y9' + 'Wq2Lm8Zp4Rt6'),
+    ('curl -H "Authorization: Basic ' + 'dXNlcjpwYXNz' + '" https://api.example.com', 'dXNlcjpwYXNz'),
+    ('git clone https://deploy:' + 'gl4ss-H0use' + '@git.example.com/app.git', 'gl4ss-H0use'),
+    ('log in to the router with password ' + 'hunter2x' + ' first', 'hunter2x'),
+    ('sync with ' + 'AK' + 'IA' + 'Q3EXAMPLE7KEY9AB', 'Q3EXAMPLE7KEY9AB'),
+    # any env or flag name holding a secret's word, any value length; a header named for a token, auth or key; a user
+    # and password on curl or in an address, with or without the user; mysql's -p and sshpass -p
+    ('curl -u admin:' + 'hunter22' + ' https://api.example.com', 'hunter22'),
+    ('curl --user admin:' + 'hunter23' + ' https://api.example.com', 'hunter23'),
+    ('redis-cli -u redis://:' + 's3cretpw' + '@cache:6379', 's3cretpw'),
+    ('mysql -uroot -p' + 'hunter24' + ' app', 'hunter24'),
+    ('PGPASSWORD=' + 'hunter25' + ' psql -h db app', 'hunter25'),
+    ('export TOKEN=' + 'abc123def456' + ' && ./sync', 'abc123def456'),
+    ('export GITHUB_TOKEN=' + 'abc123def456ghi', 'abc123def456ghi'),
+    ('export DB_PASS=' + 'hun7er' + '; run', 'hun7er'),
+    ('tool --token=' + 'abc987def654', 'abc987def654'),
+    ('tool --secret ' + 'abc555def666' + ' --out x', 'abc555def666'),
+    ('sshpass -p ' + 'hunter26' + ' ssh host', 'hunter26'),
+    ('curl -H "X-Auth-Tok' + 'en: ' + 'hunter' + '2727' + '" https://api.example.com', 'hunter2727'),
+    ('curl -H "PRIVATE' + '-TOKEN: ' + 'abcdef654321xyz' + '" https://gitlab.example.com', 'abcdef654321xyz'),
+    ('curl -H "Authorization: token ' + 'ghx9Qw2' + '" https://api.example.com', 'ghx9Qw2'),
+    ('curl -d "{\\"tok' + 'en\\": \\"' + 'hunter' + '3131' + '\\"}" https://x.example.com', 'hunter3131'),
+    ("tool --password='" + 'hunter 22x' + "' --verbose", 'hunter 22x'),
+    ('aws configure set aws_secret_access_key ' + 'zq81xk42' + 'mm77pp', 'zq81xk42mm77pp'),
+    ('config set api-tok' + 'en ' + 'hunter' + '4242', 'hunter4242'),
 ]
 CODES = [
     ('Your verification code is 482913. It expires in 10 minutes.', '482913'),
@@ -112,6 +145,14 @@ ORDINARY = [  # must pass unchanged, byte for byte
     'Ciao Luca, il tuo ordine 4482913 è stato spedito. CAP 20121 Milano.',
     'Olá Rita, a fatura 2026-0412 vence em 15/12. Telefone 912 345 678.',
     'Snacks for Friday. Cookie: chocolate chip, two boxes. Authorization: ask the manager first.',
+    # command lines and settings that name a secret without holding one
+    'run --token-ttl 3600 --password-file ~/.pw --key-path /etc/app --author=Jane, then ssh -p 22 host and mkdir -p logs',
+    'Author: Jane Doe. Keynote: Friday. Authorization: ask the manager first. Monkey: none.',
+    'export GITHUB_TOKEN=$(cat ~/.gh) API_KEY=${API_KEY} DB_PASSWORD=$DB_PASSWORD',
+    'The password reset link is below; the password policy changed. Pick a password manager you trust.',
+    'Run fetch --token $TOKEN --since 7d, then --password-stdin for the registry.',
+    'export LOG_LEVEL=debug PAGE_TOKEN_LIMIT=500 KEY_ROTATION_ENABLED=true, then run --token-budget=2000.',
+    'Bind it as {"key": "Enter", "max_tokens": "500"}, and read the api_key rotation policy before the secret_santa list.',
 ]
 
 

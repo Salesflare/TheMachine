@@ -66,7 +66,7 @@ _BY_PART = {
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops preparations preparation_runs preparation_calls
-        recurring_cards recurring_offers recurring_series routines routine_offers routine_runs routine_changes mail_cleanup_items mail_cleanup_senders facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos task_pages follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos task_pages follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns run_imports prompt_parts
@@ -375,7 +375,7 @@ TEXT = _names('''agent_relayed ai_folded android_inbox board_fits board_suggesti
     family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
     folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
-    note_writeups notify_app_lines notify_queue opportunity_facts profile_runs project_splits promise_log recap_items
+    note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
     recaps recurring_offers recurring_series routine_runs routines rule_changes run_turns section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
     tool_approval_proposals topic_routes voice_merges voices''')
@@ -454,6 +454,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     notify_desks: the owner's computers
     notify_digests: when digests went
     notify_prefs: settings
+    openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
     opportunity_asked: keys of what was asked
     opportunity_runs: a run's counts
     org_aliases: organization names

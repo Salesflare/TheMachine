@@ -154,6 +154,8 @@ DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'titl
            'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (fleet_log.py)
            # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (bring_in.py)
            'bring_in_items': ('text',),
+           # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
+           'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),
            'decision_asks': ('questions',)}  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('suggestions', 'next_action', frozenset({'kind'})), ('proposal_revisions', 'next_action', frozenset({'kind'})),

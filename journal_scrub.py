@@ -5,7 +5,8 @@ keep. Each writer to a kept store passes its value through here as it writes (`d
 
 - secrets: keys and tokens in a provider's own shape (its prefix and length, a JWT, a private key block), a Bearer or
   Basic credential, the password in an address (`https://user:password@host`), the value next to a secret's name
-  (`"password": …`, `api_key=…`, an `Authorization` or `Cookie` header), and what a password field was filled with;
+  (`"password": …`, `api_key=…`, an `Authorization` or `Cookie` header), a command line's (`export DB_PASSWORD=…`,
+  `--token …`, "with password …"), and what a password field was filled with;
 - one-time codes: the code next to its name ("verification code", "2FA code", "Bestätigungscode", "code de
   vérification", "123456 is your … code", "your code is 123456"), in several languages;
 - temporary signed URLs: the value of a signature or token parameter (`X-Amz-Signature=`, `sig=`, `token=`, an
@@ -81,7 +82,7 @@ _SHAPES = tuple((hints, re.compile(pattern)) for hints, pattern in (  # (words o
 ))
 # a credential has a digit, or is long: `WWW-Authenticate: Bearer resource_metadata="…"` names a parameter instead
 _BEARER = re.compile(r'\b(Bearer|Basic)([ \t]+)((?=[A-Za-z._~+/-]*\d)[A-Za-z0-9._~+/-]{16,}=*|[A-Za-z0-9._~+/-]{32,}=*)(?![\w=])')
-_URL_PASSWORD = re.compile(r'(://[^\s:/@"\'<>\\]{1,64}:)([^\s@/"\'<>\\]{1,128})(@)')  # starts on its literal: fast
+_URL_PASSWORD = re.compile(r'(://[^\s:/@"\'<>\\]{0,64}:)([^\s@/"\'<>\\]{1,128})(@)')  # starts on its literal: fast
 _HEADER = re.compile(r'(?i)(?<![\w-])((?:proxy-)?authorization|(?:set-)?cookie|x-api-key)([ \t]*:[ \t]*)([^\r\n"\'`]+)')
 _SCHEMES = {'bearer', 'basic', 'token', 'digest', 'negotiate', 'aws4-hmac-sha256'}
 
@@ -146,6 +147,111 @@ def _key_value(match):
     if name in _STRICT_NAMES and (len(value) < 6 or (name in _PROSE and _WORD.fullmatch(value) and len(value) < 24)):
         return match.group(0)
     return match.group(1) + match.group(2) + mark(SECRET) if _secret_value(name, value) else match.group(0)
+
+
+# A command line's way of saying it, by general rules rather than one shape each: any env assignment or flag whose
+# name holds a secret's word gets its value removed, whatever its length (`PGPASSWORD=…`, `export TOKEN=…`,
+# `--token=…`, `--secret …`); any header whose name holds token, auth or key (`X-Auth-Token:`, `PRIVATE-TOKEN:`,
+# `Authorization: token …`); a user's password on curl (`-u user:…`); mysql's `-p…` and sshpass's `-p …`; a password
+# said in words ("with password hunter2x"); a quoted key in JSON, its quotes escaped or not; a setting's name ending in
+# the word and its value apart (`set aws_secret_access_key …`). A quoted value goes whole, spaces and all. A short plain
+# number or switch next to a name that only holds the word is a setting (PAGE_TOKEN_LIMIT=500). A variable (`$TOKEN`, `$(cat …)`) is a reference, not a secret; a flag's
+# value apart from it counts only when the name ends in the word (`--token-ttl 3600` and `--password-file ~/.pw` stay).
+_COMMAND_WORDS = ('pass', 'pwd', 'secret', 'credential', 'token', 'key', 'auth', 'wachtwoord', 'senha',
+                  '-u', '--user', 'mysql', 'mariadb', 'sshpass')
+_SECRET_WORD = re.compile(r'pass|pwd|secret|token|key(?!board|note)|auth(?!ors?\b)|credential', re.I)
+_ENDS_SECRET = re.compile(r'(?:pass(?:word|wd|phrase)?|pwd|secret|token|key|auth|credentials?)$', re.I)
+_VALUE = r'(\'[^\'\n]{1,512}\'|"[^"\n]{1,512}"|[^\s"\'`;&|<>()]{1,512})'  # quoted (spaces and all) or a bare word
+_ENV = re.compile(r'(?<![\w$-])(export[ \t]+[A-Za-z_]\w*|[A-Z_][A-Z0-9_]*)(=)' + _VALUE)
+_FLAG = re.compile(r'(?<![\w-])(--?[A-Za-z][\w-]*)(=|[ \t]+)' + _VALUE)
+# a quoted key in a JSON-shaped string, its quotes escaped or not: {"token": "…"}, {\"token\": \"…\"}
+_QUOTED_KEY = re.compile(r'(\\?["\'])([A-Za-z][\w.-]{0,64})\1([ \t]*[:=][ \t]*)(\\?["\'])([^"\'\\\n]{1,512})\4')
+# a setting's name and its value apart: `aws configure set aws_secret_access_key …`, `config set api-token …`
+_NAMED_ARG = re.compile(r'(?<![\w$-])([A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+)([ \t]+)([^\s"\'`;&|<>()]{8,512})')
+_PLAIN = re.compile(r'\d{1,6}|true|false|yes|no|on|off|none|null', re.I)  # PAGE_TOKEN_LIMIT=500: a setting, not a secret
+_NAMED_HEADER = re.compile(r'(?<![\w-])([A-Za-z][\w-]*)([ \t]*:[ \t]*)([^\r\n"\'`]+)')
+_USER_PASSWORD = re.compile(r'(?<![\w-])((?:-u|--user)(?:[ \t]+|=)["\']?[^\s:"\'@/]{1,64}:)(?!//)([^\s"\']{1,256})')
+_DASH_P = re.compile(r'\b((?:mysql\w*|mariadb\w*)\b[^\n|;&]*?(?<![\w-])-p|sshpass\b[^\n|;&]*?(?<![\w-])-p[ \t]*)([^\s"\'-][^\s"\']*)')
+_SAID = re.compile(r'(?<![^\W_])(password|passwd|passphrase|wachtwoord|passwort|senha)([ \t]+(?:is[ \t]+)?)'
+                   r'([^\s"\'\\,;&<>(){}\[\]]{6,128})', re.I)
+
+
+def _reference(value):
+    return value.startswith('$') or _PLACEHOLDER.fullmatch(value) is not None or mark(SECRET) in value
+
+
+def _env(match):
+    name, value = match.group(1).split()[-1], _unquoted(match.group(3))
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value):
+        return match.group(0)
+    return match.group(1) + match.group(2) + _marked(match.group(3))
+
+
+def _unquoted(value):
+    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] and value[0] in '"\'' else value
+
+
+def _marked(value):
+    """The secret's mark in place of the value, its quotes kept."""
+    return value[0] + mark(SECRET) + value[0] if _unquoted(value) != value else mark(SECRET)
+
+
+def _setting(name, value):
+    """A short plain number or switch next to a name that only holds a secret's word (PAGE_TOKEN_LIMIT=500): kept."""
+    return not _ENDS_SECRET.search(name) and _PLAIN.fullmatch(value.rstrip('.,:!?')) is not None  # the sentence's own stop
+
+
+def _flag(match):
+    name, joint, value = match.group(1).lstrip('-'), match.group(2), _unquoted(match.group(3))
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value):
+        return match.group(0)
+    if joint == '=' or (_ENDS_SECRET.search(name) and not value.startswith(('-', '/', '~', '.'))):
+        return match.group(1) + joint + _marked(match.group(3))
+    return match.group(0)  # a flag's value apart: the next argument, a path, or a name that only holds the word
+
+
+def _quoted_key(match):
+    name, value = match.group(2), match.group(5)
+    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value) or \
+            (_WORD.fullmatch(value) and _name(name) not in _STRICT_NAMES):  # {"key": "Enter"}: a word, not a secret
+        return match.group(0)
+    return match.group(1) + match.group(2) + match.group(1) + match.group(3) + match.group(4) + mark(SECRET) + match.group(4)
+
+
+def _named_arg(match):
+    name, value = match.group(1), match.group(3)
+    if not _ENDS_SECRET.search(name) or _reference(value) or value.startswith(('-', '/', '~', '.')) or \
+            not (re.search(r'\d', value) or len(value) >= 16) or _WORD.fullmatch(value):
+        return match.group(0)  # "the api_key rotation": a word after it, not a key
+    return match.group(1) + match.group(2) + mark(SECRET)
+
+
+def _named_header(match):
+    name, value = match.group(1), match.group(3).strip()
+    if not re.search(r'token|auth(?!ors?\b)|key(?!board|note)', name, re.I) or _reference(value):
+        return match.group(0)
+    parts = value.split()
+    secret = (len(parts) == 1 and len(value) >= 4 and (re.search(r'\d', value) is not None or len(value) >= 12)) or \
+             (len(parts) >= 2 and parts[0].casefold() in _SCHEMES and len(parts[1]) >= 4)
+    return match.group(1) + match.group(2) + mark(SECRET) if secret else match.group(0)  # "Monkey: none." is prose
+
+
+def _said(match):
+    value = match.group(3)
+    if value.casefold().startswith(('http://', 'https://', 'www.')) or _WORD.fullmatch(value) or _PLACEHOLDER.fullmatch(value):
+        return match.group(0)  # "password manager", "password reset": words, not a password
+    return match.group(1) + match.group(2) + mark(SECRET)
+
+
+def _command_line(part):
+    part = _QUOTED_KEY.sub(_quoted_key, part)
+    part = _ENV.sub(_env, part)
+    part = _FLAG.sub(_flag, part)
+    part = _NAMED_ARG.sub(_named_arg, part)
+    part = _NAMED_HEADER.sub(_named_header, part)
+    part = _USER_PASSWORD.sub(lambda m: m.group(1) + mark(SECRET), part)
+    part = _DASH_P.sub(lambda m: m.group(1) + mark(SECRET), part)
+    return _SAID.sub(_said, part)
 
 
 # ------------------------------------------------------------------ one-time codes
@@ -233,6 +339,7 @@ _STEPS = (
     (('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), lambda t: _near(t, ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), 160, 160, _codes)),
     (('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'),
      lambda t: _near(t, ('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'), 40, 600, lambda p: _KEY_VALUE.sub(_key_value, p))),
+    (_COMMAND_WORDS, lambda t: _near(t, _COMMAND_WORDS, 80, 600, _command_line)),
 )
 
 

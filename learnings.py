@@ -48,6 +48,8 @@ TABLES = {
     'sync_activity': ('at', 'status', 'signals', 'error', 'retry_at', 'account_id'),
     'checkpoints': ('account_id', 'last_success', 'error', 'error_at', 'failures'),
 }
+# table: which rows; OpenClaw's skills kept as records (openclaw_records.py) are its owner's own work, never The Machine's
+WHERE = {'skills': "status!='record'"}
 COUNTS = {'roles': "SELECT role, source, count(*) n FROM person_roles GROUP BY role, source",
           'role_corrections': "SELECT old_role, new_role, count(*) n FROM role_corrections GROUP BY old_role, new_role",
           'signals': "SELECT kind, count(*) n, min(occurred_at) first, max(occurred_at) last FROM events WHERE deleted=0 GROUP BY kind"}
@@ -76,10 +78,11 @@ def export(database, workspace=None, config=None):
             have = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
             picked = [c for c in columns if ' AS ' in c or c in have]
             order = next((c for c in ('created_at', 'at', 'started_at', 'day', 'updated_at') if c in have), 'rowid')
+            where = f' WHERE {WHERE[table]}' if table in WHERE else ''
             try:
-                rows = [dict(r) for r in db.execute(f'SELECT {",".join(picked)} FROM {table} ORDER BY {order} DESC LIMIT ?', (ROWS,))]
+                rows = [dict(r) for r in db.execute(f'SELECT {",".join(picked)} FROM {table}{where} ORDER BY {order} DESC LIMIT ?', (ROWS,))]
             except sqlite3.Error:
-                rows = [dict(r) for r in db.execute(f'SELECT {",".join(c for c in picked if " AS " not in c)} FROM {table} '
+                rows = [dict(r) for r in db.execute(f'SELECT {",".join(c for c in picked if " AS " not in c)} FROM {table}{where} '
                                                     f'ORDER BY {order} DESC LIMIT ?', (ROWS,))]
             out['tables'][table] = rows
         names = _accounts([r for t in out['tables'].values() for r in t])
