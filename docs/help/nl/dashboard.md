@@ -59,7 +59,7 @@ Wanneer er een grotere functie of verbetering verschijnt, krijg je maximaal éé
 
 Open zoeken met `⌘K` op een Mac of `Ctrl K` op Windows en Linux, of met het zoekpictogram op een telefoon. Typ twee of meer letters. **Berichten** toont de beste overeenkomsten uit alles wat je Machine heeft gelezen, op basis van betekenis of woorden. Oudere [geschiedenis](history.md) wordt op woorden doorzocht.
 
-Je kunt daar ook een vraag stellen, bijvoorbeeld de vraag die wordt voorgesteld als je nog niets hebt gezocht. Je krijgt dan een kort antwoord op basis van je eigen berichten ([Toetsenbord en het opdrachtenvenster](keyboard.md)).
+Je kunt daar ook een vraag stellen, bijvoorbeeld de vraag die wordt voorgesteld als je nog niets hebt gezocht. Je krijgt dan een kort antwoord op basis van je eigen berichten ([Toetsenbord en het opdrachtenpalet](keyboard.md)).
 
 Met **Alle resultaten bekijken** open je de volledige lijst, voor alle accounts of één account. Elk resultaat opent in een lezer, met een link naar de oorspronkelijke plek. Als je niets hebt gezocht, zie je de nieuwste berichten.
 
