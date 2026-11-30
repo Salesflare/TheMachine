@@ -8,10 +8,11 @@ kernel stopped one and systemd restarted The Machine (2026-11-30, about a minute
 
 At most SLOTS commands run at once in this process, one per 4 GB of memory, at most MAX_SLOTS (a 4 GB Machine has room
 for one). Two kinds of caller:
-- run(): work the owner waits for (Help, dictation, a skill install, browser recovery, the AI's check, turning the
-  owner's jobs back on) waits its turn, the wait counted against the command's own timeout.
+- run(): work the owner waits for (Help, dictation, the model picker, a skill install, browser recovery, the AI's
+  check, turning the owner's jobs back on) waits its turn, the wait counted against the command's own timeout.
 - try_run(): background work (readings, warm-ups, WhatsApp photos and voice notes, searches) never waits: with no slot
-  free it starts nothing, and its worker tries again on its next round. That also spreads a restart's burst.
+  free, or while a run() call waits for one (the owner goes first), it starts nothing, and its worker tries again on
+  its next round. That also spreads a restart's burst.
 Both raise SlotBusy, a subprocess.TimeoutExpired, when they got no slot: the command never ran, so nothing failed.
 Callers treat it as "not checked yet, try again soon", never as a failure, a provider down or a sign-in that ended.
 
@@ -52,17 +53,44 @@ def slots(total=None):
 
 SLOTS = slots()
 _free = threading.BoundedSemaphore(SLOTS)
+_count = threading.Lock()
+_waiting = 0  # run() calls waiting for a slot: try_run leaves the next free one to them
+
+
+def waiting():
+    """How many run() calls wait for a slot now."""
+    return _waiting
+
+
+def _wait_more(n):
+    global _waiting
+    with _count:
+        _waiting += n
+
+
+def free():
+    """Whether try_run would get a slot now (one is free and no run() call waits): for background work that would
+    otherwise prepare something first (a download) only to find the slot taken. A hint: try_run still decides."""
+    return not _waiting and _free._value > 0
 
 
 @contextlib.contextmanager
 def slot(timeout=None, wait=True, clock=time.monotonic):
     """Hold one slot while the block runs; yields the seconds left of `timeout` (None: no limit). Raises SlotBusy when
-    none came free within `timeout`, or at once with wait=False."""
+    none came free within `timeout`, or at once with wait=False (also while a waiting caller is first in line)."""
     start, left = clock(), timeout
-    if not _free.acquire(blocking=False):  # a free slot: the command gets all its time
-        if not wait or not _free.acquire(timeout=None if timeout is None else max(float(timeout), 0)):
-            raise SlotBusy('openclaw', timeout if wait else 0)
-        left = None if timeout is None else max(float(timeout) - (clock() - start), 0.1)
+    if not wait:
+        if _waiting or not _free.acquire(blocking=False):
+            raise SlotBusy('openclaw', 0)
+    else:
+        _wait_more(1)  # counted before the first try: a try_run never slips in between
+        try:
+            if not _free.acquire(blocking=False):  # a free slot: the command gets all its time
+                if not _free.acquire(timeout=None if timeout is None else max(float(timeout), 0)):
+                    raise SlotBusy('openclaw', timeout)
+                left = None if timeout is None else max(float(timeout) - (clock() - start), 0.1)
+        finally:
+            _wait_more(-1)
     try:
         yield left
     finally:

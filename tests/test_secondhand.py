@@ -25,7 +25,7 @@ import routines  # noqa: E402
 import secondhand as sh  # noqa: E402
 from secondhand_app import SecondhandTemplate  # noqa: E402
 import timeutil  # noqa: E402
-from machine import todo_kinds, todo_states  # noqa: E402
+from machine import openclaw_cli, todo_kinds, todo_states  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 from machine.cards import controls  # noqa: E402
 
@@ -375,6 +375,34 @@ class Run(unittest.TestCase):
         self.again()
         self.assertEqual(self.opened, [])
         self.assertEqual(self.runs()[-1]['why'], 'Today’s check limit is reached. The rest waits for tomorrow.')
+
+    def test_a_check_that_found_openclaw_busy_costs_nothing_and_comes_again(self):
+        """machine/openclaw_cli.py: a photo check is background work that skips while another `openclaw` command runs.
+        It never ran, so it counts nothing toward today's limit, is not remembered, the checks after it still run, and
+        the run says it tries again (not "nothing new passed")."""
+        day = timeutil.clock().date().isoformat()
+        self.search['listings'] = self.items(1, 2, 3)
+
+        def reply(prompt):
+            if 'Bike 2' not in prompt:
+                raise openclaw_cli.SlotBusy('openclaw', 0)
+            return 'KEEP: no\nVERDICT: Sold for parts, frame cracked near the fork'
+        self.reply = reply
+        with self.store.connect() as db:
+            before = sh.checks_left(db, day)
+        self.add()
+        with self.store.connect() as db:
+            self.assertEqual(sh.checks_left(db, day), before - 1, 'only the check that ran counts')
+        self.assertEqual(len(self.asked), 3, 'the one after a busy check still ran')
+        run = self.runs()[-1]
+        self.assertEqual((run['state'], run['why']), ('nothing', 'Your Machine was busy. The next run checks the rest.'))
+        self.opened.clear()
+        self.reply = lambda prompt: 'KEEP: yes\nVERDICT: Light scratches on the frame, seller 4.8 from 57 reviews'
+        self.again()
+        self.assertEqual(sorted(self.opened), ['https://market.example/v/m1', 'https://market.example/v/m3'])
+        with self.store.connect() as db:
+            self.assertEqual(sh.checks_left(db, day), before - 3)
+        self.assertEqual(self.runs()[-1]['state'], 'ready')
 
     def test_a_vague_or_missing_answer_is_never_shown(self):
         self.search['listings'] = self.items(1)

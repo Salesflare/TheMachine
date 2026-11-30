@@ -159,6 +159,40 @@ class Slots(unittest.TestCase):
         self.assertEqual(seen, [90])
         self.assertTrue(gate.acquire(blocking=False))
 
+    def test_the_owner_goes_first(self):
+        """While a run() call waits for the slot, try_run leaves it to that call, also the moment it comes free: the
+        owner never loses the slot to a background reading that happened to ask in between."""
+        gate, order = threading.BoundedSemaphore(1), []
+
+        def fake(args, **kw):
+            order.append(args[1])
+            return subprocess.CompletedProcess(args, 0, '', '')
+        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', fake):
+            for _ in range(20):
+                gate.acquire()  # another command holds the only slot
+                owner = threading.Thread(target=openclaw_cli.run, args=(['openclaw', 'owner'],), kwargs={'timeout': 5})
+                owner.start()
+                for _ in range(200):
+                    if openclaw_cli.waiting():
+                        break
+                    time.sleep(0.001)
+                self.assertEqual(openclaw_cli.waiting(), 1)
+                self.assertFalse(openclaw_cli.free())
+                gate.release()  # the slot comes free while the owner waits: background work asking now gets none
+                first = len(order)
+                while owner.is_alive():  # asking as fast as it can, from the moment the slot is free
+                    try:
+                        openclaw_cli.try_run(['openclaw', 'background'], timeout=5)
+                    except openclaw_cli.SlotBusy:
+                        pass
+                owner.join()
+                self.assertEqual(order[first], 'owner')
+            self.assertEqual(openclaw_cli.waiting(), 0)
+            self.assertTrue(openclaw_cli.free())
+            openclaw_cli.try_run(['openclaw', 'background'], timeout=5)  # nobody waits: background work runs
+        self.assertEqual(order.count('owner'), 20)
+        self.assertEqual(order[-1], 'background')
+
     def test_claude_code_takes_no_slot(self):
         """Claude Code's print mode is not an `openclaw` command: the gates hand it plain subprocess.run."""
         stand_in = lambda *a, **k: None

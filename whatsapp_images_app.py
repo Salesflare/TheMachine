@@ -199,6 +199,8 @@ class WhatsAppImagesApp:
             event_id = whatsapp_voice.message_of(db, row)
         if not event_id:
             return False  # its message isn't stored (yet), or went: the sweep decides
+        if run is openclaw_cli.try_run and not openclaw_cli.free():  # no download only to find the slot taken
+            raise openclaw_cli.SlotBusy('openclaw', 0)
         folder, seen, length, size, text = whatsapp_voice.private_dir(self.config), {}, None, 0, None
         try:
             target = folder / 'note.ogg'

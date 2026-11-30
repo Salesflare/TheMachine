@@ -21,10 +21,11 @@ One-shot turns (a search answer, Help, summaries, the promise, handled and resul
   ([machine/openclaw_gateway.py](../machine/openclaw_gateway.py)).
 - The app runs at most one of its own `openclaw` commands at a time per 4 GB of memory (at most 4): each loads all of
   OpenClaw, 300 to 500 MB, and several at once after a restart went over a hosted Machine's memory ceiling. What the
-  owner waits for (Help, dictation, a skill install, browser recovery, the AI's check, turning jobs back on) waits its
-  turn within its own timeout; background work (readings, warm-up, WhatsApp photos and voice notes, searches) skips
-  while one runs and tries again on its next round. Neither counts as a failure, and Claude Code's print mode takes no
-  turn ([machine/openclaw_cli.py](../machine/openclaw_cli.py)).
+  owner waits for (Help, dictation, the model picker, a skill install, browser recovery, the AI's check, turning jobs
+  back on) waits its turn within its own timeout and goes first; background work (readings, warm-up, WhatsApp photos
+  and voice notes, searches, second-hand photo checks, starting a memory rebuild) skips while one runs or waits, and
+  tries again on its next round. Neither counts as a failure or toward a daily limit, and Claude Code's print mode takes
+  no turn ([machine/openclaw_cli.py](../machine/openclaw_cli.py)).
 - `openclaw models set <model-id-or-alias>` picks another, with a value that installation actually lists.
 - `openclaw models fallbacks --help` shows the fallback commands. Keep existing fallbacks unless you mean to change them.
 

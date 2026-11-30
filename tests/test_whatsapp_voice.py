@@ -494,6 +494,21 @@ class VoiceTests(unittest.TestCase):
         self.openclaw.busy = ()
         self.assertEqual(self.step(app), 1)
 
+    def test_a_busy_slot_is_seen_before_the_download(self):
+        """With the running app's gate: while another `openclaw` command holds the slot, the note is not downloaded
+        only to find the slot taken (every step would fetch it again)."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        app = self.app()
+        app._wa_voice_ready = (float('inf'), True)  # an audio provider is known
+        gate = threading.BoundedSemaphore(1)
+        gate.acquire()  # another command holds the only slot
+        with mock.patch.object(openclaw_cli, '_free', gate), self.assertLogs(whatsapp_images_app.LOG, 'INFO'):
+            self.assertEqual(app.whatsapp_voice_step(), 0)
+        self.assertEqual(self.source.calls, [])
+        with self.store.connect() as db:
+            self.assertEqual(v.asked_today(db, timeutil.now()), 0)
+
     # --- deletions ---------------------------------------------------------------------------------------------------------
 
     def assertGone(self):

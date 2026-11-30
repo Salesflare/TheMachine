@@ -7621,6 +7621,7 @@
  "Your Machine renews their access every hour. While it is off, their Stripe pauses.": "Your Machine renews their access every hour. While it is off, their Stripe pauses.",
  "Your Machine rewrote it with what it learned. Nothing else changes.": "Your Machine rewrote it with what it learned. Nothing else changes.",
  "Your Machine uses it to do tasks on websites for you. Sign in to a site here so it can act there. Nothing runs in it until you ask.": "Your Machine uses it to do tasks on websites for you. Sign in to a site here so it can act there. Nothing runs in it until you ask.",
+ "Your Machine was busy. The next run checks the rest.": "Your Machine was busy. The next run checks the rest.",
  "Your Machine was confirmed": "Your Machine was confirmed",
  "Your Machine was not confirmed": "Your Machine was not confirmed",
  "Your Machine wrote these reads itself. It runs them before each run; they only read.": "Your Machine wrote these reads itself. It runs them before each run; they only read.",

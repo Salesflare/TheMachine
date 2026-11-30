@@ -34,7 +34,7 @@ class FakeCron:
 
     def __init__(self, jobs):
         self.jobs = {job['id']: job for job in jobs}
-        self.calls, self.down, self.refuse, self.slow = [], False, False, False
+        self.calls, self.down, self.refuse, self.slow, self.busy = [], False, False, False, False
 
     def __call__(self, command, **kwargs):
         self.calls.append(command[1:])
@@ -54,6 +54,8 @@ class FakeCron:
         if command[1:4] == ['gateway', 'call', 'memory.search']:
             if self.slow:
                 raise subprocess.TimeoutExpired(command, kwargs.get('timeout'))
+            if self.busy:  # another `openclaw` command held the slot: never asked
+                raise openclaw_cli.SlotBusy('openclaw', 0)
             return subprocess.CompletedProcess(command, 0, json.dumps({'results': [{'snippet': 'private note'}]}), '')
         return subprocess.CompletedProcess(command, 1, '', 'unknown')
 
@@ -237,6 +239,23 @@ class MemoryRebuildTest(unittest.TestCase):
         self.rebuilding(at(23, minute=9))
         self.assertEqual(self.step(at(23, minute=10)), 'open')
         self.assertEqual(self.step(at(23, minute=40)), 'open')  # it started: the window stays
+
+    def test_a_start_that_found_openclaw_busy_is_asked_again_within_the_window(self):
+        """machine/openclaw_cli.py: the search that starts the rebuild is background work. When another `openclaw` command
+        held the slot it was never asked: not 'failed' for the night, the open window asks again on its next steps, and
+        its half hour for a rebuild to show counts from when it was asked."""
+        self.cron.busy = True
+        self.assertEqual(self.step(at(23, minute=0)), 'opened')
+        self.assertEqual(memory_rebuild.read_state(self.data)['started'], {'main': 'busy'})
+        self.assertEqual(self.step(at(23, minute=10)), 'open')
+        self.assertEqual(self.step(at(23, minute=40)), 'open')  # still busy: no 'no rebuild' while it was never asked
+        self.cron.busy = False
+        self.assertEqual(self.step(at(23, minute=50)), 'open')
+        state = memory_rebuild.read_state(self.data)
+        self.assertEqual((state['started'], state['asked']), ({'main': 'answered'}, at(23, minute=50).timestamp()))
+        self.assertEqual(len([call for call in self.cron.calls if call[:2] == ['gateway', 'call']]), 4)
+        self.assertEqual(self.step(at(0, minute=10, day=15)), 'open')  # half an hour from the ask, not from the opening
+        self.assertEqual(self.step(at(0, minute=20, day=15)), 'no rebuild')
 
     def test_no_search_when_the_index_is_in_its_format(self):
         self.save_meta(1)

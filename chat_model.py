@@ -253,15 +253,17 @@ def read_catalog(config, run=openclaw_cli.try_run):
 
 
 class Catalog:
-    """The last good reading of the model list, read again when CATALOG_SECONDS old (from the model usage worker)."""
+    """The last good reading of the model list, read again when CATALOG_SECONDS old (from the model usage worker).
+    owner=True: the owner waits on it (the model picker, Help with a picked model), so a reading waits its turn for an
+    `openclaw` command (openclaw_cli.run); else it is background work that keeps the last reading while one runs."""
 
     def __init__(self, reader=read_catalog):
         self.reader, self.models, self.read_at = reader, None, 0.0
 
-    def refresh(self, config, force=False):
+    def refresh(self, config, force=False, owner=False):
         if not force and self.models is not None and time.monotonic() - self.read_at < CATALOG_SECONDS:
             return self.models
-        found = self.reader(config)
+        found = self.reader(config, openclaw_cli.run) if owner and self.reader is read_catalog else self.reader(config)
         if found is not None:
             self.models, self.read_at = found, time.monotonic()
         return self.models

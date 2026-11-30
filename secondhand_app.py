@@ -276,17 +276,21 @@ class SecondhandTemplate(routine_templates.Template):
     def secondhand_after(self, run, found, f, listings, fresh, dropped, pages, broken, stock, waiting, left, day):
         """The checks, after the browser is free again; then what is remembered, the to-do and the run's result."""
         rid, test, stamp = run['routine_id'], routines.is_test(run), self.routines_stamp()
-        finds, judged, unanswered = [], [], 0
-        for n, item in enumerate(pages):
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                secondhand.spend(db, day)
+        finds, judged, unanswered, held = [], [], 0, 0
+        for item in pages:
+            busy = False
             try:
                 said = self.secondhand_check(item, f)
-            except openclaw_cli.SlotBusy:  # another `openclaw` command runs: this one and the rest wait for the next run
-                LOG.info('secondhand check busy')
-                waiting += len(pages) - n
-                break
+            except openclaw_cli.SlotBusy:  # its photo check found another `openclaw` command running: never asked
+                busy = True
+            finally:
+                if not busy:  # only a check that ran counts toward today's limit
+                    with self.store.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        secondhand.spend(db, day)
+            if busy:  # not remembered: the next run checks it; the text-only checks after it need no slot and go on
+                held += 1
+                continue
             if said is None:
                 unanswered += 1  # not remembered: the next run asks again
                 continue
@@ -305,10 +309,13 @@ class SecondhandTemplate(routine_templates.Template):
                 secondhand.mark(db, rid, [x['url'] for x in finds], 'shown', stamp)
                 secondhand.mark(db, rid, stock, 'base', stamp)
             self.secondhand_unblocked(rid)
-        if pages and unanswered == len(pages):
+        if held:
+            LOG.info('secondhand checks busy waiting=%s', held)
+        if pages and unanswered and unanswered == len(pages) - held:
             return self.secondhand_end(run, 'failed', error='no_result')
         if not finds:
-            why = (i18n.t('Today’s check limit is reached. The rest waits for tomorrow.') if waiting and not left
+            why = (i18n.t('Your Machine was busy. The next run checks the rest.') if held
+                   else i18n.t('Today’s check limit is reached. The rest waits for tomorrow.') if waiting and not left
                    else i18n.t('No new listings') if not fresh else i18n.t('Nothing new passed the filters and checks'))
             return self.secondhand_end(run, 'nothing', why=why)
         finds = finds[:secondhand.SHOWN_MAX]

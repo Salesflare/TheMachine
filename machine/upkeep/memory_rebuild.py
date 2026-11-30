@@ -268,20 +268,24 @@ def behind_agents(settings, state_dir):
     return list(dict.fromkeys(agent for agent, path in found if format_behind(index_meta(path))))
 
 
+BUSY = 'busy'
+
+
 def start_rebuild(openclaw, agent, run=openclaw_cli.try_run):
     """Start OpenClaw's rebuild of an agent's index the way OpenClaw documents: its first search after an index-format
     upgrade rebuilds the index (memory.search, which runs in the Gateway on the Gateway's own index managers).
     `gateway call` only asks the running Gateway, never opens the index itself as `openclaw memory search` does when no
     Gateway answers. The search waits for the rebuild, which takes hours; the Gateway goes on with it when the call
     times out. The results are thrown away, never logged. 'answered', 'no answer' (none in START_WAIT, or an error: a
-    rebuild that runs, or one that didn't start; the window's NO_REBUILD_AFTER tells them apart) or 'failed' (the
-    command couldn't run)."""
+    rebuild that runs, or one that didn't start; the window's NO_REBUILD_AFTER tells them apart), 'busy' (never asked:
+    another `openclaw` command ran; the open window asks again on its next step) or 'failed' (the command couldn't
+    run)."""
     params = json.dumps({'query': 'memory', 'agentId': agent, 'maxResults': 1})
     try:
         result = run([openclaw, 'gateway', 'call', 'memory.search', '--params', params, '--json',
                       '--timeout', str(START_WAIT * 1000)], capture_output=True, text=True, timeout=START_WAIT + 30)
     except openclaw_cli.SlotBusy:  # never asked: another `openclaw` command ran
-        return 'failed'
+        return BUSY
     except subprocess.TimeoutExpired:
         return 'no answer'
     except (OSError, subprocess.SubprocessError):
@@ -351,7 +355,15 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
             if not state.get('rebuild_seen'):
                 write_state(folder, {**state, 'rebuild_seen': now})
             return 'open'
-        if not state.get('rebuild_seen') and now - float(state.get('opened') or now) >= NO_REBUILD_AFTER:
+        started = state.get('started') or {}
+        if BUSY in started.values():  # a start that found another `openclaw` command running: asked again, in the window
+            started = {**started, **{agent: start_rebuild(openclaw, agent, background) for agent, how in started.items() if how == BUSY}}
+            asked = BUSY not in started.values()
+            state = {**state, 'started': started, **({'asked': now} if asked else {})}
+            write_state(folder, state)
+            LOG.info('memory rebuild window started again asked=%s', asked)
+            return 'open'
+        if not state.get('rebuild_seen') and now - float(state.get('asked') or state.get('opened') or now) >= NO_REBUILD_AFTER:
             close(folder, openclaw, state, 'no rebuild', now, run)  # OpenClaw didn't start one: nothing to hold for
             return 'no rebuild'
         return 'open'
