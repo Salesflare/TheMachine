@@ -28,6 +28,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import socket
 import sqlite3
 import subprocess
 import time
@@ -54,6 +55,37 @@ class Busy(Untouched):
 
 
 POLL = 15  # seconds between looks for a quiet moment while a pause waits (Side.pause's `wait`)
+# A started Gateway binds its port about 15 s in (2026-11-30 on a desktop: 15.1 s), and until then it holds no lock of its
+# own: an `openclaw` command run meanwhile (the check after a move) takes OpenClaw's database for its startup cleanup,
+# and the starting Gateway exits on "offline maintenance". So after a start nothing of OpenClaw's runs until the Gateway
+# accepts connections, for up to GATEWAY_READY seconds, and a check that finds it still starting is tried again then.
+GATEWAY_READY = 90
+READY_POLL = 2
+DEFAULT_GATEWAY_PORT = 18789
+STARTING = ('ECONNREFUSED', 'Gateway not reachable', 'unavailable during gateway startup')
+
+
+def gateway_port(config):
+    """The Gateway's port: OPENCLAW_GATEWAY_PORT, else `gateway.port` in OpenClaw's config (OPENCLAW_CONFIG_PATH, else
+    openclaw.json in its state folder; read for that number only), else OpenClaw's default."""
+    own = os.environ.get('OPENCLAW_GATEWAY_PORT', '').strip()
+    if own.isdigit():
+        return int(own)
+    path = os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state_dir(config) / 'openclaw.json'
+    try:
+        port = (json.loads(Path(path).expanduser().read_text()).get('gateway') or {}).get('port')
+    except (OSError, ValueError, AttributeError):
+        port = None
+    return port if type(port) is int and 0 < port < 65536 else DEFAULT_GATEWAY_PORT
+
+
+def accepts(port, timeout=1):
+    """Whether something accepts connections on the loopback port now."""
+    try:
+        with socket.create_connection(('127.0.0.1', port), timeout=timeout):
+            return True
+    except OSError:
+        return False
 
 
 def state_dir(config):
@@ -112,12 +144,16 @@ class Side:
     unless config.json names other commands (`credential_broker_pause`, `credential_broker_resume`, lists).
     `quiet` -> None or why not now (quiet.busy): checked right before every pause, so OpenClaw is never paused while a
     to-do run, a review or a chat turn is under way. `force` skips it (a move the owner asks for with --now).
-    A Gateway someone else stopped is left alone: never stopped and never started by this."""
+    A Gateway someone else stopped is left alone: never stopped and never started by this.
+    `ready` -> whether the Gateway accepts connections now (tests pass a fake; by default its loopback port)."""
 
-    def __init__(self, config, run=subprocess.run, probe=None, quiet=None, sleep=time.sleep, clock=time.monotonic):
+    def __init__(self, config, run=subprocess.run, probe=None, quiet=None, sleep=time.sleep, clock=time.monotonic,
+                 ready=None):
         self.config, self.run, self._probe, self.quiet, self.force = config or {}, run, probe, quiet, False
         self.sleep, self.clock = sleep, clock
+        self.ready = ready or (lambda: accepts(gateway_port(self.config)))
         self.forced = None  # why it was busy when the last pause went ahead anyway (pause's `wait` ran out)
+        self.started = None  # when resume last started the Gateway (the clock's time): answers waits for it to come up
 
     # ----------------------------------------------------------------- the store
     def locate(self):
@@ -283,11 +319,28 @@ class Side:
         return True
 
     def resume(self):
-        """Starts the Gateway this stopped. Raises OpenClawError when the start fails (the caller keeps its mark)."""
+        """Starts the Gateway this stopped, then waits until it accepts connections (up to GATEWAY_READY), so nothing
+        of OpenClaw's runs while it starts. Raises OpenClawError when the start fails (the caller keeps its mark); one
+        that is still not up after the wait is left to answers, whose check then fails and rolls the move back."""
         result = self.run(self._command('credential_broker_resume') or ['systemctl', '--user', 'start', *self.units()],
                           capture_output=True, timeout=120)
         if getattr(result, 'returncode', 0) != 0:
             raise OpenClawError(f'OpenClaw did not start again (exit {result.returncode})')
+        self.started = self.clock()
+        self.up()
+
+    def up(self):
+        """True once the Gateway accepts connections, waiting for it until GATEWAY_READY after the last start."""
+        end = (self.started if self.started is not None else self.clock()) + GATEWAY_READY
+        while True:
+            try:
+                if self.ready():
+                    return True
+            except Exception:  # noqa: BLE001 - a check that fails counts as not up yet
+                pass
+            if self.clock() >= end:
+                return False
+            self.sleep(READY_POLL)
 
     def chatgpt_model(self):
         """The ChatGPT route's model for a check, as 'provider/name': the provider of OpenClaw's ChatGPT profile, and
@@ -305,7 +358,17 @@ class Side:
 
     def answers(self):
         """(ok, error): one tiny model call through OpenClaw on the ChatGPT route (model_check.probe on that model,
-        never the main model, which may be another provider)."""
+        never the main model, which may be another provider). Within GATEWAY_READY of a start, a Gateway still starting
+        (STARTING: refused, not reachable, "unavailable during gateway startup") is waited for and asked again."""
+        while True:
+            ok, error = self._answers()
+            if ok or not any(mark in str(error or '') for mark in STARTING) or self.started is None \
+                    or self.clock() >= self.started + GATEWAY_READY:
+                return ok, error
+            self.sleep(READY_POLL)
+            self.up()
+
+    def _answers(self):
         if self._probe:
             return self._probe()
         import model_check  # the app's own check; loaded here so the broker's import stays small

@@ -151,6 +151,7 @@ class FakeOpenClaw:
     def __init__(self, base, oauth, with_key=True):
         self.base, self.oauth, self.running = Path(base), oauth, True
         self.pauses, self.crash_on = 0, {}
+        self.boot, self.booting = 0, 0  # a slow start: how many looks after a start find the Gateway not up yet
         db_path = self.base / 'state' / 'openclaw.sqlite'
         db_path.parent.mkdir(parents=True)
         access, rt = oauth.pair()
@@ -169,7 +170,7 @@ class FakeOpenClaw:
         self.db_path = db_path
         self.config = {'openclaw_state': str(db_path), 'credential_broker_pause': ['pause'],
                        'credential_broker_resume': ['resume'], 'credential_broker_is_active': ['is-active']}
-        self.side = Side(self.config, run=self.run, probe=self.probe)
+        self.side = Side(self.config, run=self.run, probe=self.probe, ready=self.ready)
         self.fail = {}  # step -> an Exception to raise there (a timeout, a sqlite error), like a real failure
         self.commands = []
 
@@ -191,7 +192,7 @@ class FakeOpenClaw:
         if step == 'pause':
             self.running, self.pauses = False, self.pauses + 1
         elif step == 'resume':
-            self.running = True
+            self.running, self.booting = True, self.boot
         return unittest.mock.Mock(stdout='active\n' if self.running else 'inactive\n', returncode=0)
 
     def store(self):
@@ -201,7 +202,16 @@ class FakeOpenClaw:
     def chatgpt(self):
         return self.store()['profiles']['openai:default']
 
+    def ready(self):
+        """Whether the Gateway accepts connections: a slow start (`boot`) says no that many times after each start."""
+        if self.booting:
+            self.booting -= 1
+            return False
+        return self.running
+
     def probe(self):
+        if self.running and self.booting:  # OpenClaw's own words while its Gateway starts
+            return False, 'Gateway not reachable at ws://127.0.0.1:18789 (ECONNREFUSED).'
         cred = self.chatgpt()
         return (True, None) if self.running and self.oauth.works(cred['access'], cred['refresh']) else (False, 'signed out')
 
@@ -982,7 +992,7 @@ class ReviewTest(Base):
 
     def test_gateway_units_and_state_found_as_onboarding_does(self):
         config = {'openclaw_state': str(self.openclaw.db_path)}  # onboarding's setting; no pause commands
-        side = Side(config, run=self.openclaw.run)
+        side = Side(config, run=self.openclaw.run, ready=self.openclaw.ready)
         self.assertEqual(side.read_chatgpt()['refresh'], self.openclaw.chatgpt()['refresh'])
         side.pause()
         self.assertFalse(self.openclaw.running)
@@ -1267,6 +1277,68 @@ class ThirdReviewTest(Base):
         self.assertEqual(self.record()['state'], 'ok')
         self.assertEqual(self.oauth.reused, 0)  # the spent token was never sent
         self.assertEqual(self.openclaw.probe(), (True, None))
+
+
+class SlowStartTest(Base):
+    """A started Gateway binds its port about 15 s in. An `openclaw` command run before that (the check after a move)
+    took OpenClaw's database for its startup cleanup, and the starting Gateway exited ("offline maintenance"): the
+    first take-over on a real Machine rolled back on 2026-11-30. Now nothing of OpenClaw's runs until it is up."""
+
+    def setUp(self):
+        super().setUp()
+        self.t = [0.0]
+        side = self.openclaw.side
+        side.clock, side.sleep = (lambda: self.t[0]), (lambda seconds: self.t.__setitem__(0, self.t[0] + seconds))
+        self.checks = []  # whether the Gateway was up at each check through OpenClaw
+        probe = side._probe
+        side._probe = lambda: (self.checks.append(not self.openclaw.booting), probe())[1]
+
+    def test_take_over_and_hand_back_wait_for_a_slow_start_and_never_check_before_it(self):
+        self.openclaw.boot = 8  # 16 s at READY_POLL
+        self.take_over()
+        self.assertEqual(handover.owner(self.broker), 'broker')
+        self.assertEqual(handover.hand_back(self.broker, self.openclaw.side), 'done')
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+        self.assertTrue(self.checks)
+        self.assertTrue(all(self.checks), 'a check ran through OpenClaw while its Gateway was still starting')
+        self.assert_signed_in()
+
+    def test_a_check_that_finds_it_still_starting_is_asked_again_within_the_wait(self):
+        side, answers = self.openclaw.side, [(False, 'agent unavailable during gateway startup')] * 3 + [(True, None)]
+        side._probe = lambda: answers.pop(0)
+        side.resume()
+        self.assertEqual(side.answers(), (True, None))
+        self.assertEqual(answers, [])
+        # other errors are not waited for
+        side._probe = lambda: (False, 'signed out')
+        start = self.t[0]
+        self.assertEqual(side.answers(), (False, 'signed out'))
+        self.assertEqual(self.t[0], start)
+
+    def test_a_gateway_that_never_comes_up_rolls_the_move_back_after_the_wait(self):
+        from machine.credentials import openclaw_side
+        self.openclaw.boot = 10 ** 6
+        with self.assertRaises(handover.HandoverError):
+            handover.take_over(self.broker, self.openclaw.side, self.prove, now=lambda: self.clock[0])
+        self.assertEqual(handover.owner(self.broker), 'openclaw')
+        self.assertLessEqual(self.t[0], 3 * (openclaw_side.GATEWAY_READY + openclaw_side.READY_POLL))  # bounded waits
+
+    def test_the_gateway_port_and_the_readiness_check(self):
+        from machine.credentials import openclaw_side
+        config = {'openclaw_state': str(self.openclaw.db_path)}
+        self.assertEqual(openclaw_side.gateway_port(config), openclaw_side.DEFAULT_GATEWAY_PORT)
+        (self.openclaw.base / 'openclaw.json').write_text(json.dumps({'gateway': {'port': 18800, 'auth': {'token': 'x'}}}))
+        self.assertEqual(openclaw_side.gateway_port(config), 18800)
+        (self.openclaw.base / 'openclaw.json').write_text('{not json')
+        self.assertEqual(openclaw_side.gateway_port(config), openclaw_side.DEFAULT_GATEWAY_PORT)
+        with unittest.mock.patch.dict(os.environ, {'OPENCLAW_GATEWAY_PORT': '18811'}):
+            self.assertEqual(openclaw_side.gateway_port(config), 18811)
+        with contextlib.closing(socket.socket()) as listener:
+            listener.bind(('127.0.0.1', 0))
+            listener.listen(1)
+            port = listener.getsockname()[1]
+            self.assertTrue(openclaw_side.accepts(port))
+        self.assertFalse(openclaw_side.accepts(port))
 
 
 if __name__ == '__main__':

@@ -171,6 +171,13 @@ holds a valid pair the whole time, so no failure leaves anyone signed out.
   handed back), pauses OpenClaw, writes the newest pair into its store, reads it back, resumes it, checks it answers,
   then makes OpenClaw the owner and the service forgets the sign-in, so it can never refresh it again.
 
+After every start of the Gateway (a move, a rollback, a copy handed on), nothing of OpenClaw's runs until it accepts
+connections on its port (`OPENCLAW_GATEWAY_PORT`, else `gateway.port` in openclaw.json, else 18789), for up to 90
+seconds, and a check that finds it still starting (refused, "unavailable during gateway startup") is asked again within
+that time. A started Gateway binds its port about 15 seconds in and holds no lock before that: an `openclaw` command run
+meanwhile takes OpenClaw's database for its startup cleanup ("sqlite-maintenance"), and the starting Gateway exits on
+"offline maintenance". That rolled back the first take-over on a real Machine.
+
 Both moves wait for a quiet moment (above): up to 15 minutes by default (`--wait SECONDS`), trying every 15 seconds, and
 end with exit 1 and nothing changed if work kept running. `--now` pauses OpenClaw anyway, for the owner who knows nothing
 runs.
