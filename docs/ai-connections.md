@@ -270,8 +270,8 @@ What The Machine already keeps about its own work, read through the helpers that
 
 **get_todo with `history`** (off unless `history` is true) adds:
 
-- `made`: when and by whom (The Machine, the owner or an AI), why (the first version's reason), and the messages it
-  rested on;
+- `made`: when and by whom (The Machine, the owner or an AI), what it first said (`why`: the first version's text, not
+  a separate reason), and the messages it rested on;
 - `versions`: what The Machine put forward each time (title, text, how many drafts), with `current` on the one in use
   and `shown` where a showing was proven (`shown_note`: no `shown` is unknown, not "not shown");
 - `known_then` on each version: the messages it rested on as they were read then (when, kind, subject, sender; text
@@ -279,12 +279,15 @@ What The Machine already keeps about its own work, read through the helpers that
 - `outcome`: status, how and when it closed, what came of it (results and sends: kinds, certainty and times only).
 
 Versions come from the proposal log (`experience_records.history`), what was known from `events.readings`. A to-do from
-before the log began says so (`note`).
+before the log began says so (`note`). Only the versions it lists are loaded, and only their messages read.
+
+**Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
+`list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.
 
 **why_not** (Read, with Messages on) takes a message id, or its whole thread with `thread` true (the last 30). For each:
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
 `missed_work.reviews_said`), up to 3 lines the proposal log kept on what was weighed and not made
-(`experience_records.resting_on`), or that the first pass set it aside or no finished review has read it yet. The
+(`experience_records.resting_on`, its not-made rows only), or that the first pass set it aside or no finished review has read it yet. The
 message itself follows the Messages rules below; it is logged like `read_thread`, without text.
 
 **Rules.** The connection's level, area and Messages switch, as for every tool. A message outside its area, or held

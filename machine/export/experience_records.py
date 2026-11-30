@@ -124,20 +124,28 @@ def _withheld(db, config, revisions):
     return out
 
 
-def history(db, todo_id, config):
+def history(db, todo_id, config, state=None, keep=None):
     """One to-do's revisions in the proposal log, oldest first, as they may be shown today (_withheld); None on a
-    database without the log."""
+    database without the log. With `state` only those, with `keep` only the first and newest keep-1 (history_count)."""
     try:
-        return _withheld(db, config, proposals.history(db, todo_id))
+        return _withheld(db, config, proposals.history(db, todo_id, state, keep))
     except sqlite3.OperationalError:
         return None
 
 
-def resting_on(db, event_ids, config, limit=200):
-    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`, as they
-    may be shown today (_withheld)."""
+def history_count(db, todo_id, state=None):
+    """How many revisions history() would give without `keep`; 0 on a database without the log."""
     try:
-        return _withheld(db, config, proposals.resting_on(db, event_ids, limit))
+        return proposals.count(db, todo_id, state)
+    except sqlite3.OperationalError:
+        return 0
+
+
+def resting_on(db, event_ids, config, limit=200, state=None):
+    """Every revision, made or not (or of one `state`), that rested on one of these messages, newest first and at most
+    `limit`, as they may be shown today (_withheld)."""
+    try:
+        return _withheld(db, config, proposals.resting_on(db, event_ids, limit, state))
     except sqlite3.OperationalError:
         return []
 

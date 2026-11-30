@@ -169,6 +169,47 @@ class Experience(Base):
         self.assertTrue(all(len(v['text']) <= ai_experience.TEXT_CHARS + 60 for v in versions))
         self.assertTrue(versions[-1]['text'].endswith('…</untrusted>'))
 
+    def versions(self, n, start=0):
+        """n more versions of the card, each resting on a message of its own."""
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': f'v{k}', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': f'V{k}',
+                                          'body': 'b', 'metadata': {'thread_id': f'V{k}'}, 'deleted': False} for k in range(start, start + n)])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            for k in range(start, start + n):
+                db.execute('UPDATE suggestions SET body=?,event_ids=? WHERE id=?', (f'v{k}', json.dumps([ids[f'v{k}']]), self.card))
+                proposals.note(db, self.card, 'prepare')
+
+    def queries(self):
+        """The statements and the messages read for one history, called as get_todo calls it."""
+        import ai_app
+        read = []
+        readings = ai_experience.event_store.readings
+        with self.db() as db:
+            todo = db.execute('SELECT * FROM suggestions WHERE id=?', (self.card,)).fetchone()
+            rules = ai_experience.Rules(db, [x['id'] for x in self.app.config['accounts']], 'both', True, ai_app.CHANNEL_KINDS,
+                                        ai_access.untrusted, ai_access.SECURITY_CODE)
+            said = []
+            ai_experience.event_store.readings = lambda d, ids, c: (read.extend(ids), readings(d, ids, c))[1]
+            db.set_trace_callback(said.append)
+            try:
+                found = ai_experience.history(db, self.app.config, todo, rules, self.app.ai_todo_source(todo))
+            finally:
+                db.set_trace_callback(None)
+                ai_experience.event_store.readings = readings
+        return len(said), len(set(read)), found
+
+    def test_only_the_listed_versions_are_loaded(self):
+        self.versions(12)
+        statements, read, found = self.queries()
+        self.assertEqual(len(found['versions']), ai_experience.VERSIONS)
+        self.assertLessEqual(read, ai_experience.VERSIONS * ai_experience.KNOWN)
+        self.versions(40, start=12)
+        more, read_more, found = self.queries()
+        self.assertEqual(more, statements)  # the same work for 54 versions as for 14
+        self.assertEqual(read_more, read)
+        self.assertEqual(found['more'], f'{54 - ai_experience.VERSIONS} versions between the first and the newest are left out.')
+        self.assertEqual(found['versions'][-1]['version'], 54)
+
     def test_without_kept_versions_it_says_so(self):
         with self.db() as db:
             db.execute('DELETE FROM proposal_revisions')
@@ -238,6 +279,37 @@ class Experience(Base):
         with self.db() as db:
             page = a.activity_log.page(db, self.app.config, kind='ai')['items']
         self.assertIn('Asked why no to-do', [x['what'] for x in page])
+
+    def test_a_todo_prepared_ahead_is_not_there(self):
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET deliver_after='2999-01-01T00:00:00+00:00' WHERE id=?", (self.card,))
+        token = self.joined(messages=True)
+        self.assertNotIn(self.card, [t['id'] for t in self.tool(token, 'list_todos')[1]['todos']])
+        for args in ({}, {'history': True}):
+            self.assertEqual(self.tool(token, 'get_todo', id=self.card, **args), (True, 'No such to-do here'))
+        item, = self.tool(token, 'why_not', id=self.ids['q1'])[1]['messages']
+        self.assertNotIn('todos', item)
+        self.assertNotIn(self.card, json.dumps(item))
+        self.assertNotIn('Send Robin', json.dumps(item))
+        self.assertEqual(item['answer'], 'No finished review has read it yet.')
+        with self.db() as db:  # its time came: there again
+            db.execute("UPDATE suggestions SET deliver_after='2000-01-01T00:00:00+00:00' WHERE id=?", (self.card,))
+        self.assertFalse(self.tool(token, 'get_todo', id=self.card)[0])
+        self.assertEqual(self.tool(token, 'why_not', id=self.ids['q1'])[1]['messages'][0]['todos'][0]['id'], self.card)
+
+    def test_why_not_keeps_its_not_made_lines_on_a_busy_message(self):
+        with self.db() as db:
+            for k in range(5):  # five older review lines on q1
+                proposals.no_todo(db, f'r{k}', [{'id': self.ids['q1'], 'version': 1}], [{'event_id': self.ids['q1'], 'why': f'Reason {k}'}])
+            db.execute("UPDATE proposal_revisions SET made_at='2020-01-01T00:00:00+00:00',logged_at='2020-01-01T00:00:00+00:00' WHERE state='not_made'")
+            for k in range(12):  # and many newer versions of a to-do resting on it
+                db.execute('UPDATE suggestions SET body=? WHERE id=?', (f'again {k}', self.card))
+                proposals.note(db, self.card, 'prepare')
+            db.execute("UPDATE proposal_revisions SET made_at='2030-01-01T00:00:00+00:00' WHERE state='made'")
+        item, = self.tool(self.joined(messages=True), 'why_not', id=self.ids['q1'])[1]['messages']
+        self.assertEqual(len(item['kept']), ai_experience.REASONS)
+        self.assertTrue(all('Reason' in line['reason'] for line in item['kept']))
+        self.assertEqual(item['more_kept'], f'{5 - ai_experience.REASONS} older lines are left out.')
 
     def test_reviews_said_matches_the_one_message_reading(self):
         import missed_work

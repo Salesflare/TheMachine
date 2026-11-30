@@ -139,8 +139,9 @@ def _version(rules, todo_source, v, current, readings, rows):
 def history(db, config, todo, rules, todo_source):
     """get_todo's history part: why the to-do was made, its versions (the first and the newest, oldest first) with
     what was known for each and which were shown, and what came of it."""
-    kept = experience_records.history(db, todo['id'], config)
-    made = [v for v in kept or () if v['state'] == 'made']
+    # only the versions it can list are loaded (the first and the newest), and only their messages read
+    made = experience_records.history(db, todo['id'], config, state='made', keep=VERSIONS) or []
+    total = experience_records.history_count(db, todo['id'], 'made') if made else 0
     out = {'made': {'at': todo['created_at'], 'by': {None: 'owner', 'ai': 'a connected AI'}.get(todo_source, 'The Machine')}}
     if not made:
         out['versions'] = []
@@ -170,8 +171,8 @@ def history(db, config, todo, rules, todo_source):
                     item['known_then'][i] = {'id': k['id'], 'version': k.get('version'), 'same_as_before': True}
                 seen.add(key)
         out['versions'] = chosen
-        if listed < len(made):
-            out['more'] = f'{len(made) - listed} versions between the first and the newest are left out.'
+        if listed < total:
+            out['more'] = f'{total - listed} versions between the first and the newest are left out.'
         if made[0]['made_at'] is None:
             out['note'] = 'Versions are kept from when the log began. What the to-do said before that is not kept.'
         out['shown_note'] = SHOWN_NOTE
@@ -218,24 +219,23 @@ def outcome(db, todo):
     return out
 
 
-def why_not(db, config, rows, rules, todo_ok, todo_source):
+def why_not(db, config, rows, rules, todo_ok, todo_source, now):
     """why_not for messages this connection may read (rows, as Store.events gives them): for each, the to-dos built on
     it, or why none came of it: the latest review's kept reason, the first pass setting it aside, or that no finished
     review read it yet; and the review's kept lines from the proposal log, newest first. todo_ok(row) -> whether this
-    connection may see a to-do; todo_source(row) -> how its title is marked (get_todo's own)."""
+    connection may see a to-do; todo_source(row) -> how its title is marked (get_todo's own). A to-do prepared ahead
+    (deliver_after after `now`) is not on the owner's screen yet, so it counts as none, as list_todos hides it."""
     ids = [r['id'] for r in rows]
     said = missed_work.reviews_said(db, ids, TEXT_CHARS)
     logged = {}
-    for v in experience_records.resting_on(db, ids, config, limit=REASONS * max(len(ids), 1) * 2):
-        if v['state'] == 'made':
-            continue
+    for v in experience_records.resting_on(db, ids, config, limit=REASONS * max(len(ids), 1) * 2, state='not_made'):
         for e, _ in v['evidence']:
             if e in ids:
                 logged.setdefault(e, []).append(v)
     todos = {}
     if ids:
         for t in db.execute('SELECT s.*,j.value event_id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?)) '
-                            'ORDER BY s.created_at', (json.dumps(ids),)):
+                            "AND NOT (coalesce(s.deliver_after,'')>?) ORDER BY s.created_at", (json.dumps(ids), now)):
             todos.setdefault(t['event_id'], []).append(t)
     out = []
     for r in rows:

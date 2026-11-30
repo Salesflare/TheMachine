@@ -294,32 +294,50 @@ def made(db, suggestion_id, revision=None):
         return []
 
 
-def history(db, suggestion_id):
+def history(db, suggestion_id, state=None, keep=None):
     """A to-do's revisions, oldest first, as they were: for the owner's own tools and tests. `shown` lists each
-    presentation that was proven; shown_state is 'shown' or 'unknown', never "not shown"."""
+    presentation that was proven; shown_state is 'shown' or 'unknown', never "not shown". With `state`, only those;
+    with `keep`, only the first and the newest keep-1 of them (count() says how many there are)."""
+    where, args = ('suggestion_id=? AND state=?', (suggestion_id, state)) if state else ('suggestion_id=?', (suggestion_id,))
+    if keep:
+        rows = db.execute(f'SELECT * FROM proposal_revisions WHERE {where} AND (revision=(SELECT min(revision) FROM proposal_revisions WHERE {where}) '
+                          f'OR revision IN (SELECT revision FROM proposal_revisions WHERE {where} ORDER BY revision DESC LIMIT ?)) ORDER BY revision',
+                          (*args, *args, *args, max(int(keep) - 1, 0))).fetchall()
+    else:
+        rows = db.execute(f'SELECT * FROM proposal_revisions WHERE {where} ORDER BY revision', args).fetchall()
     seen, rested = {}, {}
     for r in talk_live.showings(db, suggestion_id):
         if r['proposal_revision'] and r['signal_kind'] in SIGNALS:
             seen.setdefault(r['proposal_revision'], []).append({'signal': r['signal_kind'], 'surface': SIGNALS[r['signal_kind']], 'draft_revision': r['revision'],
                                                                 'first_at': r['seen_at'], 'last_at': r['last_at'] or r['seen_at'], 'times': r['times']})
-    for r in db.execute('SELECT revision,event_id,event_version FROM proposal_evidence WHERE suggestion_id=? ORDER BY rowid', (suggestion_id,)):
-        rested.setdefault(r['revision'], []).append([r['event_id'], r['event_version']])
+    if rows:
+        for r in db.execute('SELECT revision,event_id,event_version FROM proposal_evidence WHERE suggestion_id=? AND revision IN '
+                            f"({','.join('?' * len(rows))}) ORDER BY rowid", (suggestion_id, *[r['revision'] for r in rows])):
+            rested.setdefault(r['revision'], []).append([r['event_id'], r['event_version']])
     return [{'id': r['id'], 'revision': r['revision'], 'state': r['state'], 'made_by': r['made_by'], 'said_by': r['said_by'], 'run': r['run_id'],
              'attempt': r['attempt'], 'made_at': r['made_at'], 'logged_at': r['logged_at'], 'title': r['title'], 'body': r['body'],
              'next_action': _action(r['next_action']), 'reason': r['reason'], 'evidence': rested.get(r['revision'], []), 'drafts': _drafts(r['next_action']),
              'gap': r['gap_state'], 'shown': [] if r['gap_state'] else seen.get(r['revision'], []),
              'shown_state': 'shown' if seen.get(r['revision']) and not r['gap_state'] else 'unknown'}
-            for r in db.execute('SELECT * FROM proposal_revisions WHERE suggestion_id=? ORDER BY revision', (suggestion_id,)).fetchall()]
+            for r in rows]
 
 
-def resting_on(db, event_ids, limit=200):
-    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`: one
-    situation across its to-dos, and what a review weighed and made no to-do of. For the owner's own read-only tools."""
+def count(db, suggestion_id, state=None):
+    """How many revisions a to-do has in the log (of one state)."""
+    where, args = ('suggestion_id=? AND state=?', (suggestion_id, state)) if state else ('suggestion_id=?', (suggestion_id,))
+    return db.execute(f'SELECT count(*) FROM proposal_revisions WHERE {where}', args).fetchone()[0]
+
+
+def resting_on(db, event_ids, limit=200, state=None):
+    """Every revision, made or not (or of one `state`), that rested on one of these messages, newest first and at most
+    `limit`: one situation across its to-dos, and what a review weighed and made no to-do of. For the owner's own
+    read-only tools."""
     ids = sorted({i for i in event_ids or () if isinstance(i, int) and not isinstance(i, bool)})[:500]
     if not ids or not _table(db):
         return []
     rows = db.execute('SELECT * FROM proposal_revisions WHERE id IN (SELECT proposal_id FROM proposal_evidence WHERE event_id IN '
-                      f"({','.join('?' * len(ids))})) ORDER BY coalesce(made_at,logged_at) DESC LIMIT ?", (*ids, int(limit))).fetchall()
+                      f"({','.join('?' * len(ids))})){' AND state=?' if state else ''} ORDER BY coalesce(made_at,logged_at) DESC LIMIT ?",
+                      (*ids, *((state,) if state else ()), int(limit))).fetchall()
     rested = {}
     if rows:
         for r in db.execute(f"SELECT proposal_id,event_id,event_version FROM proposal_evidence WHERE proposal_id IN ({','.join('?' * len(rows))}) "

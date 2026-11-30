@@ -537,7 +537,9 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(args.get('id') or ''),)).fetchone()
-            if not r or r['status'] in (todo_states.REJECTED,) or not self.ai_visible(r['account_ids'], ids, want, r['area']):
+            # prepared ahead (deliver_after): not on the owner's screen yet, so not here either, as list_todos hides it
+            if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()) \
+                    or not self.ai_visible(r['account_ids'], ids, want, r['area']):
                 raise ValueError('No such to-do here')
             events = [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20]
             rows = db.execute(f"SELECT id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
@@ -908,7 +910,8 @@ class AiApp:
             check = event_store.message_check(db, self.config)
             rows = [r for r in rows if not check(r)]
             found = ai_experience.why_not(db, self.config, rows, self.ai_rules(db, connection, ids, want),
-                                          lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']), self.ai_todo_source)
+                                          lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']), self.ai_todo_source,
+                                          ai_access.stamp())
         if not found:
             raise ValueError('No such message here')
         return {'messages': found, **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
