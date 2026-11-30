@@ -171,9 +171,11 @@ try{
    await page.waitForFunction(()=>window.__mic.started===1);assert.equal(await page.evaluate(()=>window.__mic.asked),2);
    await tap(box+' [data-mic-cancel]');await page.waitForSelector(box+':not(.mic-on)');
    // Canceled while it waits to ask again: no second ask and no error line
-   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await tap(mic);
-   await page.waitForFunction(()=>window.__mic.asked===1);await tap(box+' [data-mic-cancel]');
-   const t0=await page.evaluate(()=>performance.now());await page.waitForFunction(t=>performance.now()-t>1200,t0);  // past the 800 ms retry
+   // (the page's clock is Playwright's here, so the 800 ms wait passes when the test says, then runs on again)
+   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await page.clock.install();await tap(mic);
+   for(let i=0;i<100&&!await page.evaluate(()=>window.__mic.asked===1);i++)await page.clock.runFor(10);
+   await page.evaluate(()=>micCancel());await page.clock.runFor(1000);await page.clock.resume();
+   await page.evaluate(()=>{const now=Date.now.bind(Date);Date.now=()=>now()+window.__skew});  // the fake clock's Date: __skew moves it on too
    assert.equal(await page.evaluate(()=>window.__mic.asked),1,'no second ask once canceled');assert.ok(!await page.$(box+' .mic-err'));
    // It never starts: what to do
    await tap(mic);await page.waitForSelector(box+' .mic-err');

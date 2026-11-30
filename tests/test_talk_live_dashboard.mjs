@@ -289,9 +289,10 @@ try{
    assert.equal(await page.evaluate(()=>window.__mic.asked),2);assert.equal(actions.filter(a=>a.action==='talk_start').length,starts+1);
    await tap(bar+' [data-talk-end]');await page.waitForFunction(()=>!document.querySelector('.chat-compose .talk'));
    // Ended while it waits to ask again: no second ask, no error line and no report
-   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await tap(wave);
-   await page.waitForFunction(()=>window.__mic.asked===1);await page.evaluate(()=>talkEnd());
-   const t0=await page.evaluate(()=>performance.now());await page.waitForFunction(t=>performance.now()-t>1200,t0);  // past the 800 ms retry
+   // (the page's clock is Playwright's here, so the 800 ms wait passes when the test says, then runs on again)
+   await page.evaluate(()=>{window.__mic.mode='busy';window.__mic.asked=0});await page.clock.install();await tap(wave);
+   for(let i=0;i<100&&!await page.evaluate(()=>window.__mic.asked===1);i++)await page.clock.runFor(10);
+   await page.evaluate(()=>talkEnd());await page.clock.runFor(1000);await page.clock.resume();
    assert.equal(await page.evaluate(()=>window.__mic.asked),1,'no second ask once ended');
    assert.ok(!await page.$(bar+' .talk-err'),'no error line once ended');
    // It won't start at all: what to do, nothing asked of the Machine, and the browser's name for it in the error reports
