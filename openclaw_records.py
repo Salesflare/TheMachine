@@ -4,7 +4,7 @@ Someone who used OpenClaw before The Machine may have built skills and scheduled
 OpenClaw. From the service's ten-minute step, once a day at most, this keeps a copy of each in The Machine's own
 database, so what was built there is part of what this Machine knows and moves with an export. Read-only: no OpenClaw
 file is written, moved or deleted, and no file appears in its folders: its state database is opened by
-routine_imports.open_state (immutable when OpenClaw is stopped, so SQLite makes no -wal or -shm there), for two tables
+routine_imports.open_state (whole: one read transaction, or a still copy when OpenClaw is stopped), for two tables
 only (STATE_TABLES, cron_jobs and skill_workshop_changes; an authorizer refuses any other, so a sign-in, key or token
 table, inventory.OPENCLAW_SECRET, is never read).
 
@@ -25,7 +25,8 @@ export leaves it out. OpenClaw goes on offering its own skills to its runs exact
 Jobs: each scheduled job that routine_imports.py does not take (and that no routine or recurring to-do was sorted from),
 in `openclaw_jobs`: its id, name, description, schedule, what it says (an agent turn's message, a script, a command
 line; never a command's environment), whether it is on and its agent. One row per version: a job whose text changes in
-OpenClaw gets a new row, the first and the newest VERSIONS kept; a job that went keeps its rows, marked gone. A job that
+OpenClaw gets a new row, the first and the newest VERSIONS kept; a job that went keeps its rows, marked gone once two
+whole reads in a row miss it (`missed`); a read that fails or is cut marks nothing. A job that
 routine_imports takes later (turned on, say) keeps its versions, marked taken, and gets no new one while Routines have
 it, so it is not kept twice; one Routines never took is never kept here. No job is run, changed or turned into a
 routine from here.
@@ -58,7 +59,8 @@ LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS openclaw_jobs(store_key TEXT NOT NULL,job_id TEXT NOT NULL,version INTEGER NOT NULL,name TEXT NOT NULL,
   description TEXT,schedule TEXT NOT NULL,prompt TEXT NOT NULL,payload_kind TEXT NOT NULL,enabled INTEGER NOT NULL,agent_id TEXT,
-  sha TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,taken_at TEXT,PRIMARY KEY(store_key,job_id,version));
+  sha TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,taken_at TEXT,missed INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(store_key,job_id,version));
 CREATE TABLE IF NOT EXISTS openclaw_import_state(key TEXT PRIMARY KEY,at TEXT NOT NULL);
 '''
 STATE_TABLES = ('cron_jobs', 'skill_workshop_changes')  # all this reads of OpenClaw's state database
@@ -260,7 +262,7 @@ def taken(db, config, today, tz=None):
     """The ids of the jobs routine_imports takes: the ones it offers now, and the ones a routine or a recurring to-do
     was sorted from (routines.sorted_origins, recurring_offers), the same checks routines_app makes."""
     import routines
-    ids = {j['id'] for j in routine_imports.jobs(config, today, tz)}
+    ids = {j['id'] for j in routine_imports.jobs(config, today, tz, strict=True)}  # unread: sqlite3.Error, not "none taken"
     with contextlib.suppress(sqlite3.OperationalError):  # a database without routines yet
         ids |= {o[9:] for o in routines.sorted_origins(db) if str(o).startswith('openclaw:')}
     with contextlib.suppress(sqlite3.OperationalError):
@@ -302,12 +304,12 @@ def _keep_jobs(db, jobs, more, taken_ids, stamp):
         seen.add(key)
         if job['job_id'] in taken_ids:
             continue
-        last = db.execute('SELECT version,sha,gone_at,taken_at FROM openclaw_jobs WHERE store_key=? AND job_id=? ORDER BY version DESC LIMIT 1', key).fetchone()
+        last = db.execute('SELECT version,sha,gone_at,taken_at,missed FROM openclaw_jobs WHERE store_key=? AND job_id=? ORDER BY version DESC LIMIT 1', key).fetchone()
         if last and last['taken_at']:  # Routines let it go (turned off again, say): a record here again
             db.execute('UPDATE openclaw_jobs SET taken_at=NULL WHERE store_key=? AND job_id=?', key)
+        if last and (last['gone_at'] or last['missed']):
+            db.execute('UPDATE openclaw_jobs SET gone_at=NULL,missed=0 WHERE store_key=? AND job_id=? AND version=?', (*key, last['version']))
         if last and last['sha'] == job['sha']:
-            if last['gone_at']:
-                db.execute('UPDATE openclaw_jobs SET gone_at=NULL WHERE store_key=? AND job_id=? AND version=?', (*key, last['version']))
             continue
         version = (last['version'] + 1) if last else 1
         db.execute('INSERT INTO openclaw_jobs(store_key,job_id,version,name,description,schedule,prompt,payload_kind,enabled,agent_id,sha,seen_at) '
@@ -315,11 +317,13 @@ def _keep_jobs(db, jobs, more, taken_ids, stamp):
                                                        job['payload_kind'], job['enabled'], job['agent_id'], job['sha'], stamp))
         done['changed' if last else 'new'] += 1
         db.execute('DELETE FROM openclaw_jobs WHERE store_key=? AND job_id=? AND version>1 AND version<=?', (*key, version - VERSIONS + 1))
-    if not more:  # every job was read: one that is not there any more went
+    if not more:  # every job was read: one missing from two whole reads in a row went (one read alone never says so)
         for store_key, job_id, version in db.execute('SELECT store_key,job_id,max(version) FROM openclaw_jobs GROUP BY store_key,job_id').fetchall():
             if (store_key, job_id) not in seen:
-                done['gone'] += db.execute('UPDATE openclaw_jobs SET gone_at=? WHERE store_key=? AND job_id=? AND version=? AND gone_at IS NULL',
-                                           (stamp, store_key, job_id, version)).rowcount
+                where = (store_key, job_id, version)
+                done['gone'] += db.execute('UPDATE openclaw_jobs SET gone_at=? WHERE store_key=? AND job_id=? AND version=? AND gone_at IS NULL '
+                                           'AND missed>=1', (stamp, *where)).rowcount
+                db.execute('UPDATE openclaw_jobs SET missed=1 WHERE store_key=? AND job_id=? AND version=? AND gone_at IS NULL', where)
     return done
 
 
@@ -336,7 +340,10 @@ def run(connect, config, workspace, today, tz=None, current=None):
     found, roots = read_skills(workspace, config)
     state, workshop = read_state(config)
     with connect() as db:
-        ids = taken(db, config, today, tz) if state else set()
+        try:
+            ids = taken(db, config, today, tz) if state else set()
+        except sqlite3.Error:  # OpenClaw's jobs could not be read whole a second time: no job changes this round
+            state, ids = None, set()
         db.execute('BEGIN IMMEDIATE')
         skills.ensure(db)
         out = {'skills': _keep_skills(db, found, roots, workshop, stamp)}

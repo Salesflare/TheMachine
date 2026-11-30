@@ -1,7 +1,7 @@
 """OpenClaw jobs as routine suggestions (docs/help/routines.md): read-only.
 
 Someone who used OpenClaw's own scheduled jobs before The Machine has work on a rhythm there already. This reads those
-jobs from OpenClaw's state database (opened read-only by open_state, never written, no file left next to it) so each one that fits can come back as a routine
+jobs from OpenClaw's state database (read whole by open_state, never written, no file left next to it) so each one that fits can come back as a routine
 suggestion with a real preview run (routines_app.py). Only jobs that are on, that run a model turn and that run at most
 once a day qualify; OpenClaw's own upkeep (jobs a plugin manages, the heartbeat) never does. What a job's prompt says,
 including corrections added to it later, is the run's to read and fold into one definition.
@@ -18,7 +18,9 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sqlite3
+import tempfile
 from pathlib import Path
 
 import recurring
@@ -40,13 +42,58 @@ def state_path(config):
     return (Path(root).expanduser() if root else Path.home() / '.openclaw') / 'state/openclaw.sqlite'
 
 
+class Unsteady(sqlite3.OperationalError):
+    """OpenClaw's state database kept changing while it was copied: nothing is read this time."""
+
+
+COPY_TRIES = 3
+
+
+def _wal_mode(path):
+    """Whether the database file says WAL (header bytes 18 and 19 are 2)."""
+    with open(path, 'rb') as f:
+        head = f.read(20)
+    return len(head) == 20 and head[18] == 2 and head[19] == 2
+
+
+def _still(path):
+    st = os.stat(path)
+    return st.st_size, st.st_mtime_ns
+
+
+@contextlib.contextmanager
 def open_state(path, timeout=2):
-    """OpenClaw's state database, read-only, leaving no file in its folder. Even mode=ro makes a -wal and a -shm next to
-    a WAL database that has none (OpenClaw stopped, its last connection closed): then it opens immutable, the file
-    being still. With a -wal there, OpenClaw is running and keeps those files itself: mode=ro reads its newest writes."""
+    """OpenClaw's state database, read-only, whole, and leaving no file in its folder. A connection inside one read
+    transaction, so every query in it sees the same moment.
+
+    - A rollback-journal database, or a WAL one whose -wal is there (OpenClaw running, keeping those files itself):
+      mode=ro. A reader holds SQLite's shared lock, so a write in progress is never half seen, and a hot journal left by
+      a crash makes the read fail rather than read the half-written pages.
+    - A WAL database with no -wal (OpenClaw stopped): even mode=ro would make a -wal and a -shm next to it, and
+      immutable=1 reads torn pages if OpenClaw starts writing. It is copied to a private temporary folder instead, the
+      file's size and time the same before and after the copy (up to COPY_TRIES times), and the copy opened normally.
+      Never still enough: Unsteady (an sqlite3.OperationalError), and nothing is read this time."""
     path = Path(path).absolute()
-    flags = 'mode=ro' if Path(f'{path}-wal').exists() else 'mode=ro&immutable=1'
-    return contextlib.closing(sqlite3.connect(f'{path.as_uri()}?{flags}', uri=True, timeout=timeout))
+    with contextlib.ExitStack() as stack:
+        target = path
+        if _wal_mode(path) and not Path(f'{path}-wal').exists():
+            folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='openclaw-state-')))
+            for _ in range(COPY_TRIES):
+                try:
+                    before = _still(path)
+                    shutil.copyfile(path, folder / 'state.sqlite')
+                    steady = _still(path) == before and not Path(f'{path}-wal').exists()
+                except OSError:
+                    steady = False
+                if steady:
+                    target = folder / 'state.sqlite'
+                    break
+            else:
+                raise Unsteady  # an internal state, never shown: the caller reads nothing this time
+        db = stack.enter_context(contextlib.closing(sqlite3.connect(
+            f'{target.as_uri()}?mode=ro' if target == path else str(target), uri=target == path, timeout=timeout)))
+        db.execute('BEGIN')  # one read transaction: the shared lock is taken by the first query and kept to the end
+        yield db
 
 
 def scrub(text):
@@ -170,9 +217,10 @@ def rhythm(schedule, today, tz=None):
     return None
 
 
-def jobs(config, today, tz=None):
+def jobs(config, today, tz=None, strict=False):
     """The OpenClaw jobs that could be routines, in OpenClaw's own order: [{'id', 'name', 'prompt', 'rule', 'anchor',
-    'at'}]. Empty when there is no OpenClaw state to read."""
+    'at'}]. Empty when there is no OpenClaw state to read; strict: a state database that could not be read raises
+    instead (sqlite3.Error), so a caller can tell it from one without such jobs."""
     path = state_path(config)
     if not path.is_file():
         return []
@@ -182,6 +230,8 @@ def jobs(config, today, tz=None):
                               'ORDER BY sort_order').fetchall()
             commands = db.execute("SELECT job_id,name,job_json FROM cron_jobs WHERE enabled=1 AND payload_kind='command'").fetchall()
     except sqlite3.Error:
+        if strict:
+            raise
         return []
     collectors = []
     for job_id, name, job_json in commands:

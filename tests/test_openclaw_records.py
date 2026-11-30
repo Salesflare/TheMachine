@@ -6,7 +6,10 @@ import datetime as dt
 import hashlib
 import json
 import sqlite3
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -54,6 +57,25 @@ JOBS = [
                                           'env': {'API_TOKEN': 'env-secret-never-kept'}}, cron('45 6 * * *'), order=3),
     job(SORTED, 'Weekly bills', 'agentTurn', {'message': 'Pay the weekly bills that are due this week.'}, cron('0 8 * * 5'), order=4),
 ]
+
+
+# OpenClaw writing its state database in rollback-journal mode, as a separate process: `fill(db, n)` rewrites every
+# job in one transaction (generation n in each prompt); a small page cache makes it write pages before it commits.
+FILLED = 300  # the jobs fill() writes (range(300) below)
+WRITER = '''import json, os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1], timeout=30, isolation_level=None)
+db.execute("PRAGMA journal_mode=DELETE")
+db.execute("PRAGMA cache_size=5")
+def rows(gen):
+    return [("main", "job-%04d" % i, "Job %d" % i, 0, "main", "agentTurn",
+             json.dumps({"schedule": {"kind": "cron", "expr": "0 * * * *"}, "payload": {"message": "gen %d " % gen + "y" * 1500}}), i)
+            for i in range(300)]
+def fill(db, gen):
+    db.execute("BEGIN IMMEDIATE")
+    db.execute("DELETE FROM cron_jobs")
+    db.executemany("INSERT INTO cron_jobs(store_key,job_id,name,enabled,agent_id,payload_kind,job_json,sort_order) VALUES(?,?,?,?,?,?,?,?)", rows(gen))
+    db.execute("COMMIT")
+'''
 
 
 def files_digest(root):
@@ -157,20 +179,23 @@ class Records(unittest.TestCase):
             db.execute("UPDATE cron_jobs SET job_json=replace(job_json,'\"lastRunAtMs\": 1','\"lastRunAtMs\": 2') WHERE job_id=?", (OFF,))
             db.execute("UPDATE cron_jobs SET job_json=replace(job_json,'anything urgent','anything urgent or overdue') WHERE job_id=?", (HOURLY,))
             db.execute('DELETE FROM cron_jobs WHERE job_id=?', (COMMAND,))
-        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=1))['jobs'], {'new': 0, 'changed': 1, 'gone': 1, 'taken': 0})
+        # One read that misses a job never says it went: only a second whole read in a row that misses it too
+        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=1))['jobs'], {'new': 0, 'changed': 1, 'gone': 0, 'taken': 0})
+        self.assertEqual(self.rows('SELECT missed,gone_at FROM openclaw_jobs WHERE job_id=?', COMMAND), [{'missed': 1, 'gone_at': None}])
+        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=2))['jobs'], {'new': 0, 'changed': 0, 'gone': 1, 'taken': 0})
         self.assertEqual([(r['job_id'], r['version'], bool(r['gone_at'])) for r in self.rows('SELECT * FROM openclaw_jobs ORDER BY job_id,version')],
                          [(OFF, 1, False), (HOURLY, 1, False), (HOURLY, 2, False), (COMMAND, 1, True)])
         # Turned on in OpenClaw: routine_imports takes it now. Its versions stay, marked taken, and no new one is added
         # while Routines have it, so it is not kept twice; turned off again, it is a record here again.
         with closing(sqlite3.connect(self.state)) as db, db:
             db.execute('UPDATE cron_jobs SET enabled=1 WHERE job_id=?', (OFF,))
-        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=2))['jobs']['taken'], 1)
+        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=3))['jobs']['taken'], 1)
         self.assertEqual([(r['version'], r['enabled'], bool(r['taken_at'])) for r in self.rows('SELECT * FROM openclaw_jobs WHERE job_id=?', OFF)],
                          [(1, 0, True)])
-        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=3))['jobs']['taken'], 0)  # once
+        self.assertEqual(self.run_pass(NOW + dt.timedelta(days=4))['jobs']['taken'], 0)  # once
         with closing(sqlite3.connect(self.state)) as db, db:
             db.execute('UPDATE cron_jobs SET enabled=0 WHERE job_id=?', (OFF,))
-        self.run_pass(NOW + dt.timedelta(days=4))
+        self.run_pass(NOW + dt.timedelta(days=5))
         self.assertEqual([(r['version'], bool(r['taken_at'])) for r in self.rows('SELECT * FROM openclaw_jobs WHERE job_id=?', OFF)], [(1, False)])
         self.assertEqual(self.rows('SELECT job_id FROM openclaw_jobs WHERE job_id IN (?,?)', TAKEN, SORTED), [])  # never recorded
 
@@ -236,7 +261,7 @@ class Records(unittest.TestCase):
         with patch.object(oc.sqlite3, 'connect', connect):
             oc.read_state(self.config)
         self.assertTrue(read)
-        self.assertTrue(all(' cron_jobs ' in q or 'skill_workshop_changes' in q for q in read), read)
+        self.assertTrue(all(' cron_jobs ' in q or 'skill_workshop_changes' in q or q == 'BEGIN' for q in read), read)
         self.assertFalse([q for q in read if inventory.OPENCLAW_SECRET.search(q)])
         self.assertEqual(hashlib.sha256(self.state.read_bytes()).hexdigest(), before)
         # The authorizer refuses any other table, whatever the query
@@ -271,6 +296,82 @@ class Records(unittest.TestCase):
                 act()
         with self.store.connect() as db:
             self.assertEqual(skills.records(db), before)
+
+    def openclaw(self, script, *args, wait=True):
+        """OpenClaw's side as its own process (made-up rows): it writes the state database in its rollback-journal mode."""
+        code = WRITER + script
+        if wait:
+            subprocess.run([sys.executable, '-c', code, str(self.state), *args], check=True, timeout=60)
+            return None
+        return subprocess.Popen([sys.executable, '-c', code, str(self.state), *args])
+
+    def test_a_read_while_openclaw_writes_is_whole_or_nothing(self):
+        """A reader never sees half a write: every read gives all the jobs of one moment, or none at all."""
+        self.openclaw('fill(db, 0)\n')
+        writer = self.openclaw('import time\nend = time.time() + 30\ng = 1\n'
+                               'while time.time() < end:\n    fill(db, g)\n    g += 1\n', wait=False)
+        self.addCleanup(lambda: writer.poll() is None and writer.kill())
+        seen = {'none': 0, 'whole': 0}
+        until = time.monotonic() + 3
+        while time.monotonic() < until:
+            got, _ = oc.read_state(self.config)
+            if got is None:
+                seen['none'] += 1
+                continue
+            jobs = got[0]
+            self.assertEqual(len(jobs), FILLED)  # never a cut list
+            self.assertEqual(len({j['prompt'].split()[1] for j in jobs}), 1)  # never two moments mixed
+            seen['whole'] += 1
+        writer.kill()
+        writer.wait()
+        self.assertGreater(seen['whole'], 0, seen)
+        self.assertFalse(Path(f'{self.state}-wal').exists())
+
+    def test_a_crash_mid_write_reads_nothing_and_marks_nothing_gone(self):
+        """OpenClaw died inside a write: a hot -journal is left with the half-written pages. Nothing is read from it, no job
+        is marked gone, nothing breaks, and no file appears or changes in OpenClaw's folder."""
+        import routine_imports
+        self.run_pass()
+        recorded = self.rows('SELECT job_id,version,missed,gone_at FROM openclaw_jobs ORDER BY job_id')
+        self.assertTrue(recorded)
+        self.openclaw('db.execute("PRAGMA cache_size=5")\ndb.execute("BEGIN IMMEDIATE")\ndb.execute("DELETE FROM cron_jobs")\n'
+                      'db.executemany("INSERT INTO cron_jobs(store_key,job_id,name,enabled,agent_id,payload_kind,job_json,sort_order) '
+                      'VALUES(?,?,?,?,?,?,?,?)", rows(99)[:40])\nos._exit(0)\n')
+        self.assertTrue(Path(f'{self.state}-journal').exists())
+        folder = files_digest(self.state.parent)
+        self.assertEqual(oc.read_state(self.config), (None, {}))
+        self.assertEqual(routine_imports.jobs(self.config, TODAY), [])
+        with self.assertRaises(sqlite3.Error):
+            routine_imports.jobs(self.config, TODAY, strict=True)
+        self.assertFalse(routine_imports.still_on(self.config, OFF))
+        for day in (1, 2):  # two rounds in a row that cannot read: still nothing gone
+            self.assertNotIn('jobs', self.run_pass(NOW + dt.timedelta(days=day)))
+        self.assertEqual(self.rows('SELECT job_id,version,missed,gone_at FROM openclaw_jobs ORDER BY job_id'), recorded)
+        self.assertEqual(files_digest(self.state.parent), folder)
+
+    def test_a_stopped_openclaw_is_read_from_a_still_copy_or_not_at_all(self):
+        """With OpenClaw stopped, a WAL database is copied to a private folder and the copy read; one that keeps changing
+        while it is copied is not read that round, and nothing is marked gone."""
+        import routine_imports
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        self.run_pass()
+        recorded = self.rows('SELECT job_id,version,missed,gone_at FROM openclaw_jobs ORDER BY job_id')
+        ticks = iter(range(1000))
+        with patch.object(routine_imports, '_still', lambda path: (next(ticks), 0)):  # a different size each look
+            self.assertEqual(oc.read_state(self.config), (None, {}))
+            with self.assertRaises(routine_imports.Unsteady):
+                routine_imports.jobs(self.config, TODAY, strict=True)
+            for day in (1, 2):
+                self.assertNotIn('jobs', self.run_pass(NOW + dt.timedelta(days=day)))
+        self.assertEqual(self.rows('SELECT job_id,version,missed,gone_at FROM openclaw_jobs ORDER BY job_id'), recorded)
+        copies = []
+        real = routine_imports.shutil.copyfile
+        with patch.object(routine_imports.shutil, 'copyfile', lambda a, b: copies.append(Path(b)) or real(a, b)):
+            self.assertEqual(len(oc.read_state(self.config)[0][0]), len(JOBS))
+        self.assertEqual(len(copies), 1)
+        self.assertNotEqual(copies[0].parent, self.state.parent)
+        self.assertFalse(copies[0].parent.exists())  # the private copy is gone once read
 
     def test_no_openclaw_no_records(self):
         self.config = {'openclaw_state': str(self.dir / 'none' / 'openclaw.sqlite')}

@@ -1481,14 +1481,17 @@ outlives OpenClaw and a later step can learn from it. At most once a day, from t
   entries, 200 files, no links, no file over 256 KB opened).
 - Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
   `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version. A job
-  Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
+  is marked gone only when two whole reads in a row miss it. A job Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
   job is run, changed or made a routine. A command job keeps its line only when no argument looks like a key, and
   never its environment.
 
-Every text kept passes `journal_scrub.text`, so a secret in any shape it knows (an env assignment, a flag's value, an
-`Authorization` or `X-Api-Key` header, a password in an address or in words, a provider's key) stays out. OpenClaw's
-state database is opened read-only (`routine_imports.open_state`: immutable when OpenClaw is stopped, so no `-wal` or
-`-shm` appears in its folder) and may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
+Every text kept passes `journal_scrub.text`, so a secret in any shape it knows stays out: an env variable or flag whose
+name holds pass, pwd, secret, token, key or auth, a header whose name holds token, auth or key, a password in an
+address (with or without a user), on curl, mysql or sshpass, or in words, and a provider's key. OpenClaw's state
+database is read whole and read-only (`routine_imports.open_state`): in one read transaction under SQLite's shared
+lock, or, when OpenClaw is stopped, from a copy in a private temporary folder whose source stayed still while it was
+copied, so no `-wal` or `-shm` appears in its folder. A database that is mid-write, crashed mid-write or kept
+changing is not read that round, and nothing is marked gone. It may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
 never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
 records.
 
