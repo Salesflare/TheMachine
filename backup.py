@@ -732,12 +732,19 @@ def _read_journal(read):
     return found if isinstance(found, dict) and isinstance(found.get('format'), int) and 1 <= found['format'] <= FORMAT else None
 
 
+# The owner's own switches that share or answer for them, which a restricted restore turns off (security_levels.OWN)
+RESTRICT_PREFS = ('meet_asks', 'people_lookup', 'help_topics')
+
+
 def restrict(store, config_path):
     """A restored Machine with no journal it can read: what the owner took away after the snapshot is unknown, so what
     acts or shares for them without asking waits for them, through the same setters as Settings: connected AIs Off,
-    Send without asking off for follow-ups and learnings, and a Fleet's questions answered by themselves (Always)
-    asked first (one that follows the Team Graph held there: security_levels.hold_for_restore). Nothing is deleted and nothing
-    else changes (Do it, its tools and coding agents stay as they were). Returns what it restricted, each with its
+    Send without asking off for follow-ups and learnings, a Fleet's questions answered by themselves (Always) asked
+    first, or Never where a question takes no Ask me first (one that follows the Team Graph held there:
+    security_levels.hold_for_restore), sharing to the Team Graph per connection, the Network's Find and Discoverable,
+    Work in the second brain, and the owner's sharing switches (RESTRICT_PREFS) off. Nothing is deleted (a teammate's
+    exception stays, keep=True) and nothing else changes (Do it, its tools, coding agents and self-fix stay as they
+    were: never tightened). Returns what it restricted, each with its
     value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (backup_review.py)."""
     import ai_access  # noqa: PLC0415
     import backup_review  # noqa: PLC0415
@@ -763,8 +770,35 @@ def restrict(store, config_path):
             if was not in (None, 'off'):
                 team_learnings.set_pref(db, key, 'off')
                 out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
-    if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
         import security_levels  # noqa: PLC0415
+        for key in RESTRICT_PREFS:
+            was = security_levels.pref(db, key)
+            if was not in (None, 'off'):
+                security_levels.set_pref(db, key, 'off', keep=True)  # Help's topics wait, not deleted
+                out.append({'kind': 'machine', 'ref': 'security', 'setting': key, 'now': 'off', 'back': was})
+    brain = config.get('gbrain') if isinstance(config.get('gbrain'), dict) else {}
+    if brain.get('work') is True:  # Work in the second brain
+        import onboarding  # noqa: PLC0415
+        saved = onboarding.load(config_path)
+        saved['gbrain'] = {**saved['gbrain'], 'work': False}
+        onboarding.save(config_path, saved)
+        out.append({'kind': 'machine', 'ref': 'config', 'setting': 'gbrain_work', 'now': 'off', 'back': 'on'})
+    if _has_tables(store, 'fleet_meta'):
+        found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+        network = found.meta('network', {})
+        for key in ('find', 'discoverable') if isinstance(network, dict) else ():
+            if network.get(key):
+                network = {**network, key: False}
+                found.set_meta('network', network)
+                out.append({'kind': 'machine', 'ref': 'network', 'setting': key, 'now': 'off', 'back': 'on'})
+        for ref in found.fleets():
+            chosen = found.meta('graph_conn:' + ref)
+            for account in sorted(chosen) if isinstance(chosen, dict) else ():
+                if chosen[account]:  # this connection shares to the Fleet's Team Graph
+                    chosen = {**chosen, account: False}
+                    found.set_meta('graph_conn:' + ref, chosen)
+                    out.append({'kind': 'fleet', 'ref': ref, 'setting': f'team_graph:{account}', 'now': 'off', 'back': 'on'})
+    if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
         found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
         with store.connect() as db:
             always = [(ref, fleet_module.ALL, kind) for ref in found.fleets() for kind in fleet_module.RULE_KINDS.get(found.kind_of(ref), ())
@@ -776,7 +810,7 @@ def restrict(store, config_path):
                 security_levels.hold_for_restore(found, ref, kind)
             for rule in ('ask', 'never'):  # one that takes no Ask me first at all (brief facts, a teammate's own) goes to Never
                 try:
-                    found.set_rule(ref, member, kind, rule=rule)
+                    found.set_rule(ref, member, kind, rule=rule, keep=True)  # a teammate's exception stays as it is
                 except (OwnerError, ValueError):
                     continue
                 if held:

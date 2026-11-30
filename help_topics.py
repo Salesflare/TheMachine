@@ -40,10 +40,11 @@ def on(db):
     return team_learnings.pref(db, 'help_topics', 'on') != 'off'
 
 
-def set_on(db, value):
+def set_on(db, value, keep=False):
+    """keep: off without deleting what waits (a restricted restore, backup.restrict): send() holds it while off."""
     ensure(db)
     team_learnings.set_pref(db, 'help_topics', 'on' if value else 'off')
-    if not value:
+    if not value and not keep:
         db.execute('DELETE FROM help_topics')
 
 

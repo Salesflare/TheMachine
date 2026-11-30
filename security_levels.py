@@ -66,7 +66,7 @@ def pref(db, key):
     return 'off' if _get(db, "SELECT value FROM enrich_prefs WHERE key='people'") == 'off' else 'on'
 
 
-def set_pref(db, key, value):
+def set_pref(db, key, value, keep=False):
     if key not in OWN or value not in OWN[key]:
         raise ValueError('Unknown setting')
     if key in OWN_PREFS:
@@ -80,7 +80,7 @@ def set_pref(db, key, value):
             _put(db, "DELETE FROM team_learning_prefs WHERE key='auto_personal'", ())  # and an earlier choice with it
     elif key == 'help_topics':
         import help_topics
-        help_topics.set_on(db, value == 'on')  # off also deletes what waits to be sent
+        help_topics.set_on(db, value == 'on', keep=keep)  # off also deletes what waits to be sent, unless keep
     else:
         db.execute('CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
         _put(db, "INSERT INTO enrich_prefs(key,value) VALUES('people',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))

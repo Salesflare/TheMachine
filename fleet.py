@@ -2462,7 +2462,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                           % ','.join('?' * len(QUIET)), QUIET).fetchall()
         return rows if self.working() else [r for r in rows if r['kind'] != 'anything']
 
-    def set_rule(self, fleet, member_id, kind, rule=None, details=None, scope=None, clear=False):
+    def set_rule(self, fleet, member_id, kind, rule=None, details=None, scope=None, clear=False, keep=False):
         fleet = self.ref(fleet)
         if kind not in RULE_KINDS.get(self.kind_of(fleet), ()):
             raise ValueError('Unknown kind of question')
@@ -2488,7 +2488,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 scope = scope_of(scope if isinstance(scope, dict) else None)
                 db.execute('INSERT OR REPLACE INTO fleet_scopes(fleet,member_id,kind,scope,updated_at) VALUES(?,?,?,?,?)',
                            (fleet, member_id, kind, json.dumps(scope), now()))
-            if member_id == ALL:  # an exception that now says what the Fleet's rule says is no exception any more
+            if member_id == ALL and not keep:  # an exception now saying what the Fleet's rule says goes (keep: a restore's)
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND kind=? AND member_id!=? AND rule=? AND details=? AND member_id NOT IN '
                            '(SELECT member_id FROM fleet_scopes WHERE fleet=? AND kind=?)', (fleet, kind, ALL, rule, int(details), fleet, kind))
             grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)
