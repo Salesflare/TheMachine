@@ -100,8 +100,8 @@ _BY_PART = {
         contact_shares contact_marks family_invite_log family_invite_offers ai_clients ai_codes ai_connections ai_tokens
         ai_folded ai_writes ai_activity ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
-    # database; it purges itself after 14 days
-    'activity': _names('''r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
+    # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
+    'activity': _names('''r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
     'settings': _names('grant_history action_grants'),  # what was allowed and when (grant_history.py): no credential in it
@@ -483,6 +483,15 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     r0_meta: the R0 eval's own database
     r0_review: the R0 eval's own database
     r0_units: the R0 eval's own database
+    r2_audit: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_calls: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_digest: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_judge: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_meta: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_pages: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_passes: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_people: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2_rows: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
     retention_runs: what the nightly pass did: counts
     review_runs: a review run's state and counts
     routine_offers: keys and counts

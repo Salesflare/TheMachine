@@ -390,7 +390,7 @@ class RegenerationEvalTest(unittest.TestCase):
             sent.update(url=request.full_url, auth=request.get_header('Authorization'))
             return Reply(json.dumps({'output': [{'content': [{'text': 'ok'}]}], 'usage': {'input_tokens': 3, 'output_tokens': 1}}).encode())
         with mock.patch.dict(os.environ, {'OPENAI_BASE_URL': 'https://fixture-route.invalid/openai/v1', 'OPENAI_API_KEY': 'fixture-key'}), \
-                mock.patch.object(r0.urllib.request, 'urlopen', urlopen):
+                mock.patch.object(r0.OPENER, 'open', urlopen):
             self.assertEqual(r0.route_call(run, 'fixture-model', 'a prompt', 20), ('ok', 3, 1))
         self.assertEqual(sent, {'url': 'https://fixture-route.invalid/openai/v1/responses', 'auth': 'fixture-key'})
 

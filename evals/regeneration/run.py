@@ -328,6 +328,16 @@ def night_window(run):
         sleep(max(1.0, (dt.datetime.combine(now.date(), NIGHT[1]) - now).total_seconds()))
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is an error: the request (and its Authorization) never goes to a host that was not approved."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def route_call(run, model, prompt, out):
     """The salesflare-openai route the owner's reviews use: refuses any other host; the key from the environment."""
     base = os.environ.get('OPENAI_BASE_URL', '').rstrip('/')
@@ -337,7 +347,7 @@ def route_call(run, model, prompt, out):
     request = urllib.request.Request(base + '/responses', json.dumps(body).encode(),
                                      {'Authorization': os.environ.get('OPENAI_API_KEY', ''), 'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(request, timeout=180) as r:
+        with OPENER.open(request, timeout=180) as r:
             reply = json.load(r)
     except ValueError:
         raise OSError('bad reply') from None
