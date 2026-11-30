@@ -560,6 +560,7 @@
  "Approved in the to-do": "ToDoで承認済み",
  "Approved it": "承認しました",
  "Approved send": "送信を承認しました",
+ "Approved with Siri": "Siriで承認済み",
  "Approved. Connecting your phone…": "承認しました。スマートフォンに接続しています…",
  "Approved. Their Work stops going to the team.": "承認しました。相手の仕事の情報は、今後チームに共有されません。",
  "Approved. They are in the Fleet now.": "承認しました。Fleetに追加されました。",
@@ -668,6 +669,7 @@
  "At stake": "重要事項",
  "At stake: {}": "重要事項：{}",
  "At {}": "{}に",
+ "At {}, {}.": "{}に、{}。",
  "Attach a message": "メッセージを添付",
  "Attach a message this to-do is about": "このToDoに関連するメッセージを添付",
  "Attach an email": "メールを添付",
@@ -726,6 +728,7 @@
  "Based on {}": "{}に基づく",
  "Based on {} in {}": "{1}の{0}に基づく",
  "Bcc": "BCC",
+ "Bcc: {}.": "Bcc：{}。",
  "Became a to-do": "ToDoになりました",
  "Before": "変更前",
  "Before a first meeting, a short web search on your ChatGPT or Claude sign-in finds who they are and what their company does.": "初回の打ち合わせ前に、ChatGPTまたはClaudeのログイン情報を使って簡単にウェブ検索し、相手の人物像や会社の事業内容を確認できます。",
@@ -884,6 +887,7 @@
  "Catch the Zzz · 20s": "眠りをキャッチ・20秒",
  "Caught up. Checks for new items every few minutes.": "最新です。数分ごとに新着を確認します。",
  "Cc": "Cc",
+ "Cc: {}.": "Cc：{}。",
  "Cell": "セル",
  "Cells {} in “{}”": "「{}」のセル{}",
  "Change": "変更",
@@ -2262,6 +2266,8 @@
  "Help took too long to answer. Try again.": "ヘルプの回答に時間がかかりすぎています。もう一度お試しください。",
  "Help topics go to the team, never your words.": "ヘルプのトピックはチームに共有されますが、入力した言葉は共有されません。",
  "Help topics won’t go to the team.": "ヘルプのトピックはチームに共有されません。",
+ "Here is your brief, {}.": "{}、今日のブリーフィングです。",
+ "Here is your brief.": "今日のブリーフィングです。",
  "Hey, that tickles.": "くすぐったいです。",
  "Hi there,": "こんにちは。",
  "Hi {}": "{}さん、こんにちは",
@@ -2510,6 +2516,7 @@
  "Intercom is shared with you to read only, so this goes by email.": "Intercomは閲覧のみで共有されているため、メールで送信されます。",
  "Intercom isn’t connected on this Machine, so this goes by email.": "このMachineではIntercomに接続されていないため、メールで送信されます。",
  "Intercom profile": "Intercomプロフィール",
+ "Intercom replies are not on": "Intercomの返信はオフです",
  "Intercom replies are not on: {}": "Intercomの返信は有効になっていません：{}",
  "Intercom replies are off here, so this goes by email. Sign in with Intercom to reply there.": "ここではIntercomの返信が無効になっているため、メールで送信されます。Intercomにログインすると、Intercomで返信できます。",
  "Intercom replies are on: writing the reply there": "Intercomの返信は有効です：そこで返信を作成しています",
@@ -3101,6 +3108,7 @@
  "Microsoft didn't allow edits": "Microsoftが編集を許可しませんでした",
  "Microsoft didn't allow reading Teams chats": "MicrosoftがTeamsのチャットの読み取りを許可しませんでした",
  "Microsoft is still setting up access; it retries by itself": "Microsoftでアクセスを設定中です。自動で再試行します",
+ "Microsoft sign-in failed": "Microsoftへのログインに失敗しました",
  "Microsoft sign-in failed: {}": "Microsoftへのログインに失敗しました：{}",
  "Microsoft sign-in for": "Microsoftのログイン先：",
  "Microsoft sign-in for this account expired": "このアカウントのMicrosoftログインの有効期限が切れました",
@@ -3440,10 +3448,12 @@
  "No new newsletters": "新しいニュースレターはありません",
  "No newsletters": "ニュースレターはありません",
  "No notes yet.": "まだメモはありません。",
+ "No one called {} in your Graph.": "Graphに{}という人はいません。",
  "No one picked yet": "まだ誰も選ばれていません",
  "No one you write with often yet": "よくやり取りする相手はまだいません",
  "No open invites.": "未対応の招待はありません。",
  "No open project by that name": "その名前の未完了プロジェクトはありません",
+ "No open promises.": "未完了の約束はありません。",
  "No organizations yet.": "まだ組織はありません。",
  "No password given": "パスワードが入力されていません",
  "No password saved": "パスワードが保存されていません",
@@ -3720,6 +3730,7 @@
  "Nothing matches these filters.": "このフィルターに一致するものはありません。",
  "Nothing matches.": "一致するものはありません。",
  "Nothing more in your history": "履歴はこれ以上ありません",
+ "Nothing needs you today.": "今日は対応が必要なことはありません。",
  "Nothing new": "新着情報はありません",
  "Nothing new comes in until you start it.": "開始するまで新しい情報は届きません。",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "新たに送信されることはありません。送信済みの内容は、削除しない限りチームメンバーのMachineに残ります。すでに誰かが読んでいる可能性があります。",
@@ -3728,6 +3739,7 @@
  "Nothing new since {}.": "{}以降、新しい情報はありません。",
  "Nothing new to add.": "追加できる新しいものはありません。",
  "Nothing new to import.": "新しくインポートできるものはありません。",
+ "Nothing open with {}.": "{}との未完了事項はありません。",
  "Nothing planned": "予定はありません",
  "Nothing remains waiting from this run.": "この実行で保留中のものはもうありません。",
  "Nothing required.": "必須項目はありません。",
@@ -4047,6 +4059,7 @@
  "Only the owner undoes a condense, on the dashboard": "圧縮を元に戻せるのはオーナーのみです。ダッシュボードで操作してください。",
  "Only the owner undoes a learned change, on the dashboard": "学習した変更を元に戻せるのはオーナーのみです。ダッシュボードで操作してください。",
  "Only the owner undoes a warm-up domain here, on the dashboard; reviews use graph with warmup": "ここでウォームアップドメインを元に戻せるのはオーナーのみです。ダッシュボードで操作してください。レビューでは graph コマンドの warmup を使います。",
+ "Only the owner uses Siri, from their own phone app": "Siriを使えるのはオーナーだけです。自分のスマホアプリからお使いください",
  "Only the owner uses voice input, on the dashboard": "音声入力を使えるのはオーナーのみです。ダッシュボードで操作してください。",
  "Only the owner writes an email, from the dashboard": "メールを作成できるのはオーナーのみです。ダッシュボードから操作してください。",
  "Only the people on it read this one": "関係者のみがこれを読めます。",
@@ -4617,6 +4630,7 @@
  "Read result": "結果を読む",
  "Read skill instructions and {} notes": "スキルの手順と{}件のメモを読む",
  "Read the brief": "ブリーフを読み取りました",
+ "Read the calendar": "カレンダーを読み取りました",
  "Read the change": "変更内容を読む",
  "Read the change and {} notes": "変更内容と{}件のメモを読む",
  "Read the learnings": "学びを読み取りました",
@@ -5022,6 +5036,7 @@
  "Said {}": "{}と言いました",
  "Salesflare": "Salesflare",
  "Salesflare CRM": "Salesflare CRM",
+ "Salesflare did not answer": "Salesflareから応答がありませんでした",
  "Salesflare did not answer: {}": "Salesflareから応答がありませんでした：{}",
  "Salesflare doesn’t let this API key open these accounts. Use the key of a user who can see them.": "このAPIキーではSalesflareのこれらのアカウントにアクセスできません。閲覧権限のあるユーザーのキーをお使いください。",
  "Salesflare hasn’t switched on feed access for API keys for your team, so no emails or meetings come in. Salesflare support can switch it on.": "チームではSalesflareのAPIキーによるフィードへのアクセスが有効になっていないため、メールやミーティングは取り込まれません。Salesflareサポートに有効化を依頼できます。",
@@ -5119,6 +5134,7 @@
  "Say which follow-up": "どのフォローアップか書いてください",
  "Say which follow-ups": "どのフォローアップか書いてください",
  "Say which projects belong in one sentence (up to 200 characters)": "含めるプロジェクトを1文で書いてください（200文字以内）",
+ "Say who it is about.": "誰についてのことか教えてください。",
  "Say who you would like to be introduced to": "誰を紹介してほしいか書いてください",
  "Say yes to send it.": "送信するには「はい」と言ってください。",
  "Scan with your phone’s camera.": "スマートフォンのカメラでスキャンしてください。",
@@ -5211,8 +5227,11 @@
  "Send this WhatsApp message?": "このWhatsAppメッセージを送信しますか？",
  "Send this X message?": "このXメッセージを送信しますか？",
  "Send this answer": "この回答を送信",
+ "Send this email to {}?": "このメールを{}に送信しますか？",
  "Send this email?": "このメールを送信しますか？",
+ "Send this message to {}?": "このメッセージを{}に送信しますか？",
  "Send this reply in Intercom?": "この返信をIntercomで送信しますか？",
+ "Send this {} message to {}?": "この{}メッセージを{}に送信しますか？",
  "Send to {}": "{}に送信",
  "Send without asking": "確認せずに送信",
  "Send {}": "{}を送信",
@@ -5224,6 +5243,9 @@
  "Sending approval must come from the owner’s controls": "送信の承認はオーナーの設定から行う必要があります",
  "Sending automatically is off": "自動送信はオフです",
  "Sending in {} s": "{}秒後に送信",
+ "Sending in {} seconds. Undo is in its chat in The Machine.": {
+  "other": "{}秒後に送信します。取り消しはThe Machineのチャットからできます。"
+ },
  "Sending to {} in {} s": "{1}秒後に{0}へ送信",
  "Sending your approved draft…": "承認済みの下書きを送信しています…",
  "Sending your email…": "メールを送信しています…",
@@ -5599,7 +5621,9 @@
  "Slack button labels must say Send, such as Send to Sam": "Slackのボタンには「送信」と表示する必要があります（例：「Samに送信」）。",
  "Slack connection mismatch": "Slackの接続先が一致しません",
  "Slack credential unavailable": "Slackの認証情報を利用できません",
+ "Slack did not answer": "Slackから応答がありませんでした",
  "Slack did not answer: {}": "Slackから応答がありませんでした：{}",
+ "Slack did not check out": "Slackを確認できませんでした",
  "Slack did not check out ({})": "Slackの確認に失敗しました（{}）",
  "Slack direct message unavailable": "Slackのダイレクトメッセージを利用できません",
  "Slack from {} ·": "Slack：{}から ·",
@@ -5782,6 +5806,7 @@
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "StripeアカウントID（acct_…）",
  "Stripe asks you to sign in again": "Stripeへの再ログインが必要です",
+ "Stripe did not check out": "Stripeを確認できませんでした",
  "Stripe for the team": "チーム用Stripe",
  "Stripe for {} did not check out ({})": "{}のStripeの確認に失敗しました（{}）",
  "Stripe turned the key down; sign in with Stripe again, or paste a new restricted key": "Stripeでキーが拒否されました。Stripeに再度ログインするか、新しい制限付きキーを貼り付けてください。",
@@ -5792,6 +5817,7 @@
  "Subject": "件名",
  "Subject cannot contain another header": "件名に別のヘッダーを含めることはできません",
  "Subject: {}": "件名：{}",
+ "Subject: {}.": "件名：{}。",
  "Subscription ended: {}": "サブスクリプション終了：{}",
  "Subscription past due: {}": "サブスクリプションの期限超過：{}",
  "Subscription unpaid: {}": "サブスクリプション未払い：{}",
@@ -6105,6 +6131,7 @@
  "That notification can’t go there": "その通知はそこには送信できません",
  "That older import has no change history for Undo. Edit its records directly instead.": "この古いインポートには、元に戻すための変更履歴がありません。代わりに記録を直接編集してください。",
  "That one was added or dismissed already": "すでに追加または却下されています",
+ "That one was already answered.": "その内容にはすでに返信しています。",
  "That organization is gone; pick another": "その組織はもうありません。別の組織を選んでください",
  "That page is not on a secure (https) address; open the browser to sign in there": "このページのアドレスは安全な接続（https）ではありません。ブラウザーで開いてログインしてください",
  "That page is not open in the browser any more": "そのページはもうブラウザーで開かれていません",
@@ -6169,6 +6196,7 @@
  "That time is skipped by the clock change. Choose another time.": "時計の変更により、その時刻はスキップされます。別の時刻を選んでください。",
  "That to-do did not become yours by itself": "そのToDoが自動的に自分のものになったわけではありません",
  "That to-do is gone": "そのToDoはもうありません",
+ "That to-do is gone.": "そのToDoは削除されています。",
  "That to-do is no longer here.": "そのToDoはもうありません。",
  "That to-do is no longer in the team brief": "そのToDoはチームブリーフにもうありません",
  "That to-do isn’t here anymore.": "そのToDoはもうありません。",
@@ -6309,6 +6337,7 @@
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "下書きの作成後にドキュメントが変更されました。変更は加えていません。新しい下書きを依頼してください。",
  "The doc was deleted or is no longer shared. Nothing was changed.": "ドキュメントは削除されたか、共有されなくなりました。変更はありません。",
  "The draft changed since. Changes go in where they still fit.": "下書きはその後変更されています。まだ適用できる変更を反映します。",
+ "The draft changed. Here is the new one.": "下書きが変更されました。新しい下書きはこちらです。",
  "The draft is ready to send:": "下書きの送信準備ができました：",
  "The draft is ready. One question: {}": "下書きの準備ができました。質問が1つあります：{}",
  "The draft needs some text, within the size limit": "下書きにテキストを入力してください。サイズ上限以内である必要があります",
@@ -6644,6 +6673,8 @@
  "This to-do can’t be reviewed": "このToDoはレビューできません",
  "This to-do changed since you asked. Ask for a review again.": "このToDoは依頼後に変更されました。もう一度レビューを依頼してください。",
  "This to-do doesn’t repeat": "このToDoは繰り返しません",
+ "This to-do has more than one draft. Pick one in The Machine.": "このToDoには複数の下書きがあります。The Machineで選んでください。",
+ "This to-do has no draft ready to send.": "このToDoには送信できる下書きがありません。",
  "This to-do has no open task page.": "このToDoには開いているToDoページがありません。",
  "This to-do has no project": "このToDoにはプロジェクトがありません",
  "This to-do has no task page to stop.": "このToDoには停止できるToDoページがありません。",
@@ -6696,6 +6727,7 @@
  "To sign in, type the site's address at the top.": "ログインするには、上部にサイトのアドレスを入力してください。",
  "To you": "自分との関係",
  "To {}": "{}宛て",
+ "To {}.": "宛先：{}。",
  "To {}:": "{}宛て：",
  "To {}: {}": "{}宛て：{}",
  "To {}: “{}”": "{}宛て：「{}」",
@@ -7658,6 +7690,7 @@
  "a kept sign-in is for another account": "保存済みのログインが別のアカウント用",
  "a learned update keeps most of the block": "学習済みの更新でブロックの大部分が残る",
  "a learning": "学び",
+ "a meeting": "会議",
  "a page": "ページ",
  "a teammate": "チームメンバー",
  "a teammate’s Machine": "チームメンバーのMachine",
@@ -7717,6 +7750,7 @@
  "brief facts": "要点",
  "by an agent": "エージェント経由で",
  "by automated follow-ups": "自動フォローアップで",
+ "by email": "メールで",
  "by voice": "音声で",
  "by {}": "{}によって",
  "can’t make it": "参加できません",
@@ -7897,6 +7931,7 @@
  "on the [dashboard]({})": "[ダッシュボード]({})で",
  "on the dashboard": "ダッシュボードで",
  "on the same project": "同じプロジェクトで",
+ "on {}": "{}に",
  "only records, threads and files are passed on": "記録、スレッド、ファイルのみが引き継がれます",
  "only you": "自分だけ",
  "only {}": "{}のみ",
@@ -8275,6 +8310,9 @@
   "other": "{}件のメール · {}"
  },
  "{} evening’s digest": "{}の夕方のダイジェスト",
+ "{} events": {
+  "other": "{}件の予定"
+ },
  "{} facts live on Graph pages": {
   "other": "Graphページにある事実{}件"
  },
@@ -8317,6 +8355,7 @@
   "other": "{1}向けのフォローアップ{0}件をスキップしました"
  },
  "{} for you": "自分向けの{}",
+ "{} for {} did not check out": "{}（{}）を確認できませんでした",
  "{} for {} did not check out ({})": "{1}の{0}は確認できませんでした（{2}）",
  "{} found": "{}件見つかりました",
  "{} friend requests waiting": {
@@ -8453,6 +8492,9 @@
  "{} meetings today, the first at {}.": {
   "other": "今日の会議は{}件、最初は{}です。"
  },
+ "{} meetings today.": {
+  "other": "今日の会議は{}件です。"
+ },
  "{} meetings.": {
   "other": "{}件の会議。"
  },
@@ -8509,6 +8551,9 @@
  "{} more ready for your OK.": {
   "other": "承認待ちがあと{}件あります。"
  },
+ "{} more waiting.": {
+  "other": "ほかに{}件待っています。"
+ },
  "{} more, open the day": "あと{}件。日を開く",
  "{} morning’s digest": "{}の朝のダイジェスト",
  "{} moved to {}": "{}を{}に移動しました",
@@ -8528,6 +8573,9 @@
  },
  "{} new to-dos": {
   "other": "新しいToDoが{}件あります"
+ },
+ "{} new to-dos since yesterday.": {
+  "other": "昨日から新しいToDoが{}件あります。"
  },
  "{} new/changed": "{}件の新規／変更",
  "{} newsletters": {
@@ -8570,6 +8618,12 @@
  "{} open in {} with a value": "{}件が{}で未対応、金額あり",
  "{} open project": "{}件の進行中プロジェクト",
  "{} open projects": "{}件の進行中プロジェクト",
+ "{} open promises: {}": {
+  "other": "未完了の約束{}件：{}"
+ },
+ "{} open to-dos with {}: {}": {
+  "other": "{}との未完了のToDo{}件：{}"
+ },
  "{} or {}": "{}または{}",
  "{} organizations": {
   "other": "{}件の組織"
@@ -8623,6 +8677,9 @@
  },
  "{} promises due today": {
   "other": "{}件の約束が今日期限です"
+ },
+ "{} promises due today.": {
+  "other": "{}件の約束が今日期限です。"
  },
  "{} proposed skills already wait for the owner": "{}件の提案スキルは、すでにオーナーの対応待ちです",
  "{} proposes a plan": "{}が計画を提案しています",
@@ -8781,6 +8838,9 @@
  "{} to-dos done.": {
   "other": "{}件のToDoが完了しました。"
  },
+ "{} to-dos due today.": {
+  "other": "{}件のToDoが今日期限です。"
+ },
  "{} to-dos for you": {
   "other": "対応するToDoが{}件"
  },
@@ -8789,6 +8849,9 @@
  },
  "{} to-dos held until {}": {
   "other": "{}件のToDoを{}まで保留"
+ },
+ "{} to-dos ready for your OK.": {
+  "other": "{}件のToDoが承認待ちです。"
  },
  "{} to-dos still need you": {
   "other": "{}件のToDoに対応が必要です"

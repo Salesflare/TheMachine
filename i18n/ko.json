@@ -560,6 +560,7 @@
  "Approved in the to-do": "할 일에서 승인됨",
  "Approved it": "승인했어요",
  "Approved send": "전송 승인됨",
+ "Approved with Siri": "Siri로 승인됨",
  "Approved. Connecting your phone…": "승인됐어요. 휴대폰을 연결하고 있어요…",
  "Approved. Their Work stops going to the team.": "승인됐어요. 이제 해당 사용자의 업무는 팀으로 전송되지 않아요.",
  "Approved. They are in the Fleet now.": "승인됐어요. 이제 Fleet에 포함됐어요.",
@@ -668,6 +669,7 @@
  "At stake": "걸린 내용",
  "At stake: {}": "걸린 내용: {}",
  "At {}": "{}에",
+ "At {}, {}.": "{}에 {} 회의가 있어요.",
  "Attach a message": "메시지 첨부",
  "Attach a message this to-do is about": "이 할 일과 관련된 메시지 첨부",
  "Attach an email": "이메일 첨부",
@@ -726,6 +728,7 @@
  "Based on {}": "{}을 바탕으로",
  "Based on {} in {}": "{1}의 {0}를 바탕으로",
  "Bcc": "숨은참조",
+ "Bcc: {}.": "숨은 참조: {}.",
  "Became a to-do": "할 일로 바뀌었어요",
  "Before": "이전",
  "Before a first meeting, a short web search on your ChatGPT or Claude sign-in finds who they are and what their company does.": "첫 회의 전에 ChatGPT 또는 Claude 계정으로 짧게 웹 검색해 상대가 누구인지, 회사에서 무슨 일을 하는지 알아보세요.",
@@ -884,6 +887,7 @@
  "Catch the Zzz · 20s": "잠들기 · 20s",
  "Caught up. Checks for new items every few minutes.": "최신 상태예요. 몇 분마다 새 항목이 있는지 확인해요.",
  "Cc": "참조",
+ "Cc: {}.": "참조: {}.",
  "Cell": "셀",
  "Cells {} in “{}”": "“{}”의 셀 {}",
  "Change": "변경",
@@ -2262,6 +2266,8 @@
  "Help took too long to answer. Try again.": "도움말 답변이 너무 오래 걸려요. 다시 시도해 주세요.",
  "Help topics go to the team, never your words.": "도움말 주제는 팀에 전달되지만, 입력한 내용은 전달되지 않아요.",
  "Help topics won’t go to the team.": "도움말 주제는 팀에 전달되지 않아요.",
+ "Here is your brief, {}.": "오늘 브리핑이에요, {}.",
+ "Here is your brief.": "오늘 브리핑이에요.",
  "Hey, that tickles.": "어, 간지러워요.",
  "Hi there,": "안녕하세요,",
  "Hi {}": "{}님, 안녕하세요",
@@ -2510,6 +2516,7 @@
  "Intercom is shared with you to read only, so this goes by email.": "Intercom은 읽기 전용으로 공유되어 있어 이메일로 전송돼요.",
  "Intercom isn’t connected on this Machine, so this goes by email.": "이 Machine에 Intercom이 연결되어 있지 않아 이메일로 전송돼요.",
  "Intercom profile": "Intercom 프로필",
+ "Intercom replies are not on": "Intercom 답장 기능이 꺼져 있어요",
  "Intercom replies are not on: {}": "Intercom 답장이 사용 설정되지 않았어요: {}",
  "Intercom replies are off here, so this goes by email. Sign in with Intercom to reply there.": "여기서는 Intercom 답장이 꺼져 있어 이메일로 전송돼요. Intercom에 로그인하면 Intercom에서 답장할 수 있어요.",
  "Intercom replies are on: writing the reply there": "Intercom 답장이 켜져 있어요. 답장을 Intercom에서 작성해요",
@@ -3101,6 +3108,7 @@
  "Microsoft didn't allow edits": "Microsoft에서 수정 권한을 허용하지 않았어요",
  "Microsoft didn't allow reading Teams chats": "Microsoft에서 Teams 채팅을 읽도록 허용하지 않았어요",
  "Microsoft is still setting up access; it retries by itself": "Microsoft에서 아직 액세스 권한을 설정 중이에요. 자동으로 다시 시도해요",
+ "Microsoft sign-in failed": "Microsoft 로그인에 실패했어요",
  "Microsoft sign-in failed: {}": "Microsoft 로그인 실패: {}",
  "Microsoft sign-in for": "Microsoft 로그인 대상",
  "Microsoft sign-in for this account expired": "이 계정의 Microsoft 로그인이 만료됐어요",
@@ -3440,10 +3448,12 @@
  "No new newsletters": "새 뉴스레터가 없어요",
  "No newsletters": "뉴스레터가 없어요",
  "No notes yet.": "아직 메모가 없어요.",
+ "No one called {} in your Graph.": "내 Graph에서 {}라는 사람을 찾을 수 없어요.",
  "No one picked yet": "아직 선택된 사람이 없어요",
  "No one you write with often yet": "아직 자주 연락하는 사람이 없어요",
  "No open invites.": "열린 초대가 없어요.",
  "No open project by that name": "해당 이름의 진행 중인 프로젝트가 없어요",
+ "No open promises.": "미해결 약속이 없어요.",
  "No organizations yet.": "아직 조직이 없어요.",
  "No password given": "비밀번호를 입력하지 않았어요",
  "No password saved": "저장된 비밀번호가 없어요",
@@ -3720,6 +3730,7 @@
  "Nothing matches these filters.": "이 필터에 맞는 항목이 없어요.",
  "Nothing matches.": "일치하는 항목이 없어요.",
  "Nothing more in your history": "기록이 더 이상 없어요",
+ "Nothing needs you today.": "오늘은 처리할 일이 없어요.",
  "Nothing new": "새로운 항목이 없어요",
  "Nothing new comes in until you start it.": "시작하기 전까지는 새로운 내용이 들어오지 않아요.",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "새로운 내용은 더 이상 전송되지 않아요. 이미 전송된 내용은 삭제하지 않는 한 팀원들의 Machine에 남아 있어요. 이미 읽은 사람이 있을 수도 있어요.",
@@ -3728,6 +3739,7 @@
  "Nothing new since {}.": "{} 이후 새로운 항목이 없어요.",
  "Nothing new to add.": "추가할 새로운 항목이 없어요.",
  "Nothing new to import.": "가져올 새 항목이 없어요.",
+ "Nothing open with {}.": "{}와 진행 중인 일이 없어요.",
  "Nothing planned": "예정된 항목이 없어요",
  "Nothing remains waiting from this run.": "이번 실행에서 더 이상 대기 중인 항목이 없어요.",
  "Nothing required.": "필요한 항목이 없어요.",
@@ -4047,6 +4059,7 @@
  "Only the owner undoes a condense, on the dashboard": "대시보드에서 압축을 되돌릴 수 있는 건 소유자뿐이에요.",
  "Only the owner undoes a learned change, on the dashboard": "대시보드에서 학습된 변경 사항을 되돌릴 수 있는 건 소유자뿐이에요.",
  "Only the owner undoes a warm-up domain here, on the dashboard; reviews use graph with warmup": "여기서 워밍업 도메인을 되돌릴 수 있는 건 대시보드의 소유자뿐이에요. 검토에서는 graph의 warmup을 사용해요.",
+ "Only the owner uses Siri, from their own phone app": "Siri는 소유자만 자기 휴대폰 앱에서 사용할 수 있어요",
  "Only the owner uses voice input, on the dashboard": "대시보드에서 음성 입력을 사용할 수 있는 건 소유자뿐이에요.",
  "Only the owner writes an email, from the dashboard": "대시보드에서 이메일을 작성할 수 있는 건 소유자뿐이에요.",
  "Only the people on it read this one": "이 항목은 관련된 사람만 읽을 수 있어요.",
@@ -4617,6 +4630,7 @@
  "Read result": "결과 읽기",
  "Read skill instructions and {} notes": "스킬 안내와 {} 메모 읽기",
  "Read the brief": "브리핑을 읽었어요",
+ "Read the calendar": "캘린더를 읽었어요",
  "Read the change": "변경 사항 읽기",
  "Read the change and {} notes": "변경 사항과 {} 메모 읽기",
  "Read the learnings": "배운 점을 읽었어요",
@@ -5022,6 +5036,7 @@
  "Said {}": "말함 {}",
  "Salesflare": "Salesflare",
  "Salesflare CRM": "Salesflare CRM",
+ "Salesflare did not answer": "Salesflare가 응답하지 않았어요",
  "Salesflare did not answer: {}": "Salesflare가 응답하지 않았어요: {}",
  "Salesflare doesn’t let this API key open these accounts. Use the key of a user who can see them.": "Salesflare에서는 이 API 키로 이 계정에 접근할 수 없어요. 계정을 볼 수 있는 사용자의 키를 사용하세요.",
  "Salesflare hasn’t switched on feed access for API keys for your team, so no emails or meetings come in. Salesflare support can switch it on.": "Salesflare에서 팀의 API 키에 피드 접근 권한을 설정하지 않아 이메일이나 회의가 들어오지 않아요. Salesflare 지원팀에서 설정할 수 있어요.",
@@ -5119,6 +5134,7 @@
  "Say which follow-up": "어떤 후속 조치인지 말해 보세요",
  "Say which follow-ups": "어떤 후속 조치들인지 말해 보세요",
  "Say which projects belong in one sentence (up to 200 characters)": "어떤 프로젝트인지 한 문장으로 말해 보세요(최대 200자)",
+ "Say who it is about.": "누구에 관한 내용인지 말해 주세요.",
  "Say who you would like to be introduced to": "누구를 소개받고 싶은지 말해 보세요",
  "Say yes to send it.": "보내려면 네라고 말해 주세요.",
  "Scan with your phone’s camera.": "휴대폰 카메라로 스캔해 보세요.",
@@ -5211,8 +5227,11 @@
  "Send this WhatsApp message?": "이 WhatsApp 메시지를 보낼까요?",
  "Send this X message?": "이 X 메시지를 보낼까요?",
  "Send this answer": "이 답변 보내기",
+ "Send this email to {}?": "이 이메일을 {}에게 보낼까요?",
  "Send this email?": "이 이메일을 보낼까요?",
+ "Send this message to {}?": "이 메시지를 {}에게 보낼까요?",
  "Send this reply in Intercom?": "이 Intercom 답변을 보낼까요?",
+ "Send this {} message to {}?": "이 {} 메시지를 {}에게 보낼까요?",
  "Send to {}": "{}에게 보내기",
  "Send without asking": "묻지 않고 보내기",
  "Send {}": "{} 보내기",
@@ -5224,6 +5243,9 @@
  "Sending approval must come from the owner’s controls": "전송 승인은 소유자 설정에서 해야 해요.",
  "Sending automatically is off": "자동 전송이 꺼져 있어요.",
  "Sending in {} s": "{}초 후 전송",
+ "Sending in {} seconds. Undo is in its chat in The Machine.": {
+  "other": "{}초 후에 전송돼요. The Machine의 채팅에서 실행 취소할 수 있어요."
+ },
  "Sending to {} in {} s": "{}에게 {}초 후 전송",
  "Sending your approved draft…": "승인된 초안을 보내고 있어요…",
  "Sending your email…": "이메일을 보내고 있어요…",
@@ -5599,7 +5621,9 @@
  "Slack button labels must say Send, such as Send to Sam": "Slack 버튼에는 ‘보내기’라고 표시해야 해요. 예: ‘Sam에게 보내기’",
  "Slack connection mismatch": "Slack 연결 정보가 일치하지 않아요",
  "Slack credential unavailable": "Slack 인증 정보를 사용할 수 없어요",
+ "Slack did not answer": "Slack이 응답하지 않았어요",
  "Slack did not answer: {}": "Slack에서 응답이 없어요: {}",
+ "Slack did not check out": "Slack 확인에 실패했어요",
  "Slack did not check out ({})": "Slack 확인에 실패했어요 ({})",
  "Slack direct message unavailable": "Slack 다이렉트 메시지를 사용할 수 없어요",
  "Slack from {} ·": "{}의 Slack ·",
@@ -5782,6 +5806,7 @@
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe 계정 ID (acct_…)",
  "Stripe asks you to sign in again": "Stripe에서 다시 로그인하라고 해요",
+ "Stripe did not check out": "Stripe 확인에 실패했어요",
  "Stripe for the team": "팀용 Stripe",
  "Stripe for {} did not check out ({})": "Stripe에서 {} 확인에 실패했어요 ({})",
  "Stripe turned the key down; sign in with Stripe again, or paste a new restricted key": "Stripe에서 키를 거부했어요. Stripe에 다시 로그인하거나 새 제한 키를 붙여 넣으세요",
@@ -5792,6 +5817,7 @@
  "Subject": "제목",
  "Subject cannot contain another header": "제목에 다른 헤더를 포함할 수 없어요",
  "Subject: {}": "제목: {}",
+ "Subject: {}.": "제목: {}.",
  "Subscription ended: {}": "구독 종료: {}",
  "Subscription past due: {}": "구독 연체: {}",
  "Subscription unpaid: {}": "구독 미결제: {}",
@@ -6105,6 +6131,7 @@
  "That notification can’t go there": "알림을 해당 위치로 보낼 수 없어요",
  "That older import has no change history for Undo. Edit its records directly instead.": "해당 이전 가져오기는 실행 취소에 필요한 변경 기록이 없어요. 대신 기록을 직접 수정해 주세요.",
  "That one was added or dismissed already": "이미 추가했거나 무시한 항목이에요",
+ "That one was already answered.": "그 항목은 이미 답변했어요.",
  "That organization is gone; pick another": "해당 조직이 없어졌어요. 다른 조직을 선택해 주세요",
  "That page is not on a secure (https) address; open the browser to sign in there": "해당 페이지는 보안 연결(https)을 사용하지 않아요. 브라우저를 열어 로그인해 주세요",
  "That page is not open in the browser any more": "해당 페이지가 브라우저에서 더 이상 열려 있지 않아요",
@@ -6169,6 +6196,7 @@
  "That time is skipped by the clock change. Choose another time.": "시간 변경으로 건너뛰는 시각이에요. 다른 시간을 선택하세요.",
  "That to-do did not become yours by itself": "이 할 일은 자동으로 맡게 되지 않았어요",
  "That to-do is gone": "할 일이 더 이상 없어요",
+ "That to-do is gone.": "그 할 일은 없어졌어요.",
  "That to-do is no longer here.": "할 일이 더 이상 없어요.",
  "That to-do is no longer in the team brief": "팀 브리프에 더 이상 없는 할 일이에요",
  "That to-do isn’t here anymore.": "할 일이 더 이상 없어요.",
@@ -6309,6 +6337,7 @@
  "The doc changed since this was drafted. Nothing was changed; ask for a new draft.": "초안을 작성한 뒤 문서가 변경됐어요. 아무것도 변경되지 않았어요. 새 초안을 요청해 주세요.",
  "The doc was deleted or is no longer shared. Nothing was changed.": "문서가 삭제되었거나 더 이상 공유되지 않아요. 변경된 내용은 없어요.",
  "The draft changed since. Changes go in where they still fit.": "초안이 그사이 변경됐어요. 변경사항은 여전히 적용할 수 있는 곳에 반영돼요.",
+ "The draft changed. Here is the new one.": "초안이 바뀌었어요. 새 초안이에요.",
  "The draft is ready to send:": "초안을 보낼 준비가 됐어요:",
  "The draft is ready. One question: {}": "초안이 준비됐어요. 질문 하나: {}",
  "The draft needs some text, within the size limit": "초안에 텍스트를 입력해 주세요. 글자 수 제한을 지켜야 해요",
@@ -6644,6 +6673,8 @@
  "This to-do can’t be reviewed": "이 할 일은 검토할 수 없어요",
  "This to-do changed since you asked. Ask for a review again.": "요청한 뒤 이 할 일이 변경됐어요. 다시 검토를 요청해 주세요.",
  "This to-do doesn’t repeat": "이 할 일은 반복되지 않아요",
+ "This to-do has more than one draft. Pick one in The Machine.": "이 할 일에는 초안이 여러 개 있어요. The Machine에서 하나를 선택해 주세요.",
+ "This to-do has no draft ready to send.": "이 할 일에는 보낼 준비가 된 초안이 없어요.",
  "This to-do has no open task page.": "열려 있는 할 일 페이지가 없어요.",
  "This to-do has no project": "이 할 일에는 프로젝트가 없어요",
  "This to-do has no task page to stop.": "중지할 할 일 페이지가 없어요.",
@@ -6696,6 +6727,7 @@
  "To sign in, type the site's address at the top.": "로그인하려면 맨 위에 사이트 주소를 입력하세요.",
  "To you": "나에게",
  "To {}": "{}에게",
+ "To {}.": "받는 사람: {}.",
  "To {}:": "{}에게:",
  "To {}: {}": "{}에게: {}",
  "To {}: “{}”": "{}에게: “{}”",
@@ -7658,6 +7690,7 @@
  "a kept sign-in is for another account": "저장된 로그인 정보가 다른 계정용이에요",
  "a learned update keeps most of the block": "학습된 업데이트가 블록의 대부분을 유지해요",
  "a learning": "배운 점",
+ "a meeting": "회의",
  "a page": "페이지",
  "a teammate": "팀원",
  "a teammate’s Machine": "팀원의 Machine",
@@ -7717,6 +7750,7 @@
  "brief facts": "핵심 정보",
  "by an agent": "에이전트가",
  "by automated follow-ups": "자동 후속 조치로",
+ "by email": "이메일로",
  "by voice": "음성으로",
  "by {}": "{}님",
  "can’t make it": "참석할 수 없어요",
@@ -7897,6 +7931,7 @@
  "on the [dashboard]({})": "[대시보드]({})에서",
  "on the dashboard": "대시보드에서",
  "on the same project": "같은 프로젝트에서",
+ "on {}": "{}에",
  "only records, threads and files are passed on": "기록, 스레드, 파일만 전달돼요",
  "only you": "나만",
  "only {}": "{}만",
@@ -8275,6 +8310,9 @@
   "other": "이메일 {}개 · {}"
  },
  "{} evening’s digest": "{} 저녁 요약",
+ "{} events": {
+  "other": "{}개 일정"
+ },
  "{} facts live on Graph pages": {
   "other": "Graph 페이지에 있는 사실 {}개"
  },
@@ -8317,6 +8355,7 @@
   "other": "{1} 관련 후속 연락 {0}건 건너뜀"
  },
  "{} for you": "{}용",
+ "{} for {} did not check out": "{}에서 {} 확인에 실패했어요",
  "{} for {} did not check out ({})": "{1}에 대한 {0}이(가) 확인되지 않았어요 ({2})",
  "{} found": "{}개 발견",
  "{} friend requests waiting": {
@@ -8453,6 +8492,9 @@
  "{} meetings today, the first at {}.": {
   "other": "오늘 {}개 회의가 있어요. 첫 회의는 {}예요."
  },
+ "{} meetings today.": {
+  "other": "오늘 회의 {}개가 있어요."
+ },
  "{} meetings.": {
   "other": "{}개 회의예요."
  },
@@ -8509,6 +8551,9 @@
  "{} more ready for your OK.": {
   "other": "승인 대기 중인 항목이 {}개 더 있어요."
  },
+ "{} more waiting.": {
+  "other": "{}개가 더 기다리고 있어요."
+ },
  "{} more, open the day": "하루를 열어 {}개 더 보기",
  "{} morning’s digest": "{} 아침 요약",
  "{} moved to {}": "{}이(가) {}로 이동했어요",
@@ -8528,6 +8573,9 @@
  },
  "{} new to-dos": {
   "other": "새 할 일 {}개"
+ },
+ "{} new to-dos since yesterday.": {
+  "other": "어제 이후 새 할 일 {}개"
  },
  "{} new/changed": "새 항목/변경 항목 {}개",
  "{} newsletters": {
@@ -8570,6 +8618,12 @@
  "{} open in {} with a value": "{1}에서 금액이 있는 진행 중 항목 {0}개",
  "{} open project": "열린 프로젝트 {}개",
  "{} open projects": "열린 프로젝트 {}개",
+ "{} open promises: {}": {
+  "other": "미해결 약속 {}개: {}"
+ },
+ "{} open to-dos with {}: {}": {
+  "other": "{}와 진행 중인 할 일 {}개: {}"
+ },
  "{} or {}": "{} 또는 {}",
  "{} organizations": {
   "other": "조직 {}개"
@@ -8623,6 +8677,9 @@
  },
  "{} promises due today": {
   "other": "오늘 마감인 약속 {}개"
+ },
+ "{} promises due today.": {
+  "other": "오늘 마감되는 약속이 {}개 있어요."
  },
  "{} proposed skills already wait for the owner": "제안된 스킬 {}개가 이미 소유자의 확인을 기다리고 있어요",
  "{} proposes a plan": "{}님이 계획을 제안해요",
@@ -8781,6 +8838,9 @@
  "{} to-dos done.": {
   "other": "완료한 할 일 {}개."
  },
+ "{} to-dos due today.": {
+  "other": "오늘 마감되는 할 일이 {}개 있어요."
+ },
  "{} to-dos for you": {
   "other": "할 일 {}개"
  },
@@ -8789,6 +8849,9 @@
  },
  "{} to-dos held until {}": {
   "other": "{1}까지 보류된 할 일 {0}개"
+ },
+ "{} to-dos ready for your OK.": {
+  "other": "승인만 기다리는 할 일이 {}개 있어요."
  },
  "{} to-dos still need you": {
   "other": "아직 처리해야 할 할 일 {}개"

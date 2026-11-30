@@ -1,11 +1,11 @@
 ---
 title: Android-Benachrichtigungen
 area: connections
-summary: Benachrichtigungen auf deinem Android-Handy über die OpenClaw-App. Sie liest sie nur.
+summary: Benachrichtigungen auf deinem Android-Handy über die OpenClaw-App. Es werden nur Benachrichtigungen gelesen.
 covers: connector:android
 code: onboarding.py, android-notifications.mjs
 site: Show a setup code, Approve, Remove
-translated: 5b08b093662393a1
+translated: daab521544125e31
 ---
 ## Was gelesen wird
 
@@ -13,24 +13,33 @@ Benachrichtigungen auf deinem Android-Handy über die OpenClaw-App. Einmalcodes 
 
 ## Was damit möglich ist
 
-Nichts auf deinem Handy. Sie liest nur Benachrichtigungen.
+Auf deinem Handy kann sie nichts tun. Sie liest nur Benachrichtigungen.
 
-## Verbinden
+## Verbindung herstellen
 
-Auf einer gehosteten Machine:
+Bei einer gehosteten Machine:
 
-1. Installiere OpenClaw aus Google Play auf deinem Handy.
-2. Öffne im Dashboard **Verbindungen**, dann **Andere**, wähle Android-Benachrichtigungen aus und tippe auf **Einrichtungscode zeigen**.
-3. Füge in der OpenClaw-App ein Gateway hinzu und scanne den Code. Tippe dann im Dashboard auf **Freigeben**.
-4. Erlaube den Zugriff auf Benachrichtigungen, wenn die App danach fragt. Aktiviere dann in den App-Einstellungen „Forward Notification Events“, damit Benachrichtigungen sofort ankommen und nicht nur bei der Überprüfung alle 10 Minuten.
+1. Installiere OpenClaw über Google Play auf deinem Handy.
+2. Öffne im Dashboard **Verbindungen** und dann **Andere**. Wähle Android-Benachrichtigungen aus und tippe auf **Einrichtungscode zeigen**.
+3. Füge in der OpenClaw-App ein Gateway hinzu und scanne den Code. Tippe anschließend im Dashboard auf **Freigeben**.
+4. Erlaube den Zugriff auf Benachrichtigungen, wenn die App danach fragt. Aktiviere dann in den Einstellungen der App **Benachrichtigungsereignisse weiterleiten**, damit Benachrichtigungen sofort weitergeleitet werden und nicht erst bei der Prüfung alle 10 Minuten.
 
-Auf deinem eigenen Computer: Kopple das Handy in der OpenClaw-App und führe dann `assistant connect android` aus.
+Auf deinem eigenen Computer koppelst du das Handy in der OpenClaw-App und führst dann `assistant connect android` aus.
+
+## Handy nicht verbunden
+
+Öffne die OpenClaw-App auf dem Handy und versuche es noch einmal.
+
+Ein neues Handy muss zuerst gekoppelt werden:
+
+- Bei einer gehosteten Machine: Tippe auf **Einrichtungscode zeigen** und scanne den Code in der OpenClaw-App, wie unter „Verbindung herstellen“ beschrieben.
+- Auf deinem eigenen Computer: Führe `openclaw qr` in einem Terminal aus und scanne dann den Code in der OpenClaw-App.
 
 ## Verbindung entfernen
 
-- Im Dashboard: Öffne **Verbindungen**, wähle Android aus und tippe auf **Details** und dann auf **Trennen**.
-- Auf einer gehosteten Machine kannst du auf deiner Einrichtungsseite auch daneben auf **Entfernen** tippen.
+- Im Dashboard: Öffne **Verbindungen**, wähle Android und dann **Details**. Tippe anschließend auf **Trennen**.
+- Bei einer gehosteten Machine kannst du auf deiner Einrichtungsseite auch daneben auf **Entfernen** tippen.
 
 ## Verbindung auf dem Handy entfernen
 
-Deaktiviere in den Android-Einstellungen den Benachrichtigungszugriff für die OpenClaw-App oder entkopple das Handy in der OpenClaw-App.
+Deaktiviere in den Android-Einstellungen den Zugriff der OpenClaw-App auf Benachrichtigungen oder entkopple das Handy in der OpenClaw-App.
