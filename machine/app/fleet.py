@@ -556,7 +556,9 @@ class FleetApp:
                 team = self.team_domains() if body['args'].get('source') in ('google', 'microsoft') and hasattr(self, 'team_domains') else ()
                 result = onboarding.connect_delivered(self.config_path, body['args'], team)
             except onboarding.SetupError as error:  # its words name the step, never what it carried
-                return {'ok': False, 'error': error.message}
+                if error.code:  # the redacted label behind those words, for a later look
+                    LOG.warning('connect delivered source=%s failed code=%s', body['args'].get('source'), error.code)
+                return {'ok': False, 'error': error.message, **({'code': error.code} if error.code else {})}
         LOG.info('connect delivered source=%s replies=%s', body['args'].get('source'), result.get('replies'))
         result['restarting'] = restart_self(3)
         return result
