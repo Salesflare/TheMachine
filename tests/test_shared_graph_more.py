@@ -964,7 +964,7 @@ class SharedGraphMore(base.SharedGraph):
         self.judge(self.own, ('cal-2', 'unsure', 'Lee and seats'), ('cal-5', 'personal', 'Family talk'))
         waiting = [w['subject'] for w in self.own.graph_unjudged()]
         self.assertEqual(sorted(waiting[:3]), ['Lee raise', 'LinkedIn conversation', 'Renewal call'])  # the board's: sorted first
-        self.assertNotIn('Unrelated call', waiting)  # a meeting on no board isn't sorted or shared, as before
+        self.assertIn('Unrelated call', waiting[3:])  # a client meeting on no board is sorted too (for its line), after the board's
         self.rounds()
         for box in (self.adm, self.mem):
             everything = self.received(box) + json.dumps(self.team(box))

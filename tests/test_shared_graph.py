@@ -268,6 +268,114 @@ class SharedGraph(unittest.TestCase):
         for text in (BODY, 'Lee Park', 'lee@client.example', 'client.example', 'Renewal quote', 'renewal', HEALTH):
             self.assertNotIn(text, sent)  # every call and all the Network held: sealed
 
+    def test_a_client_meeting_on_no_board_reaches_teammates_as_a_timeline_line(self):
+        """A meeting's guests are in its organizer and attendees, not in from, to or cc. One with a client, on no board,
+        that the review called client goes like a client email: its line on the client's Timeline (never the meeting
+        itself). One with someone kept private, only colleagues, or called sensitive stays. One the review never
+        judged waits for the history pass, which now gets it with its guests."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        meet = lambda n, title, *guests: {
+            'account_id': 'cal', 'source_id': f'cal-{n}', 'kind': 'calendar.event', 'occurred_at': ago(1, n), 'title': title, 'body': 'Agenda', 'deleted': False,
+            'metadata': {'organizer': {'email': 'own1@acme.example'}, 'attendees': [{'email': 'own1@acme.example'}, *({'email': g} for g in guests)],
+                         'end_at': ago(1, n)}}
+        cancelled, declined = meet(6, 'Called off', 'lee@client.example'), meet(7, 'Said no', 'lee@client.example')
+        cancelled['metadata']['status'] = 'cancelled'
+        declined['metadata']['attendees'][0].update({'self': True, 'responseStatus': 'declined'})
+        self.add(self.own, meet(1, 'Renewal walkthrough', 'lee@client.example'), meet(2, 'Intro with Vera', 'lee@client.example', 'vera@secret.example'),
+                 meet(3, 'Team sync', 'adm2@acme.example'), meet(4, 'Price talk', 'lee@client.example'), meet(5, 'Follow-up call', 'lee@client.example'),
+                 cancelled, declined, meet(8, 'Room sync', 'adm2@acme.example', 'conference-room-3@buildingco.onmicrosoft.com'))
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example')
+        self.judge(self.own, ('cal-1', 'client', 'Olive walked Lee through the renewal'), ('cal-2', 'client', 'Olive met Lee and Vera'),
+                   ('cal-3', 'client', 'Olive and Ada synced'), ('cal-4', 'sensitive', 'Olive and Lee talked price'),
+                   ('cal-6', 'client', 'Olive and Lee called it off'), ('cal-7', 'client', 'Olive skipped Lee'), ('cal-8', 'client', 'Olive and Ada in a room'))
+        with self.own.store.connect() as db:
+            scope = sg.Scope(db, ['work', 'cal'], {'acme.example'}, {'own1@acme.example'})
+            row = lambda source: {**dict(db.execute('SELECT * FROM events WHERE source_id=?', (source,)).fetchone()),
+                                  'metadata': json.loads(db.execute('SELECT metadata FROM events WHERE source_id=?', (source,)).fetchone()[0])}
+            views = {s: sg.visibility(db, scope, row(s)) for s in ('cal-1', 'cal-2', 'cal-3', 'cal-4', 'cal-5', 'cal-6', 'cal-7', 'cal-8')}
+            self.assertEqual(views, {'cal-1': 'team', 'cal-2': 'private', 'cal-3': 'internal', 'cal-4': 'sensitive', 'cal-5': 'pending',
+                                     'cal-6': 'other', 'cal-7': 'other', 'cal-8': 'internal'})  # called off, said no to, a room is no client
+            self.assertEqual(scope.company(row('cal-1')['metadata']), 'Client')  # its label says who it is with
+            waiting = [x for x in sg.unjudged(db, scope, 20) if x['event_id'] == row('cal-5')['id']]
+            self.assertEqual(len(waiting), 1)  # the history pass judges it, with who was on it
+            self.assertIn('lee@client.example', waiting[0]['to'])
+            self.assertEqual(waiting[0]['with'], 'Lee')
+        self.rounds()
+        for box in (self.adm, self.mem):
+            lee = next(json.loads(r['body']) for r in self.team(box) if r['kind'] == 'person' and json.loads(r['body'])['name'] == 'Lee Park')
+            lines = {x['line'] for x in lee['timeline']}
+            self.assertIn('Olive walked Lee through the renewal', lines)
+            self.assertFalse(lines & {'Olive met Lee and Vera', 'Olive and Ada synced', 'Olive and Lee talked price', 'Olive and Lee called it off',
+                                      'Olive skipped Lee', 'Olive and Ada in a room'})
+            sent = self.received(box)
+            self.assertNotIn('Renewal walkthrough', sent)  # the meeting itself stays: only its line goes
+            self.assertNotIn('Agenda', sent)
+        # Nothing said in it is drawn on for the team either: no promise of it in a meeting-context answer (nor brief
+        # facts or learnings, which read the same gate), unlike a client email's
+        with self.own.store.connect() as db:
+            gate, stamp = self.own.team_gate(db, FLEET), timeutil.now()
+            ev = lambda s: dict(db.execute('SELECT id,account_id,kind,metadata FROM events WHERE source_id=?', (s,)).fetchone())
+            self.assertEqual((gate(ev('work-1')), gate(ev('cal-1'))), (True, False))
+            for s in ('cal-1', 'work-1'):
+                db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('mine','Lee',?,?,?,?,'open',?,?)",
+                           (f'Promise in {s}', stamp, ev(s)['id'], ev(s)['account_id'], stamp, stamp))
+                db.execute('INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,0)', ('email:lee@client.example', ev(s)['id'], stamp))
+            opened = fleet._shared_promises(db, 'email:lee@client.example', ['work', 'cal'], gate)
+            self.assertEqual([p['what'] for p in opened['you_promised']], ['Promise in work-1'])
+
+    def test_a_project_on_no_board_takes_nothing_from_a_client_meeting_that_goes_as_its_line_only(self):
+        """A client meeting on no board goes as its line on the person's Timeline only. It never makes a project on no
+        board go, nor gives one that goes through mail its next step, stage reason, to-dos or moves."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        self.add(self.own, {'account_id': 'cal', 'source_id': 'cal-1', 'kind': 'calendar.event', 'occurred_at': ago(1), 'title': 'Evaluation call',
+                            'body': 'Agenda', 'deleted': False, 'metadata': {'organizer': {'email': 'own1@acme.example'},
+                                                                             'attendees': [{'email': 'lee@client.example'}], 'end_at': ago(1)}})
+        self.judge(self.own, ('cal-1', 'client', 'Olive walked Lee through the evaluation'))
+        meeting, stamp = self.event_id(self.own, 'cal-1'), timeutil.now()
+        with self.own.store.connect() as db:
+            for name, sources in (('Evaluation: Lee', ['cal-1']), ('Renewal: Lee', ['cal-1', 'work-1'])):
+                pid = graph.label(db, [self.event_id(self.own, s) for s in sources], name, 'review', stamp)
+                db.execute('UPDATE projects SET next_step=?,next_step_event_id=?,stage_reason=?,stage_event_id=? WHERE id=?',
+                           (f'Send the order form for {name}', meeting, f'Lee liked the demo of {name}', meeting, pid))
+                db.execute("INSERT INTO project_moves(project_id,stage,reason,event_id,source,at,created_at) VALUES(?,'Talks',?,?,'review',?,?)",
+                           (pid, f'Lee wants a trial of {name}', meeting, stamp, stamp))
+                db.execute('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,project) VALUES(?,?,?,?,?,?,?,?,?)',
+                           (f'c{pid}', f'c{pid}', f'Book the trial for {name}', '', json.dumps([meeting]), '["cal"]', 'pending', stamp, name))
+        with self.own.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, self.own.config, stamp)
+        self.rounds()
+        for box in (self.adm, self.mem):
+            projects, sent = self.projects_of(box), self.received(box) + json.dumps(self.team(box))
+            self.assertNotIn('Evaluation: Lee', projects)  # by the meeting alone it never goes
+            self.assertIn('Renewal: Lee', projects)  # its client email makes it go
+            self.assertEqual((projects['Renewal: Lee'].get('next'), projects['Renewal: Lee'].get('why')), (None, None))
+            for text in ('order form', 'liked the demo', 'wants a trial', 'Book the trial'):
+                self.assertNotIn(text, sent)
+            lee = next(json.loads(r['body']) for r in self.team(box) if r['kind'] == 'person' and json.loads(r['body'])['name'] == 'Lee Park')
+            self.assertIn('Olive walked Lee through the evaluation', {x['line'] for x in lee['timeline']})  # its line still goes
+        with self.own.store.connect() as db:  # nor does a hand-off offer it as the team's context
+            rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,title,metadata FROM events WHERE id=?', (meeting,))]
+            self.assertEqual(self.own.thread_labels(db, rows)[meeting].get('line_only'), True)
+
+    def test_a_client_meeting_on_no_board_without_a_line_never_goes_as_its_title_to_someone_a_board_was_shared_with(self):
+        """A board shared by name gives that teammate its items' titles as lines. A client meeting on no board is no
+        item of it: without a review line nothing of it goes to them, not even "Meeting: <title>"."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        self.add(self.own, {'account_id': 'cal', 'source_id': 'cal-1', 'kind': 'calendar.event', 'occurred_at': ago(1), 'title': 'Pricing walkthrough',
+                            'body': 'Agenda', 'deleted': False, 'metadata': {'organizer': {'email': 'own1@acme.example'},
+                                                                             'attendees': [{'email': 'lee@client.example'}], 'end_at': ago(1)}})
+        self.judge(self.own, ('cal-1', 'client', ''))
+        board = self.board(self.own, 'Hiring', 'only_you', {'Hire: Ada': ['work-4']})
+        self.own.graph_board_share(board, [{'fleet': FLEET, 'member': 'mem3'}])
+        self.rounds()
+        for box in (self.adm, self.mem):
+            self.assertNotIn('Pricing walkthrough', self.received(box) + json.dumps(self.team(box)))
+
     def brief(self, box):
         with box.store.connect() as db:
             return box.compute(db, 'brief', {'since': ago(30)[:10]}, False, FLEET)
@@ -2090,7 +2198,8 @@ for _name in dir(SharedGraph):
             'test_someone_kept_private_on_one_message_keeps_the_whole_thread_also_what_arrives_later',
             'test_the_messages_read_for_someone_kept_private_give_what_reading_every_message_gives',
             'test_a_reply_that_went_before_is_taken_back_once_its_thread_has_someone_kept_private',
-            'test_only_you_on_a_direct_message_holds_for_what_arrives_in_it_later'):
+            'test_only_you_on_a_direct_message_holds_for_what_arrives_in_it_later',
+            'test_a_client_meeting_on_no_board_reaches_teammates_as_a_timeline_line'):  # a meeting's guests are sealed
         setattr(Sealed, _name, None)  # tests/test_shared_graph_more.py runs its own with message protection on
 
 

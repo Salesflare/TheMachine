@@ -83,15 +83,36 @@ AUTOMATED_LABELS = graph.BULK_LABELS | {'SPAM'}  # what Gmail (and ms_graph's ma
 
 
 def item_people(metadata):
-    """Everyone on a meeting, its notes or a chat, besides addresses(): the organizer and invitees, the host, the contact."""
+    """Everyone on a meeting, its notes or a chat, besides addresses(): the organizer and invitees, the host, the contact.
+    A meeting room is no one (graph.room_like): an outside room address doesn't make a colleagues-only meeting a client's."""
     found = addresses(metadata)
     for a in [metadata.get('organizer'), *(metadata.get('attendees') or [])]:
-        if isinstance(a, dict) and '@' in str(a.get('email') or ''):
+        if isinstance(a, dict) and '@' in str(a.get('email') or '') and not a.get('resource') and not graph.room_like(a['email'], a.get('displayName')):
             found.append(str(a['email']).strip().lower())
     for field in ('host_email', 'contact_email'):
         if '@' in str(metadata.get(field) or ''):
             found.append(str(metadata[field]).strip().lower())
     return found
+
+
+def meets(key, metadata):
+    """Whether a rule's key (an address, or '@domain') is on this thread or meeting."""
+    return any(a == key or '@' + a.rsplit('@', 1)[-1] == key for a in item_people(metadata))
+
+
+def whole(scope, event):
+    """Whether what was said in this event may be drawn on for the team (brief facts, promises in meeting context,
+    learnings): not a meeting, its notes or transcript on no board, which goes to the team as its one line only."""
+    return (event['kind'] not in of(timeline='meetings') or event['id'] in scope.board_items
+            or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items))
+
+
+def skipped(metadata, mine=()):
+    """A meeting that never happened for the owner: canceled, or one they declined."""
+    if metadata.get('status') == 'cancelled':
+        return True
+    return any(isinstance(a, dict) and a.get('responseStatus') == 'declined' and (a.get('self') or str(a.get('email') or '').lower() in mine)
+               for a in metadata.get('attendees') or [])
 
 
 def automated_message(metadata):
