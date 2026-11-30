@@ -64,8 +64,8 @@ def failure(error):
     """An SmtpError for what went wrong before the message went. The server's words are never kept."""
     if isinstance(error, SmtpError):
         return error
-    if isinstance(error, smtplib.SMTPAuthenticationError):
-        return SmtpError('smtp_auth_failed', 401)
+    if isinstance(error, smtplib.SMTPAuthenticationError) and not 400 <= error.smtp_code < 500:
+        return SmtpError('smtp_auth_failed', 401)  # 454 and other 4xx: the server's passing trouble (RFC 4954), below
     if isinstance(error, smtplib.SMTPNotSupportedError):
         return SmtpError('smtp_tls_failed' if 'STARTTLS' in str(error).upper() else 'smtp_no_auth')
     if isinstance(error, (socket.timeout, TimeoutError)):

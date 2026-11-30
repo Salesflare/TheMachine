@@ -153,10 +153,16 @@ def failure(error, login=False):
             return ImapError('imap_tls_failed', retry_after=3600)
         if re.search(r'THROTTL|\[LIMIT\]|too many|rate.?limit|slow down', text, re.I):
             return ImapError('imap_rate_limited', 429, retry_after=600)
-        if re.search(r'\[UNAVAILABLE\]|try again later|temporar|server busy|maintenance', text, re.I):
+        # the server's own trouble (RFC 5530 SERVERBUG, INUSE, CORRUPTION), also when it answers a login with it
+        if re.search(r'\[(UNAVAILABLE|SERVERBUG|INUSE|CORRUPTION)\]|try again later|temporar|server busy|maintenance',
+                     text, re.I):
             return ImapError('imap_unavailable', 503, retry_after=300)
-        if login or re.search(r'AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED|invalid credentials|LOGIN failed|'
-                              r'authentication failed|not authenticated', text, re.I):
+        said_no = re.search(r'AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED|invalid credentials|LOGIN failed|'
+                            r'authentication failed|not authenticated', text, re.I)
+        # A login the server answered with NO is a refused password. One cut off before any answer (a dropped
+        # connection, a BYE without a word about the password) is the network: retried as that, not shown as
+        # a password to type again.
+        if said_no or (login and not isinstance(error, imaplib.IMAP4.abort)):
             # an hour before trying again: repeated wrong passwords can lock the account at the provider
             return ImapError('imap_auth_failed', 401, retry_after=3600)
         if isinstance(error, imaplib.IMAP4.abort):

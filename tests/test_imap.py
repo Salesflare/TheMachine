@@ -6,6 +6,7 @@ import base64
 import datetime as dt
 import email
 import email.policy
+import imaplib
 import json
 import logging
 import re
@@ -173,6 +174,13 @@ class Handler(socketserver.StreamRequestHandler):
             self.send(f'{tag} NO [LIMIT] too many logins, slow down\r\n')
         elif self.server.refuse == 'unavailable':
             self.send(f'{tag} NO [UNAVAILABLE] try again later\r\n')
+        elif self.server.refuse == 'serverbug':
+            self.send(f'{tag} NO [SERVERBUG] internal error\r\n')
+        elif self.server.refuse == 'drop':  # the connection ends before the login is answered
+            return 'bye'
+        elif self.server.refuse == 'bye-refused':  # a refusal said in a BYE, then the tagged NO
+            self.send(f'* BYE [AUTHENTICATIONFAILED] invalid credentials\r\n{tag} NO login failed\r\n')
+            return 'bye'
         elif self.server.users.get(user) == password:
             self.user = user
             self.send(f'{tag} OK signed in\r\n')
@@ -181,7 +189,7 @@ class Handler(socketserver.StreamRequestHandler):
 
     def do_LOGIN(self, tag, rest):
         user, password = [t.decode() for t in tokens(rest)[:2]]
-        self.signed_in(tag, user, password)
+        return self.signed_in(tag, user, password)
 
     def do_AUTHENTICATE(self, tag, rest):
         self.send('+ \r\n')
@@ -503,6 +511,23 @@ class Errors(Base):
         self.assertEqual(self.check(credential='imap-missing').category, 'imap_password_missing')
         self.assertEqual(self.check(imap_host='').category, 'imap_not_configured')
         self.assertEqual(self.check(imap_security='plain').category, 'imap_plaintext_refused')
+
+    def test_only_a_refusal_at_login_asks_for_the_password_again(self):
+        # the server's own trouble or a dropped connection mid-login is retried by itself, not shown as a wrong password
+        self.server.refuse = 'serverbug'
+        self.assertEqual(self.check().category, 'imap_unavailable')
+        self.server.refuse = 'drop'
+        error = self.check()
+        self.assertEqual(error.category, 'imap_network')
+        self.assertNotRegex(str(error), machine_config.SIGNIN_ERROR)
+        self.server.refuse = 'bye-refused'  # a refusal said in a BYE still is one
+        self.assertEqual(self.check().category, 'imap_auth_failed')
+        self.server.refuse = None
+        self.assertEqual(imap_mail.failure(imaplib.IMAP4.error('LOGIN failed'), login=True).category, 'imap_auth_failed')
+        self.assertEqual(imap_mail.failure(imaplib.IMAP4.error('NO odd words'), login=True).category, 'imap_auth_failed')
+        self.assertEqual(imap_mail.failure(imaplib.IMAP4.abort('socket error: EOF'), login=True).category, 'imap_network')
+        self.assertEqual(imap_mail.failure(imaplib.IMAP4.error('[INUSE] mailbox busy'), login=True).category,
+                         'imap_unavailable')
 
     def test_a_server_that_never_answers_times_out(self):
         silent = FakeImap('silent', self.cert, {})
