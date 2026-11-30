@@ -41,7 +41,8 @@ import whatsapp_images
 VOICE_BYTES = 3 * 1024 * 1024  # WhatsApp records voice notes at about 16 to 32 kbps: well over MAX_SECONDS of it
 MAX_SECONDS = 600              # longer ones stay as they were
 TEXT_LIMIT = 8000
-TRIES = whatsapp_images.TRIES  # a download or a transcription that failed this often stops trying
+TRIES = whatsapp_images.TRIES  # a clip charged this many failed tries stays as it was (charged: see missed)
+BACKOFF = (5 * 60, 30 * 60, 2 * 3600, 6 * 3600)  # seconds a clip waits after its 1st, 2nd, 3rd, 4th and later failure
 PER_STEP = 2                   # voice notes one step of the worker takes
 WAIT_DAYS = 3                  # one still waiting after this (no audio provider all that time) is set aside
 DAILY = 200                    # transcription calls a Machine makes in one day (UTC); the rest wait for the next day
@@ -56,6 +57,7 @@ def ensure(db):
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_voice_notes(
         id TEXT PRIMARY KEY,account_id TEXT NOT NULL,source_id TEXT NOT NULL,chat_id TEXT NOT NULL,message_id TEXT NOT NULL,
         event_id INTEGER,status TEXT NOT NULL,size INTEGER,seconds REAL,text TEXT,tries INTEGER NOT NULL DEFAULT 0,
+        misses INTEGER NOT NULL DEFAULT 0,retry_at TEXT,missed_at TEXT,
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(account_id,source_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_voice_notes_status ON whatsapp_voice_notes(status)')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_voice_notes_event ON whatsapp_voice_notes(event_id)')
@@ -142,16 +144,18 @@ def with_voice(event, row):
 # --- the worker's steps ------------------------------------------------------------------------------------------------
 
 def waiting(db, accounts, stamp, limit=PER_STEP):
-    """Voice notes to write down, oldest first, of these connections, within what is left of today's DAILY. Ones that
-    waited WAIT_DAYS are set aside first."""
+    """Voice notes to write down, of these connections, within what is left of today's DAILY: ones that never failed
+    first, oldest first, and one that failed only once its BACKOFF is over, so a clip that fails never holds the rest.
+    Ones that waited WAIT_DAYS are set aside first."""
     ids = list(accounts)
     db.execute("UPDATE whatsapp_voice_notes SET status='failed',updated_at=? WHERE status='waiting' AND created_at<?",
                (stamp, _days_before(stamp, WAIT_DAYS)))
     limit = min(limit, DAILY - asked_today(db, stamp))
     if not ids or limit <= 0:
         return []
-    return [dict(r) for r in db.execute("SELECT * FROM whatsapp_voice_notes WHERE status='waiting' AND tries<? "
-                                        'AND account_id IN (SELECT value FROM json_each(?)) ORDER BY created_at LIMIT ?', (TRIES, json.dumps(ids), limit))]
+    return [dict(r) for r in db.execute(
+        "SELECT * FROM whatsapp_voice_notes WHERE status='waiting' AND tries<? AND (retry_at IS NULL OR retry_at<=?) "
+        'AND account_id IN (SELECT value FROM json_each(?)) ORDER BY misses>0,created_at LIMIT ?', (TRIES, stamp, json.dumps(ids), limit))]
 
 
 def _days_before(stamp, days):
@@ -232,18 +236,30 @@ def check(data, size_said=None):
     return found if found is not None and found <= MAX_SECONDS else None
 
 
-def failed(db, row, stamp, gone=False):
-    """One try that didn't work; after TRIES the voice note stays as it was. gone: it can't be had at all."""
-    tries = TRIES if gone else row['tries'] + 1
-    status = 'waiting' if tries < TRIES else 'failed'
-    db.execute('UPDATE whatsapp_voice_notes SET status=?,tries=?,updated_at=? WHERE id=?', (status, tries, stamp, row['id']))
-    return status
+def gone(db, row, stamp):
+    """A voice note that can't be written down at all (not one, too big or too long): it stays as it was."""
+    db.execute("UPDATE whatsapp_voice_notes SET status='failed',tries=?,updated_at=? WHERE id=?", (TRIES, stamp, row['id']))
+
+
+def missed(db, row, stamp):
+    """Its download or transcription didn't work. Neither wacli nor OpenClaw says whose fault, so the clip waits out
+    its BACKOFF while the others go on, and the failure costs a try only once download and provider were shown to work:
+    another clip was written down after this clip's previous failure. Through an outage nothing is charged, and
+    WAIT_DAYS still bounds it. At TRIES it stays as it was."""
+    worked = db.execute("SELECT max(updated_at) FROM whatsapp_voice_notes WHERE status='heard' AND id<>?", (row['id'],)).fetchone()[0]
+    tries = row['tries'] + bool(row.get('missed_at') and worked and worked > row['missed_at'])
+    misses = row.get('misses', 0) + 1
+    wait = dt.timedelta(seconds=BACKOFF[min(misses, len(BACKOFF)) - 1])
+    db.execute('UPDATE whatsapp_voice_notes SET status=?,tries=?,misses=?,missed_at=?,retry_at=?,updated_at=? WHERE id=?',
+               ('failed' if tries >= TRIES else 'waiting', tries, misses, stamp,
+                (dt.datetime.fromisoformat(stamp) + wait).isoformat(), stamp, row['id']))
 
 
 def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
-    """A voice note written down: its text, the message it belongs to, and run, the (run id, attempt) of the call."""
-    db.execute("UPDATE whatsapp_voice_notes SET status='heard',event_id=?,size=?,seconds=?,text=?,tries=0,updated_at=?,run_id=?,run_attempt=? "
-               'WHERE id=?', (event_id, size, length, text, stamp, *run, row['id']))
+    """A voice note written down: its text, the message it belongs to, and run, the (run id, attempt) of the call. Its
+    time shows the download and the provider work (missed)."""
+    db.execute("UPDATE whatsapp_voice_notes SET status='heard',event_id=?,size=?,seconds=?,text=?,tries=0,misses=0,missed_at=NULL,"
+               'retry_at=NULL,updated_at=?,run_id=?,run_attempt=? WHERE id=?', (event_id, size, length, text, stamp, *run, row['id']))
 
 
 def ready(config, run=subprocess.run):

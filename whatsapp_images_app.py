@@ -174,8 +174,6 @@ class WhatsAppImagesApp:
         done = 0
         for row in rows:
             done += self.whatsapp_voice_take(accounts[row['account_id']], row, run)
-            if not self.whatsapp_voice_ready(run):
-                break  # the provider is down (whatsapp_voice_take): the rest wait too
         return done
 
     def whatsapp_voice_take(self, account, row, run=subprocess.run):
@@ -207,24 +205,14 @@ class WhatsAppImagesApp:
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
         with self.store.connect() as db:
-            if said is None and length is None:
-                whatsapp_voice.failed(db, row, now())
-                return False
-            if length is None:
-                whatsapp_voice.failed(db, row, now(), gone=True)  # not a voice note, too big or too long
+            if said is not None and length is None:
+                whatsapp_voice.gone(db, row, now())  # not a voice note, too big or too long
                 return False
             if text is None:
-                # OpenClaw names no cause, so the pattern does: right after a different clip failed too, it is the
-                # provider (a sign-in or key that stopped working, quota): no try counted, the note waits, and voice
-                # notes hold for an hour (whatsapp_voice_ready). Otherwise this clip's own try counts, and only its own.
-                last, self._wa_voice_failed = getattr(self, '_wa_voice_failed', None), row['id']
-                if last and last != row['id']:
-                    self._wa_voice_ready = (time.monotonic() + 3600, False)
-                    LOG.info('whatsapp voice notes held: different clips failed in a row')
-                    return False
-                whatsapp_voice.failed(db, row, now())
+                # the download or the call didn't work, and nothing says whose fault: the clip backs off, uncharged
+                # until another clip is written down after it (whatsapp_voice.missed, heard)
+                whatsapp_voice.missed(db, row, now())
                 return False
-            self._wa_voice_failed = None
             # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)
             stamp = run_stamp.direct(db, self.config, 'voice', now(), self.store.code_version, None, seen)
             run_stamp.ended(db, stamp[0], 'ok', now())

@@ -9,12 +9,14 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import graph
 import run_stamp
 import sources
 import timeutil
 import whatsapp_images
+import whatsapp_images_app
 import whatsapp_voice as v
 import work_removal
 import machine.main as machine_main
@@ -69,11 +71,11 @@ class OpenClaw:
 class Source:
     """wacli's media download, faked: writes the made-up clip where it was asked to."""
     def __init__(self, data=None, fail=False):
-        self.data, self.fail, self.calls, self.by_mid = ogg() if data is None else data, fail, [], {}
+        self.data, self.fail, self.calls, self.by_mid, self.missing = ogg() if data is None else data, fail, [], {}, set()
 
     def download(self, chat, mid, target):
         self.calls.append((chat, mid))
-        if self.fail:
+        if self.fail or mid in self.missing:
             raise sources.SourceError('whatsapp_media_unavailable')
         data = self.by_mid.get(mid, self.data)
         Path(target).write_bytes(data)
@@ -100,6 +102,30 @@ class VoiceTests(unittest.TestCase):
 
     def step(self, app=None):
         return (app or self.app()).whatsapp_voice_step(self.openclaw)
+
+    def clock(self):
+        """A simulated clock for the voice step from now on: the returned advance(minutes) moves it on."""
+        at = [dt.datetime.fromisoformat(timeutil.now())]
+        patcher = mock.patch('whatsapp_images_app.now', lambda: at[0].isoformat())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def advance(minutes):
+            at[0] += dt.timedelta(minutes=minutes)
+        return advance
+
+    def run_for(self, advance, hours, every=2, until=None):
+        """Steps the worker every `every` minutes for `hours` of the simulated clock (or until until() holds)."""
+        app = self.app()
+        for _ in range(int(hours * 60 / every)):
+            self.step(app)
+            if until and until():
+                return True
+            advance(every)
+        return False
+
+    def transcribed(self):
+        return sum('transcribe' in c for c in self.openclaw.calls)
 
     def sync(self, account, *rows):
         events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
@@ -236,20 +262,26 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(any('transcribe' in c for c in self.openclaw.calls))
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-voice-*')), [])
 
-    def test_a_download_or_a_transcription_that_fails_is_tried_then_left_as_it_was(self):
+    def test_a_clip_that_fails_while_others_go_through_is_charged_its_tries_then_left_as_it_was(self):
+        # one clip whose download fails and one the provider can't write down, while new voice notes keep arriving and
+        # are written down: each of their failures after one of those is charged, and at TRIES they stay as they were
+        advance = self.clock()
         self.turn_on()
-        self.sync(WORK, raw())
-        self.source.fail = True
-        for _ in range(v.TRIES + 1):
-            self.step()
-        self.assertEqual((len(self.source.calls), self.notes()[0]['status']), (v.TRIES, 'failed'))
-        self.sync(WORK, raw('VOICE-2'))
-        self.source.fail, self.openclaw.ok = False, False
-        for _ in range(v.TRIES + 1):
-            self.step()
-        self.assertEqual([n['status'] for n in self.notes()], ['failed', 'failed'])
-        self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), v.TRIES)
-        self.assertEqual(self.body(mid='VOICE-2')[0], 'Sent audio')
+        self.source.missing = {'VOICE-GONE'}
+        self.source.by_mid = {'VOICE-BAD': ogg(pad=41)}
+        self.openclaw.bad = len(ogg(pad=41))
+        self.sync(WORK, raw('VOICE-GONE'), raw('VOICE-BAD'))
+        app = self.app()
+        for n in range(48):  # a new good voice note every 10 minutes, for 8 hours
+            self.sync(WORK, raw(f'VOICE-OK-{n}'))
+            self.step(app)
+            advance(10)
+        notes = {n['message_id']: n for n in self.notes()}
+        self.assertEqual({m: (notes[m]['status'], notes[m]['tries']) for m in ('VOICE-GONE', 'VOICE-BAD')},
+                         {'VOICE-GONE': ('failed', v.TRIES), 'VOICE-BAD': ('failed', v.TRIES)})
+        self.assertEqual({n['status'] for m, n in notes.items() if m.startswith('VOICE-OK')}, {'heard'})
+        self.assertEqual(self.source.calls.count((CHAT, 'VOICE-GONE')), v.TRIES + 1)  # its first failure, then 3 charged
+        self.assertEqual(self.body(mid='VOICE-BAD')[0], 'Sent audio')
 
     def test_a_few_per_step_and_set_aside_after_waiting_days(self):
         self.turn_on()
@@ -293,31 +325,50 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual((self.source.calls, self.notes()), ([], []))
         self.assertEqual((self.body()[0], self.body(HOME, 'VOICE-2')[0]), ('Sent audio', 'Sent audio'))
 
-    def test_a_provider_that_is_down_counts_no_try_and_the_notes_wait(self):
-        # OpenClaw gives no error code, so its words are never read: different clips failing in a row is the provider
+    def test_one_voice_note_through_an_eight_hour_outage_is_written_down_after(self):
+        # OpenClaw gives no error code, so its words are never read: nothing is charged until another clip goes through
+        advance = self.clock()
         self.turn_on()
-        self.sync(WORK, raw(), raw('VOICE-2'), raw('VOICE-3'))
+        self.sync(WORK, raw())
         self.openclaw.refuse = 'Error: No transcript returned for audio'
-        app = self.app()
-        self.assertEqual(self.step(app), 0)
-        self.assertEqual(sorted(n['tries'] for n in self.notes()), [0, 0, 1])  # the first clip's own try, then the hold
-        self.assertEqual(self.step(app), 0)  # held: nothing more is asked for a while
-        self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), 2)
+        self.run_for(advance, 8)
+        note, = self.notes()
+        self.assertEqual((note['status'], note['tries']), ('waiting', 0))
+        self.assertLessEqual(self.transcribed(), 5)  # backed off: after 5 min, 30 min, 2 h, then every 6 h
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-voice-*')), [])  # the audio still goes
         self.openclaw.refuse = None
-        app = self.app()  # the hold ends
-        self.assertEqual(self.step(app) + self.step(app), 3)  # written down after all
+        self.assertTrue(self.run_for(advance, 7, until=lambda: self.notes()[0]['status'] == 'heard'))
+        self.assertIn(SAID[:20], self.body()[0])
 
-    def test_one_bad_clip_counts_its_own_tries_and_never_holds_the_rest(self):
+    def test_three_voice_notes_through_an_eight_hour_outage_are_all_written_down_after(self):
+        advance = self.clock()
         self.turn_on()
-        self.source.by_mid = {'VOICE-1': ogg(pad=41)}  # a clip the provider can't write down, whatever it says
+        self.sync(WORK, raw(), raw('VOICE-2'), raw('VOICE-3'))
+        self.openclaw.ok = False
+        self.run_for(advance, 8)
+        self.assertEqual({(n['status'], n['tries']) for n in self.notes()}, {('waiting', 0)})
+        self.assertLessEqual(self.transcribed(), 15)
+        self.openclaw.ok = True
+        self.assertTrue(self.run_for(advance, 7, until=lambda: {n['status'] for n in self.notes()} == {'heard'}))
+
+    def test_bad_clips_in_front_never_hold_the_good_ones(self):
+        advance = self.clock()
+        self.turn_on()
+        self.source.by_mid = {'VOICE-1': ogg(pad=41), 'VOICE-2': ogg(pad=41)}  # clips the provider can't write down
         self.openclaw.bad = len(ogg(pad=41))
         self.sync(WORK, raw(), raw('VOICE-2'), raw('VOICE-3'), raw('VOICE-4'))
         app = self.app()
-        for _ in range(3):
-            self.step(app)
+        self.assertEqual(self.step(app), 0)  # the two bad ones, oldest first
+        advance(1)
+        self.assertEqual(self.step(app), 2)  # the next step takes the good ones
         self.assertEqual({n['message_id']: (n['status'], n['tries']) for n in self.notes()},
-                         {'VOICE-1': ('failed', v.TRIES), 'VOICE-2': ('heard', 0), 'VOICE-3': ('heard', 0), 'VOICE-4': ('heard', 0)})
+                         {'VOICE-1': ('waiting', 0), 'VOICE-2': ('waiting', 0), 'VOICE-3': ('heard', 0), 'VOICE-4': ('heard', 0)})
+        self.sync(WORK, raw('VOICE-5'))
+        advance(10)  # the bad ones' backoff is over, and a new one arrived: the new one goes first
+        self.step(app)
+        self.assertEqual(self.notes()[-1]['status'], 'heard')
+        self.assertEqual({n['message_id']: n['tries'] for n in self.notes() if n['status'] == 'waiting'},
+                         {'VOICE-1': 1, 'VOICE-2': 0})  # VOICE-1 failed again after good ones went through: charged
 
     def test_a_day_has_a_cap_and_the_rest_waits_for_the_next(self):
         self.turn_on()
@@ -335,18 +386,20 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual((v.asked_today(db, tomorrow), len(v.waiting(db, [WORK['id']], tomorrow))), (0, v.PER_STEP))
 
     def test_the_cap_counts_every_call_and_is_kept(self):
+        advance = self.clock()
         self.turn_on()
         self.sync(WORK, raw())
         self.openclaw.ok = False
-        for _ in range(v.TRIES):
-            self.step()  # one note, a call each try: each counts
-        self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), v.TRIES)
+        for _ in range(3):
+            self.step()  # one note, a call each time its backoff is over: each counts
+            advance(31)
+        self.assertEqual(self.transcribed(), 3)
         with self.store.connect() as db:
-            self.assertEqual(v.asked_today(db, timeutil.now()), v.TRIES)
+            self.assertEqual(v.asked_today(db, whatsapp_images_app.now()), 3)
             db.execute('DELETE FROM whatsapp_voice_notes')  # a note that goes takes none of its calls with it
         self.store = machine_main.Store(self.config['database'], protect=True)  # nor does a restart
         with self.store.connect() as db:
-            self.assertEqual(v.asked_today(db, timeutil.now()), v.TRIES)
+            self.assertEqual(v.asked_today(db, whatsapp_images_app.now()), 3)
 
     def test_it_waits_for_reviews_paused_work_and_an_audio_provider(self):
         self.turn_on()

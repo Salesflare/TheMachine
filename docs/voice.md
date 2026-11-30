@@ -54,7 +54,10 @@ else makes it read again.
   **Automatic** falls back to this Machine.
 
 WhatsApp voice notes (`whatsapp_voice.py`) take the same `openclaw infer audio transcribe` CLI without `--model`, at
-the same lower priority, never the local engine: it has no decoder for their Ogg Opus.
+the same lower priority, never the local engine: it has no decoder for their Ogg Opus. OpenClaw names no cause when one
+fails, so a clip that fails waits 5 minutes, then 30 minutes, 2 hours and 6 hours, while the others go on. A failure
+costs it a try only after another clip went through since its last one; after 3 it stays "Sent audio". Through an
+outage nothing is charged, and a note still waiting after 3 days is set aside.
 
 ## Getting ready ahead of time
 
