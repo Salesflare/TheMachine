@@ -1,38 +1,38 @@
 ---
 title: Configura una Machine alojada
 area: getting-started
-summary: Inicia sesión, disfruta de tus días gratis, conecta tu correo y elige tu IA. Solo te llevará unos minutos.
+summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu IA. Tardarás unos minutos.
 code: onboarding.py, dashboard.html
 site: Mail and Calendar, Your AI, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use an authenticator app instead, Add to Claude, Back
 order: 1
-translated: 45dda198434fcd3a
+translated: 114b5cf3853a4546
 ---
-Una Machine alojada funciona en la nube, en la UE, solo para ti. Nos encargamos de mantenerla en funcionamiento y actualizada.
+Una Machine alojada funciona en la nube, en la UE, solo para ti. Nos encargamos de mantenerla en marcha y actualizarla.
 
 ## Regístrate
 
-1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en la misma pantalla se te pedirá acceso a Gmail y Calendar. Concédelo y tu correo quedará conectado, sin que tengas que pasar por otra pantalla de Google.
-2. Elige el tamaño y la dirección de tu Machine. Los primeros {trial_days} días son gratis y no se te cobrará nada hasta que terminen. Si durante la configuración no te piden una tarjeta, añádela en la página de tu cuenta antes de que terminen.
-3. Pulsa **Añadir una passkey** y usa tu huella, tu rostro o el PIN de tu dispositivo. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación en su lugar**, escanea el código, escribe los seis dígitos y pulsa **Activar**. Guarda los códigos de recuperación que aparecen después.
+1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en esa misma pantalla también te pedirá acceso a Gmail y Calendar. Dales permiso y tu correo quedará conectado, sin que tengas que volver a iniciar sesión en Google.
+2. Elige el tamaño y la dirección de tu Machine. Los primeros {trial_days} días son gratis y no te cobraremos nada hasta que terminen. Si durante la configuración no te pide una tarjeta, añádela a tu cuenta antes de que acaben.
+3. Pulsa **Añadir una clave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**. Escanea el código, escribe los seis dígitos y pulsa **Activar**.
 
 ## Tu página de configuración
 
-La configuración tiene un paso por pantalla: tu plan, tu passkey, después **Correo y Calendario** y **Tu IA**. En la parte superior se muestra en qué paso estás. Tu Machine se inicia en segundo plano, así que no tienes que esperar.
+La configuración tiene un paso por pantalla: tu plan, tu clave de acceso, **Correo y calendario** y, por último, **Tu IA**. En la parte superior verás en qué paso estás. Tu Machine se inicia en segundo plano, así que no tendrás que esperar.
 
-1. **Correo y Calendario**: pulsa **Conectar Google** o **Conectar Microsoft**. Se empezará con la cuenta que usaste para registrarte. ¿Ya diste acceso a Gmail y Calendar al registrarte con Google? Entonces se omite este paso y se pasa a la configuración de tu IA. El tipo de cuenta, de trabajo o personal, se determina por la dirección. Puedes cambiarlo después en tu cuenta. Consulta [Gmail](gmail.md) y [Microsoft](microsoft.md).
-2. **Tu IA**: inicia sesión con ChatGPT o Claude, o pega una clave de tu proveedor de IA. Si usas Claude, pega el código de la página de Claude. ¿No tienes un plan? Consigue ChatGPT o Claude, o usa una clave: en este paso encontrarás el enlace a la página de claves de cada proveedor, que te cobrará según el uso. Consulta [ChatGPT](chatgpt.md).
-**Atrás** y el botón de retroceso del navegador te llevan al paso anterior. Cuando el correo y tu IA funcionen, llegarás al panel.
+1. **Correo y calendario**: pulsa **Conectar Google** o **Conectar Microsoft**. Se empezará con la cuenta que usaste para registrarte. ¿Ya diste permiso para usar Gmail y Calendar al registrarte con Google? En ese caso, la configuración omite este paso y continúa con tu IA. La dirección determina si la cuenta es de trabajo o personal; puedes cambiarlo más tarde en tu cuenta. Consulta [Gmail](gmail.md) y [Microsoft](microsoft.md).
+2. **Tu IA**: inicia sesión con ChatGPT o Claude, o pega una clave de tu proveedor de IA. Si usas Claude, pega el código de su página. ¿No tienes un plan? Contrata ChatGPT o Claude, o usa una clave. El paso incluye un enlace a la página de claves de cada proveedor, que te cobrará según el uso. Consulta [ChatGPT](chatgpt.md).
+**Atrás** y el botón para volver de tu navegador te llevan al paso anterior. Cuando el correo y tu IA funcionen, llegarás a tu panel.
 
-Tus primeras tareas aparecerán allí: tu Machine revisa primero los correos más recientes y después los de los últimos 7 días. Si nada requiere tu atención, te dirá qué ha leído y qué puedes conectar a continuación. Si una revisión falla, se vuelve a intentar en unos minutos. Si sigue fallando, se indicará en la lista.
+Tus primeras tareas aparecerán allí: tu Machine revisa primero el correo más reciente y luego los últimos 7 días. Si nada requiere tu atención, te dirá qué ha leído y qué puedes conectar después. Si una comprobación falla, volverá a intentarlo en unos minutos. Si sigue fallando, aparecerá indicado en la lista.
 
-Durante la configuración no se te pide nada opcional. Después, **Añade más cuando quieras**, en la página de configuración, incluye **Más fuentes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) y [Codex](hand-to-agent.md). El panel también te sugiere fuentes cuando puede ser útil, como GitHub cuando siguen llegando correos suyos.
+La configuración no te pide nada opcional. Después, en la página de configuración, **Añadir más cuando quieras** incluye **Más fuentes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) y [Codex](hand-to-agent.md). Tu panel también te sugerirá alguna fuente cuando sea útil, como GitHub si sigue llegando correo suyo.
 
-Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. **Añadir a Claude** te permite preguntarle a Claude sobre tus correos y tareas. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu teléfono: consulta [Instala la app y activa las notificaciones](phone-app.md).
+Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. **Añadir a Claude** te permite preguntarle a Claude sobre tu correo y tus tareas. Para recibir notificaciones, añade The Machine a la pantalla de inicio de tu móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md).
 
 ## Pide una fuente
 
-¿Te falta una fuente? En **Fuentes**, en **Pedir una fuente**, indica el servicio y qué quieres leer, y pulsa **Crearlo**. Tu propia IA la crea y la prueba en tu Machine. Si decides compartirla, The Machine la ofrece a todo el mundo en GitHub por ti. No necesitas una cuenta de GitHub. Para que se te reconozca como creador, [conecta GitHub](github.md).
+¿Falta alguna fuente? En **Fuentes**, en **Pedir una fuente**, indica el servicio y qué quieres leer. Después, pulsa **Crear**. Tu propia IA la crea y la prueba en tu Machine. Si decides compartirla, The Machine la ofrecerá en GitHub para que cualquiera pueda usarla. No necesitas una cuenta de GitHub; [conecta GitHub](github.md) para que aparezca tu nombre como autor.
 
 ## Vuelve más tarde
 
-Tu página de configuración seguirá disponible en app.themachine.computer/setup. Desde allí puedes añadir o quitar fuentes cuando quieras. En el panel, **Ajustes** incluye **Abrir cuenta**.
+Tu página de configuración seguirá disponible en app.themachine.computer/setup. Allí puedes añadir o quitar fuentes cuando quieras. En el panel, **Ajustes** incluye **Abrir cuenta**.
