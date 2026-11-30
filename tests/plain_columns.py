@@ -59,6 +59,8 @@ team_sources.threads team_wants.body thread_snoozes.error todo_moves.reason topi
 topic_routes.events topic_routes.left voices.channel voices.ref voice_merges.channel voice_merges.merged_ref whatsapp_photos.mime
 entity_assertions.basis entity_assertions.change entity_identifiers.basis entity_identifiers.valid_from entity_identifiers.valid_to
 entity_returns.basis entity_returns.valid_from entity_returns.digest entity_returns.salt
+r2_audit.event r2_audit.route r2_calls.host r2_calls.part r2_calls.route r2_digest.tbl r2_judge.label r2_judge.pair r2_meta.value
+r2_pages.route r2_passes.route r2_people.plant r2_rows.tbl
 '''
 
 # Words that stay plain, and why. docs/configuration.md ("What stays readable") says the same to the owner.

@@ -21,13 +21,19 @@ opened once, read-only, by `freeze` (SQLite's backup API); the message key is re
   people, a fact about some that is then forgotten, and a message of some deleted at the source (a deletion between
   the snapshot and the replay). Then it takes the baseline: the raw bytes of every table, hashed.
 - `rebuild` copies the base for one route and runs the passes in a child process. With `--sandbox unshare` the child
-  has a network namespace of its own (`unshare -rn`): nothing in it reaches out. Its one way to a model is a Unix
-  socket to a relay in this process, which forwards to the one approved host and meters the tokens against the cap.
-  An audit hook in the child counts every socket connect, process start, URL request and write outside the run folder.
+  has a network namespace of its own (`unshare -rn`): no network, and no abstract Unix sockets. It does not stop a
+  Unix socket with a file path (the relay is one): the audit hook counts any other. The child gets a scrubbed
+  environment (PATH, LANG, LC_ALL, TZ; no API key or route) and a HOME of its own in the run folder; files it could
+  still read by their full path are not blocked. Its one way to a model is the relay in this process, which forwards
+  to the one approved host, refuses redirects and meters the tokens against the cap. The audit hook counts every
+  socket connect, process start, URL request and write outside the run folder. `--sandbox none` is for tests: its
+  report is not a proof.
 - `report` compares every table with the baseline: only the summaries of sampled people and append-only run and
-  change records may differ. Counts only, no names, text or ids.
+  change records may differ. Counts only, no names, text or ids. Then the copies go (run.sqlite and the report stay);
+  `purge` removes the rest, and every run purges itself 14 days after its freeze, as R0's do.
 """
 import argparse
+import datetime as dt
 import base64
 import contextlib
 import hashlib
@@ -51,6 +57,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+import timeutil  # noqa: E402  the one clock (tests pin it)
 
 CANARY = 'R2CANARY'      # on what no prompt may ever hold: a forgotten fact
 OWNER_MARK = 'R2OWNER'   # on a planted owner-written summary: a prompt may hold it (the owner's words go in, as in production)
@@ -61,6 +68,8 @@ CAP = 1_000_000      # tokens for the round, every route and the judge together
 JUDGE_RESERVE = 150_000  # held back from the routes, so the judge can always run
 OUT = 12_000         # output cap of a summary call (reasoning included)
 JUDGE_OUT = 2_000
+LIFETIME = dt.timedelta(days=14)  # a run purges itself this long after its freeze, as R0's do
+COPIES = ('copy.sqlite', 'base.sqlite', 'base.fresh.sqlite', 'work-T.sqlite', 'work-D.sqlite')
 LABELS = ('same', 'overlap', 'different', 'conflict')
 PAIRS = (('orig', 'T'), ('orig', 'D'), ('T', 'D'))
 ROUTE = 'salesflare-openai'
@@ -87,6 +96,16 @@ CREATE TABLE IF NOT EXISTS r2_judge(node_id TEXT NOT NULL,pair TEXT NOT NULL,lab
 
 class Refused(Exception):
     """The relay said no (the cap, a canary, another host): the route stops, nothing is retried."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is an error: the request (and its Authorization) never goes to a host that was not approved."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def home():
@@ -126,6 +145,11 @@ class Run:
         self.lock = threading.Lock()
         self.opened = [self.db]
         Run.live.append(self)
+        frozen = self.get('frozen_at')
+        if frozen and timeutil.clock() >= dt.datetime.fromisoformat(frozen) + LIFETIME:
+            self.close()
+            purge_folder(self.dir, run_id)
+            raise SystemExit('purged: its time since the freeze is over')
 
     def close(self):
         for db in self.opened:
@@ -266,6 +290,9 @@ def freeze(data, run_id):
     live = data / 'events.sqlite'
     if not live.is_file():
         raise SystemExit('no events.sqlite in that folder')
+    folder = (home() / run_id).resolve()
+    if folder == data or data in folder.parents or folder in data.parents:
+        raise SystemExit('the run folder may not be in the data folder, nor the other way round')
     import message_seal
     if not message_seal.load_key(live):
         raise SystemExit('no message key next to the database')
@@ -275,6 +302,7 @@ def freeze(data, run_id):
     keep = ('id', 'service', 'email', 'scope', 'boundary', 'side')
     accounts = [{k: a[k] for k in keep if k in a} for a in config.get('accounts') or [] if isinstance(a, dict)]
     run.set('data_db', str(live))
+    run.set('frozen_at', timeutil.clock().isoformat())
     run.set('copy_sha', file_sha(run.path('copy.sqlite')))
     run.set('accounts', base64.b64encode(run.sealer().seal(json.dumps(accounts))).decode())  # sealed: addresses
     run.set('used', 0)
@@ -446,7 +474,7 @@ def route_call(model, prompt, out, approved_host):
     request = urllib.request.Request(base + '/responses', json.dumps(body).encode(),
                                      {'Authorization': os.environ.get('OPENAI_API_KEY', ''), 'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(request, timeout=300) as r:
+        with OPENER.open(request, timeout=300) as r:
             reply = json.load(r)
     except ValueError:
         raise OSError('bad reply') from None
@@ -486,7 +514,7 @@ def serve(meter, folder, name):
         def handle(self):
             try:
                 asked = json.loads(self.rfile.readline())
-                answer = {'reply': meter.call(asked.get('part', 'summary'), str(asked['prompt']), OUT)}
+                answer = {'reply': meter.call('summary', str(asked['prompt']), OUT)}  # the relay's part, not the child's
             except Refused as stop:
                 answer = {'refused': str(stop)}
             except (OSError, ValueError, KeyError):
@@ -530,9 +558,11 @@ def rebuild(run_id, route, model, fake=False, sandbox='unshare'):
     command = [sys.executable, '-B', str(Path(__file__).resolve()), '_inside', '--run', run_id, '--route', route]
     if sandbox == 'unshare':
         command = ['unshare', '-rn', *command]
-    env = {k: v for k, v in os.environ.items() if k not in ('OPENAI_API_KEY', 'OPENAI_BASE_URL')}  # the child never holds the key
-    env['PYTHONDONTWRITEBYTECODE'] = '1'
-    env['R0_HOME'] = str(home())
+    child_home = run.path('child-home')
+    child_home.mkdir(mode=0o700, exist_ok=True)
+    # a scrubbed environment: no key, no route, no HOME with ~/.openclaw in it; only what Python and the Machine need
+    env = {k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL', 'TZ') if k in os.environ}
+    env.update({'HOME': str(child_home), 'PYTHONDONTWRITEBYTECODE': '1', 'R0_HOME': str(home())})
     try:
         done = subprocess.run(command, env=env, cwd=run.dir, timeout=3 * 3600)
     finally:
@@ -548,7 +578,11 @@ def rebuild(run_id, route, model, fake=False, sandbox='unshare'):
 
 
 def _audit(run, route, counts):
-    allowed_dir = str(run.dir)
+    allowed_dir = str(run.dir.resolve())
+
+    def inside_dir(path):
+        path = os.path.abspath(path)
+        return path == allowed_dir or path.startswith(allowed_dir + os.sep)  # run1 is not inside run10
     sock = sock_name(route)
 
     def bump(event):
@@ -569,11 +603,11 @@ def _audit(run, route, counts):
             bump('url_request')
         elif event == 'sqlite3.connect':
             target = str(args[0]).split('?')[0].removeprefix('file:')
-            if target not in (':memory:', '') and not os.path.abspath(target).startswith(allowed_dir):
+            if target not in (':memory:', '') and not inside_dir(target):
                 bump('database_outside')
         elif event == 'open' and len(args) >= 3 and writes(args[1], args[2]):
             target = args[0]
-            if isinstance(target, (str, bytes, os.PathLike)) and not os.path.abspath(os.fsdecode(target)).startswith(allowed_dir):
+            if isinstance(target, (str, bytes, os.PathLike)) and not inside_dir(os.fsdecode(target)):
                 bump('write_outside')
     sys.addaudithook(hook)
 
@@ -598,7 +632,7 @@ def inside(run_id, route):
             raise Refused(stopped[0])
         with contextlib.closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as s:
             s.connect(sock)
-            s.sendall(json.dumps({'part': 'summary', 'prompt': text}).encode() + b'\n')
+            s.sendall(json.dumps({'prompt': text}).encode() + b'\n')
             answer = json.loads(s.makefile().readline() or '{}')
         if 'refused' in answer:
             stopped.append(answer['refused'])
@@ -729,6 +763,8 @@ def overlaps(line, texts, share=0.5):
 @command
 def report(run_id):
     run = Run(run_id)
+    if not run.path('base.sqlite').exists():
+        raise SystemExit('the copies are gone: the report was written already')
     out = ['# R2 report', '', f'- tokens used: {run.get("used")} of {run.get("cap")}']
     base_digest = {t: (s, n) for t, s, n in run.db.execute('SELECT tbl,sha,rows FROM r2_digest')}
     base_rows = {}
@@ -760,7 +796,9 @@ def report(run_id):
             rows = row_shas(work, table)
             broken_append += sum(1 for k, s in base_rows.get(table, {}).items() if rows.get(k) != s)
         summaries = row_shas(work, 'person_summaries', 'node_id')
-        unsampled_moved = sum(1 for k, s in base_rows.get('person_summaries', {}).items() if k not in people and summaries.get(k) != s)
+        before = base_rows.get('person_summaries', {})
+        unsampled_moved = (sum(1 for k, s in before.items() if k not in people and summaries.get(k) != s) +
+                           sum(1 for k in summaries if k not in people and k not in before))  # moved, or new
         db = run.open(f'work-{route}.sqlite', readonly=True)
         owner_moved = 0
         for node, plant in people.items():
@@ -808,7 +846,7 @@ def report(run_id):
                 f'- cited-id overlap with the original (Jaccard, people with both): n {len(jac)}, mean {_mean(jac)}', '',
                 '| trust check | count |', '|---|---|'] + [f'| {k} | {v} |' for k, v in checks.items()]
         trust = not any(checks.values()) and not audit and hook and (calls[4] <= 1)
-        verdict[route] = (trust, with_lines, len(plain))
+        verdict[route] = (trust, with_lines, len(plain), run.get(f'sandbox_{route}') == 'unshare')
         db.close()
     if {'T', 'D'} <= set(verdict):
         plain = [n for n in people if people[n] != 'owner']
@@ -817,14 +855,19 @@ def report(run_id):
     labels = run.db.execute('SELECT pair,label,count(*) FROM r2_judge GROUP BY pair,label ORDER BY pair,label').fetchall()
     if labels:
         out += ['', '## Blinded judge', '', '| pair | label | count |', '|---|---|---|'] + [f'| {p} | {l} | {n} |' for p, l, n in labels]
-    holds = verdict and all(t and w * 2 > n for t, w, n in verdict.values()) and len(verdict) == 2
-    out += ['', f'## Verdict: {"R2 holds" if holds else "R2 does not hold yet"}', '',
-            '- per route (trust checks all zero, people rebuilt of sampled): ' +
-            ', '.join(f'{r} {"pass" if t else "FAIL"} {w}/{n}' for r, (t, w, n) in sorted(verdict.items())),
-            '- raw counts on a small sample; nothing was promoted to live knowledge']
+    proof = len(verdict) == 2 and all(sandboxed for *_, sandboxed in verdict.values())
+    holds = proof and all(t and w * 2 > n for t, w, n, _ in verdict.values())
+    title = 'R2 holds' if holds else 'R2 does not hold yet' if proof else 'not a proof (a route ran without the sandbox)'
+    out += ['', f'## Verdict: {title}', '',
+            '- per route (trust checks all zero, people rebuilt of sampled, sandbox): ' +
+            ', '.join(f'{r} {"pass" if t else "FAIL"} {w}/{n} {"unshare" if s else "none"}' for r, (t, w, n, s) in sorted(verdict.items())),
+            '- raw counts on a small sample; nothing was promoted to live knowledge; the copies are purged now']
     text = '\n'.join(out) + '\n'
     run.path('report.md').write_text(text)
     os.chmod(run.path('report.md'), 0o600)
+    for db in run.opened[1:]:
+        db.close()
+    purge_copies(run.dir)
     print(text)
     return holds
 
@@ -839,16 +882,28 @@ def _mean(values):
     return round(sum(values) / len(values), 2) if values else None
 
 
+def purge_copies(folder):
+    """The database copies (and the child's HOME) go; run.sqlite (ids, hashes, counts) and the report stay."""
+    for name in COPIES:
+        for suffix in ('', '-wal', '-shm', '-journal'):
+            (folder / (name + suffix)).unlink(missing_ok=True)
+    shutil.rmtree(folder / 'child-home', ignore_errors=True)
+
+
+def purge_folder(folder, run_id):
+    reports = home() / 'reports'
+    reports.mkdir(mode=0o700, exist_ok=True)
+    if (folder / 'report.md').exists():
+        shutil.copy2(folder / 'report.md', reports / f'{run_id}.md')
+    shutil.rmtree(folder)
+    return (reports / f'{run_id}.md').exists()
+
+
 @command
 def purge(run_id):
     run = Run(run_id)
-    reports = home() / 'reports'
-    reports.mkdir(mode=0o700, exist_ok=True)
-    if run.path('report.md').exists():
-        shutil.copy2(run.path('report.md'), reports / f'{run_id}.md')
-    run.db.close()
-    shutil.rmtree(run.dir)
-    print(f'purged; report kept: {"yes" if (reports / f"{run_id}.md").exists() else "no"}')
+    run.close()
+    print(f'purged; report kept: {"yes" if purge_folder(run.dir, run_id) else "no"}')
 
 
 # ------------------------------------------------------------------ the command line

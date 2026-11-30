@@ -129,13 +129,19 @@ is, as in production.
 - **Planted, made up:** an owner-written summary for some sampled people, a forgotten fact about some (marked
   `R2CANARY`: one in a prompt stops the route), and a message of some deleted at the source after the snapshot
   (`Store.tombstone` and `commit_page`, as a sync brings a deletion in).
-- **Sandbox:** the passes run in a child under `unshare -rn` (no network). Its one way to a model is a Unix socket to
-  a relay in the parent, which takes only `salesflare-openai` models from OpenClaw's settings, sends to that https host
-  only and meters tokens against the 1,000,000 cap (150,000 held back for the judge). The child never gets the key.
-  An audit hook counts every socket connect, process start, URL request and write outside the run folder.
+- **Sandbox:** the passes run in a child under `unshare -rn`. That stops the network (and abstract Unix sockets),
+  not a Unix socket with a file path: the audit hook counts any but the relay's. The child gets a scrubbed environment
+  (no API key or route) and a HOME in the run folder; files it could read by full path are not blocked. Its one way
+  to a model is the relay in the parent, which takes only `salesflare-openai` models from OpenClaw's settings, sends
+  to that https host only, refuses redirects (R0's `run.py` too) and meters tokens against the 1,000,000 cap (150,000
+  held back for the judge). The audit hook counts every socket connect, process start, URL request and write outside
+  the run folder. A route run with `--sandbox none` (tests) makes the report "not a proof".
 - **Report, counts only:** every table's raw bytes against the baseline (only sampled people's summaries and
   append-only run and change rows may differ; the write counters in `data_stamps` may move only for those tables),
   owner summaries unchanged, forgotten and deleted ids on no page and in no line, no line restating them, the audit
   counts, how many people got lines, the cited-id overlap with the original and between the two models, and a blinded
-  judge (same, overlap, different, conflict). Nothing is promoted to live knowledge; `purge` keeps only the report.
-  `tests/test_regeneration_rebuild.py` runs it on a made-up folder.
+  judge (same, overlap, different, conflict). Nothing is promoted to live knowledge.
+- **Deletion:** `report` deletes the database copies once its numbers are written; `purge` keeps only the report;
+  a run purges itself 14 days after its freeze, as R0's do. `freeze` refuses a run folder inside the data folder.
+
+`tests/test_regeneration_rebuild.py` runs it on a made-up folder.

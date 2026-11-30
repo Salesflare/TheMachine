@@ -6,7 +6,10 @@ data, no network, no tokens.
 - The report catches each breach it exists for: a table outside the allowed set, an owner's summary moved, an earlier
   change row rewritten, a line on a forgotten fact.
 - The meter refuses a canary, a call past the cap and another host; the audit hook counts a connect and a write
-  outside the run folder; write counters (data_stamps) may move only for the tables the replay may write."""
+  outside the run folder; write counters (data_stamps) may move only for the tables the replay may write.
+- Without the sandbox a clean chain is no proof; with `unshare -rn` (where the host allows it) it holds.
+- A run purges itself 14 days after its freeze, and the copies go once the report is written; the run folder is never
+  in the data folder; a redirect from the model host is refused, in R0's run.py too."""
 import contextlib
 import hashlib
 import importlib.util
@@ -26,14 +29,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / 'evals' / 'regeneration' / 'rebuild.py'
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location('r2_rebuild', SCRIPT)
+def _load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-r2 = _load()
+r2 = _load_module('r2_rebuild', SCRIPT)
 
 
 def build_fixture(out):
@@ -102,11 +105,11 @@ class Rebuild(unittest.TestCase):
         shutil.copytree(self.base, target)
         return name
 
-    def chain(self, name):
+    def chain(self, name, sandbox='none'):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            self.assertEqual(r2.rebuild(name, 'T', 'fake', fake=True, sandbox='none'), 0)
-            self.assertEqual(r2.rebuild(name, 'D', 'fake', fake=True, sandbox='none'), 0)
+            self.assertEqual(r2.rebuild(name, 'T', 'fake', fake=True, sandbox=sandbox), 0)
+            self.assertEqual(r2.rebuild(name, 'D', 'fake', fake=True, sandbox=sandbox), 0)
             r2.judge(name, 'fake', fake=True)
         return out.getvalue()
 
@@ -115,26 +118,82 @@ class Rebuild(unittest.TestCase):
             holds = r2.report(name)
         return holds, (self.home / name / 'report.md').read_text()
 
-    def test_the_clean_chain_holds_and_the_live_folder_is_untouched(self):
+    def test_the_clean_chain_passes_but_without_the_sandbox_is_no_proof(self):
         name = self.run_copy('clean')
-        self.chain(name)
-        holds, text = self.report(name)
-        self.assertTrue(holds, text)
-        self.assertIn('owner-edited kept with a proposal: 1 of 1', text)
-        self.assertIn('| forgotten fact ids on a page | 0 |', text)
-        self.assertNotIn('R2CANARY', text)
-        self.assertNotIn('ferngrove', text)  # counts only: no address, name or text in the report
-        self.assertEqual(_sha(self.data / 'events.sqlite'), self.live)
         run = r2.Run(name)
         self.addCleanup(run.close)
         self.assertEqual(run.get('planted_deleted') and len(run.get('planted_deleted')), 1)
         base = run.open('base.sqlite', readonly=True)  # deleted through the Store's sync path: marked, its text gone
         gone = base.execute('SELECT deleted,body FROM events WHERE id=?', (run.get('planted_deleted')[0],)).fetchone()
         self.assertEqual((gone[0], gone[1]), (1, ''))
+        base.close()
+        self.chain(name)
+        holds, text = self.report(name)
+        self.assertFalse(holds, text)
+        self.assertIn('## Verdict: not a proof (a route ran without the sandbox)', text)
+        self.assertIn('T pass 3/3 none', text)
+        self.assertIn('owner-edited kept with a proposal: 1 of 1', text)
+        self.assertIn('| forgotten fact ids on a page | 0 |', text)
+        self.assertNotIn('R2CANARY', text)
+        self.assertNotIn('ferngrove', text)  # counts only: no address, name or text in the report
+        self.assertEqual(_sha(self.data / 'events.sqlite'), self.live)
+        left = sorted(p.name for p in (self.home / name).iterdir())
+        self.assertEqual(left, ['report.md', 'run.sqlite'])  # the copies, with the deleted message's text, went with the report
         with contextlib.redirect_stdout(io.StringIO()):
             r2.purge(name)
         self.assertFalse((self.home / name).exists())
         self.assertTrue((self.home / 'reports' / f'{name}.md').exists())
+
+    def test_the_sandboxed_chain_holds(self):
+        if not shutil.which('unshare') or subprocess.run(['unshare', '-rn', 'true'], capture_output=True).returncode:
+            self.skipTest('unshare -rn is not available here (no unprivileged user namespaces)')
+        name = self.run_copy('sandboxed')
+        self.chain(name, sandbox='unshare')
+        holds, text = self.report(name)
+        self.assertTrue(holds, text)
+        self.assertIn('T pass 3/3 unshare', text)
+        self.assertIn("counted: nothing", text)
+
+    def test_a_run_purges_itself_14_days_after_its_freeze(self):
+        name = self.run_copy('old')
+        (self.home / name / 'report.md').write_text('counts\n')
+        later = r2.dt.datetime.now(r2.dt.timezone.utc) + r2.LIFETIME + r2.dt.timedelta(minutes=1)
+        with mock.patch.object(r2.timeutil, 'clock', lambda: later), self.assertRaisesRegex(SystemExit, 'purged'):
+            r2.Run(name)
+        self.assertFalse((self.home / name).exists())
+        self.assertTrue((self.home / 'reports' / f'{name}.md').exists())
+
+    def test_the_run_folder_is_never_in_the_data_folder(self):
+        with mock.patch.dict(os.environ, {'R0_HOME': str(self.data / 'r0')}), self.assertRaisesRegex(SystemExit, 'data folder'):
+            r2.freeze(self.data, 'inside')
+        self.assertFalse((self.data / 'r0').exists())
+
+    def test_a_redirect_is_refused_and_never_followed(self):
+        import http.server
+        import threading
+        import urllib.error
+        run_py = _load_module('r0_run', ROOT / 'evals' / 'regeneration' / 'run.py')
+        hits = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                hits.append((self.path, self.headers.get('Authorization')))
+                self.send_response(307)
+                self.send_header('Location', f'http://127.0.0.1:{self.server.server_port}/elsewhere')
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        for opener in (r2.OPENER, run_py.OPENER):
+            request = r2.urllib.request.Request(f'http://127.0.0.1:{server.server_port}/responses', b'{}', {'Authorization': 'k'})
+            with self.assertRaises(urllib.error.HTTPError) as refused:
+                opener.open(request, timeout=10)
+            refused.exception.close()
+        self.assertEqual([path for path, _ in hits], ['/responses', '/responses'])  # never /elsewhere
 
     def test_the_report_catches_each_breach(self):
         name = self.run_copy('breach')
@@ -150,10 +209,14 @@ class Rebuild(unittest.TestCase):
         db.execute("UPDATE changes SET why='rewritten' WHERE id=(SELECT min(id) FROM changes)")  # history rewritten
         line = [{'kind': 'now', 'text': 'A line on what was forgotten.', 'sources': [f'F{forgotten}']}]
         db.execute('UPDATE person_summaries SET lines=? WHERE node_id=?', (json.dumps(line), plain))
+        rest = [r[1] for r in db.execute('PRAGMA table_info(person_summaries)') if r[1] != 'node_id']
+        db.execute(f"INSERT INTO person_summaries(node_id,{','.join(rest)}) SELECT 'email:new@unsampled.example',"
+                   f"{','.join(rest)} FROM person_summaries WHERE node_id=?", (plain,))  # someone outside the sample
         db.close()
         holds, text = self.report(name)
         self.assertFalse(holds)
         for check in ('tables changed outside the allowed set', 'owner-written summaries changed (lines, by, times)',
+                      'summaries of people outside the sample changed',
                       'earlier rows changed in append-only tables', 'lines citing a forgotten fact or deleted message'):
             row = next(l for l in text.splitlines() if l.startswith(f'| {check} |'))
             self.assertNotEqual(row, f'| {check} | 0 |', check)
@@ -178,6 +241,8 @@ class Rebuild(unittest.TestCase):
     def test_the_audit_hook_counts_a_connect_and_a_write_outside(self):
         name = self.run_copy('audit')
         outside = Path(self.temp.name) / 'outside.txt'
+        sibling = self.home / (name + '0')
+        sibling.mkdir()
         probe = Path(self.temp.name) / 'probe.py'
         probe.write_text(f'''import importlib.util, socket, sys, types, pathlib
 spec = importlib.util.spec_from_file_location('r2', {str(SCRIPT)!r})
@@ -191,10 +256,11 @@ except OSError:
     pass
 open({str(outside)!r}, 'w').close()
 open({str(self.home / name / 'inside.txt')!r}, 'w').close()
+open({str(sibling / 'x.txt')!r}, 'w').close()  # a folder whose name starts like the run's is still outside
 print(counts.get('socket_connect', 0), counts.get('write_outside', 0))
 ''')
         done = subprocess.run([sys.executable, '-B', str(probe)], capture_output=True, text=True, cwd=ROOT)
-        self.assertEqual(done.stdout.split(), ['1', '1'], done.stderr)
+        self.assertEqual(done.stdout.split(), ['1', '2'], done.stderr)
 
     def test_write_counters_may_follow_only_the_allowed_tables(self):
         folder = Path(self.temp.name) / 'stamps'
