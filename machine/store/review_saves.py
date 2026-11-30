@@ -71,6 +71,16 @@ def ready(db, args):
     return {**args, 'dedupe_key': derived_key(db, ids, args['title'])}
 
 
+def failed_since(db, event_ids, since):
+    """{event_id} of these whose save failed (failed) at or after since: held back by take, not by the caller."""
+    ensure(db)
+    ids = [i for i in event_ids if isinstance(i, int) and not isinstance(i, bool)]
+    if not ids:
+        return set()
+    return {r[0] for r in db.execute(f"SELECT event_id FROM review_save_failures WHERE event_id IN ({','.join('?' * len(ids))}) AND failed_at>=?",
+                                     (*ids, since))}
+
+
 def failed(db, event_ids, error):
     """A save for these messages didn't go through: they stay out of reviewed until one does."""
     ids = [i for i in event_ids if isinstance(i, int) and not isinstance(i, bool)] if isinstance(event_ids, list) else []

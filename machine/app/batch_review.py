@@ -8,9 +8,10 @@ review's light status, the rest of clipped bodies), asks the model once per BATC
 suggest, looks_handled, promise (a refund too), remember_fact, handoff_on_it, graph (a role a message shows) and
 finish_analysis, each under the run's stamp (run_stamp.bound), so dedupe, the newer-message and automated-mail checks,
 Work or Personal, Work Fleet sharing, the proposal log and the run record stay the one place they are. What a check
-told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names; a to-do still
-refused after them defers its messages, never the batch's others. An answer entry in the wrong shape, or a team
-verdict shared_graph.judge can't take, is left out (entries), never a reason to fail the run. Signals the
+told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. An answer entry
+in the wrong shape is told back too, never a reason to fail the run; a team verdict shared_graph.judge can't take is
+left out (the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
+messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. Signals the
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
@@ -37,6 +38,7 @@ import run_record
 import run_stamp
 import shared_graph
 from machine import model_reply
+from machine.store import review_saves
 from machine.prompts.batch_review import batch_prompt, follow_up, instructions
 from machine.store.review import REVIEW_SESSION_PREFIX
 from machine.text import encoded
@@ -97,11 +99,32 @@ def picked(item, keys):
     return {k: item[k] for k in keys if k in item and item[k] is not None} if isinstance(item, dict) else {}
 
 
-def entries(answer, key):
-    """The objects in an answer's list: a key in another shape, or an entry that is no object, is no entry (left out,
-    never a reason to fail the run and the other messages with it)."""
+def shaped(answer, key):
+    """(the objects in an answer's list, what was not one): a key in another shape (one object, text) or an entry that
+    is no object is never applied and never a reason to fail the run; batch_apply tells it back."""
     value = answer.get(key)
-    return [e for e in value if isinstance(e, dict)] if isinstance(value, list) else []
+    if value is None or value == [] or value == {} or value == '':
+        return [], []
+    if not isinstance(value, list):
+        return [], [value]
+    return [e for e in value if isinstance(e, dict)], [e for e in value if not isinstance(e, dict)]
+
+
+def entries(answer, key):
+    """The objects in an answer's list (shaped), the rest left out."""
+    return shaped(answer, key)[0]
+
+
+def message_ids(item):
+    """The message ids an answer entry names (event_ids, event_id), whatever its shape."""
+    if not isinstance(item, dict):
+        return set()
+    return set(ids_in(item.get('event_ids'))) | ({int(item['event_id'])} if str(item.get('event_id') or '').isdigit() else set())
+
+
+def explained(answer):
+    """The message ids the answer gives a no_todo with a why for (as Answers.add keeps them)."""
+    return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
 
 
 class Answers:
@@ -257,7 +280,7 @@ class BatchReviewApp:
         while True:
             answers.add(answer, batch)
             told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
-            unsaved = (unsaved | refused) - saved - {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit()}
+            unsaved = (unsaved | refused) - saved - explained(answer)
             if not told or rounds >= FOLLOW_UPS:
                 break
             rounds += 1
@@ -276,9 +299,16 @@ class BatchReviewApp:
 
     def batch_apply(self, answer, batch, run_id, session):
         """An answer through the review's own actions, under the run's stamp: (what was told back, the newer message ids
-        a to-do must be checked against first, the message ids of to-dos refused, those of to-dos saved)."""
+        a to-do must be checked against first, the message ids of what was refused before a save, those settled: a to-do
+        saved, or its save failed).
+        A to-do whose save itself failed is not in refused: finish_analysis holds it back (review_saves.take) without a
+        deferral. An entry in the wrong shape is told back, and the messages it names count as refused."""
         told, newer, refused, saved_ids = [], [], set(), set()
         stamp = {'_session': session, '_run': run_id}
+        for key in ('todos', 'handled', 'promises', 'facts', 'handoffs_taken', 'roles'):
+            for item in shaped(answer, key)[1]:
+                told.append(f'{key}: not applied, {key} is a list of objects as in the shape above, and this was not one: {encoded(item)[:300]}')
+                refused |= message_ids(item)
 
         def call(name, args, what):
             try:
@@ -292,8 +322,15 @@ class BatchReviewApp:
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
             if 'newer_checked' in args:
                 args['newer_checked'] = ids_in(args['newer_checked'])
+            since = now()
             saved = call('suggest', args, f"to-do \"{str(args.get('title') or '')[:90]}\" (event_ids {args['event_ids']})")
-            (refused if saved is None else saved_ids).update(args['event_ids'])
+            if saved is None:
+                with self.store.connect() as db:
+                    failed = review_saves.failed_since(db, args['event_ids'], since)
+                refused.update(set(args['event_ids']) - failed)
+                saved_ids.update(failed)  # settled: the store holds them back
+            else:
+                saved_ids.update(args['event_ids'])
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
         for entry in entries(answer, 'handled'):
