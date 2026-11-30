@@ -709,9 +709,10 @@ class DecisionsStore:
                     'where you left off.' if read else
                     "Slack didn't read the conversations this run waited for in time: carry on without them, and say "
                     'plainly which one you could not read.')
-            decision_rows.write(db, 'slack-continue:' + job_id, suggestion_id, 'continue', step, 'assistant', now(), who=decision_rows.BY_RULE)
+            decision = (preparation_state.SLACK_CONTINUED if read else preparation_state.SLACK_UNREAD) + job_id
+            decision_rows.write(db, decision, suggestion_id, 'continue', step, 'assistant', now(), who=decision_rows.BY_RULE)
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
-            self.queue_preparation(db, suggestion_id, 'slack-continue:' + job_id, keep_retries=True)
+            self.queue_preparation(db, suggestion_id, decision, keep_retries=True)
             return True
 
     def routine_change_line(self, db, suggestion_id, name):

@@ -528,7 +528,8 @@ class SyncApp:
             return []
         kept = self.run_slack_wait(args.get('job_id'))
         waiting, first = self.slack_waiting_in(kept)
-        if waiting and not kept['told'] and time.time() - first < RUN_READ_WAIT:  # told: slack_read said to record it
+        if waiting and not kept['told'] and time.time() - first < RUN_READ_WAIT \
+                and not self.slack_waited_out(args.get('job_id')):  # told: slack_read said to record it
             self.slack_park(args.get('job_id'))
             raise ValueError(f"Not recorded: Slack is still reading {', '.join(waiting)} for this run. It reads one "
                              'conversation every few minutes, asked ones first. That is a wait, not a blocker, and never a '
@@ -546,6 +547,12 @@ class SyncApp:
             return
         with self.store.connect() as db:  # a blocker of another kind (connect, a question) never starts again by itself
             preparation_state.note_slack_resume(db, job_id, time.time() if reading or wait['told'] else None)
+
+    def slack_waited_out(self, job_id):
+        if not job_id:
+            return False
+        with self.store.connect() as db:
+            return preparation_state.slack_waited_out(db, job_id)
 
     def slack_park(self, job_id):
         """A to-do's run asked for Slack reads still to come: it ends its turn instead of waiting or asking again, and
@@ -670,6 +677,11 @@ class SyncApp:
                 self.note_slack_ask(args['job_id'], account['id'], channel['id'], asked)
             waiting = sum(slack_read_asked(account['id'], c) is not None and not c.get('error') for c in channels)
             wait = slack_read_wait(self.config, account, waiting)
+            if args.get('job_id') and self.slack_waited_out(args['job_id']):  # its reads never came: never Preparing for good
+                return {'status': 'reading', 'account_id': account['id'], 'channel': channel['name'], 'waited_out': True,
+                        'note': "Slack hasn't read it in time for this to-do. Don't end your turn or wait for it: carry on with "
+                                "what you have, and say plainly that you couldn't read this conversation. Don't ask the owner "
+                                'to paste what is in it.'}
             if args.get('job_id') and self.slack_run_elapsed(args['job_id']) >= RUN_READ_WAIT:  # waited its share
                 with self.store.connect() as db:  # told: its blocker waits for the reads (note_slack_blocker)
                     preparation_state.note_slack_told(db, args['job_id'], time.time())

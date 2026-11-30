@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
+import preparation_state
 import sources
 
 from machine.sources import slack as slack_source  # noqa: E402
@@ -486,6 +487,40 @@ class TwoReads(Blocker):
         self.assertEqual(self.app.resume_slack_reads(), [sid])
         _, message = self.continued(sid, job)
         self.assertIn("didn't read the conversations this run waited for in time", message)
+
+    def test_reads_that_never_come_never_keep_a_to_do_preparing_for_good(self):
+        """Told its reads never came, the next run asks again for the same conversation: it is told to carry on and say so,
+        never to end its turn, so the to-do ends with a result or a blocker instead of a new 2-hour wait each time."""
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.ended(sid, job)
+        self.earlier(job, app_sync.RESUME_SLACK_MAX, 'slack_resume_at')
+        self.assertEqual(self.app.resume_slack_reads(), [sid])
+        prep, _ = self.continued(sid, job)
+        answer = self.read(prep['job_id'], self.GROUPS[0])
+        self.assertTrue(answer['waited_out'])
+        self.assertIn("say plainly that you couldn't read this conversation", answer['note'])
+        self.assertNotIn('end your turn:', answer['note'])
+        self.assertFalse(self.resume_pending(prep['job_id']))  # not parked
+        self.assertEqual(self.block(sid, prep['job_id'], "Slack didn't let me read the team discussion in time.")['status'], 'blocked')
+        self.assertEqual(self.card(sid)['preparation_status'], 'blocked')
+
+    def test_carry_ons_are_capped_per_to_do(self):
+        """Reads that land, then a restart that forgets the ask, then the same again: after SLACK_CARRY_ONS carry-ons
+        its runs no longer end their turn for reads, so the cycle ends."""
+        sid, job, _ = self.start()
+        for _ in range(preparation_state.SLACK_CARRY_ONS):
+            self.assertIn('end your turn', self.read(job, self.GROUPS[0])['note'])
+            self.ended(sid, job)
+            machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)
+            self.assertEqual(self.app.resume_slack_reads(), [sid])
+            job = self.continued(sid, job)[0]['job_id']
+            self.restarted()  # the ask is forgotten: the same conversation is asked anew
+            for g in self.GROUPS:  # the fake has a fresh message there each time
+                self.slack.messages[g] = [{'type': 'message', 'ts': f'{time.time():.6f}', 'user': 'U0SAM00002', 'text': 'Still on it.'}]
+        answer = self.read(job, self.GROUPS[0])
+        self.assertTrue(answer.get('waited_out'), answer)
+        self.assertFalse(self.resume_pending(job))
 
     def test_a_restart_keeps_a_run_that_waits_for_its_reads(self):
         sid, job, _ = self.start()

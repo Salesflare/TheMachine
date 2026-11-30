@@ -195,6 +195,24 @@ def park_slack_run(db, job_id, stamp):
     db.execute('UPDATE preparation_runs SET slack_resume_at=coalesce(slack_resume_at,?) WHERE job_id=?', (stamp, str(job_id)))
 
 
+# A run carried on after its Slack reads (Store.resume_slack_run): its decision id, then the ended run's job id
+SLACK_CONTINUED, SLACK_UNREAD = 'slack-continue:', 'slack-unread:'
+SLACK_CARRY_ONS = 3  # carry-ons per to-do, since the owner's last word on it, before its runs no longer end their turn for reads
+
+
+def slack_waited_out(db, job_id):
+    """Whether this run's to-do waited for Slack's reads enough, since the owner's last word on it: it was told its
+    reads never came, or it carried on SLACK_CARRY_ONS times. Its runs then never end their turn for reads again: they
+    say plainly what they couldn't read (sync.py slack_read_once), so a to-do is never Preparing for good."""
+    row = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone()
+    if not row:
+        return False
+    since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (row['suggestion_id'],)).fetchone()[0] or ''
+    found = db.execute('SELECT count(*) n, sum(id LIKE ?) unread FROM decisions WHERE suggestion_id=? AND created_at>=? AND (id LIKE ? OR id LIKE ?)',
+                       (SLACK_UNREAD + '%', row['suggestion_id'], since, SLACK_CONTINUED + '%', SLACK_UNREAD + '%')).fetchone()
+    return bool(found['unread']) or found['n'] >= SLACK_CARRY_ONS
+
+
 def slack_parked(db, job_id, ended=False):
     """Whether the run waits for Slack reads to carry on by itself (park_slack_run, note_slack_resume); ended: and its
     turn is over."""
