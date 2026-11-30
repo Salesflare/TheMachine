@@ -433,6 +433,36 @@ class TwoReads(Blocker):
             self.assertEqual(db.execute("SELECT source FROM decisions WHERE suggestion_id=? AND choice='retry'", (sid,)).fetchone()['source'], 'slack_read')
         self.assertEqual(self.app.resume_slack_reads(), [])  # once
 
+    def test_the_wait_stops_at_the_run_s_share_and_then_says_to_record_the_blocker(self):
+        """A run asked slack_read again and again, each call waiting four minutes, until the run's own 20 minutes ran out:
+        it was cut off and started over. The call never waits past RUN_READ_WAIT after the first ask, and from then on
+        'reading' says to record the blocker, which carries on by itself once the reads are in."""
+        sid, job, _ = self.start()
+        self.assertEqual(self.read(job, self.GROUPS[0])['status'], 'reading')
+        asked = self.app.run_slack_reads()[job]
+        for key in asked:
+            asked[key] -= app_sync.RUN_READ_WAIT - 0.2  # 0.2 s of its share left
+        self.addCleanup(setattr, slack_source, 'WAIT_STEP', slack_source.WAIT_STEP)
+        slack_source.WAIT_STEP = 0.02
+        started = time.monotonic()
+        late = self.app.action('slack_read', {'channel': self.GROUPS[0], 'job_id': job, '_wait': 240})
+        self.assertLess(time.monotonic() - started, 5)  # not the call's 240 s
+        self.assertEqual(late['status'], 'reading')
+        self.assertTrue(late['waited_enough'])
+        self.assertIn('record the blocker now with preparation_blocked', late['note'])
+        self.assertNotIn('keep waiting', late['note'])
+        for plugin_wait in (240, None):  # past its share: answered at once, with or without the plugin's wait
+            started = time.monotonic()
+            again = self.app.action('slack_read', {'channel': self.GROUPS[0], 'job_id': job, **({'_wait': plugin_wait} if plugin_wait else {})})
+            self.assertLess(time.monotonic() - started, 1)
+            self.assertTrue(again['waited_enough'])
+            self.assertNotIn('Sleep', again['note'])
+        self.assertEqual(self.block(sid, job, 'Waiting for Slack to read the team discussion.')['status'], 'blocked')
+        self.assertEqual(self.app.__dict__['_slack_read_resumes'], {job: sid})  # carries on by itself once read
+        fresh = self.read('another-run', self.GROUPS[1])  # another run's wait starts its own clock
+        self.assertNotIn('waited_enough', fresh)
+        self.assertIn('never a blocker', fresh['note'])
+
     def test_reads_that_never_came_leave_try_again_to_the_owner(self):
         sid, job, _ = self.start()
         self.read(job, self.GROUPS[0])
