@@ -6,7 +6,7 @@
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','fitbit','gateway',
  'gbrain','github','gmail','google_docs','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos',
  'googleplay','googletasks','granola','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','linear','linkedin','medium','messenger','netflix',
- 'notion','openai','outlook','outlook_calendar','paypal','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
+ 'notion','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
  'salesflare','salesforce','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
  'telegram','tiktok','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
@@ -32,7 +32,7 @@ document.documentElement.style.setProperty('--i-handoff','url("data:image/svg+xm
 const accountMark=id=>{const c=(state?.connectors||[]).find(c=>c.id===id);return !c?'':c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service||''};
 // What a message's mark is: its kind ('slack.message'), the account it came in on (Gmail, Outlook or other mail; Google
 // or Outlook Calendar) and, for a phone notification, the app that posted it. Unknown: the neutral mark.
-const KIND_MARK={'meeting.notes':'cal','meeting.transcript':'cal','gateway.alert':'gateway','gateway.log':'gateway','owner.card':'note','invoice.payment_failed':'stripe',
+const KIND_MARK={'android.call':'phone','meeting.notes':'cal','meeting.transcript':'cal','gateway.alert':'gateway','gateway.log':'gateway','owner.card':'note','invoice.payment_failed':'stripe',
  // a teammate's Machine handed it over: the email or Intercom chat it carried by its own mark, a message as a chat
  'fleet.email':'mail','fleet.intercom':'intercom','fleet.message':'chat'};
 function sourceMark(kind,account,app){const k=String(kind||''),head=k.split('.')[0],svc=account?accountMark(account):'';

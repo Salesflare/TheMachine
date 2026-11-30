@@ -73,6 +73,31 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('throw new GradleException', guard)
         self.assertIn('android/app/google-services.json', (MOBILE / '.gitignore').read_text())
 
+    def test_the_one_build_asks_for_the_call_log_and_never_texts(self):
+        """Play gets READ_CALL_LOG under its CRM declaration (mobile/README.md, Calls): one build, no flavors. The app
+        still reads nothing until the owner's yes and Android's (CallLogReader.on)."""
+        app = MOBILE / 'android/app'
+        gradle, manifest = (app / 'build.gradle').read_text(), (app / 'src/main/AndroidManifest.xml').read_text()
+        self.assertIn('<uses-permission android:name="android.permission.READ_CALL_LOG" />', manifest)
+        self.assertNotIn('productFlavors', gradle)
+        self.assertFalse((app / 'src/full').exists() or (app / 'src/play').exists())
+        self.assertNotIn('READ_SMS', gradle + manifest)
+        reader = (app / 'src/main/java/computer/themachine/app/CallLogReader.java').read_text()
+        self.assertIn('return consented(c) && allowed(c) && PhoneUpload.token(c) != null;', reader)
+
+    def test_removing_the_phone_clears_the_yes_to_calls(self):
+        """The phone removed or Android off on the Machine (forget, ended) also ends the yes to calls and where reading
+        stood, and a permission gone does too (check, before each upload and in setup): the calls screen asks again."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        upload, reader = (app / 'PhoneUpload.java').read_text(), (app / 'CallLogReader.java').read_text()
+        forget = re.search(r'static void forget\(Context c, boolean ended\) \{(.*?)\n    \}', upload, re.S)
+        self.assertIsNotNone(forget)
+        self.assertIn('if (ended) CallLogReader.unlink(c);', forget[1])
+        check = re.search(r'static void check\(Context c\) \{(.*?)\n    \}', reader, re.S)
+        self.assertIn('if (consented(c) && !allowed(c)) unlink(c);', check[1])
+        self.assertIn('CallLogReader.check(c);', upload)
+        self.assertIn('CallLogReader.check(c);', (app / 'MachineShellPlugin.java').read_text())
+
     def test_ios_build_only_by_hand(self):
         flow = (ROOT / '.github/workflows/ios.yml').read_text()
         on = re.search(r'^on:\n((?:  .*\n|\n)*)', flow, re.M).group(1)

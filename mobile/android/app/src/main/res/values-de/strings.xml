@@ -13,4 +13,7 @@
     <string name="notes_battery_how">Tippe auf der nächsten Seite auf „Akkunutzung der App“ (oder „Akku“) und dann auf „Uneingeschränkt“.</string>
     <string name="notes_battery_open">Einstellungen öffnen</string>
     <string name="assistant_functions_description">Deine To-dos, Zusagen und Entwürfe auf deiner Machine. Ein Entwurf geht erst raus, wenn du Ja sagst.</string>
+    <string name="calls_title">Anrufe dieses Telefons übernehmen</string>
+    <string name="calls_body">Nummer und Land jedes Anrufs, ob der Anrufer die Nummer unterdrückt hat, der Kontaktname, den dein Telefon zeigt, Zeit und Dauer, ob er eingehend, ausgehend, verpasst oder abgelehnt war, und die Anruf-App, wenn es nicht die des Telefons ist, gehen an deine Machine, die deine Anrufe bei den Personen zeigt. Bei einer gehosteten Machine liegen sie auf den Servern von The Machine. Zuerst kommen die Anrufe der letzten 30 Tage, danach neue im Hintergrund. Erlaube als Nächstes den Zugriff auf Anruflisten.</string>
+    <string name="calls_agree">Zustimmen</string>
 </resources>

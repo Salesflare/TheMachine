@@ -32,6 +32,7 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, connected_app, connected_apps, default_exclusions,
                                         excluded_by_rules, first_rule, healthy as connections_healthy, routine_rules)
 from machine.sources.gmail import machine_notice
+from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
 from machine import kinds as event_kinds
@@ -167,6 +168,7 @@ def intercom_seen(old, metadata, stamp):
 
 
 MAIL_KINDS = event_kinds.of(timeline='email')
+ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
 
@@ -365,8 +367,8 @@ class EventsStore:
                 return None
             for entry in entries:
                 sealed = entry
-                if self.sealer:  # its words, and the account line Android shows with them, sealed
-                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text') if k in entry}}
+                if self.sealer:  # its words, and the account line Android shows with them, sealed; a call's number and name too
+                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text', 'number', 'name') if k in entry}}
                 accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
                                        'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
                                        (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
@@ -459,13 +461,15 @@ class EventsStore:
         on the next one), and for each left out its (kind, ref_id, version) for coverage_spans. A notification already
         kept stays and takes its updates: what was kept before is never taken away."""
         phone = next((a for a in (getattr(self, 'config', None) or {}).get('accounts') or () if isinstance(a, dict) and a.get('id') == account), None)
-        notes = [e for e in events if e.get('kind') == 'android.notification']
+        notes = [e for e in events if e.get('kind') in ANDROID_KINDS]
         if not phone or phone.get('service') != 'android' or not notes:
             return events, []
-        apps = connected_apps(self.config, phone, connections_healthy(db))
-        if not apps:
+        ok = connections_healthy(db)
+        # a notification by the app that posted it; a call by the app it went through (a phone system's), services `calls`
+        apps = {kind: connected_apps(self.config, phone, ok, field='calls' if kind == CALL_KIND else 'android') for kind in ANDROID_KINDS}
+        if not any(apps.values()):
             return events, []
-        hits = {e['source_id']: c for e in notes if (c := connected_app(apps, e))}
+        hits = {e['source_id']: c for e in notes if (c := connected_app(apps[e['kind']], e))}
         if hits:
             marks = ','.join('?' * len(hits))
             kept = {r[0] for r in db.execute(f'SELECT source_id FROM events WHERE account_id=? AND source_id IN ({marks})', (account, *hits))}

@@ -110,6 +110,7 @@ service.
 | `granola.svg` | Granola (its spiral, as thin lines) |
 | `outlook.svg` | Outlook (its "O" beside an envelope) |
 | `outlook_calendar.svg` | Outlook Calendar (its "O" beside a calendar) |
+| `phone.svg` | A phone call (a handset) |
 | `source.svg` | Any other source |
 | `teams.svg` | Microsoft Teams (its "T" beside a person) |
 | `web_page.svg` | Watch a page (a browser window with an eye) |

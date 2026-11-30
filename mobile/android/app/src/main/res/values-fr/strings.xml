@@ -13,4 +13,7 @@
     <string name="notes_battery_how">Sur la page suivante, touchez Utilisation de la batterie par l’appli (ou Batterie), puis Sans restriction.</string>
     <string name="notes_battery_open">Ouvrir les paramètres</string>
     <string name="assistant_functions_description">Vos tâches, promesses et brouillons sur votre Machine. Un brouillon ne part qu’après votre oui.</string>
+    <string name="calls_title">Importer les appels de ce téléphone</string>
+    <string name="calls_body">Le numéro et le pays de chaque appel, si l’appelant l’a masqué, le nom du contact affiché par votre téléphone, l’heure et la durée, s’il était entrant, sortant, manqué ou refusé, et l’app d’appel si ce n’est pas celle du téléphone vont à votre Machine, qui affiche vos appels avec chaque personne. Avec une Machine hébergée, ils sont conservés sur les serveurs de The Machine. Les appels des 30 derniers jours arrivent en premier, puis les nouveaux en arrière-plan. Ensuite, autorisez l’accès aux journaux d’appels.</string>
+    <string name="calls_agree">Accepter</string>
 </resources>

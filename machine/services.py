@@ -29,6 +29,10 @@ A service's row:
   them for its account stay out, but only the kinds it reads (machine/sources/exclusions.py COVERS: mail, chat
   messages); without one, or with it failing, they come in (exclusions.connected_apps). Empty for a service with no such app (tests/test_exclusions.py
   names each).
+- calls: for a phone system whose connection brings in the owner's calls itself (Aircall, RingCentral and the like),
+  the Android apps those calls go through on the phone. While a connection of it reads well, the phone's own copy of
+  a call through one of them stays out (machine/sources/phone_calls.py); a call the phone made itself always comes in.
+  Empty for every service today: no connection here brings in calls yet.
 
 Where names disagree, each is kept as it is today and said here, never picked silently:
 - name and label: 'caldav' and 'ics' are both 'Calendar' on a line, 'Other calendar' and 'Calendar link (ICS)' in + Add; 'exchange' is 'Exchange' and 'Exchange Server';
@@ -49,7 +53,7 @@ MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER)  # + Add's groups, in the order its list shows them
 
 _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
-       'video': None, 'video_links': (), 'android': ()}
+       'video': None, 'video_links': (), 'android': (), 'calls': ()}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {

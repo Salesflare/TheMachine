@@ -513,6 +513,8 @@ def _touches(kind, m, owner, wrote_to):
         if '@' not in chat or chat.endswith('@broadcast') or chat.startswith('status@'):
             return []
         return [('wa:' + chat.split('@')[0], m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+    if kind == 'android.call':  # the phone's call log: the person by their number (machine/sources/phone_calls.py)
+        return __import__('machine.sources.phone_calls', fromlist=['touches']).touches(m, WEIGHTS)
     if kind == 'telegram.message':
         # A private chat's ID is the other person's Telegram user ID; in a group, the sender's. Never the owner.
         chat, mine = str(m.get('chat_id') or ''), m.get('from_me') is True
@@ -1170,7 +1172,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     lap('setup')
     # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
     (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-     owner_events, headlines, keys, senders, wrote) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
+     owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
     union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                (config.get('booking_links') or {}).values()))
     (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -1184,7 +1186,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
      alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                          kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
                                          accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
-                                         history_events, live, joined, wrote))
+                                         history_events, live, joined, wrote, call_only))
     org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
                                                                   named, paying_names, profiles, said_orgs, inboxes, mailings,
                                                                   nodes, stated, strength))

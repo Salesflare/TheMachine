@@ -185,7 +185,7 @@ public class MachineShellPlugin extends Plugin {
     // -- the phone's own questions, for the Machine's page (www/inject.js, MachinePhone): the microphone's and
     // notifications' state, notifications on (the phone's own question, then the push token) and the app's settings page
 
-    static final int ASK_PUSH = 7301;
+    static final int ASK_PUSH = 7301, ASK_CALLS = 7302;
     private JavaScriptReplyProxy pushReply;
     private String pushId;
     private long pushAsked;
@@ -304,7 +304,7 @@ public class MachineShellPlugin extends Plugin {
     private void notesAllow(JavaScriptReplyProxy reply, String id) {
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, id);
-            notesBattery();
+            callsOffer();
         } else notesSettings(reply, id);
     }
 
@@ -330,6 +330,58 @@ public class MachineShellPlugin extends Plugin {
                 // the page is gone
             }
         });
+    }
+
+    // -- the phone's calls (mobile/README.md, Calls): after notification access is on, the app's own screen
+    // (calls_body: what goes where), once per Machine, then Android's call log permission. Nothing is read until the
+    // owner says yes on both. Then setup's battery step.
+
+    /** The calls step while they aren't on yet; else straight to the battery step. */
+    private void callsOffer() {
+        Context c = getContext();
+        if (CallLogReader.consented(c) && CallLogReader.allowed(c)) {
+            notesBattery();
+            return;
+        }
+        CallLogReader.check(c); // a yes whose permission Android no longer gives goes: the screen asks again
+        bridge.executeOnMainThread(() -> {
+            try {
+                new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+                    .setTitle(R.string.calls_title)
+                    .setMessage(R.string.calls_body)
+                    .setPositiveButton(R.string.calls_agree, (d, w) -> {
+                        CallLogReader.consent(c);
+                        callsAsk();
+                    })
+                    .setNegativeButton(R.string.notes_later, (d, w) -> notesBattery())
+                    .setOnCancelListener(d -> notesBattery())
+                    .show();
+            } catch (RuntimeException e) {
+                // the page is gone
+            }
+        });
+    }
+
+    /** Android's own question for the call log; its answer comes back in callsAnswered. */
+    private void callsAsk() {
+        if (CallLogReader.allowed(getContext())) {
+            callsAnswered(true);
+            return;
+        }
+        try {
+            ActivityCompat.requestPermissions(getActivity(), new String[] {Manifest.permission.READ_CALL_LOG}, ASK_CALLS);
+        } catch (RuntimeException e) {
+            notesBattery();
+        }
+    }
+
+    /** From MainActivity: allowed, the calls go in the next upload and each time the call log changes. */
+    void callsAnswered(boolean granted) {
+        if (granted) {
+            CallLogReader.watch(getContext());
+            PhoneUpload.soon(getContext());
+        }
+        notesBattery();
     }
 
     /** This app's page in Android's settings, else the list of apps (a phone without the page). */
@@ -381,7 +433,7 @@ public class MachineShellPlugin extends Plugin {
         if (reply == null) return;
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, notesId);
-            notesBattery();
+            callsOffer();
         } else answer(reply, notesId, "off", null);
     }
 

@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'phone-calls', 'date': '2026-11-30', 'weight': 2, 'title': 'Your phone’s calls',
+     'text': 'The Machine app for Android can bring in your calls, once you say yes. They show with the people you talked to.',
+     'art': 'connect'},
     {'id': 'ai-experience', 'date': '2026-11-30', 'weight': 2, 'title': 'Ask Claude how a to-do came about',
      'text': 'Claude and ChatGPT can now see why a to-do was made, how it changed and what came of it. With Messages on, '
              'they can also ask why a message got no to-do.',
