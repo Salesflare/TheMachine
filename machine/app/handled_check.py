@@ -194,6 +194,7 @@ class Release:
 
 
 OPEN = 'open'  # handled_judge: judged, and not done
+UNANSWERED = 'unanswered'  # handled_judge: its one turn gave no answer for this to-do (unreadable, failed, left out)
 
 
 # A held save that can't be released ends after this many failed tries, or this long past its hold: the run then
@@ -332,11 +333,11 @@ class HandledCheckApp:
             verdict = None if held.land else self.handled_judge(
                 {'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
             if verdict is None and not (held.land or held.spent):
-                return Unjudged()  # nothing named yet: the next pass judges them again
+                return Unjudged()  # no turn yet (resting, paused): a later pass, while the hold lasts
             shown.update(x['id'] for x in new)
             if isinstance(verdict, Done):
                 return verdict
-            if held.land or held.spent:
+            if held.land or held.spent or verdict == UNANSWERED:  # one turn per held save, never one every pass
                 return None  # it lands as it is; handled_step judges these once it shows
         else:
             shown.update(x['id'] for x in new)
@@ -637,8 +638,10 @@ class HandledCheckApp:
 
     def handled_judge(self, card, found):
         """A held save's newer messages (handled_gate held): the same short background turn as handled_step, before the
-        to-do shows. Done when they show it done already, OPEN when not; None when there is no judgment now (no model,
-        the check resting after unreadable replies or spent, background work paused, or no answer for it)."""
+        to-do shows. Done when they show it done already, OPEN when not; None when there is no turn now (no model, the
+        check resting after unreadable replies or spent, background work paused); UNANSWERED when its turn gave no
+        answer for it (unreadable, failed, left out): the save then lands as it is, so a held save costs one turn at most
+        and handled_step judges what came once it shows."""
         import help_chat
         stand_in = getattr(self, 'handled_check_model', None)
         if not stand_in and not openclaw_model(self.config):
@@ -651,10 +654,10 @@ class HandledCheckApp:
         except model_reply.Unreadable:
             wait.missed([card['id']])
             LOG.warning('held save check reply unreadable')
-            return None
+            return UNANSWERED
         except (help_chat.Unavailable, ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
             LOG.info('held save check: no answer now error=%s', type(failure).__name__)
-            return None
+            return UNANSWERED
         if str(card['id']) not in answers:
-            return None
+            return UNANSWERED
         return self.handled_answer(card, found, answers) or OPEN

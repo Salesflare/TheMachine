@@ -538,6 +538,36 @@ class HandledElsewhere(unittest.TestCase):
                 patch('model_service.run', side_effect=AssertionError('no turn while paused')):
             self.unjudged_holds_then_lands(app, sid, job)
 
+    def one_turn_at_most(self, reply):
+        """A turn that leaves this to-do out, can't be read or fails: the save lands as it is after that one turn, never
+        a turn every 10-second pass for its whole hold. What came is the shown to-do's own check (handled_step)."""
+        app, sid, job = self.held()
+        self.slack_reads()
+        turns = []
+
+        def model(config, text):
+            turns.append(text)
+            if reply is None:
+                raise OSError('model timed out')
+            return reply
+        app.handled_check_model = model
+        app.held_run()
+        once = len(turns)  # one judgment: an unreadable reply is asked once more within it (model_reply.ask)
+        self.assertEqual(once, 2 if reply == 'not json' else 1)
+        for _ in range(4):
+            app.held_run()
+        self.assertEqual(len(turns), once)
+        self.assertEqual((self.row(sid, job)['status'], self.row(sid, job)['held_end']), ('prepared', 'saved'))
+
+    def test_a_held_save_costs_one_turn_when_the_answer_leaves_it_out(self):
+        self.one_turn_at_most('[]')
+
+    def test_a_held_save_costs_one_turn_when_the_answer_is_unreadable(self):
+        self.one_turn_at_most('not json')
+
+    def test_a_held_save_costs_one_turn_when_the_model_fails(self):
+        self.one_turn_at_most(None)
+
     def test_a_release_never_saves_a_hold_the_run_replaced_meanwhile(self):
         """The release read save 1; the run held save 2 before the release saved: save 1 never lands, save 2 does."""
         app, sid, job = self.held()
