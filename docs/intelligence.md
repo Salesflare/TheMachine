@@ -1372,7 +1372,8 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
   message that is gone, from an account that left, under an exclusion or from someone deleted permanently is a gap
   without its text. A fact the owner removed is not shown. This holds at any cutoff and for every earlier reading and
   revision: a deleted or excluded message never comes back through its history, nor do the words that rested on it or
-  a run's replies once it was given such a message.
+  a run's replies once it was given such a message. Like the [knowledge export](knowledge-export.md), it also hides
+  the words of threads kept private or judged sensitive and of Only you boards and projects.
 - **Whether anyone was looking.** For each account the to-do's messages came from, the time from the first message
   until the to-do closed (or the cutoff, or now) is checked against its [coverage spans](#coverage-spans): a pause in
   reading is a gap too.

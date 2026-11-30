@@ -1133,8 +1133,9 @@ class ProposalLog(unittest.TestCase):
     def test_only_the_log_reads_its_tables(self):
         named = {name for name, text in self.sources({'.py', '.js', '.mjs', '.ts', '.html', '.sh'}) if re.search('proposal_revisions|proposal_evidence', text)}
         self.assertEqual(named - self.REGISTERS, set(), 'the proposal log is read only through machine/store/proposals.py')
-        users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|talk_live\.showings\(', text)}
-        # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out
+        users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|proposals\.resting_on\(|talk_live\.showings\(', text)}
+        # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out; and its
+        # privacy-safe history() and resting_on() for any other reader (today's rules applied, withheld words never returned)
         self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py'}, set(),
                          'history() feeds no prompt, search or share yet: say in the pull request what reads it and why')
 

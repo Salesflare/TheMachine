@@ -169,17 +169,28 @@ def held(db, rows, area=None):
     """The event ids among rows a connected AI never reads: an Only you board's or project's (graph.hidden_event_ids),
     threads the review judged sensitive or the owner kept private, and with Work only, threads about the owner's own
     life (shared_graph's calls, share_threads)."""
-    out = set(graph.hidden_event_ids(db)) & {r['id'] for r in rows}
-    try:
-        calls = {r[0]: (r[1], r[2]) for r in db.execute('SELECT thread,verdict,hand FROM share_threads')}
-    except sqlite3.OperationalError:
-        calls = {}  # no Shared Graph here
-    for r in rows:
+    is_held = held_check(db, area)
+    return {r['id'] for r in rows if is_held(r)}
+
+
+def held_check(db, area=None):
+    """held() as a check for one row at a time: row -> True when a connected AI never reads it. The Only you messages
+    and the thread calls are loaded once, on first use, so many rows cost one load."""
+    loaded = {}
+
+    def check(r):
+        if not loaded:
+            loaded['hidden'] = set(graph.hidden_event_ids(db))
+            try:
+                loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
+            except sqlite3.OperationalError:
+                loaded['calls'] = {}  # no Shared Graph here
+        if r['id'] in loaded['hidden']:
+            return True
         meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-        verdict, hand = calls.get(shared_graph.thread_of(r['kind'], meta, r['id']), (None, None))
-        if verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work'):
-            out.add(r['id'])
-    return out
+        verdict, hand = loaded['calls'].get(shared_graph.thread_of(r['kind'], meta, r['id']), (None, None))
+        return verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
+    return check
 
 
 PRIVATE_GONE = 'CREATE TABLE IF NOT EXISTS private_gone(event_id INTEGER PRIMARY KEY,at TEXT NOT NULL)'

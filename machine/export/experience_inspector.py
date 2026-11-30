@@ -252,8 +252,19 @@ def _first_seen(row):
 
 def _readings(r, row):
     """Every reading of a message this Machine keeps, oldest first, the current one last, holding only what may be
-    shown today (event_store.readings: a withheld one keeps its times and why)."""
-    return event_store.readings(r.db, row['id'], r.config)
+    shown today (event_store.readings: a withheld one keeps its times and why). Read for many at once (_prefetch)."""
+    if row['id'] not in r.memo.setdefault('readings', {}):
+        _prefetch(r, [row['id']])
+    return r.memo['readings'].get(row['id']) or []
+
+
+def _prefetch(r, ids):
+    """The readings of these messages in one call, so today's rules load once for all of them."""
+    cache = r.memo.setdefault('readings', {})
+    wanted = [i for i in ids if i not in cache]
+    if wanted:
+        found = event_store.readings(r.db, wanted, r.config)
+        cache.update({i: found.get(i, []) for i in wanted})
 
 
 def _reading_then(readings, cutoff):
@@ -322,6 +333,7 @@ def evidence(r):
             r.gap('seen', 'evidence.list', 'overwritten', 'A to-do keeps one list of its messages, rewritten as they arrive, '
                   'merge or move. The proposal log keeps no revision from by then that lists them all.')
     hidden = _access(r)
+    _prefetch(r, list(rows))
     for i in ids:
         ref, row = f'event:{i}', rows.get(i)
         if row is None:
@@ -1115,6 +1127,7 @@ def situation(db, event_id, as_of=None, config=None, detail=False):
     if len(rows) >= THREAD_LIMIT:
         r.gap('seen', 'situation.thread', 'unknown', f'Only the first {THREAD_LIMIT} messages of the conversation are read.')
     ids = []
+    _prefetch(r, [x['id'] for x in rows])
     for x in rows:
         first = _first_seen(x)
         if not first or not r.before(first):

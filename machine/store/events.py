@@ -59,7 +59,8 @@ def message_check(db, config):
             gone, owner = graph.forgotten(db), graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
-    held = {}
+    is_held = knowledge.held_check(db)  # loads the private threads and Only you messages once for every row
+    failed = []
 
     def check(row):
         meta = row['metadata'] if isinstance(row['metadata'], dict) else _meta(row['metadata'])
@@ -69,12 +70,12 @@ def message_check(db, config):
             return 'An exclusion rule covers it.'
         if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
             return 'It is from someone deleted permanently.'
-        if row['id'] not in held:
-            try:
-                held[row['id']] = bool(knowledge.held(db, [{'id': row['id'], 'kind': row['kind'], 'metadata': meta}]))
-            except sqlite3.Error:
-                held[row['id']] = True
-        if held[row['id']]:
+        try:
+            private = failed or is_held({'id': row['id'], 'kind': row['kind'], 'metadata': meta})
+        except (sqlite3.Error, ValueError):
+            failed.append(True)  # a load that cannot run hides, and is not tried again for each row
+            private = True
+        if private:
             return 'It is kept private.'
         return None
     return check
@@ -91,21 +92,30 @@ def _meta(value):
 WITHHELD = {'title': None, 'body': None, 'metadata': '{}'}
 
 
-def readings(db, event_id, config):
-    """Every reading of a message the Machine still has, oldest first, the current one last, holding only what may be
-    shown today: [] for a message that is gone. A reading that a deletion at the source cleared, that an exclusion
-    rule of today covers, that is from someone deleted permanently, from an account that left or kept private keeps
-    its version and times only, with 'withheld': why. Every earlier reading of a deleted message is withheld; its
-    current one keeps what the row keeps (its title), never its text."""
-    row = db.execute('SELECT * FROM events WHERE id=?', (int(event_id),)).fetchone()
-    if row is None:
-        return []
-    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_versions'").fetchone():
+def readings(db, event_ids, config):
+    """{event id: every reading of that message the Machine still has, oldest first, the current one last}, holding
+    only what may be shown today; a message that is gone is not in it. A reading that a deletion at the source
+    cleared, that an exclusion rule of today covers, that is from someone deleted permanently, from an account that
+    left or kept private keeps its version and times only, with 'withheld': why. Every earlier reading of a deleted
+    message is withheld; its current one keeps what the row keeps (its title), never its text. Many messages in one
+    call load today's rules once."""
+    ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
+    versions = bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_versions'").fetchone())
+    check, out = message_check(db, config), {}
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        for row in db.execute(f"SELECT * FROM events WHERE id IN ({','.join('?' * len(part))})", part).fetchall():
+            out[row['id']] = _readings_of(db, row, versions, check)
+    return out
+
+
+def _readings_of(db, row, versions, check):
+    if versions:
         found = event_versions.readings(db, row['id'])
     else:
         found = [{**{k: row[k] for k in ('version', 'kind', 'occurred_at', 'title', 'body', 'metadata', 'deleted')}, 'seen_at': row['ingested_at'],
                   'replaced_at': None, 'state': 'kept', 'dropped': 0, 'current': True}]
-    check, out = message_check(db, config), []
+    out = []
     for x in found:
         why = check({**dict(row), **{k: v for k, v in x.items() if k in ('kind', 'title', 'body', 'metadata')}})
         if not why and row['deleted']:

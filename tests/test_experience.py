@@ -416,7 +416,48 @@ class Helpers(Case):
     def readings(self, world, event_id, config=None):
         db = experience.connect(world.path)
         try:
-            return event_store.readings(db, event_id, world.config if config is None else config)
+            return event_store.readings(db, [event_id], world.config if config is None else config).get(event_id, [])
+        finally:
+            db.close()
+
+    def test_today_s_private_rules_load_once_per_call_however_many_messages(self):
+        world, first = self.case(fx.one_conversation_two_todos)
+        loads = []
+        db = experience.connect(world.path)
+        db.set_trace_callback(lambda sql: loads.append(sql) if 'FROM share_threads' in sql else None)
+        try:
+            with world.store.connect() as w:
+                shared_graph.ensure(w)
+                shared_graph.set_hand(w, first + 3, 'private')  # another conversation, kept private
+            ids = [i for i, in world.sql('SELECT id FROM events ORDER BY id')]
+            for many in ([first], ids):
+                loads.clear()
+                found = event_store.readings(db, many, world.config)
+                self.assertEqual((len(found), len(loads)), (len(many), 1))
+            self.assertTrue(found[first + 3][-1]['withheld'])
+            loads.clear()
+            check = event_store.message_check(db, world.config)
+            for row in db.execute('SELECT * FROM events').fetchall() * 5:
+                check(row)
+            self.assertEqual(len(loads), 1)
+            for todo, in world.sql('SELECT id FROM suggestions'):
+                loads.clear()
+                experience_records.history(db, todo, world.config)
+                self.assertEqual(len(loads), 1)
+            loads.clear()
+            experience_records.resting_on(db, ids, world.config)
+            self.assertEqual(len(loads), 1)
+            # a situation: the same loads with one message as with a longer conversation
+            counts = []
+            for extra in (0, 8):
+                with pinned(world.read_at):
+                    for n in range(extra):
+                        world.arrive(fx.mail(f'more-{n}', world.read_at, f'Follow-up {n}.'))
+                loads.clear()
+                with pinned(world.read_at):
+                    experience.situation(db, first, None, world.config)
+                counts.append(len(loads))
+            self.assertEqual(counts[0], counts[1])
         finally:
             db.close()
 
@@ -463,6 +504,7 @@ class Helpers(Case):
         self.assertNotIn('meeting', json.dumps([{k: x[k] for k in ('body', 'metadata')} for x in found]).lower())
         self.assertTrue(all(x['withheld'] for x in found[:-1]))
         self.assertEqual(self.readings(world, 999999), [])
+        self.assertEqual(self.readings(world, 'abc'), [])
 
     def test_revisions_resting_on_an_excluded_private_or_deleted_message_have_no_words(self):
         world, first = self.case(fx.one_conversation_two_todos)
