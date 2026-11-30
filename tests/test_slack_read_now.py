@@ -485,12 +485,28 @@ class TwoReads(Blocker):
         left makes that early stop certain."""
         sid, job, _ = self.start()
         self.read(job, self.GROUPS[0])
-        self.earlier(job, app_sync.RUN_READ_WAIT - 0.2)
-        late = self.wait_capped(job, self.GROUPS[0], step=1)
+        self.earlier(job, app_sync.RUN_READ_WAIT - 3)
+        late = self.wait_capped(job, self.GROUPS[0], step=10)
         self.assertLess(self.app.slack_run_elapsed(job), app_sync.RUN_READ_WAIT)  # the clock is still short of it
         self.assertTrue(late['waited_enough'])
         self.assertEqual(self.block(sid, job)['status'], 'blocked')
         self.assertTrue(self.resume_pending(job))
+
+    def test_a_wait_cut_short_by_a_restart_never_counts_as_the_run_s_share(self):
+        """The service stopping ends a capped wait at minute 12 too: that is no share used up, so no waited_enough, and
+        the blocker is still a wait (#1866)."""
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.earlier(job, 12 * 60)
+        self.app.stop = threading.Event(); self.app.stop.set()
+        self.addCleanup(delattr, self.app, 'stop')
+        answer = self.wait_capped(job, self.GROUPS[0])
+        self.assertEqual(answer['status'], 'reading')
+        self.assertNotIn('waited_enough', answer)
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT slack_told_at FROM preparation_runs WHERE job_id=?', (job,)).fetchone()[0])
+        with self.assertRaisesRegex(ValueError, 'Not recorded: Slack is still reading'):
+            self.block(sid, job)
 
     def test_a_later_ask_never_restarts_the_run_s_clock(self):
         """A read at minute 14, then a first ask for another conversation: the clock is still the run's own first ask."""

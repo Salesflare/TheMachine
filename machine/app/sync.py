@@ -24,6 +24,7 @@ from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_
                                    slack_asked_turn, slack_interval, slack_next_due, slack_order, slack_page_names, slack_prune,
                                    slack_evidence_threads, slack_read_asked, slack_read_threads, slack_thread_read, slack_limits, slack_read_drop, slack_read_now, slack_read_wait, slack_refused,
                                    slack_set_aside, slack_turn_done, slack_hiccup, READ_NOW_MAX, call_wait, wait_until)
+from machine.sources import slack as slack_module  # WAIT_STEP read at the time: tests shorten it
 from machine.sources.signal_chats import sync_signal
 from machine.sources.telegram import sync_telegram
 from machine.sources.whatsapp import sync_whatsapp, WhatsApp
@@ -605,10 +606,14 @@ class SyncApp:
         def landed():
             answers.append(self.slack_read_once(args, waits=True))
             return answers[-1]['status'] != 'reading'
-        if not wait_until(landed, wait, getattr(self, 'stop', None)) and capped:
+        stop = getattr(self, 'stop', None)
+        if not wait_until(landed, wait, stop) and capped:
             # its share is up now, and this answer says so. wait_until stops up to a step (WAIT_STEP) before its time,
             # so the run's clock can still be a little short of it here: that answered a plain 'reading' (2026-11-30).
-            answers.append(self.slack_read_once(args, waits=True, share_up=True))
+            # Not when it stopped for the service stopping: a wait cut short at minute 12 is no share used up.
+            share_up = (not (stop is not None and stop.is_set())
+                        and self.slack_run_elapsed(args.get('job_id')) >= RUN_READ_WAIT - slack_module.WAIT_STEP)
+            answers.append(self.slack_read_once(args, waits=True, share_up=share_up))
         return self.slack_new_only(args, answers[-1])
 
     def slack_new_only(self, args, result):
