@@ -96,7 +96,14 @@ enum MachineNotice {
 
     private static func request(_ path: String, body: [String: Any]? = nil, csrf: String? = nil,
                                 done: @escaping ([String: Any]?) -> Void) {
-        guard let s = saved(), let url = URL(string: s.machine + path), let host = url.host else { return done(nil) }
+        call(path, body: body, csrf: csrf, limit: 4096) { status, o in done(status == 200 ? o : nil) }
+    }
+
+    /// One request to the saved Machine with its sign-in: (status, its JSON answer up to `limit` bytes). Status 0: no
+    /// sign-in kept, or no answer. A 400 brings the Machine's own words in "error".
+    private static func call(_ path: String, body: [String: Any]? = nil, csrf: String? = nil, limit: Int,
+                             done: @escaping (Int, [String: Any]?) -> Void) {
+        guard let s = saved(), let url = URL(string: s.machine + path), let host = url.host else { return done(0, nil) }
         var r = URLRequest(url: url)
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if !s.cookies.isEmpty { r.setValue(s.cookies, forHTTPHeaderField: "Cookie") }
@@ -108,10 +115,20 @@ enum MachineNotice {
             r.setValue(csrf, forHTTPHeaderField: "X-CSRF-Token")
         }
         session.dataTask(with: r) { data, response, _ in
-            guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data, data.count <= 4096,
-                  let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return done(nil) }
-            done(o)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard let data = data, data.count <= limit,
+                  let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return done(status, nil) }
+            done(status, o)
         }.resume()
+    }
+
+    /// An action on the owner's Machine, as the dashboard posts it (Siri, MachineSiri.swift): the CSRF token from
+    /// api/session, then api/action with the sign-in. (status, answer); answers up to 256 KB (a whole draft).
+    static func act(_ action: String, _ args: [String: Any], done: @escaping (Int, [String: Any]?) -> Void) {
+        call("api/session", limit: 4096) { status, s in
+            guard status == 200, let csrf = s?["csrf"] as? String, !csrf.isEmpty else { return done(status, nil) }
+            call("api/action", body: ["action": action, "args": args], csrf: csrf, limit: 262144, done: done)
+        }
     }
 
     /// What the Machine says about a to-do now, or nil when it can't be reached or says nothing. With the wakeup's
@@ -134,11 +151,12 @@ enum MachineNotice {
     }
 
     /// A button: the dashboard's own decision for this to-do, with its CSRF token. True when the Machine took it.
-    static func decide(_ tag: String, _ action: String, done: @escaping (Bool) -> Void) {
+    /// by: whose decision id it carries, a notification button's (push.NOTICE_DECISION) or Siri's ("siri-").
+    static func decide(_ tag: String, _ action: String, by: String = "notify-", done: @escaping (Bool) -> Void) {
         guard validTag(tag), let choice = buttons[action] else { return done(false) }
         request("api/session") { s in
             guard let csrf = s?["csrf"] as? String, !csrf.isEmpty else { return done(false) }
-            var args: [String: Any] = ["suggestion_id": tag, "choice": choice, "feedback": "", "decision_id": "notify-" + UUID().uuidString.lowercased()]  // a button's, not a page's (push.NOTICE_DECISION)
+            var args: [String: Any] = ["suggestion_id": tag, "choice": choice, "feedback": "", "decision_id": by + UUID().uuidString.lowercased()]  // a button's, not a page's
             if choice == "snooze" { args["snooze_option"] = action == "snooze2h" ? "2h" : "tomorrow" }
             request("api/action", body: ["action": "decide", "args": args], csrf: csrf) { done($0 != nil) }
         }

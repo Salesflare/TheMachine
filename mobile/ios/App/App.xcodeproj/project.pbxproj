@@ -17,6 +17,7 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		7A1100000000000000000001 /* MachineShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1100000000000000000002 /* MachineShellPlugin.swift */; };
+		7C1100000000000000000001 /* MachineSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1100000000000000000002 /* MachineSiri.swift */; };
 		7A1100000000000000000008 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1100000000000000000005 /* ShareViewController.swift */; };
 		7A1100000000000000000009 /* ShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 7A1100000000000000000004 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7B1100000000000000000001 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1100000000000000000002 /* NotificationService.swift */; };
@@ -70,6 +71,7 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		7A1100000000000000000002 /* MachineShellPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineShellPlugin.swift; sourceTree = "<group>"; };
+		7C1100000000000000000002 /* MachineSiri.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineSiri.swift; sourceTree = "<group>"; };
 		7A1100000000000000000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7A1100000000000000000004 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1100000000000000000005 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
@@ -135,6 +137,7 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				7A1100000000000000000002 /* MachineShellPlugin.swift */,
+				7C1100000000000000000002 /* MachineSiri.swift */,
 				7A1100000000000000000003 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -327,6 +330,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				7A1100000000000000000001 /* MachineShellPlugin.swift in Sources */,
+				7C1100000000000000000001 /* MachineSiri.swift in Sources */,
 				7B1100000000000000000008 /* MachineNotice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
