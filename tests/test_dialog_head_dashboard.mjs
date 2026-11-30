@@ -78,7 +78,12 @@ try{
    const f=await page.evaluate(()=>{const a=document.activeElement,r=a.getBoundingClientRect();return {tag:a.tagName,top:r.top,under:document.querySelector('.convo-chat').getBoundingClientRect().bottom}});
    assert.ok(f.tag!=='A'||f.top>=f.under-1,'focused, behind the title: '+JSON.stringify(f))}
   // × closes it from there, and the next one opens with its own title whole
-  await scrollTo(page,'#email-dialog',300);await page.locator('#email-dialog .snooze-heading button').click();
+  await scrollTo(page,'#email-dialog',300);
+  // clicked where it stands: Playwright's click first scrolls it "into view", which moves the dialog back up and the
+  // head with it, so the click could land where the × just was (and it wouldn't be "from there")
+  const x=await page.locator('#email-dialog .snooze-heading button').boundingBox();
+  assert.equal(await page.evaluate(([cx,cy])=>document.elementFromPoint(cx,cy)?.closest('button')?.getAttribute('aria-label'),[x.x+x.width/2,x.y+x.height/2]),'Close email','the × is on top, scrolled');
+  await page.mouse.click(x.x+x.width/2,x.y+x.height/2);
   assert.equal(await page.locator('#email-dialog').evaluate(d=>d.open),false);
   await viewer(cards[1]);await check(page,'#email-dialog',{name:'viewer-short-title',title:SHORT,shot});
   await page.keyboard.press('Escape');assert.equal(await page.locator('#email-dialog').evaluate(d=>d.open),false,'Esc closes it');
