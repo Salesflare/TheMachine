@@ -34,6 +34,8 @@ When nothing here answers it, or only part of it, it searches your own mailboxes
 
 If several people have that name, it says which one it means. When another of them wrote in the last 3 hours, it gives what both wrote. The other messages it read show under Messages. The question an empty search suggests is only one it has messages for. The answer never sends anything or adds a to-do, and it needs a model (Settings, Model).
 
+When no answer comes, it says why: your model is slow to answer right now (try again in a minute), it can't be reached (check it in Settings, Model), or that's a lot of questions for one hour.
+
 ## Shortcuts
 
 Press `?` for **Keyboard shortcuts**, the full list for your computer.

@@ -57,7 +57,18 @@ _asked = []
 
 
 class Unavailable(Exception):
-    """No answer now: no model, too many questions, or the model run failed. Its text is for the owner."""
+    """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
+    when the model took longer than the turn may (too_long), else None: other places that ask a model say which one
+    the owner gets (machine/app/search_ask.py ask_error)."""
+
+    def __init__(self, *args, reason=None):
+        super().__init__(*args)
+        self.reason = reason
+
+
+def too_long():
+    """The error for a model turn that ran out of time, as every route says it (the CLI, the helper, the direct one)."""
+    return Unavailable(t('Help took too long to answer. Try again.'), reason='late')
 
 
 def heading_id(text):
@@ -332,7 +343,7 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
         try:
             return claude_print.run(config, text, claude, thinking, timeout)
         except subprocess.TimeoutExpired:
-            raise Unavailable(t('Help took too long to answer. Try again.')) from None
+            raise too_long() from None
         except claude_print.Failed:
             raise Unavailable(t('Help can’t reach your model right now.')) from None
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', text]
@@ -347,7 +358,7 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
         result = subprocess.run(args, capture_output=True, text=True, timeout=max(timeout - waited, 1))
         data = json.loads(result.stdout or '{}')
     except subprocess.TimeoutExpired:
-        raise Unavailable(t('Help took too long to answer. Try again.')) from None
+        raise too_long() from None
     except (OSError, ValueError):
         raise Unavailable(t('Help can’t reach your model right now.')) from None
     texts = [o.get('text') for o in data.get('outputs') or [] if isinstance(o, dict) and isinstance(o.get('text'), str)]

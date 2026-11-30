@@ -11,6 +11,7 @@ import test_graph as tg
 
 graph = tg.graph
 import help_chat  # noqa: E402
+import model_service  # noqa: E402
 import search_ask  # noqa: E402
 import shared_graph  # noqa: E402
 from machine.app import ask_connections, ask_memory, search_ask as app_ask  # noqa: E402
@@ -116,7 +117,25 @@ class SearchAsk(unittest.TestCase):
         with mock.patch.object(app_ask, 'has_model', return_value=False):
             self.assertEqual(self.ask('what did kim say about the pilot?'), {'off': True})
         self.app.ask_model = lambda config, text: (_ for _ in ()).throw(help_chat.Unavailable('slow'))
-        self.assertEqual(self.ask('what did kim say about the pilot?'), {'error': True})
+        self.assertEqual(self.ask('what did kim say about the pilot?'),
+                         {'error': True, 'reason': 'unreachable', 'message': 'Can’t reach your model right now. Check it in Settings, Model.'})
+
+    def test_a_failed_turn_says_what_went_wrong_and_what_to_do(self):
+        # A model slower than the turn may take (a busy Gateway), on every route that times out, says so: not "try again"
+        # alone, and not "can't reach" either (its sign-in is fine)
+        for late in (help_chat.too_long(), model_service.late(10)):
+            self.app.ask_model = lambda config, text, e=late: (_ for _ in ()).throw(e)
+            with self.assertLogs('personal-assistant', 'INFO') as logs:
+                out = self.ask('what did kim say about the pilot?')
+            self.assertEqual(out, {'error': True, 'reason': 'late', 'message': 'Your model is slow to answer right now. Try again in a minute.'})
+            self.assertIn('search ask not planned error=Unavailable reason=late', logs.output[-1])
+        # The CLI that gave up on the Gateway, as it says it: can't reach
+        self.app.ask_model = lambda config, text: (_ for _ in ()).throw(model_service.late(model_service.CLI_GATEWAY_SECONDS + 1))
+        self.assertEqual(self.ask('what did kim say about the pilot?')['reason'], 'unreachable')
+        # The hour's questions all asked
+        self.app.ask_model = lambda config, text: (_ for _ in ()).throw(search_ask.Unavailable('limit'))
+        self.assertEqual(self.ask('what did kim say about the pilot?'),
+                         {'error': True, 'reason': 'limit', 'message': 'That’s a lot of questions for one hour. Try again a bit later.'})
 
     def test_it_never_sends_or_makes_a_to_do_and_waits_for_nothing(self):
         with self.store.connect() as db:

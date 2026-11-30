@@ -366,7 +366,8 @@
         answer(text, t.thinking, true);
         const a = await native.ask(text, asked.slice(-3));
         if (connected && kind === 'ask') asked = [...asked, text].slice(-3);
-        answer(text, a.answer || (a.off ? t.askOff : a.error ? t.errors.failed : t.noAnswer));
+        // a failed turn: the Machine's own words for what went wrong and what to do; an older one sends none
+        answer(text, a.answer || (a.off ? t.askOff : a.error ? (typeof a.message === 'string' && a.message) || t.errors.failed : t.noAnswer));
       }
     } catch (x) {
       if (asking) { $('answer').hidden = true; showReady(shown); }
