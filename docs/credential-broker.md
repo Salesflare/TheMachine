@@ -172,11 +172,14 @@ holds a valid pair the whole time, so no failure leaves anyone signed out.
   then makes OpenClaw the owner and the service forgets the sign-in, so it can never refresh it again.
 
 After every start of the Gateway (a move, a rollback, a copy handed on), nothing of OpenClaw's runs until it accepts
-connections on its port (`OPENCLAW_GATEWAY_PORT`, else `gateway.port` in openclaw.json, else 18789), for up to 90
+connections on its port (the Gateway unit's `--port`, else `OPENCLAW_GATEWAY_PORT` in that unit's environment or the
+app's, else `gateway.port` in openclaw.json, else 18789: [machine/openclaw_gateway.py](../machine/openclaw_gateway.py)), for up to 90
 seconds, and a check that finds it still starting (refused, "unavailable during gateway startup") is asked again within
 that time. A started Gateway binds its port about 15 seconds in and holds no lock before that: an `openclaw` command run
 meanwhile takes OpenClaw's database for its startup cleanup ("sqlite-maintenance"), and the starting Gateway exits on
-"offline maintenance". That rolled back the first take-over on a real Machine.
+"offline maintenance". That rolled back the first take-over on a real Machine. The app's own `openclaw` commands keep
+out of any Gateway start the same way, whoever started it: the model-status poll skips that round, and a model turn
+through the CLI (Help's fallback, the model check) waits for the Gateway, up to 90 seconds within the turn's own time.
 
 Both moves wait for a quiet moment (above): up to 15 minutes by default (`--wait SECONDS`), trying every 15 seconds, and
 end with exit 1 and nothing changed if work kept running. `--now` pauses OpenClaw anyway, for the owner who knows nothing

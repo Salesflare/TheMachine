@@ -9,6 +9,8 @@ import subprocess
 import threading
 import time
 
+from machine import openclaw_gateway
+
 # Background work never runs on these models (several times the cost for the same result): a cheaper one instead, the
 # first the owner's model allowlist names. With an allowlist that allows any, the last: one every OpenClaw we support
 # knows (OpenClaw 2026.11.2 runs GPT-6.2 Sol only with its own entry in openclaw.json, docs/models.md).
@@ -125,6 +127,8 @@ def model_ready(config=None, run=subprocess.run, wait=True):
 
 
 def _read_model_ready(model, config, run):
+    if openclaw_gateway.starting(config):  # its startup cleanup would make a starting Gateway exit (openclaw_gateway.py): the next poll reads
+        return None
     try:
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'models', 'status', '--json'],
                      capture_output=True, text=True, timeout=90)
