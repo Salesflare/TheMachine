@@ -189,7 +189,8 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
             side.force = bool(args.now)
             move = (lambda: handover.take_over(broker, side, prove or prover(config, side))) if args.command == 'take-over' \
                 else (lambda: handover.hand_back(broker, side))
-            print(f'{args.command}: {when_quiet(move, args.wait, broker.say)}')
+            note = lambda: broker._commit(lambda doc: broker._event(doc, kind='move_waiting', move=args.command))  # noqa: E731
+            print(f'{args.command}: {when_quiet(move, args.wait, broker.say, note=note)}')
         elif args.command == 'add-caller':
             write_private(args.token_file, broker.add_caller(args.name, args.scopes).encode())
             print(f'caller {args.name}: token in {args.token_file}')
@@ -201,18 +202,24 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
         return 1
 
 
-def when_quiet(move, wait, say, sleep=None, clock=None):
+def when_quiet(move, wait, say, sleep=None, clock=None, note=None):
     """`move()` at the first quiet moment within `wait` seconds: a move that found work running on OpenClaw changed
-    nothing (HandoverError.busy) and is tried again every MOVE_POLL seconds. Raises the last HandoverError then."""
+    nothing and wrote nothing (HandoverError.busy) and is tried again every MOVE_POLL seconds. One line and one
+    `note()` (the vault's event) per wait, not per try. Raises the last HandoverError at the deadline."""
     sleep, clock = sleep or time.sleep, clock or time.monotonic
-    end = clock() + max(0, wait)
+    end, told = clock() + max(0, wait), False
     while True:
         try:
             return move()
         except handover.HandoverError as error:
+            if not told and error.busy:
+                told = True
+                say(f'credential broker: work runs on OpenClaw ({error}); waiting up to {wait} s for a quiet moment')
+                if note:
+                    with contextlib.suppress(Exception):
+                        note()
             if not error.busy or clock() + MOVE_POLL > end:
                 raise
-            say('credential broker: work runs on OpenClaw; waiting for a quiet moment')
             sleep(MOVE_POLL)
 
 

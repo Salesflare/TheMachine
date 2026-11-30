@@ -24,7 +24,7 @@ from machine.credentials.vault import folder, read_status
 FAILING = 5          # failures in a row before Settings and ops hear of it (the service's own alert is at 5 too)
 ALERT_HOURS = 24     # alerts this recent are reported
 KINDS = ('signed_out', 'refresh_failing', 'openclaw_behind', 'openclaw_refreshed', 'vault_write_failed', 'broker_error',
-         'unsaved_dropped')
+         'unsaved_dropped', 'openclaw_paused_busy', 'openclaw_not_started')
 
 
 def report(config, alive=None, now=time.time):

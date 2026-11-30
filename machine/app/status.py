@@ -175,24 +175,28 @@ def claude_signin_item(config, manage, clock=time.time):
 
 
 SERVICE_EVERY = 30  # seconds between reads of the sign-in service's status for the dashboard
-_service = {'at': 0.0, 'view': None, 'state': None}
+_service = {'at': 0.0, 'view': None, 'recorded': {}}
 
 
 def sign_in_service(config, store=None, clock=time.time):
     """The sign-in service (machine/credentials/health.py) for Settings and Needs you, read at most every
-    SERVICE_EVERY seconds; None with its flag off. A change into 'down' or 'failing' is counted once in the error
-    reports (error_feed.py, a fixed code: never a value), so the team hears of it."""
-    if clock() - _service['at'] < SERVICE_EVERY:
-        return _service['view']
-    try:
-        view = credentials_health.report(config)
-    except Exception as error:  # noqa: BLE001 - the dashboard shows without it
-        LOG.error('sign-in service status error=%s', type(error).__name__)
-        view = None
-    state = view and view['state']
-    if store is not None and state in ('down', 'failing') and state != _service['state']:
-        store.record_error('service', 'SignInService', f'sign-in service {state}', 'machine/app/status.py', 'sign_in_service')
-    _service.update(at=clock(), view=view, state=state)
+    SERVICE_EVERY seconds; None with its flag off. With a store, a change into 'down' or 'failing' is counted once in
+    that store's error reports (error_feed.py, a fixed code: never a value), so the team hears of it. The state last
+    counted is kept per store, apart from the cache: a read without a store (Needs you) never hides a change."""
+    if clock() - _service['at'] >= SERVICE_EVERY:
+        try:
+            view = credentials_health.report(config)
+        except Exception as error:  # noqa: BLE001 - the dashboard shows without it
+            LOG.error('sign-in service status error=%s', type(error).__name__)
+            view = None
+        _service.update(at=clock(), view=view)
+    view = _service['view']
+    if store is not None:
+        state = view and view['state']
+        if state in ('down', 'failing') and state != _service['recorded'].get(id(store)):
+            store.record_error('service', 'SignInService', f'sign-in service {state}', 'machine/app/status.py',
+                               'sign_in_service')
+        _service['recorded'][id(store)] = state
     return view
 
 

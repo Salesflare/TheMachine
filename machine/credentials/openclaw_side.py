@@ -44,9 +44,16 @@ class OpenClawError(RuntimeError):
     """OpenClaw's store can't be read or written safely now; nothing was changed. Never holds a token."""
 
 
-class Busy(OpenClawError):
+class Untouched(OpenClawError):
+    """The Gateway was not stopped (so it needs no start either): nothing changed."""
+
+
+class Busy(Untouched):
     """Work runs on OpenClaw now (quiet.busy): it is not paused, nothing changed, and the pause is tried again later."""
     waiting = True
+
+
+POLL = 15  # seconds between looks for a quiet moment while a pause waits (Side.pause's `wait`)
 
 
 def state_dir(config):
@@ -104,10 +111,13 @@ class Side:
     """OpenClaw on this Machine. `run` runs commands (tests pass a fake); pause/resume use the Gateway's own unit
     unless config.json names other commands (`credential_broker_pause`, `credential_broker_resume`, lists).
     `quiet` -> None or why not now (quiet.busy): checked right before every pause, so OpenClaw is never paused while a
-    to-do run, a review or a chat turn is under way. `force` skips it (a move back the owner asks for with --now)."""
+    to-do run, a review or a chat turn is under way. `force` skips it (a move the owner asks for with --now).
+    A Gateway someone else stopped is left alone: never stopped and never started by this."""
 
-    def __init__(self, config, run=subprocess.run, probe=None, quiet=None):
+    def __init__(self, config, run=subprocess.run, probe=None, quiet=None, sleep=time.sleep, clock=time.monotonic):
         self.config, self.run, self._probe, self.quiet, self.force = config or {}, run, probe, quiet, False
+        self.sleep, self.clock = sleep, clock
+        self.forced = None  # why it was busy when the last pause went ahead anyway (pause's `wait` ran out)
 
     # ----------------------------------------------------------------- the store
     def locate(self):
@@ -213,15 +223,19 @@ class Side:
             raise OpenClawError('no OpenClaw Gateway unit found; it can\'t be paused safely')
         return gateway
 
-    def paused(self):
-        """True only when OpenClaw is positively stopped: every Gateway unit says inactive or failed. Anything else (a
-        unit still stopping, a check that fails or times out, an answer it does not know) counts as running."""
+    def _states(self):
+        """Every Gateway unit's state ('active', 'inactive', ...), [] when that can't be told."""
         try:
             command = self._command('credential_broker_is_active') or ['systemctl', '--user', 'is-active', *self.units()]
             result = self.run(command, capture_output=True, text=True, timeout=30)
         except Exception:  # noqa: BLE001 - fail closed
-            return False
-        states = (result.stdout or '').split()
+            return []
+        return (result.stdout or '').split()
+
+    def paused(self):
+        """True only when OpenClaw is positively stopped: every Gateway unit says inactive or failed. Anything else (a
+        unit still stopping, a check that fails or times out, an answer it does not know) counts as running."""
+        states = self._states()
         return bool(states) and all(state in ('inactive', 'failed') for state in states)
 
     def busy(self):
@@ -233,18 +247,37 @@ class Side:
         except Exception:  # noqa: BLE001 - fail closed
             return 'unknown'
 
-    def pause(self):
-        why = self.busy()
-        if why:
+    def pause(self, wait=None):
+        """OpenClaw stopped for a write. Returns True when this stopped it, False when it was already stopped by someone
+        else (left as it is: the caller never starts it). Raises Untouched when it is neither running nor stopped, Busy
+        while work runs on it. `wait`: seconds to wait for a quiet moment, then stop anyway (OpenClaw's copy is about to
+        end: broker.COPY_FORCE), saying why in `forced`."""
+        self.forced = None
+        states = self._states()
+        if states and all(state in ('inactive', 'failed') for state in states):
+            return False
+        if not states or any(state != 'active' for state in states):
+            raise Untouched(f'OpenClaw is {"/".join(states) or "in an unknown state"}; left alone')
+        stop = self._command('credential_broker_pause') or ['systemctl', '--user', 'stop', *self.units()]
+        end = None if wait is None else self.clock() + wait
+        why = self.busy()  # the app's check first, OpenClaw's own last (quiet.busy), then the stop at once
+        while why and end is not None and self.clock() < end:
+            self.sleep(POLL)
+            why = self.busy()
+        if why and end is None:
             raise Busy(f'OpenClaw is busy ({why}); not paused')
-        self.run(self._command('credential_broker_pause') or ['systemctl', '--user', 'stop', *self.units()], capture_output=True,
-                 timeout=120)
+        self.forced = why
+        self.run(stop, capture_output=True, timeout=120)
         if not self.paused():
             raise OpenClawError('OpenClaw did not pause')
+        return True
 
     def resume(self):
-        self.run(self._command('credential_broker_resume') or ['systemctl', '--user', 'start', *self.units()], capture_output=True,
-                 timeout=120)
+        """Starts the Gateway this stopped. Raises OpenClawError when the start fails (the caller keeps its mark)."""
+        result = self.run(self._command('credential_broker_resume') or ['systemctl', '--user', 'start', *self.units()],
+                          capture_output=True, timeout=120)
+        if getattr(result, 'returncode', 0) != 0:
+            raise OpenClawError(f'OpenClaw did not start again (exit {result.returncode})')
 
     def chatgpt_model(self):
         """The ChatGPT route's model for a check, as 'provider/name': the provider of OpenClaw's ChatGPT profile, and

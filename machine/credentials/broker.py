@@ -13,8 +13,10 @@ new pair to disk atomically, then serve it and hand it on (`on_rotated`, e.g. in
 keeps a copy for a move back). A refresh that started before a crash is tried again with the same token at the next
 start and recorded as such (events). While OpenClaw holds a copy, `rotation_gate` lets a refresh run only when
 OpenClaw can be paused for the copy (a quiet moment, any time of day: quiet.py), unless the access token would
-otherwise get near its end (URGENT); OpenClaw itself refreshes only within 5 minutes of its end, which the broker never
-lets it reach. The copy itself always waits for a quiet moment (Side.pause): never a pause while work runs.
+otherwise get near its end (URGENT). The copy then waits for a quiet moment too (Side.pause), but not past the point
+where OpenClaw would refresh on its own (within 5 minutes of its copy's end) with a token the broker already used,
+which would sign the owner out: once its copy ends within COPY_FORCE, the run under way gets a bounded wait
+(handover.COPY_FORCE_WAIT), then OpenClaw is paused anyway and ops hears of it (`openclaw_paused_busy`).
 
 A real revocation stops the refreshing for that sign-in, keeps the old token (evidence; never used again), and sets
 the "sign in again" line in status.json, with an alert (`alert`, which the cloud's agent turns into an ops line).
@@ -42,6 +44,7 @@ from machine.credentials.vault import VaultError
 URGENT = 86400  # a refresh waits for a quiet moment unless the access token ends sooner than this
 WINDOW_WAIT = 600  # seconds between checks while a refresh waits for a quiet moment
 BEHIND_ALERT = 6 * 3600  # OpenClaw's copy lagging this long is an alert
+COPY_FORCE = 1800  # OpenClaw's copy ending sooner than this gets the new pair even while work runs (after a short wait)
 MAX_REQUEST = 8192
 EVENTS_KEPT = 500  # refresh and handover events kept in the vault (no secrets), the oldest go first
 SIGN_IN_AGAIN = {CHATGPT: 'ChatGPT is signed out. Sign in again in Settings, AI.'}
@@ -387,16 +390,20 @@ class Broker:
             self.skew = doc.get('skew', 0)
         self.write_status()
 
-    def hand_on(self, name):
-        """The newest pair to whoever keeps a copy (OpenClaw's store while it may take back its sign-in)."""
+    def hand_on(self, name, force=None):
+        """The newest pair to whoever keeps a copy (OpenClaw's store while it may take back its sign-in). `force` (by
+        default: the copy there ends within COPY_FORCE): it goes even while work runs, after a bounded wait
+        (handover.sync)."""
         if not self.on_rotated:
             return True
         with self.memory:
             record = dict(((self.doc or {}).get('credentials') or {}).get(name) or {})
         if record.get('kind') != 'oauth':
             return True
+        if force is None:
+            force = self._copy_urgent(record, COPY_FORCE)
         try:
-            self.on_rotated(name, record)
+            self.on_rotated(name, record, **({'force': True} if force else {}))
         except Exception as error:  # noqa: BLE001 - any failure keeps it behind and is tried again
             waiting = getattr(error, 'waiting', False)  # work ran on OpenClaw: not paused, tried at a quiet moment
             message = redact(error, self._values())[:200]
@@ -462,11 +469,11 @@ class Broker:
         del disk['events'][:-EVENTS_KEPT]
         return self._keep(disk)
 
-    def _copy_urgent(self, record):
-        """OpenClaw's copy holds an access token that ends within URGENT: it must get the new pair now, window or not,
-        before OpenClaw would refresh on its own (5 minutes before the end) with a token the broker already used."""
+    def _copy_urgent(self, record, within=URGENT):
+        """OpenClaw's copy holds an access token that ends within `within`: it must get the new pair now, window or
+        not, before OpenClaw would refresh on its own (5 minutes before the end) with a token the broker already used."""
         ends = record.get('copy_expires_at')
-        return ends is not None and ends - (self.now() + self.skew) < URGENT
+        return ends is not None and ends - (self.now() + self.skew) < within
 
     def tick(self):
         """Refresh what is due; hand on what is behind; roll back a move whose process died. Returns seconds until the
@@ -501,7 +508,8 @@ class Broker:
         if record.get('openclaw_behind'):
             # handing on pauses OpenClaw: at a quiet moment, or sooner when its copy would otherwise run out (even
             # then never while work runs on it: Side.pause refuses, and it is tried again at the next tick)
-            if not self.rotation_gate or self.rotation_gate(name, record) or self._copy_urgent(record):
+            if self._copy_urgent(record, COPY_FORCE) or not self.rotation_gate or self.rotation_gate(name, record) \
+                    or self._copy_urgent(record):
                 if not self.hand_on(name) and self.now() - record['openclaw_behind'] > BEHIND_ALERT:
                     self._alert('openclaw_behind', name, f'{name}: OpenClaw\'s copy of the sign-in is behind')
             sleep = 300

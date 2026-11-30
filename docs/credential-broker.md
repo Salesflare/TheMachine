@@ -131,14 +131,25 @@ on OpenClaw: a to-do run, a review or a chat turn would be cut off. Right before
 - OpenClaw's own turns, read-only from its shared database: a session that changed in the last 5 minutes (the owner's
   chat on Telegram or the dashboard), or a task run not ended that moved in the last 30 minutes.
 
-A check that fails or times out counts as busy. Leftover rows of a process that died stop counting after 30 minutes (a
-task run) or two hours (a review), so nothing holds the service back for good.
+A check that fails or times out counts as busy, and so does an OpenClaw folder the service can't find
+(`OPENCLAW_STATE_DIR` is set in the unit). Leftover rows of a process that died stop counting after 30 minutes (a task
+run), two hours (a review) or three hours (the app's own jobs, by their last update), so nothing holds the service back
+for good. The app's check runs first, as it is the slow one; OpenClaw's own is read last, right before the stop.
 
 So the stops are few and short: a rotation goes out early (half way through the access token's life), at the first
 quiet moment, and waits 10 minutes between looks while work runs. Only an access token that would end within a day is
-renewed while work runs; its copy for OpenClaw still waits for a quiet moment (OpenClaw's old copy stays valid until its
-own end, a day or more later), and `openclaw_behind` alerts after six hours of waiting. `credential_broker_window`
-(`HH:MM-HH:MM`, empty by default) can still limit renewals to some hours.
+renewed while work runs; its copy for OpenClaw then waits for a quiet moment, and `openclaw_behind` alerts after six
+hours of waiting. That wait has an end: OpenClaw refreshes its copy itself five minutes before the copy's access token
+ends, with a refresh token the service already used, which would sign the owner out. So when OpenClaw's copy ends
+within 30 minutes, the run under way gets up to 10 more minutes to finish (a look every 15 seconds), then OpenClaw is
+paused anyway for the few seconds the write takes, and ops hears of it (`openclaw_paused_busy`).
+`credential_broker_window` (`HH:MM-HH:MM`, empty by default) can still limit renewals to some hours.
+
+A Gateway someone else stopped (the owner, an update) is left as it is: its store is written while it is stopped and
+the service never starts it. One that is neither running nor stopped (starting, stopping) is not touched at all. After
+its own pause the service starts the Gateway again and checks that the start worked; a failed start is tried three
+times, the file that says OpenClaw is paused stays, every tick tries again, and ops hears of it once
+(`openclaw_not_started`).
 
 ## Moving over, and back
 
@@ -191,7 +202,9 @@ made up to compare the two policies, not measured on the fleet, which has seen n
 it: `python3 <checkout>/machine/credentials/__main__.py serve`, `Restart=on-failure`, ordered before
 `openclaw-gateway.service`. With the flag off, `serve` ends at once with exit 0, so the unit stays quietly inactive;
 with the flag on, install.sh starts it. It names its file by path, so an update restarts it with the rest of the
-Machine's units (service.machine_units). A restart of the service never pauses OpenClaw. Not on launchd yet.
+Machine's units (service.machine_units). A restart never pauses OpenClaw by itself: at its start the service only
+resumes a Gateway its own earlier pause left stopped, and takes a pair OpenClaw refreshed meanwhile. A copy that is
+behind is handed on at the next quiet moment, like any other. Not on launchd yet.
 
 ## Callers
 
@@ -199,11 +212,19 @@ At its start the service makes the app's own caller (`app`, the ChatGPT sign-in 
 vault (`app.token`, 0600). Every one-shot model turn (reviews in batches, briefs and summaries, search answers, Help,
 the background passes: everything that goes through model_service.py) whose model is on the ChatGPT sign-in then asks
 the service for the access token and calls the ChatGPT route itself ([model_direct.py](../model_direct.py)): no Gateway
-hop. It falls back to OpenClaw's path, with nothing sent, when the flag is off, the service is down or refuses, OpenClaw
-still owns the sign-in, or OpenAI answers with an error before any answer (a usage limit, a 401, a 5xx). An access
-token that ends within two minutes is never sent: the service renews days ahead, so that means it is late, and
-OpenClaw's own copy takes the turn. A turn whose answer had started is never sent again. Full agent runs (to-do runs,
-reviews that use tools, chat) stay on OpenClaw, which keeps its own copy of the sign-in.
+hop. It is the same call OpenClaw 2026.11 makes for `openclaw infer model run`: the same endpoint, instructions text,
+input, reasoning effort for each thinking level (with OpenClaw's `thinkingDefault` when a turn names none), cache key
+and headers; a test holds it to that. It is plain SSE, not OpenClaw's WebSocket first. Whatever it can't be sure of
+goes OpenClaw's way: the levels whose effort depends on the model (max, ultra), the legacy `openai-codex` provider, and
+any model OpenClaw would run on an OpenAI API key.
+
+It falls back to OpenClaw's path, with nothing answered, when the flag is off, the service is down or refuses, OpenClaw
+still owns the sign-in, or OpenAI answers with an error, `response.failed` or `error` before any of the answer (a usage
+limit, a 401, a 5xx). An access token that ends within two minutes is never sent: the service renews days ahead, so
+that means it is late, and OpenClaw's own copy takes the turn. A turn whose answer had started is never sent again,
+and part of an answer is never an answer: a stream that breaks or ends before `response.completed` ends as "can't
+reach your model". Full agent runs (to-do runs, reviews that use tools, chat) stay on OpenClaw, which keeps its own copy
+of the sign-in.
 
 ## Health
 
@@ -220,7 +241,8 @@ The flag stays off everywhere until each step below has run on one Machine first
 1. **The unit** is installed everywhere by install.sh (above), off.
 2. **Health for ops**: the app has `sign_in_service_report` (health.py's summary). The cloud repo's agent still has to
    read it into the Machine's health and turn `signed_out`, `failing` and `down`, and the alerts (`signed_out`,
-   `refresh_failing`, `openclaw_behind`, `openclaw_refreshed`, `vault_write_failed`, `broker_error`), into fleet alerts,
+   `refresh_failing`, `openclaw_behind`, `openclaw_refreshed`, `openclaw_paused_busy`, `openclaw_not_started`,
+   `vault_write_failed`, `broker_error`), into fleet alerts,
    so ops sees a sign-out before a review fails. The Gateway's memory crashes must not take the service with them:
    give the Gateway the higher OOM score (`OOMScoreAdjust`), never the service.
 3. **Turning it on**: set `"credential_broker": true`, start the unit, then run `take-over` (it waits for a quiet

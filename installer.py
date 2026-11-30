@@ -854,7 +854,8 @@ def credentials_unit_text(facts, paths):
     """The sign-in service's unit (docs/credential-broker.md): `python3 machine/credentials/__main__.py serve` (the
     file by its path, so service.machine_units sees it runs this checkout and restarts it after an update). With the flag
     off `serve` ends at once (exit 0), so the unit stays inactive until "credential_broker": true. Ordered before the
-    Gateway so a boot starts it first; restarted on failure, never by the Gateway's own crashes."""
+    Gateway so a boot starts it first; restarted on failure, never by the Gateway's own crashes. OPENCLAW_STATE_DIR as
+    install.sh sees it, so its quiet-moment check (quiet.py) reads the OpenClaw this Machine runs."""
     return f"""# Written by install.sh from {ROOT}; rerun ./install.sh to update it.
 [Unit]
 Description=The Machine: sign-in service
@@ -876,6 +877,7 @@ NoNewPrivileges=true
 Environment="PATH={unit_path(facts)}"
 Environment=PYTHONUNBUFFERED=1
 Environment="ASSISTANT_CONFIG={paths.config}"
+Environment="OPENCLAW_STATE_DIR={onboarding.openclaw_dir()}"
 
 [Install]
 WantedBy=default.target

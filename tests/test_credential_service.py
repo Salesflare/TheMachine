@@ -10,6 +10,7 @@ through the service, its fallback when the service is down, off, refusing or lat
 its end; the unit and its restart after an update."""
 import contextlib
 import datetime
+import http.client
 import io
 import json
 import os
@@ -31,9 +32,11 @@ import installer
 import model_direct
 import model_service
 import service
+import timeutil
 from machine.app import status as app_status
 from machine.credentials import APP_CALLER, APP_TOKEN, CHATGPT, handover, health, quiet
 from machine.credentials import __main__ as cli
+from machine.credentials import broker as broker_module
 from machine.credentials.broker import Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Busy, Side
 from machine.credentials.vault import FileKey
@@ -95,20 +98,35 @@ class QuietTest(unittest.TestCase):
             transcript.write_text('{}\n')
             self.assertEqual(quiet.openclaw_busy(files, time.time), 'chat_turn')
             self.assertIsNone(quiet.openclaw_busy(files, lambda: time.time() + quiet.SESSION_QUIET + 30))
+        with unittest.mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.tmp / 'nowhere')}):
+            self.assertEqual(quiet.openclaw_busy(files, time.time), 'unknown')  # no OpenClaw seen: never quiet
 
-    def test_a_running_review_holds_it_back(self):
+    def app_db(self):
+        """The app's database with its real timestamps (timeutil.now: ISO with microseconds and +00:00)."""
         path = self.tmp / 'assistant.db'
         with contextlib.closing(sqlite3.connect(path)) as db:
-            db.execute('CREATE TABLE review_runs(id TEXT, status TEXT, updated_at TEXT)')
-            db.execute("INSERT INTO review_runs VALUES ('a', 'done', datetime('now'))")
+            db.execute('CREATE TABLE review_runs(run_id TEXT, status TEXT, started_at TEXT, updated_at TEXT)')
+            for table, key in quiet.APP_TABLES:
+                db.execute(f'CREATE TABLE {table}({key} TEXT, status TEXT, updated_at TEXT)')
+            db.commit()
+        return path
+
+    def stamp(self, hours_ago=0):
+        return (timeutil.clock() - datetime.timedelta(hours=hours_ago)).isoformat()
+
+    def test_a_running_review_holds_it_back(self):
+        path = self.app_db()
+        self.assertRegex(self.stamp(), r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00$')
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            db.execute("INSERT INTO review_runs VALUES ('a', 'done', ?, ?)", (self.stamp(), self.stamp()))
             db.commit()
         self.assertIsNone(quiet.review_busy({'database': str(path)}))
         with contextlib.closing(sqlite3.connect(path)) as db:
-            db.execute("INSERT INTO review_runs VALUES ('b', 'running', datetime('now', '-3 hours'))")  # stale
+            db.execute("INSERT INTO review_runs VALUES ('b', 'running', ?, ?)", (self.stamp(3), self.stamp(3)))  # stale
             db.commit()
         self.assertIsNone(quiet.review_busy({'database': str(path)}))
         with contextlib.closing(sqlite3.connect(path)) as db:
-            db.execute("INSERT INTO review_runs VALUES ('c', 'running', datetime('now'))")
+            db.execute("INSERT INTO review_runs VALUES ('c', 'running', ?, ?)", (self.stamp(1), self.stamp(0.01)))
             db.commit()
         self.assertEqual(quiet.review_busy({'database': str(path)}), 'review_running')
         empty = self.tmp / 'empty.db'
@@ -118,27 +136,55 @@ class QuietTest(unittest.TestCase):
     def test_the_apps_own_work_from_its_busy_check_failing_closed(self):
         calls = []
 
-        def run(code):
+        def run(code, out=''):
             def answer(command, **kwargs):
                 calls.append(command)
                 if code is None:
                     raise subprocess.TimeoutExpired(command, 60)
-                return SimpleNamespace(returncode=code)
+                return SimpleNamespace(returncode=code, stdout=out)
             return answer
+        listed = json.dumps({'busy': 1, 'agent_jobs': [], 'action_jobs': [], 'preparations': [{'id': 'p1'}]})
         self.assertIsNone(quiet.app_busy({}, run(0)))
-        self.assertEqual(quiet.app_busy({}, run(3)), 'work_running')  # a to-do run, a send, a preparation
+        self.assertEqual(quiet.app_busy({}, run(3, listed)), 'work_running')  # no database to tell its age: busy
+        self.assertEqual(quiet.app_busy({}, run(3, 'not json')), 'work_running')
         self.assertEqual(quiet.app_busy({}, run(1)), 'unknown')
         self.assertEqual(quiet.app_busy({}, run(None)), 'unknown')
         self.assertEqual(quiet.app_busy({'_config_path': '/x/config.json'}, run(0)), None)
-        self.assertEqual(calls[-1][1:], [str(ROOT / 'cli.py'), '--config', '/x/config.json', 'busy'])
+        self.assertEqual(calls[-1][1:], [str(ROOT / 'cli.py'), '--config', '/x/config.json', 'busy', '--json'])
+
+    def test_the_apps_own_busy_rows_age_out(self):
+        path = self.app_db()
+        config = {'database': str(path)}
+        listed = json.dumps({'busy': 1, 'agent_jobs': [{'id': 'j1'}], 'action_jobs': [], 'preparations': [{'id': 'p1'}]})
+        run = lambda *a, **k: SimpleNamespace(returncode=3, stdout=listed)  # noqa: E731
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            db.execute("INSERT INTO agent_jobs VALUES ('j1', 'running', ?)", (self.stamp(5),))  # left by a dead run
+            db.execute("INSERT INTO preparations VALUES ('p1', 'running', ?)", (self.stamp(4),))
+            db.commit()
+        self.assertIsNone(quiet.app_busy(config, run))
+        other = json.dumps({'busy': 1, 'agent_jobs': [], 'new_kind': [{'id': 'n1'}]})
+        self.assertEqual(quiet.app_busy(config, lambda *a, **k: SimpleNamespace(returncode=3, stdout=other)),
+                         'work_running')  # a kind of work this doesn't know yet: never aged out
+        with contextlib.closing(sqlite3.connect(path)) as db:
+            db.execute("UPDATE preparations SET updated_at=?", (self.stamp(0.1),))  # one that moved lately
+            db.commit()
+        self.assertEqual(quiet.app_busy(config, run), 'work_running')
+
+    def test_the_slow_check_first_openclaw_right_before_the_stop(self):
+        order = []
+        with unittest.mock.patch.object(quiet, 'app_busy', lambda *a: order.append('app')), \
+                unittest.mock.patch.object(quiet, 'review_busy', lambda *a: order.append('review')), \
+                unittest.mock.patch.object(quiet, 'openclaw_busy', lambda *a: order.append('openclaw')):
+            quiet.busy({})
+        self.assertEqual(order, ['app', 'review', 'openclaw'])
 
     def test_busy_is_a_quiet_moment_at_any_hour(self):
         config = self.config()
         openclaw_db(Path(config['openclaw_state']))
         for hour in (3, 11, 15, 22):  # no window: the hour never matters, only work running
             self.assertTrue(cli.in_window({}, datetime.datetime(2026, 11, 30, hour, 0)))
-        self.assertIsNone(quiet.busy(config, lambda *a, **k: SimpleNamespace(returncode=0), lambda: self.now))
-        self.assertEqual(quiet.busy(config, lambda *a, **k: SimpleNamespace(returncode=3), lambda: self.now),
+        self.assertIsNone(quiet.busy(config, lambda *a, **k: SimpleNamespace(returncode=0, stdout=''), lambda: self.now))
+        self.assertEqual(quiet.busy(config, lambda *a, **k: SimpleNamespace(returncode=3, stdout=''), lambda: self.now),
                          'work_running')
 
 
@@ -173,8 +219,9 @@ class QuietMomentTest(Base):
         with self.assertRaises(handover.HandoverError) as raised:
             handover.take_over(self.broker, self.openclaw.side, self.prove, now=lambda: self.clock[0])
         self.assertTrue(raised.exception.busy)
-        self.assertEqual(self.stops(), 0)
-        self.assertTrue(self.openclaw.running)  # never stopped (the defensive start after a rollback finds it running)
+        self.assertEqual([c[0] for c in self.openclaw.commands if c[0] in ('pause', 'resume')], [])  # no stop, no start
+        self.assertTrue(self.openclaw.running)
+        self.assertEqual([e['kind'] for e in self.doc().get('events', []) if e['kind'].startswith('handover')], [])
         self.assertEqual(handover.owner(self.broker), 'openclaw')
         self.assertFalse((self.broker.vault.base / handover.PAUSED_MARK).exists())
         self.assert_signed_in()
@@ -221,10 +268,11 @@ class QuietMomentTest(Base):
         self.assertEqual(slept, [cli.MOVE_POLL] * 2)
         always = handover.HandoverError('busy')
         always.busy = True
-        busy_move = unittest.mock.Mock(side_effect=always)
+        busy_move, note, said = unittest.mock.Mock(side_effect=always), unittest.mock.Mock(), []
         with self.assertRaises(handover.HandoverError):  # still busy at the deadline: gives up, nothing changed
-            cli.when_quiet(busy_move, 20, self.lines.append, sleep, lambda: clock[0])
-        self.assertEqual(busy_move.call_count, 2)
+            cli.when_quiet(busy_move, 50, said.append, sleep, lambda: clock[0], note=note)
+        self.assertEqual(busy_move.call_count, 4)
+        self.assertEqual((len(said), note.call_count), (1, 1))  # one line and one event per wait, not per try
         failed = handover.HandoverError('failed')  # a real failure is never tried again
         with self.assertRaises(handover.HandoverError):
             cli.when_quiet(unittest.mock.Mock(side_effect=failed), 600, self.lines.append, sleep, lambda: clock[0])
@@ -263,6 +311,87 @@ class QuietMomentTest(Base):
         self.assertEqual(self.stops(), 2)
         self.assertIsNone(self.record(gated)['openclaw_behind'])
         self.assertNotIn('waiting_since', self.record(gated))
+        self.assert_signed_in()
+
+    def test_a_copy_about_to_end_waits_a_little_then_goes_and_ops_hears(self):
+        self.take_over()
+        side = self.openclaw.side
+        gated = self.make(gate=lambda name, record: cli.rotation_gate({}, side))
+        self.clock[0] += 9.5 * DAY
+        self.why[0] = 'unknown'  # a check that can't tell, for as long as it lasts
+        self.assertEqual(gated.refresh(CHATGPT), 'rotated')
+        self.assertEqual(gated._tick_one(CHATGPT), 300)  # hours left on OpenClaw's copy: still waiting
+        self.assertEqual(self.stops(), 1)
+        fake, slept = [0.0], []
+        side.clock, side.sleep = (lambda: fake[0]), (lambda s: (slept.append(s), fake.__setitem__(0, fake[0] + s)))
+        # its copy now within COPY_FORCE of its end (the fake server keeps real time, so the line moves, not the clock)
+        with unittest.mock.patch.object(broker_module, 'COPY_FORCE', 20 * DAY):
+            gated._tick_one(CHATGPT)
+        self.assertEqual(sum(slept), handover.COPY_FORCE_WAIT)  # the run under way got its bounded wait
+        self.assertEqual(self.stops(), 2)
+        self.assertIsNone(self.record(gated)['openclaw_behind'])
+        self.assertIn('openclaw_paused_busy', [a['kind'] for a in gated.alerts])
+        self.assertIn('openclaw_paused_busy', health.KINDS)
+        self.assert_signed_in()
+
+    def test_a_copy_about_to_end_goes_as_soon_as_the_run_ends(self):
+        self.take_over()
+        gated = self.make(gate=lambda name, record: cli.rotation_gate({}, self.openclaw.side))
+        self.clock[0] += 9.5 * DAY
+        self.why[0] = 'task_run'
+        gated.refresh(CHATGPT)
+        looks = iter(['task_run', 'task_run', None])
+        self.openclaw.side.quiet = lambda: next(looks)
+        self.openclaw.side.sleep = lambda s: None
+        with unittest.mock.patch.object(broker_module, 'COPY_FORCE', 20 * DAY):
+            gated._tick_one(CHATGPT)
+        self.assertEqual(self.stops(), 2)
+        self.assertNotIn('openclaw_paused_busy', [a['kind'] for a in gated.alerts])  # it ended in time: no forcing
+        self.assert_signed_in()
+
+    def test_a_gateway_someone_else_stopped_is_left_alone(self):
+        self.take_over()
+        self.clock[0] += 6 * DAY
+        self.openclaw.running = False  # stopped by the owner, an update, systemd
+        self.openclaw.commands.clear()
+        self.assertEqual(self.broker.refresh(CHATGPT), 'rotated')
+        self.assertEqual([c[0] for c in self.openclaw.commands if c[0] in ('pause', 'resume')], [])
+        self.assertFalse(self.openclaw.running)  # still stopped: never started by the service
+        self.assertEqual(self.openclaw.chatgpt()['refresh'], self.record()['refresh_token'])  # its copy is current
+        self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
+        handover.recover(self.broker, self.openclaw.side)  # nor by a later rollback
+        self.assertFalse(self.openclaw.running)
+        self.openclaw.running = True
+        self.assert_signed_in()
+
+    def test_a_gateway_in_between_is_not_touched(self):
+        answer = unittest.mock.Mock(stdout='activating\n', returncode=3)
+        side = Side(self.openclaw.config, run=lambda command, **k: answer if command == ['is-active'] else 1 / 0)
+        with self.assertRaises(handover.Untouched):
+            side.pause()
+
+    def test_a_start_that_fails_keeps_the_mark_is_tried_again_and_ops_hears_once(self):
+        self.take_over()
+        self.clock[0] += 6 * DAY
+        real = self.openclaw.run
+
+        def run(command, **kwargs):
+            if command[0] == 'resume':
+                self.openclaw.commands.append(list(command))
+                return unittest.mock.Mock(stdout='', returncode=1)
+            return real(command, **kwargs)
+        self.openclaw.side.run = run
+        self.openclaw.commands.clear()
+        with unittest.mock.patch.object(handover, 'RESUME_GAP', 0):
+            self.broker.refresh(CHATGPT)
+            self.assertEqual([c[0] for c in self.openclaw.commands].count('resume'), handover.RESUME_TRIES)
+            self.assertTrue((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
+            handover.recover_if_abandoned(self.broker, self.openclaw.side)  # the next tick tries again
+        self.assertEqual([a['kind'] for a in self.broker.alerts].count('openclaw_not_started'), 1)
+        self.openclaw.side.run = real
+        handover.recover_if_abandoned(self.broker, self.openclaw.side)
+        self.assertTrue(self.openclaw.running)
+        self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
         self.assert_signed_in()
 
     def test_the_apps_caller_is_made_once_and_again_when_lost(self):
@@ -311,8 +440,31 @@ class HealthTest(Base):
 
 class StatusTest(unittest.TestCase):
     def setUp(self):
-        app_status._service.update(at=0.0, view=None, state=None)
-        self.addCleanup(app_status._service.update, at=0.0, view=None, state=None)
+        app_status._service.update(at=0.0, view=None, recorded={})
+        self.addCleanup(app_status._service.update, at=0.0, view=None, recorded={})
+
+    def test_down_reaches_the_error_feed_through_the_dashboards_status(self):
+        """status_fresh reads Needs you (no store) before its own read: that read never hides the change."""
+        app = object.__new__(app_status.StatusApp)
+        app.config, app.store = {'accounts': []}, unittest.mock.Mock()
+        for name in ('chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
+                     'review_live', 'started_at', 'heartbeat_health'):
+            setattr(app, name, unittest.mock.Mock(return_value=None))
+        views = {'state': 'down'}
+        with unittest.mock.patch.object(app_status.credentials_health, 'report', lambda config: dict(views)), \
+                unittest.mock.patch.object(app_status, 'main_model', lambda: None), \
+                unittest.mock.patch.object(app_status, 'browser_link', lambda config: None):
+            result = app.status_fresh({'review_health': {}})
+            app.status_fresh({'review_health': {}})  # the same state again: counted once
+            views['state'] = 'kept'
+            app_status._service.update(at=0.0)
+            app.status_fresh({'review_health': {}})
+            views['state'] = 'failing'
+            app_status._service.update(at=0.0)
+            app.status_fresh({'review_health': {}})
+        self.assertEqual(result['sign_in_service'], {'state': 'down'})
+        self.assertEqual([c.args[2] for c in app.store.record_error.call_args_list],
+                         ['sign-in service down', 'sign-in service failing'])
 
     def test_settings_line_needs_you_and_the_error_feed(self):
         store = unittest.mock.Mock()
@@ -357,7 +509,8 @@ class DirectTest(Base):
     def setUp(self):
         super().setUp()
         openclaw_json = self.tmp / 'openclaw.json'  # OpenClaw's main model on the ChatGPT sign-in
-        openclaw_json.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai-codex/gpt-fake'}}}}))
+        openclaw_json.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-fake'}}}}))
+        self.openclaw_json = openclaw_json
         self.config = {'credential_broker': True, 'credential_broker_dir': str(self.tmp / 'vault'),
                        'openclaw_config': str(openclaw_json)}
         self.sent = []
@@ -378,11 +531,99 @@ class DirectTest(Base):
         def open_(request, timeout):
             token = request.get_header('Authorization').removeprefix('Bearer ')
             self.sent.append({'live': token in self.oauth.valid_access, 'account': request.get_header('Chatgpt-account-id'),
-                              'body': json.loads(request.data)})
+                              'body': json.loads(request.data), 'headers': dict(request.header_items())})
             if error:
                 raise error
-            return sse(*events)
+            return events[0] if len(events) == 1 and not isinstance(events[0], dict) else sse(*events)
         return open_
+
+    def test_the_same_call_openclaw_makes(self):
+        """What OpenClaw 2026.11.10 sends for `openclaw infer model run --gateway` on the ChatGPT route
+        (openai-chatgpt-responses over SSE), built from its source: the body and headers here must be that call."""
+        with unittest.mock.patch.object(model_direct.uuid, 'uuid4', lambda: 'session-fake'), \
+                unittest.mock.patch.object(model_direct.platform, 'release', lambda: '7.0-fake'), \
+                unittest.mock.patch.object(model_direct.platform, 'machine', lambda: 'x86_64'), \
+                unittest.mock.patch.object(model_direct.sys, 'platform', 'linux'):
+            body, headers = model_direct.request(self.config, 'Say hi', None, None)
+        self.assertEqual(body, {
+            'model': 'gpt-fake', 'store': False, 'stream': True,
+            'instructions': 'You are a personal assistant running inside OpenClaw.\nCurrent model identity: openai/gpt-fake. '
+                            'If asked what model you are, answer with this value for the current run.',
+            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'Say hi'}]}],
+            'text': {'verbosity': 'low'}, 'include': ['reasoning.encrypted_content'],
+            'reasoning': {'effort': 'medium', 'summary': 'auto'},  # no level anywhere: OpenClaw's medium
+            'prompt_cache_key': 'session-fake'})
+        self.assertEqual(headers, {
+            'content-type': 'application/json', 'accept': 'text/event-stream', 'originator': 'openclaw',
+            'User-Agent': 'openclaw (linux 7.0-fake; x64)', 'OpenAI-Beta': 'responses=experimental',
+            'session_id': 'session-fake', 'x-client-request-id': 'session-fake'})
+        efforts = {'off': {'effort': 'none'}, 'minimal': {'effort': 'low', 'summary': 'auto'},
+                   'low': {'effort': 'low', 'summary': 'auto'}, 'medium': {'effort': 'medium', 'summary': 'auto'},
+                   'high': {'effort': 'high', 'summary': 'auto'}, 'xhigh': {'effort': 'xhigh', 'summary': 'auto'},
+                   'adaptive': {'effort': 'medium', 'summary': 'auto'}, 'ultrathink': {'effort': 'high', 'summary': 'auto'}}
+        for chosen, reasoning in efforts.items():
+            self.assertEqual(model_direct.request(self.config, 'x', None, chosen)[0]['reasoning'], reasoning, chosen)
+        self.assertNotIn('reasoning', model_direct.request(self.config, 'x', 'openai/gpt-fake-codex', 'off')[0])
+        for level in ('max', 'ultra'):  # their effort depends on the model: OpenClaw's to decide
+            with self.assertRaisesRegex(model_direct.Down, 'level'):
+                model_direct.request(self.config, 'x', None, level)
+
+    def test_openclaws_thinking_default_and_the_routes_it_leaves_to_openclaw(self):
+        def settings(**defaults):
+            self.openclaw_json.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-fake'},
+                                                                              **defaults}}}))
+        settings(thinkingDefault='high')
+        self.assertEqual(model_direct.request(self.config, 'x')[0]['reasoning']['effort'], 'high')
+        self.assertEqual(model_direct.request(self.config, 'x', None, 'low')[0]['reasoning']['effort'], 'low')  # the turn's own first
+        settings(thinkingDefault='high', models={'openai/gpt-fake': {'params': {'thinking': 'off'}}})
+        self.assertEqual(model_direct.request(self.config, 'x')[0]['reasoning'], {'effort': 'none'})  # the model's own next
+        self.openclaw_json.write_text(json.dumps({'agents': {'defaults': {'thinkingDefault': 'low'},
+                                                            'list': [{'id': 'main', 'default': True, 'thinkingDefault': 'xhigh'}]}}))
+        self.assertEqual(model_direct.request(self.config, 'x', 'openai/gpt-fake')[0]['reasoning']['effort'], 'xhigh')
+        with self.assertRaisesRegex(model_direct.Down, 'legacy_provider'):
+            model_direct.request(self.config, 'x', 'openai-codex/gpt-fake')
+        settings(models={'openai/gpt-fake': {'authRequirement': 'api-key'}})
+        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):  # an OpenAI API key: never the ChatGPT route
+            model_direct.request(self.config, 'x')
+        self.openclaw_json.write_text(json.dumps({'models': {'providers': {'openai': {'api': 'openai-responses'}}}}))
+        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):
+            model_direct.request(self.config, 'x', 'openai/gpt-fake')
+        self.openclaw_json.write_text(json.dumps({'models': {'providers': {'openai': {'baseUrl': 'https://api.openai.com/v1'}}}}))
+        with self.assertRaisesRegex(model_direct.Down, 'api_key_route'):
+            model_direct.request(self.config, 'x', 'openai/gpt-fake')
+        self.assertEqual(self.sent, [])
+
+    def test_part_of_an_answer_is_never_an_answer(self):
+        self.serving()
+        cut = ({'type': 'response.output_text.delta', 'delta': 'Half an'},)  # the stream closed before completed
+        with self.assertRaises(help_chat.Unavailable):
+            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut))
+        with self.assertRaises(help_chat.Unavailable):
+            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut, {'type': 'response.incomplete'}))
+
+        class Broken(io.BytesIO):
+            def __iter__(self):
+                yield b'data: ' + json.dumps({'type': 'response.output_text.delta', 'delta': 'Half'}).encode() + b'\n'
+                raise http.client.IncompleteRead(b'', 10)
+        with self.assertRaises(help_chat.Unavailable):  # a raw IncompleteRead never gets past
+            model_direct.run(self.config, 'x', timeout=5, opener=self.opener(Broken()))
+        done = model_direct.run(self.config, 'x', timeout=5, opener=self.opener(
+            {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.done', 'response': {}}))
+        self.assertEqual(done, 'Whole')  # response.done ends a turn as OpenClaw takes it
+
+    def test_failed_or_error_before_any_answer_goes_openclaws_way(self):
+        self.serving()
+        for kind in ('response.failed', 'error'):
+            with self.assertRaisesRegex(model_direct.Down, 'refused_'):
+                model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': kind}))
+            with self.assertRaises(help_chat.Unavailable):  # after part of an answer: never again
+                model_direct.run(self.config, 'x', timeout=5, opener=self.opener(
+                    {'type': 'response.output_text.delta', 'delta': 'Hi'}, {'type': kind}))
+        fallback = unittest.mock.Mock(return_value='from OpenClaw')
+        with unittest.mock.patch.object(help_chat, 'openclaw_model_run', fallback), \
+                unittest.mock.patch.object(model_service, 'takes', lambda *a: False), \
+                unittest.mock.patch.object(model_direct, 'run', side_effect=model_direct.Down('refused_response.failed')):
+            self.assertEqual(model_service.run(self.config, 'x', timeout=30), 'from OpenClaw')
 
     def test_a_turn_goes_straight_through_the_service(self):
         self.serving()
@@ -393,7 +634,7 @@ class DirectTest(Base):
         self.assertEqual(len(self.sent), 1)
         sent = self.sent[0]
         self.assertEqual((sent['live'], sent['account']), (True, 'acct-fake'))
-        self.assertEqual((sent['body']['model'], sent['body']['reasoning'], sent['body']['stream']), ('gpt-fake', {'effort': 'low'}, True))
+        self.assertEqual((sent['body']['model'], sent['body']['reasoning'], sent['body']['stream']), ('gpt-fake', {'effort': 'low', 'summary': 'auto'}, True))
         completed = model_direct.run(self.config, 'Again', timeout=10, opener=self.opener(
             {'type': 'response.completed', 'response': {'output': [{'content': [{'type': 'output_text', 'text': 'Done'}]}]}}))
         self.assertEqual(completed, 'Done')
@@ -433,8 +674,6 @@ class DirectTest(Base):
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(error=urllib.error.URLError(OSError('no route'))))
         with self.assertRaises(help_chat.Unavailable):  # it may be answering: never again
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(error=TimeoutError()))
-        with self.assertRaises(help_chat.Unavailable):
-            model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': 'response.failed'}))
 
     def test_model_service_falls_back_to_openclaws_path(self):
         fallback = unittest.mock.Mock(return_value='from OpenClaw')
@@ -474,6 +713,9 @@ class UnitTest(unittest.TestCase):
         self.assertIn('Before=openclaw-gateway.service', text)
         self.assertIn('Restart=on-failure', text)
         self.assertIn(f'ASSISTANT_CONFIG={self.paths.config}', text)
+        with unittest.mock.patch.object(installer.onboarding, 'openclaw_dir', lambda: Path('/fake/.openclaw')):
+            self.assertIn('Environment="OPENCLAW_STATE_DIR=/fake/.openclaw"',  # its quiet check sees OpenClaw's files
+                          installer.credentials_unit_text({'python': '/usr/bin/python3'}, self.paths))
         path = self.tmp / installer.CREDENTIALS_UNIT
         path.write_text(text)
         self.assertTrue(service.runs_checkout(service.unit_program(path), ROOT))

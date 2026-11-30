@@ -3,28 +3,41 @@
 With `"credential_broker": true`, a one-shot turn (reviews in batches, briefs and summaries, search answers, Help, the
 background passes: everything that goes through model_service) whose model is on the ChatGPT sign-in asks the sign-in
 service for the access token over its local socket (one connection kept open, from memory) and calls the ChatGPT route
-itself: the Codex responses endpoint OpenClaw also calls, with the account header, a streamed answer. No Gateway hop,
-no Node process.
+itself. No Gateway hop, no Node process.
 
-It falls back to OpenClaw's path (raises Down, nothing sent) whenever it can't be sure:
+It is the same call OpenClaw 2026.11.10 makes for `openclaw infer model run --gateway` (its own session, no tools,
+promptMode none; @openclaw/ai's openai-chatgpt-responses transport over SSE): the same endpoint, instructions text,
+input, `text.verbosity`, `include`, reasoning effort for each thinking level (with thinkingDefault from openclaw.json
+when the turn names none), a new session's cache key, and the same headers (originator openclaw, its User-Agent,
+OpenAI-Beta, session_id). What is not taken here is left to OpenClaw (`request` raises Down): a level whose effort
+depends on the model (max, ultra), a model on the legacy `openai-codex` provider, and a model OpenClaw would run on an
+OpenAI API key (an api-key route, a platform base URL).
+
+It falls back to OpenClaw's path (raises Down, nothing sent, or nothing answered) whenever it can't be sure:
 - the flag is off, or the model is not on the ChatGPT sign-in (a Claude sign-in, an API key, another provider);
 - the service is down, has no app caller token yet, refuses, or has no ChatGPT sign-in (OpenClaw still owns it);
 - the access token ends within MARGIN seconds: an access token is never sent after (or close to) its end; the service
   renews it ahead of time, so this means it is late, and OpenClaw's own copy is used meanwhile;
-- OpenAI answers with an error status before any answer (a usage limit, a 401, a 5xx): nothing was answered, so
-  OpenClaw's path takes the turn with its own limits, fallbacks and words for them.
-Once an answer has started streaming, the turn is never sent again (it would be paid twice): a stream that breaks or
-runs out of time ends as OpenClaw's path would, help_chat.Unavailable with the same words.
+- OpenAI answers with an error status, or ends the stream with response.failed or error, before any of the answer (a
+  usage limit, a 401, a 5xx, a refusal): OpenClaw's path takes the turn with its own limits, fallbacks and words.
+Once an answer has started streaming, the turn is never sent again (it would be paid twice): a stream that breaks,
+ends before response.completed or runs out of time ends as OpenClaw's path would, help_chat.Unavailable with the same
+words. Part of an answer is never an answer.
 
 The token is never logged, put in an error, or kept beyond the call: errors are codes."""
 from __future__ import annotations
 
+import http.client
 import json
+import platform
 import socket
+import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
+from pathlib import Path
 
 import models
 from help_chat import Unavailable
@@ -35,9 +48,17 @@ from machine.credentials.refresh import PROBE_URL
 from machine.credentials.vault import folder
 
 MARGIN = 120          # seconds: an access token ending sooner is never sent (OpenClaw's path instead)
-LEVELS = ('minimal', 'low', 'medium', 'high', 'xhigh')  # thinking levels the ChatGPT route takes as reasoning effort
-INSTRUCTIONS = 'Answer the user message as asked.'
 MAX_ANSWER = 4_000_000  # bytes of streamed answer read at most
+PROVIDER = 'openai'   # OpenClaw 2026.11's ChatGPT route (openai-chatgpt-responses); openai-codex is its legacy id
+# OpenClaw's system prompt for a model run (promptMode none: system-prompt buildAgentSystemPrompt)
+INSTRUCTIONS = ('You are a personal assistant running inside OpenClaw.\nCurrent model identity: {ref}. If asked what '
+                'model you are, answer with this value for the current run.')
+ALIASES = {'none': 'off', 'on': 'low', 'think hard': 'low', 'think': 'minimal', 'min': 'minimal', 'med': 'medium',
+           'harder': 'medium', 'ultrathink': 'high', 'highest': 'high', 'auto': 'adaptive', 'extrahigh': 'xhigh',
+           'maximum': 'max'}  # OpenClaw's thinking.shared aliases
+EFFORT = {'minimal': 'low', 'low': 'low', 'medium': 'medium', 'high': 'high', 'xhigh': 'xhigh',
+          'adaptive': 'medium'}  # level -> reasoning effort on GPT-5.2 and later (minimal is not offered: low)
+DEFAULT_LEVEL = 'medium'  # OpenClaw's default for a reasoning model on the ChatGPT route
 
 _lock = threading.Lock()
 _clients = {}
@@ -45,6 +66,15 @@ _clients = {}
 
 class Down(Exception):
     """Not taken, never sent: the turn goes OpenClaw's way. Its text is a code, never a value."""
+
+
+def _openclaw_json(config):
+    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
+    try:
+        found = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
 
 
 def chatgpt_ref(config, model=None):
@@ -56,6 +86,37 @@ def chatgpt_ref(config, model=None):
 def takes(config, model=None):
     """Whether to try the service first for this turn (flag on and a ChatGPT model)."""
     return enabled(config) and chatgpt_ref(config, model) is not None
+
+
+def level(config, model_ref, thinking=None):
+    """The thinking level OpenClaw would use for this turn: the turn's own, else the default agent's thinkingDefault,
+    the model's `thinking` param, agents.defaults.thinkingDefault, else medium (agent-command, model-thinking-default)."""
+    settings = _openclaw_json(config)
+    agents = settings.get('agents') if isinstance(settings.get('agents'), dict) else {}
+    defaults = agents.get('defaults') if isinstance(agents.get('defaults'), dict) else {}
+    listed = [a for a in agents.get('list') or [] if isinstance(a, dict)]
+    agent = next((a for a in listed if a.get('default')), None) or next((a for a in listed if a.get('id') == 'main'), {})
+    params = ((defaults.get('models') or {}).get(model_ref) or {}).get('params') or {}
+    model_thinking = params.get('thinking') if isinstance(params, dict) else None
+    if model_thinking is False or model_thinking == 'disabled':
+        model_thinking = 'off'
+    for found in (thinking, agent.get('thinkingDefault'), model_thinking, defaults.get('thinkingDefault')):
+        if isinstance(found, str) and found.strip():
+            word = found.strip().lower()
+            return ALIASES.get(word, word)
+    return DEFAULT_LEVEL
+
+
+def api_key_route(config, ref):
+    """Whether OpenClaw runs this model on an OpenAI API key (api.openai.com), not the ChatGPT sign-in: an api-key
+    route asked for, or a provider set to the platform API (model-auth-policy, base-url)."""
+    settings = _openclaw_json(config)
+    defaults = (settings.get('agents') or {}).get('defaults') or {}
+    entry = (defaults.get('models') or {}).get(f'{ref[0]}/{ref[1]}') or {}
+    if entry.get('authRequirement') == 'api-key' or (entry.get('params') or {}).get('authRequirement') == 'api-key':
+        return True
+    provider = ((settings.get('models') or {}).get('providers') or {}).get(ref[0]) or {}
+    return provider.get('api') == 'openai-responses' or 'api.openai.com' in str(provider.get('baseUrl') or '')
 
 
 def _client(config):
@@ -89,9 +150,50 @@ def credential(config, now=time.time):
     return found
 
 
+def _user_agent():
+    arch = {'x86_64': 'x64', 'amd64': 'x64', 'aarch64': 'arm64'}.get(platform.machine().lower(), platform.machine().lower())
+    return f'openclaw ({sys.platform} {platform.release()}; {arch})'  # Node's os.platform(), os.release(), os.arch()
+
+
+def request(config, text, model=None, thinking=None):
+    """(body, headers without Authorization and account) of the call OpenClaw would make for this turn, or Down when
+    this can't be sure it is that call."""
+    ref = chatgpt_ref(config, model)
+    if not ref:
+        raise Down('not_chatgpt')
+    if ref[0] != PROVIDER:
+        raise Down('legacy_provider')  # OpenClaw 2026.11 itself no longer runs openai-codex/... as given
+    if api_key_route(config, ref):
+        raise Down('api_key_route')
+    model_ref = f'{ref[0]}/{ref[1]}'
+    chosen = level(config, model_ref, thinking)
+    body = {'model': ref[1], 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=model_ref),
+            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}],
+            'text': {'verbosity': 'low'}, 'include': ['reasoning.encrypted_content']}
+    if chosen == 'off':
+        if '-codex' not in ref[1]:  # a -codex model offers no "none": no reasoning field at all
+            body['reasoning'] = {'effort': 'none'}
+    elif chosen in EFFORT:
+        body['reasoning'] = {'effort': EFFORT[chosen], 'summary': 'auto'}
+    else:
+        raise Down('level')  # max, ultra: their effort depends on the model; OpenClaw knows it
+    session = str(uuid.uuid4())
+    body['prompt_cache_key'] = session
+    headers = {'content-type': 'application/json', 'accept': 'text/event-stream', 'originator': 'openclaw',
+               'User-Agent': _user_agent(), 'OpenAI-Beta': 'responses=experimental', 'session_id': session,
+               'x-client-request-id': session}
+    return body, headers
+
+
+class _Refused(Exception):
+    """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered."""
+
+
 def _answer(response, deadline):
-    """The text of a streamed Codex answer (server-sent events): the deltas, else the completed response's text."""
-    parts, final, read = [], '', 0
+    """The text of a streamed Codex answer (server-sent events): the deltas, else the completed response's text. Only
+    a stream that reached response.completed is an answer: one that ends or breaks before it raises (never part of
+    an answer). A failure before any text raises _Refused (OpenClaw's path may take it), after some text ValueError."""
+    parts, read = [], 0
     for raw in response:
         read += len(raw)
         if read > MAX_ANSWER or time.monotonic() > deadline:
@@ -103,51 +205,54 @@ def _answer(response, deadline):
         if not data or data == '[DONE]':
             continue
         event = json.loads(data)
-        kind = event.get('type')
+        kind = event.get('type') if isinstance(event, dict) else None
         if kind == 'response.output_text.delta' and isinstance(event.get('delta'), str):
             parts.append(event['delta'])
-        elif kind in ('response.failed', 'error', 'response.incomplete'):
+        elif kind in ('response.failed', 'error'):
+            if not parts:
+                raise _Refused(kind)
             raise ValueError(kind)
-        elif kind == 'response.completed':
+        elif kind == 'response.incomplete':
+            raise ValueError(kind)  # cut short (a length limit): part of an answer is no answer
+        elif kind in ('response.completed', 'response.done'):
             output = (event.get('response') or {}).get('output') or []
             final = ''.join(c.get('text', '') for item in output if isinstance(item, dict)
                             for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
-            break
-    return (''.join(parts) or final).strip()
+            return (''.join(parts) or final).strip()
+    raise ValueError('ended before response.completed')
 
 
 def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time):
-    """One turn's reply text. Raises Down (not sent: OpenClaw's path) or help_chat's Unavailable (sent, no answer)."""
-    ref = chatgpt_ref(config, model)
-    if not ref:
-        raise Down('not_chatgpt')
+    """One turn's reply text. Raises Down (not sent, or not answered: OpenClaw's path) or help_chat's Unavailable
+    (sent, no whole answer)."""
+    body, headers = request(config, text, model, thinking)
     found = credential(config, now)
-    body = {'model': ref[1], 'instructions': INSTRUCTIONS, 'store': False, 'stream': True,
-            'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}]}
-    if thinking in LEVELS:
-        body['reasoning'] = {'effort': thinking}
-    headers = {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'originator': 'the-machine',
-               'Authorization': f'Bearer {found["access_token"]}'}
-    if found.get('account_id'):
-        headers['chatgpt-account-id'] = found['account_id']
-    request = urllib.request.Request(url or (config or {}).get('credential_broker_model_url') or PROBE_URL,
-                                     data=json.dumps(body).encode(), method='POST', headers=headers)
+    headers['Authorization'] = f'Bearer {found["access_token"]}'
+    if not found.get('account_id'):
+        raise Down('no_account')  # OpenClaw refuses such a token too ("Failed to extract accountId")
+    headers['chatgpt-account-id'] = found['account_id']
+    call = urllib.request.Request(url or (config or {}).get('credential_broker_model_url') or PROBE_URL,
+                                  data=json.dumps(body).encode(), method='POST', headers=headers)
     deadline = time.monotonic() + float(timeout)
     try:
-        response = opener(request, timeout=float(timeout))
+        response = opener(call, timeout=float(timeout))
     except urllib.error.HTTPError as error:
         error.close()
         raise Down(f'http_{error.code}') from None  # answered with an error, nothing else: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):
         raise Unavailable(t('Help took too long to answer. Try again.')) from None  # it may be answering: never again
-    except (urllib.error.URLError, OSError) as error:
-        raise Down(type(getattr(error, 'reason', error)).__name__) from None  # never reached OpenAI
+    except urllib.error.URLError as error:  # urllib wraps the connect and send: OpenAI never had the whole turn
+        raise Down(type(error.reason).__name__) from None
+    except (OSError, http.client.HTTPException):  # sent, then the connection dropped before a status: never again
+        raise Unavailable(t('Help can’t reach your model right now.')) from None
     try:
         with response:
             answer = _answer(response, deadline)
+    except _Refused as refused:
+        raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):
         raise Unavailable(t('Help took too long to answer. Try again.')) from None
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream
         raise Unavailable(t('Help can’t reach your model right now.')) from None
     if not answer:
         raise Unavailable(t('Help can’t reach your model right now.'))
