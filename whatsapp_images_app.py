@@ -211,6 +211,8 @@ class WhatsAppImagesApp:
             if text is None:
                 # the download or the call didn't work, and nothing says whose fault: the clip backs off, uncharged
                 # until another clip is written down after it (whatsapp_voice.missed, heard)
+                if length is not None:
+                    whatsapp_voice.call_failed(db, now())
                 whatsapp_voice.missed(db, row, now())
                 return False
             # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)

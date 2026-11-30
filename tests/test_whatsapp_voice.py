@@ -4,6 +4,7 @@ the text sealed and joined to its message as content, bounded, and gone with eve
 OpenClaw's transcription are always faked, so nothing reaches WhatsApp or a model."""
 import datetime as dt
 import json
+import random
 import subprocess
 import tempfile
 import threading
@@ -52,6 +53,7 @@ class OpenClaw:
     """`openclaw infer audio ...`, faked: providers says whether one is configured; transcribe answers `said`."""
     def __init__(self, said=SAID, configured=True, ok=True):
         self.said, self.configured, self.ok, self.calls, self.files, self.refuse, self.bad = said, configured, ok, [], [], None, None
+        self.flaky = None  # a random.Random: then half the calls fail
 
     def __call__(self, command, **kw):
         self.calls.append(command)
@@ -62,7 +64,7 @@ class OpenClaw:
         if self.refuse or (self.bad and path.stat().st_size == self.bad):  # a failure: OpenClaw's message on stderr only
             # a clip's own error can read like an account problem: words are never what decides
             return subprocess.CompletedProcess(command, 1, '', self.refuse or 'Error: this file is not allowed, credential check skipped (403)')
-        if not self.ok:
+        if not self.ok or (self.flaky and self.flaky.random() < 0.5):
             return subprocess.CompletedProcess(command, 1, '', 'no audio provider')
         return subprocess.CompletedProcess(command, 0, json.dumps({'ok': True, 'provider': 'openai', 'model': 'transcribe-made-up',
                                                                    'outputs': [{'text': self.said}]}), '')
@@ -264,7 +266,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_a_clip_that_fails_while_others_go_through_is_charged_its_tries_then_left_as_it_was(self):
         # one clip whose download fails and one the provider can't write down, while new voice notes keep arriving and
-        # are written down: each of their failures after one of those is charged, and at TRIES they stay as they were
+        # are written down: each of their failures that is clearly their own is charged, and at TRIES they stay as they were
         advance = self.clock()
         self.turn_on()
         self.source.missing = {'VOICE-GONE'}
@@ -272,7 +274,7 @@ class VoiceTests(unittest.TestCase):
         self.openclaw.bad = len(ogg(pad=41))
         self.sync(WORK, raw('VOICE-GONE'), raw('VOICE-BAD'))
         app = self.app()
-        for n in range(48):  # a new good voice note every 10 minutes, for 8 hours
+        for n in range(144):  # a new good voice note every 10 minutes, for 24 hours
             self.sync(WORK, raw(f'VOICE-OK-{n}'))
             self.step(app)
             advance(10)
@@ -280,8 +282,37 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual({m: (notes[m]['status'], notes[m]['tries']) for m in ('VOICE-GONE', 'VOICE-BAD')},
                          {'VOICE-GONE': ('failed', v.TRIES), 'VOICE-BAD': ('failed', v.TRIES)})
         self.assertEqual({n['status'] for m, n in notes.items() if m.startswith('VOICE-OK')}, {'heard'})
-        self.assertEqual(self.source.calls.count((CHAT, 'VOICE-GONE')), v.TRIES + 1)  # its first failure, then 3 charged
+        self.assertLessEqual(self.source.calls.count((CHAT, 'VOICE-GONE')), 2 * v.TRIES)  # backed off all along
         self.assertEqual(self.body(mid='VOICE-BAD')[0], 'Sent audio')
+
+    def test_a_provider_that_fails_half_the_time_sets_no_good_voice_note_aside(self):
+        advance = self.clock()
+        self.turn_on()
+        self.openclaw.flaky = random.Random(7)
+        app = self.app()
+        for n in range(216):  # a new voice note every 10 minutes, for 36 hours
+            self.sync(WORK, raw(f'VOICE-{n}'))
+            self.step(app)
+            advance(10)
+        notes = self.notes()
+        self.assertEqual([n['message_id'] for n in notes if n['status'] == 'failed'], [])
+        self.assertEqual({n['tries'] for n in notes}, {0})
+        self.assertGreater(sum(n['status'] == 'heard' for n in notes), 150)
+
+    def test_after_a_long_outage_the_day_still_has_room(self):
+        # failed calls count toward the daily cap only up to DAILY_FAILED: recovery isn't pushed to the next day
+        advance = self.clock()
+        self.turn_on()
+        self.sync(WORK, *(raw(f'VOICE-{n}') for n in range(60)))
+        self.openclaw.ok = False
+        self.run_for(advance, 10)
+        self.assertGreater(self.transcribed(), v.DAILY_FAILED)
+        self.assertEqual({n['status'] for n in self.notes()}, {'waiting'})
+        with self.store.connect() as db:
+            self.assertEqual(v.asked_today(db, whatsapp_images_app.now()), v.DAILY_FAILED)
+        self.openclaw.ok = True
+        # the first one whose backoff ends goes through: about 30 minutes, not the next day
+        self.assertTrue(self.run_for(advance, 36 / 60, until=lambda: any(n['status'] == 'heard' for n in self.notes())))
 
     def test_a_few_per_step_and_set_aside_after_waiting_days(self):
         self.turn_on()
@@ -368,7 +399,7 @@ class VoiceTests(unittest.TestCase):
         self.step(app)
         self.assertEqual(self.notes()[-1]['status'], 'heard')
         self.assertEqual({n['message_id']: n['tries'] for n in self.notes() if n['status'] == 'waiting'},
-                         {'VOICE-1': 1, 'VOICE-2': 0})  # VOICE-1 failed again after good ones went through: charged
+                         {'VOICE-1': 0, 'VOICE-2': 0})  # 3 went through since, but VOICE-2 failed too: not clearly its own
 
     def test_a_day_has_a_cap_and_the_rest_waits_for_the_next(self):
         self.turn_on()
