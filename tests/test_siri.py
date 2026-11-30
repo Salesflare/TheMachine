@@ -168,6 +168,35 @@ class Siri(unittest.TestCase):
         self.assertEqual(chat[0]['undo_voice'], sent['approval_id'])  # the chat's Undo, as for Talk
         self.assertEqual(self.act('talk_undo', {'suggestion_id': SID, 'approval_id': sent['approval_id']}), {'status': 'cancelled'})
 
+    def test_gemini_on_the_android_app_is_recorded_as_gemini(self):
+        added = self.act('siri_add', {'text': 'Call the venue', 'via': 'gemini'})
+        with self.store.connect() as db:
+            meta = json.loads(db.execute("SELECT metadata FROM events WHERE kind='owner.card'").fetchone()[0])
+        self.assertEqual(meta['via'], 'gemini')
+        self.assertTrue(added['id'])
+        self.act('decide', {'suggestion_id': OTHER, 'choice': 'complete', 'feedback': '', 'decision_id': 'gemini-1'})
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID, 'via': 'gemini'})
+        self.assertRegex(draft['confirm'], r'^gemini-[a-f0-9]{32}$')
+        self.assertEqual(self.jobs(), [])                              # nothing goes before the confirmation
+        sent = self.act('siri_send', {'id': SID, 'confirm': draft['confirm'], 'via': 'siri'})  # the handout decides, not this
+        self.assertEqual(sent['status'], 'queued')
+        job = self.jobs()[0]
+        self.assertEqual(json.loads(job['basis']), {'kind': 'voice', 'approval': draft['confirm'], 'via': 'gemini'})
+        with self.store.connect() as db:
+            rows = {r['id']: tuple(r)[1:] for r in db.execute('SELECT id,choice,source,actor,surface FROM decisions')}
+            shown = [(r['revision'], r['signal_kind']) for r in talk_live.showings(db, SID)]
+            line = activity_log.page(db, self.app.config)['items'][0]
+        self.assertEqual(rows['gemini-1'], ('complete', 'dashboard', 'owner', 'gemini'))
+        self.assertEqual(rows[draft['confirm']], ('send', 'voice', 'owner', 'gemini'))
+        self.assertEqual(shown, [('r1', 'draft_on_gemini')])
+        self.assertEqual(proposals.SIGNALS['draft_on_gemini'], 'gemini')
+        self.assertEqual(line['by'], 'Approved with Gemini')
+        chat = [i for i in self.app.card_chat(SID)['items'] if i.get('text') == 'Approved with Gemini']
+        self.assertEqual(chat[0]['undo_voice'], sent['approval_id'])
+        # Anything else in via is Siri, as an older app that sends none
+        self.assertRegex(self.act('siri_draft', {'id': SID, 'via': 'other'})['confirm'], r'^siri-')
+
     def test_a_replayed_send_after_undo_stays_undone(self):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})

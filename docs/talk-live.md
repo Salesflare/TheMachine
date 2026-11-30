@@ -299,6 +299,12 @@ replay, even after Undo, is a duplicate and never sends again. A changed or expi
 asks again; Can do things turned off returns `refused` with its reason. The chat says **Approved with Siri** with
 **Undo**.
 
+Gemini on the Android app (`mobile/android/.../MachineFunctions.kt`, AppFunctions) uses the same two actions with
+`via: gemini`: the id is `gemini-…`, the basis, decision surface and showing (`draft_on_gemini`) say Gemini, and the
+chat says **Approved with Gemini**. The handout, never the send call, decides which assistant it was. The app adds its
+own guard on top: it only sends with an id it handed out for that to-do, once, and not within 4 seconds of handing it
+out, so a draft fetched and sent in one step is refused and must be shown again.
+
 **Seen on screen** (`draftSeenTick`): a draft that showed in full for 1.5 s (top and end on screen, not cut short by Show
 more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it
 (`draft_seen` table) only when that text matches the current draft; a changed draft counts as unseen.

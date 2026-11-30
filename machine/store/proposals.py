@@ -52,8 +52,9 @@ REASON_CHARS = 2000  # a stated reason is a few lines; the review's tool allows 
 # A presentation signal -> the surface it proves. draft_on_screen: the dashboard page had the whole draft in view long
 # enough to read and sent back the text it showed (App.draft_seen), in a browser or inside the desktop or phone app,
 # which of those it cannot say. draft_read_aloud: Talk live read the whole draft out in this conversation (Talk.heard).
-# draft_on_siri: Siri showed and said the whole draft before its confirmation (machine/app/siri.py, siri_send).
-SIGNALS = {'draft_on_screen': 'dashboard', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri'}
+# draft_on_siri: Siri showed and said the whole draft before its confirmation (machine/app/siri.py, siri_send);
+# draft_on_gemini: the Android app handed Gemini the whole draft and the owner confirmed it there.
+SIGNALS = {'draft_on_screen': 'dashboard', 'draft_read_aloud': 'talk', 'draft_on_siri': 'siri', 'draft_on_gemini': 'gemini'}
 WORDS = ('title', 'body', 'next_action', 'reason')
 
 

@@ -95,6 +95,27 @@
 
         </activity>
 
+        <!-- Gemini (AppFunctions, Android 16 and up): to-dos, promises and sending a draft after the owner's yes
+             (MachineFunctions.kt). Only the system's assistant can bind it; KSP makes the class and its schema. -->
+        <service
+            android:name=".MachineFunctionsService"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            android:exported="true"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="machine_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_metadata" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
