@@ -2037,7 +2037,8 @@ front of you.
   signal). A revision counts as shown only when the client proved it presented
   it: the dashboard had the whole message draft in view long enough to read and sent back the text it showed
   (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
-  of those it cannot say), or Talk live read the whole draft out (`draft_read_aloud`). Sending a to-do to a page or a
+  of those it cannot say), Talk live read the whole draft out (`draft_read_aloud`), or Siri on the iPhone app showed
+  and said the whole draft before the owner confirmed it (`draft_on_siri`). Sending a to-do to a page or a
   phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
   title and text on any surface, a next action that is not a message with recipients, a notification or digest in
   Telegram, WhatsApp, Slack or email, a phone notification, a connected AI and the command line.

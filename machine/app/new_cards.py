@@ -234,7 +234,7 @@ class NewCardsApp:
                 texts = chat_files.texts(db, self.config, draft, files)
         saved = self.store.owner_card(args.get('text'), account, work=work, due=due, about=about, attach=attach, project=project,
                                       files=(draft, files) if files else None, due_at=due_at,
-                                      area_open=area_open, file_texts=texts)
+                                      area_open=area_open, file_texts=texts, via=args.get('via'))
         if attach:  # a message a review read and left without a to-do: a miss the learning loop reads (missed_work.passed_over)
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')

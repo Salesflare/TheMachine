@@ -22,7 +22,7 @@ import fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
-from machine import names as display_names
+from machine import action_basis, names as display_names
 from machine.browser import preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
@@ -500,14 +500,15 @@ class CardChatApp:
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
-        for r in db.execute('SELECT payload,status,source,created_at,updated_at,approval_id,retry_at FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):
+        for r in db.execute('SELECT payload,status,source,created_at,updated_at,approval_id,retry_at,basis FROM action_jobs WHERE suggestion_id=? ORDER BY created_at', (suggestion_id,)):
             try:
                 payload = json.loads(r['payload'])
             except ValueError:
                 continue
-            if r['source'] == 'voice':  # a yes to Talk live's confirm question: Undo while the send still waits (talk_live.py)
+            if r['source'] == 'voice':  # a yes to Talk live's or Siri's confirm question: Undo while the send still waits (talk_live.py)
                 wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
-                owner.append({'kind': 'event', 'text': 'Approved by voice', 'mine': True, 'at': chat_ms(r['created_at']) - 1,
+                siri = (action_basis.read(r['basis']) or {}).get('via') == action_basis.SIRI
+                owner.append({'kind': 'event', 'text': 'Approved with Siri' if siri else 'Approved by voice', 'mine': True, 'at': chat_ms(r['created_at']) - 1,
                               **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
             draft = chat_draft(payload)
             if draft:

@@ -279,6 +279,17 @@ TALK_ACTIONS = {
     'talk_undo',
 }
 OWNER_ACTIONS |= TALK_ACTIONS
+# Siri on the iPhone app (machine/app/siri.py): the owner's own sign-in from their phone, after it unlocks. Reads go
+# through the connected AIs' tools; a send only after Siri's own confirmation, as Talk sends.
+SIRI_ACTIONS = {
+    'siri_add',
+    'siri_draft',
+    'siri_person',
+    'siri_promises',
+    'siri_send',
+    'siri_todos',
+}
+OWNER_ACTIONS |= SIRI_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -496,6 +507,7 @@ DASHBOARD_ACTIONS = frozenset({
     *SEARCH_ASK_ACTIONS,
     *SEND_LATER_ACTIONS,
     *SHARE_ACTIONS,
+    *SIRI_ACTIONS,
     *SKILL_ACTIONS,
     *SUPPORT_ACTIONS,
     *TALK_ACTIONS,

@@ -290,6 +290,12 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
 
 A changed draft is refused (`changed`) and read out again; one never shown or read is refused too (`not_read`).
 
+Siri on the iPhone app sends the same way (`machine/app/siri.py`): `siri_draft` pins the to-do's only draft (revision
+and digest) and gives who, subject and the whole text; Siri shows and says them and asks its own confirmation; then
+`siri_send` approves exactly that draft through `confirm_action` with source `voice`, approval `siri-<id>`, basis
+`via: siri` and the same `UNDO_SECONDS` hold. A changed draft returns `changed` and the app asks again. The chat says
+**Approved with Siri** with **Undo**.
+
 **Seen on screen** (`draftSeenTick`): a draft that showed in full for 1.5 s (top and end on screen, not cut short by Show
 more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it
 (`draft_seen` table) only when that text matches the current draft; a changed draft counts as unseen.

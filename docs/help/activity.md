@@ -24,6 +24,7 @@ Every message, doc or calendar change, step on the web and merged fix says what 
 
 - **Approved in the to-do** or **Approved in Telegram**: your tap on its Send, Confirm or Merge
 - **Approved by voice**: your yes in Talk
+- **Approved with Siri**: your yes to Siri's own confirmation, in the iPhone app
 - **Do it tapped**: your Do it on the to-do
 - **Asked in chat**: you asked for it in words, with the start of your message in quotes. A quote only shows while those words are still in your own message.
 - **Follow-up, sent by itself**, **Small fix, merged by itself**, **New private doc, made by itself** or **Prepared ahead, by itself**: a setting of yours or one of The Machine's own rules

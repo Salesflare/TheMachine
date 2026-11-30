@@ -40,7 +40,7 @@ from timeutil import now
 OWNER, RULE, MODEL, MACHINE, TEAMMATE, UNKNOWN = 'owner', 'machine-rule', 'machine-model', 'machine', 'teammate', 'unknown'
 AI = 'ai:'  # + the connection's id
 AUTOMATIC = 'automatic'  # no surface: The Machine by itself
-SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', AUTOMATIC, 'unknown')
+SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', 'siri', AUTOMATIC, 'unknown')
 
 BY_RULE, BY_MODEL, BY_MACHINE = (RULE, AUTOMATIC), (MODEL, AUTOMATIC), (MACHINE, AUTOMATIC)
 AS_NAMED = ('as', 'named')  # this path writes for whoever its caller's source names: named(source, id)
@@ -62,7 +62,9 @@ SOURCES = {
 # choose, a source never is (App.decide_action), so no id can make a row the owner's or take it from them.
 PREFIXES = {
     'dashboard': (('notify-', OWNER, 'notification'), ('chat-voice-', OWNER, 'talk'), ('chat-talk-', OWNER, 'talk'), ('talk-', OWNER, 'talk'),
+                  ('siri-', OWNER, 'siri'),  # Siri on the iPhone app: Snooze, Mark done (machine/app/siri.py)
                   ('chat-', OWNER, 'chat')),  # a word in the to-do's chat, after the longer chat- ids above
+    'voice': (('siri-', OWNER, 'siri'),),  # a send after Siri's own confirmation (machine/app/siri.py)
     'fleet': (('fleet-handoff-wait-', RULE, 'fleet'), ('fleet-handoff-result-', RULE, 'fleet'), ('fleet-silent-undo-', RULE, 'fleet')),
     'assistant': (
         # a run read the owner's words as asking for it (send_now, do_now, "remind me on Tuesday")
