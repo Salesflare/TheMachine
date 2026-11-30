@@ -25,7 +25,7 @@ owner writes to them. Without `get_learnings`, those are their voice.
 ## Before you answer about someone
 
 Call `search_graph`, then `get_graph_record` for the person or organization. Use what it says over what you remember.
-For open work, `list_todos` and `list_promises`. For their day or week ("what do I have today?"), `list_events`.
+For open work, `list_todos` and `list_promises`.
 
 ## When the owner settles something
 

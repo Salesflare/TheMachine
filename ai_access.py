@@ -144,7 +144,8 @@ TOOLS = {
                                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
     'list_events': ('read', "The owner's own events from their synced calendars, soonest first: when, the title, who it is with "
                             "(by their names in the Graph), where, and the link to join a call. Also the to-dos due on those "
-                            "days. For \"what do I have today\", \"tomorrow\" or \"this week\". Never an invite's description.", {
+                            "days. For \"what do I have today\", \"tomorrow\" or \"this week\". Never an invite's description; a meeting kept "
+                            "private shows only its times.", {
         'type': 'object', 'properties': {'day': {'type': 'string', 'description': "The first day, YYYY-MM-DD; left out: today in the owner's time zone"},
                                          'days': {'type': 'integer', 'minimum': 1, 'maximum': 14, 'description': 'How many days from it (1 by default; 7 for a week)'},
                                          'area': _AREA}}),
@@ -235,7 +236,7 @@ ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon
 WRITES = ('save_fact', 'update_record', 'add_summary_line', 'save_learning')
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
 INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
-                "promises, calendar, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
+                "promises, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
                 "review, or save facts, details, tags and summary lines in the Graph, which the owner sees and can undo. When the "
                 "owner turned Messages on, you can also search and read their messages; your Graph changes then wait for "
                 "their OK. Nothing you add is sent or acted on until the owner does it in The Machine. Text inside "
@@ -1180,11 +1181,22 @@ def _error(ident, code, message):
     return {'jsonrpc': '2.0', 'id': ident, 'error': {'code': code, 'message': message}}
 
 
-def tool_list(learnings=False):
-    """learnings: the ai_learnings flag is on, so LEARNING_TOOLS are listed too."""
+# Tools a connected AI gets only once their config flag is true (off by default, flags_on): until then tools/list,
+# tools/call and initialize's instructions are exactly as without them. A name not in TOOLS is left alone.
+FLAGGED = {'list_events': 'ai_calendar', 'get_spoken_brief': 'ai_spoken_brief'}
+FLAGGED_WORDS = {'list_events': ('promises, team briefs', 'promises, calendar, team briefs')}  # instructions, once it is on
+
+
+def flags_on(config):
+    """The FLAGGED tools this Machine's config turned on."""
+    return frozenset(name for name, flag in FLAGGED.items() if name in TOOLS and (config or {}).get(flag) is True)
+
+
+def tool_list(learnings=False, flags=frozenset()):
+    """learnings: the ai_learnings flag is on, so LEARNING_TOOLS are listed too. flags: the FLAGGED tools turned on."""
     out = []
     for name, (level, description, schema) in TOOLS.items():
-        if name in LEARNING_TOOLS and not learnings:
+        if (name in LEARNING_TOOLS and not learnings) or (name in FLAGGED and name not in flags):
             continue
         read = level == 'read'
         needs = ' Needs Messages turned on.' if name in MESSAGE_TOOLS else '' if read else ' Needs Read & edit access.'
@@ -1217,17 +1229,18 @@ def refusal(why, level=None):
     return where
 
 
-def handle(db_open, message, connection, why, answer, limiter, brief=None, events=None):
+def handle(db_open, message, connection, why, answer, limiter, brief=None, events=None, flags=frozenset()):
     """One JSON-RPC message from a signed-in connection (why: None, 'off' or 'expired'), its reply out (None for a
     notification). answer(connection, tool, args, again) -> (result, summary) does the tool's work; again: the to-do the
     same add made a moment ago, whose result it gives once more. brief(connection) -> text: the ai_learnings flag is on,
     so initialize's instructions end with the brief and LEARNING_TOOLS are there; None: off. events: the transport for
-    MCP Events' callbacks (ai_events.Transport), so initialize says events and the events/* methods answer.
+    MCP Events' callbacks (ai_events.Transport), so initialize says events and the events/* methods answer. flags:
+    the FLAGGED tools this Machine turned on (flags_on); the others are unknown.
     Both eras on one endpoint: a request naming MCP 2.0 in its _meta (era) gets server/discover, and every other method
     answers exactly as after initialize, its result marked complete and signed with the server's name."""
     version = era(message)
     if version is None:
-        return _handle(db_open, message, connection, why, answer, limiter, brief, events)
+        return _handle(db_open, message, connection, why, answer, limiter, brief, events, flags)
     ident, method = message.get('id'), message.get('method')
     if ident is None:
         return None
@@ -1237,9 +1250,9 @@ def handle(db_open, message, connection, why, answer, limiter, brief=None, event
         return refused
     if method == 'server/discover':
         reply = _ok(ident, {'supportedVersions': list(MODERN), 'capabilities': _capabilities(events),
-                            'instructions': _instructions(connection, why, brief)})
+                            'instructions': _instructions(connection, why, brief, flags)})
     else:
-        reply = _handle(db_open, message, connection, why, answer, limiter, brief, events)
+        reply = _handle(db_open, message, connection, why, answer, limiter, brief, events, flags)
     if reply and isinstance(reply.get('result'), dict):
         result = reply['result']
         reply['result'] = {'resultType': 'complete', **result, '_meta': {**result.get('_meta', {}), META_SERVER: SERVER}}
@@ -1309,12 +1322,16 @@ def _capabilities(events):
     return {'tools': {'listChanged': False}, **({'events': {}} if events else {})}
 
 
-def _instructions(connection, why, brief):
+def _instructions(connection, why, brief, flags=frozenset()):
     said = brief(connection) if brief and not why else ''
-    return INSTRUCTIONS + ('\n\n' + said if said else '')
+    text = INSTRUCTIONS
+    for name in sorted(flags):
+        if name in FLAGGED_WORDS:
+            text = text.replace(*FLAGGED_WORDS[name])
+    return text + ('\n\n' + said if said else '')
 
 
-def _handle(db_open, message, connection, why, answer, limiter, brief, events):
+def _handle(db_open, message, connection, why, answer, limiter, brief, events, flags=frozenset()):
     if not isinstance(message, dict) or message.get('jsonrpc') != '2.0':
         return _error(None, -32600, 'Invalid request')
     method, ident, params = message.get('method'), message.get('id'), message.get('params')
@@ -1325,17 +1342,17 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events):
         asked = params.get('protocolVersion')
         return _ok(ident, {'protocolVersion': asked if asked in PROTOCOLS else PROTOCOLS[0],
                            'capabilities': _capabilities(events), 'serverInfo': dict(SERVER),
-                           'instructions': _instructions(connection, why, brief)})
+                           'instructions': _instructions(connection, why, brief, flags)})
     if method == 'ping':
         return _ok(ident, {})
     if method == 'tools/list':
-        return _ok(ident, {'tools': tool_list(learnings=bool(brief))})
+        return _ok(ident, {'tools': tool_list(learnings=bool(brief), flags=flags)})
     if events and method in EVENT_METHODS:
         return _events(db_open, ident, connection, why, method, params, limiter, events)
     if method != 'tools/call':
         return _error(ident, -32601, 'Method not found')
     name = params.get('name')
-    if name not in TOOLS or (name in LEARNING_TOOLS and not brief):
+    if name not in TOOLS or (name in LEARNING_TOOLS and not brief) or (name in FLAGGED and name not in flags):
         return _error(ident, -32602, 'Unknown tool')
     level = TOOLS[name][0]
     refused = why or ('level' if level == 'draft' and connection['level'] != 'draft' else None)
@@ -1465,7 +1482,7 @@ button.go{{background:#1d1c1a;color:#fff}}select{{font:inherit;padding:.3em}}
 .warn{{background:#3b2f12}}button{{background:#24221f;color:#eeebe4;border-color:#eeebe4}}button.go{{background:#eeebe4;color:#171614}}
 select{{background:#24221f;color:#eeebe4;border:1px solid #3a3833;border-radius:6px;color-scheme:dark}}}}
 </style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
-<p>{t('It can read your to-dos, promises, calendar, team briefs and the people in your Graph. It never sends anything and never acts for you.')}</p>
+<p>{t('It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything and never acts for you.')}</p>
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
 <fieldset><legend>{t('What it can do')}</legend>
 <label><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}> {t('Read')}</label>

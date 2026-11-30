@@ -1,0 +1,80 @@
+"""Meeting titles for a connected AI (ai_app.py: list_events, get_spoken_brief). A calendar event's title is other
+people's text, so what goes out is:
+
+- never for an event a connected AI may not read, by the messages' own rule (knowledge.held): an Only you board's or
+  project's, one judged sensitive or kept private, and with Work only, one about the owner's own life. Its time still
+  counts; its title, people and place stay home (shown gives None);
+- without the one-time codes, dial-in numbers and passcodes an invite puts in its title (clean): a labeled one
+  ("Passcode: 4821", "Meeting ID 812 3344 5566", "PIN 1234"), a phone number with eight digits or more (a "+" one, or
+  one with nine or more), a link, and a one-time code the journal scrub knows (journal_scrub.text);
+- marked as other people's text (mark: ai_access.untrusted, source calendar), by the caller, after it is worded.
+
+A meeting's link to join (join_link) comes from its call and location fields only, never the invite's description.
+
+One rule for both tools, so a meeting the spoken brief keeps quiet about never shows in list_events, and the other way."""
+import json
+import re
+import sqlite3
+
+import ai_access
+import journal_scrub
+import knowledge
+import meet
+
+SOURCE = 'calendar'
+_LABELS = (r'pass\s?code|password|pwd|pin|access\s+code|participant\s+code|conference\s+id|meeting\s+(?:id|code|number)|'
+           r'dial[\s-]?in|code')
+# a label and its value: anything after "label:", or a value with a digit in it (several digit groups: "812 3344 5566")
+_LABELED = re.compile(r'(?i)(?<!\w)(?:' + _LABELS + r')(?!\w)(?:\s*[:=#]\s*[+\w#*,./-]*(?:[\s\d#*,./-]*\d#?)?'
+                       r'|\s+(?:is\s+)?[+\w#*,./-]*\d(?:[\s\d#*,./-]*\d#?)?)')
+_LINK = re.compile(r'(?i)(?:https?://|www\.|tel:)\S+')
+_NUMBER = re.compile(r'\+?\(?\d[\d ()./-]{6,}\d(?:[,;]+[\d#*]*)*#?')
+_REDACTED = re.compile(r'\[redacted:\w+\]')
+_EMPTY = re.compile(r'[(\[{][\s,;:./-]*[)\]}]')
+_SEPARATORS = ' -–—|:;,/·'
+
+
+def _dial(match):
+    digits = sum(c.isdigit() for c in match.group(0))
+    return ' ' if digits >= 9 or (match.group(0).startswith('+') and digits >= 8) else match.group(0)
+
+
+def clean(title):
+    """A meeting's title without its codes, dial-ins, passcodes and links, one line; '' when nothing else is left."""
+    text = ' '.join(str(title or '').split())
+    if not text:
+        return ''
+    text = _LINK.sub(' ', text)
+    text = _REDACTED.sub(' ', journal_scrub.text(text))
+    text = _LABELED.sub(' ', text)
+    text = _NUMBER.sub(_dial, text)
+    text = _EMPTY.sub(' ', text)
+    text = re.sub(r'\s+([,;:])', r'\1', ' '.join(text.split()))
+    text = re.sub(r'(?:\s*[-–—|·:;,/]\s*){2,}', ' - ', text)  # "Sync - - Team": once
+    return text.strip(_SEPARATORS)
+
+
+def shown(db, titles, area=None):
+    """{event id: its title as clean has it, or None where a connected AI may not read the event (knowledge.held, with
+    the connection's area: 'work', 'personal' or None)} for titles {event id: title}."""
+    if not titles:
+        return {}
+    rows = [dict(r) for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                        (json.dumps(sorted(titles)),))]
+    try:
+        held = knowledge.held(db, rows, area)
+    except sqlite3.OperationalError:
+        held = {r['id'] for r in rows}  # without the privacy tables, nothing is known safe: times only
+    held |= set(titles) - {r['id'] for r in rows}  # gone from the events: nothing to check it by
+    return {i: None if i in held else clean(t) for i, t in titles.items()}
+
+
+def mark(text):
+    """A meeting title (or its place or a guest's invite name) as it goes to a connected AI: other people's text."""
+    return ai_access.untrusted(text, SOURCE)
+
+
+def join_link(metadata):
+    """The link that joins a meeting's call (meet.video_link) from its call and location fields; None without one."""
+    metadata = metadata if isinstance(metadata, dict) else {}
+    return meet.video_link(' '.join(str(metadata.get(k) or '') for k in ('video', 'location')))

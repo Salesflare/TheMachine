@@ -31,7 +31,7 @@ import graph
 import i18n
 import knowledge
 import locale_prefs
-import meet
+import meeting_titles
 import next_actions
 import pairing
 import person_summary
@@ -385,7 +385,7 @@ class AiApp:
             return self.ai_json(400, ai_access._error(None, -32700, 'Parse error'))
         brief = self.ai_brief if ai_learnings.on(self.config) else None
         handle = lambda m: ai_access.handle(self.store.connect, m, connection, why, self.ai_tool, self.ai_limiter, brief,  # noqa: E731
-                                            events=self.ai_transport)
+                                            events=self.ai_transport, flags=ai_access.flags_on(self.config))
         if isinstance(message, list):
             replies = [r for r in (handle(m) for m in message[:20]) if r]
             return (self.ai_json(200, replies) if replies else (202, {}, b''))
@@ -593,7 +593,9 @@ class AiApp:
         """The owner's own events in the connection's area, as the dashboard's Calendar has them (Store.calendar: a
         meeting on two calendars once, declined ones left out), and the to-dos due on those days. Someone else's event
         on a calendar shared with the owner stays out. Never an invite's description or notes, Messages on or off: the
-        join link comes from the call and location fields only."""
+        join link comes from the call and location fields only. Titles and places as meeting_titles has them: an event
+        a connected AI may not read (Only you, sensitive, private, or personal for Work only) shows its time alone.
+        Connected AIs get it once ai_calendar is on (ai_access.FLAGGED); Siri on the owner's phone calls it directly."""
         ids, want = self.ai_accounts(connection, args.get('area'))
         tz = timeutil.local_tz()
         try:
@@ -609,6 +611,7 @@ class AiApp:
         with self.store.connect() as db:
             meta = {r['id']: json.loads(r['metadata'] or '{}') for r in db.execute(
                 'SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in page]),))}
+            titles = meeting_titles.shown(db, {r['id']: r['title'] for r in page}, want)
             nodes = sorted({w['node_id'] for r in page for w in r['with'] if w.get('node_id')})
             try:  # Store.calendar linked each guest the Graph knows; one outside this connection's area goes by the invite's name
                 known = {v['id']: v for v in (graph.node_view(n) for n in db.execute(
@@ -620,19 +623,29 @@ class AiApp:
         stamp = ai_access.stamp()
         due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp) and self.ai_visible(r['account_ids'], ids, want, r['area'])]
 
-        def who(w):
-            """A guest by their name in the Graph, with its id for get_graph_record; else as the invite names them."""
+        def who(w, invited):
+            """A guest by their name in the Graph, with its id for get_graph_record, when this connection may see them;
+            else as the invite itself names them, else by address (Store.calendar's name for an unnamed guest comes
+            from the Graph, any area)."""
             node = known.get(w.get('node_id'))
-            return {'name': node['name'], 'id': node['id']} if node else {'name': mark(w['name'] or w['email'], 'calendar')}
+            if node:
+                return {'name': node['name'], 'id': node['id']}
+            email = str(w.get('email') or '')
+            return {'name': meeting_titles.mark(invited.get(email.lower()) or email or w['name'])}
         out = []
         for r in page:
-            m = meta.get(r['id'], {})
-            item = {'id': r['id'], 'title': mark(r['title'], 'calendar'), 'start': local(r['start']), 'end': local(r['end']),
-                    'all_day': r['all_day'], 'with': [who(w) for w in r['with']]}
-            where = [x for x in [r['location'], *r.get('rooms', ())] if x]
+            m, title = meta.get(r['id'], {}), titles.get(r['id'])
+            item = {'id': r['id'], 'start': local(r['start']), 'end': local(r['end']), 'all_day': r['all_day']}
+            if title is None:  # held (meeting_titles.shown): when, nothing else
+                out.append({**item, 'private': True})
+                continue
+            invited = {str(a.get('email') or '').lower(): str(a.get('displayName') or '')[:80]
+                       for a in [*(m.get('attendees') or []), m.get('organizer') or {}] if isinstance(a, dict) and a.get('email')}
+            item.update({'title': meeting_titles.mark(title) if title else None, 'with': [who(w, invited) for w in r['with']]})
+            where = meeting_titles.clean(', '.join(x for x in [r['location'], *r.get('rooms', ())] if x))
             if where:
-                item['where'] = mark(', '.join(where), 'calendar')
-            join = meet.video_link(' '.join(str(x or '') for x in (m.get('video'), m.get('location'))))
+                item['where'] = meeting_titles.mark(where)
+            join = meeting_titles.join_link(m)
             if join:
                 item['join'] = join
             out.append(item)

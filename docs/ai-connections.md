@@ -150,7 +150,7 @@ who changed a record outlives the 90 days of Undo.
 | `list_todos` | Read | Open (or snoozed, or done in the last 30 days) to-dos: title, text, status, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
-| `list_events` | Read | The owner's own events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): start and end in the owner's time zone, title, guests by their Graph name and id (one outside the connection's area, or not in the Graph, by the invite's name), where, and the `join` link from the invite's call or location field. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
+| `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
 | `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
@@ -216,6 +216,14 @@ AI](intelligence.md#import-from-another-ai)).
 
 **A summary line** is not an owner's edit. The owner can edit or remove it. The next summary pass gets it as data
 (`ai_lines`, ids A1…) and may keep, revise or drop it; a line citing it keeps the AI's name and area.
+
+### Behind a flag
+
+A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; `ai_calendar` for `list_events`,
+`ai_spoken_brief` for `get_spoken_brief`, both false by default, [Configuration](configuration.md)). Off, `tools/list`,
+`initialize`'s instructions and `server/discover` are byte for byte as before the tool, and a call to it is an unknown
+tool. On, it is listed in `TOOLS`' order, and `FLAGGED_WORDS` adds its word to the instructions. Siri on the owner's own
+phone app isn't a connection: it calls the tool's `ai_tool_` method itself, flag or not.
 
 ## Learnings and the brief
 
