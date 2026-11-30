@@ -98,12 +98,12 @@ class UnknownJournal(Machine):
             self.assertEqual(self.fleet().rule(db, team, fleet.ALL, 'handling'), ('always', False))
         self.assertTrue(self.fleet().follows_graph(team, 'handling'))
 
-    def team(self):
+    def team(self, members=()):
         team = 'fl_' + 'c' * 16
         with self.store.connect() as db:
             fleet.ensure(db)
             db.execute("INSERT OR REPLACE INTO fleet_meta(key,value) VALUES('directory',?)",
-                       (json.dumps({'fleets': [{'id': team, 'kind': 'work', 'name': 'Acme Rockets', 'members': []}]}),))
+                       (json.dumps({'fleets': [{'id': team, 'kind': 'work', 'name': 'Acme Rockets', 'members': list(members)}]}),))
         return team
 
     def test_a_teammates_exception_stays_through_a_restricted_restore_and_put_back(self):
@@ -126,7 +126,7 @@ class UnknownJournal(Machine):
                           (fleet.ALL, 'brief'): 'always', (robin, 'brief'): 'never'})  # Put back never gives Robin Always
 
     def test_sharing_switches_are_turned_off_and_put_back_exactly(self):
-        team = self.team()
+        team = self.team([{'me': True, 'account_email': 'sam@acme.example'}])  # both connections are the company's
         self.fleet().set_meta('network', {'find': True, 'discoverable': True})
         self.fleet().set_meta('graph_conn:' + team, {'work': True, 'home': False})
         config = json.loads(self.config_path.read_text())
@@ -140,9 +140,11 @@ class UnknownJournal(Machine):
                     ('machine', 'people_lookup'), ('machine', 'help_topics')):
             self.assertEqual(said[key], ('off', 'on'), key)
         self.assertEqual(said[('machine', 'meet_asks')], ('off', 'freebusy'))
+        self.assertEqual(said[('fleet', 'team_graph:spare')], ('off', 'on'))  # no entry: on as the company's Work connection
         self.assertNotIn(('fleet', 'team_graph:home'), said)  # off already
         self.assertEqual(self.fleet().meta('network'), {'find': False, 'discoverable': False})
-        self.assertEqual(self.fleet().meta('graph_conn:' + team), {'work': False, 'home': False})
+        self.assertEqual(self.fleet().meta('graph_conn:' + team), {'work': False, 'home': False, 'spare': False})
+        self.assertEqual({c['id']: c['on'] for c in self.fleet().graph_connections(team)}, {'work': False, 'spare': False})
         self.assertIs(json.loads(self.config_path.read_text())['gbrain']['work'], False)
         with self.store.connect() as db:
             self.assertEqual({k: security_levels.pref(db, k) for k in backup.RESTRICT_PREFS},
@@ -153,7 +155,8 @@ class UnknownJournal(Machine):
             self.assertTrue(item['can_back'], item)
             backup_review.settle(self.db, self.store, self.config_path, item['id'], 'back', fleet=self.fleet())
         self.assertEqual(self.fleet().meta('network'), {'find': True, 'discoverable': True})
-        self.assertEqual(self.fleet().meta('graph_conn:' + team), {'work': True, 'home': False})
+        self.assertEqual(self.fleet().meta('graph_conn:' + team), {'work': True, 'home': False, 'spare': True})
+        self.assertEqual({c['id']: c['on'] for c in self.fleet().graph_connections(team)}, {'work': True, 'spare': True})
         self.assertEqual(json.loads(self.config_path.read_text())['gbrain'], {'on': True, 'work': True})
         with self.store.connect() as db:
             self.assertEqual({k: security_levels.pref(db, k) for k in backup.RESTRICT_PREFS},

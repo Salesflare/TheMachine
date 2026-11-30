@@ -792,12 +792,12 @@ def restrict(store, config_path):
                 found.set_meta('network', network)
                 out.append({'kind': 'machine', 'ref': 'network', 'setting': key, 'now': 'off', 'back': 'on'})
         for ref in found.fleets():
-            chosen = found.meta('graph_conn:' + ref)
-            for account in sorted(chosen) if isinstance(chosen, dict) else ():
-                if chosen[account]:  # this connection shares to the Fleet's Team Graph
-                    chosen = {**chosen, account: False}
-                    found.set_meta('graph_conn:' + ref, chosen)
-                    out.append({'kind': 'fleet', 'ref': ref, 'setting': f'team_graph:{account}', 'now': 'off', 'back': 'on'})
+            # as Settings sees each one: a company Work connection with no entry is on too; what the Fleet requires stays
+            for conn in found.graph_connections(ref):
+                if conn['on'] and not conn['required']:
+                    chosen = found.meta('graph_conn:' + ref)
+                    found.set_meta('graph_conn:' + ref, {**(chosen if isinstance(chosen, dict) else {}), conn['id']: False})
+                    out.append({'kind': 'fleet', 'ref': ref, 'setting': f"team_graph:{conn['id']}", 'now': 'off', 'back': 'on'})
     if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
         found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
         with store.connect() as db:
