@@ -4,6 +4,7 @@ only to the control plane and only on Send. No model, network or control plane: 
 import json
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import help_chat  # noqa: E402
+from machine import openclaw_cli  # noqa: E402
 import support  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main
@@ -154,6 +156,18 @@ class Retrieval(unittest.TestCase):
         args = run.call_args[0][0]
         self.assertEqual(args[:6], ['oc', 'infer', 'model', 'run', '--gateway', '--json'])
         self.assertEqual(args[-2:], ['--model', 'p/m'])
+
+    def test_a_turn_that_never_got_the_slot_says_busy(self):
+        """machine/openclaw_cli.py: another `openclaw` command held the only slot for the turn's whole time. The turn
+        never started: busy (Ask says so, not "can't reach your model"), and nothing ran."""
+        gate = threading.BoundedSemaphore(1)
+        gate.acquire()
+        with patch.object(openclaw_cli, '_free', gate), patch.object(help_chat.subprocess, 'run') as run, \
+                patch.object(help_chat.openclaw_gateway, 'wait', return_value=0):
+            with self.assertRaises(help_chat.Unavailable) as caught:
+                help_chat.openclaw_model_run({'openclaw': 'oc'}, 'prompt', 'p/m', timeout=1)
+        self.assertEqual((caught.exception.reason, str(caught.exception)), ('busy', 'Your Machine is busy. Try again in a moment.'))
+        run.assert_not_called()
 
 
 class Personal(unittest.TestCase):

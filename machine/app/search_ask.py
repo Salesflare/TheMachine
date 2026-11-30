@@ -90,13 +90,16 @@ def sender_full(meta, other):
 def ask_error(step, error):
     """{'error': True, 'reason', 'message'} for a question its model turn didn't answer, with what the owner can do: the
     hour's questions were all asked ('limit'), the model was slower than the turn may take ('late': a busy model or
-    Gateway, so a minute later it often answers), or it couldn't be reached ('unreachable': its sign-in or service).
+    Gateway, so a minute later it often answers), the turn never started because another `openclaw` command held the
+    Machine's slot ('busy'), or it couldn't be reached ('unreachable': its sign-in or service).
     Older apps show their own words for {'error': True} and leave the rest."""
     import help_chat
     if isinstance(error, search_ask.Unavailable):
         reason, message = 'limit', i18n.t('That’s a lot of questions for one hour. Try again a bit later.')
     elif isinstance(error, help_chat.Unavailable) and error.reason == 'late':
         reason, message = 'late', i18n.t('Your model is slow to answer right now. Try again in a minute.')
+    elif isinstance(error, help_chat.Unavailable) and error.reason == 'busy':
+        reason, message = 'busy', i18n.t('Your Machine is busy. Try again in a moment.')
     else:
         reason, message = 'unreachable', i18n.t('Can’t reach your model right now. Check it in Settings, Model.')
     LOG.info('search ask not %s error=%s reason=%s', step, type(error).__name__, reason)

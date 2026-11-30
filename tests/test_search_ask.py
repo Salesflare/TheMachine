@@ -129,6 +129,10 @@ class SearchAsk(unittest.TestCase):
                 out = self.ask('what did kim say about the pilot?')
             self.assertEqual(out, {'error': True, 'reason': 'late', 'message': 'Your model is slow to answer right now. Try again in a minute.'})
             self.assertIn('search ask not planned error=Unavailable reason=late', logs.output[-1])
+        # A turn that never started (another `openclaw` command held the slot): busy, not "check Settings, Model"
+        self.app.ask_model = lambda config, text: (_ for _ in ()).throw(help_chat.busy())
+        self.assertEqual(self.ask('what did kim say about the pilot?'),
+                         {'error': True, 'reason': 'busy', 'message': 'Your Machine is busy. Try again in a moment.'})
         # The CLI that gave up on the Gateway, as it says it: can't reach
         self.app.ask_model = lambda config, text: (_ for _ in ()).throw(model_service.late(model_service.CLI_GATEWAY_SECONDS + 1))
         self.assertEqual(self.ask('what did kim say about the pilot?')['reason'], 'unreachable')
