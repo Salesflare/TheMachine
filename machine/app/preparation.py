@@ -989,7 +989,6 @@ class PreparationApp:
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))
-        if reading and result.get('status') == 'blocked':
-            self.__dict__.setdefault('_slack_read_resumes', {})[str(args['job_id'])] = args['suggestion_id']
+        self.note_slack_blocker(args['job_id'], reading, result)  # waits for those reads, kept on the run
         self.learned_used(args['suggestion_id'],args['job_id'],args.get('skill_failed'))  # stuck is no failure of a skill unless the run says so
         return result

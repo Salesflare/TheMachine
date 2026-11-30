@@ -84,6 +84,17 @@ def initialize(db):
         db.execute('UPDATE preparation_runs SET basis=?', (action_basis.BEFORE,))
     if 'saved_at' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN saved_at TEXT')
+    # The Slack reads a run asked for (machine/app/sync.py run_slack_wait): its own first ask, the conversations as
+    # [account id, channel id, asked at], when it was told to stop waiting, and when its blocker began waiting for them
+    if 'slack_wait_at' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_wait_at REAL')
+    if 'slack_read_ids' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_read_ids TEXT')
+    if 'slack_told_at' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_told_at REAL')
+    if 'slack_resume_at' not in run_columns:
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN slack_resume_at REAL')
+    db.execute('CREATE INDEX IF NOT EXISTS preparation_runs_slack_resume ON preparation_runs(slack_resume_at) WHERE slack_resume_at IS NOT NULL')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -146,6 +157,29 @@ def note_saved(db, job_id, stamp):
     """The run saved its result or blocker and ends by itself now. Kept on the run: its preparation's row moves on to
     the next one, sometimes in the same second (action_runs.stop_stale_runs)."""
     db.execute('UPDATE preparation_runs SET saved_at=? WHERE job_id=?', (stamp, job_id))
+
+
+def note_slack_ask(db, job_id, account_id, channel_id, asked, stamp):
+    """The run asked slack_read for this conversation (asked: when that read was asked for). Its clock (slack_wait_at)
+    starts at its own first ask; asking again, or for another conversation, never moves it. Nothing without a run."""
+    row = db.execute('SELECT slack_read_ids FROM preparation_runs WHERE job_id=?', (str(job_id),)).fetchone()
+    if not row:
+        return
+    asks = json.loads(row['slack_read_ids'] or '[]')
+    if any(a == account_id and c == channel_id for a, c, _ in asks):
+        return  # asked before: its first ask time stands
+    db.execute('UPDATE preparation_runs SET slack_wait_at=coalesce(slack_wait_at,?),slack_read_ids=? WHERE job_id=?',
+               (stamp, json.dumps(asks + [[account_id, channel_id, asked]]), str(job_id)))
+
+
+def note_slack_told(db, job_id, stamp):
+    """The run was told it waited enough for its Slack reads: its blocker then waits for them."""
+    db.execute('UPDATE preparation_runs SET slack_told_at=coalesce(slack_told_at,?) WHERE job_id=?', (stamp, str(job_id)))
+
+
+def note_slack_resume(db, job_id, stamp):
+    """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
+    db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
 
 
 def forget_calls(db, job_ids=(), rowids=()):

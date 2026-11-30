@@ -310,13 +310,15 @@ class Blocker(Base):
             self.store.card_views(db, [row])
         return row
 
-    def start(self):
+    def start(self, n=1):
         self.store.commit_page('work-gmail', {}, [{
-            'account_id': 'work-gmail', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': '2026-11-08T15:00:00+00:00',
+            'account_id': 'work-gmail', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': '2026-11-08T15:00:00+00:00',
             'title': 'Revised homepage proposal', 'body': 'Could we see the revised homepage by Tuesday?',
-            'metadata': {'from': 'Jonas <jonas@halvorsen.example>', 'thread_id': 't1'}, 'deleted': False}])
-        sid = self.app.action('suggest', {'dedupe_key': 'halvorsen:handoff', 'title': 'Hand the Halvorsen homepage to Leo',
-                                          'body': 'Leo has **two directions** ready.', 'event_ids': [1]})['id']
+            'metadata': {'from': 'Jonas <jonas@halvorsen.example>', 'thread_id': f't{n}'}, 'deleted': False}])
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', (f'm{n}',)).fetchone()['id']
+        sid = self.app.action('suggest', {'dedupe_key': 'halvorsen:handoff' + ('' if n == 1 else str(n)), 'title': 'Hand the Halvorsen homepage to Leo',
+                                          'body': 'Leo has **two directions** ready.', 'event_ids': [event]})['id']
         self.store.decide(sid, 'accept', '', 'click-' + sid, 'dashboard')
         sent = []
         self.app.preparation_step(lambda req: sent.append(req) or {'status': 'admitted'})
@@ -391,6 +393,20 @@ class TwoReads(Blocker):
     def block(self, sid, job, reason='I need the price they agreed on.'):
         return self.app.action('preparation_blocked', {'suggestion_id': sid, 'job_id': job, 'reason': reason, 'questions': []})
 
+    def earlier(self, job, seconds, column='slack_wait_at'):
+        """Move a run's kept Slack clock back, as if that much time had passed."""
+        with self.store.connect() as db:
+            db.execute(f'UPDATE preparation_runs SET {column}={column}-? WHERE job_id=?', (seconds, job))
+
+    def resume_pending(self, job):
+        with self.store.connect() as db:
+            return db.execute('SELECT slack_resume_at FROM preparation_runs WHERE job_id=?', (job,)).fetchone()[0] is not None
+
+    def restarted(self):
+        """The app restarts: what it kept in memory (Slack's asks, the old per-run dicts) is gone; the database stays."""
+        slack_source.READ_NOW.clear(); slack_source.READ_THREADS.clear()
+        self.app = object.__new__(machine_main.App); self.app.store = self.store; self.app.config = self.store.config
+
     def test_the_wait_counts_the_reads_still_to_come(self):
         sid, job, _ = self.start()
         first, second = self.read(job, self.GROUPS[0]), self.read(job, self.GROUPS[1])
@@ -414,15 +430,13 @@ class TwoReads(Blocker):
         self.assertEqual([p['channel'] for _, p in self.slack.calls], list(self.GROUPS))
         self.assertEqual([self.read(job, g)['status'] for g in self.GROUPS], ['read', 'read'])
         self.assertEqual(self.block(sid, job)['status'], 'blocked')  # a real blocker, once nothing is coming
-        self.assertEqual(self.app.__dict__.get('_slack_read_resumes') or {}, {})  # and no resume for it
+        self.assertFalse(self.resume_pending(job))  # and no resume for it
 
     def test_a_blocker_after_the_long_wait_carries_on_by_itself_once_the_reads_are_in(self):
         sid, job, _ = self.start()
         for g in self.GROUPS:
             self.read(job, g)
-        asked = self.app.run_slack_reads()[job]
-        for key in asked:
-            asked[key] -= app_sync.RUN_READ_WAIT + 1
+        self.earlier(job, app_sync.RUN_READ_WAIT + 1)
         self.assertEqual(self.block(sid, job)['status'], 'blocked')  # waited long enough: it may stand
         self.app.preparation_step(lambda req: {'status': 'admitted'})
         self.assertEqual(self.card(sid)['preparation_status'], 'blocked')  # still coming: it waits
@@ -432,6 +446,16 @@ class TwoReads(Blocker):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT source FROM decisions WHERE suggestion_id=? AND choice='retry'", (sid,)).fetchone()['source'], 'slack_read')
         self.assertEqual(self.app.resume_slack_reads(), [])  # once
+        self.assertFalse(self.resume_pending(job))
+
+    def wait_capped(self, job, channel):
+        """A slack_read with the plugin's 240 s wait that has to come back within seconds; its answer."""
+        self.addCleanup(setattr, slack_source, 'WAIT_STEP', slack_source.WAIT_STEP)
+        slack_source.WAIT_STEP = 0.02
+        started = time.monotonic()
+        answer = self.app.action('slack_read', {'channel': channel, 'job_id': job, '_wait': 240})
+        self.assertLess(time.monotonic() - started, 5)  # not the call's 240 s
+        return answer
 
     def test_the_wait_stops_at_the_run_s_share_and_then_says_to_record_the_blocker(self):
         """A run asked slack_read again and again, each call waiting four minutes, until the run's own 20 minutes ran out:
@@ -439,17 +463,12 @@ class TwoReads(Blocker):
         'reading' says to record the blocker, which carries on by itself once the reads are in."""
         sid, job, _ = self.start()
         self.assertEqual(self.read(job, self.GROUPS[0])['status'], 'reading')
-        asked = self.app.run_slack_reads()[job]
-        for key in asked:
-            asked[key] -= app_sync.RUN_READ_WAIT - 0.2  # 0.2 s of its share left
-        self.addCleanup(setattr, slack_source, 'WAIT_STEP', slack_source.WAIT_STEP)
-        slack_source.WAIT_STEP = 0.02
-        started = time.monotonic()
-        late = self.app.action('slack_read', {'channel': self.GROUPS[0], 'job_id': job, '_wait': 240})
-        self.assertLess(time.monotonic() - started, 5)  # not the call's 240 s
+        self.earlier(job, app_sync.RUN_READ_WAIT - 0.2)  # 0.2 s of its share left
+        late = self.wait_capped(job, self.GROUPS[0])
         self.assertEqual(late['status'], 'reading')
         self.assertTrue(late['waited_enough'])
         self.assertIn('record the blocker now with preparation_blocked', late['note'])
+        self.assertIn('within 2 hours; after that it waits for Try again', late['note'])
         self.assertNotIn('keep waiting', late['note'])
         for plugin_wait in (240, None):  # past its share: answered at once, with or without the plugin's wait
             started = time.monotonic()
@@ -458,22 +477,75 @@ class TwoReads(Blocker):
             self.assertTrue(again['waited_enough'])
             self.assertNotIn('Sleep', again['note'])
         self.assertEqual(self.block(sid, job, 'Waiting for Slack to read the team discussion.')['status'], 'blocked')
-        self.assertEqual(self.app.__dict__['_slack_read_resumes'], {job: sid})  # carries on by itself once read
-        fresh = self.read('another-run', self.GROUPS[1])  # another run's wait starts its own clock
-        self.assertNotIn('waited_enough', fresh)
-        self.assertIn('never a blocker', fresh['note'])
+        self.assertTrue(self.resume_pending(job))  # carries on by itself once read
+
+    def test_a_later_ask_never_restarts_the_run_s_clock(self):
+        """A read at minute 14, then a first ask for another conversation: the clock is still the run's own first ask."""
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.earlier(job, app_sync.RUN_READ_WAIT - 60)
+        machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)  # the first is read at minute 14
+        self.assertEqual(self.read(job, self.GROUPS[0])['status'], 'read')
+        self.earlier(job, 60 - 0.2)
+        later = self.wait_capped(job, self.GROUPS[1])  # asked only now, waits only the run's last 0.2 s
+        self.assertTrue(later['waited_enough'])
+        self.assertEqual(self.block(sid, job)['status'], 'blocked')  # no longer refused: the run's share is up
+        self.assertTrue(self.resume_pending(job))
+
+    def test_a_run_never_takes_another_run_s_ask_time_on_a_shared_conversation(self):
+        first_sid, first, _ = self.start()
+        self.read(first, self.GROUPS[0])
+        self.earlier(first, app_sync.RUN_READ_WAIT + 1)  # the first run asked long ago
+        with self.store.connect() as db:  # the shared ask is that old too
+            db.execute('UPDATE preparation_runs SET slack_read_ids=? WHERE job_id=?',
+                       (json.dumps([['work-slack', self.GROUPS[0], time.time() - app_sync.RUN_READ_WAIT - 1]]), first))
+        for key in list(slack_source.READ_NOW):
+            slack_source.READ_NOW[key] -= app_sync.RUN_READ_WAIT + 1
+        second_sid, second, _ = self.start(2)
+        answer = self.read(second, self.GROUPS[0])  # the same conversation, still to be read
+        self.assertEqual(answer['status'], 'reading')
+        self.assertNotIn('waited_enough', answer)  # its own clock just started
+        self.assertIn('never a blocker', answer['note'])
+        with self.assertRaisesRegex(ValueError, 'Not recorded: Slack is still reading'):
+            self.block(second_sid, second)
+        self.assertTrue(self.read(first, self.GROUPS[0])['waited_enough'])  # the first run's clock is its own too
+
+    def test_a_read_that_lands_just_before_the_blocker_starts_the_run_again_at_once(self):
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.earlier(job, app_sync.RUN_READ_WAIT + 1)
+        self.assertTrue(self.read(job, self.GROUPS[0])['waited_enough'])
+        machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)  # read between that answer and the blocker
+        self.assertEqual(self.block(sid, job, 'Waiting for Slack to read the team discussion.')['status'], 'blocked')
+        self.assertTrue(self.resume_pending(job))  # told to stop waiting: the blocker waits for the reads either way
+        self.assertEqual(self.app.resume_slack_reads(), [sid])  # already in: started again at once
+        self.assertNotEqual(self.card(sid)['preparation_status'], 'blocked')
+
+    def test_a_restart_mid_run_keeps_its_clock_and_its_resume(self):
+        sid, job, _ = self.start()
+        self.read(job, self.GROUPS[0])
+        self.earlier(job, app_sync.RUN_READ_WAIT - 0.2)
+        self.restarted()  # no fresh 15 minutes after it
+        self.assertTrue(self.wait_capped(job, self.GROUPS[0])['waited_enough'])
+        self.assertEqual(self.block(sid, job)['status'], 'blocked')
+        self.restarted()
+        self.assertEqual(self.app.resume_slack_reads(), [])  # still coming: it waits, and asks for the read again
+        self.assertIn(('work-slack', self.GROUPS[0]), slack_source.READ_NOW)
+        machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)
+        self.assertEqual(self.slack.calls[-1][1]['channel'], self.GROUPS[0])  # read first, though asked before the restart
+        self.restarted()
+        self.assertEqual(self.app.resume_slack_reads(), [sid])
 
     def test_reads_that_never_came_leave_try_again_to_the_owner(self):
         sid, job, _ = self.start()
         self.read(job, self.GROUPS[0])
-        asked = self.app.run_slack_reads()[job]
-        for key in asked:
-            asked[key] -= app_sync.RUN_READ_WAIT + 1
+        self.earlier(job, app_sync.RUN_READ_WAIT + 1)
         self.assertEqual(self.block(sid, job)['status'], 'blocked')
-        for key in asked:
-            asked[key] -= slack_source.READ_NOW_MAX
+        self.assertEqual(self.app.resume_slack_reads(), [])  # within its window: still waiting
+        self.assertTrue(self.resume_pending(job))
+        self.earlier(job, app_sync.RESUME_SLACK_MAX, 'slack_resume_at')
         self.assertEqual(self.app.resume_slack_reads(), [])  # given up: no run started on reads that never came
-        self.assertEqual(self.app.__dict__['_slack_read_resumes'], {})
+        self.assertFalse(self.resume_pending(job))
         self.assertEqual(self.card(sid)['preparation_status'], 'blocked')
 
     def test_a_refused_read_is_a_plain_blocker(self):
