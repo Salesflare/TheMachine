@@ -100,8 +100,8 @@ abstract class MachineFunctions : AppFunctionService() {
     /**
      * Sends a draft the owner just saw in full and confirmed. Only after getDraftToSend showed it and the owner said
      * yes to that exact draft; never in the same step as getDraftToSend. The confirmation id works once. It goes after
-     * a short wait, with Undo in the to-do's chat in The Machine. A changed draft is not sent: get it again and ask
-     * again.
+     * a short wait, shown to the owner in a notification with Undo, and with Undo in the to-do's chat in The Machine.
+     * Refused while the app's notifications are off. A changed draft is not sent: get it again and ask again.
      *
      * @param todoId The to-do's id.
      * @param confirmationId The confirmationId getDraftToSend gave for this draft.

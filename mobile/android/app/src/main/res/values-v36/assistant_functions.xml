@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 16 and up: the assistant's functions are on (values/assistant_functions.xml) -->
+<resources>
+    <bool name="assistant_functions">true</bool>
+</resources>

@@ -95,11 +95,13 @@
 
         </activity>
 
-        <!-- Gemini (AppFunctions, Android 16 and up): to-dos, promises and sending a draft after the owner's yes
-             (MachineFunctions.kt). Only the system's assistant can bind it; KSP makes the class and its schema. -->
+        <!-- The phone's assistant, Gemini as a rule (AppFunctions, Android 16 and up): to-dos, promises and sending a
+             draft after the owner's yes (MachineFunctions.kt). Only the system can bind it, and it is on only from
+             Android 16 (values-v36/assistant_functions.xml); KSP makes the class and its schema. -->
         <service
             android:name=".MachineFunctionsService"
             android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            android:enabled="@bool/assistant_functions"
             android:exported="true"
             tools:targetApi="36">
             <property
@@ -115,6 +117,10 @@
         <property
             android:name="android.app.appfunctions.app_metadata"
             android:resource="@xml/app_metadata" />
+        <!-- Undo on the notification of a send the assistant queued (GeminiNotice.kt) -->
+        <receiver
+            android:name=".GeminiUndo"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -2,6 +2,7 @@ package computer.themachine.app
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.os.SystemClock
 import android.webkit.CookieManager
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -11,8 +12,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The phone's side of Gemini's calls (GeminiCalls): the Machine the app saved and the WebView's own sign-in, the same
- * as the notification buttons use (NotificationActions), never handed to Gemini. One action is the dashboard's two
+ * The phone's side of the assistant's calls (GeminiCalls): the Machine the app saved and the WebView's own sign-in, the same
+ * as the notification buttons use (NotificationActions), never handed to the assistant. One action is the dashboard's two
  * requests: api/session for the CSRF token, then api/action. Redirects are never followed (a signed-out hosted
  * Machine sends its sign-in page), and an answer over MAX_BYTES (a whole draft fits, as on the iPhone) counts as none.
  */
@@ -23,7 +24,11 @@ class GeminiLink(context: Context) : GeminiCalls.MachineLink {
 
     override fun locked(): Boolean = c.getSystemService(KeyguardManager::class.java)?.isDeviceLocked ?: true
 
-    override fun now() = System.currentTimeMillis()
+    override fun now() = SystemClock.elapsedRealtime()
+
+    override fun canNotify() = GeminiNotice.canShow(c)
+
+    override fun holding(hold: GeminiCalls.Hold) = GeminiNotice.show(c, hold)
 
     override fun act(action: String, args: Map<String, Any?>): GeminiCalls.Answer {
         val machine = MachinePushService.machine(c) ?: return GeminiCalls.Answer(0, null)

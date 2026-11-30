@@ -18,10 +18,11 @@ confirm_action way with source 'voice' and Talk's Undo hold; the basis (action_b
 siri) and the showing (proposals: draft_on_siri, from the handout kept here) say it came from Siri. The app's shortcut
 needs the phone unlocked.
 
-Gemini on the Android app (mobile/android, AppFunctions: MachineFunctions.kt) asks the same actions with 'via':
-'gemini'. Its confirmation ids start with gemini-, and the new to-do, the basis, the decision surface and the showing
-(draft_on_gemini) say Gemini instead. The id handed out decides which, never the send's own args. The app marks what
-these answers carry from other people before Gemini, a model, reads it."""
+The Android app's assistant functions (mobile/android, AppFunctions: MachineFunctions.kt; Gemini as a rule) ask the
+same actions with 'via': 'android'. The library doesn't tell the app which assistant called, so that is all it
+claims: confirmation ids start with android-, and the new to-do, the basis and the decision surface say the Android
+assistant. No showing is kept: the app hands the draft to a model, which proves no reader. The id handed out decides
+which, never the send's own args. The app marks what these answers carry from other people before a model reads it."""
 import re
 import threading
 import time
@@ -40,7 +41,7 @@ OWNER = {'id': 'siri', 'name': 'Siri', 'area': 'both', 'messages': False}  # the
 SAID = 5          # items Siri reads out of a list
 ITEM_CHARS = 90   # each item, cut at a word
 TODO_ID = re.compile(r'[a-f0-9]{16}')
-CONFIRM_ID = re.compile(r'(?:siri|gemini)-[a-f0-9]{32}')
+CONFIRM_ID = re.compile(r'(?:siri|android)-[a-f0-9]{32}')
 KEPT = 50         # confirmation ids handed out and kept at once (the oldest go first)
 LOCK = threading.Lock()
 
@@ -82,8 +83,8 @@ def spoken(text, limit=ITEM_CHARS):
 
 
 def assistant(args):
-    """Which phone assistant asks: 'gemini' from the Android app, else Siri (older apps send no via)."""
-    return action_basis.GEMINI if args.get('via') == action_basis.GEMINI else action_basis.SIRI
+    """Which phone assistant asks: 'android' from the Android app's assistant, else Siri (older apps send no via)."""
+    return action_basis.ANDROID if args.get('via') == action_basis.ANDROID else action_basis.SIRI
 
 
 def listed(items):
@@ -221,9 +222,10 @@ class SiriApp:
                 return again
             handed['used'] = True
         via = handed.get('via') or action_basis.SIRI   # who it was handed to, never what this call says
-        with self.store.connect() as db:   # shown and said in full by Siri or Gemini before the confirmation: kept as such
+        with self.store.connect() as db:
             shown = proposals.presented(db, sid, handed['revision'])
-            talk_live.saw(db, sid, handed['revision'], handed['digest'], int(handed['at'] * 1000), shown, 'draft_on_' + via)
+            if via == action_basis.SIRI:   # shown and said in full by Siri before the confirmation: kept as such
+                talk_live.saw(db, sid, handed['revision'], handed['digest'], int(handed['at'] * 1000), shown, 'draft_on_siri')
         try:
             with decision_rows.tapped({'suggestion_id': sid, 'rev': shown or None}, surface=via):
                 done = self.store.confirm_action(sid, handed['revision'], confirm, 'voice', hold=talk_live.UNDO_SECONDS,

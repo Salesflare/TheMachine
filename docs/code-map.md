@@ -313,7 +313,7 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
   `machine/app/talk.py` (`TalkApp`: Talk's view, actions, tools, drafts and sends), `machine/app/siri.py` (`SiriApp`:
-  what the iPhone app's Siri shortcuts and the Android app's Gemini functions ask, through the connected AIs' tools and
+  what the iPhone app's Siri shortcuts and the Android app's assistant functions ask, through the connected AIs' tools and
   Talk's send), `machine/app/fleet.py`
   (`FleetApp`: attaching the Fleet, its pings, notices, votes, shared learnings and connectors), follow-up and promise
   steps into `FollowUpsApp` and `PromiseChecksApp` (`machine/app/follow_ups.py`, `promise_checks.py`; a refund

@@ -222,8 +222,8 @@ def _basis_line(db, basis):
     kind, quote = shown
     if kind == 'voice' and basis.get('via') == action_basis.SIRI:
         return i18n.t('Approved with Siri')
-    if kind == 'voice' and basis.get('via') == action_basis.GEMINI:
-        return i18n.t('Approved with Gemini')
+    if kind == 'voice' and basis.get('via') == action_basis.ANDROID:
+        return i18n.t('Approved with the Android assistant')
     if quote:
         return i18n.t('Asked in chat: “{}”', quote)
     return {'todo': i18n.t('Approved in the to-do'), 'telegram': i18n.t('Approved in Telegram'), 'voice': i18n.t('Approved by voice'),

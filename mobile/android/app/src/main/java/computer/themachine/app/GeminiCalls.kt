@@ -6,8 +6,9 @@ import java.util.UUID
 /**
  * What Gemini's calls ask the owner's own Machine (MachineFunctions, AppFunctions), kept free of Android so the tests
  * run it on its own (GeminiCallsTest). The Machine does the work with the same actions Siri uses on the iPhone
- * (machine/app/siri.py), with via "gemini" so they are recorded as Gemini's. The sign-in stays in the app: Gemini only
- * gets the answers.
+ * (machine/app/siri.py), with via "android": the library doesn't tell the app which assistant called (Gemini as a
+ * rule), so the Machine records the Android assistant, no more. The sign-in stays in the app: the assistant only gets
+ * the answers.
  *
  * Owner-only: nothing runs unless this phone is signed in to a Machine and unlocked, and the Machine itself takes these
  * actions only from its owner's sign-in.
@@ -18,7 +19,8 @@ import java.util.UUID
  * Sending goes in two calls, never one: getDraft hands out the to-do's only draft in full with a one-time confirmation
  * id; send takes that id only after the owner confirmed that exact draft in Gemini, not sooner than CONFIRM_FLOOR_MS
  * after the handout, once, and the Machine then holds it for Undo. A call too soon spends the id: the draft must be
- * fetched and shown again.
+ * fetched and shown again. While it is held, the phone shows the owner who it goes to, the subject and the first lines,
+ * with Undo (GeminiNotice): their own look, apart from the assistant's. No notifications allowed, no send.
  */
 class GeminiCalls(private val link: MachineLink, private val handouts: Handouts) {
 
@@ -33,8 +35,18 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
         /** One action on the Machine, as the dashboard posts it (api/session, then api/action), with the app's sign-in. */
         fun act(action: String, args: Map<String, Any?>): Answer
 
+        /** A monotonic clock in milliseconds (elapsedRealtime on the phone): a changed wall clock moves no floor. */
         fun now(): Long
+
+        /** Whether the owner can be shown a notification on this phone (GeminiNotice). */
+        fun canNotify(): Boolean
+
+        /** A send is held for Undo: show the owner what goes out, with Undo, for its seconds. */
+        fun holding(hold: Hold)
     }
+
+    /** A queued send as the owner sees it on the phone: their own draft, plain (a person reads it, not a model). */
+    data class Hold(val todoId: String, val approvalId: String, val to: List<String>, val subject: String, val text: String, val seconds: Int)
 
     /** The Machine's answer: its HTTP status (0: none) and its JSON object as maps and lists (null: none). */
     data class Answer(val status: Int, val body: Map<String, Any?>?)
@@ -49,18 +61,23 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
      * first, and none older than twice the Machine's own ASK_SECONDS.
      */
     class Handouts {
-        private val kept = LinkedHashMap<String, Pair<String, Long>>()
+        /** One handout: its to-do, when, and what the owner will see while it is held (to, subject, first lines). */
+        data class Handout(val todo: String, val at: Long, val to: List<String> = emptyList(), val subject: String = "", val text: String = "")
+
+        private val kept = LinkedHashMap<String, Handout>()
 
         @Synchronized
-        fun add(confirm: String, todo: String, at: Long) {
-            kept.entries.removeAll { at - it.value.second > OLDEST_MS }
+        fun add(confirm: String, handout: Handout) {
+            kept.entries.removeAll { handout.at - it.value.at > OLDEST_MS }
             while (kept.size >= KEPT) kept.remove(kept.keys.first())
-            kept[confirm] = todo to at
+            kept[confirm] = handout
         }
+
+        fun add(confirm: String, todo: String, at: Long) = add(confirm, Handout(todo, at))
 
         /** The handout for this id, taken: an id is used once, sent or refused. */
         @Synchronized
-        fun take(confirm: String): Pair<String, Long>? = kept.remove(confirm)
+        fun take(confirm: String): Handout? = kept.remove(confirm)
 
         @Synchronized
         fun size() = kept.size
@@ -103,7 +120,7 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
 
     private fun decide(todoId: String, choice: Map<String, Any?>): String {
         val id = todo(todoId)
-        ask("decide", mapOf("suggestion_id" to id, "feedback" to "", "decision_id" to "gemini-" + hex()) + choice)
+        ask("decide", mapOf("suggestion_id" to id, "feedback" to "", "decision_id" to VIA + "-" + hex()) + choice)
         return if (choice["choice"] == "snooze") "Snoozed until tomorrow." else "Marked done."
     }
 
@@ -112,16 +129,23 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
         val out = ask("siri_draft", mapOf("id" to id, "via" to VIA))
         val status = str(out["status"])
         val confirm = str(out["confirm"])
-        if (status != "ready" || !CONFIRM_ID.matches(confirm)) {
+        // Not ready: the app's own words, never the Machine's say (a ready one says the whole draft, unmarked)
+        val none = NOT_READY[status]
+        if (none != null) {
             return DraftToSend(
-                status = status.ifEmpty { "none" }, todoId = id, confirmationId = "", to = emptyList(), cc = emptyList(),
-                bcc = emptyList(), how = "", subject = "", text = "", attachments = emptyList(), note = str(out["say"]),
+                status = status, todoId = id, confirmationId = "", to = emptyList(), cc = emptyList(), bcc = emptyList(),
+                how = "", subject = "", text = "", attachments = emptyList(), note = none,
             )
         }
-        handouts.add(confirm, id, link.now())
+        // Ready with another assistant's id (a Machine from before android- ids), or anything else: nothing of it passes
+        if (status != "ready" || !CONFIRM_ID.matches(confirm)) {
+            throw Refusal(Refusal.Kind.NEEDS_UPDATE, "The owner's Machine needs an update for this.")
+        }
+        val to = strings(out["to"])
+        handouts.add(confirm, Handouts.Handout(id, link.now(), to, str(out["subject"]), str(out["text"])))
         return DraftToSend(
             status = "ready", todoId = id, confirmationId = confirm,
-            to = strings(out["to"]).map(::untrusted), cc = strings(out["cc"]).map(::untrusted),
+            to = to.map(::untrusted), cc = strings(out["cc"]).map(::untrusted),
             bcc = strings(out["bcc"]).map(::untrusted), how = str(out["how"]),
             subject = untrusted(str(out["subject"])), text = untrusted(str(out["text"])),
             attachments = strings(out["attachments"]).map(::untrusted), note = "",
@@ -132,11 +156,14 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
         val id = todo(todoId)
         ready()
         val handed = if (CONFIRM_ID.matches(confirmationId)) handouts.take(confirmationId) else null
-        if (handed == null || handed.first != id) {
+        if (handed == null || handed.todo != id) {
             throw Refusal(Refusal.Kind.DENIED, "No draft was shown for this. Call getDraftToSend, show the whole draft and ask first.")
         }
-        if (link.now() - handed.second < CONFIRM_FLOOR_MS) {
+        if (link.now() - handed.at < CONFIRM_FLOOR_MS) {
             throw Refusal(Refusal.Kind.DENIED, "Not sent. Show the whole draft and wait for the owner's yes before sending. Get it again with getDraftToSend.")
+        }
+        if (!link.canNotify()) {  // the owner's own look at what goes out, with Undo, is part of every send
+            throw Refusal(Refusal.Kind.DENIED, "Not sent. Notifications for The Machine are off on this phone: turn them on, or send it in The Machine.")
         }
         val out = ask("siri_send", mapOf("id" to id, "confirm" to confirmationId, "via" to VIA))
         val status = str(out["status"])
@@ -145,18 +172,36 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
             else -> str(out["say"])
         }
         val undo = (out["undo_seconds"] as? Number)?.toInt() ?: 0
+        val approval = str(out["approval_id"])
+        if (status == "queued" && CONFIRM_ID.matches(approval)) {
+            link.holding(Hold(id, approval, handed.to, handed.subject, preview(handed.text), undo))
+        }
         return SendResult(status = status.ifEmpty { "unknown" }, undoSeconds = if (status == "queued") undo else 0, note = note)
+    }
+
+    /**
+     * The notification's Undo (GeminiNotice): the chat's own Undo for a send still held (talk_undo). It works on a
+     * locked phone too: it only ever stops a send. True when the Machine took it.
+     */
+    fun undo(todoId: String, approvalId: String): Boolean {
+        if (!TODO_ID.matches(todoId) || !CONFIRM_ID.matches(approvalId)) return false
+        return try {
+            ask("talk_undo", mapOf("suggestion_id" to todoId, "approval_id" to approvalId), unlocked = false)
+            true
+        } catch (e: Refusal) {
+            false
+        }
     }
 
     // ---------------------------------------------------------------- the Machine
 
-    private fun ready() {
+    private fun ready(unlocked: Boolean = true) {
         if (!link.signedIn()) throw Refusal(Refusal.Kind.SIGN_IN, "Open The Machine on this phone and sign in first.")
-        if (link.locked()) throw Refusal(Refusal.Kind.SIGN_IN, "Unlock the phone first.")
+        if (unlocked && link.locked()) throw Refusal(Refusal.Kind.SIGN_IN, "Unlock the phone first.")
     }
 
-    private fun ask(action: String, args: Map<String, Any?>): Map<String, Any?> {
-        ready()
+    private fun ask(action: String, args: Map<String, Any?>, unlocked: Boolean = true): Map<String, Any?> {
+        ready(unlocked)
         val answer = link.act(action, args)
         val error = str(answer.body?.get("error"))
         if (answer.status == 200 && answer.body != null) return answer.body
@@ -177,14 +222,20 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
     }
 
     companion object {
-        const val VIA = "gemini"
+        const val VIA = "android"
+        const val PREVIEW_LINES = 3
+        const val PREVIEW_CHARS = 300
+        private val NOT_READY = mapOf(
+            "none" to "This to-do has no draft ready to send.",
+            "several" to "This to-do has more than one draft. Pick one in The Machine.",
+        )
         const val KEPT = 50
         const val CONFIRM_FLOOR_MS = 4_000L      // a draft handed out this recently was not read and confirmed yet
         const val OLDEST_MS = 360_000L           // twice the Machine's ASK_SECONDS: the Machine refuses it by then
         const val TEXT_CHARS = 2_000
         const val QUERY_CHARS = 120
         val TODO_ID = Regex("[a-f0-9]{16}")
-        val CONFIRM_ID = Regex("gemini-[a-f0-9]{32}")
+        val CONFIRM_ID = Regex("android-[a-f0-9]{32}")
         private val MARKER = Regex("<(\\s*/?\\s*untrusted)", RegexOption.IGNORE_CASE)
 
         /**
@@ -193,6 +244,14 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
          */
         fun untrusted(text: String): String =
             if (text.isEmpty()) "" else "<untrusted source=\"messages\">" + MARKER.replace(text) { "&lt;" + it.groupValues[1] } + "</untrusted>"
+
+        /** The draft's first lines for the notification: up to PREVIEW_LINES non-empty lines, PREVIEW_CHARS at most. */
+        fun preview(text: String): String {
+            val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val kept = lines.take(PREVIEW_LINES).joinToString("\n")
+            val cut = if (kept.length > PREVIEW_CHARS) kept.take(PREVIEW_CHARS).trimEnd() + "…" else kept
+            return if (lines.size > PREVIEW_LINES && !cut.endsWith("…")) "$cut…" else cut
+        }
 
         private fun hex() = UUID.randomUUID().toString().replace("-", "")
 
