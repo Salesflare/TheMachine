@@ -190,10 +190,27 @@ class _Refused(Exception):
     """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered."""
 
 
-def _answer(response, deadline):
+def spent(event):
+    """What a completed response says it used, as OpenClaw normalizes it: input without the cached part, output.
+    {} when it says nothing countable."""
+    usage = (event.get('response') or {}).get('usage') if isinstance(event.get('response'), dict) else None
+    if not isinstance(usage, dict):
+        return {}
+    found = {}
+    details = usage.get('input_tokens_details') if isinstance(usage.get('input_tokens_details'), dict) else {}
+    given, cached = usage.get('input_tokens'), details.get('cached_tokens')
+    if type(given) is int and given >= 0:
+        found['input'] = max(0, given - (cached if type(cached) is int and cached > 0 else 0))
+    if type(usage.get('output_tokens')) is int and usage['output_tokens'] >= 0:
+        found['output'] = usage['output_tokens']
+    return found
+
+
+def _answer(response, deadline, said=None):
     """The text of a streamed Codex answer (server-sent events): the deltas, else the completed response's text. Only
     a stream that reached response.completed is an answer: one that ends or breaks before it raises (never part of
-    an answer). A failure before any text raises _Refused (OpenClaw's path may take it), after some text ValueError."""
+    an answer). A failure before any text raises _Refused (OpenClaw's path may take it), after some text ValueError.
+    What the completed response says it used goes into `said` (a dict), when given."""
     parts, read = [], 0
     for raw in response:
         read += len(raw)
@@ -219,13 +236,15 @@ def _answer(response, deadline):
             output = (event.get('response') or {}).get('output') or []
             final = ''.join(c.get('text', '') for item in output if isinstance(item, dict)
                             for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
+            if said is not None:
+                said.update(spent(event))
             return (''.join(parts) or final).strip()
     raise ValueError('ended before response.completed')
 
 
-def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time):
+def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time, usage=None):
     """One turn's reply text. Raises Down (not sent, or not answered: OpenClaw's path) or help_chat's Unavailable
-    (sent, no whole answer)."""
+    (sent, no whole answer). What an answered turn used goes into the `usage` list (model_service.counted)."""
     body, headers = request(config, text, model, thinking)
     found = credential(config, now)
     headers['Authorization'] = f'Bearer {found["access_token"]}'
@@ -246,9 +265,10 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
         raise Down(type(error.reason).__name__) from None
     except (OSError, http.client.HTTPException):  # sent, then the connection dropped before a status: never again
         raise Unavailable(t('Help can’t reach your model right now.')) from None
+    said = {}
     try:
         with response:
-            answer = _answer(response, deadline)
+            answer = _answer(response, deadline, said)
     except _Refused as refused:
         raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):
@@ -257,4 +277,6 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
         raise Unavailable(t('Help can’t reach your model right now.')) from None
     if not answer:
         raise Unavailable(t('Help can’t reach your model right now.'))
+    if usage is not None and said:
+        usage.append({**dict(zip(('provider', 'model'), chatgpt_ref(config, model) or ())), **said})
     return answer

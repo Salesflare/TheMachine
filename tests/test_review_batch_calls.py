@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import unittest.mock
 
+import help_chat
 import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
@@ -111,6 +112,55 @@ class BatchedReview(unittest.TestCase):
         named = self.rows("SELECT ref FROM run_inputs WHERE run_id=? AND kind='instructions'", run_id)
         self.assertEqual([r['ref'] for r in named], ['review.batch_instructions'])
         self.assertTrue(self.rows('SELECT 1 FROM runs WHERE id=?', run_id))
+
+    def spending(self, *replies):
+        """model_service.run as the helper answers: each reply (text or an error) with what its call used (fake counts)."""
+        replies = list(replies)
+
+        def run(config, text, model, thinking, timeout=None, usage=None):
+            reply, spent = replies.pop(0)
+            if spent and usage is not None:
+                usage.append(spent)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        self.app.batch_turn = None
+        return unittest.mock.patch.object(batch_review.model_service, 'run', run)
+
+    def attempts(self):
+        return self.rows('SELECT attempt,provider,model,basis,fallback,tokens_in,tokens_out FROM run_attempts WHERE run_id=? ORDER BY attempt', self.run_id())
+
+    def test_the_run_record_has_what_its_calls_used(self):
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        fine = json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        counted = {'provider': 'openai', 'model': 'gpt-fake', 'input': 3000, 'output': 40}
+        with self.spending(('not json at all', counted), (fine, {**counted, 'input': 3100, 'output': 60})):  # asked again
+            self.assertEqual(self.app.review_step(Runner()), 'ok')
+        self.assertEqual(self.attempts(), [{'attempt': 1, 'provider': 'openai', 'model': 'gpt-fake', 'basis': 'reported',
+                                            'fallback': None, 'tokens_in': 6100, 'tokens_out': 100}])
+
+    def test_another_model_that_answered_is_a_fallback_attempt_with_its_own_counts(self):
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        fine = json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        with self.spending(('not json at all', {'provider': 'openai', 'model': 'gpt-fake', 'input': 3000, 'output': 40}),
+                           (fine, {'provider': 'other', 'model': 'small-fake', 'input': 2000, 'output': 30})):
+            self.assertEqual(self.app.review_step(Runner()), 'ok')
+        self.assertEqual([(r['provider'], r['model'], r['fallback'], r['tokens_in'], r['tokens_out']) for r in self.attempts()],
+                         [('openai', 'gpt-fake', None, 3000, 40), ('other', 'small-fake', 1, 2000, 30)])
+
+    def test_a_failed_run_keeps_what_its_calls_used(self):
+        self.commit(message('one', 'Hello', 'Just saying hi'))
+        with self.spending(('not json at all', {'provider': 'openai', 'model': 'gpt-fake', 'input': 3000, 'output': 40}),
+                           (help_chat.Unavailable('down'), None)):
+            self.assertEqual(self.app.review_step(Runner()), 'error')
+        self.assertEqual([(r['tokens_in'], r['tokens_out']) for r in self.attempts()], [(3000, 40)])
+
+    def test_calls_that_say_nothing_add_nothing(self):
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        fine = json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        with self.spending((fine, None)):  # the CLI's way: no counts
+            self.assertEqual(self.app.review_step(Runner()), 'ok')
+        self.assertEqual([(r['basis'], r['tokens_in'], r['tokens_out']) for r in self.attempts()], [('unknown', None, None)])
 
     def test_same_matter_updates_the_open_to_do_never_a_second_one(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form by Friday?'))
@@ -373,7 +423,7 @@ class BatchedReview(unittest.TestCase):
         ids = self.commit(message('one', 'A', 'a'))
         timeouts = []
 
-        def run(config, text, model, thinking, timeout=None):
+        def run(config, text, model, thinking, timeout=None, usage=None):
             timeouts.append(timeout)
             return json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Nothing'}]})
         self.app.batch_turn = None
