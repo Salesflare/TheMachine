@@ -89,6 +89,20 @@ def phones(db):
         'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
 
 
+# A phone that sends through The Machine app has no OpenClaw: its own words for the codes the OpenClaw path also gives
+# (onboarding.setup_problem and hint, which show onboarding.ERRORS and HINTS for the rest)
+ERRORS = {'android_offline': ('Your phone isn’t sending', 'open The Machine app on it and check that notification access is on',
+                              'android#phone-not-connected')}
+
+
+def own_errors(account, errors):
+    return ERRORS if (account or {}).get('transport') == TRANSPORT else errors
+
+
+def own_hints(account, hints):
+    return tuple((code, words[1]) for code, words in own_errors(account, {}).items()) + tuple(hints)
+
+
 def access_off_items(connectors):
     """Needs you (machine/app/status.py status_fresh): each phone on an app-feed card (the store's snapshot,
     Store.connector_views) that says Android's notification access is off on it, so nothing comes in from it."""
