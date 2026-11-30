@@ -462,11 +462,19 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
+# Tables in another program's own database, never The Machine's: the one module that may write each (and no module
+# creates them). OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL).
+OTHER_PROGRAM_TABLES = {
+    'auth_profile_store': 'machine/credentials/openclaw_side.py',
+    'config_machine_state': 'machine/credentials/openclaw_side.py',
+}
+
+
 @functools.lru_cache(maxsize=None)
-def schema_and_writes():
+def schema_and_writes(other_programs=False):
     """({table: {module: line}} of CREATE TABLE, {table: {module: line}} of INSERT/REPLACE/UPDATE/DELETE), for every
     module outside tests/. Statements with a computed table name (f'DELETE FROM {table}') aren't seen. STORE_PARTS
-    count as assistant.py."""
+    count as assistant.py. OTHER_PROGRAM_TABLES are left out, unless other_programs."""
     creates, writes = {}, {}
     for path in python_files(tests=False):
         name = 'assistant.py' if path in STORE_PARTS else path
@@ -478,6 +486,10 @@ def schema_and_writes():
             for m in WRITE.finditer(text):
                 if text[m.end():m.end() + 1] != '.':  # temp.x, main.x
                     writes.setdefault(m.group(1) or m.group(2), {}).setdefault(name, line)
+    if not other_programs:
+        for table in OTHER_PROGRAM_TABLES:
+            creates.pop(table, None)
+            writes.pop(table, None)
     return creates, writes
 
 
@@ -690,6 +702,13 @@ class Architecture(unittest.TestCase):
                                   f'{first} that does it (add one there if needed). Only if that can\'t be, add '
                                   f'{module!r} to OTHER_WRITERS[{table!r}] in tests/test_architecture.py and say why '
                                   'in the pull request (docs/code-map.md).')
+
+    def test_another_programs_tables_have_one_writer_and_no_creator(self):
+        creates, writes = schema_and_writes(other_programs=True)
+        for table, module in sorted(OTHER_PROGRAM_TABLES.items()):
+            with self.subTest(table=table):
+                self.assertNotIn(table, creates, f'{table} is another program\'s table: The Machine never creates it')
+                self.assertEqual(sorted(writes.get(table, {})), [module], f'only {module} writes {table}')
 
     def test_listed_other_writers_still_write(self):
         creates, writes = schema_and_writes()
