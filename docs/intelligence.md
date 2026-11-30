@@ -1413,7 +1413,10 @@ question and no model call. It answers one thing later: was that allowed at the 
   and a Work Fleet's level; Send without asking for follow-ups, the self-fix and prepare-ahead switches, and where
   coding agents run.
 - **Never a secret**: no credential, token, key or name. Values are short codes (`on`, `ask`, `read`); anything longer
-  is stored as `set`, and a rule's Only about list as counts.
+  is stored as `set`, and a rule's Only about and Never about lists as counts with a keyed fingerprint, so a restore
+  tells a swapped name without the names being stored. The key is in its own table (`grant_lists_key`), so a
+  snapshot carries it and a restored Machine keeps it; each fingerprint names its key's check, so one made with
+  another key reads as "can't tell", never as "changed".
 - **What was not seen is labeled**: what already held when recording started is `baseline`, and a change nobody
   reported (a `config.json` edited by hand) is `found` at the next start. Both say `unknown` for who.
 - **Each outbox step names its grants**: when a send or a step is approved, `action_grants` links it to the rows in

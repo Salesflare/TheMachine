@@ -19,7 +19,8 @@ the time, and who allowed it?"
 - account_id: the account it is about, so Work Fleet removal's sweep by column reaches it.
 
 It never holds a credential, a token, a key, an address or a name: a reader below copies only the fields it names,
-values that are not short codes are stored as `set`, and a Fleet rule's Only about list as counts.
+values that are not short codes are stored as `set`, and a Fleet rule's Only about and Never about lists as counts
+with a keyed fingerprint. The fingerprints' key is in its own table (grant_lists_key, lists_key), never in a row.
 
 How it is written: every setting it covers has a reader in SOURCES that says how things are now. A writer of such a
 setting calls note() after its write, in the same transaction; note() compares the reader with the last recorded state
@@ -37,8 +38,11 @@ Deletion: an account's rows and links go with its Work Fleet removal (the `accou
 work_removal.purge), and so do the rows about Work Fleets (forget_work). Account deletion deletes the database."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
+import secrets
 import sqlite3
 from pathlib import Path
 
@@ -64,6 +68,7 @@ CREATE TABLE IF NOT EXISTS action_grants(
 CREATE INDEX IF NOT EXISTS action_grants_todo ON action_grants(suggestion_id);
 CREATE INDEX IF NOT EXISTS action_grants_grant ON action_grants(grant_id);
 '''
+LISTS_KEY_SCHEMA = 'CREATE TABLE IF NOT EXISTS grant_lists_key(id INTEGER PRIMARY KEY CHECK(id=1),key TEXT NOT NULL)'
 
 # config.json's switches that are a permission: key -> (kind, default). True/False read as on/off; a consent the
 # hosting layer sets, and who the owner is on Telegram or Tailscale, read as set or not (never the value).
@@ -176,9 +181,31 @@ def _meta(db, key):
     return found if isinstance(found, dict) else {}
 
 
+def lists_key(db):
+    """The key a Fleet rule's Only about and Never about lists are fingerprinted with, made once (grant_lists_key).
+    It lives in the database, so a snapshot carries it and a restored Machine keeps it, while the message key is new
+    there: a later journal's fingerprints stay comparable with an older snapshot's. Never in a row or a journal, so
+    their reader can't test a guess at a name."""
+    db.execute(LISTS_KEY_SCHEMA)
+    row = db.execute('SELECT key FROM grant_lists_key WHERE id=1').fetchone()
+    if row:
+        return bytes.fromhex(row[0])
+    made = secrets.token_hex(32)
+    db.execute('INSERT OR IGNORE INTO grant_lists_key(id,key) VALUES(1,?)', (made,))
+    return bytes.fromhex(db.execute('SELECT key FROM grant_lists_key WHERE id=1').fetchone()[0])
+
+
+def _lists_mac(key, scope):
+    """`<key check>-<fingerprint>`: the check tells a fingerprint made with another key from a changed list."""
+    plain = json.dumps([sorted(str(x) for x in scope.get(name) or []) for name in ('only', 'never')], ensure_ascii=False)
+    check = hmac.new(key, b'check', hashlib.sha256).hexdigest()[:6]
+    return check + '-' + hmac.new(key, plain.encode(), hashlib.sha256).hexdigest()[:16]
+
+
 def _read_fleet(db, config):
     """The Fleets this Machine is in with each one's level, the sharing rules per kind of question (a Team Graph's
-    among them), and the Network's two discovery switches. An Only about list is stored as counts, never its terms."""
+    among them), and the Network's two discovery switches. An Only about or Never about list is stored as counts and
+    a keyed fingerprint (lists_key), never its terms."""
     if not _has(db, 'fleet_meta') or not _has(db, 'fleet_rules'):
         return None
     out, sides = [], {}
@@ -204,6 +231,8 @@ def _read_fleet(db, config):
             scope = scope if isinstance(scope, dict) else {}
             said = 'only:%d,never:%d,work_only:%s' % (len(scope.get('only') or []), len(scope.get('never') or []),
                                                       OFF if scope.get('work_only') is False else ON)
+            if scope.get('only') or scope.get('never'):  # a swap keeps the counts: the fingerprint tells it (backup.apply_journal)
+                said += ',lists:' + _lists_mac(lists_key(db), scope)
             out.append(_item('sharing', 'fleet', r[0], f'scope:{r[2]}:{r[1]}', said, sides.get(r[0], '')))
     network = _meta(db, 'network')
     out += [_item('sharing', 'machine', 'network', key, bool(network[key])) for key in NETWORK_SWITCHES if key in network]
@@ -512,9 +541,9 @@ def newest(db):
     """The newest row of each setting, as codes: no credential, address or name (what a backup journal carries)."""
     if not _has(db, 'grant_history'):
         return []
-    names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at')
+    names = ('target_kind', 'target_id', 'setting', 'change', 'now', 'at', 'until')
     return [dict(zip(names, r)) for r in db.execute(
-        'SELECT target_kind,target_id,setting,change,now,at FROM grant_history WHERE id IN '
+        'SELECT target_kind,target_id,setting,change,now,at,until FROM grant_history WHERE id IN '
         '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
 
 

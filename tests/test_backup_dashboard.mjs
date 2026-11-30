@@ -8,7 +8,8 @@ const {chromium}=await import('./browser.mjs');
 // section. Self-hosted: without restic it says so; Set up asks where, and Turn on
 // shows the recovery key once with Print, Save as file and I saved it, after which the page holds it no more. On:
 // the last backup, Back up now, and New key behind a short confirm. Hosted: the server backs up by itself, and Make a
-// recovery key shows one made on the Machine the same way, then says it goes into tonight's backup. At 1440x900 and 390x844, light and dark. A made-up
+// recovery key shows one made on the Machine the same way, then says it goes into tonight's backup. After a restore:
+// each setting it kept or restricted by name, with Keep and Put back. At 1440x900 and 390x844, light and dark. A made-up
 // key only. Set SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage();
 const FAKE_KEY=['K7QM','2XVP','RT4N','8WJD','L3HC','9FYB','PZ6E','MA5U','Q2TK'].join('-');  // made up: opens nothing
@@ -17,6 +18,13 @@ const off={hosted:false,on:false,restic:true,running:false,nightly:null,last_fai
 const on={...off,on:true,recovery_key:'a1b2c3d4',nightly:{kind:'nightly',ok:true,at:'2026-11-29T02:12:00+00:00'}};
 const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},hostedMade={hosted:true,recovery_key:'a1b2c3d4',made_at:'2026-11-29T13:00:00+00:00',waiting:true};
 const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
+const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
+ {id:1,why:'restricted',setting:'ai_level',question:'',what:'Robin Example',who:'',now:'off',back:'read',can_back:true},
+ {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false},
+ {id:4,why:'kept',setting:'scope',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',back:'only:0,never:1,work_only:on',can_back:false,unknown:true},
+ {id:5,why:'kept',setting:'scope',question:'availability',asked:'When someone is free',what:'Acme Rockets',who:'',now:'only:0,never:1,work_only:off,lists:a1b2c3-0123456789abcdef',back:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',can_back:false,unknown:false,work_only:true},
+ {id:6,why:'kept',setting:'scope',question:'availability',asked:'When someone is free',what:'Initech',who:'',now:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',back:'only:0,never:0,work_only:on',can_back:false,unknown:false,work_only:false}];
+views.reviewed={...on,review};
 let mode='off',hosted=false;const calls=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';
@@ -25,10 +33,11 @@ const server=createServer(async(req,res)=>{
  if(brand){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../'+brand,import.meta.url)));return}
  res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
-  if(r.action==='export_status'){res.end(JSON.stringify({hosted,export:null,import:null,commands:[]}));return}
+  if(r.action==='export_status'){res.end(JSON.stringify({hosted,export:null,import:null,commands:[],restored:mode==='reviewed'}));return}
   if(r.action==='backup_status'){res.end(JSON.stringify(views[mode]));return}
   if(r.action==='backup_key'&&hosted){mode='hostedMade';res.end(JSON.stringify({...hostedMade,new_key:FAKE_KEY}));return}
   if(r.action==='backup_setup'||r.action==='backup_key'){mode='on';res.end(JSON.stringify({...on,nightly:r.action==='backup_key'?on.nightly:null,running:true,new_key:FAKE_KEY}));return}
+  if(r.action==='backup_review'){views.reviewed={...on,review:views.reviewed.review.filter(i=>i.id!==r.args.id)};res.end(JSON.stringify(views.reviewed));return}
   if(r.action==='backup_now'){res.end(JSON.stringify({...on,running:true}));return}
   res.end('{}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
@@ -94,6 +103,27 @@ try{
   await page.locator('[data-export-go="backup:key"]').click();
   await page.locator('.backup-key code').waitFor();
   assert.equal(calls.filter(c=>c[0]==='backup_key').length>0,true);
+  // After a restore: each setting by name, what it is now and what it was; Keep and Put back settle one at a time
+  views.reviewed={...on,review};await open('reviewed');
+  const items=page.locator('.backup-review .export-opt');
+  assert.equal(await items.count(),6);
+  assert.equal(await items.nth(0).locator('strong').innerText(),'Acme Rockets: Who knows someone');
+  assert.equal(await items.nth(0).locator('small').innerText(),'Now: Ask first. Before the restore: Always.');
+  assert.equal(await items.nth(1).locator('strong').innerText(),'Robin Example: Access');
+  assert.equal(await items.nth(1).locator('small').innerText(),'Restricted: Off. Before: Read.');
+  assert.equal(await items.nth(2).locator('[data-export-go^="backup:back"]').count(),0);  // only Keep: changed in its own Settings
+  assert.equal(await items.nth(3).locator('small').innerText(),"Can't tell if its lists changed.");  // an older journal: never 'Set'
+  assert.equal(await items.nth(3).locator('[data-export-go^="backup:back"]').count(),0);
+  assert.equal(await items.nth(4).locator('small').innerText(),'Its Work-only setting changed since the backup.');
+  assert.equal(await items.nth(5).locator('small').innerText(),'Its lists changed since the backup.');
+  assert.ok(!/ai_level|relationships|\brestricted\b|\bkept\b|_/.test(await page.locator('.backup-review').innerText()));
+  assert.ok(await fits(page),tag);await shot(page,`backup-review-${tag}`);
+  await page.locator('[data-export-go="backup:back-1"]').click();
+  await items.nth(1).locator('strong',{hasText:'Robin'}).waitFor({state:'detached'});
+  assert.deepEqual(calls.findLast(c=>c[0]==='backup_review')[1],{id:1,choice:'back'});
+  await page.locator('[data-export-go="backup:keep-2"]').click();
+  await page.locator('[data-export-go="backup:keep-2"]').waitFor({state:'detached'});
+  assert.deepEqual(calls.findLast(c=>c[0]==='backup_review')[1],{id:2,choice:'keep'});
   // A failed night says so, without what restic printed
   await open('failed');
   assert.equal(await page.locator(`${row} small`).first().innerText(),'The last backup didn’t finish. It tries again tonight.');

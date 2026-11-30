@@ -91,6 +91,7 @@ LAZY = {
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'leftwork': ('learning-kept.js',),
     'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (kept_lessons.py); not in 'learning', which is at its budget
+    'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
 }
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
 # to-dos, so coming in after the first to-dos they pushed them down. A first drawing that needs one still on its way
@@ -112,6 +113,7 @@ LAZY_WITH = {
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
+    'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
 }
 LAZY_RUN = re.compile(r'/\*@lazy\*/\n.*?(?:/\*@eager\*/\n|\Z)', re.S)

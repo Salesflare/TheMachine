@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -27,10 +27,11 @@ MIGRATIONS = {
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
     7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
+    8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (grant_history.py), a new table",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '63050eabbd5c9399b881aef4d1ce0d3521c9978ca8a414e2c4f72e8c7130b269'
+TABLES_DIGEST = 'b66e11dc538cb18528ecc70b2e49f7e647079fbed0440f37c048b2de9778b6f6'
 
 
 def tables_digest(names):

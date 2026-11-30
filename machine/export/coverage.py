@@ -129,7 +129,7 @@ LEFT_OUT = {
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'plain_key_pass', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_pages',
         'thread_snoozes', 'voice_merges',
     },
-    'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'ai_ledger'},
+    'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'grant_lists_key', 'ai_ledger'},
 }
 
 

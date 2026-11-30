@@ -183,7 +183,8 @@ class Captured(Base):
             grant_history.note(db, 'fleet', 'owner', 'test')
             rule = last(db, 'fleet', 'fl_work', 'rule:relationships:*')
             self.assertEqual((rule['now'], rule['scope'], rule['kind'], rule['grantor']), ('always', 'work', 'sharing', 'owner'))
-            self.assertEqual(last(db, 'fleet', 'fl_work', 'scope:relationships:*')['now'], 'only:2,never:0,work_only:on')  # counts, never the terms
+            said = last(db, 'fleet', 'fl_work', 'scope:relationships:*')['now']  # counts and a keyed fingerprint, never the terms
+            self.assertRegex(said, r'^only:2,never:0,work_only:on,lists:[0-9a-f]{6}-[0-9a-f]{16}$')
             for key, value in (('graph_pause:fl_work', {'on': True, 'by': 'fm_admin'}), ('graph_conn:fl_work', {'work': False}), ('network', {'find': True, 'discoverable': False})):
                 db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, json.dumps(value)))
                 grant_history.meta_saved(db, key)
