@@ -425,6 +425,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     forgotten_salt: the key of those hashes
     gateway_starts: a job id and a request id
     gbrain_meta: bookkeeping
+    grant_lists_key: the key of grant history's list fingerprints
     graph_edits: a counter
     graph_history: when the Graph was built
     graph_offers: when an offer was made
