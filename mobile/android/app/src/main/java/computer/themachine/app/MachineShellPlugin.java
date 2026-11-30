@@ -343,16 +343,13 @@ public class MachineShellPlugin extends Plugin {
             notesBattery();
             return;
         }
-        if (CallLogReader.consented(c)) { // the owner said yes to this Machine before: only Android's permission
-            callsAsk();
-            return;
-        }
+        CallLogReader.check(c); // a yes whose permission Android no longer gives goes: the screen asks again
         bridge.executeOnMainThread(() -> {
             try {
                 new androidx.appcompat.app.AlertDialog.Builder(getActivity())
                     .setTitle(R.string.calls_title)
                     .setMessage(R.string.calls_body)
-                    .setPositiveButton(R.string.notes_continue, (d, w) -> {
+                    .setPositiveButton(R.string.calls_agree, (d, w) -> {
                         CallLogReader.consent(c);
                         callsAsk();
                     })

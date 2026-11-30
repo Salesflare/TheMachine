@@ -198,16 +198,22 @@ The phone's calls (incoming, outgoing, missed, declined), so the Machine shows t
 owner says yes on the app's own screen and then to Android's question.
 
 1. Right after notification access is on, the app's own screen (`calls_*` strings) says what goes where: each call's
-   number, the contact name the phone shows, time, length, direction and the calling app when it isn't the phone's
-   own, to the owner's Machine (on a hosted Machine kept on The Machine's servers), the last 30 days first. Once per
-   Machine; then Android's own call log question. Not now goes on to the battery step.
+   number and country, whether the caller hid it, the contact name the phone shows, time, length, direction (declined
+   too) and the calling app when it isn't the phone's own, to the owner's Machine (on a hosted Machine kept on The
+   Machine's servers), the last 30 days first, then in the background. **Agree** is once per Machine; then Android's
+   own call log question. Not now goes on to the battery step.
 2. `PhoneUpload`'s job (never Android's main thread) first reads the calls after the last one the Machine took
    (`CallLogReader`, `PhoneLink` `calls_after`, a file never backed up), oldest first, and sends them in their own
    batches of at most 100 (`{"notifications":[],"calls":[...]}`) over the same token path. Where reading stands moves
-   on only once the Machine took them; a call it can't read is found by halving and passed. Voicemail, blocked calls
+   on only once the Machine took them (`PhoneCalls.moves`); a call it can't read is found by halving and passed. A
+   read never goes back more than 30 days (`PhoneCalls.from`), whenever the yes was. Voicemail, blocked calls
    and ones answered on another device never go (`PhoneCalls.direction`).
 3. A JobScheduler job on the call log's content runs the upload once a call ends; the hourly run reads them too.
-   Another Machine or signing out ends the yes and where reading stood.
+   Another Machine, signing out, the phone removed or Android turned off on the Machine (`PhoneUpload.forget`), or
+   Android's permission gone, ends the yes and where reading stood (`CallLogReader.unlink`): the screen asks again.
+
+On the Machine, a number only calls show never goes to Network discovery (Graph `call_only`), and a national number
+that doesn't fit its country's length gets no E.164 (`phone_calls.NATIONAL`).
 
 The Machine keeps each call once (its id is the phone, the call id and its time), number and name sealed.
 

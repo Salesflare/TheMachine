@@ -9,8 +9,9 @@ the notifications (machine/sources/phone_app.py accept, the same token and limit
 - It waits in android_inbox like a notification (its number and name sealed, message_seal INBOX) and becomes one event
   of kind android.call, keyed by phone and call (a retried batch is the same event). The event keeps every field the
   phone sent as it sent it, plus the number in E.164 (+32470123456) read with the call's country, else the owner's
-  region: the Graph knows the person by that number (graph._touches, 'wa:' digits as every phone number), and a
-  better reading later can be made from what is kept.
+  region, when it fits there (NATIONAL), else none: the Graph knows the person by that number (graph._touches, 'wa:'
+  digits as every phone number), and a better reading later can be made from what is kept. A number only calls show
+  stays on the Machine: never sent to Network discovery (the Graph's call_only, discovery.network_numbers).
 - Bounded: CALLS_MAX calls a batch, inside the phone's PER_HOUR and the inbox's INBOX_MAX. Nothing a call says is
   logged."""
 import datetime as dt
@@ -58,15 +59,36 @@ def envelope(device, item, clock):
     return entry
 
 
+# How many digits a national number has after its calling code, per crm_fixes.CALLING code: a national number that
+# reads to another length there is no number of that country, so it gets no E.164 rather than a wrong one
+NATIONAL = {'32': (8, 9), '31': (9, 9), '33': (9, 9), '49': (6, 13), '44': (9, 10), '353': (7, 9), '34': (9, 9), '351': (9, 9),
+            '39': (6, 11), '41': (9, 9), '43': (4, 13), '352': (4, 11), '45': (8, 8), '46': (7, 9), '47': (8, 8), '358': (5, 12),
+            '48': (9, 9), '420': (9, 9), '30': (10, 10), '40': (9, 9), '36': (8, 9), '372': (7, 8), '370': (8, 8), '371': (8, 8),
+            '1': (10, 10), '61': (9, 9), '64': (8, 10), '91': (10, 10), '65': (8, 8), '27': (9, 9), '55': (10, 11), '52': (10, 10),
+            '81': (9, 10), '972': (8, 9), '971': (8, 9)}
+
+
 def calling_code(config, country=''):
-    """The calling code a number without one is read in: the call's own country, else the owner's region."""
+    """The calling code a number without one is read in: the call's own country, else the owner's region. A call
+    whose country has no code here (crm_fixes.CALLING) has none: the owner's region would read it wrong."""
     import crm_fixes
-    return crm_fixes.CALLING.get(str(country or '').upper()) or crm_fixes.calling_code(config)
+    country = str(country or '').upper()
+    return crm_fixes.CALLING.get(country) if country else crm_fixes.calling_code(config)
 
 
 def e164(number, config, country=''):
+    """The number in E.164, or None when it can't be read for sure: a national number (no + or 00) is read in the
+    call's country, else the owner's region, and only when its length fits there (NATIONAL)."""
     import discovery
-    return discovery.number(number, calling_code(config, country)) if number else None
+    if not number:
+        return None
+    digits = re.sub(r'\D', '', re.sub(r'\(0\)', '', number))
+    if number.strip().startswith('+') or digits.startswith('00'):
+        return discovery.number(number)
+    code = calling_code(config, country)
+    found = discovery.number(number, code) if code else None
+    low, high = NATIONAL.get(code, (1, 15))
+    return found if found and low <= len(found) - 1 - len(code) <= high else None
 
 
 def duration_text(seconds):

@@ -620,6 +620,13 @@ class PhoneDiscovery(unittest.TestCase):
     def people(self):
         return {p['username']: p for p in self.fleet.network_view()['people']}
 
+    def test_a_number_only_the_phones_calls_show_is_never_looked_up(self):
+        """Calls go only to the owner's Machine: an answered call counts as writing, yet its number stays out of discovery
+        unless something else shows it too (here, WhatsApp for Ria)."""
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET info=? WHERE id='p-tom'", (json.dumps({'identifiers': ['wa:12025550143'], 'wrote': 2, 'call_only': ['wa:12025550143']}),))
+            self.assertEqual([c[0] for c in self.fleet.network_numbers(db)], ['+12025550142', '+12025550144'])
+
     def test_own_numbers_are_normalized_and_each_can_be_turned_off(self):
         self.assertEqual(self.fleet.own_numbers(), ['+12025550100'])
         self.fleet.network_action('discoverable_on')

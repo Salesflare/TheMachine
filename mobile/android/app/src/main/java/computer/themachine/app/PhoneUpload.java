@@ -90,10 +90,12 @@ public class PhoneUpload extends JobService {
         if (from.equals(PhoneLink.get(c, "calls_machine"))) PhoneLink.put(c, "calls_machine", to);
     }
 
-    /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there). */
+    /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there), and
+     *  then the yes to calls and where reading them stood too: the calls screen asks again. */
     static void forget(Context c, boolean ended) {
         PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null);
         PhoneQueue.clear(c);
+        if (ended) CallLogReader.unlink(c);
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
         if (scheduler != null) {
             scheduler.cancel(JOB);
@@ -104,9 +106,8 @@ public class PhoneUpload extends JobService {
 
     /** Another Machine saved, or the app signed out: all of it, the owner's yes too. Only a tap starts it again. */
     static void unlink(Context c) {
-        forget(c, true);
+        forget(c, true); // the yes to calls and where reading them stood go with it (CallLogReader.unlink)
         PhoneLink.put(c, "consent", null, "device", null);
-        CallLogReader.unlink(c); // the yes to calls and where reading them stood were for that Machine too
     }
 
     /** A notification is waiting: sent within a short while, together with the ones that come after it. While a run
@@ -212,6 +213,7 @@ public class PhoneUpload extends JobService {
      * can't read is found, and only that one is passed; a 413 halves it.
      */
     private static Boolean sendCalls(Context c, String url, String token) {
+        CallLogReader.check(c); // Android's permission taken away: the yes and where reading stood go
         if (!CallLogReader.on(c)) return null;
         int max = PhoneCalls.BATCH_MAX;
         for (int round = 0; round < ROUNDS; round++) {
@@ -224,15 +226,15 @@ public class PhoneUpload extends JobService {
             }
             int n = read.lines.size();
             String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, !NotificationReader.allowed(c)));
-            switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
+            PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
+            if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
+            switch (next) {
                 case SENT:
-                    CallLogReader.taken(c, read.last);
                     if (n < max) return null;
                     break;
                 case DROP:
                 case SMALLER:
-                    if (n <= 1) CallLogReader.taken(c, read.last); // the one call the Machine won't take: past it
-                    else max = Math.max(1, n / 2);
+                    if (n > 1) max = Math.max(1, n / 2); // else the one call the Machine won't take: past it
                     break;
                 case ENDED:
                     forget(c, true);

@@ -97,6 +97,20 @@ class PhoneCalls(unittest.TestCase):
         raw = phone_calls.envelope(self.device, call(number='0470 12 34 56'), lambda: AT_MS / 1000)
         self.assertEqual(phone_calls.event('phone', raw, {'locale': 'nl-BE'})['metadata']['number_e164'], '+32470123456')
 
+    def test_a_national_number_that_does_not_fit_its_country_gets_no_e164(self):
+        read = lambda number, country='', config=CONFIG: phone_calls.e164(number, config, country)
+        self.assertEqual(read('0470 12 34 56', 'BE'), '+32470123456')
+        self.assertEqual(read('+90 532 123 45 67', 'TR'), '+905321234567')  # its own code: read as it is
+        self.assertIsNone(read('0470 12 34', 'BE'))  # too short for Belgium
+        self.assertIsNone(read('0470 12 34 56 78 9', 'BE'))  # too long
+        self.assertIsNone(read('0532 123 45 67', 'TR'))  # a country with no code here: never the owner's region instead
+        self.assertIsNone(read('010-0123'))  # a US local number without its area code
+        self.assertEqual(read('(555) 010-0123'), '+15550100123')
+        raw = phone_calls.envelope(self.device, call(number='0470 12 34', country_iso='be'), lambda: AT_MS / 1000)
+        m = phone_calls.event('phone', raw, CONFIG)['metadata']
+        self.assertEqual((m['number'], m['number_e164']), ('0470 12 34', None))  # kept as the phone had it
+        self.assertEqual(phone_calls.touches(m, graph.WEIGHTS), [])  # never the raw number instead
+
     def test_a_call_shows_as_a_notification_with_its_own_mark(self):
         self.assertEqual(message_view.BUILT_IN['android.call'], 'notification')
         self.assertEqual(kinds.KINDS['android.call']['mark'], 'phone')
@@ -114,6 +128,21 @@ class PhoneCalls(unittest.TestCase):
         missed = phone_calls.event('phone', phone_calls.envelope(self.device, call(direction='missed', duration=0), lambda: AT_MS / 1000), CONFIG)
         self.assertEqual(phone_calls.touches(missed['metadata'], graph.WEIGHTS)[0][3], 'seen')
         self.assertEqual(phone_calls.touches({'number_e164': ''}, graph.WEIGHTS), [])
+
+    def test_a_number_only_calls_show_is_marked_and_never_goes_to_discovery(self):
+        with pinned(NOW):
+            self.accept(batch(call(id=1, direction='outgoing'), call(id=2, direction='incoming', number='(555) 010-0177', name='Ana Ruiz')))
+        self.sync()
+        with self.store.connect() as db:
+            graph.build(db, {**CONFIG, 'embeddings': {'enabled': False}}, NOW)
+            nodes = {r['name']: json.loads(r['info']) for r in db.execute("SELECT name,info FROM graph_nodes WHERE kind='person'")}
+        self.assertEqual(nodes['Sam Lee']['call_only'], ['wa:15550100123'])
+        self.assertGreaterEqual(nodes['Sam Lee']['wrote'], 1)  # the owner called them: it counts as contact
+        import discovery
+        finder = discovery.Discovery.__new__(discovery.Discovery)
+        finder.config, finder.connect = {**CONFIG, 'country': 'US'}, self.store.connect
+        with self.store.connect() as db:
+            self.assertEqual(discovery.Discovery.network_numbers(finder, db), [])
 
     def test_a_call_a_healthy_phone_system_brings_in_stays_out(self):
         pbx = {'id': 'pbx', 'service': 'fakepbx'}

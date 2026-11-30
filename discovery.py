@@ -242,7 +242,7 @@ class Discovery:
     def network_numbers(self, db):
         """[(number, node_id, name)] for the strongest people in the graph the owner wrote to or met, or added a number to:
         the numbers the messages show (WhatsApp) and the ones the owner added (Edit). A stranger who only wrote to the
-        owner is not looked up by number. The owner's own numbers left out."""
+        owner is not looked up by number, nor a number only the phone's calls show. The owner's own numbers left out."""
         code, mine = self._region_code(), set(self.own_numbers())
         out, seen = [], set()
         for row in db.execute(f"SELECT id,name,info FROM graph_nodes WHERE kind='person' AND quiet=0 AND {live()}>0 ORDER BY {live()} DESC LIMIT 3000"):
@@ -251,7 +251,8 @@ class Discovery:
             except ValueError:
                 continue
             added = [number(p.get('value'), code) for p in info.get('phones') or () if isinstance(p, dict) and p.get('by') == 'owner']
-            found = [number('+' + i[3:]) for i in info.get('identifiers') or () if str(i).startswith('wa:') and i[3:].isdigit()] \
+            calls = set(info.get('call_only') or ())  # a number only the phone's calls show goes to nobody: calls stay on the Machine
+            found = [number('+' + i[3:]) for i in info.get('identifiers') or () if str(i).startswith('wa:') and i[3:].isdigit() and i not in calls] \
                 if info.get('wrote') or info.get('met') else []
             for n in [*added, *found]:
                 if not n or n in mine or n in seen:

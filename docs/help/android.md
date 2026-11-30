@@ -1,7 +1,7 @@
 ---
 title: Android notifications
 area: connections
-summary: The notifications on your Android phone, through The Machine app. It only reads.
+summary: The notifications and calls on your Android phone, through The Machine app. It only reads.
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, android-notifications.mjs
 site: Allow notification access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
@@ -16,11 +16,15 @@ Notifications from other apps always come in, including WhatsApp, Teams, LinkedI
 
 ### Calls
 
-The Machine app can also bring in your calls: incoming, outgoing and missed, with the number, the contact name your phone shows, the time and how long. After notification access, it asks once, then Android asks for access to call logs. Calls show in the timeline and link to people by their number.
+The Machine app can also bring in your calls: incoming, outgoing, missed and declined, with the number and its country, whether the caller hid it, the contact name your phone shows, the time, how long, and the calling app if it isn't the phone's own. After notification access, it asks once, then Android asks for access to call logs.
+
+The last 30 days come first, then new calls in the background. Calls show in the timeline and link to people by their number. They go only to your Machine, never to the Network.
+
+To stop, turn off access to call logs for The Machine app in Android's settings, or remove the phone. Calls already in stay.
 
 ## What it can do
 
-Nothing on your phone. It only reads notifications.
+Nothing on your phone. It only reads notifications and, once you say yes, your calls.
 
 ## Connect it
 
@@ -61,4 +65,4 @@ A phone paired through the OpenClaw app: open the OpenClaw app on it. A new phon
 
 ## Remove it on the phone
 
-Turn off notification access for The Machine app in Android's settings, or for the OpenClaw app, or unpair the phone in the OpenClaw app.
+Turn off notification access for The Machine app in Android's settings, or for the OpenClaw app, or unpair the phone in the OpenClaw app. For calls, turn off access to call logs for The Machine app.

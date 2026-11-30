@@ -43,6 +43,7 @@ def read_identities(db, signals, old, owner, current, config, past):
     keys = graph_joins.Keys(config, owner, plain_name, account_side, FREEMAIL)  # which identities a name may join: never a shared address
     senders = collections.defaultdict(list)  # email identifier -> [(at, event id)] of mail it wrote: its own text may carry its number
     wrote = {}  # email identifier -> [last mail it wrote, last one whose sender its mail service checked or None]: which company they are at now
+    called, elsewhere = set(), set()  # identifiers on the phone's calls, and on anything else: a number only calls show stays on the Machine
     for event_id, account_id, kind, at, m in signals + old:  # signals first: the same email as a signal and history counts as the signal
         if kind == 'gmail.message' and m.get('message-id'):
             if m['message-id'] in seen_message_ids:
@@ -78,6 +79,7 @@ def read_identities(db, signals, old, owner, current, config, past):
         if kind == 'linkedin.message' and isinstance(m.get('headline'), str) and m['headline'].strip() and not m.get('group'):
             headlines.add('li:' + str(m['conversation_id']))
         per_event[event_id] = (kind, at, account_id, m, found)
+        (called if kind == 'android.call' else elsewhere).update(t[0] for t in found)
         keys.see(event_id, account_id, kind, m, found, *thread_key(kind, m))
         if kind == 'gmail.message' and found[0][3] in ('them', 'seen') and found[0][0].startswith('email:') and event_id not in past:
             senders[found[0][0]].append((at, event_id))
@@ -96,4 +98,4 @@ def read_identities(db, signals, old, owner, current, config, past):
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
                 x_names[identifier] = m['screen_name']
     return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
-            appears, owner_events, headlines, keys, senders, wrote)
+            appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)

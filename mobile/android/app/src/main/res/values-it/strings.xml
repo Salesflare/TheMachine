@@ -14,5 +14,6 @@
     <string name="notes_battery_open">Apri impostazioni</string>
     <string name="assistant_functions_description">Le tue attività, promesse e bozze sulla tua Machine. Una bozza parte solo dopo il tuo sì.</string>
     <string name="calls_title">Importa le chiamate di questo telefono</string>
-    <string name="calls_body">Il numero, il nome del contatto mostrato dal telefono, l’ora e la durata di ogni chiamata, se era in arrivo, in uscita o persa, e l’app di chiamata se non è quella del telefono vanno alla tua Machine, che mostra le tue chiamate con ogni persona. Con una Machine ospitata, restano sui server di The Machine. Prima arrivano le chiamate degli ultimi 30 giorni. Poi consenti l’accesso ai registri chiamate.</string>
+    <string name="calls_body">Il numero e il paese di ogni chiamata, se chi chiama l’ha nascosto, il nome del contatto mostrato dal telefono, l’ora e la durata, se era in arrivo, in uscita, persa o rifiutata, e l’app di chiamata se non è quella del telefono vanno alla tua Machine, che mostra le tue chiamate con ogni persona. Con una Machine ospitata, restano sui server di The Machine. Prima arrivano le chiamate degli ultimi 30 giorni, poi quelle nuove in background. Poi consenti l’accesso ai registri chiamate.</string>
+    <string name="calls_agree">Accetto</string>
 </resources>

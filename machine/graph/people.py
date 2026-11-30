@@ -28,7 +28,8 @@ def company_now(group, domains, wrote):
 
 def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed, kept,
                  node_events, mailings, appears, kin, thread_sides, on_projects, project_side, accounts,
-                 side_of_account, headlines, live_roles, next_meeting, manual_people, history_events, live, joined, wrote):
+                 side_of_account, headlines, live_roles, next_meeting, manual_people, history_events, live, joined, wrote,
+                 call_only=frozenset()):
     # Write.
     nodes, links, members = [], [], collections.defaultdict(list)
     inboxes = collections.defaultdict(list)  # domain -> [(node, strength)] of its shared inboxes: they count for the organization
@@ -125,6 +126,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
                 'profile': person_profile, 'edited': sorted(edited), 'side': side, 'side_by': 'owner' if edited.get('side') else None,
                 'side_why': side_why,
                 'manual': any(i in manual_people for i in group), 'notes': edited.get('notes'),
+                **({'call_only': sorted(i for i in group if i in call_only)} if call_only & set(group) else {}),  # numbers only the phone's calls show
                 **contacts}
         if history_events.get(node):
             info.update(history=len(history_events[node]), live=round(live[node], 4))

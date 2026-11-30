@@ -14,5 +14,6 @@
     <string name="notes_battery_open">打开设置</string>
     <string name="assistant_functions_description">你 Machine 上的待办、承诺和草稿。草稿只在你同意后才会发出。</string>
     <string name="calls_title">导入这部手机的通话</string>
-    <string name="calls_body">每通电话的号码、手机显示的联系人名称、时间和时长、是来电、去电还是未接，以及非手机自带的通话应用，都会发送到你的 Machine，由它按联系人显示你的通话。如果使用托管的 Machine，它们会保存在 The Machine 的服务器上。最近 30 天的通话会先导入。接下来，请允许访问通话记录。</string>
+    <string name="calls_body">每通电话的号码和国家/地区、来电者是否隐藏了号码、手机显示的联系人名称、时间和时长、是来电、去电、未接还是已拒接，以及非手机自带的通话应用，都会发送到你的 Machine，由它按联系人显示你的通话。如果使用托管的 Machine，它们会保存在 The Machine 的服务器上。最近 30 天的通话会先导入，之后新的通话会在后台导入。接下来，请允许访问通话记录。</string>
+    <string name="calls_agree">同意</string>
 </resources>

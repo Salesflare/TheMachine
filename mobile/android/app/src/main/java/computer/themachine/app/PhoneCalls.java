@@ -92,4 +92,60 @@ final class PhoneCalls {
     static long since(long yesAt) {
         return Math.max(0, yesAt - BACKFILL_MS);
     }
+
+    /** Where the owner's yes and the reading stand (PhoneLink on the phone, a map in the tests). */
+    interface Link {
+        String get(String key);
+
+        /** Sets each key to its value (null removes it), in one write. */
+        void put(Object... pairs);
+    }
+
+    /** Whether the owner said yes to calls on the app's own screen for this Machine. */
+    static boolean consented(Link link, String machine) {
+        return machine != null && machine.equals(link.get("calls"));
+    }
+
+    /** The owner's yes, for this Machine only; for a Machine new to calls, the first read goes back BACKFILL_MS. */
+    static void consent(Link link, String machine, long now) {
+        if (machine == null) return;
+        if (!machine.equals(link.get("calls_machine"))) {
+            link.put("calls_machine", machine, "calls_after", null, "calls_since", String.valueOf(since(now)));
+        }
+        link.put("calls", machine);
+    }
+
+    /** The yes and where reading stood go: the next yes starts afresh, BACKFILL_MS back. */
+    static void unlink(Link link) {
+        link.put("calls", null, "calls_machine", null, "calls_after", null, "calls_since", null);
+    }
+
+    /** The last call id the Machine took, -1 for none yet. */
+    static long after(Link link) {
+        return longOf(link.get("calls_after"), -1);
+    }
+
+    /** The earliest call a read takes: never more than BACKFILL_MS back from now, whenever the yes was. */
+    static long from(Link link, long now) {
+        return Math.max(longOf(link.get("calls_since"), 0), since(now));
+    }
+
+    /** The Machine took the calls up to this id. */
+    static void taken(Link link, long last) {
+        if (last >= 0) link.put("calls_after", String.valueOf(last));
+    }
+
+    /** Whether reading moves past a batch of n calls after this answer: the Machine took them (200), or it won't
+     *  take the one call left (400, 413), so that call never holds up the rest. Never offline, signed out or ended. */
+    static boolean moves(PhoneNotes.Next answer, int n) {
+        return answer == PhoneNotes.Next.SENT || (n <= 1 && (answer == PhoneNotes.Next.DROP || answer == PhoneNotes.Next.SMALLER));
+    }
+
+    private static long longOf(String value, long fallback) {
+        try {
+            return value == null ? fallback : Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
 }

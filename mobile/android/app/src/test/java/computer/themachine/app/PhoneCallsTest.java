@@ -1,10 +1,13 @@
 package computer.themachine.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.Test;
 
 public class PhoneCallsTest {
@@ -54,5 +57,77 @@ public class PhoneCallsTest {
     public void theFirstReadGoesBackThirtyDays() {
         assertEquals(1_000L, PhoneCalls.since(1_000L + 30L * 24 * 3600 * 1000));
         assertEquals(0L, PhoneCalls.since(5));
+    }
+
+    private static final long DAY = 24L * 3600 * 1000, NOW = 1_796_040_000_000L;
+
+    /** PhoneLink as a map. */
+    private static final class Link implements PhoneCalls.Link {
+        final Map<String, String> keys = new HashMap<>();
+
+        @Override
+        public String get(String key) {
+            return keys.get(key);
+        }
+
+        @Override
+        public void put(Object... pairs) {
+            for (int i = 0; i + 1 < pairs.length; i += 2) {
+                if (pairs[i + 1] == null) keys.remove((String) pairs[i]);
+                else keys.put((String) pairs[i], String.valueOf(pairs[i + 1]));
+            }
+        }
+    }
+
+    @Test
+    public void theYesIsForOneMachineOnly() {
+        Link link = new Link();
+        assertFalse(PhoneCalls.consented(link, "a.example"));
+        PhoneCalls.consent(link, "a.example", NOW);
+        assertTrue(PhoneCalls.consented(link, "a.example"));
+        assertFalse(PhoneCalls.consented(link, "b.example"));
+        assertFalse(PhoneCalls.consented(link, null));
+        PhoneCalls.taken(link, 41);
+        PhoneCalls.consent(link, "a.example", NOW + DAY); // the same Machine again: reading goes on where it stood
+        assertEquals(41, PhoneCalls.after(link));
+        PhoneCalls.consent(link, "b.example", NOW); // another Machine starts afresh
+        assertEquals(-1, PhoneCalls.after(link));
+        assertFalse(PhoneCalls.consented(link, "a.example"));
+    }
+
+    @Test
+    public void unlinkClearsTheYesAndWhereReadingStood() {
+        Link link = new Link();
+        PhoneCalls.consent(link, "a.example", NOW);
+        PhoneCalls.taken(link, 41);
+        PhoneCalls.unlink(link);
+        assertTrue(link.keys.isEmpty());
+        assertFalse(PhoneCalls.consented(link, "a.example"));
+        assertEquals(-1, PhoneCalls.after(link));
+        PhoneCalls.consent(link, "a.example", NOW + 90 * DAY); // a yes again: the first read is 30 days back from then
+        assertEquals(NOW + 60 * DAY, PhoneCalls.from(link, NOW + 90 * DAY));
+    }
+
+    @Test
+    public void aReadNeverGoesBackMoreThanThirtyDays() {
+        Link link = new Link();
+        PhoneCalls.consent(link, "a.example", NOW); // yes on the app's screen, Android's permission only granted 3 months later
+        assertEquals(NOW - 30 * DAY, PhoneCalls.from(link, NOW));
+        assertEquals(NOW + 60 * DAY, PhoneCalls.from(link, NOW + 90 * DAY));
+        link.put("calls_since", "not a number");
+        assertEquals(NOW - 30 * DAY, PhoneCalls.from(link, NOW));
+    }
+
+    @Test
+    public void readingMovesOnlyOnceTheMachineAnswered() {
+        assertTrue(PhoneCalls.moves(PhoneNotes.next(200), 100));
+        for (int status : new int[] {0, 302, 401, 410, 429, 500, 503}) {
+            assertFalse(String.valueOf(status), PhoneCalls.moves(PhoneNotes.next(status), 100));
+            assertFalse(String.valueOf(status), PhoneCalls.moves(PhoneNotes.next(status), 1));
+        }
+        assertFalse(PhoneCalls.moves(PhoneNotes.next(401, "{\"error\":\"unknown_phone\"}"), 1)); // ended: the yes goes instead
+        assertFalse(PhoneCalls.moves(PhoneNotes.next(400), 2)); // halved until the one call is found
+        assertTrue(PhoneCalls.moves(PhoneNotes.next(400), 1)); // the one call the Machine can't read: past it
+        assertTrue(PhoneCalls.moves(PhoneNotes.next(413), 1));
     }
 }
