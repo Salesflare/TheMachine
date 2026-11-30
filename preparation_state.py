@@ -227,8 +227,10 @@ def note_slack_resume(db, job_id, stamp):
 
 def hold_save(db, job_id, kept, stamp):
     """A save held until Slack has read its people's conversations (handled_check.hold_save): the newest one of the run
-    wins, held since the first. False when there is no run on record to keep it with."""
-    return bool(db.execute('UPDATE preparation_runs SET held=?,held_at=coalesce(held_at,?),held_end=NULL,held_seq=coalesce(held_seq,0)+1 '
+    wins, held since the first. It ends the run's wait for its own reads (park_slack_run): the held save is what the
+    run did, never carried on over. False when there is no run on record to keep it with."""
+    return bool(db.execute('UPDATE preparation_runs SET held=?,held_at=coalesce(held_at,?),held_end=NULL,held_seq=coalesce(held_seq,0)+1,'
+                           'slack_resume_at=NULL '
                            'WHERE job_id=?', (kept, stamp, job_id)).rowcount)
 
 

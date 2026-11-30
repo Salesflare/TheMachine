@@ -568,12 +568,13 @@ class SyncApp:
         blocker waits (note_slack_blocker) is tried again, given up RESUME_SLACK_MAX after the blocker (Try again
         stays). One that ended its turn for them (slack_park) carries on in its session once it has ended (Store.
         resume_slack_run), told so, or after RESUME_SLACK_MAX told they never came. Kept on the run, so a restart
-        carries on; meanwhile those reads stay asked for. Returns the to-dos it started."""
+        carries on; meanwhile those reads stay asked for. Never a run whose save is held (handled_check): carried on,
+        that save would end replaced and its work be done again. Returns the to-dos it started."""
         with self.store.connect() as db:
-            held = db.execute('SELECT r.job_id,r.suggestion_id,r.slack_resume_at,r.finished_at FROM preparation_runs r '
-                              'WHERE r.slack_resume_at IS NOT NULL ORDER BY r.slack_resume_at LIMIT 50').fetchall()
+            parked = db.execute('SELECT r.job_id,r.suggestion_id,r.slack_resume_at,r.finished_at FROM preparation_runs r '
+                                'WHERE r.slack_resume_at IS NOT NULL AND r.held IS NULL ORDER BY r.slack_resume_at LIMIT 50').fetchall()
         resumed = []
-        for row in held:
+        for row in parked:
             job_id, suggestion_id = row['job_id'], row['suggestion_id']
             with self.store.connect() as db:
                 job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
