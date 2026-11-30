@@ -22,6 +22,7 @@ import stat
 import tempfile
 import threading
 import time
+import types
 import unittest
 import unittest.mock
 
@@ -1326,13 +1327,14 @@ class SlowStartTest(Base):
     def test_the_gateway_port_and_the_readiness_check(self):
         from machine.credentials import openclaw_side
         config = {'openclaw_state': str(self.openclaw.db_path)}
-        self.assertEqual(openclaw_side.gateway_port(config), openclaw_side.DEFAULT_GATEWAY_PORT)
+        no_unit = lambda *a, **k: types.SimpleNamespace(stdout='', returncode=1)  # noqa: E731 (the unit: test_openclaw_gateway.py)
+        self.assertEqual(openclaw_side.gateway_port(config, no_unit), openclaw_side.DEFAULT_GATEWAY_PORT)
         (self.openclaw.base / 'openclaw.json').write_text(json.dumps({'gateway': {'port': 18800, 'auth': {'token': 'x'}}}))
-        self.assertEqual(openclaw_side.gateway_port(config), 18800)
+        self.assertEqual(openclaw_side.gateway_port(config, no_unit), 18800)
         (self.openclaw.base / 'openclaw.json').write_text('{not json')
-        self.assertEqual(openclaw_side.gateway_port(config), openclaw_side.DEFAULT_GATEWAY_PORT)
+        self.assertEqual(openclaw_side.gateway_port(config, no_unit), openclaw_side.DEFAULT_GATEWAY_PORT)
         with unittest.mock.patch.dict(os.environ, {'OPENCLAW_GATEWAY_PORT': '18811'}):
-            self.assertEqual(openclaw_side.gateway_port(config), 18811)
+            self.assertEqual(openclaw_side.gateway_port(config, no_unit), 18811)
         with contextlib.closing(socket.socket()) as listener:
             listener.bind(('127.0.0.1', 0))
             listener.listen(1)

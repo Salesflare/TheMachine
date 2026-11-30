@@ -32,6 +32,7 @@ import i18n
 import locale_prefs
 from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
+from machine import openclaw_gateway
 from machine.owner_error import OwnerError
 
 ROOT = Path(__file__).resolve().parent
@@ -339,8 +340,11 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
         args += ['--model', model]
     if thinking:
         args += ['--thinking', thinking]
+    waited = openclaw_gateway.wait(config, min(timeout, openclaw_gateway.READY))  # a starting Gateway: its startup cleanup would end it
+    if waited is None:
+        raise Unavailable(t('Help can’t reach your model right now.'))
     try:
-        result = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(args, capture_output=True, text=True, timeout=max(timeout - waited, 1))
         data = json.loads(result.stdout or '{}')
     except subprocess.TimeoutExpired:
         raise Unavailable(t('Help took too long to answer. Try again.')) from None

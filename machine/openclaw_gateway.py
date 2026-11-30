@@ -1,0 +1,122 @@
+"""The OpenClaw Gateway's port, and whether it is starting right now.
+
+Every `openclaw` command (bar a few, such as `status` and `health`) starts with a cleanup that takes OpenClaw's database
+under its maintenance lock. It backs off only from a Gateway that holds its lifecycle lock, and a starting Gateway holds
+none until it binds its port, about 15 s in (2026-11-30 on a desktop: 15.1 s). So a command run meanwhile takes the
+lock, and the starting Gateway exits on "offline maintenance" (systemd starts it again). The app's own commands ask
+`starting` first: the model-status poll skips that round (models.py), and a model turn's CLI fallback waits for the
+Gateway (help_chat.py). The sign-in service waits the same way after it starts the Gateway (credentials/openclaw_side.py).
+
+The port, like OpenClaw finds its own: the Gateway unit's `--port`, else OPENCLAW_GATEWAY_PORT in that unit's
+environment, else in ours, else `gateway.port` in openclaw.json, else 18789. The unit's environment is read for that one
+number only: nothing else of it is kept, logged or returned."""
+import json
+import os
+import re
+import socket
+import subprocess
+import time
+from pathlib import Path
+
+LAYER = 0  # the Gateway's port and start, read only (a leaf)
+
+DEFAULT_PORT = 18789
+READY = 90  # seconds a started Gateway may take to accept connections; after that it counts as up (or broken), not starting
+POLL = 2
+_PORT = re.compile(r'--port[= ](\d{1,5})\b')
+_ENV_PORT = re.compile(r'(?:^|\s)"?OPENCLAW_GATEWAY_PORT=(\d{1,5})\b')
+
+
+def _port(text, pattern):
+    found = pattern.search(text or '')
+    port = int(found.group(1)) if found else 0
+    return port if 0 < port < 65536 else None
+
+
+def unit(run=subprocess.run):
+    """The Gateway's systemd user unit (a service with openclaw in its name, a gateway one first), or None."""
+    try:
+        listed = run(['systemctl', '--user', 'list-unit-files', '--type=service', '--no-legend', '--plain', '*openclaw*'],
+                     capture_output=True, text=True, timeout=15).stdout or ''
+    except (OSError, subprocess.SubprocessError):
+        return None
+    units = sorted((u for u in listed.split() if u.endswith('.service')), key=lambda u: 'gateway' not in u)
+    return units[0] if units else None
+
+
+def show(run=subprocess.run, name=None):
+    """{property: value} of the Gateway unit for the few properties read here; {} without systemd or a unit."""
+    name = name or unit(run)
+    if not name:
+        return {}
+    try:
+        out = run(['systemctl', '--user', 'show', name, '-p', 'ActiveState', '-p', 'ActiveEnterTimestampMonotonic',
+                   '-p', 'ExecStart', '-p', 'Environment'], capture_output=True, text=True, timeout=15).stdout or ''
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return dict(line.split('=', 1) for line in out.splitlines() if '=' in line)
+
+
+def state_dir(config):
+    """OpenClaw's state folder: from `openclaw_state` in config.json (<state>/state/openclaw.sqlite), else
+    OPENCLAW_STATE_DIR, else ~/.openclaw."""
+    shared = (config or {}).get('openclaw_state')
+    if shared:
+        return Path(shared).expanduser().parent.parent
+    own = os.environ.get('OPENCLAW_STATE_DIR', '').strip()
+    return Path(own).expanduser() if own else Path.home() / '.openclaw'
+
+
+def port(config, run=subprocess.run, props=None):
+    """The port the Gateway listens on (see the module's note for the order)."""
+    props = show(run) if props is None else props
+    found = _port(props.get('ExecStart'), _PORT) or _port(props.get('Environment'), _ENV_PORT)
+    if found:
+        return found
+    own = os.environ.get('OPENCLAW_GATEWAY_PORT', '').strip()
+    if own.isdigit() and 0 < int(own) < 65536:
+        return int(own)
+    path = os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state_dir(config) / 'openclaw.json'
+    try:
+        found = (json.loads(Path(path).expanduser().read_text()).get('gateway') or {}).get('port')
+    except (OSError, ValueError, AttributeError):
+        found = None
+    return found if type(found) is int and 0 < found < 65536 else DEFAULT_PORT
+
+
+def accepts(number, timeout=1):
+    """Whether something accepts connections on the loopback port now."""
+    try:
+        with socket.create_connection(('127.0.0.1', number), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def starting(config, run=subprocess.run, ready=None, now=None):
+    """True while the Gateway unit is starting: activating (or restarting), or active for less than READY seconds and
+    not yet accepting connections. False without systemd or a unit, and for one up longer than that (up, or broken:
+    the caller runs as before). `ready`/`now`: tests pass fakes (the port check; CLOCK_MONOTONIC seconds)."""
+    props = show(run)
+    state = props.get('ActiveState')
+    if state in ('activating', 'reloading'):
+        return True
+    if state != 'active':
+        return False
+    try:
+        since = int(props.get('ActiveEnterTimestampMonotonic') or 0) / 1e6
+    except ValueError:
+        since = 0
+    if not since or (time.monotonic() if now is None else now) - since >= READY:
+        return False
+    return not (ready or (lambda: accepts(port(config, run, props))))()
+
+
+def wait(config, within=READY, run=subprocess.run, sleep=time.sleep, clock=time.monotonic, ready=None, now=None):
+    """Seconds spent waiting while the Gateway starts (at most `within`), or None when it is still starting then."""
+    begun = clock()
+    while starting(config, run, ready, now() if now else None):
+        if clock() - begun >= within:
+            return None
+        sleep(POLL)
+    return clock() - begun

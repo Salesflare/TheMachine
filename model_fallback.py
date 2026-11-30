@@ -22,6 +22,7 @@ from pathlib import Path
 
 import claude_print
 import model_budget
+from machine import openclaw_gateway
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -84,6 +85,8 @@ def turn(config, model=None, run=subprocess.run):
             return True, {'outputs': [{'text': claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, run, gateway=True)}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''
+    if openclaw_gateway.wait(config) is None:  # a starting Gateway: the command's startup cleanup would end it
+        raise ConnectionRefusedError  # still starting after openclaw_gateway.READY: not reached (model_check.NOT_REACHED)
     binary = str((config or {}).get('openclaw') or 'openclaw')
     args = [binary, 'infer', 'model', 'run', '--gateway', '--json'] + (['--model', model] if model else []) + ['--prompt', PROMPT]
     code, data, stderr = _run_json(run, args, TIMEOUT)

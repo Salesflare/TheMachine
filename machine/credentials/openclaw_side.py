@@ -27,14 +27,13 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
-import socket
 import sqlite3
 import subprocess
 import time
 from pathlib import Path
 
 import models
+from machine import openclaw_gateway
 
 PROVIDERS = ('openai', 'openai-codex')
 TABLE, ROW = 'auth_profile_store', 'primary'
@@ -55,47 +54,15 @@ class Busy(Untouched):
 
 
 POLL = 15  # seconds between looks for a quiet moment while a pause waits (Side.pause's `wait`)
-# A started Gateway binds its port about 15 s in (2026-11-30 on a desktop: 15.1 s), and until then it holds no lock of its
-# own: an `openclaw` command run meanwhile (the check after a move) takes OpenClaw's database for its startup cleanup,
-# and the starting Gateway exits on "offline maintenance". So after a start nothing of OpenClaw's runs until the Gateway
-# accepts connections, for up to GATEWAY_READY seconds, and a check that finds it still starting is tried again then.
-GATEWAY_READY = 90
-READY_POLL = 2
-DEFAULT_GATEWAY_PORT = 18789
+# A started Gateway binds its port about 15 s in, and until then an `openclaw` command run meanwhile (the check after a
+# move) makes it exit on "offline maintenance" (machine/openclaw_gateway.py). So after a start nothing of OpenClaw's runs
+# until the Gateway accepts connections, for up to GATEWAY_READY seconds, and a check that finds it still starting is
+# tried again then.
+GATEWAY_READY = openclaw_gateway.READY
+READY_POLL = openclaw_gateway.POLL
+DEFAULT_GATEWAY_PORT = openclaw_gateway.DEFAULT_PORT
 STARTING = ('ECONNREFUSED', 'Gateway not reachable', 'unavailable during gateway startup')
-
-
-def gateway_port(config):
-    """The Gateway's port: OPENCLAW_GATEWAY_PORT, else `gateway.port` in OpenClaw's config (OPENCLAW_CONFIG_PATH, else
-    openclaw.json in its state folder; read for that number only), else OpenClaw's default."""
-    own = os.environ.get('OPENCLAW_GATEWAY_PORT', '').strip()
-    if own.isdigit():
-        return int(own)
-    path = os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state_dir(config) / 'openclaw.json'
-    try:
-        port = (json.loads(Path(path).expanduser().read_text()).get('gateway') or {}).get('port')
-    except (OSError, ValueError, AttributeError):
-        port = None
-    return port if type(port) is int and 0 < port < 65536 else DEFAULT_GATEWAY_PORT
-
-
-def accepts(port, timeout=1):
-    """Whether something accepts connections on the loopback port now."""
-    try:
-        with socket.create_connection(('127.0.0.1', port), timeout=timeout):
-            return True
-    except OSError:
-        return False
-
-
-def state_dir(config):
-    """OpenClaw's state folder, found as the rest of the app finds it: from `openclaw_state` in config.json (its shared
-    database, <state>/state/openclaw.sqlite), else OPENCLAW_STATE_DIR, else ~/.openclaw (onboarding.openclaw_dir)."""
-    shared = (config or {}).get('openclaw_state')
-    if shared:
-        return Path(shared).expanduser().parent.parent
-    own = os.environ.get('OPENCLAW_STATE_DIR', '').strip()
-    return Path(own).expanduser() if own else Path.home() / '.openclaw'
+gateway_port, accepts, state_dir = openclaw_gateway.port, openclaw_gateway.accepts, openclaw_gateway.state_dir
 
 
 def databases(config):
@@ -151,7 +118,7 @@ class Side:
                  ready=None):
         self.config, self.run, self._probe, self.quiet, self.force = config or {}, run, probe, quiet, False
         self.sleep, self.clock = sleep, clock
-        self.ready = ready or (lambda: accepts(gateway_port(self.config)))
+        self.ready = ready or (lambda: accepts(gateway_port(self.config, self.run)))
         self.forced = None  # why it was busy when the last pause went ahead anyway (pause's `wait` ran out)
         self.started = None  # when resume last started the Gateway (the clock's time): answers waits for it to come up
 
