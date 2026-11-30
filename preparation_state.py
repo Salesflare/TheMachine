@@ -189,6 +189,19 @@ def note_slack_told(db, job_id, stamp):
     db.execute('UPDATE preparation_runs SET slack_told_at=coalesce(slack_told_at,?) WHERE job_id=?', (stamp, str(job_id)))
 
 
+def park_slack_run(db, job_id, stamp):
+    """The run ends its turn for Slack reads still to come (sync.py slack_park): it carries on by itself once they are
+    in, waiting since its first such ask."""
+    db.execute('UPDATE preparation_runs SET slack_resume_at=coalesce(slack_resume_at,?) WHERE job_id=?', (stamp, str(job_id)))
+
+
+def slack_parked(db, job_id, ended=False):
+    """Whether the run waits for Slack reads to carry on by itself (park_slack_run, note_slack_resume); ended: and its
+    turn is over."""
+    return db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND slack_resume_at IS NOT NULL'
+                      + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
+
+
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))

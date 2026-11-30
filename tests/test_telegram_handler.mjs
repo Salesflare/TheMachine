@@ -206,13 +206,13 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  const saved=globalThis.fixtureCall,calls=[];const run='d'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
  globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {status:'reading'};};
  await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'slack_read',args:{channel:'#proj-halvorsen',job_id:'e'.repeat(32)}});
- // its own run's job, never one the model gives; it waits on the Machine for the read (_wait) instead of sleeping
- assert.deepEqual(calls,[['slack_read',{channel:'#proj-halvorsen',job_id:run,_wait:240}]]);
+ // its own run's job, never one the model gives; no _wait: it answers at once and the run ends its turn
+ assert.deepEqual(calls,[['slack_read',{channel:'#proj-halvorsen',job_id:run}]]);
  for(const c of [{agentId:'main',sessionKey:'agent:main:main',messageChannel:'telegram',nativeChannelId:'1000001'},{agentId:'main',sessionKey:'agent:main:assistant-review-preparation-'+'c'.repeat(32)}])
   await assert.rejects(toolFactory(c).execute('t',{action:'slack_read',args:{channel:'general'}}),/to-do’s own run/);
  assert.equal(calls.length,1);globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
-// Only a to-do's own run waits on the Machine (prepare, preparation_blocked); a model-supplied _wait or _held is dropped. Arguments
+// Only a to-do's own save waits on the Machine (prepare); a model-supplied _wait or _held is dropped. Arguments
 // written beside action (status {suggestion_id}) count as args instead of failing the call.
 {
  const saved=globalThis.fixtureCall,calls=[];const run='b'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
@@ -224,7 +224,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  await todo.execute('t',{action:'preparation_blocked',suggestion_id:'s0',args:{suggestion_id:'s1',reason:'Waiting.'}});
  await own.execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',_wait:999}});
  assert.deepEqual(calls,[['status',{suggestion_id:'s1'}],['prepare',{suggestion_id:'s1',body:'Ready.',_wait:240}],
-                         ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.',_wait:240}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
+                         ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.'}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
 // A review's suggest names its session and run (run_stamp.py), never ones the model gives; the owner's chat names none.

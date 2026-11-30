@@ -241,9 +241,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   asks the run to look up only what is still missing. Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
-  lists only the messages new since the run's last read of that conversation. A run that waits for Slack to read a
-  conversation (`slack_read`) waits inside that one call, up to 4 minutes, instead of sleeping and asking again. A
-  tool call resends the whole session, so each call saved is a large share of a run. A message or handoff saved while
+  lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a
+  conversation Slack hasn't read yet ends its turn and carries on by itself in its session once it is read, instead of
+  sleeping or waiting and asking again. Reads that never came, after 2 hours, carry it on told so; from then on, or after
+  3 such carry-ons since the owner's last word, its runs carry on without those reads and say so. A tool call resends
+  the whole session, so each call saved is a large share of a run. A message or handoff saved while
   Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
@@ -251,7 +253,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   (sealed with the run, `preparation_runs.held_note`), since its draft may be stale. That happens once per save, with
   the retries it had left. It gets one judgment turn at most: after a hand-back, a turn with no answer for it, or no
   turn before the 15 minutes are up (resting, paused), it lands as it is and the
-  shown to-do's own check reads what came. A restart carries on from the database, a newer run or a Stop drops the held
+  shown to-do's own check reads what came. A held save ends the run's wait for reads, so it is never carried on over
+  its own save. A restart carries on from the database, a newer run or a Stop drops the held
   save, a release never saves a hold the run replaced meanwhile, and one that can't be released ends the run as without
   a result, with its retry (`machine/app/handled_check.py`, `held_release`). Under OpenClaw's Code Mode a call that runs
   long makes the model ask `wait` again and again, each a turn that resends the session, and a run that gave up lost
