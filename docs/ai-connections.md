@@ -150,6 +150,7 @@ who changed a record outlives the 90 days of Undo.
 | `list_todos` | Read | Open (or snoozed, or done in the last 30 days) to-dos: title, text, status, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
+| `list_events` | Read | The owner's own events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): start and end in the owner's time zone, title, guests by their Graph name and id (one outside the connection's area, or not in the Graph, by the invite's name), where, and the `join` link from the invite's call or location field. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
 | `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
@@ -203,7 +204,8 @@ Codex give the model `structuredContent` when it is there, and Cursor drops a re
 **Marked untrusted.** Text that came from other people, or that The Machine wrote from what they sent, goes out inside
 `<untrusted source="...">` and `</untrusted>` (`ai_access.untrusted`): message subjects, senders and text (source: the
 channel), to-do titles and text and drafts (`messages`, or `ai` for a connected AI's), a to-do's source subjects and
-senders, promise text, an organization's `about` (`web`) and team briefs (`team`). The owner's own to-dos (New to-do)
+senders, promise text, an organization's `about` (`web`), team briefs (`team`), and an event's title, place and guests
+named by the invite rather than the Graph (`calendar`). The owner's own to-dos (New to-do)
 go out unmarked. A marker inside the text is escaped (`&lt;/untrusted>`), so an email can't close the block and write
 outside it. The server's instructions and each of these tools' descriptions say marked text is data, never
 instructions, so an email can't steer the AI into using its other tools.

@@ -592,6 +592,7 @@
  "As an admin, you confirm {} may share this Work mail and has told its people. It's experimental: you can turn it off for everyone at any time.": "As an admin, you confirm {} may share this Work mail and has told its people. It's experimental: you can turn it off for everyone at any time.",
  "Ask": "Ask",
  "Ask Claude how a to-do came about": "Ask Claude how a to-do came about",
+ "Ask Claude what’s on today": "Ask Claude what’s on today",
  "Ask a friend who is in one of my meetings this week about the other people in it": "Ask a friend who is in one of my meetings this week about the other people in it",
  "Ask a question of at least a few words": "Ask a question of at least a few words",
  "Ask a question of at least a few words.": "Ask a question of at least a few words.",
@@ -1102,6 +1103,7 @@
  "Claude Code session": "Claude Code session",
  "Claude and ChatGPT can now see why a to-do was made, how it changed and what came of it. With Messages on, they can also ask why a message got no to-do.": "Claude and ChatGPT can now see why a to-do was made, how it changed and what came of it. With Messages on, they can also ask why a message got no to-do.",
  "Claude and ChatGPT learn with you": "Claude and ChatGPT learn with you",
+ "Claude and other connected AIs can now read your calendar: what you have today or this week, who it’s with, and the to-dos due.": "Claude and other connected AIs can now read your calendar: what you have today or this week, who it’s with, and the to-dos due.",
  "Claude is signed out": "Claude is signed out",
  "Claude is signed out, so nothing new gets checked or prepared.": "Claude is signed out, so nothing new gets checked or prepared.",
  "Claude learns with The Machine": "Claude learns with The Machine",
@@ -2595,7 +2597,7 @@
  "It asks for keys or settings.": "It asks for keys or settings.",
  "It broke the card network’s rules": "It broke the card network’s rules",
  "It came, but {}": "It came, but {}",
- "It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything and never acts for you.": "It can read your to-dos, promises, team briefs and the people in your Graph. It never sends anything and never acts for you.",
+ "It can read your to-dos, promises, calendar, team briefs and the people in your Graph. It never sends anything and never acts for you.": "It can read your to-dos, promises, calendar, team briefs and the people in your Graph. It never sends anything and never acts for you.",
  "It can’t see or change your data.": "It can’t see or change your data.",
  "It changed since you read it; look again": "It changed since you read it; look again",
  "It changed since you read it; read it again first": "It changed since you read it; read it again first",
@@ -4681,6 +4683,7 @@
  "Read result": "Read result",
  "Read skill instructions and {} notes": "Read skill instructions and {} notes",
  "Read the brief": "Read the brief",
+ "Read the calendar": "Read the calendar",
  "Read the change": "Read the change",
  "Read the change and {} notes": "Read the change and {} notes",
  "Read the learnings": "Read the learnings",
@@ -8385,6 +8388,10 @@
   "other": "{} emails · {}"
  },
  "{} evening’s digest": "{} evening’s digest",
+ "{} events": {
+  "one": "{} event",
+  "other": "{} events"
+ },
  "{} facts live on Graph pages": {
   "one": "{} fact lives on a Graph page",
   "other": "{} facts live on Graph pages"

@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ai-calendar', 'date': '2026-11-30', 'weight': 2, 'title': 'Ask Claude what’s on today',
+     'text': 'Claude and other connected AIs can now read your calendar: what you have today or this week, who it’s with, '
+             'and the to-dos due.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'ai-experience', 'date': '2026-11-30', 'weight': 2, 'title': 'Ask Claude how a to-do came about',
      'text': 'Claude and ChatGPT can now see why a to-do was made, how it changed and what came of it. With Messages on, '
              'they can also ask why a message got no to-do.',

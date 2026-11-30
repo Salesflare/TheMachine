@@ -1643,7 +1643,7 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        self.assertEqual(len(tools['result']['tools']), 17)  # the 16 the plugin lists, and why_not
+        self.assertEqual({t['name'] for t in tools['result']['tools']}, set(ai_access.TOOLS))  # every one, the plugin's 16 among them
         status, events = self.modern(bearer, 'events/list', ident=3)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(events)['result'], {'events': ai_access.ai_events.catalog()})

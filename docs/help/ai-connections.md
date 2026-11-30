@@ -9,7 +9,9 @@ order: 95
 ---
 ## What another AI can do
 
-Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs and the people and companies in your Graph.
+Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, calendar, team briefs and the people and companies in your Graph.
+
+Ask what you have today, tomorrow or this week: the AI gets your own events with their times, who they're with, where, the link to join, and the to-dos due those days. It never reads an invite's description.
 
 With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
 
@@ -65,7 +67,7 @@ Either way your Machine decides. Only an AI you approved on its page gets in, wi
 
 ## What it sees
 
-A connection sees only its area. Work covers your work accounts' to-dos and promises, work people, companies, projects and your Work Fleet's team brief. Personal covers the rest. Message text stays on your Machine unless you turn on **Messages**: without it, an AI sees a to-do's sources by sender, subject and date only.
+A connection sees only its area. Work covers your work accounts' to-dos, promises and calendars, work people, companies, projects and your Work Fleet's team brief. Personal covers the rest. Message text stays on your Machine unless you turn on **Messages**: without it, an AI sees a to-do's sources by sender, subject and date only.
 
 Teammates' Team Graph records never go to an outside AI.
 
