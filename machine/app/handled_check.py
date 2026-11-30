@@ -1,9 +1,10 @@
 """Already handled? Before a to-do with a message or handoff for someone is shown as Ready, and before a due promise
 becomes a to-do, the recent conversations that include its people are checked for it being done already: the one who
 asked and the one it goes to, on every channel, group DMs too. A Slack conversation that rests between reads is read
-first, and the to-do (or the promise) waits for that read. A newer message there goes to the one who judges: the run
-itself before it saves, the promise check before a to-do, and for a to-do already shown one short background turn. One
-done that way closes by itself, with Undo.
+first, and the to-do (or the promise) waits for that read: a run's save is held on the Machine meanwhile (hold_save,
+held_release) and the run ends. A newer message there goes to the one who judges: the run itself before it saves, a
+held save's one short background turn, the promise check before a to-do, and for a to-do already shown one short
+background turn. One done that way closes by itself, with Undo.
 
 Why (2026-11-09): "Inform Sam about covering support chat tomorrow" came up as a prepared handoff, an hour after the
 owner had asked Sam in the group DM with the requester and Sam had said yes. That group DM rests six hours between
@@ -23,15 +24,17 @@ import time
 import graph
 import i18n
 import next_actions
+import preparation_state
 from machine.app.follow_ups import activity_who
 from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG
 from machine.sources.calendar import company_domains
-from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_limits, slack_read_asked, slack_read_drop, slack_read_now, wait_until
+from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, slack_read_asked, slack_read_drop, slack_read_now
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
 from machine.store import evidence_moments, judged_words
+from machine.store.decisions import HANDED_BACK, HoldSuperseded
 from machine.kinds import TO_PERSON
 
 
@@ -153,6 +156,57 @@ def plain_names(db, people):
     return ', '.join(graph.handle_shown(names[p]) for p in people if names.get(p)) or 'them'
 
 
+class Hold:
+    """handled_gate: the save waits for these Slack reads. names: its people; pending: the conversations still read."""
+    def __init__(self, names, pending):
+        self.names, self.pending = names, pending
+
+
+class Done(Exception):
+    """handled_gate on a held save: the messages that came after show the to-do done already (handled_judge)."""
+    def __init__(self, reason, event_id):
+        super().__init__(reason)
+        self.reason, self.event_id = reason, event_id
+
+
+class Newer(Exception):
+    """handled_gate on a held save: messages came after its evidence and don't show it done. The draft may be stale,
+    so the run gets them to read and saves again (held_release: Store.hand_back_held), once per save.
+    text: what the run is told; shown: the event ids named."""
+    def __init__(self, text, shown):
+        super().__init__(text)
+        self.text, self.shown = text, shown
+
+
+class Unjudged(Exception):
+    """handled_gate on a held save: messages came after its evidence and there is no judgment now (no model, the
+    check resting or spent, background work paused, no readable answer). Not a reason for a whole new run: the save
+    stays held while its hold lasts, then lands (Release land)."""
+
+
+class Release:
+    """handled_gate's held: the Machine releasing a held save (held_release). seq: the hold read (Store.prepare saves it
+    only while it is the run's newest); spent: the run was handed back once already; land: past its hold. Spent or
+    past its hold, newer messages that aren't judged done don't keep it from showing: handled_step judges them once it
+    is shown."""
+    def __init__(self, seq, spent=False, land=False):
+        self.seq, self.spent, self.land = seq, spent, land
+
+
+OPEN = 'open'  # handled_judge: judged, and not done
+UNANSWERED = 'unanswered'  # handled_judge: its one turn gave no answer for this to-do (unreadable, failed, left out)
+
+
+# A held save that can't be released ends after this many failed tries, or this long past its hold: the run then
+# counts as ended without a result, with its retry (preparation_run_step)
+HELD_TRIES, HELD_GRACE = 3, 600
+
+
+# The plain save of a run that turned out done already: what the run itself would save (handled_gate's text says so)
+DONE_DROPS = ('next_action', 'next_actions', 'needs', 'needs_first', 'owner_step', 'waiting_on', 'step', 'title', 'rename',
+              'send_now', 'do_now', 'done_when', 'done_check', 'follow_up', 'follow_up_why')
+
+
 class HandledCheckApp:
     ACTIONS = {}
 
@@ -244,11 +298,14 @@ class HandledCheckApp:
                               'who': activity_who(e, m, self.store.owner_user_ids, teammates, company_domains(self.config))})
         return newest_since(found, 8)
 
-    def handled_gate(self, suggestion_id, job_id, actions, wait=0):
-        """Before a run's message or handoff for someone is saved for the owner: None to save, else what the run does
-        first. The Slack conversations with its people that rest are read first (the run waits: with `wait`, the
-        plugin's call_wait, this call waits for them itself), then the messages with them that came after its evidence
-        are named once, to read: done already is outcome already_done, and it closes by itself (handled_close)."""
+    def handled_gate(self, suggestion_id, job_id, actions, held=False):
+        """Before a run's message or handoff for someone is saved for the owner: None to save, else what comes first.
+        While Slack still reads the conversations with its people that rest: Hold, and the save is held on the Machine
+        (save_prepared, held_release) instead of the run waiting for those reads. Then the messages with them that came
+        after its evidence are named once, to read: done already is outcome already_done, and it closes by itself
+        (handled_close). held: a Release, the held save's own turn (held_release): nobody reads a text, so those messages
+        get one short background judgment (handled_judge): Done when it shows the to-do done, Newer when not, Unjudged
+        when there is none now. Once handed back (held.spent) or past its hold (held.land), only Done stops it."""
         if not job_id or not any(a.get('kind') in REACHES for a in actions):
             return None
         key = 'job:' + str(job_id)
@@ -261,23 +318,9 @@ class HandledCheckApp:
             if not people:
                 return None
             names = plain_names(db, people)
-
-        def pending_now():
-            with self.store.connect() as db:
-                return self.handled_wait(db, key, ids, row['title'], actions)
-        pending = pending_now()
-        if pending and wait:
-            pending = [] if wait_until(lambda: not pending_now(), wait, getattr(self, 'stop', None)) else pending_now()
+            pending = self.handled_wait(db, key, ids, row['title'], actions)
         if pending:
-            account = next((a for a in self.config.get('accounts') or () if a.get('service') == 'slack'), {})
-            every = max(slack_limits(account)['floor'], int(self.config.get('slack_read_seconds', slack_limits(account)['read_seconds']))) + 15
-            # How long it waited so far makes each refusal its own: the Gateway ends a turn on the third identical one
-            waited = int(max(0, time.time() - (self.__dict__.get('_handled_waits') or {}).get(key, time.time())))
-            return (f"Before this goes to the owner: Slack reads the conversations with {names} first ({', '.join(pending)}), one "
-                    f'every few minutes, since it may be done there already ({waited // 60}:{waited % 60:02d} of at most {HOLD_SECONDS // 60} minutes so far). '
-                    + ('This call waited for them already: save again as it is (it waits again), ' if wait else
-                       f'Sleep {every} with exec, then save again as it is, ')
-                    + 'its steps included. Nothing else is yours to do meanwhile; the wait ends by itself.')
+            return Hold(names, pending)
         with self.store.connect() as db:
             found = self.handled_since(db, ids, people)
             accounts = sorted({r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM events WHERE id IN ({','.join('?' * len(found))})",
@@ -286,13 +329,26 @@ class HandledCheckApp:
         new = [x for x in found if x['id'] not in shown]
         if not new:
             return None
-        shown.update(x['id'] for x in new)
+        if held:
+            verdict = None if held.land else self.handled_judge(
+                {'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
+            if verdict is None and not (held.land or held.spent):
+                return Unjudged()  # no turn yet (resting, paused): a later pass, while the hold lasts
+            shown.update(x['id'] for x in new)
+            if isinstance(verdict, Done):
+                return verdict
+            if held.land or held.spent or verdict == UNANSWERED:  # one turn per held save, never one every pass
+                return None  # it lands as it is; handled_step judges these once it shows
+        else:
+            shown.update(x['id'] for x in new)
         lines = '\n'.join(f"- event {x['id']}: {x['channel']}, {x['at'][:16].replace('T', ' ')} UTC, from {x['who']}"
                           + (', on another channel' if x['where'] == 'elsewhere' else '') for x in new)
-        return (f'Before this goes to the owner, read what came after its messages with {names} (it may be done already):\n{lines}\n'
+        text = (f'Before this goes to the owner, read what came after its messages with {names} (it may be done already):\n{lines}\n'
                 f"Read them with events {{account_ids:{json.dumps(accounts)}, event_ids:{json.dumps([x['id'] for x in new])}}}. If they show it is "
                 "done already (they were asked or told, answered or agreed), save outcome:'already_done' with no next_actions and a body "
-                'that says who did it and when, in a few words; otherwise save again as it is, its steps included.')
+                'that says who did it and when, in a few words; if they change what is needed, save the steps that fit now; '
+                'otherwise save again as it is, its steps included.')
+        return Newer(text, sorted(shown)) if held else text
 
     def handled_close(self, suggestion_id, job_id, body):
         """A run that saved already_done after handled_gate showed it newer messages: the to-do closes by itself."""
@@ -300,6 +356,145 @@ class HandledCheckApp:
         if shown:
             return self.store.close_handled(suggestion_id, ' '.join(str(body or '').split())[:200], sorted(shown))
         return False
+
+    # a run's save held for Slack's reads
+
+    # Why (2026-11-30): the save waited in the call for those reads (up to 4 minutes, #1866). Under OpenClaw's Code
+    # Mode a long call doesn't hold the model: it asks `wait` every few seconds, each ask a model turn that resends the
+    # whole session, and a run that gave up and ended its turn cut the call off, so its save was lost and the run
+    # counted as ended without a result. Now the save is kept on the Machine and lands by itself once the reads are in.
+
+    def hold_save(self, args, actions, hold):
+        """A run's save while Slack still reads its people's conversations (handled_gate: Hold): kept with the run
+        (preparation_runs.held, sealed) instead of the run waiting. The to-do stays Preparing; held_release saves it
+        once the reads are in, at most HOLD_SECONDS after they were first asked. The newest save of the run wins."""
+        # _held is never an argument: dropped if a run sends it
+        kept = json.dumps({'args': {k: v for k, v in args.items() if k not in ('_wait', '_held')}, 'actions': actions}, ensure_ascii=False)
+        with self.store.connect() as db:
+            found = preparation_state.hold_save(db, str(args.get('job_id')), kept, now())
+        reading = f"Slack has read the conversations with {hold.names} ({', '.join(hold.pending)})"
+        if not found:  # no run on record to keep it with: the run saves again later
+            raise ValueError(f'Before this goes to the owner, {reading}, since it may be done there already. Save again as it is '
+                             'in a few minutes, its steps included.')
+        return {'status': 'held', 'note': f'Saved and held: it goes to the owner by itself once {reading}, at most '
+                f'{HOLD_SECONDS // 60} minutes from now, and closes by itself if what came there shows it done already. '
+                "Nothing is left for you: end your turn now. Don't wait, check or save it again."}
+
+    def held_step(self):
+        """Every few seconds (the action worker): held saves are looked at in their own thread, since one may take a
+        short model turn (handled_judge)."""
+        thread = self.__dict__.get('_held_thread')
+        if thread and thread.is_alive():
+            return
+        with self.store.connect() as db:
+            if not db.execute('SELECT 1 FROM preparation_runs WHERE held IS NOT NULL LIMIT 1').fetchone():
+                return
+        self._held_thread = threading.Thread(target=self.held_run, name='held-saves', daemon=True)
+        self._held_thread.start()
+
+    def held_run(self):
+        """Each held save, oldest first. One that fails is tried again on the next pass, at most HELD_TRIES times
+        and never past HOLD_SECONDS + HELD_GRACE: then it ends as refused, so its run counts as ended without a
+        result (with its retry) instead of staying Preparing, and it never stands in the others' way."""
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT job_id,suggestion_id,held,held_at,held_seq FROM preparation_runs WHERE held IS NOT NULL ORDER BY held_at,rowid LIMIT 20')]
+        tries, out = self.__dict__.setdefault('_held_tries', {}), []
+        for row in rows:
+            try:
+                out.append(self.held_release(row))
+                tries.pop(row['job_id'], None)
+            except Exception as error:  # noqa: BLE001: one save's failure never stops the others or the worker
+                tries[row['job_id']] = tries.get(row['job_id'], 0) + 1
+                LOG.error('held save error=%s job=%s try=%s', type(error).__name__, row['job_id'], tries[row['job_id']])
+                if tries[row['job_id']] >= HELD_TRIES:
+                    tries.pop(row['job_id'], None)
+                    out.append(self.held_end(row, 'refused'))
+                else:
+                    out.append('failed')
+        return out
+
+    def held_end(self, row, end):
+        """The hold is over (saved, closed: done already, handed_back: newer messages for the run to read, replaced:
+        the to-do moved on, refused): its arguments go (the save is the to-do's now, and the call stays in
+        preparation_calls), when and how it ended stay. Only the save that was read: one the run saved meanwhile
+        stays held, for the next pass."""
+        with self.store.connect() as db:
+            ended = preparation_state.end_hold(db, row['job_id'], end, row['held_seq'])
+        LOG.info('held save job=%s end=%s', row['job_id'], end if ended else 'newer')
+        return end if ended else 'held'
+
+    def held_release(self, row):
+        """One held save: still waiting ('held'), or saved now as the run gave it, through the same checks as its own call
+        (prepare_action, held). A newer run, a Stop or a save of its own took its place: it goes. Newer messages that
+        don't show it done go back to the run to read (Newer: Store.hand_back_held), since its draft may be stale, once
+        per save; with no judgment now it stays held while its hold lasts, then lands as it is (Unjudged). Kept
+        in the database, so a restart carries on from it, and the hold's time counts from when it was held. A save that
+        lands twice (a restart between the save and this end) is the same save again, which Store.prepare answers as
+        replayed."""
+        job_id, key = row['job_id'], 'job:' + row['job_id']
+        with self.store.connect() as db:
+            prep = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (row['suggestion_id'],)).fetchone()
+        if not prep or prep['job_id'] != job_id or prep['status'] not in ('starting', 'running'):
+            return self.held_end(row, 'saved' if prep and prep['job_id'] == job_id and prep['status'] == 'done' else 'replaced')
+        held_at = dt.datetime.fromisoformat(row['held_at']).timestamp()
+        if dt.datetime.fromisoformat(now()).timestamp() - held_at > HOLD_SECONDS + HELD_GRACE:  # should have landed long ago: the run's retry takes over
+            return self.held_end(row, 'refused')
+        held = json.loads(row['held'])
+        args, actions = held['args'], held['actions']
+        self.__dict__.setdefault('_handled_waits', {}).setdefault(key, held_at)
+        with self.store.connect() as db:
+            card = db.execute('SELECT title,event_ids FROM suggestions WHERE id=?', (row['suggestion_id'],)).fetchone()
+            ids = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)] if card else []
+            if card and self.handled_wait(db, key, ids, card['title'], actions):
+                return 'held'
+        with self.store.connect() as db:
+            spent = db.execute('SELECT 1 FROM preparations WHERE job_id=? AND decision_id LIKE ?', (job_id, HANDED_BACK + '%')).fetchone()
+        release = Release(row['held_seq'], spent=bool(spent))
+        try:
+            saved = self.prepare_action('prepare', args, held=release)
+        except Unjudged:
+            if dt.datetime.fromisoformat(now()).timestamp() - held_at < HOLD_SECONDS:
+                return 'held'  # judged on a later pass, while the hold lasts
+            return self.held_release_as_is(row, args, release.seq)
+        except Done as done:
+            try:  # saved as done already, which closes it by itself (save_prepared: handled_close)
+                saved = self.prepare_action('prepare', {**{k: v for k, v in args.items() if k not in DONE_DROPS},
+                                                        'outcome': 'already_done', 'body': done.reason}, held=release)
+            except HoldSuperseded:
+                return 'held'
+            except ValueError as error:
+                LOG.warning('held save done refused job=%s error=%s', job_id, type(error).__name__)
+                return self.held_end(row, 'refused')
+            # the held draft was the run's work: the files it links stay with the to-do (result_files.py)
+            self.store.keep_result_files(row['suggestion_id'], job_id, 'saved', self.config, (args.get('body'), args.get('reply')))
+            return self.held_end(row, 'closed' if saved.get('status') == 'completed' else 'saved')
+        except HoldSuperseded:  # the run held a newer save meanwhile: that one, on the next pass
+            return 'held'
+        except Newer as newer:
+            step = ('Your save was held until Slack had read the conversations with its people, and they wrote since. '
+                    + newer.text)
+            again = self.store.hand_back_held(row['suggestion_id'], job_id, step)
+            if not again:
+                return self.held_end(row, 'replaced')
+            # the new run is told these messages: its own save isn't stopped to name them again
+            self.__dict__.setdefault('_handled_shown', {}).setdefault('job:' + again, set()).update(newer.shown)
+            return self.held_end(row, 'handed_back')
+        except ValueError as error:  # the run is over: it counts as ended without a result, with its retry
+            LOG.warning('held save refused job=%s error=%s', job_id, type(error).__name__)
+            return self.held_end(row, 'refused')
+        return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
+
+    def held_release_as_is(self, row, args, seq):
+        """Past its hold with no judgment of the newer messages: it lands as the run gave it (handled_step judges them
+        once it shows)."""
+        try:
+            saved = self.prepare_action('prepare', args, held=Release(seq, land=True))
+        except HoldSuperseded:
+            return 'held'
+        except (Done, Newer, Unjudged, ValueError) as error:
+            LOG.warning('held save refused job=%s error=%s', row['job_id'], type(error).__name__)
+            return self.held_end(row, 'refused')
+        return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
 
     # a to-do already shown: a newer message may show it done
 
@@ -392,21 +587,11 @@ class HandledCheckApp:
         answer for several to-dos leaves out is asked once more, alone (handled_step); left out there too, it waits for a
         newer message."""
         import help_chat
-        import model_service
-        stand_in = getattr(self, 'handled_check_model', None)
         left_out = self.__dict__.setdefault('_handled_left_out', set())
         if len(pages) == 1:
             left_out.discard(pages[0][0]['id'])
-
-        def turn(text):
-            if stand_in:
-                return stand_in(self.config, text)
-            swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS)
         try:
-            with self.store.connect() as db:
-                text = self.handled_check_text(db, pages)
-            answers = model_reply.ask(turn, text, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})
+            answers = self.handled_answers(pages)
         except help_chat.Unavailable:
             LOG.info('handled check: no model now')
             return 0
@@ -417,16 +602,62 @@ class HandledCheckApp:
         except (ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
             LOG.warning('handled check error=%s', type(failure).__name__)
             return 0
-        judged, closed = self.__dict__.setdefault('_handled_judged', {}), 0
+        closed = 0
         for card, found in pages:
             if len(pages) > 1 and card['id'] not in answers:
                 left_out.add(card['id'])
                 continue
-            judged[card['id']] = max([judged.get(card['id'], 0)] + [x['id'] for x in found])
-            x = answers.get(card['id']) or {}
-            reason = ' '.join(str(x.get('reason') or '').split())[:200]
-            shown = str(x.get('event_id', '')).isdigit() and int(x['event_id']) in {f['id'] for f in found}
-            if x.get('state') == 'done' and shown and len(reason) >= 3 and self.store.close_handled(card['id'], reason, [int(x['event_id'])]):
+            done = self.handled_answer(card, found, answers)
+            if done and self.store.close_handled(card['id'], done.reason, [done.event_id]):
                 closed += 1
         LOG.info('handled check todos=%s closed=%s', len(pages), closed)
         return closed
+
+    def handled_answers(self, pages):
+        """The background turn's answers for these to-dos ({to-do id: answer}); raises as model_reply.ask does."""
+        import model_service
+        stand_in = getattr(self, 'handled_check_model', None)  # tests and the sandbox: (config, prompt)
+
+        def turn(text):
+            if stand_in:
+                return stand_in(self.config, text)
+            swap = background_model(self.config)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS)
+        with self.store.connect() as db:
+            text = self.handled_check_text(db, pages)
+        return model_reply.ask(turn, text, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})
+
+    def handled_answer(self, card, found, answers):
+        """One to-do's answer: its messages count as judged; Done when it names one of them and why, else None."""
+        judged = self.__dict__.setdefault('_handled_judged', {})
+        judged[card['id']] = max([judged.get(card['id'], 0)] + [x['id'] for x in found])
+        x = answers.get(card['id']) or {}
+        reason = ' '.join(str(x.get('reason') or '').split())[:200]
+        shown = str(x.get('event_id', '')).isdigit() and int(x['event_id']) in {f['id'] for f in found}
+        return Done(reason, int(x['event_id'])) if x.get('state') == 'done' and shown and len(reason) >= 3 else None
+
+    def handled_judge(self, card, found):
+        """A held save's newer messages (handled_gate held): the same short background turn as handled_step, before the
+        to-do shows. Done when they show it done already, OPEN when not; None when there is no turn now (no model, the
+        check resting after unreadable replies or spent, background work paused); UNANSWERED when its turn gave no
+        answer for it (unreadable, failed, left out): the save then lands as it is, so a held save costs one turn at most
+        and handled_step judges what came once it shows."""
+        import help_chat
+        stand_in = getattr(self, 'handled_check_model', None)
+        if not stand_in and not openclaw_model(self.config):
+            return None
+        wait = model_reply.waiting(self, 'handled-check')
+        if wait.resting() or wait.spent(card['id']) or (not stand_in and self.background_pause(job='handled-check')):
+            return None
+        try:
+            answers = self.handled_answers([(card, found)])
+        except model_reply.Unreadable:
+            wait.missed([card['id']])
+            LOG.warning('held save check reply unreadable')
+            return UNANSWERED
+        except (help_chat.Unavailable, ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
+            LOG.info('held save check: no answer now error=%s', type(failure).__name__)
+            return UNANSWERED
+        if str(card['id']) not in answers:
+            return UNANSWERED
+        return self.handled_answer(card, found, answers) or OPEN

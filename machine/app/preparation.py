@@ -43,7 +43,7 @@ from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store.decisions import owner_area_open, pause_idle_steps
+from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
 from machine.text import encoded
@@ -599,8 +599,10 @@ class PreparationApp:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
             if not chosen:  # carrying on after a doc the owner approved (settle_doc_write): that step is the next one
                 with self.store.connect() as db:
-                    after=db.execute("SELECT d.feedback FROM preparations p JOIN decisions d ON d.id=p.decision_id WHERE p.job_id=? AND d.choice='continue'",(job['job_id'],)).fetchone()
-                if after:job['next_step']=after[0]
+                    after=db.execute("SELECT d.id,d.feedback FROM preparations p JOIN decisions d ON d.id=p.decision_id WHERE p.job_id=? AND d.choice='continue'",(job['job_id'],)).fetchone()
+                    # a held save handed back: what to read is kept sealed with the run before (Store.hand_back_held)
+                    back=preparation_state.hand_back_note(db,after['id'][len(HANDED_BACK):]) if after and after['id'].startswith(HANDED_BACK) else None
+                if after:job['next_step']=back or after['feedback']
             if chosen:
                 step=json.loads(chosen['payload'])
                 job['next_step']=step['instructions']
@@ -648,7 +650,9 @@ class PreparationApp:
         if memory:request['_memory'],request['_memory_for']=memory.rows(),memory.purpose  # a retry resends its first start, with that start's list
         result=runner(request)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
-            self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
+            with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
+                holding=preparation_state.held(db,job['job_id'])
+            if not holding:self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
         if request.get('_memory') and result.get('status')=='admitted':
             memory_use.record(self.store,request.get('_memory_for') or 'preparation',request['_memory'],job['job_id'],job['suggestion_id'])
         if 'fast' in request and result.get('status')=='admitted':
@@ -664,6 +668,10 @@ class PreparationApp:
             elif status=='admitted':
                 db.execute("UPDATE preparation_runs SET status='running' WHERE job_id=?",(job['job_id'],))
             if not current or current['job_id']!=job['job_id'] or current['status'] not in ('starting','running'):return
+            # Its save is held for Slack's reads: that save lands, goes back to the run, or fails by itself
+            # (handled_check.held_release, within HOLD_SECONDS + HELD_GRACE). Neither the run's end nor the deadline drops it.
+            held=preparation_state.held(db,job['job_id'])
+            if held and status in preparation_state.TERMINAL:return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
                 db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
@@ -707,7 +715,7 @@ class PreparationApp:
                 # itself once the Gateway answers, with its full time from then.
                 db.execute("UPDATE preparations SET error='openclaw_unavailable',retry_at=?,updated_at=? WHERE job_id=?",
                            ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),job['job_id']))
-            elif (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(current['started_at'] or current['created_at'])).total_seconds()>PREPARATION_DEADLINE_SECONDS:
+            elif not held and (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(current['started_at'] or current['created_at'])).total_seconds()>PREPARATION_DEADLINE_SECONDS:
                 preparation_overdue(db,dict(current),self.store.code_version)
             elif status=='unavailable':
                 # Keep the same admission ID and original deadline through short outages.

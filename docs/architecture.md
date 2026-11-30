@@ -242,9 +242,20 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
   lists only the messages new since the run's last read of that conversation. A run that waits for Slack to read a
-  conversation (`slack_read`, or a save held until Slack has read the people's conversations) waits inside that one
-  call, up to 4 minutes, instead of sleeping and asking again. A tool call resends the whole session, so each call
-  saved is a large share of a run.
+  conversation (`slack_read`) waits inside that one call, up to 4 minutes, instead of sleeping and asking again. A
+  tool call resends the whole session, so each call saved is a large share of a run. A message or handoff saved while
+  Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
+  (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
+  minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
+  judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read
+  (sealed with the run, `preparation_runs.held_note`), since its draft may be stale. That happens once per save, with
+  the retries it had left. It gets one judgment turn at most: after a hand-back, a turn with no answer for it, or no
+  turn before the 15 minutes are up (resting, paused), it lands as it is and the
+  shown to-do's own check reads what came. A restart carries on from the database, a newer run or a Stop drops the held
+  save, a release never saves a hold the run replaced meanwhile, and one that can't be released ends the run as without
+  a result, with its retry (`machine/app/handled_check.py`, `held_release`). Under OpenClaw's Code Mode a call that runs
+  long makes the model ask `wait` again and again, each a turn that resends the session, and a run that gave up lost
+  its save.
 - **A lean turn.** Every Machine run, a Do it and the to-do's chat included, gets OpenClaw's smaller prompt (the one
   for sub-agents) and none of the workspace's own files (`AGENTS.md`, `SOUL.md`, `IDENTITY.md`); the plugin adds
   `USER.md` and the instructions it needs (`PREPARATION.md` for a Do it). Your rules on how drafts come out belong in

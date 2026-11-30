@@ -37,7 +37,7 @@ class HandBack(unittest.TestCase):
             self.job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0]
         self.fresh()
         self.held = []  # what the conversation check says to the next saves with a step, in order
-        self.app.handled_gate = lambda sid, job, actions, wait=0: self.held.pop(0) if self.held and actions else None
+        self.app.handled_gate = lambda sid, job, actions, held=False: self.held.pop(0) if self.held and actions else None
 
     def fresh(self):
         """The run is on its way, nothing saved yet."""
