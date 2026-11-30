@@ -5,9 +5,12 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import unittest
+from unittest.mock import patch
 
 import chat_model
+from machine import openclaw_cli
 import machine.actions as machine_actions
 import machine.main as machine_main
 import timeutil
@@ -59,6 +62,25 @@ class Catalog(unittest.TestCase):
         catalog = chat_model.Catalog(reader=lambda config: replies.pop(0))
         self.assertEqual(len(catalog.refresh(self.config)), 3)
         self.assertEqual(len(catalog.refresh(self.config, force=True)), 3)
+
+    def test_the_owners_picker_waits_its_turn_and_the_background_reading_skips(self):
+        """machine/openclaw_cli.py: while another `openclaw` command runs, the worker's reading starts nothing and keeps
+        the last list; the owner's model picker waits for the slot and gets the list."""
+        gate = threading.BoundedSemaphore(1)
+        ok = lambda args, **kw: subprocess.CompletedProcess(args, 0, json.dumps(REPLY), '')
+        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', ok):
+            gate.acquire()  # another command holds the only slot
+            catalog = chat_model.Catalog()
+            self.assertIsNone(catalog.refresh(self.config))  # background: nothing read, nothing kept
+            got = []
+            owner = threading.Thread(target=lambda: got.append(catalog.refresh(self.config, owner=True)))
+            owner.start()
+            owner.join(0.2)
+            self.assertTrue(owner.is_alive(), 'the owner waits for the slot')
+            gate.release()
+            owner.join(5)
+        self.assertEqual(len(got[0]), 3)
+        self.assertEqual(catalog.models, got[0])
 
     def test_the_main_models_levels_come_from_its_session_when_the_list_has_none(self):
         # A hosted Gateway listed the main model without its levels: the chat showed the model but no thinking picker

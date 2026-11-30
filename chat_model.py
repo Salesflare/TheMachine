@@ -27,6 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 # Every thinking level OpenClaw knows, from none to most; a model supports some of them.
 LEVELS = ('off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra')
@@ -182,13 +183,16 @@ def served(row):
     return {} if got == seen['requestedTier'] else {'served': str(got or 'rejected')[:40]}
 
 
-def gateway_call(config, method, params, run=subprocess.run):
-    """One read-only Gateway RPC (a short client, no model call); its JSON reply, or None."""
+def gateway_call(config, method, params, run=openclaw_cli.try_run):
+    """One read-only Gateway RPC (a short client, no model call); its JSON reply, or None. Background work: raises
+    openclaw_cli.SlotBusy while another `openclaw` command runs."""
     try:
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', method, '--json',
                       '--timeout', '30000', '--params', json.dumps(params)],
                      capture_output=True, text=True, timeout=60)
         reply = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     return reply if result.returncode == 0 and isinstance(reply, dict) else None
@@ -231,29 +235,35 @@ def fill_levels(models, config, session):
     return models
 
 
-def read_catalog(config, run=subprocess.run):
-    """The Gateway's model list, parsed; None when it can't be read. When the main model is missing or comes without
-    its thinking levels, the latest session says them (fill_levels)."""
-    reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)
-    if not reply or not isinstance(reply.get('models'), list):
+def read_catalog(config, run=openclaw_cli.try_run):
+    """The Gateway's model list, parsed; None when it can't be read, or not now (another `openclaw` command runs: the
+    last reading stays and the next round reads it). When the main model is missing or comes without its thinking
+    levels, the latest session says them (fill_levels)."""
+    try:
+        reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)
+        if not reply or not isinstance(reply.get('models'), list):
+            return None
+        models = parse_catalog(reply, config)
+        main_model = main(config)[0]
+        if main_model and not any(m['ref'] == main_model and len(m['levels']) > 1 for m in models):
+            models = fill_levels(models, config, session_levels(gateway_call(config, 'sessions.list', {'limit': 1}, run)))
+    except openclaw_cli.SlotBusy:
         return None
-    models = parse_catalog(reply, config)
-    main_model = main(config)[0]
-    if main_model and not any(m['ref'] == main_model and len(m['levels']) > 1 for m in models):
-        models = fill_levels(models, config, session_levels(gateway_call(config, 'sessions.list', {'limit': 1}, run)))
     return models
 
 
 class Catalog:
-    """The last good reading of the model list, read again when CATALOG_SECONDS old (from the model usage worker)."""
+    """The last good reading of the model list, read again when CATALOG_SECONDS old (from the model usage worker).
+    owner=True: the owner waits on it (the model picker, Help with a picked model), so a reading waits its turn for an
+    `openclaw` command (openclaw_cli.run); else it is background work that keeps the last reading while one runs."""
 
     def __init__(self, reader=read_catalog):
         self.reader, self.models, self.read_at = reader, None, 0.0
 
-    def refresh(self, config, force=False):
+    def refresh(self, config, force=False, owner=False):
         if not force and self.models is not None and time.monotonic() - self.read_at < CATALOG_SECONDS:
             return self.models
-        found = self.reader(config)
+        found = self.reader(config, openclaw_cli.run) if owner and self.reader is read_catalog else self.reader(config)
         if found is not None:
             self.models, self.read_at = found, time.monotonic()
         return self.models

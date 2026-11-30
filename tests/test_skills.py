@@ -407,6 +407,28 @@ class OpenClawSkills(unittest.TestCase):
         # ...and the fresh list is what the next start shows
         self.assertIn('fresh-one', {r['name'] for r in self.catalog().raw})
 
+    def test_the_background_read_skips_while_openclaw_is_busy_and_the_owners_asks_wait(self):
+        """machine/openclaw_cli.py: the worker's read never waits for another `openclaw` command (the kept list stays and
+        it reads again on its next minute); an install or the owner's own refresh waits its turn, and says when it ran out."""
+        from unittest.mock import patch
+        from machine import openclaw_cli
+        self.catalog().load()  # a list kept on disk
+        gate = skills.threading.BoundedSemaphore(1)
+        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', self.oc.run):
+            catalog = skills.Catalog({'openclaw': '/bin/openclaw', 'database': str(Path(self.temp.name) / 'events.sqlite')}, fetch=self.oc.fetch)
+            self.assertIs(catalog.run, openclaw_cli.run)
+            calls = len(self.oc.calls)
+            gate.acquire()  # another command holds the only slot
+            with self.assertLogs(skills.LOG, 'INFO') as logs:
+                self.assertIn('trello', {r['name'] for r in catalog.load(wait=False)})
+            self.assertEqual(logs.output, ['INFO:personal-assistant:skills catalog busy'])
+            self.assertEqual((catalog.stale, catalog.error, len(self.oc.calls)), (True, '', calls))  # read again soon
+            with self.assertRaisesRegex(ValueError, 'Your Machine is busy'):
+                catalog._cli(['skills', 'list'], timeout=0.05)
+            skills.threading.Timer(0.1, gate.release).start()  # the other command ends in a moment
+            catalog.load()
+            self.assertEqual((catalog.stale, len(self.oc.calls)), (False, calls + 1))
+
     def test_with_nothing_kept_yet_the_request_says_loading_and_never_runs_openclaw_itself(self):
         ran_in, release = [], skills.threading.Event()
         request = skills.threading.current_thread()

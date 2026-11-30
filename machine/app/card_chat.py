@@ -159,13 +159,13 @@ class CardChatApp:
             run_record.heard(db, self.config, suggestion_id, found.get('messages'), not found.get('hasMore'), now())
         return {**result, 'items': chat_items(found.get('messages'), owner, results), 'more': bool(found.get('hasMore'))}
 
-    def chat_models(self, read=True):
+    def chat_models(self, read=True, owner=False):
         """The models a chat can pick (chat_model.Catalog), read again when old; read=False: the last reading only.
-        None when there is none."""
+        None when there is none. owner=True: the owner waits on it, so a reading waits its turn (chat_model.Catalog)."""
         catalog = getattr(self, 'chat_catalog', None)
         if catalog is None:
             catalog = self.chat_catalog = chat_model.Catalog()
-        return catalog.refresh(self.config) if read else catalog.models
+        return catalog.refresh(self.config, owner=owner) if read else catalog.models
 
     def chat_model_view(self):
         """Settings, Model and the chat pill: the models the sign-in offers, with their thinking levels, and the default
@@ -183,7 +183,7 @@ class CardChatApp:
         the next turn; OpenClaw's config and its Gateway are left as they are."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This can’t be changed on this Machine.')
-        models = self.chat_models()
+        models = self.chat_models(owner=True)
         picked = chat_model.check(args, models, {**self.config, 'chat_model': None})
         value = chat_model.minimal({**self.config, 'chat_model': None}, models, picked) or None
         save_hours(self.config_path, {'chat_model': value})
@@ -196,7 +196,7 @@ class CardChatApp:
         suggestion_id = str(args.get('suggestion_id') or '')
         if not re.fullmatch(r'[a-f0-9]{16}', suggestion_id):
             raise ValueError('Unknown suggestion')
-        models = self.chat_models()
+        models = self.chat_models(owner=True)
         picked = chat_model.check(args, models, self.config)
         keep = chat_model.minimal(self.config, models, picked)
         with self.store.connect() as db:

@@ -38,6 +38,7 @@ import timeutil
 import unicodedata
 import uuid
 from pathlib import Path
+from machine import openclaw_cli
 from machine.dashboard_link import dashboard_link
 
 # GBrain's read operations reviews may use (scope read, not mutating, in GBrain's operation manifest). Never put_page,
@@ -101,7 +102,7 @@ def now():
 class Brain:
     """The owner's GBrain through its own CLI (`gbrain call <tool> <json>`), and its link in OpenClaw."""
 
-    def __init__(self, config, run=subprocess.run, which=shutil.which, environ=None):
+    def __init__(self, config, run=openclaw_cli.run_any, which=shutil.which, environ=None):
         self.config, self.run, self.which = config or {}, run, which
         self.environ = os.environ if environ is None else environ
 

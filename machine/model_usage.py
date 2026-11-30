@@ -20,13 +20,15 @@ import portable
 from timeutil import now
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
+from machine import openclaw_cli
 
 LAYER = 1
 
 
-def usage_status(config, run=subprocess.run):
+def usage_status(config, run=openclaw_cli.try_run):
     """The running OpenClaw Gateway's own usage reading (`usage.status`): a short RPC client, not a second Gateway,
-    and no model call. The raw reply, or None."""
+    and no model call. The raw reply, or None (also while another `openclaw` command runs: background work skips,
+    openclaw_cli.try_run, and the last reading stays)."""
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'gateway', 'call', 'usage.status', '--json',
                       '--timeout', '60000', '--params', '{}'], capture_output=True, text=True, timeout=90)
@@ -36,7 +38,7 @@ def usage_status(config, run=subprocess.run):
     return data if isinstance(data, dict) else None
 
 
-def model_usage(config, run=subprocess.run, reply=None):
+def model_usage(config, run=openclaw_cli.try_run, reply=None):
     """How much of its limits the AI sign-in reports used (ChatGPT: the 5-hour and weekly windows), as the running
     OpenClaw Gateway reads it (`usage.status`): a short RPC client, not a second Gateway. Only names, labels,
     percentages and reset times are kept; None when nothing is known."""

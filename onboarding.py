@@ -36,6 +36,7 @@ import message_seal
 import portable
 import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
+from machine import openclaw_cli
 from machine import services as service_registry
 from machine.sources import calendar_setup, groups, imap_setup, teams_setup
 from machine.dashboard_link import dashboard_address
@@ -382,7 +383,7 @@ def run(args, **kwargs):
     kwargs.setdefault('capture_output', True)
     kwargs.setdefault('text', True)
     try:
-        return subprocess.run(args, timeout=kwargs.pop('timeout', 60), **kwargs)
+        return openclaw_cli.run_any(args, timeout=kwargs.pop('timeout', 60), **kwargs)
     except (OSError, subprocess.TimeoutExpired) as error:
         return subprocess.CompletedProcess(args, 127, '', str(error))
 

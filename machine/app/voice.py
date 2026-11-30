@@ -6,6 +6,7 @@ from pathlib import Path
 import threading
 import time
 
+from machine import openclaw_cli
 from machine.actions import VOICE_ACTIONS
 from machine.config import ROOT
 from machine.model_usage import node_bin
@@ -29,21 +30,31 @@ class VoiceApp:
             self._voice = voice_input.Voice(Path(self.config['database']).expanduser().parent / 'voice', self.config)
         return self._voice
 
-    def voice_openai(self, check=False, wait=False):
+    def voice_openai(self, check=False, wait=False, owner=False):
         """Whether OpenClaw has OpenAI access that can transcribe (an API key, or a ChatGPT sign-in where the account allows
         it), kept 10 minutes; None until known. Asking OpenClaw takes it 10 to 20 seconds on a busy Machine, so with check
         a stale answer is refreshed in the background and what is known now comes back at once (Settings never waits on
-        it); only wait=True (the background worker, a clip when nothing is known yet) waits for the answer."""
+        it); only wait=True (the background worker, a clip when nothing is known yet) waits for the answer. Only the
+        owner's own asks (owner=True) wait for another `openclaw` command to finish; the rest skip while one runs
+        (openclaw_cli.try_run) and keep what was known."""
         kept = getattr(self, '_voice_openai', None)
+        run = openclaw_cli.run if owner else openclaw_cli.try_run
+
+        def read():
+            try:
+                self._voice_openai = (time.monotonic() + 600, voice_input.openai_ready(self.config, run))
+            except openclaw_cli.SlotBusy:  # not known yet: asked again next time, nothing kept
+                LOG.info('voice openai check busy')
+            return getattr(self, '_voice_openai', None)
         if check and (not kept or kept[0] < time.monotonic()):
             if wait:
-                kept = self._voice_openai = (time.monotonic() + 600, voice_input.openai_ready(self.config))
+                kept = read()
             else:
                 lock = self.__dict__.setdefault('_voice_openai_lock', threading.Lock())
                 if lock.acquire(blocking=False):
                     def refresh():
                         try:
-                            self._voice_openai = (time.monotonic() + 600, voice_input.openai_ready(self.config))
+                            read()
                         finally:
                             lock.release()
                     threading.Thread(target=refresh, daemon=True, name='voice-openai').start()
@@ -64,7 +75,7 @@ class VoiceApp:
         """Settings, Voice input, and the mic in the dashboard's message boxes. A clip is only ever in memory here, and the
         log has only its length (voice_input.py)."""
         with self.store.connect() as db:
-            prefs = (voice_input.set_prefs(db, args, (self.voice_openai() or self.voice_openai(True, wait=True)) if args.get('engine') == 'openai' else False)
+            prefs = (voice_input.set_prefs(db, args, (self.voice_openai() or self.voice_openai(True, wait=True, owner=True)) if args.get('engine') == 'openai' else False)
                      if name == 'voice_prefs' else voice_input.prefs(db))
         if name in ('voice_status', 'voice_prefs'):
             view = self.voice_view(prefs, check=bool(args.get('settings')) or name == 'voice_prefs')
@@ -87,7 +98,7 @@ class VoiceApp:
         frames, seconds = voice_input.pcm(data)
         if not prefs['language'] and args.get('language') in voice_input.LANGUAGES:   # a later part: the language heard first
             prefs = {**prefs, 'language': args['language']}
-        openai = self.voice_openai(True, wait=self.voice_openai() is None) if prefs['engine'] == 'auto' else self.voice_openai()
+        openai = self.voice_openai(True, wait=self.voice_openai() is None, owner=True) if prefs['engine'] == 'auto' else self.voice_openai()
         engine = voice_input.engine_for(prefs, openai)
         local_ready = self.dictation.ready(prefs['model'])
         if engine == 'openai':

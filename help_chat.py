@@ -32,7 +32,7 @@ import i18n
 import locale_prefs
 from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
-from machine import openclaw_gateway
+from machine import openclaw_cli, openclaw_gateway
 from machine.owner_error import OwnerError
 
 ROOT = Path(__file__).resolve().parent
@@ -58,8 +58,9 @@ _asked = []
 
 class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
-    when the model took longer than the turn may (too_long), else None: other places that ask a model say which one
-    the owner gets (machine/app/search_ask.py ask_error)."""
+    when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
+    `openclaw` command held the slot all along (busy), else None: other places that ask a model say which one the
+    owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):
         super().__init__(*args)
@@ -69,6 +70,12 @@ class Unavailable(Exception):
 def too_long():
     """The error for a model turn that ran out of time, as every route says it (the CLI, the helper, the direct one)."""
     return Unavailable(t('Help took too long to answer. Try again.'), reason='late')
+
+
+def busy():
+    """The error for a model turn that never started: another `openclaw` command held the slot for all its time
+    (machine/openclaw_cli.py). Nothing is wrong with the model or its sign-in."""
+    return Unavailable(t('Your Machine is busy. Try again in a moment.'), reason='busy')
 
 
 def heading_id(text):
@@ -355,8 +362,10 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
     if waited is None:
         raise Unavailable(t('Help can’t reach your model right now.'))
     try:
-        result = subprocess.run(args, capture_output=True, text=True, timeout=max(timeout - waited, 1))
+        result = openclaw_cli.run(args, capture_output=True, text=True, timeout=max(timeout - waited, 1))
         data = json.loads(result.stdout or '{}')
+    except openclaw_cli.SlotBusy:  # never asked: another `openclaw` command held the slot all along
+        raise busy() from None
     except subprocess.TimeoutExpired:
         raise too_long() from None
     except (OSError, ValueError):

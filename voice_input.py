@@ -49,6 +49,7 @@ from pathlib import Path
 
 import locale_prefs
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 ROOT = Path(__file__).resolve().parent
 REQUIREMENTS = ROOT / 'voice-requirements.txt'
@@ -474,13 +475,15 @@ class Voice:
                 process.kill()
 
 
-def openai_ready(config, run=subprocess.run):
+def openai_ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
-    audio providers list."""
+    audio providers list. Raises openclaw_cli.SlotBusy when it got no slot: not known yet (never kept as a no)."""
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
         providers = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return False
     return any(isinstance(p, dict) and p.get('id') == 'openai' and p.get('configured') for p in providers or [])
@@ -496,7 +499,7 @@ def wav_bytes(frames):
     return out.getvalue()
 
 
-def openai_transcribe(config, root, frames, language, run=subprocess.run):
+def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
     """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call."""
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))
@@ -510,6 +513,8 @@ def openai_transcribe(config, root, frames, language, run=subprocess.run):
         try:
             result = run(command, capture_output=True, text=True, timeout=120)
             answer = json.loads(result.stdout)
+        except openclaw_cli.SlotBusy as error:  # never asked: OpenAI is not at fault
+            raise OwnerError('Your Machine is busy. Try again in a moment.') from error
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     finally:

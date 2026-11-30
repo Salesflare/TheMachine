@@ -10,6 +10,7 @@ import threading
 import time
 
 from machine import openclaw_gateway
+from machine import openclaw_cli
 
 # Background work never runs on these models (several times the cost for the same result): a cheaper one instead, the
 # first the owner's model allowlist names. With an allowlist that allows any, the last: one every OpenClaw we support
@@ -96,14 +97,15 @@ _model_reading = set()  # models whose `models status` is being read in the back
 _model_lock = threading.Lock()
 
 
-def model_ready(config=None, run=subprocess.run, wait=True):
+def model_ready(config=None, run=openclaw_cli.run, wait=True):
     """Whether the main model can run, as `openclaw models status` says (no model call; the same reading a hosted
     Machine's health report uses): its provider has a sign-in or key, and any provider in use without one is only a
     fallback's. None when that can't be read. Cached a short while; a not-ready answer for less long.
 
     wait=False never runs the command on the caller's thread (a request answering the status poll: one `openclaw`
     process takes 20 s or more on a busy Machine): the last reading, even an expired one, or None before the first,
-    while one background thread reads it again."""
+    while one background thread reads it again. That read is background work: it skips while another `openclaw`
+    command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again."""
     model = main_model()
     if not model:
         return False
@@ -118,7 +120,7 @@ def model_ready(config=None, run=subprocess.run, wait=True):
     if start:
         def read():
             try:
-                _read_model_ready(model, config, run)
+                _read_model_ready(model, config, openclaw_cli.try_run if run is openclaw_cli.run else run)
             finally:
                 with _model_lock:
                     _model_reading.discard(model)

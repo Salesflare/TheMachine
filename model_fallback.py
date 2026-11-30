@@ -23,6 +23,7 @@ from pathlib import Path
 import claude_print
 import model_budget
 from machine import openclaw_gateway
+from machine import openclaw_cli
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -72,7 +73,7 @@ def _run_json(run, args, timeout):
     return result.returncode, data if isinstance(data, dict) else {}, getattr(result, 'stderr', '')
 
 
-def turn(config, model=None, run=subprocess.run):
+def turn(config, model=None, run=openclaw_cli.run):
     """(ok, data, stderr): one tiny fixed-prompt turn through the Gateway on `model` alone, else on the main model.
 
     API keys and the ChatGPT sign-in: `openclaw infer model run --gateway`, a raw model call (no tools, no session).
@@ -82,7 +83,9 @@ def turn(config, model=None, run=subprocess.run):
     claude = claude_print.ref(config, model or configured(config)[0] or None)
     if claude:
         try:
-            return True, {'outputs': [{'text': claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, run, gateway=True)}]}, ''
+            # Claude Code is not an `openclaw` command: it takes no slot (openclaw_cli.ungated)
+            text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=True)
+            return True, {'outputs': [{'text': text}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''
     if openclaw_gateway.wait(config) is None:  # a starting Gateway: the command's startup cleanup would end it
@@ -94,10 +97,13 @@ def turn(config, model=None, run=subprocess.run):
     return code == 0 and data.get('ok') is True and any(t.strip() for t in texts), data, stderr
 
 
-def probe(config, model, run=subprocess.run):
-    """One tiny turn on `model` alone through the Gateway (turn). True when it answered."""
+def probe(config, model, run=openclaw_cli.try_run):
+    """One tiny turn on `model` alone through the Gateway (turn). True when it answered; None when it never started
+    because another `openclaw` command ran (background work: openclaw_cli.try_run), so it is checked on a later round."""
     try:
         return turn(config, model, run)[0]
+    except openclaw_cli.SlotBusy:
+        return None
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -137,6 +143,9 @@ class Health:
                 continue
             seen['tried'] = now_s
             passed = self.check(config, model)
+            if passed is None:  # not checked (no slot free): neither works nor failed, and the round ends here
+                seen.pop('tried', None)
+                break
             with self.lock:
                 seen['ok' if passed else 'failed'] = time.time()
             if passed:

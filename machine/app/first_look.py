@@ -10,7 +10,7 @@ import time
 import activity
 import chat_model
 import graph
-from machine import claude_signin
+from machine import claude_signin, openclaw_cli
 from machine.config import LOG
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
@@ -260,6 +260,10 @@ class FirstLookApp:
             other = not main and bool(found) and found.get('model') == model and not self.first_look_over(db) and (
                 not found.get('ok') or self.first_look_failing(db)) and model_check.due_fallback(found, current)
         if not (main or other):
+            if getattr(self, '_agent_warm_again', False):  # a warm-up that got no slot: tried again on a later round
+                self._model_check_thread = threading.Thread(target=self.agent_warm_up, name='agent-warm-up', daemon=True)
+                self._model_check_thread.start()
+                return self._model_check_thread
             return None
         self._model_check_thread = threading.Thread(target=self.model_check_run, args=(model, main), name='model-check', daemon=True)
         self._model_check_thread.start()
@@ -315,6 +319,11 @@ class FirstLookApp:
                 LOG.info('model check fallback=%s', bool(other.get('fallback')))
                 found = other
             return found
+        except openclaw_cli.SlotBusy:
+            # Another `openclaw` command held the slot all along: nothing was checked, nothing saved, so the check (or
+            # the look for a fallback) is due again on the next round. Not a failure: no error report, no stale sign-in.
+            LOG.info('model check busy')
+            return None
         except Exception as error:  # noqa: BLE001 - checked again on a later round
             LOG.error('model check error=%s', type(error).__name__)
             return None
@@ -322,15 +331,22 @@ class FirstLookApp:
     def agent_warm_up(self, run=None):
         """Once per start, after the AI's check passed and before any review ran: the Gateway's agent runtime readied
         for the first look (model_check.warm_up, no model call), so the first review reaches the model sooner. A stand-in
-        check (`run`, the tests') warms only through `self.model_warm_up`, never the real Gateway."""
+        check (`run`, the tests') warms only through `self.model_warm_up`, never the real Gateway. Background work: while
+        another `openclaw` command runs it waits for a later round of model_check_kick (openclaw_cli.SlotBusy)."""
         warm = getattr(self, 'model_warm_up', None) or (model_check.warm_up if run is None else None)
+        self._agent_warm_again = False
         if not warm or getattr(self, '_agent_warmed', False):
             return None
         with self.store.connect() as db:
             if self.first_look_over(db) or db.execute('SELECT 1 FROM review_runs LIMIT 1').fetchone():
                 return None
         self._agent_warmed = True
-        ok, seconds = warm(self.config)
+        try:
+            ok, seconds = warm(self.config)
+        except openclaw_cli.SlotBusy:
+            self._agent_warmed, self._agent_warm_again = False, True
+            LOG.info('agent warm-up busy')
+            return None
         LOG.info('agent warm-up ok=%s seconds=%.1f', ok, seconds)
         return ok
 

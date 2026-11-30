@@ -52,6 +52,7 @@ import change_log
 import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
@@ -1059,7 +1060,7 @@ class Catalog:
     """What OpenClaw itself sees (`openclaw skills list --json`), kept for half an hour and refreshed on demand, plus
     ClawHub search, reading a ClawHub skill before installing it, and OpenClaw's own install and on/off setting."""
 
-    def __init__(self, config=None, run=subprocess.run, fetch=None, clock=time.time):
+    def __init__(self, config=None, run=openclaw_cli.run, fetch=None, clock=time.time):
         config = config or {}
         self.binary = str(config.get('openclaw') or 'openclaw')
         self.registry = str(config.get('clawhub_registry') or 'https://clawhub.ai').rstrip('/')
@@ -1100,12 +1101,18 @@ class Catalog:
             with contextlib.suppress(OSError):
                 temporary.unlink()
 
-    def _cli(self, args, timeout=60):
-        # No terminal and no colors: OpenClaw's own notices stay plain, and nothing waits on input
+    def _cli(self, args, timeout=60, wait=True):
+        # No terminal and no colors: OpenClaw's own notices stay plain, and nothing waits on input. wait=False: background
+        # work, which raises openclaw_cli.SlotBusy at once while another `openclaw` command runs (openclaw_cli.try_run)
         env = {**os.environ, 'NO_COLOR': '1', 'FORCE_COLOR': '0'}
+        run = openclaw_cli.try_run if not wait and self.run is openclaw_cli.run else self.run
         try:
-            done = self.run([self.binary, *args], capture_output=True, text=True, errors='replace', timeout=timeout,
-                            stdin=subprocess.DEVNULL, env=env)
+            done = run([self.binary, *args], capture_output=True, text=True, errors='replace', timeout=timeout,
+                       stdin=subprocess.DEVNULL, env=env)
+        except openclaw_cli.SlotBusy:
+            if not wait:
+                raise
+            raise ValueError('Your Machine is busy. Try again in a moment.') from None
         except (OSError, subprocess.TimeoutExpired) as error:
             raise ValueError('No answer in time. Try again.' if isinstance(error, subprocess.TimeoutExpired) else 'No answer. Try again.') from None
         return done
@@ -1122,8 +1129,8 @@ class Catalog:
         lines = [line for line in lines if line and not line.startswith(('OpenClaw ', '🦞'))]
         return one_line(lines[-1] if lines else 'Refused without a reason', 300)
 
-    def _json(self, args, timeout=60, key=None):
-        done = self._cli([*args, '--json'], timeout)
+    def _json(self, args, timeout=60, key=None, wait=True):
+        done = self._cli([*args, '--json'], timeout, wait)
         data = json_in(done.stdout, key)
         if data is None and not done.returncode:
             data = json_in(done.stderr, key)
@@ -1135,17 +1142,19 @@ class Catalog:
             raise ValueError(self._reason(done) if done.returncode else 'The answer could not be read. Try again.')
         return data
 
-    def load(self):
-        """Asks OpenClaw for every skill it has (about two seconds). Keeps the last good list when it fails."""
+    def load(self, wait=True):
+        """Asks OpenClaw for every skill it has (about two seconds). Keeps the last good list when it fails. wait=False
+        (the worker, load_soon): while another `openclaw` command runs, nothing is asked and the list, kept, is read
+        again on the worker's next minute."""
         try:
             try:
-                data = self._json(['skills', 'list'], key='skills')
+                data = self._json(['skills', 'list'], key='skills', wait=wait)
             except ValueError as error:
                 # `skills list` gives the Gateway 1.5 seconds, which a busy small server can miss; the Gateway's own
                 # skills.status, with time to answer, is the same report
                 LOG.warning('skills list error=%s; asking the Gateway', error)
                 try:
-                    data = self._json(['gateway', 'call', 'skills.status', '--timeout', '30000', '--params', '{}'], 60, key='skills')
+                    data = self._json(['gateway', 'call', 'skills.status', '--timeout', '30000', '--params', '{}'], 60, key='skills', wait=wait)
                 except ValueError:
                     raise error from None
             found = data.get('skills') if isinstance(data, dict) else None
@@ -1156,6 +1165,10 @@ class Catalog:
                 self.at, self.error, self.stale = self.clock(), '', False
                 raw, at = self.raw, self.at
             self._save(raw, at)
+        except openclaw_cli.SlotBusy:
+            LOG.info('skills catalog busy')
+            with self.lock:
+                self.stale = True  # not asked: the worker asks again on its next minute
         except ValueError as error:
             LOG.warning('skills catalog error=%s', error)
             with self.lock:
@@ -1172,7 +1185,7 @@ class Catalog:
             return
         while True:
             if self.stale or self.clock() - self.at >= CATALOG_SECONDS - 5:
-                self.load()
+                self.load(wait=False)
             if stop.wait(60):
                 return
 
@@ -1193,7 +1206,7 @@ class Catalog:
 
         def load():
             try:
-                self.load()
+                self.load(wait=False)
             finally:
                 self.loading = False
         threading.Thread(target=load, name='skills-catalog', daemon=True).start()

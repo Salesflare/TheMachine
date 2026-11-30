@@ -20,6 +20,7 @@ import browser_viewer
 import locale_prefs
 import next_actions
 import preparation_state
+from machine import openclaw_cli
 from machine.cards import HANDOFF
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
@@ -101,7 +102,7 @@ def recover_browser(profile, own_cdp=False, config=None):
     BROWSER_RECOVERED[profile] = time.monotonic()
     try:
         def browser(*args):
-            return subprocess.run(['openclaw', 'browser', '--browser-profile', profile, *args], capture_output=True, text=True, timeout=90)
+            return openclaw_cli.run(['openclaw', 'browser', '--browser-profile', profile, *args], capture_output=True, text=True, timeout=90)
         try:
             status = browser('--json', 'status')
             state = json.loads(status.stdout) if status.returncode == 0 else None

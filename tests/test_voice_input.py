@@ -567,6 +567,23 @@ class Api(unittest.TestCase):
         self.app._voice_openai = (time.monotonic() + 600, False)
         self.app._voice_oa = NoOpenAIWorker()   # the CLI path, unless a test says otherwise
 
+    def test_while_openclaw_is_busy_no_openai_is_never_kept_and_a_clip_says_busy(self):
+        """machine/openclaw_cli.py: the check that got no slot is "not known yet", never a 10-minute no; a clip that
+        waited out its time for one tells the owner the Machine is busy, not that OpenAI didn't answer."""
+        from machine import openclaw_cli
+        from machine.owner_error import OwnerError
+
+        def busy(*args, **kw):
+            raise openclaw_cli.SlotBusy('openclaw', 0)
+        del self.app._voice_openai
+        with patch.object(v, 'openai_ready', busy), self.assertLogs(a.LOG, 'INFO'):
+            self.assertIsNone(self.app.voice_openai(True, wait=True))
+        self.assertFalse(hasattr(self.app, '_voice_openai'))
+        with patch.object(v, 'openai_ready', lambda config, run=None: True):
+            self.assertTrue(self.app.voice_openai(True, wait=True))
+        with self.assertRaisesRegex(OwnerError, 'busy'), tempfile.TemporaryDirectory() as root:
+            v.openai_transcribe({}, root, b'\0' * 3200, None, run=busy)
+
     def clip(self, seconds=1.0):
         return {'data': base64.b64encode(wav(seconds)).decode()}
 
@@ -713,7 +730,7 @@ class Api(unittest.TestCase):
     def test_settings_never_wait_on_the_openai_check(self):
         slow = threading.Event()
 
-        def ready(config):
+        def ready(config, run=None):
             slow.wait(5)
             return True
         del self.app._voice_openai

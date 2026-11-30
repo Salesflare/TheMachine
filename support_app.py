@@ -91,7 +91,7 @@ class SupportApp:
             model, thinking = '/'.join(swap) if swap else None, None
             own = chat_model.clean({'model': args.get('model'), 'thinking': args.get('thinking')})
             if chat_model.chosen(self.config, own):  # a model picked for Help or for chats (chat_model.py)
-                models = self.chat_models()
+                models = self.chat_models(owner=True)
                 picked = chat_model.resolve(self.config, models, chat_model.check(own, models, self.config) if own else {})
                 model, thinking = picked['model'] or model, picked['thinking']
             try:
