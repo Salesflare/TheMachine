@@ -49,7 +49,7 @@ def raw(mid='VOICE-1', chat=CHAT, at=None, **more):
 class OpenClaw:
     """`openclaw infer audio ...`, faked: providers says whether one is configured; transcribe answers `said`."""
     def __init__(self, said=SAID, configured=True, ok=True):
-        self.said, self.configured, self.ok, self.calls, self.files, self.refuse = said, configured, ok, [], [], None
+        self.said, self.configured, self.ok, self.calls, self.files, self.refuse, self.bad = said, configured, ok, [], [], None, None
 
     def __call__(self, command, **kw):
         self.calls.append(command)
@@ -57,8 +57,9 @@ class OpenClaw:
             return subprocess.CompletedProcess(command, 0, json.dumps([{'id': 'openai', 'configured': self.configured}]), '')
         path = Path(command[command.index('--file') + 1])
         self.files.append((path, path.is_file() and path.read_bytes()[:4], oct(path.parent.stat().st_mode & 0o777)))
-        if self.refuse:  # the provider said no: OpenClaw's error on stderr
-            return subprocess.CompletedProcess(command, 1, '', self.refuse)
+        if self.refuse or (self.bad and path.stat().st_size == self.bad):  # a failure: OpenClaw's message on stderr only
+            # a clip's own error can read like an account problem: words are never what decides
+            return subprocess.CompletedProcess(command, 1, '', self.refuse or 'Error: this file is not allowed, credential check skipped (403)')
         if not self.ok:
             return subprocess.CompletedProcess(command, 1, '', 'no audio provider')
         return subprocess.CompletedProcess(command, 0, json.dumps({'ok': True, 'provider': 'openai', 'model': 'transcribe-made-up',
@@ -68,14 +69,15 @@ class OpenClaw:
 class Source:
     """wacli's media download, faked: writes the made-up clip where it was asked to."""
     def __init__(self, data=None, fail=False):
-        self.data, self.fail, self.calls = ogg() if data is None else data, fail, []
+        self.data, self.fail, self.calls, self.by_mid = ogg() if data is None else data, fail, [], {}
 
     def download(self, chat, mid, target):
         self.calls.append((chat, mid))
         if self.fail:
             raise sources.SourceError('whatsapp_media_unavailable')
-        Path(target).write_bytes(self.data)
-        return {'path': str(target), 'bytes': len(self.data), 'mime_type': 'audio/ogg'}
+        data = self.by_mid.get(mid, self.data)
+        Path(target).write_bytes(data)
+        return {'path': str(target), 'bytes': len(data), 'mime_type': 'audio/ogg'}
 
 
 class VoiceTests(unittest.TestCase):
@@ -270,51 +272,81 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(any('transcribe' in c for c in self.openclaw.calls))
         self.assertEqual((self.body()[0], self.body(HOME, 'VOICE-2')[0]), ('Sent audio', 'Sent audio'))
 
-    def test_a_provider_that_says_no_counts_no_try_and_the_note_waits(self):
+    def test_off_and_on_again_never_brings_back_one_that_waited(self):
         self.turn_on()
-        self.sync(WORK, raw(), raw('VOICE-2'))
-        for why in ('Error: OpenAI 401 Unauthorized: invalid api key', 'insufficient_quota: You exceeded your current quota',
-                    'OAuth token expired, sign in again'):
-            self.openclaw.refuse = why
-            app = self.app()
-            self.assertEqual(self.step(app), 0)
-            self.assertEqual([(n['status'], n['tries']) for n in self.notes()], [('waiting', 0)] * 2)
-            self.assertEqual(self.step(app), 0)  # held: nothing more is asked for a while
-            self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), 1)
-            self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-voice-*')), [])  # the audio still goes
-            self.openclaw.calls.clear()
+        self.turn_on(HOME, personal=True)
+        self.sync(WORK, raw())
+        self.sync(HOME, raw('VOICE-2'))
+        self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+        self.turn_on(HOME, personal=False)
+        self.assertEqual(self.notes(), [])  # gone as the switches went off, not at the next step
+        self.turn_on()
+        self.turn_on(HOME, personal=True)
+        self.assertEqual(self.step(), 0)
+        self.assertEqual(self.source.calls, [])
+        # one that somehow still waits from before the switch went on again is dropped before its download
+        with self.store.connect() as db:
+            db.execute("INSERT INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                       "SELECT 'wv_from_before',account_id,source_id,?,'VOICE-1','waiting',?,? FROM events WHERE account_id=?",
+                       (CHAT, (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=50)).isoformat(), timeutil.now(), WORK['id']))
+        self.assertEqual(self.step(), 0)
+        self.assertEqual((self.source.calls, self.notes()), ([], []))
+        self.assertEqual((self.body()[0], self.body(HOME, 'VOICE-2')[0]), ('Sent audio', 'Sent audio'))
+
+    def test_a_provider_that_is_down_counts_no_try_and_the_notes_wait(self):
+        # OpenClaw gives no error code, so its words are never read: different clips failing in a row is the provider
+        self.turn_on()
+        self.sync(WORK, raw(), raw('VOICE-2'), raw('VOICE-3'))
+        self.openclaw.refuse = 'Error: No transcript returned for audio'
+        app = self.app()
+        self.assertEqual(self.step(app), 0)
+        self.assertEqual(sorted(n['tries'] for n in self.notes()), [0, 0, 1])  # the first clip's own try, then the hold
+        self.assertEqual(self.step(app), 0)  # held: nothing more is asked for a while
+        self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), 2)
+        self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-voice-*')), [])  # the audio still goes
         self.openclaw.refuse = None
-        self.assertEqual(self.step(), 2)  # the hold ends (a new start here): written down after all
+        app = self.app()  # the hold ends
+        self.assertEqual(self.step(app) + self.step(app), 3)  # written down after all
+
+    def test_one_bad_clip_counts_its_own_tries_and_never_holds_the_rest(self):
+        self.turn_on()
+        self.source.by_mid = {'VOICE-1': ogg(pad=41)}  # a clip the provider can't write down, whatever it says
+        self.openclaw.bad = len(ogg(pad=41))
+        self.sync(WORK, raw(), raw('VOICE-2'), raw('VOICE-3'), raw('VOICE-4'))
+        app = self.app()
+        for _ in range(3):
+            self.step(app)
+        self.assertEqual({n['message_id']: (n['status'], n['tries']) for n in self.notes()},
+                         {'VOICE-1': ('failed', v.TRIES), 'VOICE-2': ('heard', 0), 'VOICE-3': ('heard', 0), 'VOICE-4': ('heard', 0)})
 
     def test_a_day_has_a_cap_and_the_rest_waits_for_the_next(self):
         self.turn_on()
         self.sync(WORK, *(raw(f'VOICE-{n}') for n in range(3)))
-        with self.store.connect() as db:  # today's cap almost used up, by notes written down earlier today
-            today = dt.datetime.fromisoformat(timeutil.now()).replace(hour=0, minute=0, second=1).isoformat()
-            yesterday = (dt.datetime.fromisoformat(today) - dt.timedelta(hours=2)).isoformat()
-            for n in range(v.DAILY - 1):
-                db.execute("INSERT INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at,asked_at) "
-                           "VALUES(?,?,?,?,?,'heard',?,?,?)", (f'wv_earlier{n}', WORK['id'], f'earlier-{n}', CHAT, f'E-{n}', today, today, today))
-            db.execute("INSERT INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at,asked_at) "
-                       "VALUES('wv_yesterday',?,'y-1',?,'Y-1','heard',?,?,?)", (WORK['id'], CHAT, yesterday, yesterday, yesterday))
+        now = timeutil.now()
+        with self.store.connect() as db:  # today's calls almost used up
+            for _ in range(v.DAILY - 1):
+                v.asking(db, now)
+            self.assertEqual(v.asked_today(db, now), v.DAILY - 1)
+            self.assertEqual(len(v.waiting(db, [WORK['id']], now)), 1)  # only what is left of today's
+        self.assertEqual(self.step(), 1)
         with self.store.connect() as db:
-            self.assertEqual(v.asked_today(db, timeutil.now()), v.DAILY - 1)  # yesterday's doesn't count
-            self.assertEqual(len(v.waiting(db, [WORK['id']], timeutil.now())), 1)  # only what is left of today's
-            db.execute("UPDATE whatsapp_voice_notes SET asked_at=? WHERE message_id='VOICE-0'", (today,))
-            self.assertEqual(v.waiting(db, [WORK['id']], timeutil.now()), [])  # the cap is reached: the rest waits
-            tomorrow = (dt.datetime.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
-            self.assertEqual(len(v.waiting(db, [WORK['id']], tomorrow)), v.PER_STEP)  # and goes the next day
+            self.assertEqual(v.waiting(db, [WORK['id']], now), [])  # the cap is reached: the rest waits
+            tomorrow = (dt.datetime.fromisoformat(now) + dt.timedelta(days=1)).isoformat()
+            self.assertEqual((v.asked_today(db, tomorrow), len(v.waiting(db, [WORK['id']], tomorrow))), (0, v.PER_STEP))
 
-    def test_the_cap_counts_each_transcription_asked_for_and_is_kept(self):
+    def test_the_cap_counts_every_call_and_is_kept(self):
         self.turn_on()
-        self.sync(WORK, raw(), raw('VOICE-2'))
+        self.sync(WORK, raw())
         self.openclaw.ok = False
-        self.step()  # asked twice, nothing written down: both still count
+        for _ in range(v.TRIES):
+            self.step()  # one note, a call each try: each counts
+        self.assertEqual(sum('transcribe' in c for c in self.openclaw.calls), v.TRIES)
         with self.store.connect() as db:
-            self.assertEqual(v.asked_today(db, timeutil.now()), 2)
-        self.store = machine_main.Store(self.config['database'], protect=True)  # a restart keeps the count
+            self.assertEqual(v.asked_today(db, timeutil.now()), v.TRIES)
+            db.execute('DELETE FROM whatsapp_voice_notes')  # a note that goes takes none of its calls with it
+        self.store = machine_main.Store(self.config['database'], protect=True)  # nor does a restart
         with self.store.connect() as db:
-            self.assertEqual(v.asked_today(db, timeutil.now()), 2)
+            self.assertEqual(v.asked_today(db, timeutil.now()), v.TRIES)
 
     def test_it_waits_for_reviews_paused_work_and_an_audio_provider(self):
         self.turn_on()

@@ -253,6 +253,16 @@ def forget(db, config, row):
         (folder(config) / row['id']).unlink(missing_ok=True)
 
 
+def drop_unwanted(db, config, account):
+    """Right after the owner changes the switches: photos not yet read that they no longer take go (forget)."""
+    chosen, sides = prefs(db, account['id']), {}
+    for row in db.execute("SELECT * FROM whatsapp_photos WHERE account_id=? AND status IN ('waiting','kept')", (account['id'],)).fetchall():
+        if row['chat_id'] not in sides:
+            sides[row['chat_id']] = wanted(db, account, row['chat_id'], chosen)
+        if not sides[row['chat_id']]:
+            forget(db, config, row)
+
+
 def failed(db, row, stamp, gone=False):
     """One try that didn't work. After TRIES, a download gives up (the message stays as it was) and a read keeps the photo
     without text ('unread'). gone: it can't be had at all (not an image, too big)."""

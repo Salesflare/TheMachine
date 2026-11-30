@@ -44,6 +44,9 @@ class WhatsAppImagesApp:
             raise OwnerError('That WhatsApp is not connected here')
         with self.store.connect() as db:
             chosen = whatsapp_images.set_prefs(db, account['id'], args.get('read') is True, args.get('personal') is True, now())
+            # what waits for a switch now off goes at once: never fetched, read or written down, even if it is on again later
+            whatsapp_images.drop_unwanted(db, self.config, account)
+            whatsapp_voice.drop_unwanted(db, account)
             LOG.info('whatsapp photos read=%s personal=%s', chosen['read'], chosen['personal'])
             return whatsapp_images.view(db, account)
 
@@ -172,7 +175,7 @@ class WhatsAppImagesApp:
         for row in rows:
             done += self.whatsapp_voice_take(accounts[row['account_id']], row, run)
             if not self.whatsapp_voice_ready(run):
-                break  # the provider refused: the rest wait too
+                break  # the provider is down (whatsapp_voice_take): the rest wait too
         return done
 
     def whatsapp_voice_take(self, account, row, run=subprocess.run):
@@ -199,14 +202,8 @@ class WhatsAppImagesApp:
                 del data
                 if length is not None:
                     with self.store.connect() as db:
-                        whatsapp_voice.asking(db, row, now())  # counts toward today's DAILY
+                        whatsapp_voice.asking(db, now())  # every call counts toward today's DAILY
                     text = whatsapp_voice.transcribe(self.config, target, run, seen)
-        except whatsapp_voice.Refused:
-            # the provider said no (a sign-in or key that stopped working, quota): no try counted, the note waits, and
-            # voice notes hold for an hour (whatsapp_voice_ready) instead of each failing the same way
-            self._wa_voice_ready = (time.monotonic() + 3600, False)
-            LOG.info('whatsapp voice notes held: the audio provider refused')
-            return False
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
         with self.store.connect() as db:
@@ -217,8 +214,17 @@ class WhatsAppImagesApp:
                 whatsapp_voice.failed(db, row, now(), gone=True)  # not a voice note, too big or too long
                 return False
             if text is None:
+                # OpenClaw names no cause, so the pattern does: right after a different clip failed too, it is the
+                # provider (a sign-in or key that stopped working, quota): no try counted, the note waits, and voice
+                # notes hold for an hour (whatsapp_voice_ready). Otherwise this clip's own try counts, and only its own.
+                last, self._wa_voice_failed = getattr(self, '_wa_voice_failed', None), row['id']
+                if last and last != row['id']:
+                    self._wa_voice_ready = (time.monotonic() + 3600, False)
+                    LOG.info('whatsapp voice notes held: different clips failed in a row')
+                    return False
                 whatsapp_voice.failed(db, row, now())
                 return False
+            self._wa_voice_failed = None
             # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)
             stamp = run_stamp.direct(db, self.config, 'voice', now(), self.store.code_version, None, seen)
             run_stamp.ended(db, stamp[0], 'ok', now())

@@ -541,9 +541,9 @@ class ViewsStore(ConversationStore):
                 body = re.sub(r'^Sent image(?:\n|$)', '', said[0])  # the photo itself says that
                 shows = re.search(r'(?m)^Shows: (.+)$', said[1]) if len(said) > 1 else None
                 photo['alt'] = shows[1][:300] if shows else ''
-            own, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
+            text, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
             if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
-                body = (own + '\n\n' if own else '') + heard
+                body = (text + '\n\n' if text else '') + heard
             media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
             result.append(message_view.shape(r['kind'], {'kind': source_kind(r['kind']), 'from': str(who)[:300], 'to': mail_senders.to_text(m)[:500],
                            'cc': ', '.join(mail_senders.recipients(m.get('cc')))[:500], 'title': r['title'][:500], 'occurred_at': r['occurred_at'],
