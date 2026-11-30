@@ -340,3 +340,98 @@ class IOSNotifications(unittest.TestCase):
         self.assertIn('"clear".equals(kind)', service)
         manifest = (MOBILE / 'android/app/src/main/AndroidManifest.xml').read_text()
         self.assertRegex(manifest, r'android:name="\.NotificationActions"\s+android:exported="false"')
+
+    def test_android_notification_reading_is_bound_by_android_only_and_never_logs(self):
+        # mobile/README.md, Notifications: only Android binds the listener; the upload is https only, to the saved
+        # Machine's own route, with the dashboard's sign-in and the phone's token; nothing a notification says is
+        # logged
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        manifest = (MOBILE / 'android/app/src/main/AndroidManifest.xml').read_text()
+        self.assertRegex(manifest, r'android:name="\.NotificationReader"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"')
+        self.assertRegex(manifest, r'android:name="\.PhoneUpload"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"\s+android:exported="false"')
+        self.assertIn('android:allowBackup="false"', manifest)
+        for name in ('NotificationReader', 'PhoneNotes', 'PhoneQueue', 'PhoneUpload', 'PhoneLink'):
+            java = (app / f'{name}.java').read_text()
+            self.assertNotRegex(java, r'\bLog\.|printStackTrace|System\.(out|err)', name)
+        upload = (app / 'PhoneUpload.java').read_text()
+        self.assertIn('PushText.route(MachinePushService.machine(c), "api/phone/notifications")', upload)
+        self.assertIn('setInstanceFollowRedirects(false)', upload)
+        self.assertIn('"X-Phone-Token"', upload)
+        # the token and the queue live where no backup or move to a new phone takes them; not in SharedPreferences
+        for name in ('PhoneQueue', 'PhoneLink'):
+            self.assertIn('getNoBackupFilesDir()', (app / f'{name}.java').read_text())
+        self.assertNotIn('getSharedPreferences', upload)
+        self.assertIn('requestRebind', (app / 'NotificationReader.java').read_text())
+        # the listener never touches a file on Android's main thread: PhoneQueue.add hands it to its own thread
+        self.assertIn('WRITER.execute(', (app / 'PhoneQueue.java').read_text())
+        # the owner's yes is per Machine: another Machine or signing out takes it away, and nothing goes without it
+        shell = (app / 'MachineShellPlugin.java').read_text()
+        self.assertNotIn('PhoneUpload.forget(getContext(), false)', shell)
+        self.assertEqual(shell.count('PhoneUpload.unlink(getContext())'), 2)
+        # every way a Machine gets saved (typed, hosted sign-in, own Machine's sign-in) goes through saveMachine, which
+        # unlinks first when it is another Machine; only the hosted Machine's move to its owner's name keeps the link
+        self.assertIn('if (!url.equals(machine())) PhoneUpload.unlink(getContext());', shell)
+        self.assertEqual(shell.count('putString("machine"'), 2)  # saveMachine and onMachinePage's move
+        self.assertEqual(shell.count('saveMachine('), 4)  # defined, setMachine, signedIn, signedInOwn
+        moved = shell[shell.index('PhoneUpload.moved(') - 400:shell.index('PhoneUpload.moved(')]
+        self.assertIn('putString("machine", saved)', moved)
+        # a line handed to the writer as the link ends never lands in the emptied queue: checked under the queue's lock
+        queue = (app / 'PhoneQueue.java').read_text()
+        self.assertIn('append(app, line, () -> PhoneUpload.token(app) != null)', queue)
+        self.assertIn('if (!linked.getAsBoolean()) return false;', queue)
+        forget = upload[upload.index('static void forget('):]
+        self.assertLess(forget.index('PhoneLink.put('), forget.index('PhoneQueue.clear('))  # link first, then queue
+        # a notification during a running upload goes out in that run, not with the hourly heartbeat
+        self.assertIn('if (SINGLE.poke()) return;', upload)
+        # the consent screen names everything that is sent, the account line (subtext) too
+        self.assertIn('app, account line, title and text', (MOBILE / 'android/app/src/main/res/values/strings.xml').read_text())
+        self.assertIn('EXTRA_SUB_TEXT', (app / 'NotificationReader.java').read_text())
+        self.assertIn('!consented(c)', upload)
+        # the app's own screen, in every language the app has
+        res = MOBILE / 'android/app/src/main/res'
+        keys = ('notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service')
+        for folder in sorted(res.glob('values*/strings.xml')):
+            text = folder.read_text()
+            if 'push_open' not in text:
+                continue
+            for key in keys:
+                self.assertIn(f'name="{key}"', text, f'{folder.parent.name}: {key}')
+        self.assertNotIn('One-time codes stay out', (res / 'values/strings.xml').read_text())
+        # staying alive the plain way: Android rebinds the listener (on disconnect, each start, each upload run); no
+        # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
+        # app's own settings page, skipped when the phone already counts the app as unrestricted
+        self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
+        self.assertNotIn('FOREGROUND_SERVICE', manifest)
+        for name in ('NotificationReader', 'PhoneUpload', 'PhoneQueue', 'PhoneLink'):
+            self.assertNotIn('startForeground', (app / f'{name}.java').read_text(), name)
+        self.assertIn('NotificationReader.reattach(c);', upload)
+        self.assertIn('reattach(this)', (app / 'NotificationReader.java').read_text())
+        self.assertIn('isIgnoringBatteryOptimizations(getContext().getPackageName())', shell)
+        self.assertIn('Settings.ACTION_APPLICATION_DETAILS_SETTINGS', shell)
+        self.assertIn('Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS', shell)
+
+
+class AndroidStrings(unittest.TestCase):
+    """The app's own Android strings are translated by hand (no translator reads res/values-*): every language has every
+    string English has, so none falls back to English."""
+    RES = MOBILE / 'android/app/src/main/res'
+
+    def strings(self, folder):
+        import xml.etree.ElementTree as ET
+        return {e.get('name'): e.text for e in ET.parse(self.RES / folder / 'strings.xml').getroot().iter('string')
+                if e.get('translatable') != 'false'}
+
+    def test_every_language_has_the_notification_and_battery_strings(self):
+        english = self.strings('values')
+        folders = sorted(p.name for p in self.RES.glob('values-*') if (p / 'strings.xml').exists())
+        self.assertEqual(len(folders), 10, folders)
+        needed = ('notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service', 'notes_battery',
+                  'notes_battery_how', 'notes_battery_open')
+        for name in needed:
+            self.assertIn(name, english)
+        for folder in folders:
+            with self.subTest(folder=folder):
+                own = self.strings(folder)
+                for name in needed:
+                    self.assertTrue((own.get(name) or '').strip(), name)
+                    self.assertNotEqual(own[name], english[name], name)  # translated, not a copy

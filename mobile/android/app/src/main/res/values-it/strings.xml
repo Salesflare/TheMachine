@@ -4,5 +4,13 @@
     <string name="saved_download">Salvato in Download: %1$s</string>
     <string name="not_saved">Non è stato possibile salvare il file.</string>
     <string name="push_open">Tocca per aprire.</string>
+    <string name="notes_title">Leggi le notifiche di questo telefono</string>
+    <string name="notes_body">L’app, la riga dell’account, il titolo e il testo di ogni notifica vanno alla tua Machine, che trova ciò che richiede la tua attenzione. Con una Machine ospitata, restano sui server di The Machine. Poi consenti l’accesso alle notifiche per The Machine.</string>
+    <string name="notes_continue">Continua</string>
+    <string name="notes_later">Non ora</string>
+    <string name="notes_service">Notifiche per la tua Machine</string>
+    <string name="notes_battery">Imposta l’utilizzo della batteria su Senza limitazioni, così il telefono non lo mette mai in pausa.</string>
+    <string name="notes_battery_how">Nella pagina successiva, tocca Utilizzo batteria app (o Batteria), poi Senza limitazioni.</string>
+    <string name="notes_battery_open">Apri impostazioni</string>
     <string name="assistant_functions_description">Le tue attività, promesse e bozze sulla tua Machine. Una bozza parte solo dopo il tuo sì.</string>
 </resources>

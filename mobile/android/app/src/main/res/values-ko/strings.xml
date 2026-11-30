@@ -4,5 +4,13 @@
     <string name="saved_download">다운로드에 저장했어요: %1$s</string>
     <string name="not_saved">파일을 저장할 수 없어요.</string>
     <string name="push_open">탭하여 열기.</string>
+    <string name="notes_title">이 휴대폰의 알림 읽기</string>
+    <string name="notes_body">각 알림의 앱, 계정 줄, 제목, 내용이 내 Machine으로 전송되고, Machine이 처리가 필요한 일을 찾아요. 호스팅 Machine에서는 The Machine 서버에 보관돼요. 다음으로 The Machine의 알림 접근을 허용하세요.</string>
+    <string name="notes_continue">계속</string>
+    <string name="notes_later">나중에</string>
+    <string name="notes_service">내 Machine을 위한 알림</string>
+    <string name="notes_battery">휴대폰이 이 작업을 멈추지 않도록 배터리 사용을 제한 없음으로 설정하세요.</string>
+    <string name="notes_battery_how">다음 페이지에서 앱 배터리 사용량(또는 배터리)을 탭한 다음 제한 없음을 탭하세요.</string>
+    <string name="notes_battery_open">설정 열기</string>
     <string name="assistant_functions_description">내 Machine의 할 일, 약속, 초안. 초안은 내가 예라고 한 뒤에만 보내집니다.</string>
 </resources>

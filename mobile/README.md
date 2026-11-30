@@ -26,6 +26,7 @@ dashboard release reaches the app at once, with no store update. The app itself 
   Open settings, the app's page in the phone's settings (`machinePhone` in `www/inject.js`).
   While notifications are off, the home screen has one line with Turn on and an X (7 days); a first sign-in asks once.
   On Android, the dashboard's offline bar can open the Tailscale app itself (Open Tailscale, `machinePhone.tailscale`).
+- **Notifications** (Android): the phone's notifications to the owner's Machine, once they allow it. See below.
 - **The Machine's browser**: the dashboard's Browser pane, closed with its X or Back. Opened on its own (an older
   dashboard, a link straight to it) it gets a floating X back to the dashboard (`www/inject.js`).
 
@@ -157,6 +158,39 @@ adb shell "cmd app_function execute-app-function --package computer.themachine.a
 or with Google's AppFunctions testing agent (github.com/android/appfunctions, `agent/`), which needs a privileged
 install. Gemini's own developer mode (on the web) only reaches MCP servers over HTTPS, not an app's functions.
 
+## Notifications (Android)
+
+The Machine reads the phone's notifications, as the OpenClaw app did (phones paired that way keep working). On the
+Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
+
+1. In Connections, Android, the owner taps **Allow notification access** (`machinePhone.notificationAccess`,
+   `www/inject.js`). The app's own screen comes first (an `AlertDialog`, `notes_*` strings in every language the app
+   has): what goes where. It shows once per Machine, also when access was already allowed in Android's settings; then
+   Android's notification access page for the app.
+2. Back in the app with access on, the page asks the Machine for this phone's token with its own sign-in (action
+   `phone_notifications_register`) and hands it to the app, only for the Machine the owner said yes to. `PhoneLink`
+   keeps it in a file that is never backed up or moved to a new phone (`noBackupFilesDir`), with that Machine. The
+   Machine keeps only its hash; **Remove** on the Android card ends it. Another Machine or signing out ends it on the
+   phone, and the yes with it.
+3. `NotificationReader` (a `NotificationListenerService`) hands each notification, and each one taken away, to
+   `PhoneQueue`'s own thread, which appends it to a file that is never backed up (at most 2,000). Never the app's own,
+   ongoing ones (music, navigation, downloads), group summaries or the system's (`PhoneNotes.skip`). The text is the
+   long text, else an inbox style's lines, else the short text, plus the account line an app shows (`subtext`) and
+   Android's category (`category`, null when unset: the Machine leaves out only the kinds a connection there reads
+   itself). When Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
+4. `PhoneUpload`, a job that needs a network (so Doze only delays it), sends them in batches of at most 100 over
+   https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour an
+   empty batch to say the phone is still there, with `"access": "off"` when notification access was turned off. One
+   run at a time (`PhoneNotes.Single`), and sent lines leave the queue by content, never by count. Offline or signed
+   out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
+   can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on
+   the Machine (its own `unknown_phone` or `turned_off`, not any 401 or 410): the token and the queue go, and only
+   another tap asks again.
+
+Each notification's app, account line, title and text reach the Machine as they are. There, one-time codes are
+replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on
+the phone or the Machine.
+
 ## Building
 
 ```
@@ -200,6 +234,8 @@ Description:
 > Sign in with your account from themachine.computer. Running your own Machine? Connect it with its address.
 >
 > Share links, text and files from any app to add them as a to-do.
+>
+> On Android, let your Machine read your phone's notifications, so messages from any app reach your to-dos.
 
 ### Sign-in only
 
@@ -220,9 +256,21 @@ own Machine.
 | Email address, name (account) | Yes | App functionality (sign-in) | Yes | No |
 | Device ID (push token) | Yes | App functionality (notifications) | Yes | No |
 | Emails, messages, files, contacts | Processed by the owner's own Machine; on a hosted Machine stored by The Machine for the owner | App functionality | Yes | No |
+| Notifications on the phone (Android, only once allowed): the app's name, title, text and account line | Yes, to the owner's own Machine; on a hosted Machine stored by The Machine for the owner | App functionality | Yes | No |
 
 Play Data safety: data is encrypted in transit; the owner can ask for deletion (Settings, Account, Open account,
-Delete account); no data shared with third parties; no data sold.
+Delete account); no data shared with third parties; no data sold. For notifications (collected, optional: only once
+the owner turns it on, App functionality, processed off the phone): "Messages: Emails", "Messages: SMS or MMS" and
+"Messages: Other in-app messages" (a notification can quote any of them), "App activity: Installed apps" (each
+notification's app) and "App activity: Other user-generated content".
+
+Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) is not one of the permissions with a Play Permissions
+Declaration Form. What applies is Play's User Data policy: a prominent in-app disclosure and the owner's yes before
+any of it leaves the phone. That is the app's own screen (`notes_body`: each notification's app, account line, title
+and text go to the owner's Machine, on a hosted Machine kept on The Machine's servers), shown once per Machine before
+any token or upload, also when access was allowed in Android's settings directly. Another Machine, also one saved by
+signing in, or signing out asks again. Its strings are translated by hand in each `values-*`: the daily translator
+doesn't read these files, and a test checks that every language has them.
 
 ### Review notes (draft)
 

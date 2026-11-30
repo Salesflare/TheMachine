@@ -4,5 +4,13 @@
     <string name="saved_download">Сохранено в «Загрузки»: %1$s</string>
     <string name="not_saved">Не удалось сохранить файл.</string>
     <string name="push_open">Нажмите, чтобы открыть.</string>
+    <string name="notes_title">Читать уведомления этого телефона</string>
+    <string name="notes_body">Приложение, строка аккаунта, заголовок и текст каждого уведомления отправляются на вашу Machine, которая находит то, что требует вашего внимания. На размещённой Machine они хранятся на серверах The Machine. Затем разрешите The Machine доступ к уведомлениям.</string>
+    <string name="notes_continue">Продолжить</string>
+    <string name="notes_later">Не сейчас</string>
+    <string name="notes_service">Уведомления для вашей Machine</string>
+    <string name="notes_battery">Установите для батареи режим «Без ограничений», чтобы телефон никогда не приостанавливал это.</string>
+    <string name="notes_battery_how">На следующей странице нажмите «Использование батареи приложением» (или «Батарея»), затем «Без ограничений».</string>
+    <string name="notes_battery_open">Открыть настройки</string>
     <string name="assistant_functions_description">Ваши задачи, обещания и черновики на вашей Machine. Черновик уходит только после вашего «да».</string>
 </resources>

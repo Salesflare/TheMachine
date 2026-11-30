@@ -49,6 +49,10 @@ On iPhone and iPad, Siri works with The Machine without any setup. Say the app's
 
 Siri only works with the phone unlocked. It needs a Machine on the latest version.
 
+## Your phone's notifications (Android)
+
+The Android app can also bring your phone's notifications to your Machine, so messages from any app reach your to-dos. It explains this first, then opens Android's settings to allow notification access. See [Android notifications](android.md).
+
 ## Share to The Machine
 
 In any app, tap Share and pick The Machine. A **New to-do** opens with the text, link or files you shared in it. Check it, add a date if you like, and add it. Nothing is added until you do.

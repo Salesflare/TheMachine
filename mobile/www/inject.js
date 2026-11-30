@@ -16,7 +16,8 @@
 //    A file linked in a new tab (a to-do's files) goes the same way, for the phone to open in an app. A file the page
 //    made goes to the phone's share sheet (window.__machineShareFile; a WebView has no Web Share).
 //  The phone's id from app_push_register is kept with the token, so Settings can tell this phone's notifications.
-//  - phone: window.machinePhone, the phone's own questions (the microphone, notifications) and its settings page.
+//  - phone: window.machinePhone, the phone's own questions (the microphone, notifications) and its settings page; on
+//    Android also notification access, with the phone's token from the Machine (mobile/README.md, Notifications).
 // payload: {base, device: {platform, sandbox, label, fetch?}, push?: {platform, token, sandbox, label, fetch?},
 //           share?: {text, files: [{name, type, data(base64)}]}, tag?, card?, listen?}
 // Returns a promise of {push: 'registered'|'failed'|undefined, share: 'opened'|'added'|'failed'|undefined}.
@@ -108,10 +109,10 @@
       if (done) { waiting.delete(r.id); done(r); }
     };
     // {state: 'granted'|'prompt'|'blocked'|'on'|'off'|'ok', token?}
-    const ask = what => ios ? ios.postMessage({ask: what}) : new Promise(resolve => {
+    const ask = (what, more) => ios ? ios.postMessage({ask: what}) : new Promise(resolve => {
       const id = String(++next);
       waiting.set(id, resolve);
-      android.postMessage(JSON.stringify({id, ask: what}));
+      android.postMessage(JSON.stringify({...more, id, ask: what}));
     });
     window.machinePhone = {
       state: async kind => (await ask(kind === 'mic' ? 'mic' : 'push')).state,  // 'granted', 'prompt' or 'blocked'
@@ -127,6 +128,23 @@
     // Android: the Tailscale app itself, for the dashboard's offline bar (Open Tailscale). {state: 'ok'|'off'}; iOS
     // can't open another app by name, so the dashboard links to its App Store page there.
     if (android) window.machinePhone.tailscale = () => ask('tailscale');
+    // Android: the phone's notifications for the Machine (the app's NotificationReader; machine/sources/phone_app.py).
+    // The app shows its own screen, then Android's notification access. Once allowed, this page asks the Machine for
+    // the phone's token with its own sign-in and hands it to the app. {state: 'on'|'off'}. Each load does the same
+    // quietly when access is allowed but the phone has no token yet; a phone removed on the Machine waits for a tap.
+    if (android) {
+      const token = async r => {
+        if (!r || r.state !== 'token') return {state: r && r.state === 'on' ? 'on' : 'off'};
+        try {
+          const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
+            replaces: typeof r.replaces === 'string' ? r.replaces : null});
+          if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
+          return token(await ask('notesToken', {token: got.token, device: got.id}));
+        } catch (e) { return {state: 'off'}; }
+      };
+      window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
+      ask('notes').then(token).catch(() => {});
+    }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it
   }
 
