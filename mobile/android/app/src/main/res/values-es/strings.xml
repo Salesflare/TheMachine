@@ -4,4 +4,5 @@
     <string name="saved_download">Guardado en Descargas: %1$s</string>
     <string name="not_saved">No se pudo guardar el archivo.</string>
     <string name="push_open">Toca para abrir.</string>
+    <string name="assistant_functions_description">Tus tareas, promesas y borradores en tu Machine. Un borrador solo se envía cuando dices que sí.</string>
 </resources>

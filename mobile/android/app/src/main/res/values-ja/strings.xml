@@ -4,4 +4,5 @@
     <string name="saved_download">ダウンロードに保存しました：%1$s</string>
     <string name="not_saved">ファイルを保存できませんでした。</string>
     <string name="push_open">タップして開きます。</string>
+    <string name="assistant_functions_description">Machine 上の ToDo、約束、下書き。下書きはあなたが「はい」と言ってから送信されます。</string>
 </resources>

@@ -4,4 +4,5 @@
     <string name="saved_download">다운로드에 저장했어요: %1$s</string>
     <string name="not_saved">파일을 저장할 수 없어요.</string>
     <string name="push_open">탭하여 열기.</string>
+    <string name="assistant_functions_description">내 Machine의 할 일, 약속, 초안. 초안은 내가 예라고 한 뒤에만 보내집니다.</string>
 </resources>

@@ -4,4 +4,5 @@
     <string name="saved_download">Salvo em Downloads: %1$s</string>
     <string name="not_saved">Não foi possível salvar o arquivo.</string>
     <string name="push_open">Toque para abrir.</string>
+    <string name="assistant_functions_description">Suas tarefas, promessas e rascunhos na sua Machine. Um rascunho só é enviado depois do seu sim.</string>
 </resources>

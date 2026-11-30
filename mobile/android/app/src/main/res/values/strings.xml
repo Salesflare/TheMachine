@@ -9,4 +9,5 @@
     <string name="push_channel">To-dos</string>
     <string name="not_saved">The file couldn’t be saved.</string>
     <string name="push_open">Tap to open.</string>
+    <string name="assistant_functions_description">Your to-dos, promises and drafts on your Machine. A draft goes out only after you say yes.</string>
 </resources>

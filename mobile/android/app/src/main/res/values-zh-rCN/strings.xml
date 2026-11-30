@@ -4,4 +4,5 @@
     <string name="saved_download">已保存到“下载”：%1$s</string>
     <string name="not_saved">无法保存文件。</string>
     <string name="push_open">点按打开。</string>
+    <string name="assistant_functions_description">你 Machine 上的待办、承诺和草稿。草稿只在你同意后才会发出。</string>
 </resources>
