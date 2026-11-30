@@ -42,6 +42,8 @@ To talk with The Machine instead, out loud, see [Talk live](talk-live.md).
 ## When it doesn't work
 
 - **The microphone is blocked**: allow the microphone for this site in your browser's settings. In the phone app, it's under the app's permissions.
+- **The microphone is off for The Machine**: in the desktop app, turn it on in your computer's settings. On a Mac: System Settings, Privacy & Security, Microphone.
 - **No microphone found**: connect one and try again.
+- **The microphone couldn’t start**: another app may be using it. Close that app and try again.
 - **Can’t reach your Machine**: your recording is kept and written down when your Machine is back. To try sooner, tap **Try now**.
 - **I didn’t catch anything**: talk closer to the mic, or a little longer.

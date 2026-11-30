@@ -56,6 +56,11 @@ MAIN_LIMIT_SECONDS = 1800    # the main conversation goes through several to-dos
 MAIN_WARN_SECONDS = 1740
 ROLES = ('user', 'assistant')
 SESSION_PREFIX = 'agent:main:assistant-talk-'
+# What the owner reads when the Gateway can't open a session, by the helper's reason (talk-live-run.mjs failure())
+START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.',
+                'timeout': 'Talk live couldn’t start: OpenAI didn’t answer in time. Try again in a minute.',
+                'offline': 'Talk live couldn’t start: the AI on this Machine is restarting. Try again in a minute.',
+                'other': 'Talk live couldn’t start. Try again.'}
 UNDO_SECONDS = 10            # a send approved by voice waits this long, with Undo in the chat
 ASK_SECONDS = 180            # a confirm question older than this needs asking again
 SEND_KINDS = (*SEND, 'doc_write')
@@ -925,12 +930,15 @@ class Talk:
         try:
             held = self.hold(env)
         except OSError:
-            raise OwnerError('Talk live couldn’t start. Try again.') from None
+            LOG.warning('talk live start failed reason=helper')
+            raise OwnerError(START_FAILED['other']) from None
         made = held.ask({'method': 'start', 'session_key': SESSION_PREFIX + (suggestion_id or 'main'), 'voice': voice})
         if made.get('error') or not made.get('secret'):
             held.close()
-            raise OwnerError('Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.'
-                             if made.get('reason') == 'auth' else 'Talk live couldn’t start. Try again.')
+            # Why, in the journal (support reports show it), as the offer does: the helper's fixed word only
+            reason = log_word(made.get('reason') or ('no_secret' if not made.get('error') else made.get('error')))
+            LOG.warning('talk live start failed reason=%s', reason)
+            raise OwnerError(START_FAILED.get(reason, START_FAILED['other']))
         talk_id = secrets.token_hex(8)
         with self.lock:
             self.open[talk_id] = {'suggestion_id': suggestion_id, 'started': self.clock(), 'secret': made['secret'],

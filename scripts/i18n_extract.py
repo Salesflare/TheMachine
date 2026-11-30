@@ -455,6 +455,7 @@ SERVER_TEXT = {
     'routine_templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'secondhand_app.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
     'doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
+    'talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
 }
 # Constants the dashboard also shows capitalized (cap()) as a label
 CAPITALIZED = {'fleet.py': ['KIND_LABEL'], 'family.py': ['LABELS'], 'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS']}
