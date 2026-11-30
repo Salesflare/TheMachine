@@ -223,10 +223,11 @@ class CardActionsApp:
             raise OwnerError('Add a task link from the dashboard')
         return self.task_import(str(args.get('link') or ''))
 
-    def prepare_action(self, name, args, owner_dashboard=False):
-        # The steps of a save that didn't go through are kept until one does, and given back once (hand_back.py)
+    def prepare_action(self, name, args, owner_dashboard=False, *, held=False):
+        # The steps of a save that didn't go through are kept until one does, and given back once (hand_back.py).
+        # held: the Machine releasing a save it held for Slack's reads (handled_check.held_release), never an argument
         unsaved=self.__dict__.setdefault('_unsaved_steps',{})
-        try:saved=self.save_prepared(name,args,unsaved)
+        try:saved=self.save_prepared(name,args,unsaved,held)
         except ValueError:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise
@@ -235,7 +236,7 @@ class CardActionsApp:
         self.store.keep_result_files(args.get('suggestion_id'),args.get('job_id'),'saved',self.config,(args.get('body'),args.get('reply')))
         return saved
 
-    def save_prepared(self, name, args, unsaved):
+    def save_prepared(self, name, args, unsaved, held=False):
         with self.store.connect() as db:
             row=db.execute('SELECT account_ids,event_ids,body FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()
         if not row:raise ValueError('Unknown suggestion')
@@ -456,11 +457,11 @@ class CardActionsApp:
         if not turn and args.get('send_now') is not True and args.get('do_now') is not True and (outcome or {}).get('state')!='already_done':
             # A message or handoff for someone, not asked for in the owner's own message now: their conversations are read
             # first (the save is held meanwhile), and what came after is named once (handled_check.py)
-            why=self.handled_gate(args['suggestion_id'],args.get('job_id'),next_actions.actions(action),held=args.get('_held') is True)
+            why=self.handled_gate(args['suggestion_id'],args.get('job_id'),next_actions.actions(action),held=held)
             if isinstance(why,handled_check.Hold):
                 self.store.prepare_check(args['body'])  # what the save would refuse, said now while the run is there
                 return self.hold_save(args,next_actions.actions(action),why)
-            if isinstance(why,handled_check.Done):raise why
+            if isinstance(why,(handled_check.Done,handled_check.Newer)):raise why  # a held save's (held_release)
             if why:raise ValueError(why)
         saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True)
         if done_when is not None and not saved.get('replayed'):

@@ -236,7 +236,7 @@ export default definePluginEntry({
         const args = {...flat, ...(given && typeof given === 'object' ? given : {})};
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
-        delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._session; delete args._run; delete args._released_ids;
+        delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
         if (WAITING_ACTIONS.includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key) && currentReviewRun(key)) args._wait=CALL_WAIT_SECONDS;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {

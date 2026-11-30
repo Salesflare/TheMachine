@@ -664,8 +664,10 @@ class PreparationApp:
             elif status=='admitted':
                 db.execute("UPDATE preparation_runs SET status='running' WHERE job_id=?",(job['job_id'],))
             if not current or current['job_id']!=job['job_id'] or current['status'] not in ('starting','running'):return
-            if status in preparation_state.TERMINAL and db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND held IS NOT NULL',(job['job_id'],)).fetchone():
-                return  # it ended with its save held for Slack's reads: that save lands, or fails, by itself (handled_check.held_release)
+            # Its save is held for Slack's reads: that save lands, goes back to the run, or fails by itself
+            # (handled_check.held_release, within HOLD_SECONDS + HELD_GRACE). Neither the run's end nor the deadline drops it.
+            held=db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND held IS NOT NULL',(job['job_id'],)).fetchone()
+            if held and status in preparation_state.TERMINAL:return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
                 db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
@@ -709,7 +711,7 @@ class PreparationApp:
                 # itself once the Gateway answers, with its full time from then.
                 db.execute("UPDATE preparations SET error='openclaw_unavailable',retry_at=?,updated_at=? WHERE job_id=?",
                            ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),job['job_id']))
-            elif (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(current['started_at'] or current['created_at'])).total_seconds()>PREPARATION_DEADLINE_SECONDS:
+            elif not held and (dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(current['started_at'] or current['created_at'])).total_seconds()>PREPARATION_DEADLINE_SECONDS:
                 preparation_overdue(db,dict(current),self.store.code_version)
             elif status=='unavailable':
                 # Keep the same admission ID and original deadline through short outages.

@@ -168,6 +168,20 @@ class Done(Exception):
         self.reason, self.event_id = reason, event_id
 
 
+class Newer(Exception):
+    """handled_gate on a held save: messages came after its evidence and don't show it done (or couldn't be judged
+    now). The draft may be stale, so the run gets them to read and saves again (held_release: Store.hand_back_held).
+    text: what the run is told; shown: the event ids named."""
+    def __init__(self, text, shown):
+        super().__init__(text)
+        self.text, self.shown = text, shown
+
+
+# A held save that can't be released ends after this many failed tries, or this long past its hold: the run then
+# counts as ended without a result, with its retry (preparation_run_step)
+HELD_TRIES, HELD_GRACE = 3, 600
+
+
 # The plain save of a run that turned out done already: what the run itself would save (handled_gate's text says so)
 DONE_DROPS = ('next_action', 'next_actions', 'needs', 'needs_first', 'owner_step', 'waiting_on', 'step', 'title', 'rename',
               'send_now', 'do_now', 'done_when', 'done_check', 'follow_up', 'follow_up_why')
@@ -296,13 +310,17 @@ class HandledCheckApp:
             return None
         shown.update(x['id'] for x in new)
         if held:
-            return self.handled_judge({'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
+            done = self.handled_judge({'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
+            if done:
+                return done
         lines = '\n'.join(f"- event {x['id']}: {x['channel']}, {x['at'][:16].replace('T', ' ')} UTC, from {x['who']}"
                           + (', on another channel' if x['where'] == 'elsewhere' else '') for x in new)
-        return (f'Before this goes to the owner, read what came after its messages with {names} (it may be done already):\n{lines}\n'
+        text = (f'Before this goes to the owner, read what came after its messages with {names} (it may be done already):\n{lines}\n'
                 f"Read them with events {{account_ids:{json.dumps(accounts)}, event_ids:{json.dumps([x['id'] for x in new])}}}. If they show it is "
                 "done already (they were asked or told, answered or agreed), save outcome:'already_done' with no next_actions and a body "
-                'that says who did it and when, in a few words; otherwise save again as it is, its steps included.')
+                'that says who did it and when, in a few words; if they change what is needed, save the steps that fit now; '
+                'otherwise save again as it is, its steps included.')
+        return Newer(text, sorted(shown)) if held else text
 
     def handled_close(self, suggestion_id, job_id, body):
         """A run that saved already_done after handled_gate showed it newer messages: the to-do closes by itself."""
@@ -322,6 +340,7 @@ class HandledCheckApp:
         """A run's save while Slack still reads its people's conversations (handled_gate: Hold): kept with the run
         (preparation_runs.held, sealed) instead of the run waiting. The to-do stays Preparing; held_release saves it
         once the reads are in, at most HOLD_SECONDS after they were first asked. The newest save of the run wins."""
+        # _held is never an argument: dropped if a run sends it
         kept = json.dumps({'args': {k: v for k, v in args.items() if k not in ('_wait', '_held')}, 'actions': actions}, ensure_ascii=False)
         with self.store.connect() as db:
             found = preparation_state.hold_save(db, str(args.get('job_id')), kept, now())
@@ -346,49 +365,82 @@ class HandledCheckApp:
         self._held_thread.start()
 
     def held_run(self):
+        """Each held save, oldest first. One that fails is tried again on the next pass, at most HELD_TRIES times
+        and never past HOLD_SECONDS + HELD_GRACE: then it ends as refused, so its run counts as ended without a
+        result (with its retry) instead of staying Preparing, and it never stands in the others' way."""
         with self.store.connect() as db:
-            rows = [dict(r) for r in db.execute('SELECT job_id,suggestion_id,held,held_at FROM preparation_runs WHERE held IS NOT NULL ORDER BY held_at LIMIT 20')]
-        return [self.held_release(row) for row in rows]
+            rows = [dict(r) for r in db.execute('SELECT job_id,suggestion_id,held,held_at,held_seq FROM preparation_runs WHERE held IS NOT NULL ORDER BY held_at,rowid LIMIT 20')]
+        tries, out = self.__dict__.setdefault('_held_tries', {}), []
+        for row in rows:
+            try:
+                out.append(self.held_release(row))
+                tries.pop(row['job_id'], None)
+            except Exception as error:  # noqa: BLE001: one save's failure never stops the others or the worker
+                tries[row['job_id']] = tries.get(row['job_id'], 0) + 1
+                LOG.error('held save error=%s job=%s try=%s', type(error).__name__, row['job_id'], tries[row['job_id']])
+                if tries[row['job_id']] >= HELD_TRIES:
+                    tries.pop(row['job_id'], None)
+                    out.append(self.held_end(row, 'refused'))
+                else:
+                    out.append('failed')
+        return out
 
-    def held_end(self, job_id, end):
-        """The hold is over (saved, closed: done already, replaced: the to-do moved on, refused): its arguments go (the
-        save is the to-do's now, and the call stays in preparation_calls), when and how it ended stay."""
+    def held_end(self, row, end):
+        """The hold is over (saved, closed: done already, handed_back: newer messages for the run to read, replaced:
+        the to-do moved on, refused): its arguments go (the save is the to-do's now, and the call stays in
+        preparation_calls), when and how it ended stay. Only the save that was read: one the run saved meanwhile
+        stays held, for the next pass."""
         with self.store.connect() as db:
-            preparation_state.end_hold(db, job_id, end)
-        LOG.info('held save job=%s end=%s', job_id, end)
-        return end
+            ended = preparation_state.end_hold(db, row['job_id'], end, row['held_seq'])
+        LOG.info('held save job=%s end=%s', row['job_id'], end if ended else 'newer')
+        return end if ended else 'held'
 
     def held_release(self, row):
         """One held save: still waiting ('held'), or saved now as the run gave it, through the same checks as its own call
-        (prepare_action). A newer run, a Stop or a save of its own took its place: it goes. Kept in the database, so a
-        restart carries on from it, and the hold's time counts from when it was held. A save that lands twice (a restart
-        between the save and this end) is the same save again, which Store.prepare answers as replayed."""
+        (prepare_action, held). A newer run, a Stop or a save of its own took its place: it goes. Newer messages that
+        don't show it done go back to the run to read (Newer: Store.hand_back_held), since its draft may be stale. Kept
+        in the database, so a restart carries on from it, and the hold's time counts from when it was held. A save that
+        lands twice (a restart between the save and this end) is the same save again, which Store.prepare answers as
+        replayed."""
         job_id, key = row['job_id'], 'job:' + row['job_id']
-        held = json.loads(row['held'])
-        args, actions = held['args'], held['actions']
-        self.__dict__.setdefault('_handled_waits', {}).setdefault(key, dt.datetime.fromisoformat(row['held_at']).timestamp())
         with self.store.connect() as db:
             prep = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (row['suggestion_id'],)).fetchone()
-            if not prep or prep['job_id'] != job_id or prep['status'] not in ('starting', 'running'):
-                return self.held_end(job_id, 'saved' if prep and prep['job_id'] == job_id and prep['status'] == 'done' else 'replaced')
+        if not prep or prep['job_id'] != job_id or prep['status'] not in ('starting', 'running'):
+            return self.held_end(row, 'saved' if prep and prep['job_id'] == job_id and prep['status'] == 'done' else 'replaced')
+        held_at = dt.datetime.fromisoformat(row['held_at']).timestamp()
+        if dt.datetime.fromisoformat(now()).timestamp() - held_at > HOLD_SECONDS + HELD_GRACE:  # should have landed long ago: the run's retry takes over
+            return self.held_end(row, 'refused')
+        held = json.loads(row['held'])
+        args, actions = held['args'], held['actions']
+        self.__dict__.setdefault('_handled_waits', {}).setdefault(key, held_at)
+        with self.store.connect() as db:
             card = db.execute('SELECT title,event_ids FROM suggestions WHERE id=?', (row['suggestion_id'],)).fetchone()
             ids = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)] if card else []
             if card and self.handled_wait(db, key, ids, card['title'], actions):
                 return 'held'
         try:
-            saved = self.prepare_action('prepare', {**args, '_held': True})
+            saved = self.prepare_action('prepare', args, held=True)
         except Done as done:
             try:  # saved as done already, which closes it by itself (save_prepared: handled_close)
                 saved = self.prepare_action('prepare', {**{k: v for k, v in args.items() if k not in DONE_DROPS},
-                                                        'outcome': 'already_done', 'body': done.reason, '_held': True})
+                                                        'outcome': 'already_done', 'body': done.reason}, held=True)
             except ValueError as error:
                 LOG.warning('held save done refused job=%s error=%s', job_id, type(error).__name__)
-                return self.held_end(job_id, 'refused')
-            return self.held_end(job_id, 'closed' if saved.get('status') == 'completed' else 'saved')
+                return self.held_end(row, 'refused')
+            return self.held_end(row, 'closed' if saved.get('status') == 'completed' else 'saved')
+        except Newer as newer:
+            step = ('Your save was held until Slack had read the conversations with its people, and they wrote since. '
+                    + newer.text)
+            again = self.store.hand_back_held(row['suggestion_id'], job_id, step)
+            if not again:
+                return self.held_end(row, 'replaced')
+            # the new run is told these messages: its own save isn't stopped to name them again
+            self.__dict__.setdefault('_handled_shown', {}).setdefault('job:' + again, set()).update(newer.shown)
+            return self.held_end(row, 'handed_back')
         except ValueError as error:  # the run is over: it counts as ended without a result, with its retry
             LOG.warning('held save refused job=%s error=%s', job_id, type(error).__name__)
-            return self.held_end(job_id, 'refused')
-        return 'held' if saved.get('status') == 'held' else self.held_end(job_id, 'saved')
+            return self.held_end(row, 'refused')
+        return 'held' if saved.get('status') == 'held' else self.held_end(row, 'saved')
 
     # a to-do already shown: a newer message may show it done
 
@@ -532,14 +584,23 @@ class HandledCheckApp:
 
     def handled_judge(self, card, found):
         """A held save's newer messages (handled_gate held): the same short background turn as handled_step, before the
-        to-do shows. Done when they show it done already; None when open, or with no model or no readable answer now: it
-        shows then, and handled_step reads them later as for any shown to-do."""
+        to-do shows. Done when they show it done already; None when open, or when there is no turn now (no model, the
+        check resting after unreadable replies, background work paused, or no readable answer): the run then reads them
+        itself (Newer)."""
         import help_chat
-        if not getattr(self, 'handled_check_model', None) and not openclaw_model(self.config):
+        stand_in = getattr(self, 'handled_check_model', None)
+        if not stand_in and not openclaw_model(self.config):
+            return None
+        wait = model_reply.waiting(self, 'handled-check')
+        if wait.resting() or wait.spent(card['id']) or (not stand_in and self.background_pause(job='handled-check')):
             return None
         try:
             answers = self.handled_answers([(card, found)])
-        except (help_chat.Unavailable, model_reply.Unreadable, ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
+        except model_reply.Unreadable:
+            wait.missed([card['id']])
+            LOG.warning('held save check reply unreadable')
+            return None
+        except (help_chat.Unavailable, ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
             LOG.info('held save check: no answer now error=%s', type(failure).__name__)
             return None
         return self.handled_answer(card, found, answers)

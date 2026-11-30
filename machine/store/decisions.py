@@ -1382,6 +1382,20 @@ class DecisionsStore:
     def _not_done(self, db, row, feedback, decision_id, source):
         return _not_done(db, row, feedback, decision_id, source)
 
+    def hand_back_held(self, suggestion_id, job_id, step):
+        """A run's held save its people wrote after (handled_check.held_release: Newer): its draft may be stale, so its
+        session carries on with those messages to read (a 'continue' step, as after a doc) instead of the save
+        showing. The new run's job id; None when that run isn't the to-do's current one any more."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            if not job or job['job_id'] != job_id or job['status'] not in ('starting', 'running'):
+                return None
+            decision_rows.write(db, 'newer:' + job_id, suggestion_id, 'continue', step[:2000], 'assistant', now(), who=decision_rows.BY_RULE)
+            db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
+            self.queue_preparation(db, suggestion_id, 'newer:' + job_id)
+            return db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()[0]
+
     @staticmethod
     def prepare_check(body):
         """What prepare refuses in a to-do's result whatever else holds (not a meeting briefing's): also said to a run

@@ -5,6 +5,7 @@ while saying the Slack refresh was still pending. Now the conversations with eve
 group DMs too) are read first and checked, and a to-do newer messages show done closes by itself. Made-up names, no
 live calls."""
 import json
+import sqlite3
 import tempfile
 import threading
 import time
@@ -49,7 +50,7 @@ class HandledElsewhere(unittest.TestCase):
         self.clock = patch_everywhere(timeutil, 'now', return_value=MONDAY)
         self.clock.start()
         self.addCleanup(lambda: self.clock.stop())
-        self.store = machine_main.Store(Path(self.tmp.name) / 'events.sqlite')
+        self.store = machine_main.Store(Path(self.tmp.name) / 'events.sqlite', protect=True)  # sealed, as on every Machine
         self.store.owner_user_ids = {'U0RILEY001'}
         with self.store.connect() as db:
             graph.ensure(db)
@@ -250,10 +251,10 @@ class HandledElsewhere(unittest.TestCase):
     # a run's save held for Slack's reads (2026-11-30: under Code Mode a save that waited in the call cost a model turn
     # every few seconds, and a run that gave up lost its save)
 
-    def running(self, app):
+    def running(self, app, key=''):
         """The to-do taken on and its run admitted, as preparation_step does; the run's job id."""
-        sid = self.card()
-        self.store.decide(sid, 'accept', '', 'click', 'dashboard')
+        sid = self.store.suggest('work:cover-chat' + key, 'Inform Sam about covering support chat', 'Ana is off.', [self.ask])['id']
+        self.store.decide(sid, 'accept', '', 'click' + key, 'dashboard')
         app.preparation_step(lambda request: {'status': 'admitted'})
         with self.store.connect() as db:
             return sid, db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
@@ -270,8 +271,9 @@ class HandledElsewhere(unittest.TestCase):
 
     def row(self, sid, job):
         with self.store.connect() as db:
+            prep = db.execute('SELECT job_id,status,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
             return {**dict(db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()),
-                    'prep': db.execute('SELECT status,error FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()['status'],
+                    'prep': prep['status'], 'prep_error': prep['error'], 'prep_job': prep['job_id'],
                     **dict(db.execute('SELECT held,held_at,held_end FROM preparation_runs WHERE job_id=?', (job,)).fetchone())}
 
     def test_the_save_is_held_at_once_and_shows_only_once_slack_read_the_conversations(self):
@@ -308,22 +310,34 @@ class HandledElsewhere(unittest.TestCase):
         turns = []
         app.handled_check_model = lambda config, text: (turns.append(text), json.dumps(
             [{'todo': sid, 'state': state, 'event_id': yes, 'reason': 'Sam already said yes on Monday'}]))[1]
-        self.assertEqual(app.held_run(), ['closed' if state == 'done' else 'saved'])
+        self.assertEqual(app.held_run(), ['closed' if state == 'done' else 'handed_back'])
         self.assertEqual(len(turns), 1)
         self.assertIn('Yes, of course I can.', turns[0])
         app.handled_step()
         self.assertEqual(len(turns), 1)  # judged once: the shown to-do's check doesn't ask again
-        return sid, job
+        return app, sid, job, yes
 
     def test_a_yes_that_came_meanwhile_closes_it_by_itself(self):
-        sid, job = self.judged_meanwhile('done')
+        _, sid, job, _ = self.judged_meanwhile('done')
         self.assertEqual(self.row(sid, job)['status'], 'completed')
         with self.store.connect() as db:
             last = todo_moves.history(db, sid)[-1]
         self.assertEqual((last['to'], last['reason']), ('completed', 'by_itself_handled'))
 
-    def test_a_save_newer_messages_leave_open_shows_as_the_run_saved_it(self):
-        sid, job = self.judged_meanwhile('open')
+    def test_newer_messages_that_leave_it_open_go_back_to_the_run_never_its_stale_draft(self):
+        """"I can't, ask Lee" leaves the handoff to Sam wrong: the run reads what came, as it did when it waited."""
+        app, sid, job, yes = self.judged_meanwhile('open')
+        state = self.row(sid, job)
+        self.assertEqual((state['status'], state['held'], state['held_end']), ('accepted', None, 'handed_back'))  # not shown
+        with self.store.connect() as db:
+            prep = db.execute('SELECT job_id,status,session_job_id,decision_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
+            step = db.execute("SELECT feedback FROM decisions WHERE id=? AND choice='continue'", (prep['decision_id'],)).fetchone()[0]
+        self.assertNotEqual(prep['job_id'], job)
+        self.assertEqual((prep['status'], prep['session_job_id']), ('queued', job))  # the same session carries on
+        self.assertIn(f'event {yes}', step)
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running' WHERE suggestion_id=?", (sid,))
+        self.save(app, sid, prep['job_id'])  # it read them and saves: not stopped to name them again
         self.assertEqual(self.row(sid, job)['status'], 'prepared')
 
     def test_a_restart_mid_wait_carries_on_from_the_database_and_never_saves_twice(self):
@@ -366,6 +380,112 @@ class HandledElsewhere(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'at most 1000 characters'):
             self.save(app, sid, job, body='x' * 1001)
         self.assertIsNone(self.row(sid, job)['held'])
+
+    def held(self, key=''):
+        app = self.team_app()
+        sid, job = self.running(app, key)
+        self.assertEqual(self.save(app, sid, job)['status'], 'held')
+        return app, sid, job
+
+    def test_a_stop_drops_the_held_save(self):
+        app, sid, job = self.held()
+        self.store.stop_chat(sid, job, 'Stop')
+        self.slack_reads()
+        self.assertEqual(app.held_run(), ['replaced'])
+        self.assertEqual((self.row(sid, job)['status'], self.row(sid, job)['prep']), ('accepted', 'blocked'))
+
+    def test_a_refused_release_ends_the_run_with_its_retry(self):
+        app, sid, job = self.held()
+        app.preparation_step(lambda request: {'status': 'ok'})
+        self.commit([], trio_scan=time.time())
+        with patch.object(self.store, 'prepare', side_effect=ValueError('refused')):
+            self.assertEqual(app.held_run(), ['refused'])
+        app.preparation_step(lambda request: {'status': 'ok'})  # the run's end counts now
+        state = self.row(sid, job)
+        self.assertEqual((state['prep'], state['prep_error'], state['held'], state['held_end']),
+                         ('queued', 'run_ended_without_preparation', None, 'refused'))
+        self.assertNotEqual(state['prep_job'], job)
+
+    def test_a_refused_already_done_save_ends_as_refused(self):
+        app, sid, job = self.held()
+        yes = self.slack_reads()
+        app.handled_check_model = lambda config, text: json.dumps([{'todo': sid, 'state': 'done', 'event_id': yes, 'reason': 'Sam said yes'}])
+        with patch.object(self.store, 'prepare', side_effect=ValueError('refused')):
+            self.assertEqual(app.held_run(), ['refused'])
+        self.assertEqual((self.row(sid, job)['status'], self.row(sid, job)['held']), ('accepted', None))
+
+    def test_a_release_that_keeps_failing_ends_and_never_holds_up_the_others(self):
+        app, first, job = self.held()
+        _, second, other = self.held('-2')
+        self.commit([], trio_scan=time.time())
+        prepare = self.store.prepare
+
+        def broken(sid, *rest, **more):
+            if sid == first:
+                raise sqlite3.OperationalError('disk I/O error')  # not a ValueError
+            return prepare(sid, *rest, **more)
+        with patch.object(self.store, 'prepare', side_effect=broken):
+            self.assertEqual(app.held_run(), ['failed', 'saved'])
+            self.assertEqual(self.row(second, other)['status'], 'prepared')
+            for _ in range(handled_check.HELD_TRIES - 2):
+                self.assertEqual(app.held_run(), ['failed'])
+            self.assertEqual(app.held_run(), ['refused'])
+        self.assertEqual((self.row(first, job)['held'], self.row(first, job)['held_end']), (None, 'refused'))
+        self.assertEqual(app.held_run(), [])
+
+    def test_a_save_held_far_too_long_ends_as_refused(self):
+        app, sid, job = self.held()
+        early = (dt.datetime.fromisoformat(MONDAY) - dt.timedelta(seconds=handled_check.HOLD_SECONDS + handled_check.HELD_GRACE + 1)).isoformat()
+        with self.store.connect() as db:
+            db.execute('UPDATE preparation_runs SET held_at=? WHERE job_id=?', (early, job))
+        self.assertEqual(app.held_run(), ['refused'])  # its run's retry takes over
+
+    def test_a_gateway_outage_past_the_deadline_never_drops_a_held_save(self):
+        app, sid, job = self.held()
+        with self.store.connect() as db:
+            db.execute('UPDATE preparations SET started_at=? WHERE job_id=?', ((dt.datetime.fromisoformat(MONDAY) - dt.timedelta(hours=1)).isoformat(), job))
+        app.preparation_step(lambda request: {'status': 'unavailable'})
+        self.assertEqual(self.row(sid, job)['prep'], 'running')  # not blocked as overdue: its save is still to land
+        self.commit([], trio_scan=time.time())
+        self.assertEqual(app.held_run(), ['saved'])
+        self.assertEqual(self.row(sid, job)['status'], 'prepared')
+
+    def test_the_held_save_is_sealed_at_rest(self):
+        self.held()
+        raw = sqlite3.connect(Path(self.tmp.name) / 'events.sqlite')
+        self.addCleanup(raw.close)
+        kept = raw.execute('SELECT held FROM preparation_runs WHERE held IS NOT NULL').fetchone()[0]
+        self.assertNotIn('Handoff to Sam', repr(kept))
+        self.assertNotIn('Can you cover chat', repr(kept))
+
+    def test_a_run_can_t_mark_its_own_save_held(self):
+        app, sid, job = self.held()
+        self.slack_reads()
+        with self.assertRaisesRegex(ValueError, 'read what came after'):  # the run reads them; no background judgment
+            self.save(app, sid, job, _held=True)
+
+    def test_no_background_turn_while_the_check_rests(self):
+        app, sid, job = self.held()
+        self.slack_reads()
+        model_reply.waiting(app, 'handled-check').missed(['another'])  # a reply a moment ago couldn't be read
+        self.assertEqual(app.held_run(), ['handed_back'])  # the run reads them instead
+
+    def test_no_background_turn_while_background_work_pauses(self):
+        app, sid, job = self.held()
+        self.slack_reads()
+        del app.handled_check_model
+        app.background_pause = lambda **more: True
+        with patch.object(handled_check, 'openclaw_model', return_value='model'), \
+                patch('model_service.run', side_effect=AssertionError('no turn while paused')):
+            self.assertEqual(app.held_run(), ['handed_back'])
+
+    def test_ending_a_hold_never_ends_a_newer_save_of_the_run(self):
+        app, sid, job = self.held()
+        with self.store.connect() as db:
+            read = dict(db.execute('SELECT job_id,held_seq FROM preparation_runs WHERE job_id=?', (job,)).fetchone())
+        self.assertEqual(self.save(app, sid, job, body='Handoff to Sam, newer.')['status'], 'held')
+        self.assertEqual(app.held_end(read, 'saved'), 'held')
+        self.assertIn('newer', json.loads(self.row(sid, job)['held'])['args']['body'])
 
     def test_a_note_or_a_to_do_without_people_is_never_held(self):
         sid, app = self.card(), self.app()
