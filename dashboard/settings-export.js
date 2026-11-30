@@ -77,7 +77,7 @@ function renderExport(){const box=$('#settings-export'),list=$('#export-list'),v
  if(typed&&$('#export-pass'))$('#export-pass').value=typed;if(keys&&$('#export-keys'))$('#export-keys').checked=true;if(code&&$('#import-pass'))$('#import-pass').value=code;if(kp&&$('#knowledge-pass'))$('#knowledge-pass').value=kp;
  clearTimeout(exportTimer);if((v.export?.state==='running'||v.import?.state==='checking'||v.import?.state==='confirmed'&&!v.hosted)&&!$('#settings').hidden)exportTimer=setTimeout(()=>loadExport(true),v.import?.state==='confirmed'?3000:2000)}
 async function loadExport(force){if(exportBusy||(!force&&exportView&&Date.now()-(exportView.at||0)<15000))return;exportBusy=true;if(!exportView)renderExport();
- try{exportView={...await exportCall('export_status'),at:Date.now()}}catch(e){if(!restartDue())errCaught(e);if(!exportView){exportBusy=false;return}}finally{exportBusy=false}renderExport();lazyPart('backup').catch(errCaught)}  // restarting for an import: quiet until it answers again
+ try{exportView={...await exportCall('export_status'),at:Date.now()}}catch(e){if(!restartDue())errCaught(e);if(!exportView){exportBusy=false;return}}finally{exportBusy=false}renderExport();lazyPart('backup').then(()=>exportView.restored&&lazyPart('restored')).catch(errCaught)}  // restarting for an import: quiet until it answers again
 const exportSet=v=>{exportView={...v,at:Date.now()};renderExport()};
 $('#settings-export').addEventListener('click',async e=>{const go=e.target.closest('[data-export-go]'),el=e.target.closest('button');
  try{if(go){const [id,what]=go.dataset.exportGo.split(':');const o=EXPORT_OPTIONS.find(x=>x.id===id);if(o?.go){go.disabled=true;await o.go(what,go,exportView)}}

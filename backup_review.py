@@ -51,10 +51,16 @@ def add(database, items, why, at=''):
     have = load(database)
     key = lambda i: (i.get('kind'), i.get('ref'), i.get('setting'))
     fresh = {key(i): i for i in items}
+    # a Fleet rule whose Only about or Never about list changed too: putting Always back would bring it back with the
+    # snapshot's list, which may lack a name excluded since, so that rule is only kept, and changed on the Fleet's page
+    lists = {(i.get('ref'), str(i.get('setting'))[len('scope:'):]) for i in [*have, *items]
+             if i.get('kind') == 'fleet' and str(i.get('setting') or '').startswith('scope:')}
     out = [i for i in have if key(i) not in fresh]
     top = max([int(i.get('id') or 0) for i in have] + [0])
     for n, item in enumerate(fresh.values(), 1):
-        out.append({'id': top + n, 'why': why, 'at': at, **{k: item.get(k) for k in ('kind', 'ref', 'setting', 'now', 'back')}})
+        stale = item.get('kind') == 'fleet' and (item.get('ref'), str(item.get('setting'))[len('rule:'):]) in lists
+        out.append({'id': top + n, 'why': why, 'at': at, **{k: item.get(k) for k in ('kind', 'ref', 'setting', 'now', 'back')},
+                    **({'list_changed': True} if stale and str(item.get('setting')).startswith('rule:') else {})})
     _save(database, out)
     return out
 
@@ -131,6 +137,8 @@ BOOL_CONFIG = ('self_fix_auto', 'self_fix_auto_push', 'self_fix_push', 'prepare_
 def _can_back(item):
     kind, ref, setting, back = item.get('kind'), item.get('ref'), str(item.get('setting') or ''), item.get('back')
     head = setting.partition(':')[0]
+    if item.get('list_changed'):
+        return False  # its list changed after the snapshot too (add): Put back would share with the older list
     if back is None:
         return kind == 'fleet' and head == 'rule' and not setting.endswith(':*')  # a teammate's exception that went
     if kind == 'ai_connection':

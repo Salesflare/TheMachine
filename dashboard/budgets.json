@@ -3,7 +3,7 @@
   "lazy": {
     "areadigest": 3200,
     "ask": 1200,
-    "backup": 3800,
+    "backup": 2500,
     "brief": 2900,
     "calendar": 25500,
     "clearrun": 3800,
@@ -39,6 +39,7 @@
     "palette": 6600,
     "recipe": 1900,
     "reorder": 1500,
+    "restored": 1600,
     "routines": 11500,
     "routinetodos": 5700,
     "secondhand": 1800,

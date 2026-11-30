@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{
  if(brand){res.setHeader('Content-Type','image/png');res.end(readFileSync(new URL('../'+brand,import.meta.url)));return}
  res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/action'){for await(const c of req)body+=c;const r=JSON.parse(body);calls.push([r.action,r.args]);
-  if(r.action==='export_status'){res.end(JSON.stringify({hosted,export:null,import:null,commands:[]}));return}
+  if(r.action==='export_status'){res.end(JSON.stringify({hosted,export:null,import:null,commands:[],restored:mode==='reviewed'}));return}
   if(r.action==='backup_status'){res.end(JSON.stringify(views[mode]));return}
   if(r.action==='backup_key'&&hosted){mode='hostedMade';res.end(JSON.stringify({...hostedMade,new_key:FAKE_KEY}));return}
   if(r.action==='backup_setup'||r.action==='backup_key'){mode='on';res.end(JSON.stringify({...on,nightly:r.action==='backup_key'?on.nightly:null,running:true,new_key:FAKE_KEY}));return}

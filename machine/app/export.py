@@ -209,6 +209,9 @@ class ExportApp:
         if not hosted:
             view['restart'] = staged_import.can_restart()
             view['commands'] = self.import_commands()  # shown when it can't restart itself
+            import backup_review  # noqa: PLC0415
+            database = (getattr(self, 'config', None) or {}).get('database')
+            view['restored'] = bool(database and backup_review.load(database))  # Backup lists what a restore left to confirm
         return view
 
     def export_delete_action(self, name, args, owner_dashboard):

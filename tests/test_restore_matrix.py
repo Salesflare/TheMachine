@@ -14,6 +14,7 @@ from pinned import pinned
 from test_assistant import event
 
 import ai_access
+from machine.owner_error import OwnerError
 import backup
 import backup_review
 import fleet
@@ -198,6 +199,18 @@ class Matrix(unittest.TestCase):
         done = self.restore()
         self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'ask')
         self.assertIn('fleet:scope', done['not_applied'])
+
+    def test_a_rule_whose_never_about_list_changed_later_is_not_put_back_with_the_older_list(self):
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', rule='always', scope={'never': ['Globex']})
+        self.snapshot()
+        self.fleet().set_rule(WORK_FLEET, fleet.ALL, 'relationships', scope={'never': ['Globex', 'Hooli']})
+        self.restore()
+        rule = next(i for i in self.review() if i['setting'] == 'rule')
+        self.assertEqual((rule['now'], rule['back'], rule['can_back']), ('ask', 'always', False))
+        with self.assertRaises(OwnerError):  # Always with the snapshot's list would share about Hooli again
+            backup_review.settle(self.snap, self.restored, self.snap_config, rule['id'], 'back', fleet=self.fleet(self.restored, self.config_after()))
+        self.assertEqual(self.one("SELECT rule FROM fleet_rules WHERE fleet=? AND member_id='*' AND kind='relationships'", (WORK_FLEET,)), 'ask')
+        self.assertTrue(backup_review.settle(self.snap, self.restored, self.snap_config, rule['id'], 'keep'))
 
     def test_a_connection_taken_off_the_team_graph_stays_off(self):
         self.fleet().set_meta('graph_conn:' + WORK_FLEET, {'work': True})
