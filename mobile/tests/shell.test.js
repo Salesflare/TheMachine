@@ -420,10 +420,12 @@ test('Android keeps the keyboard\'s own suggestions and autocorrect', () => {
   assert.notEqual(config.android && config.android.captureInput, true);
 });
 
-test('Gemini\'s app metadata has instructions and a description in every language (Play refuses a bundle without)', () => {
+test('Gemini\'s app metadata has instructions (also under their old name) and a description in every language (Play refuses a bundle without)', () => {
   const res = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res');
   const meta = fs.readFileSync(path.join(res, 'xml', 'app_metadata.xml'), 'utf8');
   assert.match(meta, /appfn:instructions="[^"]{40,}"/);
+  const instructions = meta.match(/appfn:instructions="([^"]*)"/)[1];
+  assert.equal(meta.match(/appfn:description="([^"]*)"/)?.[1], instructions, 'Play reads the old name');
   assert.match(meta, /appfn:displayDescription="@string\/assistant_functions_description"/);
   const dirs = fs.readdirSync(res).filter((d) => /^values(-[a-z]{2}(-r[A-Z]{2})?)?$/.test(d));
   assert.ok(dirs.length >= 11, dirs.join());
