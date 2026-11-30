@@ -896,6 +896,9 @@ def cmd_backup(config, args):
                   f'{applied["exclusions"]} exclusion rules added back, {applied["revoked"]} permissions taken back.')
             if applied['not_applied']:
                 print(f'{len(applied["not_applied"])} kinds of settings kept as the snapshot had them. Keep or put back each one in Settings, General, Export, Backup.')
+            if found.get('restricted'):
+                print(f'No journal could be read, so what changed after the snapshot is unknown. {len(found["restricted"])} settings are '
+                      'restricted until you keep or put back each one in Settings, General, Export, Backup.')
             for line in found['reconnect']:
                 print('  - ' + line)
             print('Then start the service (assistant service start) and check with: assistant doctor')

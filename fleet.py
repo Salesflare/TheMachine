@@ -1822,8 +1822,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         """Whether a teammate's ask (TEAM_ASKS) follows the Team Graph in this Fleet: a Standard Work Fleet, and for who
         knows someone and meeting context while this Machine shares its Graph with it (there is nothing to answer from
         otherwise, so they keep the rules they had). Who handles a shared email only says what both already got."""
-        if kind not in TEAM_ASKS or self.kind_of(fleet) != 'work' or self.level(fleet) == 'careful':
-            return False
+        if kind not in TEAM_ASKS or self.kind_of(fleet) != 'work' or self.level(fleet) == 'careful' or security_levels.restore_held(self, fleet, kind):
+            return False  # restore_held: at Ask me first after a restore that couldn't know the owner's rules
         return kind == 'handling' or self.team_sharing(fleet)
 
     def kind_rules(self, fleet, kind, member_id=ALL):
@@ -2462,7 +2462,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                           % ','.join('?' * len(QUIET)), QUIET).fetchall()
         return rows if self.working() else [r for r in rows if r['kind'] != 'anything']
 
-    def set_rule(self, fleet, member_id, kind, rule=None, details=None, scope=None, clear=False):
+    def set_rule(self, fleet, member_id, kind, rule=None, details=None, scope=None, clear=False, keep=False):
         fleet = self.ref(fleet)
         if kind not in RULE_KINDS.get(self.kind_of(fleet), ()):
             raise ValueError('Unknown kind of question')
@@ -2488,7 +2488,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 scope = scope_of(scope if isinstance(scope, dict) else None)
                 db.execute('INSERT OR REPLACE INTO fleet_scopes(fleet,member_id,kind,scope,updated_at) VALUES(?,?,?,?,?)',
                            (fleet, member_id, kind, json.dumps(scope), now()))
-            if member_id == ALL:  # an exception that now says what the Fleet's rule says is no exception any more
+            if member_id == ALL and not keep:  # an exception now saying what the Fleet's rule says goes (keep: a restore's)
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND kind=? AND member_id!=? AND rule=? AND details=? AND member_id NOT IN '
                            '(SELECT member_id FROM fleet_scopes WHERE fleet=? AND kind=?)', (fleet, kind, ALL, rule, int(details), fleet, kind))
             grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)

@@ -23,6 +23,8 @@ LAYER = 0  # the sign-in service: a leaf (it imports only top-level helpers)
 
 FLAG = 'credential_broker'
 CHATGPT = 'chatgpt'  # the name callers ask for the ChatGPT sign-in by
+APP_CALLER = 'app'  # the app's own caller (model_direct.py): the ChatGPT sign-in only
+APP_TOKEN = 'app.token'  # its token, 0600 in the vault's folder (never exported: the inventory leaves the folder out)
 
 
 def enabled(config):

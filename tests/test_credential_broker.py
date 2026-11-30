@@ -579,7 +579,7 @@ class ServingTest(Base):
         self.assertTrue(enabled({'credential_broker': True}))
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(['take-over'], config={}), 2)
-            self.assertEqual(cli.main(['serve'], config={}), 2)
+            self.assertEqual(cli.main(['serve'], config={}), 0)  # an installed unit stays quietly inactive
 
 
 class HandoverTest(Base):
@@ -708,7 +708,9 @@ class HandoverTest(Base):
         self.openclaw.crash_on = {'resume': 0}
         with self.assertRaises(Crash):
             handover.take_over(self.broker, self.openclaw.side, self.prove)
+        # as a killed process leaves it (Crash still ran the finally blocks here): stopped, and the mark saying so
         self.openclaw.running = False
+        handover._write_mark(self.broker, 'stopping')
         broker = self.make()
         self.assertEqual(handover.recover(broker, self.openclaw.side, 'broker start'), 'forward')
         self.assertTrue(self.openclaw.running)
@@ -835,7 +837,10 @@ class ReviewTest(Base):
     def test_resume_timeout_still_ends_with_the_gateway_running(self):
         import subprocess
         self.openclaw.fail['resume'] = subprocess.TimeoutExpired('systemctl', 120)
-        self.assert_rolled_back()
+        with unittest.mock.patch.object(handover, 'RESUME_GAP', 0):  # a start that times out is tried again at once
+            self.take_over()
+        self.assertTrue(self.openclaw.running)
+        self.assertFalse((self.tmp / 'vault' / handover.PAUSED_MARK).exists())
         self.assert_signed_in()
 
     def test_none_refresh_in_openclaws_store_rolls_back(self):

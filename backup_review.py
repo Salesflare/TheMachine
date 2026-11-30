@@ -147,10 +147,10 @@ def _can_back(item):
     if kind == 'ai_connection':
         return head in ('level', 'area')
     if kind == 'fleet':
-        return head in ('rule', 'details')
+        return head in ('rule', 'details') or head == 'team_graph' and bool(setting.partition(':')[2]) and back in ('on', 'off')
     if kind == 'machine':
         return (ref == 'learnings' or ref == 'network' or ref == 'security' and head != 'level'
-                or ref == 'config' and head in BOOL_CONFIG and back in ('on', 'off'))
+                or ref == 'config' and head in (*BOOL_CONFIG, 'gbrain_work') and back in ('on', 'off'))
     return kind in ('board', 'project') and head in ('follow_ups', 'follow_ups_auto')
 
 
@@ -171,7 +171,10 @@ def put_back(store, config_path, item, fleet=None):
     elif kind == 'fleet':
         question, _, member = rest.partition(':')
         fleet = fleet or _fleet_for(store, config_path)
-        if head == 'rule' and back is None:
+        if head == 'team_graph':  # one connection's sharing to the Fleet's Team Graph
+            chosen = fleet.meta('graph_conn:' + ref) or {}
+            fleet.set_meta('graph_conn:' + ref, {**(chosen if isinstance(chosen, dict) else {}), rest: back == 'on'})
+        elif head == 'rule' and back is None:
             fleet.set_rule(ref, member, question, clear=True)
         elif head == 'rule':
             fleet.set_rule(ref, member, question, rule=back)
@@ -192,7 +195,10 @@ def put_back(store, config_path, item, fleet=None):
     elif kind == 'machine':
         import onboarding  # noqa: PLC0415
         config = onboarding.load(config_path)
-        config[head] = back == 'on'
+        if head == 'gbrain_work':  # Work in the second brain
+            config['gbrain'] = {**(config.get('gbrain') if isinstance(config.get('gbrain'), dict) else {}), 'work': back == 'on'}
+        else:
+            config[head] = back == 'on'
         onboarding.save(config_path, config)
     else:
         import follow_ups  # noqa: PLC0415

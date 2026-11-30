@@ -31,6 +31,7 @@ from pathlib import Path
 
 import claude_print
 import help_chat
+import model_direct
 from machine.model_usage import node_bin, node_env
 
 ROOT = Path(__file__).resolve().parent
@@ -330,7 +331,16 @@ def takes(config, model=None, thinking=None):
 def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
-    call never takes the Claude CLI route (claude_print.py)."""
+    call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
+    goes straight to it first (model_direct.py), and this way only when that one did not send it."""
+    if model_direct.takes(config, model):
+        start = time.monotonic()
+        try:
+            return model_direct.run(config, text, model, thinking, timeout=timeout)
+        except model_direct.Down:
+            timeout = float(timeout) - (time.monotonic() - start)
+            if timeout < CLI_MIN_SECONDS:
+                raise late(timeout) from None
     if not takes(config, model, thinking):
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
     start = time.monotonic()
