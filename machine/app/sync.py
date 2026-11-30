@@ -507,14 +507,20 @@ class SyncApp:
         the reads still to come (an ask lapses after READ_NOW_MAX and is gone after a restart), so they keep coming
         first while the run's blocker waits for them."""
         names = []
-        for (account_id, channel_id), at in ((wait or {}).get('asks') or {}).items():
-            channel = next((c for c in (self.store.checkpoint(account_id) or {}).get('channels') or () if c.get('id') == channel_id), None)
-            if not channel or channel.get('error') or float(channel.get('last_scan') or 0) >= at:
-                continue
+        for (account_id, channel_id), channel in self.slack_still_coming(wait).items():
             if ask:
                 slack_read_now(account_id, channel_id)
             names.append(('#' if channel.get('type') == 'channel' else '') + str(channel.get('name') or channel_id))
         return names, (wait['first'] if names else None)
+
+    def slack_still_coming(self, wait):
+        """{(account id, channel id): its channel} of a run_slack_wait's asks that Slack hasn't read since (slack_waiting_in)."""
+        coming = {}
+        for (account_id, channel_id), at in ((wait or {}).get('asks') or {}).items():
+            channel = next((c for c in (self.store.checkpoint(account_id) or {}).get('channels') or () if c.get('id') == channel_id), None)
+            if channel and not channel.get('error') and float(channel.get('last_scan') or 0) < at:
+                coming[(account_id, channel_id)] = channel
+        return coming
 
     def slack_blocker_check(self, args):
         """Before a run's blocker (preparation_blocked): Slack reads it asked for that are still coming are a wait, never
@@ -529,7 +535,7 @@ class SyncApp:
         kept = self.run_slack_wait(args.get('job_id'))
         waiting, first = self.slack_waiting_in(kept)
         if waiting and not kept['told'] and time.time() - first < RUN_READ_WAIT \
-                and not self.slack_waited_out(args.get('job_id')):  # told: slack_read said to record it
+                and not self.slack_waited_out(args.get('job_id'), self.slack_still_coming(kept)):  # told: slack_read said to record it
             self.slack_park(args.get('job_id'))
             raise ValueError(f"Not recorded: Slack is still reading {', '.join(waiting)} for this run. It reads one "
                              'conversation every few minutes, asked ones first. That is a wait, not a blocker, and never a '
@@ -548,11 +554,12 @@ class SyncApp:
         with self.store.connect() as db:  # a blocker of another kind (connect, a question) never starts again by itself
             preparation_state.note_slack_resume(db, job_id, time.time() if reading or wait['told'] else None)
 
-    def slack_waited_out(self, job_id):
+    def slack_waited_out(self, job_id, conversations):
+        """preparation_state.slack_waited_out for a run: these conversations' reads were waited for enough."""
         if not job_id:
             return False
         with self.store.connect() as db:
-            return preparation_state.slack_waited_out(db, job_id)
+            return preparation_state.slack_waited_out(db, job_id, conversations)
 
     def slack_park(self, job_id):
         """A to-do's run asked for Slack reads still to come: it ends its turn instead of waiting or asking again, and
@@ -678,7 +685,7 @@ class SyncApp:
                 self.note_slack_ask(args['job_id'], account['id'], channel['id'], asked)
             waiting = sum(slack_read_asked(account['id'], c) is not None and not c.get('error') for c in channels)
             wait = slack_read_wait(self.config, account, waiting)
-            if args.get('job_id') and self.slack_waited_out(args['job_id']):  # its reads never came: never Preparing for good
+            if args.get('job_id') and self.slack_waited_out(args['job_id'], [(account['id'], channel['id'])]):  # never Preparing for good
                 return {'status': 'reading', 'account_id': account['id'], 'channel': channel['name'], 'waited_out': True,
                         'note': "Slack hasn't read it in time for this to-do. Don't end your turn or wait for it: carry on with "
                                 "what you have, and say plainly that you couldn't read this conversation. Don't ask the owner "
