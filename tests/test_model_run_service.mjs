@@ -3,7 +3,7 @@
 // at once over one process, and an exit when its input closes or it sits idle. The Gateway is stubbed.
 import assert from 'node:assert/strict';
 import {PassThrough} from 'node:stream';
-import {call, failure, request, serve, stamp, text} from '../model-run-service.mjs';
+import {call, failure, request, serve, stamp, text, usage} from '../model-run-service.mjs';
 
 // Requests: a prompt, an optional provider/model and level; anything else is nothing
 assert.equal(request({id: 'a1', prompt: '  '}), null);
@@ -42,6 +42,15 @@ assert.equal(text({status: 'ok', result: {payloads: [{text: 'Hi'}]}}), 'Hi');
 assert.equal(text({status: 'completed', result: {payloads: [{text: 'Hi'}]}}), 'Hi');
 assert.equal(text({status: 'error', result: {payloads: [{text: 'Agent failed: secret detail'}]}}), null);  // the CLI fails on it
 
+// What the turn used, as the Gateway counted it: the model that answered and its tokens (no cache counts, no text)
+const meta = {sessionId: 'x', provider: 'openai', model: 'gpt-5.5', usage: {input: 1200, output: 80, cacheRead: 9000, total: 10280}};
+assert.deepEqual(usage({result: {meta: {agentMeta: meta}}}), {provider: 'openai', model: 'gpt-5.5', input: 1200, output: 80});
+assert.deepEqual(usage({result: {meta: {agentMeta: {usage: {input: 5, output: -1}}}}}), {input: 5});
+assert.deepEqual(usage({result: {meta: {agentMeta: {provider: 'openai', usage: {input: '7', output: 1.5}}}}}), {provider: 'openai'});
+assert.equal(usage({result: {payloads: [{text: 'Hi'}]}}), null);
+assert.equal(usage({result: {meta: {agentMeta: {}}}}), null);
+assert.equal(usage(null), null);
+
 // Failures: a timeout, a Gateway it couldn't reach (never sent: the service then asks the CLI), a connection that
 // dropped after the request went or may have (lost: never run again, it may be paid already), the model's own failure
 assert.equal(failure(new Error('gateway timeout after 1000ms')), 'timeout');
@@ -68,12 +77,13 @@ const runtime = async () => ({callGatewayFromCli: async (method, opts, params, e
   if (params.message === 'fail') throw new Error('All models failed: secret detail');
   if (params.message === 'late') throw new Error('gateway timeout after 1000ms');
   if (params.message === 'error') return {status: 'error', result: {payloads: [{text: 'secret detail'}]}};
+  if (params.message === 'counted') return {result: {payloads: [{text: 'Said: counted'}], meta: {agentMeta: {provider: 'openai', model: 'gpt-5.5', usage: {input: 40, output: 3}}}}};
   return {result: {payloads: [{text: 'Said: ' + params.message}]}};
 }});
 const lines = [];
 output.on('data', chunk => lines.push(...chunk.toString().split('\n').filter(Boolean).map(l => JSON.parse(l))));
 await serve({runtime, input, output, exit: code => { exited = code; }, idleMs: 60000, now: () => 'same'});
-for (const [id, prompt] of [['s1', 'slow'], ['s2', 'quick'], ['s3', 'fail'], ['s4', 'late'], ['s6', 'closed'], ['s7', 'error'], ['s8', 'refused']]) input.write(JSON.stringify({id, prompt}) + '\n');
+for (const [id, prompt] of [['s1', 'slow'], ['s2', 'quick'], ['s3', 'fail'], ['s4', 'late'], ['s6', 'closed'], ['s7', 'error'], ['s8', 'refused'], ['s9', 'counted']]) input.write(JSON.stringify({id, prompt}) + '\n');
 input.write('not json\n');
 input.write(JSON.stringify({id: 's5', prompt: ''}) + '\n');
 await new Promise(done => setTimeout(done, 150));
@@ -88,12 +98,13 @@ assert.deepEqual(by.s5, {id: 's5', error: 'invalid'});  // not one it takes: the
 assert.deepEqual(by.s6, {id: 's6', error: 'lost'});  // it went: the service never runs it again
 assert.deepEqual(by.s7, {id: 's7', error: 'unavailable'});
 assert.deepEqual(by.s8, {id: 's8', error: 'gateway'});  // it never went: the service asks the CLI
+assert.deepEqual(by.s9, {id: 's9', ok: true, text: 'Said: counted', usage: {provider: 'openai', model: 'gpt-5.5', input: 40, output: 3}});
 assert.ok(answers.findIndex(l => l.id === 's2') < answers.findIndex(l => l.id === 's1'), 'a quick turn does not wait for a slow one');
 // Each turn says it is going to the Gateway before it does, and its answer comes after; a refused request says nothing
 const sent = lines.filter(l => l.sent).map(l => l.id);
-assert.deepEqual(sent.toSorted(), ['s1', 's2', 's3', 's4', 's6', 's7', 's8']);
+assert.deepEqual(sent.toSorted(), ['s1', 's2', 's3', 's4', 's6', 's7', 's8', 's9']);
 for (const id of sent) assert.ok(lines.findIndex(l => l.id === id && l.sent) < lines.findIndex(l => l.id === id && !l.sent), id);
-assert.equal(calls.length, 7);
+assert.equal(calls.length, 8);
 assert.ok(calls.every(([method, opts]) => method === 'agent' && opts.json === true));
 assert.ok(calls.every(([, , , extra]) => extra.signal instanceof AbortSignal));
 // A turn the service gave up on is stopped alone: it says so, and the others go on

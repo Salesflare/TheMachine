@@ -190,7 +190,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   boards to sort, a board's look through the history, organizations or people with no role to check, unnamed work,
   possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before, and so does the run
   after a batched one failed (its claim goes back unreviewed); once that agent turn ends, runs are batched again
-  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn.
+  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn. The run record has
+  what the calls used, as for an agent turn (the model that answered, tokens in without cache reads, tokens out), from
+  what the model helper or the sign-in service says each answered call used; a call through the CLI says nothing.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the

@@ -6,7 +6,7 @@
 //
 // The service writes requests as JSON lines on stdin: {id, prompt, model?, thinking?, timeout_ms?}, or {cancel: id} to
 // stop a turn it gave up on. Just before a turn goes to the Gateway this writes {id, sent: true}; its answer is one
-// JSON line on stdout: {id, ok: true, text}, or {id, error} with error one of 'timeout', 'unavailable' (the Gateway
+// JSON line on stdout: {id, ok: true, text, usage?}, or {id, error} with error one of 'timeout', 'unavailable' (the Gateway
 // answered without a reply, as the CLI then fails too), 'gateway' (the Gateway couldn't be reached: the request never
 // went), 'lost' (the connection dropped after the request went: the model may still be answering it), 'cancelled',
 // 'invalid' (a request this helper doesn't take) or 'stale' (OpenClaw or its settings changed since this process loaded
@@ -60,6 +60,21 @@ export function text(response) {
   if (status && status !== 'ok' && status !== 'completed') return null;
   const texts = (response?.result?.payloads || []).map(p => p?.text).filter(t => typeof t === 'string');
   return texts.length ? texts.join('\n').trim() : null;
+}
+
+// What the turn used, as the Gateway counted it (its agentMeta: the provider and model that answered, OpenClaw's
+// normalized usage: input without cache reads, output): {provider?, model?, input?, output?}, or null when it says none.
+// The service records it on the run that asked (batch_review.py), as a review's own session carries it.
+export function usage(response) {
+  const meta = response?.result?.meta?.agentMeta;
+  if (!meta || typeof meta !== 'object') return null;
+  const found = {};
+  for (const key of ['provider', 'model']) if (typeof meta[key] === 'string' && meta[key]) found[key] = meta[key];
+  for (const key of ['input', 'output']) {
+    const count = meta.usage?.[key];
+    if (Number.isInteger(count) && count >= 0) found[key] = count;
+  }
+  return Object.keys(found).length ? found : null;
 }
 
 // What a failed call says: 'timeout'; 'gateway' when the request never reached the Gateway (not running, restarting,
@@ -121,8 +136,9 @@ export async function serve({runtime = gatewayRuntime, input = process.stdin, ou
     running += 1;
     try {
       write({id: req.id, sent: true});
-      const said = text(await callGatewayFromCli('agent', {json: true}, params, {...extra, signal: stop.signal}));
-      write(said === null ? {id: req.id, error: 'unavailable'} : {id: req.id, ok: true, text: said});
+      const response = await callGatewayFromCli('agent', {json: true}, params, {...extra, signal: stop.signal});
+      const said = text(response), used = usage(response);
+      write(said === null ? {id: req.id, error: 'unavailable'} : {id: req.id, ok: true, text: said, ...(used ? {usage: used} : {})});
     } catch (error) {
       const said = stop.signal.aborted ? 'cancelled' : failure(error, isTransport);
       if (said === 'stale') { stale = true; closed = true; }

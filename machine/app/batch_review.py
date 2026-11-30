@@ -23,7 +23,11 @@ most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLL
 unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
 (review_worker timeout_seconds less FINISH_RESERVE), and each call's timeout is what is left of it. Messages past
 either bound are released (finish_analysis _released_ids): unreviewed, with no deferral counted, so the next run
-takes them in their place."""
+takes them in their place.
+
+What the calls used goes on the run's record as an agent turn's does (run_record.report: provider, model, tokens in
+and out on run_attempts), from what the model service says each answered call used (model_service.counted): an agent
+turn's come from its session, and these calls have none OpenClaw keeps. A call through the CLI says nothing."""
 import json
 import logging
 import re
@@ -127,10 +131,28 @@ def explained(answer):
     return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
 
 
+def batch_spent(db, run_id, used, at):
+    """After the run ended: what its calls used on its record, as run_stamp.models puts an agent turn's (run_record.report:
+    the first model fills the open attempt, another one is a fallback attempt), summed per model in the order they
+    answered. Never raises."""
+    totals = {}
+    for call in used:
+        key = (call.get('provider'), call.get('model'))
+        got = totals.setdefault(key, [0, 0])
+        got[0] += call.get('input') or 0
+        got[1] += call.get('output') or 0
+    try:
+        for (provider, model), (tokens_in, tokens_out) in totals.items():
+            run_record.report(db, run_id, at, provider, model, tokens_in, tokens_out)
+    except sqlite3.Error as error:
+        LOG.error('batch review error=%s at=tokens', type(error).__name__)
+
+
 class Answers:
     """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
 
-    def __init__(self):
+    def __init__(self, used=None):
+        self.used = [] if used is None else used  # what each answered call used (model_service.counted)
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
@@ -184,9 +206,10 @@ class BatchReviewApp:
         swap = tuple(over.split('/', 1)) if over else background_model(self.config)
         return ('/'.join(swap) if swap else None), None
 
-    def batch_ask(self, prompt, model, deadline=None):
+    def batch_ask(self, prompt, model, deadline=None, used=None):
         """One call's JSON answer (a dict); asked once more when it can't be read (model_reply.ask). No call, the
-        second one included, starts after the deadline (TimeUp), and none may run past it."""
+        second one included, starts after the deadline (TimeUp), and none may run past it. What each call used, the
+        unreadable one too, goes into `used`."""
         given = self.__dict__.get('batch_turn')
 
         def turn(text):
@@ -195,7 +218,7 @@ class BatchReviewApp:
                 raise TimeUp  # never shown: batch_round releases the batch or stops its follow-ups
             if given:
                 return given(text)
-            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)))
+            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)), usage=used)
         return model_reply.ask(turn, prompt, model_reply.read)
 
     def batch_review(self, run, request, memory, parts, extras=''):
@@ -211,17 +234,19 @@ class BatchReviewApp:
         with self.store.connect() as db:
             run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
             run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+        used = []  # what the calls used, also those of a run that failed after them
         try:
-            receipt = self.batch_review_claim(run_id, session, model, parts, extras)
+            receipt = self.batch_review_claim(run_id, session, model, parts, extras, used)
         except (help_chat.Unavailable, model_reply.Unreadable, ValueError, KeyError, TypeError, sqlite3.Error) as error:
             LOG.warning('batch review error=%s', type(error).__name__)
             self._batch_agent_next = True  # the next run is an agent turn, which resumes this claim
             receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
         with self.store.connect() as db:
             run_record.capture(db, self.config, sent, receipt, self.store.code_version, now())
+            batch_spent(db, run_id, used, now())
         return receipt
 
-    def batch_review_claim(self, run_id, session, model, parts, extras):
+    def batch_review_claim(self, run_id, session, model, parts, extras, used=None):
         host = {'_review_session': session, '_review_run': run_id}
         timeout = int((self.config.get('review_worker') or {}).get('timeout_seconds') or RUN_TIMEOUT)
         deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
@@ -239,7 +264,7 @@ class BatchReviewApp:
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         self.batch_whole_bodies(views, accounts)
         status = self.action('status', {'_review_session': session})
-        answers = Answers()
+        answers = Answers(used)
         first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
@@ -271,7 +296,7 @@ class BatchReviewApp:
         the run's deadline allows."""
         rounds, newer, unsaved = 0, [], set()
         try:
-            answer = self.batch_ask(prompt + follow_up(told) if told else prompt, model, deadline)
+            answer = self.batch_ask(prompt + follow_up(told) if told else prompt, model, deadline, answers.used)
         except TimeUp:
             if told:  # the finish's retry: it ends the run, the claim goes back
                 raise
@@ -289,7 +314,7 @@ class BatchReviewApp:
             again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
                 '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
             try:
-                answer = self.batch_ask(again, model, deadline)
+                answer = self.batch_ask(again, model, deadline, answers.used)
             except TimeUp:  # what was applied stays; what was told back is left as the service left it
                 break
         # a to-do still refused when the follow-ups end: its messages wait for a later review (deferred), never reviewed

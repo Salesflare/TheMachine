@@ -689,6 +689,23 @@ class DirectTest(Base):
             {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.done', 'response': {}}))
         self.assertEqual(done, 'Whole')  # response.done ends a turn as OpenClaw takes it
 
+    def test_a_caller_that_asks_gets_what_the_turn_used(self):
+        self.serving()
+        used = []
+        completed = {'type': 'response.completed', 'response': {'usage': {
+            'input_tokens': 9500, 'input_tokens_details': {'cached_tokens': 8000}, 'output_tokens': 120}}}
+        self.assertEqual(model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
+            {'type': 'response.output_text.delta', 'delta': 'Whole'}, completed)), 'Whole')
+        # as OpenClaw counts it for a review's session: input without the cached part
+        self.assertEqual(used, [{'provider': 'openai', 'model': 'gpt-fake', 'input': 1500, 'output': 120}])
+        model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
+            {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.completed', 'response': {}}))
+        self.assertEqual(len(used), 1)  # said nothing: nothing added
+        with self.assertRaises(help_chat.Unavailable):  # part of an answer: no answer, nothing counted
+            model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
+                {'type': 'response.output_text.delta', 'delta': 'Half'}))
+        self.assertEqual(len(used), 1)
+
     def test_failed_or_error_before_any_answer_goes_openclaws_way(self):
         self.serving()
         for kind in ('response.failed', 'error'):

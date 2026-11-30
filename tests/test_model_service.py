@@ -63,6 +63,11 @@ def answer(req):
         reply = {'id': req['id'], 'ok': True, 'text': ''}
     elif p == 'budget':
         reply = {'id': req['id'], 'ok': True, 'text': str(req['timeout_ms'])}
+    elif p == 'counted':  # what the Gateway counted for the turn, odd values among it
+        reply = {'id': req['id'], 'ok': True, 'text': 'Said: counted',
+                 'usage': {'provider': 'openai', 'model': 'gpt-5.5', 'input': 1200, 'output': 80, 'cacheRead': 9000}}
+    elif p == 'miscounted':
+        reply = {'id': req['id'], 'ok': True, 'text': 'Said: miscounted', 'usage': {'input': '12', 'output': True, 'model': 7}}
     else:
         reply = {'id': req['id'], 'ok': True, 'text': 'Said: ' + p + (' with ' + req['model'] if req.get('model') else '') + (' at ' + req['thinking'] if req.get('thinking') else '')}
     say(reply)
@@ -120,6 +125,18 @@ class ModelService(unittest.TestCase):
             self.assertEqual(model_service.run({}, 'again', 'openai/gpt-5.5', 'low'), 'Said: again with openai/gpt-5.5 at low')
             self.assertEqual(model_service.run({}, 'blank'), '')  # blank texts are '', as the CLI's
         self.assertEqual(self.started(), 1)
+
+    def test_a_caller_that_asks_gets_what_the_turn_used(self):
+        used = []
+        with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI')):
+            self.assertEqual(model_service.run({}, 'counted', usage=used), 'Said: counted')  # the reply is the same
+            self.assertEqual(model_service.run({}, 'hello', usage=used), 'Said: hello')  # says nothing: adds nothing
+            self.assertEqual(model_service.run({}, 'miscounted', usage=used), 'Said: miscounted')  # not counts: left out
+            self.assertEqual(model_service.run({}, 'counted'), 'Said: counted')  # nobody asked
+        self.assertEqual(used, [{'provider': 'openai', 'model': 'gpt-5.5', 'input': 1200, 'output': 80}])
+        with mock.patch.object(help_chat, 'openclaw_model_run', return_value='From the CLI'):
+            self.assertEqual(model_service.run({}, 'gateway', usage=used), 'From the CLI')  # the CLI says none
+        self.assertEqual(len(used), 1)
 
     def test_turns_at_once_each_get_their_own_answer(self):
         out = {}
