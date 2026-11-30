@@ -471,7 +471,10 @@ class HealthTest(Base):
         self.broker.write_status()
         view = health.report(config, alive=lambda: True)
         self.assertEqual((view['state'], view['owner'], view['signed_in']), ('kept', 'broker', True))
-        secrets = [v for v in json.dumps(self.doc()).split('"') if v.startswith(('rt_fake_', 'eyJ'))]
+        # The cloud's agent sends this dict as is and the cloud stores it as is (its ops alerts read it): a new key needs
+        # a review that it carries no secret before it goes in this set.
+        self.assertEqual(set(view), {'state', 'owner', 'signed_in', 'failures', 'expires_at', 'behind', 'alerts'})
+        secrets =[v for v in json.dumps(self.doc()).split('"') if v.startswith(('rt_fake_', 'eyJ'))]
         self.assertTrue(secrets)
         self.assertFalse([s for s in secrets if s in json.dumps(view)])
         with self.broker.memory:

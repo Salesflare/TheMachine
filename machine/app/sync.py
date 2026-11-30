@@ -24,6 +24,7 @@ from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_
                                    slack_asked_turn, slack_interval, slack_next_due, slack_order, slack_page_names, slack_prune,
                                    slack_evidence_threads, slack_read_asked, slack_read_threads, slack_thread_read, slack_limits, slack_read_drop, slack_read_now, slack_read_wait, slack_refused,
                                    slack_set_aside, slack_turn_done, slack_hiccup, READ_NOW_MAX, call_wait, wait_until)
+from machine.sources import slack as slack_module  # WAIT_STEP read at the time: tests shorten it
 from machine.sources.signal_chats import sync_signal
 from machine.sources.telegram import sync_telegram
 from machine.sources.whatsapp import sync_whatsapp, WhatsApp
@@ -501,14 +502,11 @@ class SyncApp:
                              (str(job_id),)).fetchone() if job_id else None
             return slack_evidence_threads(db, json.loads(row[0] or '[]')) if row else {}
 
-    def slack_reads_waiting(self, job_id):
-        """([names], when this run first asked) of the conversations it asked for that Slack hasn't read since. One
-        Slack refused (cannot_read) is no wait: the run says plainly it couldn't read it."""
-        return self.slack_waiting_in(self.run_slack_wait(job_id))
-
     def slack_waiting_in(self, wait, ask=False):
-        """slack_reads_waiting for a run_slack_wait; ask: ask again for the reads still to come (an ask lapses after
-        READ_NOW_MAX and is gone after a restart), so they keep coming first while the run's blocker waits for them."""
+        """([names], when this run first asked) of the conversations a run_slack_wait asked for that Slack hasn't read
+        since. One Slack refused (cannot_read) is no wait: the run says plainly it couldn't read it. ask: ask again for
+        the reads still to come (an ask lapses after READ_NOW_MAX and is gone after a restart), so they keep coming
+        first while the run's blocker waits for them."""
         names = []
         for (account_id, channel_id), at in ((wait or {}).get('asks') or {}).items():
             channel = next((c for c in (self.store.checkpoint(account_id) or {}).get('channels') or () if c.get('id') == channel_id), None)
@@ -523,13 +521,14 @@ class SyncApp:
         """Before a run's blocker (preparation_blocked): Slack reads it asked for that are still coming are a wait, never
         a blocker. Slack reads one conversation every few minutes, so a run that asked for two group DMs, waited one
         read's time and found both still reading stopped with "paste the update here", and the to-do showed Stuck
-        (2026-11-14). Refused (the run waits and asks again) for RUN_READ_WAIT after its first ask; a blocker after that
-        stands, and the to-do carries on by itself once the reads are in (resume_slack_reads). Returns the reads
-        still coming then."""
+        (2026-11-14). Refused (the run waits and asks again) for RUN_READ_WAIT after its first ask; a blocker after that,
+        or once slack_read told the run to record it (waited_enough), stands, and the to-do carries on by itself once
+        the reads are in (resume_slack_reads). Returns the reads still coming then."""
         if any(args.get(k) is not None for k in ('connect', 'move_to', 'use_event_ids')):
             return []
-        waiting, first = self.slack_reads_waiting(args.get('job_id'))
-        if waiting and time.time() - first < RUN_READ_WAIT:
+        kept = self.run_slack_wait(args.get('job_id'))
+        waiting, first = self.slack_waiting_in(kept)
+        if waiting and not kept['told'] and time.time() - first < RUN_READ_WAIT:  # told: slack_read said to record it
             account = next((a for a in self.config.get('accounts') or () if a.get('service') == 'slack'), {})
             wait = slack_read_wait(self.config, account, len(waiting))
             how = ('call slack_read again for each (it waits for the read, no sleep first)' if call_wait(args) else
@@ -607,8 +606,14 @@ class SyncApp:
         def landed():
             answers.append(self.slack_read_once(args, waits=True))
             return answers[-1]['status'] != 'reading'
-        if not wait_until(landed, wait, getattr(self, 'stop', None)) and capped:
-            answers.append(self.slack_read_once(args, waits=True))  # its share is up now: this answer says so
+        stop = getattr(self, 'stop', None)
+        if not wait_until(landed, wait, stop) and capped:
+            # its share is up now, and this answer says so. wait_until stops up to a step (WAIT_STEP) before its time,
+            # so the run's clock can still be a little short of it here: that answered a plain 'reading' (2026-11-30).
+            # Not when it stopped for the service stopping: a wait cut short at minute 12 is no share used up.
+            share_up = (not (stop is not None and stop.is_set())
+                        and self.slack_run_elapsed(args.get('job_id')) >= RUN_READ_WAIT - slack_module.WAIT_STEP)
+            answers.append(self.slack_read_once(args, waits=True, share_up=share_up))
         return self.slack_new_only(args, answers[-1])
 
     def slack_new_only(self, args, result):
@@ -628,9 +633,9 @@ class SyncApp:
                          'Only the messages new since your last read of it in this run; read them with events {account_ids:['
                          + json.dumps(result['account_id']) + '], event_ids}.') + ' again:true lists them all.'}
 
-    def slack_read_once(self, args, waits=False):
+    def slack_read_once(self, args, waits=False, share_up=False):
         """One look at the conversation slack_read asks for (slack_read_action); waits: the call waits for the read
-        itself, so a 'reading' says ask again, never sleep first."""
+        itself, so a 'reading' says ask again, never sleep first; share_up: the call waited out the run's RUN_READ_WAIT."""
         wanted = str(args.get('channel') or '').strip()
         wanted = re.sub(r'^(?:slack:)?#?', '', wanted)
         if not wanted:
@@ -673,7 +678,7 @@ class SyncApp:
                 self.note_slack_ask(args['job_id'], account['id'], channel['id'], asked)
             waiting = sum(slack_read_asked(account['id'], c) is not None and not c.get('error') for c in channels)
             wait = slack_read_wait(self.config, account, waiting)
-            if self.slack_run_elapsed(args.get('job_id')) >= RUN_READ_WAIT:  # waited its share of the run's time
+            if args.get('job_id') and (share_up or self.slack_run_elapsed(args['job_id']) >= RUN_READ_WAIT):  # waited its share
                 with self.store.connect() as db:  # told: its blocker waits for the reads (note_slack_blocker)
                     preparation_state.note_slack_told(db, args['job_id'], time.time())
                 return {'status': 'reading', 'account_id': account['id'], 'channel': channel['name'], 'waited_enough': True,
