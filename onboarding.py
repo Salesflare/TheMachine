@@ -92,7 +92,7 @@ PHONE_APPS = {'gmail': ['com.google.android.gm'], 'calendar': ['com.google.andro
 # Redacted sync error labels -> what to do about them (first matching prefix wins).
 HINTS = (
     ('account_identity_mismatch', 'the sign-in belongs to a different account than config.json says'),
-    ('connection_identity_mismatch', 'Maton answered for a different connection; check connection_id'),
+    ('connection_identity_mismatch', 'Maton answered for a different connection; check the connection ID in config.json'),
     ('gmail:HTTP_403', 'enable the Gmail API in your Google Cloud project, or authorize again'),
     ('calendar:HTTP_403', 'enable the Google Calendar API in your Google Cloud project, or authorize again'),
     ('outlook:microsoft_signin_pending', 'Microsoft is still taking the new sign-in; it retries by itself'),
@@ -122,21 +122,25 @@ HINTS = (
     ('telegram_source_unavailable', 'the Telegram mirror has not written its store yet; is its service running?'), ('signal_unlinked', 'Signal unlinked this Machine; link it again from Connections'), ('signal_outdated', 'Signal no longer accepts this Machine’s Signal client; update The Machine'), ('signal_source_unavailable', 'the Signal mirror has not written its store yet; is its service running?'),
     ('android_offline', 'the phone is not connected to OpenClaw right now; open the OpenClaw app on it'),
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
-    ('android_identity_mismatch', 'node_id is not a paired Android node; pick it again'),
+    ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),
     ('android', 'the OpenClaw Gateway could not reach the phone'),
     ('x_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
     ('linkedin_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
+    ('x_rate_limited', 'X asked to slow down; it retries by itself'),
     ('x_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
     ('linkedin_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
     *((code, 'the browser didn’t answer; it retries by itself') for code in ('x_browser_stalled', 'linkedin_browser_stalled')),
     ('network:', 'a network error; it retries by itself'),
     ('timeout', 'the source was slow to answer; it retries by itself'),
 ) + imap_setup.HINTS + calendar_setup.HINTS
+# A built-in source's own setup errors, as a connector's SETUP 'errors': code prefix -> (message, fix[, help page])
+ERRORS = {'android': {'android_offline': ('Your phone isn’t connected', 'open the OpenClaw app on it. New phone? Pair it first',
+                                          'android#phone-not-connected')}}
 
 
-class SetupError(Exception):
-    def __init__(self, message, fix=''):
-        self.message, self.fix = message, fix
+class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log
+    def __init__(self, message, fix='', learn='', code=''):
+        self.message, self.fix, self.learn, self.code = message, fix, learn, str(code or '')
         super().__init__(message + (f' (fix: {fix})' if fix else ''))
 
 
@@ -790,7 +794,7 @@ def setup_of(service):
     """What `connect` asks for a non-built-in source: its connector's SETUP, or assistant.SETUPS
     for installs that build those sources in. A built-in one has only its 'what'."""
     if service in LABELS:
-        return {'what': WHAT[service]}
+        return {'what': WHAT[service], **({'errors': ERRORS[service]} if service in ERRORS else {})}
     return getattr(plugin(service), 'SETUP', None) or (getattr(assistant(), 'SETUPS', None) or {}).get(service) or {}
 
 
@@ -902,6 +906,14 @@ def hint(error):
         return f'{PROGRAMS.get(program, "the program that reads it, or Node.js,")} is not where the service looks: install it if it is missing, then ' + (
             f'run: assistant connect {"gmail" if name == "docs" else name}' if program else 'run ./install.sh again')
     return next((text for prefix, text in HINTS if str(error or '').startswith(prefix)), '')
+
+
+def setup_problem(service, error, name):
+    """The SetupError for a source whose check failed with error (a redacted label), in the owner's words: its own
+    (SETUP 'errors' or 'hints', ERRORS for a built-in one), else a HINTS line, under the source's label. Never an
+    account ID or the raw code: that stays on the error (code) for the log."""
+    own = next((text for prefix, text in [*(setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
+    return SetupError(*own, code=error) if isinstance(own, tuple) else SetupError(f'Couldn’t connect {label(service)}', own or hint(error) or f'rerun: assistant connect {name}', code=error)
 
 
 def siblings(config, service):
@@ -1408,7 +1420,7 @@ def step_slack(config, account, ui):
         me = slack.get('auth.test')
         user = slack.get('users.info', {'user': me['user_id']}).get('user') or {}
     except assistant().SourceError as error:
-        raise SetupError(f'Slack did not answer: {error}', hint(error)) from None
+        raise SetupError('Slack did not answer', hint(error), code=error) from None
     account.update(team_id=me['team_id'], user_id=me['user_id'], email=(user.get('profile') or {}).get('email') or account.get('email', ''))
     if me.get('url'):
         account['slack_host'] = urllib.parse.urlparse(me['url']).netloc or account.get('slack_host')
@@ -1474,7 +1486,7 @@ def step_salesflare(config, account, ui):
                 f'{account["api_base"]} rejected that key. Is it for another Salesflare server (staging, self-hosted)? '
                 'Its API address, or Enter to stop')
             if not other:
-                raise SetupError(f'Salesflare did not answer: {error}', hint(error)) from None
+                raise SetupError('Salesflare did not answer', hint(error), code=error) from None
             if salesflare_address(other) == account['api_base']:
                 raise SetupError(f'{account["api_base"]} rejected that key', 'check the key, or give the API address of the server it is for')
             account['api_base'] = salesflare_address(other)
@@ -2094,7 +2106,7 @@ def step_microsoft(config, account, ui):
         seen = {}
         refresh, granted, signed_in = ms_graph.device_signin(app, sorted(wanted - ({'Mail.Read'} if send else set())), ui.say, seen=seen)
     except ms_graph.GraphError as error:
-        raise SetupError(f'Microsoft sign-in failed: {error}', 'rerun: assistant connect outlook')
+        raise SetupError('Microsoft sign-in failed', 'rerun: assistant connect outlook', code=error)
     if signed_in != email:
         raise SetupError(f'You signed in as {signed_in}, not {email}', 'rerun and sign in with ' + email)
     ms_graph.save_signin(path, refresh, granted)
@@ -2230,8 +2242,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
     elif error:
-        own = next((text for prefix, text in [*(setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if error.startswith(prefix)), '')
-        raise SetupError(*own) if isinstance(own, tuple) else SetupError(f'{account["id"]} does not work yet: {error}', own or hint(error) or f'rerun: assistant connect {name}')  # errors: its own words
+        raise setup_problem(service, error, name)
     offer_phone_skip(config, account, ui)
     if not existing and getattr(ui, 'guess', False) and account.get('email'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
@@ -2279,7 +2290,7 @@ def enable_replies(config_path, account_id, token):
     try:
         admin, name = plugin.reply_profile(config, account, token, a.CONNECTOR_HELPERS)
     except a.SourceError as error:
-        raise SetupError(f'Intercom replies are not on: {error}', 'sign in with Intercom again, in the same workspace')
+        raise SetupError('Intercom replies are not on', 'sign in with Intercom again, in the same workspace', code=error)
     name_ = f'{account_id}-reply'
     if name_ == account.get('credential'):
         raise SetupError('The reply token needs its own credential file')
@@ -2441,7 +2452,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
                 account['connected_at'] = timeutil.clock().strftime('%Y-%m-%dT%H:%M:%S+00:00')
             error = check(config, account)
             if error and not error.startswith(BUSY) and not re.match(r'outlook:HTTP_5\d\d\b', error):  # Graph down, sign-in fine: kept
-                raise SetupError(f'{label(service)} for {email} did not check out ({error})', 'sign in again from Connections, + Add')
+                raise SetupError(f'{label(service)} for {email} did not check out', 'sign in again from Connections, + Add', code=error)
             checked.append(account)
         for account in checked:
             known = any(a.get('id') == account['id'] for a in config.get('accounts', []))
@@ -2471,7 +2482,7 @@ def _connect_stripe_grant(config_path, config, key, refresh, previous):
             account.pop(name, None)  # started from another Stripe account here: not its key, nor its Fleet share
         error = check(config, account)
         if error and not error.startswith(BUSY):
-            raise SetupError(f'Stripe for {key} did not check out ({error})', 'sign in again from Connections, + Add')
+            raise SetupError('Stripe did not check out', 'sign in again from Connections, + Add', code=error)
         known = any(a.get('id') == account['id'] for a in config.get('accounts', []))
         config['accounts'] = [account if a.get('id') == account['id'] else a for a in config.get('accounts', [])] + ([] if known else [account])
         save(config_path, config)
@@ -2504,7 +2515,7 @@ def slack_signed_in(config, key, boundary=''):
         me = slack.get('auth.test')
         user = slack.get('users.info', {'user': user_id}).get('user') or {}
     except assistant().SourceError as error:
-        raise SetupError(f'Slack did not answer: {error}', hint(error)) from None
+        raise SetupError('Slack did not answer', hint(error), code=error) from None
     if str(me.get('team_id', '')).upper() != team_id or str(me.get('user_id', '')).upper() != user_id:
         raise SetupError('Slack answered for another account', 'sign in with Slack again')
     if account.pop('new', None):
@@ -2522,7 +2533,7 @@ def slack_signed_in(config, key, boundary=''):
         account['display_name'] = account.get('display_name') or f"{me['team']} Slack"
     error = check(config, account)
     if error and not error.startswith(BUSY):
-        raise SetupError(f'Slack did not check out ({error})', 'sign in with Slack again')
+        raise SetupError('Slack did not check out', 'sign in with Slack again', code=error)
     return account
 
 

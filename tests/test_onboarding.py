@@ -115,6 +115,28 @@ class OnboardingTest(unittest.TestCase):
              mock.patch.object(onboarding, 'step_plugin', side_effect=lambda config, account, ui: None), self.assertRaises(onboarding.SetupError):
             onboarding.connect(self.path, 'x', FakeUI(answers=['personal']), 'other-x', restart=False)
 
+    def test_a_failed_check_reads_in_plain_words_without_the_account_id_or_code(self):
+        # "phone-android does not work yet: android_offline. The phone is not connected...": an account ID and a raw
+        # code on the card, and no way forward for a new phone
+        self.config(dict(EXAMPLE['personal-android'], id='phone-android', node_id='phone-1'))
+        with mock.patch.object(onboarding, 'check', return_value='android_offline'), \
+             mock.patch.dict(onboarding.STEPS, android=lambda config, account, ui: None), \
+             self.assertRaises(onboarding.SetupError) as raised:
+            onboarding.connect(self.path, 'android', FakeUI(), 'phone-android', restart=False)
+        error = raised.exception
+        self.assertEqual((error.message, error.fix, error.learn, error.code), (
+            'Your phone isn’t connected', 'open the OpenClaw app on it. New phone? Pair it first', 'android#phone-not-connected',
+            'android_offline'))
+        self.assertIn('\n## Phone not connected\n', (ROOT / 'docs/help/android.md').read_text(encoding='utf-8'))
+        self.assertIn('`openclaw qr`', (ROOT / 'docs/help/android.md').read_text(encoding='utf-8'))
+        with mock.patch.object(onboarding, 'check', return_value='android_gateway_unavailable'), \
+             mock.patch.dict(onboarding.STEPS, android=lambda config, account, ui: None), \
+             self.assertRaises(onboarding.SetupError) as raised:
+            onboarding.connect(self.path, 'android', FakeUI(), 'phone-android', restart=False)
+        self.assertEqual((raised.exception.message, raised.exception.fix),
+                         ('Couldn’t connect Android notifications', 'the OpenClaw Gateway could not reach the phone'))
+        self.assertNotIn('phone-android', str(raised.exception))
+
     def test_signed_out_says_so_plainly_and_a_waiting_ui_connects_once_signed_in(self):
         self.config()
         with mock.patch.object(onboarding, 'check', return_value='linkedin_signed_out'), \
