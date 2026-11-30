@@ -107,7 +107,7 @@ _BY_PART = {
     'activity': _names('''r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
-    'settings': _names('grant_history action_grants'),  # what was allowed and when (grant_history.py): no credential in it
+    'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 

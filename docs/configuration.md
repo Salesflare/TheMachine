@@ -295,7 +295,8 @@ area or expiry, a sharing rule, a security setting, a reply sign-in, pairing) is
 widened since stays as the snapshot had it. Settings, General, Export, Backup lists each one by name with its value
 before the restore, to keep as it is or put back (`backup_review.py`). A sharing rule whose Only
 about or Never about list changed since (a name added, dropped or swapped for another) asks you before each answer until you check it; it has no Put back, since
-that would bring the snapshot's older list back with it, so you set it on the Fleet's page. And a connected AI moved to the other area
+that would bring the snapshot's older list back with it, so you set it on the Fleet's page. Lists are compared by a keyed fingerprint the snapshot carries. A journal or a snapshot from before
+fingerprints can't tell whether a list changed, so every rule with a list asks again, and its row says so. And a connected AI moved to the other area
 is off until you turn it on again.
 
 **What is kept:** 7 daily, 5 weekly, 12 monthly and every yearly snapshot, the newest 3 before-change snapshots of

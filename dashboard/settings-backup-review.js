@@ -11,7 +11,7 @@ const REVIEW_SET={ai_level:'Access',ai_area:'Area',ai_messages:'Messages',ai_eve
 const reviewVal=v=>v==null?t('Not set'):t(REVIEW_VAL[v]||'Set');
 function backupReviewRow(r){const what=[r.what,r.who].filter(Boolean).join(', ');
  const set=t(r.asked||REVIEW_SET[r.setting]||'A setting');
- const why=r.why==='restricted'?t('Restricted: {}. Before: {}.',reviewVal(r.now),reviewVal(r.back)):t('Now: {}. Before the restore: {}.',reviewVal(r.now),reviewVal(r.back));
+ const why=r.setting==='scope'?t(r.unknown?"Can't tell if its lists changed.":'Its lists changed since the backup.'):r.why==='restricted'?t('Restricted: {}. Before: {}.',reviewVal(r.now),reviewVal(r.back)):t('Now: {}. Before the restore: {}.',reviewVal(r.now),reviewVal(r.back));
  return html`<div class="export-opt" style="flex-wrap:wrap"><span class="grow" style="flex:1 1 200px;min-width:0"><strong>${what?what+': ':''}${set}</strong><small>${why}</small></span><span style="display:flex;gap:8px"><button type="button" class="head-link" data-export-go="backup:keep-${r.id}">${t('Keep')}</button>${r.can_back?html`<button type="button" class="head-link" data-export-go="backup:back-${r.id}">${t('Put back')}</button>`:''}</span></div>`}
 {const o=EXPORT_OPTIONS.find(x=>x.id==='backup'),body=o.body,go=o.go;
  o.body=()=>bk.view?.review?.length?html`<div class="backup-review" role="group" aria-label="${t('After the restore')}"><small>${t('After the restore. Confirm each one.')}</small>${bk.view.review.map(backupReviewRow)}</div>${body()}`:body();

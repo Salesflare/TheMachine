@@ -20,7 +20,8 @@ const hostedNone={hosted:true,recovery_key:null,made_at:null,waiting:false},host
 const views={hostedNone,hostedMade,off,norestic:{...off,restic:false},on,failed:{...on,last_failure:{kind:'nightly',ok:false,at:'2026-11-29T02:40:00+00:00',error:'restic backup failed (exit 1)'}}};
 const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'ask',back:'always',can_back:true},
  {id:1,why:'restricted',setting:'ai_level',question:'',what:'Robin Example',who:'',now:'off',back:'read',can_back:true},
- {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false}];
+ {id:3,why:'kept',setting:'agent',question:'',what:'',who:'',now:'set',back:null,can_back:false},
+ {id:4,why:'kept',setting:'scope',question:'relationships',asked:'Who knows someone',what:'Acme Rockets',who:'',now:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',back:'only:0,never:1,work_only:on',can_back:false,unknown:true}];
 views.reviewed={...on,review};
 let mode='off',hosted=false;const calls=[];
 const server=createServer(async(req,res)=>{
@@ -103,12 +104,14 @@ try{
   // After a restore: each setting by name, what it is now and what it was; Keep and Put back settle one at a time
   views.reviewed={...on,review};await open('reviewed');
   const items=page.locator('.backup-review .export-opt');
-  assert.equal(await items.count(),3);
+  assert.equal(await items.count(),4);
   assert.equal(await items.nth(0).locator('strong').innerText(),'Acme Rockets: Who knows someone');
   assert.equal(await items.nth(0).locator('small').innerText(),'Now: Ask first. Before the restore: Always.');
   assert.equal(await items.nth(1).locator('strong').innerText(),'Robin Example: Access');
   assert.equal(await items.nth(1).locator('small').innerText(),'Restricted: Off. Before: Read.');
   assert.equal(await items.nth(2).locator('[data-export-go^="backup:back"]').count(),0);  // only Keep: changed in its own Settings
+  assert.equal(await items.nth(3).locator('small').innerText(),"Can't tell if its lists changed.");  // an older journal: never 'Set'
+  assert.equal(await items.nth(3).locator('[data-export-go^="backup:back"]').count(),0);
   assert.ok(!/ai_level|relationships|\brestricted\b|\bkept\b|_/.test(await page.locator('.backup-review').innerText()));
   assert.ok(await fits(page),tag);await shot(page,`backup-review-${tag}`);
   await page.locator('[data-export-go="backup:back-1"]').click();

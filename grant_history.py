@@ -20,7 +20,7 @@ the time, and who allowed it?"
 
 It never holds a credential, a token, a key, an address or a name: a reader below copies only the fields it names,
 values that are not short codes are stored as `set`, and a Fleet rule's Only about and Never about lists as counts
-with a keyed fingerprint (lists_key).
+with a keyed fingerprint. The fingerprints' key is in its own table (grant_lists_key, lists_key), never in a row.
 
 How it is written: every setting it covers has a reader in SOURCES that says how things are now. A writer of such a
 setting calls note() after its write, in the same transaction; note() compares the reader with the last recorded state
@@ -42,6 +42,7 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
 import sqlite3
 from pathlib import Path
 
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS action_grants(
 CREATE INDEX IF NOT EXISTS action_grants_todo ON action_grants(suggestion_id);
 CREATE INDEX IF NOT EXISTS action_grants_grant ON action_grants(grant_id);
 '''
+LISTS_KEY_SCHEMA = 'CREATE TABLE IF NOT EXISTS grant_lists_key(id INTEGER PRIMARY KEY CHECK(id=1),key TEXT NOT NULL)'
 
 # config.json's switches that are a permission: key -> (kind, default). True/False read as on/off; a consent the
 # hosting layer sets, and who the owner is on Telegram or Tailscale, read as set or not (never the value).
@@ -179,33 +181,33 @@ def _meta(db, key):
     return found if isinstance(found, dict) else {}
 
 
-def lists_key(db, message_key=None):
-    """The key a Fleet rule's Only about and Never about lists are fingerprinted with: derived from this Machine's
-    message key (or the one given: a restore's), as backup._journal_key derives the journal's, so a reader of the
-    history can't test a guess at a name. None without a message key: counts only then."""
-    key = message_key
-    if key is None:
-        import message_seal  # noqa: PLC0415
-        main = next((r[2] for r in db.execute('PRAGMA database_list').fetchall() if r[1] == 'main'), '')
-        try:
-            key = message_seal.load_key(Path(main)) if main else None
-        except (message_seal.SealError, OSError, ValueError):
-            return None
-    return hashlib.blake2b(b'grant-scope-lists', key=key, digest_size=32).digest() if key else None
+def lists_key(db):
+    """The key a Fleet rule's Only about and Never about lists are fingerprinted with, made once (grant_lists_key).
+    It lives in the database, so a snapshot carries it and a restored Machine keeps it, while the message key is new
+    there: a later journal's fingerprints stay comparable with an older snapshot's. Never in a row or a journal, so
+    their reader can't test a guess at a name."""
+    db.execute(LISTS_KEY_SCHEMA)
+    row = db.execute('SELECT key FROM grant_lists_key WHERE id=1').fetchone()
+    if row:
+        return bytes.fromhex(row[0])
+    made = secrets.token_hex(32)
+    db.execute('INSERT OR IGNORE INTO grant_lists_key(id,key) VALUES(1,?)', (made,))
+    return bytes.fromhex(db.execute('SELECT key FROM grant_lists_key WHERE id=1').fetchone()[0])
 
 
 def _lists_mac(key, scope):
+    """`<key check>-<fingerprint>`: the check tells a fingerprint made with another key from a changed list."""
     plain = json.dumps([sorted(str(x) for x in scope.get(name) or []) for name in ('only', 'never')], ensure_ascii=False)
-    return hmac.new(key, plain.encode(), hashlib.sha256).hexdigest()[:16]
+    check = hmac.new(key, b'check', hashlib.sha256).hexdigest()[:6]
+    return check + '-' + hmac.new(key, plain.encode(), hashlib.sha256).hexdigest()[:16]
 
 
-def _read_fleet(db, config, message_key=None):
+def _read_fleet(db, config):
     """The Fleets this Machine is in with each one's level, the sharing rules per kind of question (a Team Graph's
     among them), and the Network's two discovery switches. An Only about or Never about list is stored as counts and
     a keyed fingerprint (lists_key), never its terms."""
     if not _has(db, 'fleet_meta') or not _has(db, 'fleet_rules'):
         return None
-    mac_key = lists_key(db, message_key) if _has(db, 'fleet_scopes') else None
     out, sides = [], {}
     for f in _meta(db, 'directory').get('fleets') or []:
         if not isinstance(f, dict) or not f.get('id'):
@@ -229,8 +231,8 @@ def _read_fleet(db, config, message_key=None):
             scope = scope if isinstance(scope, dict) else {}
             said = 'only:%d,never:%d,work_only:%s' % (len(scope.get('only') or []), len(scope.get('never') or []),
                                                       OFF if scope.get('work_only') is False else ON)
-            if mac_key:  # a swap within a list keeps its counts: the keyed fingerprint tells it (backup.apply_journal)
-                said += ',lists:' + _lists_mac(mac_key, scope)
+            if scope.get('only') or scope.get('never'):  # a swap keeps the counts: the fingerprint tells it (backup.apply_journal)
+                said += ',lists:' + _lists_mac(lists_key(db), scope)
             out.append(_item('sharing', 'fleet', r[0], f'scope:{r[2]}:{r[1]}', said, sides.get(r[0], '')))
     network = _meta(db, 'network')
     out += [_item('sharing', 'machine', 'network', key, bool(network[key])) for key in NETWORK_SWITCHES if key in network]
@@ -545,13 +547,12 @@ def newest(db):
         '(SELECT max(id) FROM grant_history GROUP BY target_kind,target_id,setting) ORDER BY id')]
 
 
-def held(db, config, message_key=None):
-    """Today's settings as the readers see them: {(target_kind, target_id, setting): item}. message_key: the one
-    the lists' fingerprints are compared with (a restore's), when it isn't this database's own."""
+def held(db, config):
+    """Today's settings as the readers see them: {(target_kind, target_id, setting): item}."""
     out = {}
     for reader, _, _ in SOURCES.values():
         try:
-            out.update(dict((reader(db, config, message_key) if reader is _read_fleet else reader(db, config)) or []))
+            out.update(dict(reader(db, config) or []))
         except sqlite3.Error:
             continue
     return out

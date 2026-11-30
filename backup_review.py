@@ -60,7 +60,8 @@ def add(database, items, why, at=''):
     for n, item in enumerate(fresh.values(), 1):
         stale = item.get('kind') == 'fleet' and (item.get('ref'), str(item.get('setting'))[len('rule:'):]) in lists
         out.append({'id': top + n, 'why': why, 'at': at, **{k: item.get(k) for k in ('kind', 'ref', 'setting', 'now', 'back')},
-                    **({'list_changed': True} if stale and str(item.get('setting')).startswith('rule:') else {})})
+                    **({'list_changed': True} if stale and str(item.get('setting')).startswith('rule:') else {}),
+                    **({'unknown': True} if item.get('unknown') else {})})  # a list the Machine can't tell changed
     _save(database, out)
     return out
 
@@ -89,7 +90,8 @@ def _shown(item, db, config, found):
     kind, ref, setting = item.get('kind'), str(item.get('ref') or ''), str(item.get('setting') or '')
     head, _, rest = setting.partition(':')
     out = {'id': item['id'], 'why': item['why'], 'now': item.get('now'), 'back': item.get('back'), 'setting': head,
-           'what': '', 'question': '', 'asked': '', 'who': '', 'can_back': _can_back(item)}
+           'what': '', 'question': '', 'asked': '', 'who': '', 'can_back': _can_back(item),
+           'unknown': bool(item.get('unknown'))}
     if kind == 'ai_connection':
         row = db.execute('SELECT name FROM ai_connections WHERE id=?', (ref,)).fetchone() if _has(db, 'ai_connections') else None
         out['what'] = row[0] if row else ''
