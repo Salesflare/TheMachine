@@ -290,11 +290,14 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
 
 A changed draft is refused (`changed`) and read out again; one never shown or read is refused too (`not_read`).
 
-Siri on the iPhone app sends the same way (`machine/app/siri.py`): `siri_draft` pins the to-do's only draft (revision
-and digest) and gives who, subject and the whole text; Siri shows and says them and asks its own confirmation; then
-`siri_send` approves exactly that draft through `confirm_action` with source `voice`, approval `siri-<id>`, basis
-`via: siri` and the same `UNDO_SECONDS` hold. A changed draft returns `changed` and the app asks again. The chat says
-**Approved with Siri** with **Undo**.
+Siri on the iPhone app sends the same way (`machine/app/siri.py`), for every kind Talk sends: `siri_draft` pins the
+to-do's only draft and hands out a one-time confirmation id, kept on the Machine with the to-do, revision, digest and
+time. It gives who (with Cc and Bcc), the subject, the whole text and the attachments' names; Siri shows and says them
+and asks its own confirmation. `siri_send` takes that id once, within `ASK_SECONDS`, for an unchanged draft, and uses
+it as the approval id in `confirm_action` (source `voice`, basis `via: siri`, the same `UNDO_SECONDS` hold), so a
+replay, even after Undo, is a duplicate and never sends again. A changed or expired one returns `changed` and the app
+asks again; Can do things turned off returns `refused` with its reason. The chat says **Approved with Siri** with
+**Undo**.
 
 **Seen on screen** (`draftSeenTick`): a draft that showed in full for 1.5 s (top and end on screen, not cut short by Show
 more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it

@@ -7,12 +7,18 @@ list_todos, search_graph then get_graph_record, list_promises) with a connection
 words they mark as other people's are unmarked for speaking only (ai_access.unmarked). Snooze and Mark done are the
 app's own `decide`, with a `siri-` decision id (decision_rows: surface siri).
 
-Sending is Talk's path (talk.py): siri_draft pins the draft's revision and digest and gives its recipient, subject
-and whole text; the app shows and speaks them, asks Siri's own confirmation, and siri_send then approves exactly that
-draft. A draft that changed in between is refused, and the app asks again with the new one. The yes goes the normal
+Sending is Talk's path (talk.py), for every draft Talk may send (email, Slack, WhatsApp and the other chats, docs):
+siri_draft pins the to-do's only draft and hands out a one-time confirmation id, kept here on the Machine with the
+to-do, the draft's revision and digest and the time. It gives who it goes to (and Cc, Bcc), the subject, the whole text
+and the attachments' names; the app shows and speaks them and asks Siri's own confirmation. siri_send takes that id
+once, within Talk's ASK_SECONDS, while the draft is still exactly as handed out, and approves it with the id as its
+approval id: a replay, even after Undo, is the same approval (confirm_action: a duplicate) and never sends again. A
+changed or expired one is refused, and the app asks again with the draft as it is now. The yes goes the normal
 confirm_action way with source 'voice' and Talk's Undo hold; the basis (action_basis.siri), the decision row (surface
-siri) and the showing (proposals: draft_on_siri) say it came from Siri. The app's shortcut needs the phone unlocked."""
+siri) and the showing (proposals: draft_on_siri, from the handout kept here) say it came from Siri. The app's shortcut
+needs the phone unlocked."""
 import re
+import threading
 import time
 import uuid
 
@@ -20,6 +26,7 @@ import ai_access
 import i18n
 from machine import action_basis
 from machine.actions import SIRI_ACTIONS
+from machine.kinds import SENDS
 from machine.store import decision_rows, proposals
 from machine.owner_error import OwnerError
 import talk_live
@@ -28,6 +35,36 @@ OWNER = {'id': 'siri', 'name': 'Siri', 'area': 'both', 'messages': False}  # the
 SAID = 5          # items Siri reads out of a list
 ITEM_CHARS = 90   # each item, cut at a word
 TODO_ID = re.compile(r'[a-f0-9]{16}')
+CONFIRM_ID = re.compile(r'siri-[a-f0-9]{32}')
+KEPT = 50         # confirmation ids handed out and kept at once (the oldest go first)
+LOCK = threading.Lock()
+
+
+def app_name(action):
+    """The app a draft goes out in, as machine/kinds.py names it (a name, never translated)."""
+    return (SENDS.get(action.get('kind')) or {}).get('name') or ''
+
+
+def asked(action, name):
+    """Siri's confirm question for one draft, in the owner's language, whole."""
+    kind = action.get('kind')
+    if kind == 'doc_reply':
+        return i18n.t('Post this reply in the doc?')
+    if kind == 'doc_write':
+        return i18n.t('Create this doc?') if action.get('op') == 'create' else i18n.t('Save these changes?')
+    if kind == 'email':
+        return i18n.t('Send this email to {}?', name)
+    return i18n.t('Send this {} message to {}?', app_name(action), name) if app_name(action) else i18n.t('Send this message to {}?', name)
+
+
+def how(action):
+    """How it goes, in the owner's language: by email, in the doc, or on the app it goes out in."""
+    kind = action.get('kind')
+    if kind == 'email':
+        return i18n.t('by email')
+    if kind in ('doc_reply', 'doc_write'):
+        return i18n.t('in the doc')
+    return i18n.t('on {}', app_name(action)) if app_name(action) else ''
 
 
 def spoken(text, limit=ITEM_CHARS):
@@ -70,14 +107,14 @@ class SiriApp:
         found = self.siri_tool('list_todos', {'status': 'open', 'limit': 50})['todos']
         words = ' '.join(str(args.get('query') or '').lower().split())
         ids = {str(x) for x in args.get('ids') or [] if TODO_ID.fullmatch(str(x))} if isinstance(args.get('ids'), list) else None
-        out = [{'id': t['id'], 'title': spoken(t['title'], 120), 'has_draft': bool(t.get('has_draft'))} for t in found]
+        out = [{'id': t['id'], 'title': spoken(t['title'], 120)} for t in found]
         if words:
             out = [t for t in out if words in t['title'].lower()]
         if ids is not None:
             out = [t for t in out if t['id'] in ids]
-        if args.get('drafts') is True:
-            out = [t for t in out if t['has_draft'] and len(self.talk_drafts(t['id'])) == 1]
-        return {'todos': out[:25]}
+        if args.get('drafts') is True:   # any draft Talk may send (talk_drafts), not only an email
+            out = [t for t in out if len(self.talk_drafts(t['id'])) == 1]
+        return {'todos': [{'id': t['id'], 'title': t['title']} for t in out[:25]]}
 
     def siri_person(self, args):
         """What's open with a person or organization: the strongest Graph match's open to-dos and promises."""
@@ -109,9 +146,14 @@ class SiriApp:
 
     # ------------------------------------------------------------------ sending, after Siri's own confirmation
 
+    def siri_handouts(self):
+        """The confirmation ids handed out by siri_draft on this Machine: id -> to-do, revision, digest, time, used."""
+        return self.__dict__.setdefault('siri_asked', {})
+
     def siri_draft(self, args):
-        """The draft Siri asks to send: the to-do's only ready one, pinned by its revision and digest, with who it goes
-        to, the subject and the whole text, to show and say before Siri's confirmation."""
+        """The draft Siri asks to send: the to-do's only ready one, with a one-time confirmation id kept here for its
+        revision and digest, and who it goes to, Cc and Bcc, the subject, the whole text and the attachments' names, to
+        show and say before Siri's confirmation."""
         sid = str(args.get('id') or '')
         if not TODO_ID.fullmatch(sid):
             raise OwnerError(i18n.t('That to-do is gone.'))
@@ -124,32 +166,58 @@ class SiriApp:
         everyone, name = self.talk_who(action)
         draft = self.talk_spoken(action, everyone)
         text = str(action.get('body') or action.get('message') or '') if action['kind'] != 'doc_write' else draft['text']  # at any length
-        asked = talk_live.question(action, name)
-        heard = ', '.join(everyone[:5]) + (' ' + draft['how'] if draft['how'] else '')
-        say = i18n.t('To {}.', heard) + (' ' + i18n.t('Subject: {}.', draft['subject']) if draft.get('subject') else '') + ' ' + text + ' ' + asked
-        return {'status': 'ready', 'id': sid, 'revision': action['revision'], 'digest': talk_live.digest(action), 'to': everyone[:20],
-                'how': draft['how'], 'subject': draft.get('subject') or '', 'text': text, 'question': asked, 'say': say}
+        by = how(action)
+        cc, bcc = ([str(x) for x in action.get(k) or [] if str(x).strip()] for k in ('cc', 'bcc'))
+        files = [str(a.get('name') or a.get('filename') or '') for a in action.get('attachments') or [] if isinstance(a, dict)]
+        files = [f for f in files if f]
+        question = asked(action, name)
+        confirm, at = 'siri-' + uuid.uuid4().hex, time.time()
+        with LOCK:
+            kept = self.siri_handouts()
+            for old in [k for k, v in kept.items() if at - v['at'] > talk_live.ASK_SECONDS * 2]:
+                kept.pop(old)
+            while len(kept) >= KEPT:
+                kept.pop(next(iter(kept)))
+            kept[confirm] = {'sid': sid, 'revision': action['revision'], 'digest': talk_live.digest(action), 'at': at, 'used': False}
+        parts = [i18n.t('To {}.', ', '.join(everyone[:5]) + (' ' + by if by else ''))]
+        parts += [i18n.t('Cc: {}.', ', '.join(cc[:5]))] if cc else []
+        parts += [i18n.t('Bcc: {}.', ', '.join(bcc[:5]))] if bcc else []
+        parts += [i18n.t('Subject: {}.', draft['subject'])] if draft.get('subject') else []
+        parts += [text]
+        parts += [i18n.t('Attachments: {}', ', '.join(files)) + '.'] if files else []
+        return {'status': 'ready', 'id': sid, 'confirm': confirm, 'to': everyone[:20], 'cc': cc[:20], 'bcc': bcc[:20], 'how': by,
+                'subject': draft.get('subject') or '', 'text': text, 'attachments': files[:20], 'question': question,
+                'say': ' '.join(parts + [question])}
 
     def siri_send(self, args):
-        """Siri's confirmation came: exactly the pinned draft goes, held for Undo, when it is still as it was shown."""
-        sid, revision, digest = str(args.get('id') or ''), str(args.get('revision') or ''), str(args.get('digest') or '')
-        if not TODO_ID.fullmatch(sid) or not revision or not digest:
+        """Siri's confirmation came: the draft handed out with this confirmation id goes, once, held for Undo, when it
+        is still as it was and the id is fresh. Its id is the approval: a replay is a duplicate, never a second send."""
+        sid, confirm = str(args.get('id') or ''), str(args.get('confirm') or '')
+        if not TODO_ID.fullmatch(sid):
             raise OwnerError(i18n.t('That to-do is gone.'))
-        action = self.talk_draft(sid, revision)
-        if not action or talk_live.digest(action) != digest:
-            return {'status': 'changed', 'say': i18n.t('The draft changed. Here is the new one.')}
-        approval = 'siri-' + uuid.uuid4().hex
+        again = {'status': 'changed', 'say': i18n.t('The draft changed. Here is the new one.')}
+        with LOCK:
+            handed = self.siri_handouts().get(confirm) if CONFIRM_ID.fullmatch(confirm) else None
+            if not handed or handed['sid'] != sid:
+                return again
+            if handed['used']:
+                return {'status': 'duplicate', 'say': i18n.t('That one was already answered.')}
+            if time.time() - handed['at'] > talk_live.ASK_SECONDS:
+                return again
+            action = self.talk_draft(sid, handed['revision'])
+            if not action or talk_live.digest(action) != handed['digest']:
+                return again
+            handed['used'] = True
         with self.store.connect() as db:   # shown and said in full by Siri before the confirmation: kept as such
-            shown = proposals.presented(db, sid, revision)
-            talk_live.saw(db, sid, revision, digest, int(time.time() * 1000), shown, 'draft_on_siri')
+            shown = proposals.presented(db, sid, handed['revision'])
+            talk_live.saw(db, sid, handed['revision'], handed['digest'], int(handed['at'] * 1000), shown, 'draft_on_siri')
         try:
             with decision_rows.tapped({'suggestion_id': sid, 'rev': shown or None}, surface='siri'):
-                done = self.store.confirm_action(sid, revision, approval, 'voice', hold=talk_live.UNDO_SECONDS, basis=action_basis.siri(approval))
-        except OwnerError as error:
+                done = self.store.confirm_action(sid, handed['revision'], confirm, 'voice', hold=talk_live.UNDO_SECONDS,
+                                                 basis=action_basis.siri(confirm))
+        except ValueError as error:   # an OwnerError, or Can do things turned off: the reason, never asked again
             return {'status': 'refused', 'say': str(error)}
-        except ValueError:
-            return {'status': 'changed', 'say': i18n.t('The draft changed. Here is the new one.')}
         if done.get('duplicate'):
-            return {'status': done['status'], 'say': i18n.t('That one is already on its way.')}
-        return {'status': 'queued', 'approval_id': approval, 'undo_seconds': talk_live.UNDO_SECONDS,
+            return {'status': 'duplicate', 'say': i18n.t('That one was already answered.')}
+        return {'status': 'queued', 'approval_id': confirm, 'undo_seconds': talk_live.UNDO_SECONDS,
                 'say': i18n.t('Sending in {} seconds. Undo is in its chat in The Machine.', talk_live.UNDO_SECONDS)}

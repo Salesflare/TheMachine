@@ -109,6 +109,29 @@ class Siri(unittest.TestCase):
         self.assertEqual([t['id'] for t in self.act('siri_todos', {'query': 'VENUE'})['todos']], [OTHER])
         self.assertEqual([t['id'] for t in self.act('siri_todos', {'ids': [OTHER, 'nope']})['todos']], [OTHER])
 
+    def test_slack_whatsapp_and_doc_drafts_are_sent_with_siri_too(self):
+        for kind, draft, question in (
+                ('slack', {'kind': 'slack', 'label': 'Reply', 'to': ['Robin'], 'body': 'On it.', 'account_id': 'mail', 'revision': 's1'},
+                 'Send this Slack message to Robin?'),
+                ('whatsapp', {'kind': 'whatsapp', 'label': 'Reply', 'to': ['Robin'], 'body': 'On it.', 'account_id': 'mail', 'revision': 'w1'},
+                 'Send this WhatsApp message to Robin?'),
+                ('doc_write', {'kind': 'doc_write', 'label': 'Plan', 'op': 'create', 'title': 'Plan', 'body': 'Goals', 'account_id': 'mail',
+                               'revision': 'd1'}, 'Create this doc?')):
+            with self.subTest(kind):
+                with self.store.connect() as db:
+                    db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(draft), OTHER))
+                self.assertIn(OTHER, [t['id'] for t in self.act('siri_todos', {'drafts': True})['todos']])
+                got = self.act('siri_draft', {'id': OTHER})
+                self.assertEqual((got['status'], got['question']), ('ready', question))
+                self.assertTrue(got['say'].endswith(question))
+
+    def test_cc_bcc_and_attachments_are_shown_and_said(self):
+        self.ready(cc=['sam@client.example'], bcc=['me@acme.example'], attachments=[{'name': 'offsite.pdf', 'sha256': 'x'}])
+        draft = self.act('siri_draft', {'id': SID})
+        self.assertEqual((draft['cc'], draft['bcc'], draft['attachments']), (['sam@client.example'], ['me@acme.example'], ['offsite.pdf']))
+        self.assertIn('Cc: sam@client.example. Bcc: me@acme.example. Subject: Re: Offsite.', draft['say'])
+        self.assertIn('Attachments: offsite.pdf. Send this email to Dana?', draft['say'])
+
     def test_snooze_and_done_are_the_apps_decide_recorded_as_siri(self):
         self.act('decide', {'suggestion_id': OTHER, 'choice': 'snooze', 'snooze_option': 'tomorrow', 'feedback': '', 'decision_id': 'siri-1'})
         with self.store.connect() as db:
@@ -118,41 +141,88 @@ class Siri(unittest.TestCase):
     def test_the_draft_in_full_then_a_confirmed_send_held_for_undo(self):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})
-        self.assertEqual((draft['status'], draft['revision'], draft['to'], draft['subject']), ('ready', 'r1', ['Dana'], 'Re: Offsite'))
+        self.assertEqual((draft['status'], draft['to'], draft['subject'], draft['how']), ('ready', ['Dana'], 'Re: Offsite', 'by email'))
+        self.assertRegex(draft['confirm'], r'^siri-[a-f0-9]{32}$')
+        self.assertNotIn('digest', draft)                              # the pin stays on the Machine
         self.assertEqual(draft['text'], DRAFT['body'])               # at any length, never cut
-        self.assertEqual(draft['question'], 'Send this reply to Dana by email?')
+        self.assertEqual(draft['question'], 'Send this email to Dana?')
         self.assertTrue(draft['say'].startswith('To Dana by email. Subject: Re: Offsite. Hi Dana'))
-        self.assertTrue(draft['say'].endswith('Send this reply to Dana by email?'))
+        self.assertTrue(draft['say'].endswith('Send this email to Dana?'))
         self.assertEqual(self.jobs(), [])                              # nothing goes before the confirmation
-        sent = self.act('siri_send', {'id': SID, 'revision': 'r1', 'digest': draft['digest']})
-        self.assertEqual((sent['status'], sent['undo_seconds']), ('queued', talk_live.UNDO_SECONDS))
+        sent = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
+        self.assertEqual((sent['status'], sent['undo_seconds'], sent['approval_id']), ('queued', talk_live.UNDO_SECONDS, draft['confirm']))
         self.assertEqual(sent['say'], 'Sending in 10 seconds. Undo is in its chat in The Machine.')
         job = self.jobs()[0]
-        self.assertEqual((job['status'], job['source'], job['revision'], job['approval_id']), ('queued', 'voice', 'r1', sent['approval_id']))
-        self.assertTrue(job['approval_id'].startswith('siri-'))
+        self.assertEqual((job['status'], job['source'], job['revision'], job['approval_id']), ('queued', 'voice', 'r1', draft['confirm']))
         self.assertGreater(job['retry_at'], a.now())                   # held: the outbox doesn't take it yet
-        self.assertEqual(json.loads(job['basis']), {'kind': 'voice', 'approval': sent['approval_id'], 'via': 'siri'})
+        self.assertEqual(json.loads(job['basis']), {'kind': 'voice', 'approval': draft['confirm'], 'via': 'siri'})
         with self.store.connect() as db:
-            decision = db.execute("SELECT choice,source,actor,surface FROM decisions WHERE id=?", (sent['approval_id'],)).fetchone()
-            shown = [r['signal_kind'] for r in talk_live.showings(db, SID)]
+            decision = db.execute("SELECT choice,source,actor,surface FROM decisions WHERE id=?", (draft['confirm'],)).fetchone()
+            shown = [(r['revision'], r['signal_kind']) for r in talk_live.showings(db, SID)]
             line = activity_log.page(db, self.app.config)['items'][0]
         self.assertEqual(tuple(decision), ('send', 'voice', 'owner', 'siri'))
-        self.assertEqual(shown, ['draft_on_siri'])
+        self.assertEqual(shown, [('r1', 'draft_on_siri')])
         self.assertEqual(proposals.SIGNALS['draft_on_siri'], 'siri')
         self.assertEqual(line['by'], 'Approved with Siri')
         chat = [i for i in self.app.card_chat(SID)['items'] if i.get('text') == 'Approved with Siri']
         self.assertEqual(chat[0]['undo_voice'], sent['approval_id'])  # the chat's Undo, as for Talk
         self.assertEqual(self.act('talk_undo', {'suggestion_id': SID, 'approval_id': sent['approval_id']}), {'status': 'cancelled'})
 
+    def test_a_replayed_send_after_undo_stays_undone(self):
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID})
+        sent = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
+        self.act('talk_undo', {'suggestion_id': SID, 'approval_id': sent['approval_id']})
+        again = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
+        self.assertEqual(again['status'], 'duplicate')
+        self.assertEqual([(j['status'], j['approval_id']) for j in self.jobs()], [('cancelled', draft['confirm'])])
+        self.app.siri_asked[draft['confirm']]['used'] = False         # even past this Machine's own record of the yes:
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'duplicate')
+        self.assertEqual([j['status'] for j in self.jobs()], ['cancelled'])  # the same approval id is never sent again
+
+    def test_a_confirmation_counts_once(self):
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID})
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'queued')
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'duplicate')
+        self.assertEqual(len(self.jobs()), 1)
+
+    def test_an_old_confirmation_asks_again(self):
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID})
+        self.app.siri_asked[draft['confirm']]['at'] -= talk_live.ASK_SECONDS + 1
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'changed')
+        self.assertEqual(self.jobs(), [])
+        fresh = self.act('siri_draft', {'id': SID})
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': fresh['confirm']})['status'], 'queued')
+
+    def test_a_wrong_confirmation_or_to_do_sends_nothing(self):
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID})
+        for args in ({'id': SID, 'confirm': 'siri-' + 'c' * 32}, {'id': SID, 'confirm': 'voice:x'}, {'id': SID},
+                     {'id': OTHER, 'confirm': draft['confirm']}):
+            self.assertEqual(self.act('siri_send', args)['status'], 'changed', args)
+        self.assertEqual(self.jobs(), [])
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'queued')  # not spent by those
+
     def test_a_draft_changed_after_it_was_shown_asks_again(self):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})
         self.ready(body='Hi Dana, Friday works instead.')
-        self.assertEqual(self.act('siri_send', {'id': SID, 'revision': 'r1', 'digest': draft['digest']})['status'], 'changed')
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'changed')
         self.assertEqual(self.jobs(), [])
         again = self.act('siri_draft', {'id': SID})
         self.assertEqual(again['text'], 'Hi Dana, Friday works instead.')
-        self.assertEqual(self.act('siri_send', {'id': SID, 'revision': 'r1', 'digest': again['digest']})['status'], 'queued')
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': again['confirm']})['status'], 'queued')
+
+    def test_can_do_things_off_is_refused_with_its_reason_not_asked_again(self):
+        self.ready()
+        draft = self.act('siri_draft', {'id': SID})
+        why = 'Can do things is off for Work mail. Turn it on under Connections first.'
+        with patch('abilities.refuse', return_value=why):
+            out = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
+        self.assertEqual(out, {'status': 'refused', 'say': why})
+        self.assertEqual(self.jobs(), [])
 
     def test_no_draft_or_several_are_never_guessed(self):
         self.assertEqual(self.act('siri_draft', {'id': SID})['status'], 'none')
@@ -160,7 +230,7 @@ class Siri(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(
                 {'kind': 'menu', 'actions': [{**DRAFT, 'revision': 'r1'}, {**DRAFT, 'revision': 'r2', 'to': ['sam@client.example']}]}), SID))
         self.assertEqual(self.act('siri_draft', {'id': SID})['status'], 'several')
-        self.assertEqual(self.act('siri_send', {'id': SID, 'revision': 'r9', 'digest': 'x'})['status'], 'changed')
+        self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': 'siri-' + 'd' * 32})['status'], 'changed')
         with self.assertRaises(ValueError):
             self.act('siri_draft', {'id': '../x'})
         self.assertEqual(self.jobs(), [])
