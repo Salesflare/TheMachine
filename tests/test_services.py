@@ -55,7 +55,7 @@ SERVICE_LISTS = {
     'machine/store/message_view.py': 1,
     'mail_grants.py': 1,
     'next_actions.py': 1,
-    'onboarding.py': 12,
+    'onboarding.py': 11,
     'routines_app.py': 1,
     'sandbox/check_fixture.py': 1,
     'sandbox/derive_profile.py': 1,
@@ -233,7 +233,7 @@ class Page(unittest.TestCase):
 
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
-        fields = {'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'transports', 'video', 'video_links'}
+        fields = {'android', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'transports', 'video', 'video_links'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)

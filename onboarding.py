@@ -82,15 +82,6 @@ IDENTITY = {'id', 'email', 'owner_emails', 'display_name', 'connection_id', 'tea
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
 BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy')
-# Phone apps whose notifications repeat a source. Setup offers to skip them on the Android account, never by
-# default: the phone app may also show inboxes or workspaces that nothing here reads.
-# what the owner calls the app whose notifications repeat a source, when the source's label says more
-APP_NAMES = {'telegram': 'Telegram', 'signal': 'Signal'}
-PHONE_APPS = {'gmail': ['com.google.android.gm'], 'calendar': ['com.google.android.calendar'],
-              'outlook': ['com.microsoft.office.outlook'], 'outlook_calendar': ['com.microsoft.office.outlook'],
-              'whatsapp': ['com.whatsapp', 'com.whatsapp.w4b'], 'telegram': ['org.telegram.messenger', 'org.thunderdog.challegram'], 'signal': ['org.thoughtcrime.securesms'], 'slack': ['com.Slack'], 'salesflare': ['org.salesflare.app'],
-              'linkedin': ['com.linkedin.android'], 'x': ['com.twitter.android'], 'github': ['com.github.android'],
-              'stripe': ['com.stripe.android.dashboard']}
 # Redacted sync error labels -> what to do about them (first matching prefix wins).
 HINTS = (
     ('account_identity_mismatch', 'the sign-in belongs to a different account than config.json says'),
@@ -2127,26 +2118,6 @@ def sources():
     return sorted({*SERVICES} - {'salesflare', 'outlook-calendar', 'telegram-chats'}) + (extra() if extra else sorted(getattr(assistant(), 'SETUPS', None) or {}))
 
 
-def offer_phone_skip(config, account, ui):
-    """Ask once per phone app that repeats a connected source whether the Android account should skip its notifications.
-    Default no; a yes adds an explicit `packages` rule to that Android account."""
-    if not ui.interactive:
-        return
-    others = [a for a in config.get('accounts', []) if a.get('id') != account.get('id')]
-    phones = [account] if account.get('service') == 'android' else [a for a in others if a.get('service') == 'android']
-    services = sorted({a.get('service', 'gmail') for a in others}) if account.get('service') == 'android' else [account.get('service', 'gmail')]
-    for phone in phones:
-        for service in services:
-            packages = PHONE_APPS.get(service)
-            skipped = {p for rule in phone.get('exclude') or [] if set(rule) == {'packages'} for p in rule['packages']}
-            if not packages or set(packages) <= skipped:
-                continue
-            app = APP_NAMES.get(service, label(service))
-            if ui.choose(f'Your phone also sends {app} notifications. Skip those now that {app} is read here?',
-                         [(False, 'Keep both'), (True, 'Skip')]):
-                phone.setdefault('exclude', []).append({'packages': packages})
-
-
 SIGNIN_EVERY = 10  # seconds between looks while a connect waits on the owner signing in to the browser
 SIGNIN_LEFT = 120  # a sign-in page that has not moved for this long may have been left there: look then, and as often
 # The site's own sign-in steps (its log-in page, a checkpoint asking for a code, a challenge), per browser site
@@ -2247,7 +2218,6 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     elif error:
         logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
         raise setup_problem(service, error, account)
-    offer_phone_skip(config, account, ui)
     if not existing and getattr(ui, 'guess', False) and account.get('email'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
         if boundary:

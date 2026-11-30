@@ -15,7 +15,8 @@ overwritten, in the same transaction as the page:
   (`set_aside` or `excluded`) and the (`kind`, `ref_id`, `version`) of the cause, with a count. Kinds: `skip_reason`
   (a source's reason for a row it could not take), `owner_rule` (the owner's own exclusion rule: its position in
   the account's `exclude` list, and a hash of the rule as `version`, so an edited rule counts apart), `default_rule`
-  (one of machine/sources/exclusions.py's own, by name), `source_filter` (a source's own filter, by service) and
+  (one of machine/sources/exclusions.py's own, by name; the phone's connected apps as
+  'android_connected_apps:<connection id>' with the rule's version), `source_filter` (a source's own filter, by service) and
   `forgotten_person` (someone the owner deleted permanently, never named). Numbers only: no message text, title,
   sender or rule text is kept here.
 
@@ -156,8 +157,8 @@ def record(db, config, account, at, read, changed, history=False, state=None, ru
                 before = None
     counts = [('set_aside', 'skip_reason', reason, '', n) for reason, n in sorted(set_aside(before, (state or {}).get('skipped_rows')).items())]
     tally = {}
-    for index in by_rule:
-        ref = rule_ref(rules, index)
+    for index in by_rule:  # a (kind, ref_id, version) of its own: the phone's connected apps (EventsStore.commit_page)
+        ref = tuple(index) if isinstance(index, (tuple, list)) else rule_ref(rules, index)
         tally[ref] = tally.get(ref, 0) + 1
     counts += [('excluded', *ref, n) for ref, n in sorted(tally.items())]
     if filtered:

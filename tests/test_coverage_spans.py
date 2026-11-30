@@ -14,7 +14,7 @@ import machine.main as machine_main
 import timeutil
 import work_removal
 from machine.export import experience_inspector as experience
-from machine.sources.exclusions import ANDROID_CHAT_APPS
+from machine.sources.exclusions import ANDROID_STATUS_NOTICES
 from machine.store import coverage_spans
 from pinned import pinned
 
@@ -120,17 +120,20 @@ class Counts(Base):
 
     def test_excluded_by_which_rule_and_how_many_and_never_the_words(self):
         own = {'chats': ['c9']}
-        self.store.exclusions = {'home': [{'chats': ['c7']}, own, ANDROID_CHAT_APPS]}
-        self.read(chat('a', START, 'c9'), chat('b', START, 'c9'), chat('c', START, package='com.whatsapp'), chat('d', START),
+        self.store.exclusions = {'home': [{'chats': ['c7']}, own, ANDROID_STATUS_NOTICES]}
+        notice = {**chat('c', START, package='android'), 'title': 'USB debugging connected'}
+        self.read(chat('a', START, 'c9'), chat('b', START, 'c9'), notice, chat('d', START),
                   excluded_source_ids=['e', 'f'])
         found = self.counts()
         version = next(v for (_, kind, ref, v) in found if kind == 'owner_rule')
-        self.assertEqual(found, {('excluded', 'owner_rule', '1', version): 2, ('excluded', 'default_rule', 'android_chat_apps', ''): 1,
+        self.assertEqual(found, {('excluded', 'owner_rule', '1', version): 2, ('excluded', 'default_rule', 'android_status_notices', ''): 1,
                                  ('excluded', 'source_filter', 'telegram', ''): 2})
         self.assertEqual((self.spans()[0]['excluded'], self.spans()[0]['signals']), (5, 1))
         self.store.exclusions = {'home': [{'chats': ['c7']}, {'chats': ['c9', 'c10']}]}  # the owner widens the rule: counted apart
         self.read(chat('g', START, 'c9'))
         self.assertEqual(len([k for k in self.counts() if k[1] == 'owner_rule']), 2)
+        # an owner's rule that happens to carry a `default` key is still the owner's
+        self.assertEqual(coverage_spans.rule_ref([{'chats': ['c1'], 'default': 'routine_calendar'}], 0)[0], 'owner_rule')
         self.assertNotIn(CANARY, self.dump())
         self.assertNotIn('chats', self.dump())
 

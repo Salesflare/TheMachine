@@ -24,6 +24,7 @@ import time
 import abilities
 import graph
 from machine.cards import group_sender
+from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_plain
@@ -194,12 +195,10 @@ def _who_and_what(row, meta):
     return who, _snippet(title) or body
 
 
-ECHO_APPS = {  # a phone app whose messages also come in directly: its notification about one is that message again
-    'com.linkedin.android': ('linkedin.',), 'com.whatsapp': ('whatsapp.',), 'com.whatsapp.w4b': ('whatsapp.',),
-    'org.telegram.messenger': ('telegram.',), 'com.Slack': ('slack.',), 'com.microsoft.teams': ('teams.',),
-    'com.google.android.gm': EMAIL_KINDS, 'com.microsoft.office.outlook': EMAIL_KINDS, 'com.twitter.android': ('x.',),
-    'org.thoughtcrime.securesms': ('signal.',), 'com.intercom.android': ('intercom.',),
-}
+# A phone app whose messages also come in directly (machine/services.py `android`): its notification about one is that
+# message again. A mail app's is any mail's.
+ECHO_APPS = {package: EMAIL_KINDS if any(SERVICES[key]['group'] == MAIL for key in keys) else tuple(f'{key}.' for key in keys)
+             for package, keys in android_apps().items()}
 
 
 def _plain(text):

@@ -25,6 +25,10 @@ A service's row:
   Send later waits for before a message goes (machine/app/send_later.py). Not Slack, where it reads the conversation.
 - video: for a video call service, the key a meeting booked with it keeps (meet.VIDEO, meet_sessions.video), named
   by its `short` name; video_links: the parts of an address that are a link to such a call (meet.VIDEO_LINKS).
+- android: this service's Android apps (package names). While a connection of it reads well, new notifications from
+  them for its account stay out, but only the kinds it reads (machine/sources/exclusions.py COVERS: mail, chat
+  messages); without one, or with it failing, they come in (exclusions.connected_apps). Empty for a service with no such app (tests/test_exclusions.py
+  names each).
 
 Where names disagree, each is kept as it is today and said here, never picked silently:
 - name and label: 'caldav' and 'ics' are both 'Calendar' on a line, 'Other calendar' and 'Calendar link (ICS)' in + Add; 'exchange' is 'Exchange' and 'Exchange Server';
@@ -45,7 +49,8 @@ MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER)  # + Add's groups, in the order its list shows them
 
 _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
-       'video': None, 'video_links': ()}
+       'video': None, 'video_links': (), 'android': ()}
+TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {
     # mail and calendars
@@ -106,6 +111,15 @@ SERVICES = {
                 'transports': ('journald',)},
     'google_docs': {**_NO, 'name': None, 'group': DOCS},
 }
+# Each row's `android` (above), kept here so the rows stay readable
+# A calendar connection maps only to a calendar app: Outlook's app is mail first, so Outlook Calendar has none.
+for _key, _apps in {'gmail': ('com.google.android.gm', 'com.google.android.gm.lite'), 'calendar': ('com.google.android.calendar',),
+                    'outlook': ('com.microsoft.office.outlook', 'com.microsoft.outlooklite'), 'slack': ('com.Slack',),
+                    'salesflare': ('org.salesflare.app',), 'whatsapp': ('com.whatsapp', 'com.whatsapp.w4b'), 'telegram': TELEGRAM_APPS,
+                    'signal': ('org.thoughtcrime.securesms',), 'linkedin': ('com.linkedin.android', 'com.linkedin.android.lite'),
+                    'x': ('com.twitter.android', 'com.twitter.android.lite'), 'intercom': ('com.intercom.android',),
+                    'stripe': ('com.stripe.android.dashboard',), 'github': ('com.github.android',), 'teams': ('com.microsoft.teams',)}.items():
+    SERVICES[_key]['android'] = _apps
 # What the page gets of each row (dashboard_parts.kinds_json): only what its scripts read
 PAGE_FIELDS = ('short', 'sharing', 'unit', 'group')
 
@@ -126,6 +140,16 @@ def field(name):
 def transports():
     """{transport: service}: what an account's transport says its service is, when it has none of its own."""
     return {transport: key for key, row in SERVICES.items() for transport in row['transports']}
+
+
+def android_apps():
+    """{package: (services)}: the Android apps whose notifications repeat a connection, each with the services it repeats."""
+    found = {}
+    for key, row in SERVICES.items():
+        for package in row['android']:
+            found.setdefault(package, ())
+            found[package] += (key,)
+    return found
 
 
 def page():
