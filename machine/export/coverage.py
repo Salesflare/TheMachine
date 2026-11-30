@@ -102,6 +102,7 @@ LEFT_OUT = {
                                                                                      'memory_seed_pages', 'memory_seed_state'},
     'earlier versions of the owner\'s notes files (USER.md, MEMORY.md): kept by the full export': {'note_versions'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
+    'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },

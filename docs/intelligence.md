@@ -1270,6 +1270,40 @@ older ones read `unreadable`, as does a cold archive that is gone or no longer m
 was found (`live`, `cold`, `archive` or `file`) and how many turns came in. A pass that ended before cold archives were
 read looks once more at the runs it marked `unmatched`.
 
+### Result files kept as records
+
+A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
+under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
+the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `result_files` | version seen of one file one to-do links | `suggestion_id`, `job_id` (the Do it run, when known), `path` (sealed at rest), `sha` (the first 16 hex characters of the SHA-256 of what is kept), `size` in bytes, `mtime` (the file's change time, so an unchanged file is not read again), `seen_at`, `how` (`saved`, `finished`, `import`), the text (sealed at rest); `gap`: `too_large` (over 256 KB: hash and size only), `binary` (not UTF-8 text, a PDF say: hash and size only), `trimmed` (an older version past a budget: hash and size only), `redacted` (a delete took all its words) |
+
+Only the kinds the dashboard opens are kept (`.md`, `.txt`, `.pdf`), and never a key or credential: a file named
+like one (`.env`, `id_ed25519`, `api-key.txt`, `credentials.md`, any hidden file) is not read at all, and the text
+kept passes the same scrubber as run records (`journal_scrub`, unless that setting is off), so a password, token,
+API key or private key in it is kept as `[redacted:secret]`.
+
+- **When.** As a run saves a result and as it ends, for the files its to-do links then. A version is kept only when
+  it differs from the last one kept of that file for that to-do, so A, B, A keeps three. Once after the update, the
+  files every to-do links get their current version (`import`): read-only, 25 to-dos a batch with a pause between,
+  fifteen minutes after the service starts. A file is never written, moved or deleted, and a link that leaves
+  `memory/assistant/` is not followed.
+- **Opening one.** The dashboard opens the workspace's file while it is there. When nothing is at that path any more,
+  it opens the newest version kept with text.
+- **Bounded.** 256 KB of text a version and a row only on a change. Older text goes first: the newest 10 versions
+  of a file keep their text, at most 50 rows a file and 200 a to-do, 8 MB of text a to-do and 256 MB a Machine; an
+  older version past these keeps its hash and size only (about 100 bytes). So 300 edits of one file leave 50 rows,
+  10 with text. A typical result file is about 50 KB, so a Machine that writes 1,000 result files a year keeps about
+  50 MB a year. Nothing is pruned by time; `keep_experience` off keeps nothing new. Delete permanently reads 200
+  versions at a time.
+- **Deletes.** The rows go with their to-do, so leaving a Work Fleet takes them with its to-dos. Delete permanently
+  takes every line naming the person out of every kept version, as it does from the files themselves, and a version
+  whose path names them goes; text naming someone deleted before is never kept. Account deletion wipes the Machine.
+  It stays on the Machine: in your full export, not in the knowledge export, search, sharing, support reports or a
+  connected AI's reads.
+
 ### Run stamps
 
 A row The Machine's AI writes names the run and the try that wrote it (`run_stamp.py`), so a later reader can tell
@@ -2146,7 +2180,8 @@ it.
   opened then (locked, say) is tried again on the service's next round until it is done.
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those
-to-dos lose their words ([the proposal log](#the-proposal-log)). Messages with other people that they were copied on
+to-dos lose their words ([the proposal log](#the-proposal-log)), and [kept result files](#result-files-kept-as-records)
+lose the lines that name them. Messages with other people that they were copied on
 stay.
 
 What stays is a keyed hash of their addresses and other identifiers, so they are not added, looked up or learned about
@@ -2187,7 +2222,7 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md, OpenClaw job records); the
+  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

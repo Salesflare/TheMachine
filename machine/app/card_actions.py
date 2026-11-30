@@ -231,6 +231,8 @@ class CardActionsApp:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise
         unsaved.pop(args.get('job_id'),None)
+        # the files this result links, as records that outlive the workspace (result_files.py)
+        self.store.keep_result_files(args.get('suggestion_id'),args.get('job_id'),'saved',self.config,(args.get('body'),args.get('reply')))
         return saved
 
     def save_prepared(self, name, args, unsaved):

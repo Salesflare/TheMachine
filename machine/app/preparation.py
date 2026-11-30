@@ -647,6 +647,8 @@ class PreparationApp:
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
         if memory:request['_memory'],request['_memory_for']=memory.rows(),memory.purpose  # a retry resends its first start, with that start's list
         result=runner(request)
+        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
+            self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
         if request.get('_memory') and result.get('status')=='admitted':
             memory_use.record(self.store,request.get('_memory_for') or 'preparation',request['_memory'],job['job_id'],job['suggestion_id'])
         if 'fast' in request and result.get('status')=='admitted':
