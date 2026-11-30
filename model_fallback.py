@@ -23,6 +23,7 @@ from pathlib import Path
 import claude_print
 import model_budget
 from machine import openclaw_gateway
+from machine import openclaw_cli
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -72,7 +73,7 @@ def _run_json(run, args, timeout):
     return result.returncode, data if isinstance(data, dict) else {}, getattr(result, 'stderr', '')
 
 
-def turn(config, model=None, run=subprocess.run):
+def turn(config, model=None, run=openclaw_cli.run):
     """(ok, data, stderr): one tiny fixed-prompt turn through the Gateway on `model` alone, else on the main model.
 
     API keys and the ChatGPT sign-in: `openclaw infer model run --gateway`, a raw model call (no tools, no session).
@@ -94,7 +95,7 @@ def turn(config, model=None, run=subprocess.run):
     return code == 0 and data.get('ok') is True and any(t.strip() for t in texts), data, stderr
 
 
-def probe(config, model, run=subprocess.run):
+def probe(config, model, run=openclaw_cli.run):
     """One tiny turn on `model` alone through the Gateway (turn). True when it answered."""
     try:
         return turn(config, model, run)[0]

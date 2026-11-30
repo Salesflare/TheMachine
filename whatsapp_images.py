@@ -50,6 +50,7 @@ import message_seal
 import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)
 INLINE_BYTES = 48 * 1024  # a photo this small comes with the message itself, so the dashboard needs no second request
@@ -309,7 +310,7 @@ class SignedOut(Exception):
     """Claude Code said its sign-in can't be used: nothing was read, and the photo waits for it (describe)."""
 
 
-def describe(config, path, model=None, run=subprocess.run, seen=None):
+def describe(config, path, model=None, run=openclaw_cli.run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them). A Claude model on Claude
     Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the

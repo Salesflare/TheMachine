@@ -19,6 +19,9 @@ One-shot turns (a search answer, Help, summaries, the promise, handled and resul
   `openclaw` model commands: an `openclaw` command's startup cleanup would make the starting Gateway exit. The
   model-status poll skips that round; a CLI model turn and the model check wait for the Gateway
   ([machine/openclaw_gateway.py](../machine/openclaw_gateway.py)).
+- The app runs at most one of its own `openclaw` commands at a time per 4 GB of memory (at most 4): each loads all of
+  OpenClaw, 300 to 500 MB, and several at once after a restart went over a hosted Machine's memory ceiling. A command
+  waits for its turn within its own timeout ([machine/openclaw_cli.py](../machine/openclaw_cli.py)).
 - `openclaw models set <model-id-or-alias>` picks another, with a value that installation actually lists.
 - `openclaw models fallbacks --help` shows the fallback commands. Keep existing fallbacks unless you mean to change them.
 

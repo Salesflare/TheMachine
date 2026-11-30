@@ -36,6 +36,7 @@ import re
 import sqlite3
 import subprocess
 import time
+from machine import openclaw_cli
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -214,7 +215,7 @@ def holding(folder, now=None):
     return None
 
 
-def list_jobs(openclaw, run=subprocess.run):
+def list_jobs(openclaw, run=openclaw_cli.run):
     """Every OpenClaw job, disabled ones too (`cron list` hides those without --all); None when the Gateway can't say."""
     try:
         result = run([openclaw, 'cron', 'list', '--all', '--json'], capture_output=True, text=True, timeout=60)
@@ -226,7 +227,7 @@ def list_jobs(openclaw, run=subprocess.run):
     return [job for job in jobs if isinstance(job, dict) and isinstance(job.get('id'), str)]
 
 
-def turn_jobs(openclaw, run=subprocess.run):
+def turn_jobs(openclaw, run=openclaw_cli.run):
     """The enabled OpenClaw jobs that run an agent turn (TURN_KINDS), by id; None when the Gateway can't say.
     OpenClaw's own heartbeat monitors (declarationKey "heartbeat:<agent>") are left out: OpenClaw refuses every edit to
     them from a cron client ("system-owned monitor jobs cannot be edited"), so they can't be turned off."""
@@ -237,7 +238,7 @@ def turn_jobs(openclaw, run=subprocess.run):
             and not str(job.get('declarationKey') or '').startswith(SYSTEM_MONITOR)]
 
 
-def switch_jobs(openclaw, ids, on, run=subprocess.run):
+def switch_jobs(openclaw, ids, on, run=openclaw_cli.run):
     """Turn these OpenClaw jobs off or on again; the ids that are not in that state. The exit code alone doesn't say:
     when a switch fails, `cron list` does. A job already in the wanted state, or one that is gone, counts as done."""
     failed = []
@@ -267,7 +268,7 @@ def behind_agents(settings, state_dir):
     return list(dict.fromkeys(agent for agent, path in found if format_behind(index_meta(path))))
 
 
-def start_rebuild(openclaw, agent, run=subprocess.run):
+def start_rebuild(openclaw, agent, run=openclaw_cli.run):
     """Start OpenClaw's rebuild of an agent's index the way OpenClaw documents: its first search after an index-format
     upgrade rebuilds the index (memory.search, which runs in the Gateway on the Gateway's own index managers).
     `gateway call` only asks the running Gateway, never opens the index itself as `openclaw memory search` does when no
@@ -307,7 +308,7 @@ def finished(state, folders, now):
     return not any(format_behind(meta) for meta in metas) and json.dumps(metas, sort_keys=True) != state.get('meta')
 
 
-def close(folder, openclaw, state, why, now, run=subprocess.run):
+def close(folder, openclaw, state, why, now, run=openclaw_cli.run):
     """Turn the window's jobs on again; the window stays closing (and holds nothing) until all of them are, or until
     CLOSE_TRIES looks have tried: then it logs once and gives up, and the ones left stay in `not_on`."""
     tries = int(state.get('tries') or 0) + 1
@@ -324,7 +325,7 @@ def close(folder, openclaw, state, why, now, run=subprocess.run):
         LOG.info('memory rebuild window closed outcome=%s minutes=%s', why, int((now - float(state.get('opened') or now)) / 60))
 
 
-def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, run=subprocess.run):
+def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, run=openclaw_cli.run):
     """One look (the service's retention worker, every ten minutes). An open window closes when its rebuild is done or
     its time is up; a closing one turns its jobs on again; in the first hour of tonight's window, a stuck rebuild opens
     one (once a night). `hours` None: never opens one, and closes any that is open. Returns what it did, for the log."""

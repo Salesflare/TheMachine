@@ -10,6 +10,7 @@ import threading
 import time
 
 from machine import openclaw_gateway
+from machine import openclaw_cli
 
 # Background work never runs on these models (several times the cost for the same result): a cheaper one instead, the
 # first the owner's model allowlist names. With an allowlist that allows any, the last: one every OpenClaw we support
@@ -96,7 +97,7 @@ _model_reading = set()  # models whose `models status` is being read in the back
 _model_lock = threading.Lock()
 
 
-def model_ready(config=None, run=subprocess.run, wait=True):
+def model_ready(config=None, run=openclaw_cli.run, wait=True):
     """Whether the main model can run, as `openclaw models status` says (no model call; the same reading a hosted
     Machine's health report uses): its provider has a sign-in or key, and any provider in use without one is only a
     fallback's. None when that can't be read. Cached a short while; a not-ready answer for less long.

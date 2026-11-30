@@ -46,7 +46,7 @@ import whatsapp_images
 from machine.browser import browser_lease_script, browser_link
 from machine.owner_error import OwnerError
 from machine.store import outcomes
-from machine import todo_states
+from machine import openclaw_cli, todo_states
 
 LOG = logging.getLogger('personal-assistant')
 CHECK_TIMEOUT = 120  # seconds one listing's model call may take
@@ -364,7 +364,7 @@ class SecondhandTemplate(routine_templates.Template):
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]
                 try:
-                    done = subprocess.run(command, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 30)
+                    done = openclaw_cli.run(command, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 30)
                     answer = json.loads(done.stdout)
                 except (OSError, ValueError, subprocess.TimeoutExpired):
                     continue

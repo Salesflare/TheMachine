@@ -15,7 +15,7 @@ import learning_loop
 import locale_prefs
 import meeting_prep
 import person_summary
-from machine import model_reply, signin_search
+from machine import model_reply, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.prompts import bias
 from machine.sources.calendar import calendar_owned
@@ -124,7 +124,7 @@ class MeetingPrepApp:
             return signin_search.search(self.config, ask)
         args = [str(self.config.get('openclaw') or 'openclaw'), 'infer', 'web', 'search', '--json', '--limit', '5', '--query', query]
         try:
-            result = subprocess.run(args, capture_output=True, text=True, timeout=MEETING_PREP_SEARCH_SECONDS)
+            result = openclaw_cli.run(args, capture_output=True, text=True, timeout=MEETING_PREP_SEARCH_SECONDS)
             data = json.loads(result.stdout or '{}')
         except (OSError, ValueError, subprocess.TimeoutExpired) as failure:
             LOG.info('meeting prep search error=%s', type(failure).__name__)

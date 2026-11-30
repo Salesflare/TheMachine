@@ -17,6 +17,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from machine import openclaw_cli
+
 UNIT_NAME = 'personal-assistant.service'
 LABEL_PREFIX = 'computer.themachine.'
 LABEL = LABEL_PREFIX + 'assistant'
@@ -27,7 +29,7 @@ def default_run(args, timeout=60, **kwargs):
     kwargs.setdefault('capture_output', True)
     kwargs.setdefault('text', True)
     try:
-        return subprocess.run(args, timeout=timeout, **kwargs)
+        return openclaw_cli.run_any(args,timeout=timeout, **kwargs)
     except (OSError, subprocess.TimeoutExpired) as error:
         return subprocess.CompletedProcess(args, 127, '', str(error))
 

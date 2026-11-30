@@ -27,6 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 # Every thinking level OpenClaw knows, from none to most; a model supports some of them.
 LEVELS = ('off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra')
@@ -182,7 +183,7 @@ def served(row):
     return {} if got == seen['requestedTier'] else {'served': str(got or 'rejected')[:40]}
 
 
-def gateway_call(config, method, params, run=subprocess.run):
+def gateway_call(config, method, params, run=openclaw_cli.run):
     """One read-only Gateway RPC (a short client, no model call); its JSON reply, or None."""
     try:
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', method, '--json',
@@ -231,7 +232,7 @@ def fill_levels(models, config, session):
     return models
 
 
-def read_catalog(config, run=subprocess.run):
+def read_catalog(config, run=openclaw_cli.run):
     """The Gateway's model list, parsed; None when it can't be read. When the main model is missing or comes without
     its thinking levels, the latest session says them (fill_levels)."""
     reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)

@@ -49,6 +49,7 @@ from pathlib import Path
 
 import locale_prefs
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 ROOT = Path(__file__).resolve().parent
 REQUIREMENTS = ROOT / 'voice-requirements.txt'
@@ -474,7 +475,7 @@ class Voice:
                 process.kill()
 
 
-def openai_ready(config, run=subprocess.run):
+def openai_ready(config, run=openclaw_cli.run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
     audio providers list."""
     try:
@@ -496,7 +497,7 @@ def wav_bytes(frames):
     return out.getvalue()
 
 
-def openai_transcribe(config, root, frames, language, run=subprocess.run):
+def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
     """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call."""
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))

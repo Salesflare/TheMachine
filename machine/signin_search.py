@@ -34,6 +34,7 @@ import claude_print
 from machine import model_reply
 from machine.config import LOG
 from models import background_model, openclaw_model
+from machine import openclaw_cli
 
 LAYER = 1
 METHOD = 'assistant.web_search'  # openclaw-plugin/web-search.ts
@@ -77,7 +78,7 @@ def query(ask):
     return f'"{organization}" {domain}', f'{organization} ({domain})'
 
 
-def provider_set_up(config, run=subprocess.run):
+def provider_set_up(config, run=openclaw_cli.run):
     """Whether OpenClaw has a web search provider set up (chosen, or with its own key), read once an hour; None when that
     can't be told. One that needs no key is listed as configured everywhere: it counts only when chosen."""
     command = str((config or {}).get('openclaw') or 'openclaw')
@@ -163,7 +164,7 @@ def _chatgpt(config, text, model, run):
     return text if isinstance(text, str) and text.strip() else None
 
 
-def search(config, ask, run=subprocess.run, call=None):
+def search(config, ask, run=openclaw_cli.run, call=None):
     """One search for a first meeting (meeting_prep.research_queries), on the sign-in background work runs on: its results,
     or None when it is off, a provider is set up, the sign-in is another one, or it failed. One try a day for a query."""
     words = query(ask) if on(config) else None

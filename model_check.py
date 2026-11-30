@@ -30,6 +30,7 @@ import time
 import model_budget
 import model_fallback
 from machine import ai_training, claude_signin
+from machine import openclaw_cli
 
 NAME = 'model_check'
 PROMPT = model_fallback.PROMPT  # fixed: nothing of the owner's goes out
@@ -86,7 +87,7 @@ def _error(data, stderr):
     return short_error('\n'.join(lines[-3:]))
 
 
-def probe(config, model=None, run=subprocess.run):
+def probe(config, model=None, run=openclaw_cli.run):
     """(ok, error): one tiny turn through the Gateway, on `model` alone when given, else on the main model. `error` is
     the provider's own message, short (short_error), or why there was none. The turn goes the way the model's work does
     (model_fallback.turn): a raw model call for keys and the ChatGPT sign-in, Claude Code's own print mode for a Claude
@@ -121,7 +122,7 @@ def plan_note(found, status):
 WARM_KEY = 'agent:main:assistant-warm-up'
 
 
-def warm_up(config, run=subprocess.run, clock=None):
+def warm_up(config, run=openclaw_cli.run, clock=None):
     """(ok, seconds): readies the Gateway's agent runtime for the first look, with no model call. A new Gateway's first
     agent run loads and builds its tools (the bridge's included) before it reaches the model, about 3.5 of 8 seconds
     on a quiet desktop and more on a busy one. The same work done ahead through the Gateway's own RPCs (a throwaway

@@ -52,6 +52,7 @@ import change_log
 import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine import openclaw_cli
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = '''
@@ -1059,7 +1060,7 @@ class Catalog:
     """What OpenClaw itself sees (`openclaw skills list --json`), kept for half an hour and refreshed on demand, plus
     ClawHub search, reading a ClawHub skill before installing it, and OpenClaw's own install and on/off setting."""
 
-    def __init__(self, config=None, run=subprocess.run, fetch=None, clock=time.time):
+    def __init__(self, config=None, run=openclaw_cli.run, fetch=None, clock=time.time):
         config = config or {}
         self.binary = str(config.get('openclaw') or 'openclaw')
         self.registry = str(config.get('clawhub_registry') or 'https://clawhub.ai').rstrip('/')

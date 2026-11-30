@@ -37,6 +37,7 @@ import mail_attachments
 import run_stamp
 import voice_input
 import whatsapp_images
+from machine import openclaw_cli
 
 VOICE_BYTES = 3 * 1024 * 1024  # WhatsApp records voice notes at about 16 to 32 kbps: well over MAX_SECONDS of it
 MAX_SECONDS = 600              # longer ones stay as they were
@@ -280,7 +281,7 @@ def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
     voice_input.tally(db, OK_KEY, add=1)
 
 
-def ready(config, run=subprocess.run):
+def ready(config, run=openclaw_cli.run):
     """Whether OpenClaw has an audio provider that can write a clip down (its audio providers list)."""
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
@@ -291,7 +292,7 @@ def ready(config, run=subprocess.run):
     return isinstance(providers, list) and any(isinstance(p, dict) and p.get('configured') is True for p in providers)
 
 
-def transcribe(config, path, run=subprocess.run, seen=None):
+def transcribe(config, path, run=openclaw_cli.run, seen=None):
     """What was said in one clip, through OpenClaw's own transcription at a lower priority: the text ('' for silence),
     or None when it didn't answer. OpenClaw's CLI gives no error code or HTTP status when it fails (only a message on
     stderr), so why is never guessed from words: the worker tells a provider that is down from one bad clip by
