@@ -7522,6 +7522,7 @@
  "Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.": "내 Machine이 방금 응답하지 않아 아무 작업도 하지 않았어요. 1분 후 버튼을 다시 눌러 주세요.",
  "Your Machine finds them in your messages and to-dos.": "내 Machine이 메시지와 할 일에서 찾아요.",
  "Your Machine has no browser. Use an export file instead.": "내 Machine에 브라우저가 없어요. 대신 내보내기 파일을 사용해요.",
+ "Your Machine is busy. Try again in a moment.": "지금 내 Machine이 다른 작업 중이에요. 잠시 후 다시 시도해 주세요.",
  "Your Machine is restarting.": "내 Machine이 다시 시작되고 있어요.",
  "Your Machine is signed out of {}, so your skills there aren’t listed yet.": "내 Machine이 {}에서 로그아웃되어 있어 해당 서비스의 스킬이 아직 표시되지 않아요.",
  "Your Machine is slow to answer.": "내 Machine의 응답이 느려요.",

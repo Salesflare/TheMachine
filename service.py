@@ -29,7 +29,7 @@ def default_run(args, timeout=60, **kwargs):
     kwargs.setdefault('capture_output', True)
     kwargs.setdefault('text', True)
     try:
-        return openclaw_cli.run_any(args,timeout=timeout, **kwargs)
+        return openclaw_cli.run_any(args, timeout=timeout, **kwargs)
     except (OSError, subprocess.TimeoutExpired) as error:
         return subprocess.CompletedProcess(args, 127, '', str(error))
 

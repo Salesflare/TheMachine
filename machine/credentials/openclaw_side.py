@@ -372,7 +372,11 @@ class Side:
         if self._probe:
             return self._probe()
         import model_check  # the app's own check; loaded here so the broker's import stays small
-        return model_check.probe(self.config, model=self.chatgpt_model())
+        from machine import openclaw_cli
+        try:
+            return model_check.probe(self.config, model=self.chatgpt_model())
+        except openclaw_cli.SlotBusy:  # never started: the move rolls back and is made again, nothing was judged
+            return False, 'OpenClaw was busy with another command: not checked yet.'
 
 
 def chatgpt_model_name(config):

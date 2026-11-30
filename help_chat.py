@@ -357,6 +357,8 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
     try:
         result = openclaw_cli.run(args, capture_output=True, text=True, timeout=max(timeout - waited, 1))
         data = json.loads(result.stdout or '{}')
+    except openclaw_cli.SlotBusy:  # never asked: another `openclaw` command held the slot all along
+        raise Unavailable(t('Your Machine is busy. Try again in a moment.')) from None
     except subprocess.TimeoutExpired:
         raise too_long() from None
     except (OSError, ValueError):

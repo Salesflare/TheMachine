@@ -116,7 +116,8 @@ class MeetingPrepApp:
         """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is
         and the owner has it on, on their own ChatGPT or Claude sign-in (machine/signin_search.py): its results
         [{'title', 'url', 'description', 'published'}], or None when there is no search or it failed. The query is
-        only a public name, organization and domain (meeting_prep.research_queries)."""
+        only a public name, organization and domain (meeting_prep.research_queries). Background work: raises
+        openclaw_cli.SlotBusy while another `openclaw` command runs (meeting_prep_run leaves the meeting for a later pass)."""
         stand_in, query = getattr(self, 'meeting_prep_web_search', None), ask['query']  # tests and the sandbox: (query)
         if stand_in:
             return stand_in(query)
@@ -124,8 +125,10 @@ class MeetingPrepApp:
             return signin_search.search(self.config, ask)
         args = [str(self.config.get('openclaw') or 'openclaw'), 'infer', 'web', 'search', '--json', '--limit', '5', '--query', query]
         try:
-            result = openclaw_cli.run(args, capture_output=True, text=True, timeout=MEETING_PREP_SEARCH_SECONDS)
+            result = openclaw_cli.try_run(args, capture_output=True, text=True, timeout=MEETING_PREP_SEARCH_SECONDS)
             data = json.loads(result.stdout or '{}')
+        except openclaw_cli.SlotBusy:
+            raise
         except (OSError, ValueError, subprocess.TimeoutExpired) as failure:
             LOG.info('meeting prep search error=%s', type(failure).__name__)
             return None
@@ -153,13 +156,19 @@ class MeetingPrepApp:
                 return {}
             asks = meeting_prep.research_queries(found, enrichment.shared_host)
             raw = meeting_prep.web_raw(db, asks, current)
-        ran = {}
+        ran, busy = {}, None
         for ask in asks:
             if ask['query'] not in raw:
-                ran[ask['query']] = self.meeting_prep_site(ask['domain']) if ask['about'] == 'site' else self.meeting_prep_search(ask)
+                try:
+                    ran[ask['query']] = self.meeting_prep_site(ask['domain']) if ask['about'] == 'site' else self.meeting_prep_search(ask)
+                except openclaw_cli.SlotBusy as error:  # what was found is kept; the meeting waits for a later pass
+                    busy = error
+                    break
         if any(got is not None for got in ran.values()):
             with self.store.connect() as db:
                 raw.update((query, meeting_prep.web_keep(db, query, got, current)) for query, got in ran.items() if got is not None)
+        if busy:
+            raise busy
         web = meeting_prep.web_results(asks, raw)
         if asks:
             LOG.info('meeting prep web asks=%d searched=%d kept=%d', len(asks), len(ran), len(web))
@@ -213,6 +222,9 @@ class MeetingPrepApp:
         except help_chat.Unavailable:
             LOG.info('meeting prep: no model now')
             return None  # not judged: the next pass asks again
+        except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
+            LOG.info('meeting prep busy')
+            return None
         except model_reply.Unreadable:
             return self.meeting_prep_unreadable(meeting)
         except (OSError, ValueError, TypeError) as failure:  # the turn may have run: never a second one for this meeting
@@ -289,6 +301,9 @@ class MeetingPrepApp:
         except help_chat.Unavailable:
             LOG.info('meeting prep: no model now')
             return None  # not stamped: a later pass asks again
+        except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
+            LOG.info('meeting prep busy')
+            return None
         except model_reply.Unreadable:
             return self.meeting_prep_unreadable(meeting)
         except (OSError, ValueError, TypeError) as failure:  # the turn may have run: never a second one for it

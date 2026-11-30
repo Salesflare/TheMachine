@@ -310,17 +310,18 @@ class SignedOut(Exception):
     """Claude Code said its sign-in can't be used: nothing was read, and the photo waits for it (describe)."""
 
 
-def describe(config, path, model=None, run=openclaw_cli.run, seen=None):
+def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them). A Claude model on Claude
     Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
     message, no tools), since OpenClaw's image routing never takes that route. Raises SignedOut when Claude Code says its
-    sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted."""
+    sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted. Raises openclaw_cli.SlotBusy
+    when another `openclaw` command runs (background work: never started, no try counted either)."""
     claude = claude_print.ref(config, model) if model else None
     if claude:
         try:
             data = Path(path).read_bytes()
-            said = claude_print.image(config, PROMPT, data, check(data) or 'image/jpeg', claude, 180, run)
+            said = claude_print.image(config, PROMPT, data, check(data) or 'image/jpeg', claude, 180, openclaw_cli.ungated(run))
         except claude_print.Failed as error:
             if claude_print.refused(error):
                 raise SignedOut() from None
@@ -335,6 +336,8 @@ def describe(config, path, model=None, run=openclaw_cli.run, seen=None):
     try:
         result = run(command, capture_output=True, text=True, timeout=180)
         answer = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None

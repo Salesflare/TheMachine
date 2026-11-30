@@ -215,7 +215,7 @@ def holding(folder, now=None):
     return None
 
 
-def list_jobs(openclaw, run=openclaw_cli.run):
+def list_jobs(openclaw, run=openclaw_cli.try_run):
     """Every OpenClaw job, disabled ones too (`cron list` hides those without --all); None when the Gateway can't say."""
     try:
         result = run([openclaw, 'cron', 'list', '--all', '--json'], capture_output=True, text=True, timeout=60)
@@ -227,7 +227,7 @@ def list_jobs(openclaw, run=openclaw_cli.run):
     return [job for job in jobs if isinstance(job, dict) and isinstance(job.get('id'), str)]
 
 
-def turn_jobs(openclaw, run=openclaw_cli.run):
+def turn_jobs(openclaw, run=openclaw_cli.try_run):
     """The enabled OpenClaw jobs that run an agent turn (TURN_KINDS), by id; None when the Gateway can't say.
     OpenClaw's own heartbeat monitors (declarationKey "heartbeat:<agent>") are left out: OpenClaw refuses every edit to
     them from a cron client ("system-owned monitor jobs cannot be edited"), so they can't be turned off."""
@@ -268,7 +268,7 @@ def behind_agents(settings, state_dir):
     return list(dict.fromkeys(agent for agent, path in found if format_behind(index_meta(path))))
 
 
-def start_rebuild(openclaw, agent, run=openclaw_cli.run):
+def start_rebuild(openclaw, agent, run=openclaw_cli.try_run):
     """Start OpenClaw's rebuild of an agent's index the way OpenClaw documents: its first search after an index-format
     upgrade rebuilds the index (memory.search, which runs in the Gateway on the Gateway's own index managers).
     `gateway call` only asks the running Gateway, never opens the index itself as `openclaw memory search` does when no
@@ -280,6 +280,8 @@ def start_rebuild(openclaw, agent, run=openclaw_cli.run):
     try:
         result = run([openclaw, 'gateway', 'call', 'memory.search', '--params', params, '--json',
                       '--timeout', str(START_WAIT * 1000)], capture_output=True, text=True, timeout=START_WAIT + 30)
+    except openclaw_cli.SlotBusy:  # never asked: another `openclaw` command ran
+        return 'failed'
     except subprocess.TimeoutExpired:
         return 'no answer'
     except (OSError, subprocess.SubprocessError):
@@ -328,7 +330,10 @@ def close(folder, openclaw, state, why, now, run=openclaw_cli.run):
 def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, run=openclaw_cli.run):
     """One look (the service's retention worker, every ten minutes). An open window closes when its rebuild is done or
     its time is up; a closing one turns its jobs on again; in the first hour of tonight's window, a stuck rebuild opens
-    one (once a night). `hours` None: never opens one, and closes any that is open. Returns what it did, for the log."""
+    one (once a night). `hours` None: never opens one, and closes any that is open. Returns what it did, for the log.
+    Turning the owner's jobs on again waits its turn for an `openclaw` command (`run`); opening a window is background
+    work that skips while another one runs (openclaw_cli.try_run) and looks again on the next step."""
+    background = openclaw_cli.try_run if run is openclaw_cli.run else run
     folders = agent_dirs(settings, state_dir)
     state = read_state(folder)
     if state and state.get('closed'):
@@ -358,15 +363,15 @@ def step(folder, openclaw, settings, state_dir, now, local_now, hours=WINDOW, ru
     why = stuck(settings, folders, now, local_now.date())
     if not why:
         return None
-    jobs = turn_jobs(openclaw, run)
+    jobs = turn_jobs(openclaw, background)
     if jobs is None:
-        return None  # the Gateway doesn't answer: no rebuild runs either
+        return None  # the Gateway doesn't answer (or another command ran): no rebuild runs either, the next step looks again
     metas = [index_meta(folder) for folder in folders]
     opened = {'opened': now, 'until': bounds[1].timestamp(), 'night': bounds[0].date().isoformat(), 'jobs': jobs,
               'meta': json.dumps(metas, sort_keys=True), 'why': why}
     write_state(folder, opened)  # first: a crash in between still turns every one of them on again
-    left = switch_jobs(openclaw, jobs, False, run)
-    started = {agent: start_rebuild(openclaw, agent, run) for agent in behind_agents(settings, state_dir)}
+    left = switch_jobs(openclaw, jobs, False, background)  # one left on while another command ran is only not held
+    started = {agent: start_rebuild(openclaw, agent, background) for agent in behind_agents(settings, state_dir)}
     if started:
         write_state(folder, {**opened, 'started': started})
     LOG.info('memory rebuild window opened jobs=%s not_off=%s format_behind=%s interrupted=%s started=%s',

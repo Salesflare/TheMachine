@@ -13,7 +13,7 @@ import enrichment
 import locale_prefs
 import meeting_prep
 import timeutil
-from machine import model_reply, signin_search
+from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
 
@@ -537,6 +537,26 @@ class MeetingPrep(unittest.TestCase):
         self.assertEqual(len(queries), 2)
         with self.store.connect() as db:
             self.assertEqual(meeting_prep.web_raw(db, asks, dt.datetime.fromisoformat('2026-12-20T09:00:00+00:00')), {})
+
+    def test_a_search_that_finds_openclaw_busy_leaves_the_meeting_for_a_later_pass(self):
+        """Background work never waits for the slot (machine/openclaw_cli.py): no turn on half the research, not judged."""
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        self.globex()
+        queries = []
+
+        def busy(query):
+            queries.append(query)
+            raise openclaw_cli.SlotBusy('openclaw', 0)
+        self.app.meeting_prep_web_search = busy
+        self.add(meeting('w1', '10:00'))
+        with self.assertLogs(machine_main.LOG, 'INFO') as logs:
+            self.assertIsNone(self.run_pass())
+        self.assertIn('meeting prep busy', '\n'.join(logs.output))
+        self.assertNotIn('WARNING', '\n'.join(logs.output))
+        self.assertEqual((len(queries), self.prompts, self.cards()), (1, [], []))  # the rest not searched, no turn
+        self.app.meeting_prep_web_search = lambda q: []
+        self.assertTrue(self.run_pass())  # the next pass prepares it
+        self.assertEqual(len(self.cards()), 1)
 
     def signin(self, results, set_up=False):
         """A Machine with the search on the owner's own sign-in on: the searches it ran, as (about, query)."""

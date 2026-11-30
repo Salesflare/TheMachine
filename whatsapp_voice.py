@@ -186,6 +186,12 @@ def asking(db, stamp):
     voice_input.calls_on(db, DAILY_KEY, _day(stamp), add=1)
 
 
+def not_asked(db, stamp):
+    """The call asking counted never started (openclaw_cli.SlotBusy): it no longer counts toward today's DAILY."""
+    if voice_input.calls_on(db, DAILY_KEY, _day(stamp)) > 0:
+        voice_input.calls_on(db, DAILY_KEY, _day(stamp), add=-1)
+
+
 def call_failed(db, stamp):
     """The call asking counted failed: past DAILY_FAILED today, it no longer counts toward DAILY."""
     voice_input.calls_on(db, DAILY_FAILED_KEY, _day(stamp), add=1)
@@ -281,28 +287,34 @@ def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
     voice_input.tally(db, OK_KEY, add=1)
 
 
-def ready(config, run=openclaw_cli.run):
-    """Whether OpenClaw has an audio provider that can write a clip down (its audio providers list)."""
+def ready(config, run=openclaw_cli.try_run):
+    """Whether OpenClaw has an audio provider that can write a clip down (its audio providers list). Raises
+    openclaw_cli.SlotBusy when another `openclaw` command runs: not known yet, asked again on a later step."""
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
         providers = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return False
     return isinstance(providers, list) and any(isinstance(p, dict) and p.get('configured') is True for p in providers)
 
 
-def transcribe(config, path, run=openclaw_cli.run, seen=None):
+def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
     """What was said in one clip, through OpenClaw's own transcription at a lower priority: the text ('' for silence),
     or None when it didn't answer. OpenClaw's CLI gives no error code or HTTP status when it fails (only a message on
     stderr), so why is never guessed from words: the worker tells a provider that is down from one bad clip by
     whether different clips fail in a row (whatsapp_images_app.whatsapp_voice_take). seen: a dict that gets the
-    provider and model OpenClaw says answered."""
+    provider and model OpenClaw says answered. Raises openclaw_cli.SlotBusy when another `openclaw` command runs: never
+    asked, so no miss counted (the worker tries again on a later step)."""
     command, low = voice_input.lowered([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'transcribe',
                                         '--file', str(path), '--json'])
     try:
         result = run(command, capture_output=True, text=True, timeout=TIMEOUT, **low)
         answer = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, TypeError, ValueError, subprocess.TimeoutExpired):
         return None
     outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None

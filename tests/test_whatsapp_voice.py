@@ -19,6 +19,7 @@ import timeutil
 import whatsapp_images
 import whatsapp_images_app
 import whatsapp_voice as v
+from machine import openclaw_cli
 import work_removal
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
@@ -58,8 +59,11 @@ class OpenClaw:
     def __init__(self, said=SAID, configured=True, ok=True):
         self.said, self.configured, self.ok, self.calls, self.files, self.refuse, self.bad = said, configured, ok, [], [], None, None
         self.flaky = None  # a random.Random: then half the calls fail
+        self.busy = ()  # the commands that find another `openclaw` command running (openclaw_cli.SlotBusy)
 
     def __call__(self, command, **kw):
+        if any(word in command for word in self.busy):
+            raise openclaw_cli.SlotBusy(command, 0)
         self.calls.append(command)
         if 'providers' in command:
             return subprocess.CompletedProcess(command, 0, json.dumps([{'id': 'openai', 'configured': self.configured}]), '')
@@ -468,6 +472,26 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(self.notes()[0]['status'], 'waiting')
         self.openclaw.configured = True
         app = self.app()
+        self.assertEqual(self.step(app), 1)
+
+    def test_while_another_openclaw_command_runs_nothing_is_asked_counted_or_missed(self):
+        """Background work never waits for the slot (machine/openclaw_cli.py): the step skips and the next one asks."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        app = self.app()
+        self.openclaw.busy = ('providers',)
+        self.assertEqual(self.step(app), 0)
+        self.assertEqual(self.source.calls, [])
+        self.assertFalse(hasattr(app, '_wa_voice_ready'))  # not known yet: never kept as no provider
+        self.openclaw.busy = ('transcribe',)
+        before = self.notes()
+        with self.assertLogs(whatsapp_images_app.LOG, 'INFO') as logs:
+            self.assertEqual(self.step(app), 0)
+        self.assertIn('whatsapp voice notes busy', '\n'.join(logs.output))
+        self.assertEqual(self.notes(), before)  # no try, no backoff
+        with self.store.connect() as db:
+            self.assertEqual(v.asked_today(db, timeutil.now()), 0)  # the call never started: not counted
+        self.openclaw.busy = ()
         self.assertEqual(self.step(app), 1)
 
     # --- deletions ---------------------------------------------------------------------------------------------------------

@@ -104,7 +104,8 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
 
     wait=False never runs the command on the caller's thread (a request answering the status poll: one `openclaw`
     process takes 20 s or more on a busy Machine): the last reading, even an expired one, or None before the first,
-    while one background thread reads it again."""
+    while one background thread reads it again. That read is background work: it skips while another `openclaw`
+    command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again."""
     model = main_model()
     if not model:
         return False
@@ -119,7 +120,7 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
     if start:
         def read():
             try:
-                _read_model_ready(model, config, run)
+                _read_model_ready(model, config, openclaw_cli.try_run if run is openclaw_cli.run else run)
             finally:
                 with _model_lock:
                     _model_reading.discard(model)

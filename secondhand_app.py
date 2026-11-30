@@ -277,11 +277,16 @@ class SecondhandTemplate(routine_templates.Template):
         """The checks, after the browser is free again; then what is remembered, the to-do and the run's result."""
         rid, test, stamp = run['routine_id'], routines.is_test(run), self.routines_stamp()
         finds, judged, unanswered = [], [], 0
-        for item in pages:
+        for n, item in enumerate(pages):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 secondhand.spend(db, day)
-            said = self.secondhand_check(item, f)
+            try:
+                said = self.secondhand_check(item, f)
+            except openclaw_cli.SlotBusy:  # another `openclaw` command runs: this one and the rest wait for the next run
+                LOG.info('secondhand check busy')
+                waiting += len(pages) - n
+                break
             if said is None:
                 unanswered += 1  # not remembered: the next run asks again
                 continue
@@ -341,7 +346,8 @@ class SecondhandTemplate(routine_templates.Template):
     def secondhand_photo_ask(self, prompt, data, ext):
         """The prompt with one photo (`openclaw infer image describe`): the reply's text, or None. The photo's copy lives
         in a private folder only while the model reads it. A Claude model on Claude Code's route reads it through Claude
-        Code instead (claude_print.image: the photo inside the message, no tools)."""
+        Code instead (claude_print.image: the photo inside the message, no tools). Background work: raises
+        openclaw_cli.SlotBusy while another `openclaw` command runs."""
         folder = whatsapp_images.private_dir(self.config)
         try:
             path = folder / ('listing.' + ext)
@@ -364,8 +370,10 @@ class SecondhandTemplate(routine_templates.Template):
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]
                 try:
-                    done = openclaw_cli.run(command, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 30)
+                    done = openclaw_cli.try_run(command, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 30)
                     answer = json.loads(done.stdout)
+                except openclaw_cli.SlotBusy:
+                    raise
                 except (OSError, ValueError, subprocess.TimeoutExpired):
                     continue
                 outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None

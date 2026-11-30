@@ -234,6 +234,19 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(body, 'Sent image\nHere is the bill')  # shown, nothing read into it
         self.assertTrue(meta['media_collected'])
 
+    def test_while_another_openclaw_command_runs_the_photo_waits_without_a_try(self):
+        """Background work never waits for the slot (machine/openclaw_cli.py): no try counted, read on a later step."""
+        from machine import openclaw_cli
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+
+        def busy(command, **kw):
+            raise openclaw_cli.SlotBusy(command, 0)
+        for _ in range(w.TRIES + 1):
+            self.assertEqual(self.app().whatsapp_photo_step(busy), 0)
+        self.assertEqual((self.photos()[0]['status'], self.photos()[0]['tries']), ('kept', 0))
+        self.assertEqual(self.app().whatsapp_photo_step(answered(READ)), 1)
+
     def test_reads_wait_while_the_model_budget_is_paused(self):
         self.turn_on(WORK)
         self.sync(WORK, raw())

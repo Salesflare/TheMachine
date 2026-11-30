@@ -475,13 +475,15 @@ class Voice:
                 process.kill()
 
 
-def openai_ready(config, run=openclaw_cli.run):
+def openai_ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
-    audio providers list."""
+    audio providers list. Raises openclaw_cli.SlotBusy when it got no slot: not known yet (never kept as a no)."""
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
         providers = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return False
     return any(isinstance(p, dict) and p.get('id') == 'openai' and p.get('configured') for p in providers or [])
@@ -511,6 +513,8 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
         try:
             result = run(command, capture_output=True, text=True, timeout=120)
             answer = json.loads(result.stdout)
+        except openclaw_cli.SlotBusy as error:  # never asked: OpenAI is not at fault
+            raise OwnerError('Your Machine is busy. Try again in a moment.') from error
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     finally:

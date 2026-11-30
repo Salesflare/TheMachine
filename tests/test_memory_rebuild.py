@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -15,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from machine.app.model_pacing import ModelPacingApp
 from machine.app.workers import WorkersApp
+from machine import openclaw_cli
 from machine.upkeep import memory_rebuild
 
 TZ = ZoneInfo('Europe/Brussels')
@@ -196,6 +198,25 @@ class MemoryRebuildTest(unittest.TestCase):
         self.cron.down = True
         self.assertIsNone(self.step(at(23, day=15)))
         self.assertFalse((self.data / memory_rebuild.STATE).exists())
+
+    def test_opening_skips_while_openclaw_is_busy_and_turning_jobs_on_again_waits_its_turn(self):
+        """machine/openclaw_cli.py: opening a window is background work (skipped while another `openclaw` command runs,
+        tried again on the next step); turning the owner's jobs on again is not, so it waits for the slot."""
+        gate = threading.BoundedSemaphore(1)
+        with mock.patch.object(openclaw_cli, '_free', gate), mock.patch.object(openclaw_cli.subprocess, 'run', self.cron):
+            def step(local_now, hours=memory_rebuild.WINDOW):  # the gates of the running app, not a stand-in
+                return memory_rebuild.step(self.data, 'openclaw', self.settings, self.state, local_now.timestamp(), local_now, hours)
+            gate.acquire()  # another command holds the only slot
+            self.assertIsNone(step(at(23, minute=0)))
+            self.assertEqual((self.cron.calls, self.cron.enabled()), ([], ['backup', 'beat', 'brief', 'sync']))
+            gate.release()
+            self.assertEqual(step(at(23, minute=10)), 'opened')  # the next step, within the hour
+            self.assertEqual(self.cron.enabled(), ['backup', 'sync'])
+            gate.acquire()
+            threading.Timer(0.2, gate.release).start()  # the other command ends in a moment
+            self.assertEqual(step(at(7, day=15)), 'ended')
+            self.assertEqual(self.cron.enabled(), ['backup', 'beat', 'brief', 'sync'])  # on again: it waited
+            self.assertEqual(memory_rebuild.read_state(self.data)['jobs'], [])
 
     def test_opening_asks_the_gateway_for_one_search_that_starts_the_rebuild(self):
         with self.assertLogs('personal-assistant', 'INFO') as logs:

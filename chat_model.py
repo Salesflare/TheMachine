@@ -183,13 +183,16 @@ def served(row):
     return {} if got == seen['requestedTier'] else {'served': str(got or 'rejected')[:40]}
 
 
-def gateway_call(config, method, params, run=openclaw_cli.run):
-    """One read-only Gateway RPC (a short client, no model call); its JSON reply, or None."""
+def gateway_call(config, method, params, run=openclaw_cli.try_run):
+    """One read-only Gateway RPC (a short client, no model call); its JSON reply, or None. Background work: raises
+    openclaw_cli.SlotBusy while another `openclaw` command runs."""
     try:
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'gateway', 'call', method, '--json',
                       '--timeout', '30000', '--params', json.dumps(params)],
                      capture_output=True, text=True, timeout=60)
         reply = json.loads(result.stdout)
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     return reply if result.returncode == 0 and isinstance(reply, dict) else None
@@ -232,16 +235,20 @@ def fill_levels(models, config, session):
     return models
 
 
-def read_catalog(config, run=openclaw_cli.run):
-    """The Gateway's model list, parsed; None when it can't be read. When the main model is missing or comes without
-    its thinking levels, the latest session says them (fill_levels)."""
-    reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)
-    if not reply or not isinstance(reply.get('models'), list):
+def read_catalog(config, run=openclaw_cli.try_run):
+    """The Gateway's model list, parsed; None when it can't be read, or not now (another `openclaw` command runs: the
+    last reading stays and the next round reads it). When the main model is missing or comes without its thinking
+    levels, the latest session says them (fill_levels)."""
+    try:
+        reply = gateway_call(config, 'models.list', {'view': 'configured'}, run)
+        if not reply or not isinstance(reply.get('models'), list):
+            return None
+        models = parse_catalog(reply, config)
+        main_model = main(config)[0]
+        if main_model and not any(m['ref'] == main_model and len(m['levels']) > 1 for m in models):
+            models = fill_levels(models, config, session_levels(gateway_call(config, 'sessions.list', {'limit': 1}, run)))
+    except openclaw_cli.SlotBusy:
         return None
-    models = parse_catalog(reply, config)
-    main_model = main(config)[0]
-    if main_model and not any(m['ref'] == main_model and len(m['levels']) > 1 for m in models):
-        models = fill_levels(models, config, session_levels(gateway_call(config, 'sessions.list', {'limit': 1}, run)))
     return models
 
 

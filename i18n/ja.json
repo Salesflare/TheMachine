@@ -7522,6 +7522,7 @@
  "Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.": "Machineから応答がなかったため、何も行われませんでした。1分後にもう一度ボタンをタップしてください。",
  "Your Machine finds them in your messages and to-dos.": "MachineはメッセージやToDoから見つけます。",
  "Your Machine has no browser. Use an export file instead.": "Machineにブラウザーがありません。代わりにエクスポートファイルを使ってください。",
+ "Your Machine is busy. Try again in a moment.": "Machineは今ほかの作業中です。少ししてからもう一度お試しください。",
  "Your Machine is restarting.": "Machineを再起動しています。",
  "Your Machine is signed out of {}, so your skills there aren’t listed yet.": "Machineは{}からログアウトしているため、そこにあるスキルはまだ表示されていません。",
  "Your Machine is slow to answer.": "Machineの応答に時間がかかっています。",

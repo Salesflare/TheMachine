@@ -1,5 +1,6 @@
-"""machine/openclaw_cli.py: at most a few `openclaw` commands at once (each loads all of OpenClaw), the wait counted
-against the command's own timeout, and every app place that starts one going through it. No OpenClaw: fake commands."""
+"""machine/openclaw_cli.py: at most a few `openclaw` commands at once (each loads all of OpenClaw); work the owner waits
+for waits its turn within its own timeout, background work skips while one runs; every app place that starts one goes
+through it, and no caller hands plain subprocess.run on to one that would. No OpenClaw: fake commands."""
 import ast
 import inspect
 import re
@@ -46,6 +47,57 @@ def direct_starts(source, rel):
     return found
 
 
+GATES = ('openclaw_cli.run', 'openclaw_cli.try_run', 'openclaw_cli.run_any')
+
+
+def defaults(node):
+    """{parameter: its default, as written} of one function."""
+    args = node.args
+    positional = args.posonlyargs + args.args
+    out = {a.arg: ast.unparse(d) for a, d in zip(positional[len(positional) - len(args.defaults):], args.defaults)}
+    out.update((a.arg, ast.unparse(d)) for a, d in zip(args.kwonlyargs, args.kw_defaults) if d is not None)
+    return out
+
+
+def gated_names(trees):
+    """The names of the functions (and of classes whose __init__ is one) that take a run defaulting to a gate."""
+    names = set()
+    for tree in trees:
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and set(defaults(node).values()) & set(GATES):
+                names.add(node.name)
+            if isinstance(node, ast.ClassDef):
+                init = next((n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == '__init__'), None)
+                if init and set(defaults(init).values()) & set(GATES):
+                    names.add(node.name)
+    return names
+
+
+def plain_hand_ons(tree, rel, gated):
+    """'path:function' for each function whose own parameter defaults to subprocess.run and goes on to a gated one:
+    called without that argument, the gated callee's `openclaw` command would bypass the gate (2026-11-30 review)."""
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        plain = {name for name, default in defaults(node).items() if default == 'subprocess.run'}
+        for call in ast.walk(node) if plain else ():
+            func = getattr(call, 'func', None)
+            name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else None
+            values = [*call.args, *(k.value for k in call.keywords)] if isinstance(call, ast.Call) else []
+            if name in gated and any(isinstance(v, ast.Name) and v.id in plain for v in values):
+                found.append(f'{rel}:{node.name}')
+                break
+    return found
+
+
+def app_trees():
+    for path in sorted(ROOT.rglob('*.py')):
+        rel = path.relative_to(ROOT)
+        if not SKIP.intersection(rel.parts[:-1]):
+            yield rel.as_posix(), path.read_text(encoding='utf-8')
+
+
 class Slots(unittest.TestCase):
     def test_one_per_4_gb(self):
         self.assertEqual([openclaw_cli.slots(gb * 1_000_000_000) for gb in (2, 3.8, 4, 7.8, 16, 64)], [1, 1, 1, 2, 4, 4])
@@ -82,13 +134,37 @@ class Slots(unittest.TestCase):
             with openclaw_cli.slot(10, clock=iter([100.0, 104.0]).__next__) as left:
                 self.assertEqual(left, 6.0)  # four seconds waited for it
             gate.acquire()  # another command holds the only slot
-            with self.assertRaises(subprocess.TimeoutExpired):
+            with self.assertRaises(openclaw_cli.SlotBusy):  # a TimeoutExpired, so every caller handles it already
                 openclaw_cli.run(['openclaw', 'infer', 'audio', 'providers', '--json'], timeout=0.05)
             gate.release()
             openclaw_cli.run(['openclaw', 'gateway', 'call', 'usage.status'], timeout=60, capture_output=True)
         self.assertEqual(len(seen), 1)
         self.assertLessEqual(seen[0], 60)
         self.assertEqual(gate.acquire(blocking=False), True)  # the slot came back, also after the timeout
+
+    def test_background_work_never_waits(self):
+        """try_run: with no slot free it starts nothing and says so at once; with one free it runs as run does."""
+        gate, seen = threading.BoundedSemaphore(1), []
+        fake = lambda args, **kw: seen.append(kw['timeout']) or subprocess.CompletedProcess(args, 0, '', '')
+        with patch.object(openclaw_cli, '_free', gate), patch.object(openclaw_cli.subprocess, 'run', fake):
+            gate.acquire()  # another command holds the only slot
+            start = time.monotonic()
+            with self.assertRaises(openclaw_cli.SlotBusy) as caught:
+                openclaw_cli.try_run(['openclaw', 'gateway', 'call', 'usage.status'], timeout=90)
+            self.assertLess(time.monotonic() - start, 1)
+            self.assertTrue(isinstance(caught.exception, subprocess.TimeoutExpired) and openclaw_cli.busy(caught.exception))
+            self.assertFalse(openclaw_cli.busy(subprocess.TimeoutExpired('openclaw', 90)))  # a command that ran too long
+            gate.release()
+            openclaw_cli.try_run(['openclaw', 'gateway', 'call', 'usage.status'], timeout=90)
+        self.assertEqual(seen, [90])
+        self.assertTrue(gate.acquire(blocking=False))
+
+    def test_claude_code_takes_no_slot(self):
+        """Claude Code's print mode is not an `openclaw` command: the gates hand it plain subprocess.run."""
+        stand_in = lambda *a, **k: None
+        self.assertIs(openclaw_cli.ungated(openclaw_cli.run), subprocess.run)
+        self.assertIs(openclaw_cli.ungated(openclaw_cli.try_run), subprocess.run)
+        self.assertIs(openclaw_cli.ungated(stand_in), stand_in)
 
     def test_a_failed_command_gives_its_slot_back(self):
         gate = threading.BoundedSemaphore(1)
@@ -137,8 +213,23 @@ class EveryPlaceWaits(unittest.TestCase):
             with self.subTest(source):
                 self.assertEqual(direct_starts(source, 'x.py'), [])
 
+    def test_no_place_hands_plain_subprocess_run_to_a_gated_one(self):
+        """A caller whose own run defaults to subprocess.run and passes it on: the worker calls it with no arguments, so
+        the callee's `openclaw` command never waits (WhatsApp photos and voice notes, 180 s commands, until 2026-11-30)."""
+        sources = list(app_trees())
+        trees = {rel: ast.parse(text) for rel, text in sources}
+        gated = gated_names(trees.values())
+        found = [hit for rel, tree in trees.items() for hit in plain_hand_ons(tree, rel, gated)]
+        self.assertEqual(found, [], 'default run to machine.openclaw_cli.run (owner waits) or try_run (background)')
+        old = ('def whatsapp_photo_step(self, run=subprocess.run):\n    return self.whatsapp_photo_read(row, run)\n'
+               'def whatsapp_voice_ready(self, run=subprocess.run):\n    return whatsapp_voice.ready(self.config, run)\n'
+               "def fine(self, run=subprocess.run):\n    return run(['systemctl'])\n")
+        self.assertEqual(plain_hand_ons(ast.parse(old), 'x.py', gated), ['x.py:whatsapp_photo_step', 'x.py:whatsapp_voice_ready'])
+
     def test_the_defaults_are_the_gate(self):
-        """The app places that take a run argument for their openclaw command default to the gate."""
+        """The app places that take a run argument for their openclaw command default to the gate: run where the owner
+        waits for it or where it must happen (the AI's check, dictation, turning the owner's jobs on again), try_run for
+        background work."""
         import chat_model
         import model_check
         import model_fallback
@@ -146,17 +237,22 @@ class EveryPlaceWaits(unittest.TestCase):
         import skills
         import voice_input
         import whatsapp_images
+        import whatsapp_images_app
         import whatsapp_voice
         from machine import model_usage, signin_search
         from machine.upkeep import memory_rebuild
-        for function in (models.model_ready, voice_input.openai_ready, voice_input.openai_transcribe, whatsapp_voice.ready,
-                         whatsapp_voice.transcribe, whatsapp_images.describe, model_fallback.turn, model_fallback.probe,
-                         model_check.probe, model_check.warm_up, signin_search.provider_set_up, signin_search.search,
-                         chat_model.gateway_call, chat_model.read_catalog, model_usage.usage_status, model_usage.model_usage,
-                         memory_rebuild.list_jobs, memory_rebuild.turn_jobs, memory_rebuild.switch_jobs,
-                         memory_rebuild.start_rebuild, memory_rebuild.close, memory_rebuild.step, skills.Catalog.__init__):
-            with self.subTest(function.__qualname__):
-                self.assertIs(inspect.signature(function).parameters['run'].default, openclaw_cli.run)
+        waits = (models.model_ready, voice_input.openai_transcribe, model_fallback.turn, model_check.probe,
+                 memory_rebuild.switch_jobs, memory_rebuild.close, memory_rebuild.step, skills.Catalog.__init__)
+        skips = (voice_input.openai_ready, whatsapp_voice.ready, whatsapp_voice.transcribe, whatsapp_images.describe,
+                 model_fallback.probe, model_check.warm_up, signin_search.provider_set_up, signin_search.search,
+                 chat_model.gateway_call, chat_model.read_catalog, model_usage.usage_status, model_usage.model_usage,
+                 memory_rebuild.list_jobs, memory_rebuild.turn_jobs, memory_rebuild.start_rebuild,
+                 *(getattr(whatsapp_images_app.WhatsAppImagesApp, name) for name in (
+                     'whatsapp_photo_step', 'whatsapp_photo_read', 'whatsapp_voice_ready', 'whatsapp_voice_step', 'whatsapp_voice_take')))
+        for gate, functions in ((openclaw_cli.run, waits), (openclaw_cli.try_run, skips)):
+            for function in functions:
+                with self.subTest(function.__qualname__):
+                    self.assertIs(inspect.signature(function).parameters['run'].default, gate)
 
 
 if __name__ == '__main__':

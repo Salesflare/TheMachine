@@ -91,9 +91,12 @@ def probe(config, model=None, run=openclaw_cli.run):
     """(ok, error): one tiny turn through the Gateway, on `model` alone when given, else on the main model. `error` is
     the provider's own message, short (short_error), or why there was none. The turn goes the way the model's work does
     (model_fallback.turn): a raw model call for keys and the ChatGPT sign-in, Claude Code's own print mode for a Claude
-    sign-in (its Claude CLI route), which `infer model run` never takes."""
+    sign-in (its Claude CLI route), which `infer model run` never takes. Raises openclaw_cli.SlotBusy when the turn never
+    started for want of a slot: not checked, so no failure, no stale sign-in and no fallback (made again on the next round)."""
     try:
         ok, data, stderr = model_fallback.turn(config, model, run)
+    except openclaw_cli.SlotBusy:
+        raise
     except subprocess.TimeoutExpired:
         return False, NOT_REACHED[0]
     except OSError:
@@ -122,12 +125,13 @@ def plan_note(found, status):
 WARM_KEY = 'agent:main:assistant-warm-up'
 
 
-def warm_up(config, run=openclaw_cli.run, clock=None):
+def warm_up(config, run=openclaw_cli.try_run, clock=None):
     """(ok, seconds): readies the Gateway's agent runtime for the first look, with no model call. A new Gateway's first
     agent run loads and builds its tools (the bridge's included) before it reaches the model, about 3.5 of 8 seconds
     on a quiet desktop and more on a busy one. The same work done ahead through the Gateway's own RPCs (a throwaway
     session and its tools.effective, then the session deleted) leaves the first review only the rest. Nothing of the
-    owner's is read or sent, and no tokens are spent."""
+    owner's is read or sent, and no tokens are spent. Background work: raises openclaw_cli.SlotBusy when another
+    `openclaw` command runs, to be tried again (a throwaway session left behind is fine: the next create finds it)."""
     clock = clock or time.monotonic
     binary = str((config or {}).get('openclaw') or 'openclaw')
 
@@ -136,6 +140,8 @@ def warm_up(config, run=openclaw_cli.run, clock=None):
             result = run([binary, 'gateway', 'call', method, '--json', '--timeout', '60000', '--params', json.dumps(params)],
                          capture_output=True, text=True, timeout=TIMEOUT)
             return result.returncode == 0
+        except openclaw_cli.SlotBusy:
+            raise
         except (OSError, subprocess.TimeoutExpired):
             return False
     start = clock()
@@ -273,7 +279,8 @@ def due_fallback(found, current):
 
 def look_for_fallback(found, config, model, catalog, now_text, current, run=None):
     """While the main model fails (its check, or the first look's last pass): the first other model that answers its
-    check, at most every FALLBACK_SECONDS. The new state to save, or None when nothing was looked at."""
+    check, at most every FALLBACK_SECONDS. The new state to save, or None when nothing was looked at. A check that got no
+    slot (openclaw_cli.SlotBusy) ends the look with nothing saved, so it is made again on the next round."""
     if not due_fallback(found, current):
         return None
     out = {**found, 'fallback_at': now_text}

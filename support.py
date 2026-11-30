@@ -330,7 +330,7 @@ def snapshot(config_path, doctor=None):
 
 def _run(args, timeout=60):
     try:
-        result = openclaw_cli.run_any(args,capture_output=True, text=True, timeout=timeout, errors='replace')
+        result = openclaw_cli.run_any(args, capture_output=True, text=True, timeout=timeout, errors='replace')
         return (result.stdout + ('\n' + result.stderr if result.stderr.strip() else '')).strip()
     except (OSError, subprocess.TimeoutExpired) as error:
         return f'({" ".join(map(str, args[:3]))}: {error})'

@@ -78,9 +78,10 @@ def query(ask):
     return f'"{organization}" {domain}', f'{organization} ({domain})'
 
 
-def provider_set_up(config, run=openclaw_cli.run):
+def provider_set_up(config, run=openclaw_cli.try_run):
     """Whether OpenClaw has a web search provider set up (chosen, or with its own key), read once an hour; None when that
-    can't be told. One that needs no key is listed as configured everywhere: it counts only when chosen."""
+    can't be told. One that needs no key is listed as configured everywhere: it counts only when chosen. Background work:
+    raises openclaw_cli.SlotBusy while another `openclaw` command runs (nothing kept)."""
     command = str((config or {}).get('openclaw') or 'openclaw')
     with _lock:
         at, known = _providers.get(command, (None, None))
@@ -89,6 +90,8 @@ def provider_set_up(config, run=openclaw_cli.run):
     try:
         result = run([command, 'infer', 'web', 'providers', '--json'], capture_output=True, text=True, timeout=60)
         rows = json.loads(result.stdout or '{}').get('search') if result.returncode == 0 else None
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
         rows = None
     if not isinstance(rows, list):
@@ -164,9 +167,10 @@ def _chatgpt(config, text, model, run):
     return text if isinstance(text, str) and text.strip() else None
 
 
-def search(config, ask, run=openclaw_cli.run, call=None):
+def search(config, ask, run=openclaw_cli.try_run, call=None):
     """One search for a first meeting (meeting_prep.research_queries), on the sign-in background work runs on: its results,
-    or None when it is off, a provider is set up, the sign-in is another one, or it failed. One try a day for a query."""
+    or None when it is off, a provider is set up, the sign-in is another one, or it failed. One try a day for a query.
+    Raises openclaw_cli.SlotBusy while another `openclaw` command runs: not a try, the query is asked again later."""
     words = query(ask) if on(config) else None
     if not words or provider_set_up(config, run) is not False:
         return None
@@ -189,6 +193,10 @@ def search(config, ask, run=openclaw_cli.run, call=None):
         else:
             reply, links = _chatgpt(config, text, model, run), None
         return rows(reply, links) if reply else None
+    except openclaw_cli.SlotBusy:
+        with _lock:
+            _tried.pop(words[0], None)
+        raise
     except (OSError, ValueError, subprocess.TimeoutExpired, claude_print.Failed) as failure:  # ValueError: also Unreadable
         LOG.info('sign-in search error=%s', type(failure).__name__)
         return None

@@ -7,7 +7,6 @@ read-only through wacli, keeps it and has the Machine's model read it, then join
 whatsapp_voice_event) and the usage check every background turn makes (background_pause)."""
 import datetime as dt
 import logging
-import subprocess
 import time
 
 import message_seal
@@ -16,6 +15,7 @@ import models
 import run_stamp
 import whatsapp_images
 import whatsapp_voice
+from machine import openclaw_cli
 from machine.faults import loop_failed
 from sources import SourceError
 from timeutil import now
@@ -61,7 +61,7 @@ class WhatsAppImagesApp:
             except Exception as error:  # noqa: BLE001 - tried again at the next step
                 loop_failed(LOG, 'whatsapp voice notes', error)
 
-    def whatsapp_photo_step(self, run=subprocess.run):
+    def whatsapp_photo_step(self, run=openclaw_cli.try_run):
         """Fetch and read a few noted photos. Returns how many it finished (read, or set aside)."""
         accounts = self.whatsapp_photo_accounts()
         with self.store.connect() as db:
@@ -82,7 +82,11 @@ class WhatsAppImagesApp:
             if row['status'] == 'waiting':
                 row = self.whatsapp_photo_fetch(account, row)
             if row and row['status'] == 'kept' and not paused:
-                row = self.whatsapp_photo_read(row, run)
+                try:
+                    row = self.whatsapp_photo_read(row, run)
+                except openclaw_cli.SlotBusy:  # another `openclaw` command runs: kept, no try counted, read on a later step
+                    LOG.info('whatsapp photos busy')
+                    return done
                 paused = bool(row and row.get('signed_out'))  # the rest of this step would fail the same way
             if row and row['status'] in ('read', 'unread', 'kept'):
                 self.whatsapp_photo_event(row['account_id'], row['source_id'])
@@ -112,8 +116,9 @@ class WhatsAppImagesApp:
             whatsapp_images.keep(db, self.config, row, data, mime, now())
             return {**row, 'status': 'kept', 'mime': mime, 'size': len(data), 'tries': 0}
 
-    def whatsapp_photo_read(self, row, run=subprocess.run):
-        """Have the Machine's model read one kept photo: its own image routing first, then the main model."""
+    def whatsapp_photo_read(self, row, run=openclaw_cli.try_run):
+        """Have the Machine's model read one kept photo: its own image routing first, then the main model. Raises
+        openclaw_cli.SlotBusy when another `openclaw` command runs (background work, whatsapp_images.describe)."""
         try:
             with self.store.connect() as db:
                 data, mime = whatsapp_images.data_of(db, self.config, row['id'])
@@ -151,14 +156,18 @@ class WhatsAppImagesApp:
 
     # --- voice notes (whatsapp_voice.py): the same switches, only the text kept ---------------------------------------
 
-    def whatsapp_voice_ready(self, run=subprocess.run):
-        """Whether OpenClaw has an audio provider here (whatsapp_voice.ready), kept 10 minutes."""
+    def whatsapp_voice_ready(self, run=openclaw_cli.try_run):
+        """Whether OpenClaw has an audio provider here (whatsapp_voice.ready), kept 10 minutes. While another `openclaw`
+        command runs: not yet (nothing kept), asked again on the next step."""
         kept = getattr(self, '_wa_voice_ready', None)
         if not kept or kept[0] < time.monotonic():
-            kept = self._wa_voice_ready = (time.monotonic() + 600, whatsapp_voice.ready(self.config, run))
+            try:
+                kept = self._wa_voice_ready = (time.monotonic() + 600, whatsapp_voice.ready(self.config, run))
+            except openclaw_cli.SlotBusy:
+                return False
         return kept[1]
 
-    def whatsapp_voice_step(self, run=subprocess.run):
+    def whatsapp_voice_step(self, run=openclaw_cli.try_run):
         """Write down a few noted voice notes. Returns how many it wrote down. Waits while a review or a preparation
         runs, while background work is paused, and while OpenClaw has no audio provider."""
         accounts = self.whatsapp_photo_accounts()
@@ -173,10 +182,14 @@ class WhatsAppImagesApp:
             return 0
         done = 0
         for row in rows:
-            done += self.whatsapp_voice_take(accounts[row['account_id']], row, run)
+            try:
+                done += self.whatsapp_voice_take(accounts[row['account_id']], row, run)
+            except openclaw_cli.SlotBusy:  # another `openclaw` command runs: the rest waits for a later step
+                LOG.info('whatsapp voice notes busy')
+                break
         return done
 
-    def whatsapp_voice_take(self, account, row, run=subprocess.run):
+    def whatsapp_voice_take(self, account, row, run=openclaw_cli.try_run):
         """Download one voice note read-only into a private folder, write it down, and delete the folder: True when its
         text joined its message. The switches are checked again first: turned off since it was noted, it goes."""
         with self.store.connect() as db:
@@ -201,7 +214,12 @@ class WhatsAppImagesApp:
                 if length is not None:
                     with self.store.connect() as db:
                         whatsapp_voice.asking(db, now())  # every call counts toward today's DAILY
-                    text = whatsapp_voice.transcribe(self.config, target, run, seen)
+                    try:
+                        text = whatsapp_voice.transcribe(self.config, target, run, seen)
+                    except openclaw_cli.SlotBusy:  # never asked: uncounted, no miss, written down on a later step
+                        with self.store.connect() as db:
+                            whatsapp_voice.not_asked(db, now())
+                        raise
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
         with self.store.connect() as db:

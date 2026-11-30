@@ -68,6 +68,18 @@ class Probe(unittest.TestCase):
             raise subprocess.TimeoutExpired(args, 90)
         self.assertEqual(mc.probe({}, None, run=slow), (False, 'No answer within 90 seconds.'))
 
+    def test_a_turn_that_got_no_slot_is_not_checked(self):
+        """Another `openclaw` command held the only slot all along: the check never ran, so it is no failure."""
+        from machine import openclaw_cli
+        def busy(args, **kw):
+            raise openclaw_cli.SlotBusy(args, 90)
+        with self.assertRaises(openclaw_cli.SlotBusy):
+            mc.probe({}, None, run=busy)
+        self.assertIsNone(mc.model_fallback.probe({}, OTHER, busy))  # neither works nor failed
+        health = mc.model_fallback.Health(check=lambda config, model: None)
+        self.assertIsNone(health.refresh({}, [OTHER]))
+        self.assertEqual(health.seen[OTHER], {})  # not counted as tried: the next round checks it
+
 
 class Routes(unittest.TestCase):
     """2026-11-16: every Machine on a Claude sign-in failed the check ("No API key found for provider anthropic"):
@@ -442,6 +454,50 @@ class Check(unittest.TestCase):
         del self.app.model_warm_up
         self.app._agent_warmed = False
         self.assertIsNone(self.app.agent_warm_up(run=StandIn()))  # a stand-in check never reaches the real Gateway
+
+    def test_a_check_that_got_no_slot_is_not_a_failure_and_comes_again(self):
+        """2026-11-30 review: a check that waited out its time for another `openclaw` command to finish said "No answer
+        within 90 seconds", counted as ModelCheckFailed, marked the Claude sign-in stale and looked for a fallback."""
+        import error_feed
+        from machine import claude_signin, openclaw_cli
+
+        def busy(config, model=None):
+            raise openclaw_cli.SlotBusy('openclaw', 90)
+        stale = patch.object(claude_signin, 'stale'); marked = stale.start(); self.addCleanup(stale.stop)
+        with self.assertLogs(a.LOG, 'INFO') as logs:
+            self.assertIsNone(self.checked(busy))
+        self.assertIn('model check busy', '\n'.join(logs.output))
+        self.assertNotIn('ERROR', '\n'.join(logs.output))
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+            self.assertIsNone(mc.last(db))  # nothing saved: still due
+        self.assertTrue(self.due())
+        marked.assert_not_called()
+        # The main model failed, and the look for another AI got no slot: that look is due again, nothing kept from it
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(lambda config, model=None: (False, '529 overloaded') if model is None else busy(config, model), 1)
+        with self.store.connect() as db:
+            found = mc.last(db)
+        self.assertFalse(found['ok'])
+        self.assertNotIn('fallback_at', found)
+        # A warm-up that got no slot waits for a later round of the kick, then warms
+        warmed = []
+        def warm(config):
+            if not warmed:
+                warmed.append('busy')
+                raise openclaw_cli.SlotBusy('openclaw', 0)
+            warmed.append('ok')
+            return True, 1.0
+        self.app.model_warm_up = warm
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(True, None)), 3)
+        self.assertEqual(warmed, ['busy'])
+        self.assertTrue(self.app._agent_warm_again)
+        with self.later(4):
+            self.app.model_check_kick().join(5)
+        self.assertEqual(warmed, ['busy', 'ok'])
+        self.assertFalse(self.app._agent_warm_again)
 
 
 if __name__ == '__main__':
