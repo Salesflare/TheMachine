@@ -268,6 +268,44 @@ class SharedGraph(unittest.TestCase):
         for text in (BODY, 'Lee Park', 'lee@client.example', 'client.example', 'Renewal quote', 'renewal', HEALTH):
             self.assertNotIn(text, sent)  # every call and all the Network held: sealed
 
+    def test_a_client_meeting_on_no_board_reaches_teammates_as_a_timeline_line(self):
+        """A meeting's guests are in its organizer and attendees, not in from, to or cc. One with a client, on no board,
+        that the review called client goes like a client email: its line on the client's Timeline (never the meeting
+        itself). One with someone kept private, only colleagues, or called sensitive stays. One the review never
+        judged waits for the history pass, which now gets it with its guests."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
+        meet = lambda n, title, *guests: {
+            'account_id': 'cal', 'source_id': f'cal-{n}', 'kind': 'calendar.event', 'occurred_at': ago(1, n), 'title': title, 'body': 'Agenda', 'deleted': False,
+            'metadata': {'organizer': {'email': 'own1@acme.example'}, 'attendees': [{'email': 'own1@acme.example'}, *({'email': g} for g in guests)],
+                         'end_at': ago(1, n)}}
+        self.add(self.own, meet(1, 'Renewal walkthrough', 'lee@client.example'), meet(2, 'Intro with Vera', 'lee@client.example', 'vera@secret.example'),
+                 meet(3, 'Team sync', 'adm2@acme.example'), meet(4, 'Price talk', 'lee@client.example'), meet(5, 'Follow-up call', 'lee@client.example'))
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example')
+        self.judge(self.own, ('cal-1', 'client', 'Olive walked Lee through the renewal'), ('cal-2', 'client', 'Olive met Lee and Vera'),
+                   ('cal-3', 'client', 'Olive and Ada synced'), ('cal-4', 'sensitive', 'Olive and Lee talked price'))
+        with self.own.store.connect() as db:
+            scope = sg.Scope(db, ['work', 'cal'], {'acme.example'}, {'own1@acme.example'})
+            row = lambda source: {**dict(db.execute('SELECT * FROM events WHERE source_id=?', (source,)).fetchone()),
+                                  'metadata': json.loads(db.execute('SELECT metadata FROM events WHERE source_id=?', (source,)).fetchone()[0])}
+            views = {s: sg.visibility(db, scope, row(s)) for s in ('cal-1', 'cal-2', 'cal-3', 'cal-4', 'cal-5')}
+            self.assertEqual(views, {'cal-1': 'team', 'cal-2': 'private', 'cal-3': 'internal', 'cal-4': 'sensitive', 'cal-5': 'pending'})
+            self.assertEqual(scope.company(row('cal-1')['metadata']), 'Client')  # its label says who it is with
+            waiting = [x for x in sg.unjudged(db, scope, 20) if x['event_id'] == row('cal-5')['id']]
+            self.assertEqual(len(waiting), 1)  # the history pass judges it, with who was on it
+            self.assertIn('lee@client.example', waiting[0]['to'])
+            self.assertEqual(waiting[0]['with'], 'Lee')
+        self.rounds()
+        for box in (self.adm, self.mem):
+            lee = next(json.loads(r['body']) for r in self.team(box) if r['kind'] == 'person' and json.loads(r['body'])['name'] == 'Lee Park')
+            lines = {x['line'] for x in lee['timeline']}
+            self.assertIn('Olive walked Lee through the renewal', lines)
+            self.assertFalse(lines & {'Olive met Lee and Vera', 'Olive and Ada synced', 'Olive and Lee talked price'})
+            sent = self.received(box)
+            self.assertNotIn('Renewal walkthrough', sent)  # the meeting itself stays: only its line goes
+            self.assertNotIn('Agenda', sent)
+
     def brief(self, box):
         with box.store.connect() as db:
             return box.compute(db, 'brief', {'since': ago(30)[:10]}, False, FLEET)
@@ -2090,7 +2128,8 @@ for _name in dir(SharedGraph):
             'test_someone_kept_private_on_one_message_keeps_the_whole_thread_also_what_arrives_later',
             'test_the_messages_read_for_someone_kept_private_give_what_reading_every_message_gives',
             'test_a_reply_that_went_before_is_taken_back_once_its_thread_has_someone_kept_private',
-            'test_only_you_on_a_direct_message_holds_for_what_arrives_in_it_later'):
+            'test_only_you_on_a_direct_message_holds_for_what_arrives_in_it_later',
+            'test_a_client_meeting_on_no_board_reaches_teammates_as_a_timeline_line'):  # a meeting's guests are sealed
         setattr(Sealed, _name, None)  # tests/test_shared_graph_more.py runs its own with message protection on
 
 

@@ -104,8 +104,13 @@ Work records are shared by default:
 | Exists | "Sam knows Lee at Globex, strong, last contact 3d" | Already, through "who knows someone" |
 | Record | Name, role, company, owner, project stage, next step | Yes, for Work people, organizations and projects |
 | Picture | A small re-drawn logo or a person's work photo ([Person photos](#person-photos)) | With a record that goes |
-| Timeline | One short line per message or meeting, written by the review | Yes, for client threads only |
+| Timeline | One short line per message or meeting, written by the review | Yes, for client threads and meetings only |
 | Raw mail | The email itself and its attachments | Client threads only |
+
+- **Who is on a meeting** (a calendar event, its notes or transcript) is its organizer, guests and host
+  (`item_people`), on a board or not: they are in no from, to or cc. A client meeting on no board goes as its line on
+  the Timeline only, never the meeting itself; one with someone kept private, only colleagues, or judged sensitive
+  stays. The history pass judges meetings the review never did, with their guests.
 
 - **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `crm.py`), else whoever in the
   team is closest. It travels only with a record that is shared anyway, and so do its own fields and tags

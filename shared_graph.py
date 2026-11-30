@@ -643,7 +643,7 @@ class Scope(shared_graph_private.Kept):
 
     def company(self, metadata):
         """Who a thread is with, for its one line: the organization of the first client on it, else their domain."""
-        for a in addresses(metadata):
+        for a in item_people(metadata):  # a meeting's guests too (the same as addresses for mail)
             if self.client_address(a):
                 domain = a.rsplit('@', 1)[-1]
                 return (self.org_names.get(self.org_of.get(a)) or self.org_names.get('@' + domain)
@@ -674,7 +674,8 @@ def visibility(db, scope, event):
     if secondhand(event['kind'], metadata, scope.mine):
         return None  # a teammate's mail or notes seen through the CRM: theirs to share, not even on a board shared by name
     item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items)
-    people = item_people(metadata) if item else addresses(metadata)
+    meeting = item or event['kind'] in MEETING_KINDS  # its guests are in no from/to/cc, on a board or not: read them all
+    people = item_people(metadata) if meeting else addresses(metadata)
     slack = event['kind'] == 'slack.message'
     if slack:
         people = sorted(set(people) | set(scope.slack_people(metadata)))  # a Slack message carries member ids, not addresses
@@ -682,9 +683,9 @@ def visibility(db, scope, event):
     unit = conversation_of(event['kind'], metadata) or thread
     verdict, hand = scope.calls.get(thread, (None, None))[0], scope.hand(thread, event['kind'], metadata)
     # Keep private is for the whole thread or conversation: with them on any of its messages, a later one without them stays too
-    kept_out = lambda: any(scope.private_address(a) for a in people) or scope.private_on(unit, item)
+    kept_out = lambda: any(scope.private_address(a) for a in people) or scope.private_on(unit, meeting)
     internal = bool(people) and not any(outside(a, scope.internal) and a not in scope.mine for a in people)
-    if item:
+    if meeting:
         internal = internal and any(a not in scope.mine for a in people)  # notes with only their host on them are not colleagues only
     if slack and not scope.slack_shared(metadata):
         internal = True  # the company's own Slack: only colleagues are on it, whatever the review said
@@ -764,7 +765,7 @@ def _first_name(name):
 
 
 def _who(metadata, scope):
-    for a in addresses(metadata):
+    for a in item_people(metadata):
         if outside(a, scope.internal) and a not in scope.mine:
             raw = str(metadata.get('from') or '')
             if a in raw.lower() and '<' in raw:
@@ -1099,7 +1100,7 @@ def unjudged(db, scope, limit, skip=(), first=None, again=()):
     # same time keep their order.)
     rows = [dict(e) for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND +history=0 '
                                         'AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC', (json.dumps(sorted(scope.accounts)),))
-            if e['kind'] in MAIL_KINDS or e['id'] in on_boards]  # mail, and a board project's meetings and chats
+            if e['kind'] in MAIL_KINDS or e['kind'] in MEETING_KINDS or e['id'] in on_boards]  # mail, meetings, and a board project's chats
     for e in rows:
         e['metadata'] = json.loads(e['metadata'] or '{}')
         e['thread'] = thread_of(e['kind'], e['metadata'], e['id'])
@@ -1124,7 +1125,7 @@ def unjudged(db, scope, limit, skip=(), first=None, again=()):
             taken.add(thread)
             earlier[thread] = []
             found.append({'event_id': e['id'], 'subject': str(e['title'] or '')[:200], 'with': _who(e['metadata'], scope), 'at': e['occurred_at'],
-                          'from': str(e['metadata'].get('from') or '')[:200], 'to': graph.mail_senders.to_text(e['metadata'])[:300],
+                          'from': str(e['metadata'].get('from') or '')[:200], 'to': (graph.mail_senders.to_text(e['metadata']) or ', '.join(dict.fromkeys(item_people(e['metadata']))))[:300],
                           'text': (e['id'], 1500), 'earlier': earlier[thread]})
     quoted = [x for item in found for x in (item, *item['earlier'])]
     bodies = _bodies(db, [x['text'][0] for x in quoted])
@@ -1137,7 +1138,7 @@ def unjudged(db, scope, limit, skip=(), first=None, again=()):
 # ---------------------------------------------------------------- what is shared, in one place, and learning from the owner
 def rule_key(metadata, scope):
     """(key, name) of who a thread is with, for a rule: '@domain' for a work domain, else the address; or (None, '')."""
-    for a in addresses(metadata):
+    for a in item_people(metadata):
         if outside(a, scope.internal) and a not in scope.mine and not graph.bulk(a) and not graph.RELAY.search(a):
             domain = a.rsplit('@', 1)[-1]
             return (a if domain in graph.FREEMAIL else '@' + domain), scope.company(metadata) or domain
@@ -1145,7 +1146,7 @@ def rule_key(metadata, scope):
 
 
 def _meets(key, metadata):
-    return any(a == key or '@' + a.rsplit('@', 1)[-1] == key for a in addresses(metadata))
+    return any(a == key or '@' + a.rsplit('@', 1)[-1] == key for a in item_people(metadata))
 
 
 def suggest_rule(db, scope, event_id, choice):
@@ -1259,7 +1260,7 @@ def overview(db, scope, sent=0, found=None):
     names = slack_names_of(db, [x[1] for x in found.values()])
 
     def item(view, e, hand):
-        kept = view == 'private' and any(scope.private_address(a) for a in addresses(e['metadata']))
+        kept = view == 'private' and any(scope.private_address(a) for a in item_people(e['metadata']))
         return {'event_id': e['id'], 'title': shown_title(e, names)[:200], 'with': _who(e['metadata'], scope), 'company': scope.company(e['metadata']),
                 'at': e['occurred_at'], 'view': view, 'share': label(view) or 'only_you', 'why': why(view, hand, scope.company(e['metadata']), kept)}
     newest = sorted(found.values(), key=lambda x: x[1]['occurred_at'], reverse=True)
@@ -1267,7 +1268,7 @@ def overview(db, scope, sent=0, found=None):
     kinds = {r[0]: (r[1] or '', r[2]) for r in db.execute("SELECT thread,grp,suggest FROM share_threads WHERE verdict='unsure'")}
     unsure = []
     for thread, x in sorted(found.items(), key=lambda kv: kv[1][1]['occurred_at'], reverse=True):
-        if x[0] == 'ask' and any(scope.client_address(a) for a in addresses(x[1]['metadata']) + scope.slack_people(x[1]['metadata'])):
+        if x[0] == 'ask' and any(scope.client_address(a) for a in item_people(x[1]['metadata']) + scope.slack_people(x[1]['metadata'])):
             group, suggest = kinds.get(thread, ('', None))
             unsure.append({**item(*x), 'group': group, 'suggest': suggest})
     by_hand = []
@@ -2821,7 +2822,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 metadata = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
                 hand = db.execute('SELECT hand FROM share_threads WHERE thread=?', (thread_of(r['kind'], metadata, r['id']),)).fetchone()
                 hand = (hand and hand['hand']) or scope.hand(thread_of(r['kind'], metadata, r['id']), r['kind'], metadata)
-                kept = view == 'private' and (any(scope.private_address(a) for a in addresses(metadata) + scope.slack_people(metadata))
+                kept = view == 'private' and (any(scope.private_address(a) for a in item_people(metadata) + scope.slack_people(metadata))
                                               or scope.private_on(unit_of(r['kind'], metadata, r['id']), True))
                 out[r['id']] = {'share': label(view) or 'only_you', 'fixed': view in ('internal', 'personal'), 'view': view,
                                 'why': why(view, hand, scope.company(metadata), kept)}
