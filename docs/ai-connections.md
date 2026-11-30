@@ -164,6 +164,7 @@ who changed a record outlives the 90 days of Undo.
 | `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (every word in it) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those |
+| `get_spoken_brief` | Read | Off until `ai_spoken_brief` is true ([Behind a flag](#behind-a-flag)). The morning digest said aloud, for a voice assistant's "read me my brief" (Siri, Gemini): the same parts (`App.digest_parts`) in the connection's area, as a few plain sentences in the owner's language (`notify.spoken`): today's meetings still to come, the to-dos ready for their OK, their promises and to-dos due today, what came in since yesterday, and how many more wait. Up to 3 titles a part, no links, ids or markup, each marked as the list tools mark it. Titles only where the digest shows them (`notify_text`); a meeting's as `meeting_titles` has it: one this connection may not read is "a meeting" at its time. Never a message's text |
 | `save_learning` | Read & edit | A general fact (in at once, Undo) or a rule (waits for the owner's OK) the owner settled in the chat (`kind`, `text`, a fact's optional `sort` and `until`); never a voice ([Learnings and the brief](#learnings-and-the-brief)) |
 
 Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
@@ -222,7 +223,8 @@ AI](intelligence.md#import-from-another-ai)).
 A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
 default, [Configuration](configuration.md)). Off, `tools/list`, `initialize`'s instructions and `server/discover` are
 byte for byte as before the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
-`FLAGGED_WORDS` adds its word to the instructions.
+`FLAGGED_WORDS` adds its word to the instructions. Siri on the owner's iPhone app isn't a connection: `siri_tool`
+(`machine/app/siri.py`) calls a tool's `ai_tool_` method itself, so it gets a flagged tool whether the flag is on or not.
 
 ## Learnings and the brief
 

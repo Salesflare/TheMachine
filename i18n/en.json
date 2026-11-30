@@ -681,6 +681,7 @@
  "At stake": "At stake",
  "At stake: {}": "At stake: {}",
  "At {}": "At {}",
+ "At {}, {}.": "At {}, {}.",
  "Attach a message": "Attach a message",
  "Attach a message this to-do is about": "Attach a message this to-do is about",
  "Attach an email": "Attach an email",
@@ -2306,6 +2307,8 @@
  "Help took too long to answer. Try again.": "Help took too long to answer. Try again.",
  "Help topics go to the team, never your words.": "Help topics go to the team, never your words.",
  "Help topics won’t go to the team.": "Help topics won’t go to the team.",
+ "Here is your brief, {}.": "Here is your brief, {}.",
+ "Here is your brief.": "Here is your brief.",
  "Hey, that tickles.": "Hey, that tickles.",
  "Hi there,": "Hi there,",
  "Hi {}": "Hi {}",
@@ -3783,6 +3786,7 @@
  "Nothing matches these filters.": "Nothing matches these filters.",
  "Nothing matches.": "Nothing matches.",
  "Nothing more in your history": "Nothing more in your history",
+ "Nothing needs you today.": "Nothing needs you today.",
  "Nothing new": "Nothing new",
  "Nothing new comes in until you start it.": "Nothing new comes in until you start it.",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.",
@@ -7778,6 +7782,7 @@
  "a kept sign-in is for another account": "a kept sign-in is for another account",
  "a learned update keeps most of the block": "a learned update keeps most of the block",
  "a learning": "a learning",
+ "a meeting": "a meeting",
  "a page": "a page",
  "a teammate": "a teammate",
  "a teammate’s Machine": "a teammate’s Machine",
@@ -8625,6 +8630,10 @@
   "one": "{} meeting today, at {}.",
   "other": "{} meetings today, the first at {}."
  },
+ "{} meetings today.": {
+  "one": "{} meeting today.",
+  "other": "{} meetings today."
+ },
  "{} meetings.": {
   "one": "{} meeting.",
   "other": "{} meetings."
@@ -8697,6 +8706,10 @@
   "one": "{} more ready for your OK.",
   "other": "{} more ready for your OK."
  },
+ "{} more waiting.": {
+  "one": "{} more waiting.",
+  "other": "{} more waiting."
+ },
  "{} more, open the day": "{} more, open the day",
  "{} morning’s digest": "{} morning’s digest",
  "{} moved to {}": "{} moved to {}",
@@ -8719,6 +8732,10 @@
  "{} new to-dos": {
   "one": "{} new to-do",
   "other": "{} new to-dos"
+ },
+ "{} new to-dos since yesterday.": {
+  "one": "{} new to-do since yesterday.",
+  "other": "{} new to-dos since yesterday."
  },
  "{} new/changed": "{} new/changed",
  "{} newsletters": {
@@ -8845,6 +8862,10 @@
  "{} promises due today": {
   "one": "{} promise due today",
   "other": "{} promises due today"
+ },
+ "{} promises due today.": {
+  "one": "{} promise due today.",
+  "other": "{} promises due today."
  },
  "{} proposed skills already wait for the owner": "{} proposed skills already wait for the owner",
  "{} proposes a plan": "{} proposes a plan",
@@ -9034,6 +9055,10 @@
   "one": "{} to-do done.",
   "other": "{} to-dos done."
  },
+ "{} to-dos due today.": {
+  "one": "{} to-do due today.",
+  "other": "{} to-dos due today."
+ },
  "{} to-dos for you": {
   "one": "{} to-do for you",
   "other": "{} to-dos for you"
@@ -9045,6 +9070,10 @@
  "{} to-dos held until {}": {
   "one": "{} to-do held until {}",
   "other": "{} to-dos held until {}"
+ },
+ "{} to-dos ready for your OK.": {
+  "one": "{} to-do ready for your OK.",
+  "other": "{} to-dos ready for your OK."
  },
  "{} to-dos still need you": {
   "one": "{} to-do still needs you",

@@ -883,6 +883,64 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
             'text': '\n'.join(lines).strip(), 'subject': head, 'read': read, 'blocks': blocks, 'sections': []}
 
 
+# -- the morning digest said aloud: a connected AI's spoken brief (ai_app, get_spoken_brief)
+SPOKEN_LISTED, SPOKEN_TITLE = 3, 80  # titles said per part, and how long each may be; the rest is a count
+_SPOKEN_DROP = re.compile(r'https?://\S+|\[([^\]]*)\]\([^)]*\)|[*`#>|~]|(?<!\w)_+|_+(?!\w)')  # an underscore inside a word stays
+
+
+def spoken_title(text):
+    """A title as it is said: no links or markup, one line, at most SPOKEN_TITLE characters, without its own closing
+    punctuation (the sentence ends it)."""
+    text = _SPOKEN_DROP.sub(lambda m: m.group(1) or ' ', str(text or ''))
+    return clip(text, SPOKEN_TITLE).rstrip(' .!?:;,…')
+
+
+def spoken(meetings, due, overnight, top, ready=(), promised=(), total=None, name='', show_text=True,
+           clock=lambda iso: iso[11:16], mark=lambda kind, item, text: text):
+    """The morning digest's parts (App.digest_parts) as a few short plain sentences to read aloud: no links, ids or
+    markup. In compose's order of what matters: the day's meetings still to come, what is ready for the owner's OK,
+    their own promises due today, what else is due, what came in since yesterday, then how many more wait. Each part
+    says its count and up to SPOKEN_LISTED titles; a to-do is said once (a promise's own to-do with the promise).
+    Without show_text (Careful, or notify_text off, as for the digest) only counts and the first meeting's time.
+    A meeting without a title to say (None: one its reader may not read, meeting_titles) is "a meeting". mark(kind,
+    item, text) wraps each title said ('meeting', 'todo' or 'promise'), for a connected AI's untrusted marks."""
+    seen, out = set(), [t('Here is your brief, {}.', name) if name else t('Here is your brief.')]
+
+    def once(items):
+        fresh = [i for i in items if (i.get('id') or i['title']) not in seen]
+        seen.update(i.get('id') or i['title'] for i in fresh)
+        return fresh
+
+    def part(count_line, items, kind):
+        out.append(count_line)
+        if show_text:
+            out.extend(mark(kind, i, spoken_title(i['title'])) + '.' for i in items[:SPOKEN_LISTED] if spoken_title(i['title']))
+    if meetings:
+        if show_text:
+            out.append(t('{} meetings today.', len(meetings)))
+            out.extend(t('At {}, {}.', clock(m['at']), mark('meeting', m, spoken_title(m['title'])) if spoken_title(m['title']) else t('a meeting'))
+                       for m in meetings[:SPOKEN_LISTED])
+        else:
+            out.append(t('{} meetings today, the first at {}.', len(meetings), clock(meetings[0]['at'])))
+    ready = once(list(ready))
+    promised = once([p for p in promised if not (p.get('covers') and p['covers'] in seen)])
+    seen.update(p['covers'] for p in promised if p.get('covers'))
+    due, overnight = once(list(due)), once(list(overnight))
+    for items, line, kind in ((ready, '{} to-dos ready for your OK.', 'todo'), (promised, '{} promises due today.', 'promise'),
+                              (due, '{} to-dos due today.', 'todo'), (overnight, '{} new to-dos since yesterday.', 'todo')):
+        if items:
+            part(t(line, len(items)), items, kind)
+    waiting = {i['id'] for i in top or [] if i.get('id')}
+    said = sum(1 for i in ready + due + overnight if i.get('id') in waiting) + sum(1 for p in promised if p.get('covers') in waiting)
+    total = len(waiting) if total is None else total
+    rest = max(0, total - said)
+    if rest:
+        out.append(t('{} more waiting.', rest) if said else t('{} waiting.', rest))
+    if len(out) == 1:
+        out.append(t('Nothing needs you today.'))
+    return ' '.join(out)
+
+
 # -- an area's digest: Copy Work, Copy Personal
 AREAS = ('work', 'personal')  # the order of the areas' digests
 AREA_LISTED = 8  # done and open to-dos listed in an area's digest, the rest as a count

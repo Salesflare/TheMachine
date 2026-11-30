@@ -236,7 +236,7 @@ def recap_meetings(db, start, end, cards, routine=False):
         if keys & seen:
             continue
         seen |= keys
-        out.append({'at': r['occurred_at'], 'title': r['title'], 'guests': len(others), 'card': card, 'account': r['account_id']})
+        out.append({'at': r['occurred_at'], 'title': r['title'], 'guests': len(others), 'card': card, 'account': r['account_id'], 'id': r['id']})
     return out
 
 

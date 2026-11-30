@@ -195,6 +195,29 @@ class NotificationsApp:
     def digest(self, current=None):
         """The morning digest as of `current` (notify.compose), or None when there is nothing to say."""
         current = current or dt.datetime.fromisoformat(now())
+        parts = self.digest_parts(current)
+        meetings, due, overnight, top, ready, promised = (parts[k] for k in ('meetings', 'due', 'overnight', 'top', 'ready', 'promised'))
+        root = dashboard_link(self.config)
+        when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
+        digest = notify.compose(meetings, due, overnight, root, parts['show'], when, total=parts['total'], top=top, ready=ready, promised=promised,
+                                per=parts['per'], name=parts['name'], replies=[r['id'] for r in ready if reply_waits(r)], asking=parts['asking'],
+                                own=[r['id'] for r in top if r.get('origin') == 'owner'])  # "Added by you": always named
+        if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
+            digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
+                                      {p['covers'] for p in promised if p.get('covers')})
+            # how many each area has open, numbers only (no titles): To-dos' Digest row says them (notify.digest_row).
+            # Nothing done: the morning digest doesn't recap the day (the evening digest does)
+            digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
+        return digest
+
+    def digest_parts(self, current=None, keep=None):
+        """What the morning digest is made of as of `current`, for the digest (digest) and the spoken brief a connected AI
+        reads (ai_app, get_spoken_brief): the day's meetings still to come, what is due, what came in overnight, the
+        waiting to-dos in the dashboard's order (top), the ready ones, the owner's promises due today, and how many wait.
+        Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
+        area ('meeting', 'todo' or 'promise' rows; None: all), before the promises are matched to their to-dos; total
+        then counts only what is kept."""
+        current = current or dt.datetime.fromisoformat(now())
         local = current.astimezone(local_tz())
         start = local.replace(hour=0, minute=0, second=0, microsecond=0)
         end = start + dt.timedelta(days=1)
@@ -209,18 +232,18 @@ class NotificationsApp:
             meetings = [m for m in meetings if m['at'] >= utc(local)] or []
             open_states = todo_states.sql(todo_states.OPEN_NOT_SNOOZED)
             due = [dict(r) for r in db.execute(
-                f"SELECT id,title,status FROM suggestions WHERE (status IN {open_states} AND due=? AND NOT {NOT_FOR_OWNER_SQL}) OR (status='snoozed' AND snoozed_until>=? AND snoozed_until<? "
+                f"SELECT id,title,status,account_ids,area FROM suggestions WHERE (status IN {open_states} AND due=? AND NOT {NOT_FOR_OWNER_SQL}) OR (status='snoozed' AND snoozed_until>=? AND snoozed_until<? "
                 "AND NOT EXISTS(SELECT 1 FROM scheduled_sends w WHERE w.suggestion_id=suggestions.id AND w.state='waiting')) "  # Send later: it goes by itself
                 "ORDER BY created_at LIMIT 20", (local.date().isoformat(), utc(local), utc(end)))]
             overnight = [dict(r) for r in db.execute(
-                "SELECT id,title FROM suggestions WHERE status='pending' AND handled_hint IS NULL AND created_at>=? AND (due IS NULL OR due!=?) "
+                "SELECT id,title,account_ids,area FROM suggestions WHERE status='pending' AND handled_hint IS NULL AND created_at>=? AND (due IS NULL OR due!=?) "
                 "AND (deliver_after IS NULL OR deliver_after<=?) ORDER BY urgent DESC,created_at DESC LIMIT 20", (utc(since), local.date().isoformat(), utc(current)))]
             # What waits for the owner (waiting_count, the app's badge), in the dashboard's order (notify.open_order): the
             # ready ones (prepared, the dashboard's Ready) lead the digest; the rest is its "Waiting for you", without
             # what an earlier part already listed (notify.compose), so a pile still gets one
             later = still_needed.folded(db, utc(current), local_tz())  # a Still needed? left unanswered waits in Later
             top = notify.open_order([dict(r) for r in db.execute(
-                f"SELECT id,title,status,due,due_at,created_at,event_ids,next_action,outcome,origin,body,handled_hint FROM suggestions WHERE status IN {todo_states.sql(todo_states.WAITING_ON_OWNER)} AND NOT " + NOT_FOR_OWNER_SQL + " "
+                f"SELECT id,title,status,due,due_at,created_at,event_ids,next_action,outcome,origin,body,handled_hint,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.WAITING_ON_OWNER)} AND NOT " + NOT_FOR_OWNER_SQL + " "
                 "AND (deliver_after IS NULL OR deliver_after<=?) LIMIT 2000", (utc(current),)) if r['id'] not in later], local)
             stuck = {r[0] for r in db.execute("SELECT suggestion_id FROM preparations WHERE status='blocked'")}
             # Ready for their OK: prepared with something to approve. One whose run ended with nothing ready, only a need
@@ -233,19 +256,15 @@ class NotificationsApp:
             total = waiting_count(db)
             per = clear_pace.seconds(db, current)  # the owner's pace: "12 more can wait, about 5 min to clear."
             show = security_levels.notify_text(db, False)
-        promised = notify.promised_today(self.store.promises(), top, local.date().isoformat(), lambda p: promise_text(p)[0])
-        root = dashboard_link(self.config)
-        when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
-        digest = notify.compose(meetings, due, overnight, root, show, when, total=total, top=top, ready=ready, promised=promised,
-                                per=per, name=notify.first_name(self.owner_full_name()), replies=[r['id'] for r in ready if reply_waits(r)], asking=asking,
-                                own=[r['id'] for r in top if r.get('origin') == 'owner'])  # "Added by you": always named
-        if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
-            digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
-                                      {p['covers'] for p in promised if p.get('covers')})
-            # how many each area has open, numbers only (no titles): To-dos' Digest row says them (notify.digest_row).
-            # Nothing done: the morning digest doesn't recap the day (the evening digest does)
-            digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
-        return digest
+        promises = self.store.promises()
+        if keep:  # one area: what waits there (the badge's count is every area's)
+            meetings = [m for m in meetings if keep('meeting', m)]
+            due, overnight, top, ready = ([r for r in rows if keep('todo', r)] for rows in (due, overnight, top, ready))
+            promises = [p for p in promises if keep('promise', p)]
+            total = len(top)
+        promised = notify.promised_today(promises, top, local.date().isoformat(), lambda p: promise_text(p)[0])
+        return {'meetings': meetings, 'due': due, 'overnight': overnight, 'top': top, 'ready': ready, 'promised': promised,
+                'asking': asking, 'total': total, 'per': per, 'show': show, 'name': notify.first_name(self.owner_full_name())}
 
     def area_digests(self, current=None):
         """Each area's digest as of `current` (notify.area_digest): {'work': text, 'personal': text}, '' for an area with
