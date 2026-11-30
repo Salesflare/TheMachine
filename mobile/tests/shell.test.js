@@ -419,3 +419,16 @@ test('Android keeps the keyboard\'s own suggestions and autocorrect', () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'capacitor.config.json'), 'utf8'));
   assert.notEqual(config.android && config.android.captureInput, true);
 });
+
+test('Gemini\'s app metadata has instructions and a description in every language (Play refuses a bundle without)', () => {
+  const res = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res');
+  const meta = fs.readFileSync(path.join(res, 'xml', 'app_metadata.xml'), 'utf8');
+  assert.match(meta, /appfn:instructions="[^"]{40,}"/);
+  assert.match(meta, /appfn:displayDescription="@string\/assistant_functions_description"/);
+  const dirs = fs.readdirSync(res).filter((d) => /^values(-[a-z]{2}(-r[A-Z]{2})?)?$/.test(d));
+  assert.ok(dirs.length >= 11, dirs.join());
+  for (const d of dirs) {
+    const xml = fs.readFileSync(path.join(res, d, 'strings.xml'), 'utf8');
+    assert.match(xml, /<string name="assistant_functions_description">[^<]{20,}<\/string>/, d);
+  }
+});

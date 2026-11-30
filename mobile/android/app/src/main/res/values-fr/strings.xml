@@ -4,4 +4,5 @@
     <string name="saved_download">Enregistré dans Téléchargements : %1$s</string>
     <string name="not_saved">Le fichier n’a pas pu être enregistré.</string>
     <string name="push_open">Touchez pour ouvrir.</string>
+    <string name="assistant_functions_description">Vos tâches, promesses et brouillons sur votre Machine. Un brouillon ne part qu’après votre oui.</string>
 </resources>
