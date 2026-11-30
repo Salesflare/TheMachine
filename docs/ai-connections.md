@@ -148,7 +148,7 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `list_todos` | Read | Open (or snoozed, or done in the last 30 days) to-dos: title, text, status, due date, Work or Personal, project |
-| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies) |
+| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
 | `get_graph_record` | Read | One person, organization or project: role, organization, closeness, last contact, open to-dos (snoozed ones too, with their status and when they come back), promises |
@@ -160,6 +160,7 @@ who changed a record outlives the 90 days of Undo.
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
 | `search_messages` | Read, with Messages on | Messages by words (`query`, optional), `channel`, `area`, newest first: who, when, subject and the first 300 characters, each with its thread. With `person` (an id from `search_graph`): only the messages with that person or organization, from every address and number merged into them, as their Graph page's timeline has them |
 | `read_thread` | Read, with Messages on | The thread or chat around one message (`id`), oldest first, up to 30 messages of up to 4000 characters |
+| `why_not` | Read, with Messages on | Why no to-do came of one message (`id`), or of each in its thread (`thread` true): the review's kept reason, or the to-do that did come of it ([Kept experience](#kept-experience)) |
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (every word in it) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those |
 | `save_learning` | Read & edit | A general fact (in at once, Undo) or a rule (waits for the owner's OK) the owner settled in the chat (`kind`, `text`, a fact's optional `sort` and `until`); never a voice ([Learnings and the brief](#learnings-and-the-brief)) |
@@ -262,10 +263,47 @@ someone goes through `save_fact`), through `facts.save_learned`:
 - With Messages on, a fact waits too, like every Graph change. One the owner took out of this connection's is not saved
   again; the same text again is said again (`confirmed_at`). It counts toward the 50 changes a day.
 
+## Kept experience
+
+What The Machine already keeps about its own work, read through the helpers that apply today's rules
+(`ai_experience.py`, no table of its own).
+
+**get_todo with `history`** (off unless `history` is true) adds:
+
+- `made`: when and by whom (The Machine, the owner or an AI), what it first said (`why`: the first version's text, not
+  a separate reason), and the messages it rested on;
+- `versions`: what The Machine put forward each time (title, text, how many drafts), with `current` on the one in use
+  and `shown` where a showing was proven (`shown_note`: no `shown` is unknown, not "not shown");
+- `known_then` on each version: the messages it rested on as they were read then (when, kind, subject, sender; text
+  only with Messages on). One known the same way as for an earlier version says `same_as_before`;
+- `outcome`: status, how and when it closed, what came of it (results and sends: kinds, certainty and times only).
+
+Versions come from the proposal log (`experience_records.history`), what was known from `events.readings`. A to-do from
+before the log began says so (`note`). Only the versions it lists are loaded, and only their messages read.
+
+**Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
+`list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.
+
+**why_not** (Read, with Messages on) takes a message id, or its whole thread with `thread` true (the last 30). For each:
+whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
+`missed_work.reviews_said`), up to 3 lines the proposal log kept on what was weighed and not made
+(`experience_records.resting_on`, its not-made rows only), or that the first pass set it aside or no finished review has read it yet. The
+message itself follows the Messages rules below; it is logged like `read_thread`, without text.
+
+**Rules.** The connection's level, area and Messages switch, as for every tool. A message outside its area, or held
+for it (`knowledge.held_check`: Only you, sensitive, kept private, and for Work only the owner's own life), gives ids
+and times only, and so does one deleted at its source, excluded, from someone deleted permanently or from an account
+that left. Never a prompt, a run, a model name, tokens or a decision's words, so a Careful Work Fleet needs nothing
+more. Text from other people goes inside `<untrusted>`, one-time codes replaced.
+
+**Bounded.** At most 10 versions (the first and the newest 9), 5 messages known per version, 600 characters of text
+and reasons, 300 of a title, and about 24,000 characters for the whole history: older versions go first. `more` says
+what was left out.
+
 ## Messages
 
 A connection's own switch, off until the owner turns it on: on the consent page (a box, never ticked to start with) or
-in Settings, Apps (`ai_change` with `messages`). Without it `search_messages` and `read_thread` are refused and logged
+in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `read_thread` and `why_not` are refused and logged
 ("Refused: Messages is off for this connection").
 
 **What it reads.** Only messages (mail, Slack, WhatsApp, Telegram, LinkedIn, Intercom, X DMs: `ai_app.CHANNEL_KINDS`),

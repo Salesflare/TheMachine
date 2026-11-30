@@ -122,6 +122,7 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `Read the team briefs` | A line in Settings, Activity: a connected AI read the Work Fleet's team briefs. Past tense, never a command or an infinitive. |
 | `Read a thread` | A line in Settings, Activity: a connected AI read one email thread or chat. Past tense, never a command or an infinitive. |
 | `Read the brief` | A line in Settings, Activity: a connected AI read The Machine's short briefing on the owner (who they are, their rules, what changed). Past tense, never a command or an infinitive. A briefing, never a letter (Dutch *briefing*, not *brief*). |
+| `Asked why no to-do` | A line in Settings, Activity: a connected AI asked why no to-do came of a message or thread. Past tense, never a command or an infinitive. |
 | `Read the learnings` | A line in Settings, Activity: a connected AI read what Learning has (the owner's rules, facts and voice). Past tense, never a command or an infinitive. |
 | `Phone notifications` | The notifications The Machine itself sends to the owner's phone (a setting, on or off). Never the ones other apps show on it: those are "Android notifications". |
 

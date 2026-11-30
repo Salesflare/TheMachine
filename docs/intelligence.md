@@ -1866,7 +1866,9 @@ signal said before is not lost.
   [move a Machine](moving.md) carries the table along. The owner's own read-only
   [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
   today's rules itself: a reading that was deleted, cleared, excluded, kept private, from someone deleted permanently
-  or from an account that left keeps its times only. The proposal log's helpers for it do the same.
+  or from an account that left keeps its times only. The proposal log's helpers for it do the same. A connected AI's
+  `get_todo` history reads them the same way, with message text only when its Messages is on
+  ([Kept experience](ai-connections.md#kept-experience)).
 - **Not a version:** the same mail whose text is only split differently, the details kept beside a signal (who
   closed a support conversation, a meeting's video link, a notification's counters), and The Machine's own record of
   a to-do. Each such write says why in the code (`# not a version: ...`), and a test fails for a writer that neither
@@ -1976,8 +1978,9 @@ front of you.
 
 No model is asked anything for this, and nothing reads the log but its own module and [outcomes](#outcomes-with-proof),
 which asks it which revision put an approved draft forward, and the [knowledge export](knowledge-export.md), which
-carries the versions of the to-dos it has: not search, not sharing with a Work Fleet and not a connected AI. Your own
-full export has it, as it has every table. The words
+carries the versions of the to-dos it has: not search and not sharing with a Work Fleet. A connected AI reads a
+to-do's versions and a review's lines only through the same privacy-safe helpers, under its own access rules
+([Kept experience](ai-connections.md#kept-experience)). Your own full export has it, as it has every table. The words
 are sealed at rest like the to-do's own.
 
 Deletion wins. A to-do removed with a Work Fleet takes its revisions along. Messages you exclude, or that leave with a

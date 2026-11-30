@@ -418,8 +418,8 @@ class Deletion(unittest.TestCase):
 
 
 class NothingElseReadsIt(unittest.TestCase):
-    """Old versions reach no search, no sharing and no connected AI. The knowledge export carries them through history()
-    only. That nothing but its own module names the tables is checked over the whole repository in
+    """Old versions reach no search and no sharing. The knowledge export carries them through history() only, and a
+    connected AI reads them through experience_records' privacy-safe helpers (tests/test_ai_experience.py). That nothing but its own module names the tables is checked over the whole repository in
     tests/test_architecture.py (ProposalLog)."""
 
     def test_the_knowledge_export_reads_it_through_history(self):
