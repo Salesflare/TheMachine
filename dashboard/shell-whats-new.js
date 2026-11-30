@@ -35,24 +35,30 @@ const WN_ART={
  learn:()=>wnR('f',30,56,68,68,16)+wnStar(64,90,16)+wnGo(108,90,16)
   +`${wnR('c',150,14,240,152,12)}${wnR('t',166,30,160,34,10)}<g class="l" transform="translate(174 36) scale(.9)"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></g>`
   +wnBar(200,39,110,'s')+wnBar(200,51,80)+wnR('m',236,82,140,26,12)+wnBar(250,92,100,'t')+wnTick(178,140,8)+wnBar(194,137,150),
- // Routines: three of them, each with its repeat mark, a name and how often; two ran, the third waits for its time
- routines:()=>`${wnR('c',70,18,300,144,12)}<path class="e" d="M70 66h300M70 114h300"/>`+[[112,62],[84,92],[128,54]].map(([a,b],i)=>{const y=18+i*48;
-  return `<g class="l" transform="translate(88 ${y+14}) scale(.83)"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></g>`+wnBar(124,y+15,a,'s')+wnBar(124,y+29,b)+(i<2?wnTick(346,y+24):`${wnC('q',346,y+24,9.5)}<path class="q" d="M346 ${y+18}v6.5l4 2.5"/>`)}).join(''),
  // A newer model: the old one faded on the left, the new one lit up with its sparkle, and what it does going out fast
  // (speed lines): a chat's answer, and background work ticked off
  sol:()=>wnR('t',44,60,72,60,14)+wnStar(80,90,13,'q')+wnGo(126,90,20)
   +wnR('f',172,44,92,92,20)+wnStar(218,90,24)+`<path class="l" d="M272 66h12M268 90h18M272 114h12"/>`
   +wnR('c',296,44,96,34,14)+wnBar(310,58,66)+wnR('c',296,102,96,34,12)+wnBar(310,116,44)+wnTick(372,119,8),
- // A project's page: its name, then the description in the accent tint with its sparkle and the mark that it renews
- // itself, and the Timeline's lines under it
- project:()=>`${wnR('c',70,14,300,152,12)}${wnR('m',92,32,28,28,7)}`+wnBar(132,36,140,'s',8)+wnBar(132,51,80)
-  +wnR('f',92,74,256,48,9)+wnStar(110,93.8,6.8)+wnBar(126,86,170)+wnBar(126,100,120)
-  +`<g class="l" transform="translate(320 86) scale(.8)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`
-  +[136,152].map((y,i)=>wnC('q',98,y+3,3.5)+wnBar(110,y,i?120:170)).join(''),
- // The team's board: three stages of project cards, every one there, the teammates' faces above it
- team:()=>[60,170,280].map((x,i)=>wnR('c',x,46,100,122,10)+wnBar(x+12,58,[44,56,38][i],'s')
-  +[0,1,2].slice(0,3-i%2).map(j=>wnR(j===1-i%2?'f':'t',x+10,74+j*31,80,23,6)+wnBar(x+18,82+j*31,[52,40,60][(i+j)%3])).join('')).join('')
-  +[0,1,2].map(i=>wnC(i===1?'f':'m',192+i*28,26,11)).join(''),
+ // A to-do with a link in it (the tinted chip), on its way to what it points at: a sheet (one cell lit) and a slide in front of it
+ files:()=>wnR('c',24,46,144,88,12)+wnBar(40,62,96,'s')+wnBar(40,78,112)
+  +wnR('t',40,100,104,22,11)+wnBar(52,108,80,'m')
+  +wnGo(176,90,14,2)+`${wnR('c',212,14,162,112,10)}<path class="e" d="M212 40h162M212 68h162M212 96h162M264 14v112M320 14v112"/>`+wnR('f',265,41,54,26,0)
+  +wnR('c',290,98,116,72,10)+wnBar(304,112,60,'s')+wnBar(304,130,88)+wnBar(304,144,70)+wnR('m',378,108,18,18,4),
+ // The owner's profile: their picture and name, then its lines (one lit), each with Edit (pencil) and Remove (cross)
+ profile:()=>`${wnR('c',70,14,300,152,12)}${wnC('m',102,44,18)}`+wnBar(130,34,120,'s',8)+wnBar(130,50,80)+wnStar(344,40,9)
+  +[0,1,2].map(i=>{const y=86+i*26;return (i===1?wnR('f',84,y-11,272,22,6):'')+wnBar(96,y-3,[52,40,60][i],'s',5)+wnBar(166,y-3,[100,84,112][i],'b',5)
+   +`<g class="l" transform="translate(308 ${y-6}) scale(.5)"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></g><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
+ // Half-typed text, a reload, and the same text back where it was left, its cursor still at the end
+ kept:()=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s')+`<path class="e" d="M${x} 66h140"/>`+wnBar(x+16,80,108)+wnBar(x+16,94,92)
+  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
+  +`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`,
+ // The recovery key (its groups) and the nightly backups it opens: the newest in front, under its moon
+ backup:()=>`${wnR('c',30,50,150,80,12)}${wnC('m',66,90,18)}<g class="k" transform="translate(55 79) scale(.9)"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></g>`
+  +wnBar(96,80,64,'s')+[0,1,2].map(i=>wnBar(96+i*24,96,18)).join('')+wnGo(190,90,16)
+  +[2,1,0].map(i=>wnR(i?'c':'f',226+i*12,58-i*12,140,100,12)).join('')
+  +wnBar(244,78,80,'s')+wnBar(244,94,100)
+  +`<g class="l" transform="translate(336 126) scale(.8)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`+wnBar(244,136,72),
  // The day's digest under its moon: what got done (ticked) over what is still open (empty rings), a copy button per part
  digest:()=>`${wnR('c',44,14,250,152,12)}<g class="l" transform="translate(262 22) scale(.9)"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g>`
   +wnBar(62,30,64,'s')+wnTick(72,54,7)+wnBar(88,51,130)+wnTick(72,76,7)+wnBar(88,73,96)+`<path class="e" d="M44 94h250"/>`
@@ -79,11 +85,6 @@ const WN_ART={
   +[[62,62,'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'],[326,14,'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'],[326,110,'<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>']]
    .map(([x,y,p])=>`${wnR('c',x,y,56,56,12)}<g class="l" transform="translate(${x+14} ${y+14}) scale(1.17)">${p}</g>`).join('')
   +`${wnC('t',90,148,12)}<path class="l" d="M90 142v12M84 148h12"/>`,
- // The chat: the owner says something that stays true, the reply keeps it, and it lands as a kept fact with its bookmark
- memory:()=>wnR('f',174,14,200,44,14)+wnBar(190,26,150)+wnBar(190,40,110)
-  +wnR('c',54,70,190,34,14)+wnBar(70,84,110)+wnTick(222,87,8)
-  +`${wnR('c',54,118,300,46,10)}${wnR('t',66,128,26,26,7)}<g class="l" transform="translate(70 132) scale(.75)"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></g>`
-  +wnBar(104,130,150,'s')+wnBar(104,144,104),
  // A watched page under its eye: one line of it changed (the old one crossed out, the new one in the accent), and that
  // change becomes a to-do
  watch:()=>wnR('c',34,18,216,148,12)+[0,1,2].map(i=>wnC('q',52+i*12,33,3.5)).join('')
