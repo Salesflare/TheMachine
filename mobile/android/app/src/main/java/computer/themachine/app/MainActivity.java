@@ -41,6 +41,9 @@ public class MainActivity extends BridgeActivity {
         if (requestCode == MachineShellPlugin.ASK_PUSH) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).pushAnswered(granted);
+        } else if (requestCode == MachineShellPlugin.ASK_CALLS) { // the call log (CallLogReader)
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            ((MachineShellPlugin) bridge.getPlugin("MachineShell").getInstance()).callsAnswered(granted);
         }
     }
 }

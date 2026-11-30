@@ -13,4 +13,6 @@
     <string name="notes_battery_how">次のページで「アプリの電池使用量」（または「電池」）をタップし、「制限なし」を選びます。</string>
     <string name="notes_battery_open">設定を開く</string>
     <string name="assistant_functions_description">Machine 上の ToDo、約束、下書き。下書きはあなたが「はい」と言ってから送信されます。</string>
+    <string name="calls_title">このスマートフォンの通話を取り込む</string>
+    <string name="calls_body">各通話の番号、スマートフォンに表示される連絡先名、日時と長さ、着信・発信・不在着信の別、スマートフォン標準以外の通話アプリ名が Machine に送られ、相手ごとの通話として表示されます。ホスト型の Machine では、The Machine のサーバーに保存されます。まず過去 30 日間の通話が取り込まれます。次に、通話履歴へのアクセスを許可してください。</string>
 </resources>

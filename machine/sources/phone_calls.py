@@ -1,0 +1,131 @@
+"""The phone's calls through The Machine's own Android app (docs/help/android.md, Calls; mobile/README.md, Calls): the
+app reads Android's call log once the owner said yes for this Machine and Android allowed it, and sends each call with
+the notifications (machine/sources/phone_app.py accept, the same token and limits).
+
+- A call is what the call log says: incoming, outgoing, missed or declined; the number as the phone has it, the
+  contact name the phone shows for it (if any), its country (Android's COUNTRY_ISO), when and for how long, and the
+  app it went through when that isn't the phone's own dialer (a phone system's app, which its own connection may
+  bring in: exclusions.connected_apps 'calls').
+- It waits in android_inbox like a notification (its number and name sealed, message_seal INBOX) and becomes one event
+  of kind android.call, keyed by phone and call (a retried batch is the same event). The event keeps every field the
+  phone sent as it sent it, plus the number in E.164 (+32470123456) read with the call's country, else the owner's
+  region: the Graph knows the person by that number (graph._touches, 'wa:' digits as every phone number), and a
+  better reading later can be made from what is kept.
+- Bounded: CALLS_MAX calls a batch, inside the phone's PER_HOUR and the inbox's INBOX_MAX. Nothing a call says is
+  logged."""
+import datetime as dt
+import hashlib
+import re
+
+import message_seal
+
+KIND = 'android.call'
+CALLS_MAX = 100  # calls in one batch (the app sends at most this many: PhoneCalls.BATCH_MAX)
+NUMBER_MAX, NAME_MAX = 64, 200
+DIRECTIONS = ('incoming', 'outgoing', 'missed', 'declined')
+# Android's NUMBER_PRESENTATION: a number the caller hid, the network didn't give, or a payphone
+PRESENTATIONS = ('allowed', 'restricted', 'unknown', 'payphone')
+PACKAGE = re.compile(r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+')
+COUNTRY = re.compile(r'[A-Z]{2}')
+AHEAD_MS = 3600 * 1000  # as phone_app.AHEAD_MS: a phone clock ahead of the Machine's counts as at most an hour ahead
+WHO_HIDDEN = {'restricted': 'a private number', 'unknown': 'an unknown number', 'payphone': 'a payphone'}
+TITLES = {'incoming': 'Call from {}', 'outgoing': 'Call to {}', 'missed': 'Missed call from {}', 'declined': 'Declined call from {}'}
+
+
+def envelope(device, item, clock):
+    """One call from the app as android_inbox keeps it, or ValueError for one it can't read whole. Its time stays the
+    phone's in its identity (a retry is the same row) and is brought back to at most an hour ahead of the Machine's."""
+    if not isinstance(item, dict):
+        raise ValueError('call')
+    call_id, at_ms, direction = item.get('id'), item.get('at_ms'), item.get('direction')
+    duration = item.get('duration_s', 0)
+    number, name = item.get('number') or '', item.get('name') or ''
+    presentation, country, via = item.get('presentation') or 'allowed', item.get('country_iso') or '', item.get('via') or ''
+    whole = lambda v, top: isinstance(v, int) and not isinstance(v, bool) and 0 <= v < top
+    if (not whole(call_id, 2 ** 63) or not whole(at_ms, 10 ** 14) or not at_ms or direction not in DIRECTIONS or not whole(duration, 10 ** 7)
+            or not isinstance(number, str) or len(number) > NUMBER_MAX or not isinstance(name, str) or presentation not in PRESENTATIONS
+            or not isinstance(country, str) or (country and not COUNTRY.fullmatch(country.upper())) or not isinstance(via, str)
+            or (via and (len(via) > 255 or not PACKAGE.fullmatch(via)))):
+        raise ValueError('call')
+    identity = hashlib.sha256(f'{device}\ncall\n{call_id}\n{at_ms}'.encode()).hexdigest()[:40]
+    entry = {'id': 'call:' + identity, 'call': True, 'device': device, 'call_id': call_id, 'at_ms': min(at_ms, int(clock() * 1000) + AHEAD_MS),
+             'phone_at_ms': at_ms, 'direction': direction, 'duration_s': duration if direction in ('incoming', 'outgoing') else 0,
+             'presentation': presentation, 'number': ' '.join(number.split()), 'name': ' '.join(name.split())[:NAME_MAX]}
+    if country:
+        entry['country_iso'] = country.upper()
+    if via:
+        entry['via'] = via
+    return entry
+
+
+def calling_code(config, country=''):
+    """The calling code a number without one is read in: the call's own country, else the owner's region."""
+    import crm_fixes
+    return crm_fixes.CALLING.get(str(country or '').upper()) or crm_fixes.calling_code(config)
+
+
+def e164(number, config, country=''):
+    import discovery
+    return discovery.number(number, calling_code(config, country)) if number else None
+
+
+def duration_text(seconds):
+    """4 min 12 s, 38 s, 1 h 5 min."""
+    hours, rest = divmod(int(seconds), 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f'{hours} h {minutes} min' if minutes else f'{hours} h'
+    if minutes:
+        return f'{minutes} min {secs} s' if secs else f'{minutes} min'
+    return f'{secs} s'
+
+
+def event(account_id, raw, config):
+    """The event for one call (raw: the inbox row's payload, opened): who by the phone's contact name, else the number
+    in E.164, else what the network said (a private number). Its time as an ISO stamp in UTC."""
+    number = e164(raw.get('number'), config, raw.get('country_iso'))
+    name, shown = raw.get('name') or '', raw.get('number') or ''
+    who = name or number or (shown if re.fullmatch(r'[+\d][\d ()./-]{2,}', shown) else '') or WHO_HIDDEN.get(raw.get('presentation'), 'an unknown number')
+    direction, duration = raw['direction'], int(raw.get('duration_s') or 0)
+    title = TITLES[direction].format(who)
+    lines = [duration_text(duration) if direction in ('incoming', 'outgoing') and duration else 'Not answered' if direction == 'outgoing' else '']
+    if name and (number or shown):
+        lines.append(number or shown)
+    at = dt.datetime.fromtimestamp(raw['at_ms'] / 1000, dt.timezone.utc).isoformat()
+    metadata = {'app_name': 'Phone', 'transport': 'machine_app', 'device': raw['device'], 'call_id': raw['call_id'],
+                'direction': direction, 'duration_s': duration, 'answered': bool(duration) and direction in ('incoming', 'outgoing'),
+                'number': shown, 'number_e164': number, 'contact_name': name, 'presentation': raw.get('presentation') or 'allowed',
+                'country_iso': raw.get('country_iso') or '', 'phone_at_ms': raw.get('phone_at_ms', raw['at_ms'])}
+    if raw.get('via'):
+        metadata['package_name'] = raw['via']  # the app it went through: its connection may bring the same call in
+    return {'account_id': account_id, 'source_id': raw['id'], 'kind': KIND, 'occurred_at': at, 'title': title[:1000],
+            'body': '\n'.join(x for x in lines if x), 'deleted': False, 'metadata': metadata}
+
+
+def events(store, config, account, rows):
+    """(events, consumed inbox ids) for the call rows of android_inbox, their sealed number and name opened."""
+    import json
+    out, consumed = [], []
+    for row in rows:
+        raw = json.loads(row['payload'])
+        for key in ('number', 'name'):
+            if key in raw:  # sealed by Store.phone_inbox_add
+                raw[key] = message_seal.open_inbox(store.sealer, raw[key])
+        out.append(event(account['id'], raw, config))
+        consumed.append(row['id'])
+    return out, consumed
+
+
+def touches(m, weights):
+    """The Graph's (identifier, name, weight, role) for a call: the person by their number in E.164, by the contact name
+    the phone shows. A call that was answered is talking to them, the owner's when they called; a missed or declined
+    one, or one nobody picked up, only says they were in touch. No number (a private one): nobody."""
+    import enrichment
+    identifier = enrichment.phone_identifier(m.get('number_e164'))
+    if not identifier:
+        return []
+    name = m.get('contact_name') or None
+    if m.get('answered'):
+        role = 'owner' if m.get('direction') == 'outgoing' else 'them'
+        return [(identifier, name, weights[role], role)]
+    return [(identifier, name, 0.1, 'seen')]

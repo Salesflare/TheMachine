@@ -191,6 +191,31 @@ Each notification's app, account line, title and text reach the Machine as they 
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on
 the phone or the Machine.
 
+## Calls (Android)
+
+The phone's calls (incoming, outgoing, missed, declined), so the Machine shows them with people. On the Machine:
+`machine/sources/phone_calls.py`. The one build asks for `READ_CALL_LOG` in its manifest, and reads nothing until the
+owner says yes on the app's own screen and then to Android's question.
+
+1. Right after notification access is on, the app's own screen (`calls_*` strings) says what goes where: each call's
+   number, the contact name the phone shows, time, length, direction and the calling app when it isn't the phone's
+   own, to the owner's Machine (on a hosted Machine kept on The Machine's servers), the last 30 days first. Once per
+   Machine; then Android's own call log question. Not now goes on to the battery step.
+2. `PhoneUpload`'s job (never Android's main thread) first reads the calls after the last one the Machine took
+   (`CallLogReader`, `PhoneLink` `calls_after`, a file never backed up), oldest first, and sends them in their own
+   batches of at most 100 (`{"notifications":[],"calls":[...]}`) over the same token path. Where reading stands moves
+   on only once the Machine took them; a call it can't read is found by halving and passed. Voicemail, blocked calls
+   and ones answered on another device never go (`PhoneCalls.direction`).
+3. A JobScheduler job on the call log's content runs the upload once a call ends; the hourly run reads them too.
+   Another Machine or signing out ends the yes and where reading stood.
+
+The Machine keeps each call once (its id is the phone, the call id and its time), number and name sealed.
+
+**Play.** `READ_CALL_LOG` is restricted: the release needs Google's approval of its Permissions Declaration Form, under
+"Enterprise archive, business & enterprise CRM, and/or enterprise device management" (CRM: READ_CALL_LOG only),
+backed by https://themachine.computer/crm. Data safety adds "Calls and messages: Call logs" (collected, optional, App
+functionality). READ_SMS has no CRM exception, and texts already come in through their notifications.
+
 ## Building
 
 ```

@@ -218,7 +218,7 @@ class Registry(unittest.TestCase):
         # The names that ask the registry now say what they spelled out before it (PR 3 moved them)
         self.assertEqual(cards.SOURCE_KIND, {
             'gmail.message': 'email', 'calendar.event': 'calendar', 'slack.message': 'Slack', 'teams.message': 'Teams',
-            'salesflare.email': 'CRM email', 'salesflare.meeting': 'CRM meeting', 'android.notification': 'phone',
+            'salesflare.email': 'CRM email', 'salesflare.meeting': 'CRM meeting', 'android.notification': 'phone', 'android.call': 'call',
             'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal',
             'gateway.alert': 'The Machine', 'machine.system_log': 'The Machine', 'machine.fault': 'The Machine',
             'meeting.notes': 'meeting notes', 'meeting.transcript': 'transcript', 'fleet.request': 'Fleet', 'fleet.email': 'email',
@@ -226,7 +226,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(graph.VIA, {
             'linkedin.message': 'LinkedIn', 'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'calendar',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram',
-            'signal.message': 'Signal', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub'})
+            'signal.message': 'Signal', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
         self.assertEqual(__import__('activity_log').MESSAGE_KINDS, {
             'email': 'Email', 'email_demo': 'Email', 'linkedin': 'LinkedIn', 'slack': 'Slack', 'x': 'X', 'whatsapp': 'WhatsApp',
             'telegram': 'Telegram', 'signal': 'Signal', 'intercom': 'Intercom', 'teams': 'Teams', 'doc_reply': 'Docs'})
@@ -247,7 +247,7 @@ class Registry(unittest.TestCase):
             'gmail.message': 'email', 'salesflare.email': 'email', 'calendar.event': 'meeting', 'salesflare.meeting': 'meeting',
             'zoom.summary': 'meeting', 'meeting.notes': 'meeting', 'meeting.transcript': 'meeting', 'whatsapp.message': 'WhatsApp',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'linkedin.message': 'LinkedIn', 'telegram.message': 'Telegram',
-            'signal.message': 'Signal', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub'})
+            'signal.message': 'Signal', 'x.dm': 'X', 'x.mention': 'X', 'intercom.conversation': 'Intercom', 'github.notification': 'GitHub', 'android.call': 'phone'})
         # every connector kind is here, with its connector's view
         from machine.sources.connectors import load_connector
         checked = 0
@@ -278,7 +278,7 @@ class Page(unittest.TestCase):
         for page in (dashboard_parts.assemble(ROOT), dashboard_parts.assemble_split(ROOT)[0]):
             self.assertNotIn(dashboard_parts.KINDS_MARK, page)
             data = re.search(r'<script id="source-kinds" type="application/json">(.*?)</script>', page, re.S).group(1)
-            self.assertEqual(json.loads(data), json.loads(json.dumps({'kinds': kinds.KINDS, 'sends': kinds.SENDS,
+            self.assertEqual(json.loads(data), json.loads(json.dumps({'kinds': kinds.page(), 'sends': kinds.SENDS,
                                                                       'todo': dashboard_parts.todo_groups(todo_states),
                                                                       'services': services.page(),
                                                                       'mic': locale_prefs.mic_languages()})))
@@ -292,7 +292,8 @@ class Page(unittest.TestCase):
             page = tmp / 'page.html'
             page.write_text('<script id="source-kinds" type="application/json">__SOURCE_KINDS__</script>\n')
             self.assertIn('"gmail.message"', dashboard_parts.assemble(page=page), 'a copy of the page alone: these kinds')
-            (tmp / 'machine' / 'kinds.py').write_text("KINDS = {'a.b': {'name': '</script>'}}\nSENDS = {}\n")
+            (tmp / 'machine' / 'kinds.py').write_text("KINDS = {'a.b': {'name': '</script>'}}\nSENDS = {}\n"
+                                                      "def page():\n    return KINDS\n")
             page = dashboard_parts.assemble(page=page)
             self.assertIn('"a.b"', page)
             self.assertEqual(page.count('</script>'), 1, 'a name never ends the script element')

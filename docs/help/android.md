@@ -14,6 +14,10 @@ For an app with several accounts, like Gmail or Slack, only the connected accoun
 
 Notifications from other apps always come in, including WhatsApp, Teams, LinkedIn, X, Salesflare and Google Calendar, since their connections read only part of what they notify or can't tell which account a notification is for. Through the OpenClaw app, WhatsApp, Telegram, Signal and Discord stay out.
 
+### Calls
+
+The Machine app can also bring in your calls: incoming, outgoing and missed, with the number, the contact name your phone shows, the time and how long. After notification access, it asks once, then Android asks for access to call logs. Calls show in the timeline and link to people by their number.
+
 ## What it can do
 
 Nothing on your phone. It only reads notifications.

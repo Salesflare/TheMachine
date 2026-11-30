@@ -31,6 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * owner said yes to on the app's own screen, and lives in PhoneLink with that Machine. The phone removed on the
  * Machine, Android turned off there, another Machine saved or the app signed out: the token and the queue go, and the
  * app asks again only when the owner taps Allow notification access.
+ *
+ * It also sends the phone's calls (CallLogReader, PhoneCalls), first in each run, read from Android's call log itself,
+ * once the owner said yes to them for this Machine and Android allowed it.
  */
 public class PhoneUpload extends JobService {
 
@@ -83,6 +86,8 @@ public class PhoneUpload extends JobService {
         if (from == null || to == null) return;
         if (from.equals(PhoneLink.get(c, "machine"))) PhoneLink.put(c, "machine", to);
         if (from.equals(PhoneLink.get(c, "consent"))) PhoneLink.put(c, "consent", to);
+        if (from.equals(PhoneLink.get(c, "calls"))) PhoneLink.put(c, "calls", to);
+        if (from.equals(PhoneLink.get(c, "calls_machine"))) PhoneLink.put(c, "calls_machine", to);
     }
 
     /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there). */
@@ -101,6 +106,7 @@ public class PhoneUpload extends JobService {
     static void unlink(Context c) {
         forget(c, true);
         PhoneLink.put(c, "consent", null, "device", null);
+        CallLogReader.unlink(c); // the yes to calls and where reading them stood were for that Machine too
     }
 
     /** A notification is waiting: sent within a short while, together with the ones that come after it. While a run
@@ -138,7 +144,10 @@ public class PhoneUpload extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         Context c = getApplicationContext();
-        new Thread(() -> jobFinished(params, run(c))).start();
+        new Thread(() -> {
+            jobFinished(params, run(c));
+            CallLogReader.watch(c); // the call log's own trigger is one-shot: set again once this run is done
+        }).start();
         return true;
     }
 
@@ -159,6 +168,8 @@ public class PhoneUpload extends JobService {
     private static boolean send(Context c) {
         String token = token(c), url = PushText.route(MachinePushService.machine(c), "api/phone/notifications");
         if (token == null || url == null) return false;
+        Boolean calls = sendCalls(c, url, token);
+        if (calls != null) return calls;
         int max = Math.max(1, Math.min(PhoneNotes.BATCH_MAX, PhoneLink.number(c, "batch", PhoneNotes.BATCH_MAX)));
         for (int round = 0; round < ROUNDS; round++) {
             if (STOP.get()) return true;
@@ -191,6 +202,49 @@ public class PhoneUpload extends JobService {
             }
         }
         later(c, SOON / 1000); // a long queue: the rest in the next run
+        return false;
+    }
+
+    /**
+     * The calls since the last one the Machine took (CallLogReader), before the notifications: null
+     * to go on with those, else what send returns (true: try again later). The call log is its own queue: where reading
+     * stands moves on only once the Machine took the calls. A 400 halves the batch until the one call the Machine
+     * can't read is found, and only that one is passed; a 413 halves it.
+     */
+    private static Boolean sendCalls(Context c, String url, String token) {
+        if (!CallLogReader.on(c)) return null;
+        int max = PhoneCalls.BATCH_MAX;
+        for (int round = 0; round < ROUNDS; round++) {
+            if (STOP.get()) return true;
+            CallLogReader.Read read = CallLogReader.next(c, max);
+            if (read.last < 0) return null; // nothing since the last call taken
+            if (read.lines.isEmpty()) { // only calls that never go (voicemail, blocked): past them
+                CallLogReader.taken(c, read.last);
+                continue;
+            }
+            int n = read.lines.size();
+            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, !NotificationReader.allowed(c)));
+            switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
+                case SENT:
+                    CallLogReader.taken(c, read.last);
+                    if (n < max) return null;
+                    break;
+                case DROP:
+                case SMALLER:
+                    if (n <= 1) CallLogReader.taken(c, read.last); // the one call the Machine won't take: past it
+                    else max = Math.max(1, n / 2);
+                    break;
+                case ENDED:
+                    forget(c, true);
+                    return false;
+                case LATER:
+                    later(c, PhoneNotes.retryAfter(answer[1], 300));
+                    return false;
+                default:
+                    return true;
+            }
+        }
+        later(c, SOON / 1000); // a long call log: the rest in the next run
         return false;
     }
 

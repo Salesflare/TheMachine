@@ -513,6 +513,8 @@ def _touches(kind, m, owner, wrote_to):
         if '@' not in chat or chat.endswith('@broadcast') or chat.startswith('status@'):
             return []
         return [('wa:' + chat.split('@')[0], m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+    if kind == 'android.call':  # the phone's call log: the person by their number (machine/sources/phone_calls.py)
+        return __import__('machine.sources.phone_calls', fromlist=['touches']).touches(m, WEIGHTS)
     if kind == 'telegram.message':
         # A private chat's ID is the other person's Telegram user ID; in a group, the sender's. Never the owner.
         chat, mine = str(m.get('chat_id') or ''), m.get('from_me') is True

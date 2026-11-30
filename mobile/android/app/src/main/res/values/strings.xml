@@ -18,4 +18,6 @@
     <string name="notes_battery_how">On the next page, tap App battery usage (or Battery), then Unrestricted.</string>
     <string name="notes_battery_open">Open settings</string>
     <string name="assistant_functions_description">Your to-dos, promises and drafts on your Machine. A draft goes out only after you say yes.</string>
+    <string name="calls_title">Bring in this phone’s calls</string>
+    <string name="calls_body">Each call’s number, the contact name your phone shows for it, its time and length, whether it was incoming, outgoing or missed, and the calling app if it isn’t the phone’s own go to your Machine, which shows your calls with people. On a hosted Machine, they are kept on The Machine’s servers. Calls from the last 30 days come first. Next, allow access to call logs.</string>
 </resources>

@@ -66,6 +66,7 @@ KINDS = {
     'granola.transcript': {**_NO, 'service': 'granola', 'name': 'Granola transcript', 'view': 'card', 'family': MEETING, 'mark': 'granola'},
     # notifications
     'android.notification': {**_NO, 'service': 'android', 'name': 'phone', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'android'},
+    'android.call': {**_NO, 'via': 'phone', 'service': 'android', 'name': 'call', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'phone'},
     'gateway.alert': {**_NO, 'service': 'gateway', 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},
     'machine.system_log': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'gateway'},
     # cards: an item with a state
@@ -127,6 +128,15 @@ TEXT_ONLY = tuple(k for k, s in SENDS.items() if s['text_only'])  # a message wi
 TO_PERSON = tuple(k for k, s in SENDS.items() if s['to_person'])  # it reaches a person, not a doc's comments
 SEND_NOW = tuple(k for k, s in SENDS.items() if s['send_now'])  # a connected AI may send it at the owner's word
 SEND_LATER = tuple(k for k, s in SENDS.items() if s['send_later'])  # the owner can pick when it goes
+
+
+# What the page gets of each event kind's row (dashboard_parts.kinds_json): only what its scripts read
+PAGE_FIELDS = ('name', 'messenger')
+
+
+def page():
+    """The event kinds as the page carries them: {kind: {field: value}} with PAGE_FIELDS only."""
+    return {kind: {name: row[name] for name in PAGE_FIELDS if name in row} for kind, row in KINDS.items()}
 
 
 def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=None):

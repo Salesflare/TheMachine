@@ -154,6 +154,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The phone's calls for its Machine (CallLogReader, mobile/README.md, Calls): asked only after the owner's yes on
+         the app's own screen. Declared to Google Play under the CRM use (themachine.computer/crm). -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- Talk and dictation in the Machine's page: asked the first time, granted to the Machine's own address only -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

@@ -13,7 +13,9 @@ Machine. Apart from the OpenClaw phone (machine/sources/android.py, transport op
   REQUESTS_PER_MINUTE requests, the inbox at most INBOX_MAX waiting rows; a notification is one row per key, time and
   change (dedupe), and a row the app already took (android_receipts) is never taken again.
 - One-time codes never reach the inbox (ONE_TIME_CODE), nor the app's own notifications or ongoing ones. Nothing a
-  notification says is logged."""
+  notification says is logged.
+- The app also sends the phone's calls in the same batches (`calls`), once the owner said yes to them on
+  the phone: they wait in the same inbox and become android.call events (machine/sources/phone_calls.py)."""
 import datetime as dt
 import hashlib
 import json
@@ -22,6 +24,7 @@ import secrets
 import threading
 import time
 
+from machine.sources import phone_calls
 from machine.sources.android import ONE_TIME_CODE
 from machine.sources.phone_words import TRANSPORT
 from timeutil import now
@@ -254,13 +257,16 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
     try:
         batch = json.loads(body)
         items = batch['notifications']
+        calls = batch.get('calls', [])  # once the owner said yes to calls on the phone (phone_calls.py)
         access = batch.get('access', 'on')
-        if not isinstance(items, list) or len(items) > BATCH_MAX or access not in ('on', 'off'):
+        if (not isinstance(items, list) or len(items) > BATCH_MAX or access not in ('on', 'off') or not isinstance(calls, list)
+                or len(calls) > phone_calls.CALLS_MAX):
             raise ValueError('batch')
         entries = [e for e in (envelope(device['id'], item) for item in items) if e]
+        entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
-    limits.take(device['id'], len(items), request=not admitted)
+    limits.take(device['id'], len(items) + len(calls), request=not admitted)
     accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access_off=access == 'off')
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
@@ -273,12 +279,16 @@ def sync_android_app(store, config, account):
     with store.connect() as db:
         rows = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL AND "
                           "json_extract(payload,'$.notification_key_hash') IN (SELECT json_extract(payload,'$.notification_key_hash') "
-                          "FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL GROUP BY json_extract(payload,'$.notification_key_hash') "
-                          "ORDER BY min(rowid) LIMIT 100) ORDER BY rowid").fetchall()
-        acked = {r['id'] for r in rows if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?', (r['id'], account['id'])).fetchone()}
+                          "FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL AND json_extract(payload,'$.call') IS NULL "
+                          "GROUP BY json_extract(payload,'$.notification_key_hash') ORDER BY min(rowid) LIMIT 100) ORDER BY rowid").fetchall()
+        # the phone's calls (phone_calls.py): one event each, oldest first
+        calls = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.call') IS NOT NULL "
+                           "ORDER BY rowid LIMIT ?", (phone_calls.CALLS_MAX,)).fetchall()
+        acked = {r['id'] for r in (*rows, *calls) if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?', (r['id'], account['id'])).fetchone()}
         live = phones(db)
     events, consumed = store.android_feed_batch(account, [r for r in rows if r['id'] not in acked], transport='machine_app')
-    consumed += list(acked)
+    called, taken = phone_calls.events(store, config, account, [r for r in calls if r['id'] not in acked])
+    events, consumed = [*events, *called], [*consumed, *taken, *acked]
     state = store.checkpoint(account['id']) or {}
     heard = max((p['last_seen'] for p in live if p['last_seen']), default=None)
     # A phone that went quiet is no failed read (connectors.silent_failure reads it as "Phone disconnected"): any live
@@ -291,7 +301,7 @@ def sync_android_app(store, config, account):
     else:
         state.pop('reconciliation_error', None)
     state.update(mode='incremental', transport='machine_app', phones=len(live), phone_last_seen=heard, phone_silent_since=silent[0] if silent else None,
-                 coverage='Notifications the phone shows while The Machine app has notification access. One-time codes stay out.')
+                 coverage='Notifications the phone shows while The Machine app has notification access, and its calls once allowed. One-time codes stay out.')
     # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone
     store.commit_page(account['id'], state, events, android_inbox_ids=consumed)
-    return {'mode': 'incremental', 'events': len(events), 'more': len(rows) >= 100 and bool(consumed)}
+    return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed)}

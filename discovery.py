@@ -205,9 +205,7 @@ class Discovery:
 
     def _region_code(self):
         import crm_fixes
-        import locale_prefs
-        region = crm_fixes.region_of(self.config) or (locale_prefs.region(self.config.get('locale')) or '').upper()
-        return crm_fixes.CALLING.get(region)
+        return crm_fixes.calling_code(self.config)
 
     def own_number_sources(self):
         """{number: 'whatsapp' | 'about_you' | 'config'}: where each of the owner's own numbers came from."""

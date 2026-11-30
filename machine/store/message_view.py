@@ -45,7 +45,7 @@ BUILT_IN = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.mess
             'salesflare.email': 'email', 'fleet.email': 'email',
             'slack.message': 'chat', 'whatsapp.message': 'chat', 'telegram.message': 'chat', 'signal.message': 'chat', 'fleet.message': 'chat',
             'fleet.intercom': 'chat',
-            'android.notification': 'notification', 'gateway.alert': 'notification', 'machine.system_log': 'notification',
+            'android.notification': 'notification', 'android.call': 'notification', 'gateway.alert': 'notification', 'machine.system_log': 'notification',
             'calendar.event': 'card', 'outlook.event': 'card', 'ms_graph.event': 'card', 'salesflare.meeting': 'card',
             'meeting.notes': 'card', 'meeting.transcript': 'card', 'machine.fault': 'card', 'machine.parked_fix': 'card',
             'machine.moved': 'card', 'fleet.request': 'card'}

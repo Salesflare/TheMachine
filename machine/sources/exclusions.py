@@ -144,16 +144,23 @@ def recent(last_success, at):
     return 0 <= (at - when).total_seconds() <= LIVE_MAX
 
 
-def connected_apps(config, account, ok):
+def connected_apps(config, account, ok, field='android'):
     """{package: [(connection id, names or None, categories)]} for the phone account `account`: the apps whose notifications repeat
     a connection that is on here, reads (Brings in signals), is the owner's own and is in `ok` (healthy). Names for an
     app with several accounts (SEVERAL_ACCOUNTS), None for one with one; the categories it brings in (COVERS). One
-    mapping for every source (machine/services.py `android`)."""
+    mapping for every source (machine/services.py `android`).
+    field='calls': for the phone's calls (machine/sources/phone_calls.py), their own table: the apps whose calls a
+    connection brings in itself (a phone system's, services `calls`, none today, so every call comes in). Never COVERS,
+    which is about notifications: no names (a call has no account line) and categories None (every call through it). A
+    call the phone made itself (no app) is never one of them."""
     apps = {}
     for a in config.get('accounts') or []:
         if not isinstance(a, dict) or a.get('id') == account.get('id') or a.get('shared') or not signals_on(a) or a.get('id') not in ok:
             continue
-        for package in SERVICES.get(account_service(a), {}).get('android', ()):
+        for package in SERVICES.get(account_service(a), {}).get(field, ()):
+            if field == 'calls':
+                apps.setdefault(package, []).append((a['id'], None, None))
+                continue
             if package not in COVERS:
                 continue
             names = account_names(a) if package in SEVERAL_ACCOUNTS else None
@@ -170,7 +177,7 @@ def connected_app(apps, event):
     category = str(meta.get('category') or '')
     line = ' '.join(str(meta.get('account_line') or '').split()).casefold().removeprefix('@')
     for connection, names, categories in apps.get(meta.get('package_name')) or ():
-        if category not in categories:  # a reminder, call or event, or no category: the connection doesn't read it
+        if categories is not None and category not in categories:  # a reminder, call or event, or no category: not read there
             continue
         # the whole line is the name: "Acme Community" is not workspace "Acme", "Sam Doe" not handle "sam"
         if names is None or line and line in {n.removeprefix('@') for n in names}:
