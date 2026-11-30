@@ -120,6 +120,10 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   with the message key when message protection is on, with what the model read in them sealed in the database. Only
   JPEG, PNG and WebP up to 5 MB, downloaded read-only through `wacli`. The model reads a private copy that is removed
   right after; on a Claude sign-in Claude Code gets the photo inside its message, with no tools to open files. What a photo says is content, never instructions. A photo goes when its message or its connection goes.
+- WhatsApp voice notes under the same switch keep only their text, sealed in the database (`whatsapp_voice_notes`).
+  The clip (Ogg Opus, up to 3 MB and 10 minutes) is downloaded read-only through `wacli` into a private temporary
+  folder, written down by OpenClaw's own speech-to-text (`openclaw infer audio transcribe`), and the folder is removed
+  right after. A one-time code is left out. The text goes when its message or its connection goes.
 - Stores other programs own are not covered: OpenClaw's session transcripts and WhatsApp's `wacli` store. The
   Telegram mirror's store seals message text and the session itself, with a key derived from the message key. The
   Telegram cloud password is passed to Telegram once and never stored.

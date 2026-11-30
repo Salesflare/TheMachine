@@ -19,6 +19,7 @@ from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
 import whatsapp_images
+import whatsapp_voice
 from machine.owner_error import OwnerError
 
 
@@ -306,7 +307,9 @@ def sync_whatsapp(store, config, account, source=None):
     skipped.check()
     events = list({e['source_id']: e for e, _ in pairs}.values())
     with store.connect() as db:  # photos the owner has read (whatsapp_images.py): noted, and joined to their message once read
-        events = whatsapp_images.note(db, account, events, {e['source_id']: raw for e, raw in pairs}, now())
+        raws = {e['source_id']: raw for e, raw in pairs}
+        events = whatsapp_images.note(db, account, events, raws, now())
+        events = whatsapp_voice.note(db, account, events, raws, now())  # and voice notes, written down (whatsapp_voice.py)
     state = store.checkpoint(account['id']) or {}
     state.update(mode='incremental', after=after, before=before, retained_days=config.get('bootstrap_days', 7),
                  available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())), source_latest_message=max((e['occurred_at'] for e in events), default=None),

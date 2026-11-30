@@ -53,6 +53,14 @@ else makes it read again.
   own Sign in with ChatGPT docs only describe the Responses API, so a plan without audio gets a clear error and
   **Automatic** falls back to this Machine.
 
+WhatsApp voice notes (`whatsapp_voice.py`) take the same `openclaw infer audio transcribe` CLI without `--model`, at
+the same lower priority, never the local engine: it has no decoder for their Ogg Opus. OpenClaw names no cause when one
+fails, so a clip that fails waits 5 minutes, then 30 minutes, 2 hours and 6 hours, while the others go on. A failure
+costs it a try only when it is clearly its own: since its last one, at least 3 other clips went through, and 4 times as
+many as failed. After 3 it stays "Sent audio". Through an outage or a flaky provider nothing is charged, and a note
+still waiting after 3 days is set aside. Of the 200 calls a day, failed ones count only up to 40, so the day still
+has room when an outage ends; all calls together stop at 400 a day.
+
 ## Getting ready ahead of time
 
 Nothing is added to the install, setup or the prebuilt images, so a new Machine sets up as fast as before. The local

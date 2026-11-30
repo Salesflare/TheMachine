@@ -77,6 +77,7 @@ from sources import SourceError
 from timeutil import now
 import voice_input
 import whatsapp_images
+import whatsapp_voice
 from machine.owner_error import OwnerError
 
 
@@ -596,7 +597,7 @@ def make_handler(app):
                 rows = app.message_hits(args.get('account', []), query) if kind == 'message' else app.action(
                     'events', {'account_ids': args.get('account', []), 'query': query, 'semantic': bool(query.strip()) and not email,
                                'full': True, 'words': args.get('words', [''])[0] == '1', **({'kinds': sorted(EMAIL_KINDS)} if email else {})})
-                rows = [{**r, 'body': whatsapp_images.listed(shown_body(r.get('body'))[0])} for r in rows]  # read by people: no model marker
+                rows = [{**r, 'body': whatsapp_voice.listed(whatsapp_images.listed(shown_body(r.get('body'))[0]), r.get('metadata'))} for r in rows]  # read by people: no model marker
                 with app.store.connect() as db:  # row: how it reads in Messages, by the viewer's rules for its kind (message_view.list_row)
                     shown = message_view.list_rows(db, rows)
                 self.output(200, [{**r, 'row': row} for r, row in zip(rows, shown)])

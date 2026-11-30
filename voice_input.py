@@ -150,6 +150,29 @@ def set_prefs(db, args, openai_ok):
     return prefs(db)
 
 
+def calls_on(db, key, day, add=0):
+    """A day's transcription calls kept under key as "<day> <calls>" (a new day starts at 0); add counts more first.
+    WhatsApp voice notes count theirs here, toward their daily cap."""
+    row = db.execute('SELECT value FROM voice_prefs WHERE key=?', (key,)).fetchone()
+    kept, _, calls = str(row[0] if row else '').partition(' ')
+    count = (int(calls) if kept == day and calls.isdigit() else 0) + add
+    if add:
+        db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                   (key, f'{day} {count}'))
+    return count
+
+
+def tally(db, key, add=0):
+    """A running count kept under key; add counts more first. WhatsApp voice notes count their calls that worked and
+    failed here, to tell a clip's own failure from the provider's."""
+    row = db.execute('SELECT value FROM voice_prefs WHERE key=?', (key,)).fetchone()
+    count = (int(row[0]) if row and str(row[0]).isdigit() else 0) + add
+    if add:
+        db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                   (key, str(count)))
+    return count
+
+
 def engine_for(prefs, openai_ok):
     """The engine in use: OpenAI when picked, or on Automatic when this Machine has OpenAI; otherwise this Machine."""
     return 'openai' if prefs['engine'] == 'openai' or (prefs['engine'] == 'auto' and openai_ok) else 'local'

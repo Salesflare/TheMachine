@@ -86,6 +86,7 @@ from timeutil import local_tz, now
 import todo_areas
 import todo_org
 import whatsapp_images
+import whatsapp_voice
 from machine import todo_kinds, todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -540,7 +541,10 @@ class ViewsStore(ConversationStore):
                 body = re.sub(r'^Sent image(?:\n|$)', '', said[0])  # the photo itself says that
                 shows = re.search(r'(?m)^Shows: (.+)$', said[1]) if len(said) > 1 else None
                 photo['alt'] = shows[1][:300] if shows else ''
-            media = {} if photo else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
+            text, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
+            if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
+                body = (text + '\n\n' if text else '') + heard
+            media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
             result.append(message_view.shape(r['kind'], {'kind': source_kind(r['kind']), 'from': str(who)[:300], 'to': mail_senders.to_text(m)[:500],
                            'cc': ', '.join(mail_senders.recipients(m.get('cc')))[:500], 'title': r['title'][:500], 'occurred_at': r['occurred_at'],
                            **{key: ', '.join(mail_senders.recipients(m[head]))[:500] for key, head in (('reply_to', 'reply-to'), ('bcc', 'bcc'), ('sender', 'sender'))
