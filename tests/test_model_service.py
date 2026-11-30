@@ -26,6 +26,7 @@ FAKE = r'''
 import json, os, sys, threading, time
 starts = os.environ['FAKE_STARTS']
 open(starts, 'a').write('start\n')
+time.sleep(float(os.environ.get('FAKE_START_DELAY') or 0))  # a slow cold start
 print(json.dumps({'ready': True}), flush=True)
 lock = threading.Lock()
 prompts = {}
@@ -43,6 +44,15 @@ def answer(req):
         time.sleep(0.1)
         os._exit(1)
     if p in ('hang', 'wedge'):  # a hung turn; 'hang' stops on {cancel}, 'wedge' takes the helper down with it
+        return
+    if p == 'slow35':  # answers 3.5 s after it went, unless the Gateway's own wait (timeout_ms) ends first
+        wait = req['timeout_ms'] / 1000
+        time.sleep(min(3.5, wait))
+        if wait < 3.5:
+            open(starts, 'a').write('cut\n')
+            say({'id': req['id'], 'error': 'timeout'})
+        else:
+            say({'id': req['id'], 'ok': True, 'text': 'Said: slow35'})
         return
     if p.startswith('many'):
         time.sleep(0.05)
@@ -143,8 +153,9 @@ class ModelService(unittest.TestCase):
     def test_the_gateway_waits_as_long_as_the_cli_let_it(self):
         """The CLI waits 120 s for the Gateway whatever the caller gives it: a turn with 180 s still ended there, as
         "can't reach"; within the caller's own time the CLI was stopped, "took too long"."""
-        self.assertEqual(model_service.run({}, 'budget', timeout=45), '45000')
-        self.assertEqual(model_service.run({}, 'budget', timeout=120), '120000')
+        # less the moment the helper took to start, on the first
+        self.assertTrue(44000 < int(model_service.run({}, 'budget', timeout=45)) <= 45000)
+        self.assertTrue(119000 < int(model_service.run({}, 'budget', timeout=120)) <= 120000)
         self.assertEqual(model_service.run({}, 'budget', timeout=600), '120000')
         with self.assertRaisesRegex(help_chat.Unavailable, 'can’t reach your model'):
             model_service.run({}, 'late', timeout=180)
@@ -326,6 +337,19 @@ class ModelService(unittest.TestCase):
         self.assertGreater(given[0], 2)  # the time left after about a second's wait for the helper
         self.assertLess(given[0], 3.5)
         self.assertLess(took, 4 + 0.5)  # the caller's 4 s, and a moment
+
+    def test_after_a_slow_start_the_gateway_gets_only_the_time_left(self):
+        """A cold start of 3 s of a 4 s turn: the Gateway gets the 1 s left, so it gives up when the turn does. Before,
+        it got the whole 4 s from when the helper read the prompt, and an answer it was paid for came after the turn
+        had already given up on it and was thrown away."""
+        self.service.env = dict(self.service.env, FAKE_START_DELAY='3')
+        with mock.patch.object(model_service, 'LATE_SECONDS', 0.2), \
+                mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI')):
+            with self.assertRaisesRegex(help_chat.Unavailable, 'took too long'):
+                model_service.run({}, 'slow35', timeout=4)
+        self.assertIn('cut', self.starts.read_text())  # the Gateway's own wait ended it: nothing answered and thrown away
+        self.assertEqual(self.started(), 1)  # not hung: the same helper goes on
+        self.assertIsNone(self.service.proc.poll())
 
     def test_a_helper_that_stops_reading_holds_up_no_turn(self):
         """Its event loop froze: it reads no more prompts, so a long one fills the pipe and its write blocks. That

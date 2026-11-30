@@ -198,7 +198,9 @@ class Service:
         proc, ready = self.start()
         if not ready.wait(min(START_SECONDS, float(timeout))) or proc.poll() is not None:
             raise Down()
-        wait = gateway_wait(timeout)
+        # The Gateway gets only the time left after the helper's start (at least a second), so it gives up when this
+        # turn does: an answer it is paid for never comes after the turn gave up on it
+        wait = max(1, min(gateway_wait(timeout), float(timeout) - (time.monotonic() - start)))
         # How long a prompt may take to be taken and said of before the helper counts as frozen: WRITE_SECONDS, at most
         # what is left of the caller's time (a reading helper takes milliseconds), so the CLI still gets the rest
         frozen = min(WRITE_SECONDS, max(CLI_MIN_SECONDS, float(timeout) - (time.monotonic() - start)))
@@ -225,7 +227,7 @@ class Service:
                 self.stop(proc)
                 if not slot[0].wait(CANCEL_SECONDS):
                     slot[1] = {'down': True, 'sent': slot[3]}
-            elif not slot[0].wait(max(0, wait + LATE_SECONDS - (time.monotonic() - start))):
+            elif not slot[0].wait(max(0, wait + LATE_SECONDS - (time.monotonic() - sent_at))):
                 # Hung: the Gateway's own wait is over and no answer came. This turn alone is stopped, and ends as a
                 # CLI that ran out of time would; the others on the helper go on. When the helper itself was hung and
                 # stopped, a turn it never said it sent (its prompt may sit unread in the pipe: the write returned)
