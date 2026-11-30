@@ -103,6 +103,11 @@ def android_text_shown(text, package='', app_name=''):
     return '' if text.casefold() in raw or PACKAGE_ID.fullmatch(text) else text
 
 
+# A one-time code's notification: its text never comes in (the Gateway plugin's android-feed.ts has the same words;
+# The Machine's own app, machine/sources/phone_app.py, uses this one)
+ONE_TIME_CODE = re.compile(r'(?i)verification code|security code|one.time (?:code|password)|\bOTP\b|verificatiecode')
+
+
 class Android:
     def __init__(self, config, account):
         self.config, self.account = config, account
@@ -137,7 +142,7 @@ def android_event(account, raw):
     title = android_text_shown(raw.get('title'), raw['packageName']) or android_app_shown(raw['packageName'])
     body = '\n'.join(str(raw.get(k) or '') for k in ('text', 'subText')).strip()
     # OTP values are credentials, not useful long-lived assistant context.
-    sensitive = bool(re.search(r'(?i)verification code|security code|one.time (?:code|password)|\bOTP\b|verificatiecode', title + ' ' + body))
+    sensitive = bool(ONE_TIME_CODE.search(title + ' ' + body))
     if sensitive:
         body = '[One-time security code omitted]'
         title = re.sub(r'(?<!\d)\d{4,8}(?!\d)', '[code]', title)
@@ -158,8 +163,9 @@ def sync_android_feed(store, config, account):
     with store.connect() as db:
         health = db.execute('SELECT * FROM android_feed_health WHERE id=1').fetchone()
         # Pick complete notification-key groups, not the first 100 observations
-        # of a noisy progress bar. Arrival rowid also orders same-ms changes.
-        rows = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.notification_key_hash') IN (SELECT json_extract(payload,'$.notification_key_hash') FROM android_inbox GROUP BY json_extract(payload,'$.notification_key_hash') ORDER BY min(rowid) LIMIT 100) ORDER BY rowid").fetchall()
+        # of a noisy progress bar. Arrival rowid also orders same-ms changes. Only the Gateway's: rows from The Machine's
+        # own app name their phone (`device`) and are phone_app.sync_android_app's.
+        rows = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.device') IS NULL AND json_extract(payload,'$.notification_key_hash') IN (SELECT json_extract(payload,'$.notification_key_hash') FROM android_inbox WHERE json_extract(payload,'$.device') IS NULL GROUP BY json_extract(payload,'$.notification_key_hash') ORDER BY min(rowid) LIMIT 100) ORDER BY rowid").fetchall()
         acked = {r['id'] for r in rows if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?',(r['id'],account['id'])).fetchone()}
     healthy = bool(health and health['last_checked'] and not health['error'] and
         (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(health['last_checked'])).total_seconds() <= 90)

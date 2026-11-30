@@ -133,7 +133,7 @@ function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.co
 function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefined,tag);
  // opens the card it rests on
  if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
- if(x.hosted_signin&&connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.phone_app||x.hosted_signin&&connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
  if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
  if(x.signin&&!connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
  return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
@@ -282,7 +282,7 @@ const MS_ADMIN_LINK='https://themachine.computer/m365-admin-consent';
 // Teams: its own link, which also approves channels, transcripts and Copilot's meeting notes for the organization
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
 const msAdmin=s=>{if(s.personal)return '';const link=s.provider==='microsoft_teams'?MS_ADMIN_LINK+'/teams':s.provider==='microsoft'?MS_ADMIN_LINK:'';return !link?'':html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.replace('https://','')}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
-const signinOf=(x,state,command)=>{const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
+const signinOf=(x,state,command)=>{if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile.
@@ -293,19 +293,15 @@ const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;
 const NO_SCOPE_SIGNIN=['intercom','android','microsoft_docs','microsoft_docs_write','microsoft_teams','google_docs_files','google_docs_files_write','codex'];
 const STARTING={github:'Getting a sign-in code from GitHub…',whatsapp:'Getting a code from WhatsApp…',android:'Making a setup code…'};
 const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-qr?s='+encodeURIComponent(s.provider)+'&c='+encodeURIComponent(s.command)+'&v='+encodeURIComponent(String(s.until||'')))}" alt="QR code">`;
-function phoneBody(s,back){const h=[];
- if(s.code)h.push(html`<p class="connect-q">In the OpenClaw app on your phone, add a Gateway and scan this code, or copy it and paste it there:</p>${qrImg(s)}<div class="actions"><button type="button" data-copy-command="${s.code}">Copy code</button></div><p class="muted">It works for 10 minutes, once.</p>`);
- for(const q of s.pending||[])h.push(html`<div class="connect-wait"><p>${t('{} asks to pair with your Machine. Is that your phone? Approve only this one.',q.name||t('A phone'))}</p><button type="button" class="primary" data-phone-approve="${q.id}" data-kind="${q.kind}">Approve</button></div>`);
- const p=s.phone;if(p)h.push(html`<p class="note">${!p.connected?t('{} is paired but not connected. Open the OpenClaw app on it.',p.name):!p.notifications?t('{} is connected. Now allow notification access for OpenClaw on the phone.',p.name):t('{} is connected. Adding its notifications…',p.name)}</p>`);
- if(!h.length)h.push(html`<p class="muted">Making a setup code…</p>`);
- return html`${h}<p class="muted">Waiting for your phone. This updates by itself.</p><div class="actions">${back}</div>`}
+// The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in
+const phoneWait=()=>(lazyRun('phone',()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs()}),'');
 function hostedSigninBody(s,copy,back){const scope=NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;
  if(s.state==='code'&&GITHUB_DEVICE.test(s.url||''))return connectCodeHTML({code:s.code,url:s.url});
  if(s.state==='qr')return html`<p class="connect-q">On your phone, open WhatsApp, then Settings, Linked devices, Link a device, and scan this code:</p>${qrImg(s)}<p class="muted">WhatsApp changes the code every few seconds. This follows it.</p>`;
  if(s.state==='pair'&&s.code)return connectCodeHTML({kind:'pair',code:s.code});
- if(s.state==='phone')return phoneBody(s,back);
+ if(s.state==='phone')return lazyIn('phone')?phoneBody(s,back):phoneWait();
  // the sign-in dialog's spinner
  if(s.state==='connecting'&&s.provider==='whatsapp')return html`<p class="signin-status" role="status"><i class="spin" aria-hidden="true"></i><span>${whatsappLinked(s)}</span></p>`;
  if(s.state==='stalled')return html`<p class="alert">${s.provider==='whatsapp'&&s.phase&&s.phase!=='code'?'Connecting WhatsApp is taking too long. Try again to pick up where it stopped.':'This is taking longer than it should. Try again.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>`;
@@ -371,6 +367,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const base=SIGNIN_COPY[s.provider]||{},copy=!s.hosted&&base.selfAbout?{...base,about:base.selfAbout}:base;
  // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
  if(s.provider==='codex')body=codexBody(s,back);
+ else if(s.phoneApp)body=lazyIn('phone')?phoneAppBody(back):phoneWait();
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;
@@ -404,10 +401,6 @@ async function signinGo(way){const s=connectSignin;if(!s)return;
   else{const tab=DEV.phoneApp?null:window.open('about:blank','_blank');if(tab){tab.opener=null;tab.location.href=r.url}else location.assign(r.url);
    connectSignin={source:s.source,provider:s.provider,start:s.start,label:s.label,own:s.own,state:'started'}}}catch(err){errCaught(err);connectSignin={...s,state:'failed',error:err.message}}
  $('#connect-add').dataset.sig='';renderConnectSignin();signinPoll()}
-// The phone's pairing request, shown while its setup code waits: Approve, a POST from this page to the account
-async function phoneApprove(b){b.disabled=true;
- try{const r=await fetch('/_machine/connect-approve',{method:'POST',credentials:'same-origin',body:new URLSearchParams({kind:b.dataset.kind,request_id:b.dataset.phoneApprove})});if(!r.ok)throw new Error(t('That did not work. Try again.'))
-  toast(t('Approved. Connecting your phone…'))}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}}
 // Reconnect on a hosted Machine's card or in Needs you: that provider's sign-in form under + Add, which comes back to it
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hosted-reconnect]');if(!b||!state.manage_url)return;
  connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);const p=b.dataset.hostedReconnect,x=connectList?.sources.find(v=>v.hosted_signin===p);
@@ -482,7 +475,7 @@ const connectClick=async e=>{const t=e.target;
  if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
- const approve=t.closest('[data-phone-approve]');if(approve){phoneApprove(approve);return}
+ if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return; // connections-phone.js
  const start=t.closest('[data-connect]');if(start){connectSignin=null;clearTimeout(signinTimer);
   if(!start.dataset.connectAccount&&connectList?.sources.some(v=>v.name===start.dataset.connect&&v.form)){connectRun=null;connectForm=start.dataset.connect;$('#connect-add').dataset.sig='';renderConnectForm();return}
   start.disabled=true;if(!await connectStart(start.dataset.connect,start.dataset.connectAccount))start.disabled=false;return}
@@ -667,10 +660,10 @@ return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button 
 ${connWhat(c)}
 ${synced?html`<div class="figures">${connFigures(c,unit).map(([n,label])=>html`<div><b>${(n||0).toLocaleString(DL)}</b><span>${t(label)}</span></div>`)}</div>
 ${spark(c)}<div class="conn-foot">${c.silent_since?'':html`<small>${c.last_success?htmlT('Last sync {}',time(c.last_success,true)):t('Not synced yet')}</small>`}${c.last_sync_signals==null?'':html`<small title="${t('New or changed messages and events, without duplicates. Last 24h counts when they came in here, not when they were sent.')}">${t('{} in last sync',c.last_sync_signals)}</small>`}</div>`:''}
-${c.service==='salesflare'?salesflareBox(c):''}${c.service==='salesforce'?crmSyncBox(c):''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!connectorHealth(c).resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?'Open the OpenClaw app on the phone.':connectorTone(c)==='orange'?(reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}
+${c.service==='salesflare'?salesflareBox(c):''}${c.service==='salesforce'?crmSyncBox(c):''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!connectorHealth(c).resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?c.transport==='app-feed'?'Open The Machine app on the phone.':'Open the OpenClaw app on the phone.':connectorTone(c)==='orange'?(reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}
 
 ${c.service==='slack'?html`<p class="note">${slackProgress(c)}${c.conversation_errors?` · ${t('{} unavailable',c.conversation_errors)}`:''}${c.deferred_threads?` · ${t(['{} thread read waiting for retry','{} thread reads waiting for retry'],c.deferred_threads)}`:''}</p><p class="note">Slack’s limits mean a full round of conversations can take hours.</p>`:''}
-${c.service==='android'?html`<p class="note">${phone.transport==='direct_fallback'?'Using direct checks while the notification bridge is unavailable.':'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.'} Checks run at most every 10 minutes, so notifications cleared in between may be missed.${phone.reconciliation_error&&phone.reconciliation_error!==c.error?html`<br><span class="error">Last phone check: ${syncError(phone.reconciliation_error)}</span>`:''}</p>`:''}
+${c.transport==='app-feed'?lazyIn('phone')?phoneRows(c):phoneWait():c.service==='android'?html`<p class="note">${phone.transport==='direct_fallback'?'Using direct checks while the notification bridge is unavailable.':'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.'} Checks run at most every 10 minutes, so notifications cleared in between may be missed.${phone.reconciliation_error&&phone.reconciliation_error!==c.error?html`<br><span class="error">Last phone check: ${syncError(phone.reconciliation_error)}</span>`:''}</p>`:''}
 ${c.service==='whatsapp'&&c.history?html`<p class="note">${t('Bringing in your chat history: {} messages so far.',Number(c.history).toLocaleString(DL))}</p>`:''}
 ${connBackfill(c)}
 ${chatNote(c)}

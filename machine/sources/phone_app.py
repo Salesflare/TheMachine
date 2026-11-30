@@ -1,0 +1,232 @@
+"""The phone's notifications through The Machine's own Android app (docs/sources.md, Android; mobile/README.md,
+Notifications): the app reads them with Android's notification access and uploads them in batches to its owner's
+Machine. Apart from the OpenClaw phone (machine/sources/android.py, transport openclaw-feed), which keeps working.
+
+- A phone gets a device token from the signed-in app session (phone_notifications_register, an owner action from the
+  dashboard's own origin with its CSRF token, as the app's notification buttons send them). Only its SHA-256 is kept
+  (phone_devices.token_hash); Remove on the Android card (phone_notifications_remove) ends it.
+- POST /api/phone/notifications takes a batch with that token (X-Phone-Token), over the same sign-in the dashboard
+  has (the hosted gate's cookie, or Tailscale on the owner's Network), so both checks hold. Nothing else is open.
+- Each notification waits in android_inbox, sealed the same way as the Gateway plugin's (message_seal INBOX), and
+  sync_android_app turns them into events with the same code (Store.android_feed_batch).
+- Bounded: a batch is at most BATCH_BYTES and BATCH_MAX notifications, a phone at most PER_HOUR an hour and
+  REQUESTS_PER_MINUTE requests, the inbox at most INBOX_MAX waiting rows; a notification is one row per key, time and
+  change (dedupe), and a row the app already took (android_receipts) is never taken again.
+- One-time codes never reach the inbox (ONE_TIME_CODE), nor the app's own notifications or ongoing ones. Nothing a
+  notification says is logged."""
+import datetime as dt
+import hashlib
+import json
+import re
+import secrets
+import threading
+import time
+
+from machine.sources.android import ONE_TIME_CODE
+from timeutil import now
+
+
+TRANSPORT = 'app-feed'  # an Android account whose notifications come from The Machine's own app
+OWN_PACKAGES = frozenset({'computer.themachine.app', 'ai.openclaw.app'})  # the apps that bring notifications in
+TOKEN_PREFIX = 'tmph1_'
+TOKEN = re.compile(r'tmph1_[A-Za-z0-9_-]{43}')
+DEVICE_ID = re.compile(r'ph_[0-9a-f]{16}')
+PACKAGE = re.compile(r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+|android')
+BATCH_BYTES = 256 * 1024
+BATCH_MAX = 100
+PER_HOUR = 3000
+REQUESTS_PER_MINUTE = 30
+INBOX_MAX = 5000
+KEY_MAX, TITLE_MAX, TEXT_MAX, SUB_TEXT_MAX = 512, 1000, 4000, 200
+AHEAD_MS = 3600 * 1000  # a phone's clock ahead of the Machine's: a time later than this from now counts as now + AHEAD_MS
+PHONES_MAX = 10  # phones with a live token per Machine: a new one beyond it ends the oldest
+SILENT_HOURS = 4  # a phone with notification access silent this long (four missed hourly heartbeats): Needs you says so
+# The app says it is alive at most this often (an empty batch), so the card knows the phone is still there
+HEARTBEAT_SECONDS = 3600
+
+
+class Refused(Exception):
+    """An upload this Machine doesn't take: status, a short reason (no text from the request), and Retry-After."""
+
+    def __init__(self, status, reason, retry_after=None):
+        super().__init__(reason)
+        self.status, self.reason, self.retry_after = status, reason, retry_after
+
+
+def token_hash(token):
+    return hashlib.sha256(str(token).encode()).hexdigest()
+
+
+def label_of(value):
+    return ' '.join(re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(value or '')).split())[:60] or 'Android phone'
+
+
+def app_account(config):
+    """The Android account the app's phones feed, or None (not set up, or disconnected since)."""
+    return next((a for a in config.get('accounts', []) if a.get('service') == 'android' and a.get('transport') == TRANSPORT), None)
+
+
+def new_account(config):
+    """An Android account for the app's phones, named as the owner's other ids are not needed: 'phone', or 'phone-2'."""
+    taken = {a.get('id') for a in config.get('accounts', [])}
+    name = next(n for n in ('phone', *(f'phone-{i}' for i in range(2, 100))) if n not in taken)
+    return {'id': name, 'service': 'android', 'transport': TRANSPORT, 'boundary': 'personal:phone', 'poll_seconds': 15}
+
+
+def register(store, label, replaces=None):
+    """A new phone: (device id, token). The token is shown once, to the app that asked; only its hash stays
+    (Store.phone_register). replaces: the same phone's earlier device id (the app set up again), which ends. More than
+    PHONES_MAX: the oldest ends."""
+    device, token = 'ph_' + secrets.token_hex(8), TOKEN_PREFIX + secrets.token_urlsafe(32)
+    store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX)
+    return device, token
+
+
+def phones(db):
+    """The phones with a live token, for the Android card: id, name, when it was last heard from, and whether it says
+    notification access is off."""
+    return [{**dict(r), 'access_off': bool(r['access_off_at'])} for r in db.execute(
+        'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+
+
+def gate_passed(config, client, headers):
+    """An upload a hosted Machine's gate passed on without the owner's sign-in (the app's 30-day sign-in ran out): the
+    control plane lets through only POST /api/phone/notifications with a well-formed X-Phone-Token, the body capped and
+    rate limited, and this Machine's Caddy (it alone holds the proxy secret) marks it X-Machine-Route: phone and drops
+    the owner's login. The token is then the only key, checked in accept: the gate never sees a hash. Never on a Machine
+    we don't host (its own Tailscale or Caddy could pass the header on)."""
+    return (client == '127.0.0.1' and headers.get('X-Machine-Route') == 'phone' and TOKEN.fullmatch(headers.get('X-Phone-Token') or '')
+            is not None and str(config.get('manage_url') or '').startswith('https://'))  # machine/sources/gateway.py hosted
+
+
+def device_for(db, token):
+    if not TOKEN.fullmatch(str(token or '')):
+        return None
+    return db.execute('SELECT * FROM phone_devices WHERE token_hash=? AND ended_at IS NULL', (token_hash(token),)).fetchone()
+
+
+class Limits:
+    """Per phone, in memory: REQUESTS_PER_MINUTE requests and PER_HOUR notifications, each over a sliding window. A
+    restart starts them afresh; the inbox cap (INBOX_MAX) holds across restarts."""
+
+    def __init__(self):
+        self.lock, self.seen = threading.Lock(), {}
+
+    def take(self, device, count, clock=time.monotonic):
+        at = clock()
+        with self.lock:
+            requests, notes = self.seen.setdefault(device, ([], []))
+            requests[:] = [t for t in requests if at - t < 60]
+            notes[:] = [(t, n) for t, n in notes if at - t < 3600]
+            if len(requests) >= REQUESTS_PER_MINUTE:
+                raise Refused(429, 'too_many_requests', 60)
+            if sum(n for _, n in notes) + count > PER_HOUR:
+                raise Refused(429, 'too_many_notifications', 600)
+            requests.append(at)
+            notes.append((at, count))
+            if len(self.seen) > 1000:  # more phones than a Machine has (ended ones): forget the one heard from first
+                self.seen.pop(next(iter(self.seen)))
+
+
+LIMITS = Limits()
+
+
+def text_of(item):
+    """What the notification says, as the Gateway's feed has it: 'Title - Text' (the feed's own envelope)."""
+    title = ' '.join(str(item.get('title') or '').split())[:TITLE_MAX]
+    body = str(item.get('text') or '').strip()[:TEXT_MAX]
+    return f'{title} - {body}' if title and body else title or body
+
+
+def envelope(device, item, clock=time.time):
+    """One notification from the app as android_inbox keeps it (the Gateway plugin's envelope, android-feed.ts), or None
+    for one that never comes in: the app's own, ongoing, or a malformed one (ValueError). Its time is at most an hour
+    ahead of the Machine's (AHEAD_MS), so a phone's wrong clock can't hold a notification above every later one.
+    sub_text: Android's line for the account it is about (an address, a workspace), when the app sends one: sealed in
+    the inbox as the text is."""
+    if not isinstance(item, dict):
+        raise ValueError('notification')
+    key, package, at_ms, change = item.get('key'), item.get('package'), item.get('posted_at_ms'), item.get('change', 'posted')
+    if (not isinstance(key, str) or not 0 < len(key) <= KEY_MAX or not isinstance(package, str) or len(package) > 255
+            or not PACKAGE.fullmatch(package) or not isinstance(at_ms, int) or isinstance(at_ms, bool) or not 0 < at_ms < 10 ** 14
+            or change not in ('posted', 'removed')):
+        raise ValueError('notification')
+    if package in OWN_PACKAGES or item.get('ongoing') is True:
+        return None
+    at = min(at_ms, int(clock() * 1000) + AHEAD_MS)  # the identity below keeps the phone's own time: a retry is the same row
+    sub = item.get('subtext')
+    if sub is not None and not isinstance(sub, str):
+        raise ValueError('notification')
+    sub = '' if change == 'removed' else ' '.join((sub or '').split())[:SUB_TEXT_MAX]
+    text = '' if change == 'removed' else text_of(item)
+    sensitive = bool(ONE_TIME_CODE.search(text))
+    if sensitive:
+        text = '[One-time security code omitted]'
+    key_hash = hashlib.sha256(key.encode()).hexdigest()
+    # One row per phone, key, time and change: the same notification sent twice (a retried batch) is one row
+    identity = hashlib.sha256(f'{device}\n{key_hash}\n{at_ms}\n{change}'.encode()).hexdigest()[:40]
+    entry = {'id': 'app:' + identity, 'at_ms': at, 'change': change, 'package_name': package, 'notification_key_hash': key_hash,
+             'text': text, 'security_code_omitted': sensitive, 'device': device}
+    if sub and not ONE_TIME_CODE.search(sub):
+        entry['sub_text'] = sub
+    return entry
+
+
+def accept(store, config, token, body, limits=LIMITS):
+    """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
+    with "access": "off" when Android's notification access is off on it (the card says so). Returns {'accepted': n,
+    'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
+    token). Writes nothing it can't read whole."""
+    if len(body) > BATCH_BYTES:
+        raise Refused(413, 'too_big')
+    with store.connect() as db:
+        device = device_for(db, token)
+    if not device:
+        raise Refused(401, 'unknown_phone')
+    account = app_account(config)
+    if not account:
+        raise Refused(410, 'turned_off')  # Android disconnected on the Machine: the app stops and forgets its token
+    try:
+        batch = json.loads(body)
+        items = batch['notifications']
+        access = batch.get('access', 'on')
+        if not isinstance(items, list) or len(items) > BATCH_MAX or access not in ('on', 'off'):
+            raise ValueError('batch')
+        entries = [e for e in (envelope(device['id'], item) for item in items) if e]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise Refused(400, 'invalid_batch') from None
+    limits.take(device['id'], len(items))
+    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access_off=access == 'off')
+    if accepted is None:
+        raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
+    return {'accepted': accepted, 'duplicates': len(entries) - accepted}
+
+
+def sync_android_app(store, config, account):
+    """The app's phones' notifications into events, as sync_android_feed does for the Gateway's: whole notification-key
+    groups, 100 at a time, the inbox rows deleted and receipted in the same transaction as the events."""
+    with store.connect() as db:
+        rows = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL AND "
+                          "json_extract(payload,'$.notification_key_hash') IN (SELECT json_extract(payload,'$.notification_key_hash') "
+                          "FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL GROUP BY json_extract(payload,'$.notification_key_hash') "
+                          "ORDER BY min(rowid) LIMIT 100) ORDER BY rowid").fetchall()
+        acked = {r['id'] for r in rows if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?', (r['id'], account['id'])).fetchone()}
+        live = phones(db)
+    events, consumed = store.android_feed_batch(account, [r for r in rows if r['id'] not in acked], transport='machine_app')
+    consumed += list(acked)
+    state = store.checkpoint(account['id']) or {}
+    heard = max((p['last_seen'] for p in live if p['last_seen']), default=None)
+    # A phone that went quiet is no failed read (connectors.silent_failure reads it as "Phone disconnected"): any live
+    # one past SILENT_HOURS since its last word (or its token, never heard from). One that says its notification access
+    # is off has its own line on the card instead, never both.
+    cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=SILENT_HOURS)).isoformat()
+    silent = sorted(p['last_seen'] or p['created_at'] for p in live if not p['access_off'] and (p['last_seen'] or p['created_at']) < cutoff)
+    if silent:
+        state['reconciliation_error'] = 'android_offline'
+    else:
+        state.pop('reconciliation_error', None)
+    state.update(mode='incremental', transport='machine_app', phones=len(live), phone_last_seen=heard, phone_silent_since=silent[0] if silent else None,
+                 coverage='Notifications the phone shows while The Machine app has notification access. One-time codes stay out.')
+    # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone
+    store.commit_page(account['id'], state, events, android_inbox_ids=consumed)
+    return {'mode': 'incremental', 'events': len(events), 'more': len(rows) >= 100 and bool(consumed)}

@@ -6,17 +6,17 @@ const {chromium}=await import('./browser.mjs');
 
 // Connections on a hosted Machine, each source in its kind (the status's groups): a sign-in started here comes back here (the control plane's /open to=connect)
 // and the form says how it went: connected, or why the provider's answer was refused (#connect=<provider>/f_..., the
-// reason asked from /_machine/connect-state, never read from the address). GitHub, WhatsApp and the phone sign in right
-// here: their code shows in the form. Every provider's way back is followed, and Reconnect on a card or in Needs you
+// reason asked from /_machine/connect-state, never read from the address). GitHub and WhatsApp sign in right here: their
+// code shows in the form; the phone points to The Machine app on it, or the OpenClaw app's setup code. Every provider's way back is followed, and Reconnect on a card or in Needs you
 // opens the same form, never the account page. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
-const MANAGE='https://app.example.org/setup';
+const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
 let states={},asked=[],posted=[],approved=[],connectors=[];
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;const form=Object.fromEntries(new URLSearchParams(body));posted.push(form);
@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{
    {name:'stripe',service:'stripe',group:'customers',label:'Stripe',what:'Payments.',connected:0,broker:false,hosted_signin:'stripe'},
    {name:'intercom',service:'intercom',group:'customers',label:'Intercom',connected:0,broker:false,account_page:'source-intercom',hosted_signin:'intercom'},
    {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp'},
-   {name:'android',service:'android',group:'other',label:'Android phone',connected:0,broker:false,hosted_signin:'android'},
+   {name:'android',service:'android',group:'other',label:'Android phone',connected:0,broker:false,hosted_signin:'android',phone_app:true},
    {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'}]}));return}
   res.end('{}');return}
  res.end('{}');
@@ -137,9 +137,17 @@ try{
   await box(page).getByRole('button',{name:'Get a code'}).click();
   await box(page).getByText('WXYZ-1234').waitFor({timeout:10000});
   assert.deepEqual([posted.at(-1).way,posted.at(-1).phone],['code','+32 470 12 34 56']);
-  // The phone: its setup code, the pairing request to approve, and how the phone is
-  await page.goto('about:blank');await page.goto(base+'/#connections=other');
+  // The phone: The Machine app on it reads its notifications; no setup code, no sign-in away from here
+  await page.goto('about:blank');await page.goto(base+'/#connections=other');const sent=posted.length;
   await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Open The Machine app on your phone and allow notification access.').waitFor();
+  assert.equal(await box(page).locator('input[name="signin-scope"], img.connect-qr, [data-signin-go]').count(),0,'no Work or Personal, code or sign-in for a phone');
+  assert.equal(posted.length,sent);
+  assert.equal(await box(page).locator('h3').innerText(),'Android phone');
+  assert.equal(await box(page).getByRole('link',{name:'Google Play'}).getAttribute('href'),PLAY);
+  await shot(page,`android-phone-${tag}`);
+  // The OpenClaw app instead: its setup code, the pairing request to approve, and how the phone is
+  await box(page).getByRole('button',{name:'Use the OpenClaw app instead'}).click();
   await box(page).getByRole('button',{name:'Show a setup code'}).waitFor();
   assert.equal(await box(page).locator('input[name="signin-scope"]').count(),0,'no Work or Personal for a phone');
   states={'android/c_00000000000000cc':{state:'phone',code:'setup-code-fixture',qr:true,until:Math.floor(Date.now()/1000)+600,
@@ -149,7 +157,7 @@ try{
   assert.equal(posted.at(-1).source,'android');
   assert.equal(await box(page).locator('img.connect-qr').count(),1);
   await box(page).getByText('Pixel 9 is paired but not connected. Open the OpenClaw app on it.').waitFor();
-  await shot(page,`android-phone-${tag}`);
+  await shot(page,`android-openclaw-${tag}`);
   approved=[];await box(page).getByRole('button',{name:'Approve'}).click();
   await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Approved'));
   assert.deepEqual(approved,[{kind:'device',request_id:'req-000000001'}]);

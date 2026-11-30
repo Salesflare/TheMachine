@@ -14,6 +14,7 @@ import graph
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
+from machine.sources import phone_app
 from machine.sources.calendar import sync_calendar
 from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, sync_report_service
 from machine.sources.gateway import sync_gateway
@@ -458,6 +459,8 @@ def sync_source(store, config, account):
     if service == 'gateway':
         return sync_gateway(store, config, account)
     if service == 'android':
+        if account['transport'] == phone_app.TRANSPORT:  # The Machine's own app on the phone
+            return phone_app.sync_android_app(store, config, account)
         return sync_android_preferred(store, config, account) if account['transport'] == 'openclaw-feed' else sync_android(store, config, account)
     plugin = load_connector(service)
     if plugin is None:

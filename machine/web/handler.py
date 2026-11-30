@@ -41,6 +41,7 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
+from machine.sources import phone_app
 from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
@@ -82,6 +83,7 @@ from machine.owner_error import OwnerError
 
 
 UPLOAD_REQUEST_BYTES = 9 * 1024 * 1024
+PHONE_UPLOAD = '/api/phone/notifications'  # The Machine app's notification batches (machine/sources/phone_app.py)
 # A browser no person sits at (headless Chrome, PhantomJS, Playwright's own headless shell): its page never counts as
 # the owner using the dashboard (notify_active), so it can't wake the night's reviews (machine/night_pause.py)
 AUTOMATED_AGENT = re.compile(r'Headless|PhantomJS|Playwright', re.I)
@@ -1145,6 +1147,37 @@ def make_handler(app):
             self.send_header('Content-Length', '0')
             self.end_headers()
 
+        def phone_upload(self):
+            """The Machine app's notifications from the owner's phone (machine/sources/phone_app.py): the dashboard's own
+            sign-in (the hosted gate's, or Tailscale) and the phone's token, both; or, on a hosted Machine once the app's
+            30-day sign-in ran out, the token alone, as the gate passed it on (phone_app.gate_passed). Nothing from the
+            request is logged."""
+            if not self.owner() and not phone_app.gate_passed(app.config, self.client_address[0], self.headers):
+                self.output(403, {'error': 'Unauthorized'})
+                return
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                size = -1
+            if not 0 < size <= phone_app.BATCH_BYTES:
+                self.close_connection = True
+                self.output(413 if size > 0 else 400, {'error': 'too_big' if size > 0 else 'invalid_batch'})
+                return
+            try:
+                body = self.rfile.read(size)
+            except OSError:
+                self.close_connection = True
+                return
+            if len(body) < size:
+                self.close_connection = True
+                return
+            try:
+                self.output(200, phone_app.accept(app.store, app.config, self.headers.get('X-Phone-Token', ''), body))
+            except phone_app.Refused as refused:
+                self.output(refused.status, {'error': refused.reason, **({'retry_after': refused.retry_after} if refused.retry_after else {})})
+            except sqlite3.OperationalError:  # a busy database: the phone keeps them and tries again
+                self.output(503, {'error': 'busy', 'retry_after': 60})
+
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
             if route in ai_access.PUBLIC_POST:
@@ -1160,6 +1193,9 @@ def make_handler(app):
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('Content-Length', '0')
                 self.end_headers()
+                return
+            if route == PHONE_UPLOAD:
+                self.phone_upload()
                 return
             internal = self.internal()
             csrf = dashboard_csrf(app.token, app.config['tailscale_owner'])

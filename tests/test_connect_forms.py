@@ -335,11 +335,13 @@ class FormTest(unittest.TestCase):
     def test_hosted_github_whatsapp_and_the_phone_sign_in_on_the_dashboard_itself(self):
         self.app.config['manage_url'] = 'https://cp.example.org/setup'
         sources = {s['name']: s for s in self.act('connect_sources', {})['sources']}
-        # their code (GitHub's, WhatsApp's QR or pairing code, the phone app's setup code) shows in + Add's form, never a
-        # link away to the account
-        for name in ('github', 'whatsapp', 'android'):
+        # their code (GitHub's, WhatsApp's QR or pairing code) shows in + Add's form, never a link away to the account
+        for name in ('github', 'whatsapp'):
             with self.subTest(name):
                 self.assertEqual((sources[name].get('hosted_signin'), sources[name].get('account_page')), (name, None))
+        # the phone: The Machine app on it first, the OpenClaw app's setup code the other way, never the account page
+        android = sources['android']
+        self.assertEqual((android.get('phone_app'), android.get('hosted_signin'), android.get('account_page')), (True, 'android', None))
         self.assertFalse(sources['linkedin'].get('account_page') or sources['linkedin'].get('hosted_signin'))
 
     def test_a_rerun_fix_reads_as_try_again(self):

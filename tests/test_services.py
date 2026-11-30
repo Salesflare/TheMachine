@@ -136,7 +136,7 @@ BEFORE = {
         'notion': 'Notion', 'granola': 'Granola', 'google_meet': 'Google Meet', 'rss': 'RSS', 'web_page': 'Web page', 'gateway': 'Machine health'},
     'names.TRANSPORT_SERVICES': {
         'gog': 'gmail', 'gogcli': 'gmail', 'wacli': 'whatsapp', 'wacli-local': 'whatsapp', 'existing_wacli_local_store': 'whatsapp',
-        'openclaw-feed': 'android', 'existing_openclaw_feed': 'android', 'journald': 'gateway', 'telegram_mirror': 'telegram',
+        'openclaw-feed': 'android', 'existing_openclaw_feed': 'android', 'app-feed': 'android', 'journald': 'gateway', 'telegram_mirror': 'telegram',
         'telegram_mirror_store': 'telegram', 'signal_mirror': 'signal', 'signal_mirror_store': 'signal', 'himalaya': 'gmail',
         'msgraph': 'outlook', 'msgraph-cli': 'outlook', 'gh': 'github', 'linkedin-inbox': 'linkedin', 'x-inbox': 'x',
         'salesflare-rest': 'salesflare'},

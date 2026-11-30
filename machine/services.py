@@ -74,7 +74,7 @@ SERVICES = {
                    'transports': ('salesflare-rest',)},
     'salesforce': {**_NO, 'name': 'Salesforce', 'short': 'Salesforce', 'unit': 'updates', 'group': CUSTOMERS, 'signin': 'salesforce'},
     'android': {**_NO, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
-                'transports': ('openclaw-feed', 'existing_openclaw_feed')},
+                'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed')},
     'whatsapp': {**_NO, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT,
                  'transports': ('wacli', 'wacli-local', 'existing_wacli_local_store')},
     'telegram': {**_NO, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT,

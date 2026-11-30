@@ -12,10 +12,15 @@ const connectors=[
  {id:'phone',service:'android',boundary:'personal',display_name:'Pixel',poll_seconds:15,last_success:ago(0.01),error:'android_offline',silent_since:ago(40),total:5000,signals_24h:0,state:JSON.stringify({transport:'existing_feed_with_reconciliation',reconciliation_error:'android_offline'}),
   sync_activity:[{at:ago(0.01),status:'success',signals:0},{at:ago(0.1),status:'failed',error:'android_offline'},{at:ago(0.2),status:'success',signals:0}]},
  {id:'feed',service:'rss',boundary:'work',display_name:'News',poll_seconds:300,last_success:ago(0.05),error:'timeout',silent_since:ago(6),total:900,signals_24h:3},
- {id:'gh',service:'github',boundary:'work',display_name:'GitHub',poll_seconds:600,last_success:ago(0.05),total:40}];
-const server=createServer((req,res)=>{
+ {id:'gh',service:'github',boundary:'work',display_name:'GitHub',poll_seconds:600,last_success:ago(0.05),total:40},
+ // The Machine app's phones (transport app-feed): each with when it was last heard and Remove
+ {id:'phone-2',service:'android',boundary:'personal',display_name:'Phone notifications',poll_seconds:60,last_success:ago(0.02),total:12,signals_24h:2,
+  transport:'app-feed',phones:[{id:'ph_0123456789abcdef',label:'Moto G',last_seen:ago(0.02)},{id:'ph_fedcba9876543210',label:'Galaxy S24',last_seen:null}]}];
+let removed=[];
+const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action==='phone_notifications_remove')removed.push(args.id);res.end('{"ok":true}');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors}));return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}');
@@ -32,7 +37,7 @@ try{
   await page.locator('#badge-health').filter({hasText:/\d/}).waitFor({state:'attached'});
   assert.equal(await page.locator('#badge-health').textContent(),'1');  // the phone needs the owner
   const needs=(await page.locator('#needs-you').textContent());
-  assert.match(needs,/Pixel is not connected\. Open the OpenClaw app on it\./);
+  assert.match(needs,/Pixel is not connected\. Open OpenClaw on it\./);
   assert.doesNotMatch(needs,/sign in/i);
   await page.evaluate(()=>{const b=document.querySelector('nav [data-tab="health"]');if(typeof drawerOpen==='function'&&!b.checkVisibility())drawerOpen();b.click()});
   const card=name=>page.locator('#connectors article',{hasText:name});
@@ -48,6 +53,15 @@ try{
   for(const name of ['Pixel','News'])assert.doesNotMatch(await card(name).textContent(),/Last sync|Not synced yet/,name);  // silent: no "just now" next to the warning
   assert.match(await card('GitHub').textContent(),/Last sync/);
   if(process.env.SHOTS){await card('Pixel').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOTS}/phone-silent-${width}x${height}-${scheme}.png`})}
+  // The Machine app's card: its phones, no OpenClaw words, and Remove ends that one phone
+  const app=card('Phone notifications');await app.locator('[data-conn-open]').click();
+  await app.locator('[data-phone-remove]').first().waitFor();
+  assert.match(await app.textContent(),/Moto GLast heard .+Galaxy S24Not heard from yet/);
+  assert.doesNotMatch(await app.textContent(),/OpenClaw/);
+  if(process.env.SHOTS){await app.scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOTS}/phone-app-${width}x${height}-${scheme}.png`})}
+  removed=[];await app.locator('[data-phone-remove="ph_fedcba9876543210"]').click();
+  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Removed'));
+  assert.deepEqual(removed,['ph_fedcba9876543210']);
   await context.close();
  }
  assert.deepEqual(errors,[]);

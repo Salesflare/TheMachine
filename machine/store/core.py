@@ -191,6 +191,9 @@ class StoreCore:
               CREATE TABLE IF NOT EXISTS android_inbox(id TEXT PRIMARY KEY,payload TEXT NOT NULL,received_at TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS android_receipts(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,processed_at TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS android_feed_health(id INTEGER PRIMARY KEY,last_checked TEXT,last_recorded TEXT,error TEXT);
+              CREATE TABLE IF NOT EXISTS phone_devices(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL,
+                last_seen TEXT,received INTEGER NOT NULL DEFAULT 0,ended_at TEXT,ended_why TEXT,access_off_at TEXT);
+              CREATE INDEX IF NOT EXISTS phone_devices_token ON phone_devices(token_hash);
               CREATE TABLE IF NOT EXISTS events(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, source_id TEXT NOT NULL,
                 kind TEXT NOT NULL, occurred_at TEXT NOT NULL, title TEXT NOT NULL,

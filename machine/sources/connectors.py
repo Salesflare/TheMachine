@@ -535,10 +535,14 @@ def silent_failure(db, account, checkpoint, at=None):
                           "ORDER BY at DESC,rowid DESC", (account['id'], cutoff, stamp.isoformat())).fetchall()
     # A phone out of reach is no failed read (android.sync_android_preferred): its checkpoint says so instead.
     try:
-        phone_away = account.get('service') == 'android' and \
-            json.loads(checkpoint['state'] or '{}').get('reconciliation_error') == 'android_offline'
-    except (IndexError, KeyError, TypeError, ValueError):
-        phone_away = False
+        state = json.loads(checkpoint['state'] or '{}')
+        phone_away = account.get('service') == 'android' and state.get('reconciliation_error') == 'android_offline'
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
+        state, phone_away = {}, False
+    # The Machine app's phones check in every hour (phone_app.SILENT_HOURS): missed check-ins say it, however quiet
+    # the notifications themselves are
+    if phone_away and state.get('transport') == 'machine_app' and state.get('phone_silent_since'):
+        return {'error': 'android_offline', 'silent_since': state['phone_silent_since']}
     # Keeps failing: several failed reads in the window, the latest within the last hour.
     if phone_away:
         error = 'android_offline'

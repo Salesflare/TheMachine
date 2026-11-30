@@ -327,12 +327,67 @@ class EventsStore:
                            'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
             return {'observations_before':len(originals), 'signals_after':len(events), 'removed':len(originals)-len(events)}
 
-    def android_feed_batch(self, account, rows, read_existing=True, settle=True):
+    def phone_register(self, device, token_hash, label, replaces=None, keep=10):
+        """A phone of The Machine app (machine/sources/phone_app.py): only its token's hash is kept. replaces: the same
+        phone's earlier device id, which ends; beyond `keep` live phones the oldest ends."""
+        with self.connect() as db:
+            if replaces:
+                self.phone_revoke(replaces, 'replaced', db)
+            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why) '
+                       'VALUES(?,?,?,?,NULL,0,NULL,NULL)', (device, token_hash, label, now()))
+            for row in db.execute('SELECT id FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at DESC,rowid DESC').fetchall()[keep:]:
+                self.phone_revoke(row['id'], 'too_many', db)
+
+    def phone_revoke(self, device=None, why='removed', db=None):
+        """End a phone's token (every phone's with device None): it can't upload again, and what it sent that wasn't read
+        yet (its rows still waiting in android_inbox) goes too. The row stays (who, since when, how much it brought, why
+        it ended); what it already brought in stays."""
+        if db is None:
+            with self.connect() as db:
+                return self.phone_revoke(device, why, db)
+        where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
+        if device is not None:
+            db.execute("DELETE FROM android_inbox WHERE json_extract(payload,'$.device')=?", (device,))
+        else:
+            db.execute("DELETE FROM android_inbox WHERE json_extract(payload,'$.device') IS NOT NULL")
+        return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
+                          (now(), why, *args)).rowcount
+
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access_off=False):
+        """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
+        taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
+        access_off: the app says Android's notification access is off on it (its hourly call): kept as access_off_at, and
+        the phone counts as not heard from (last_seen stays); any other upload clears it."""
+        stamp, accepted = now(), 0
+        with self.connect() as db:
+            if entries and db.execute('SELECT count(*) FROM android_inbox').fetchone()[0] + len(entries) > inbox_max:
+                return None
+            for entry in entries:
+                sealed = entry
+                if self.sealer:  # its words, and the account line Android shows with them, sealed
+                    sealed = {**entry, **{k: self.sealer.seal_inbox(entry[k]) for k in ('text', 'sub_text') if k in entry}}
+                accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
+                                       'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
+                                       (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
+            if access_off:
+                db.execute('UPDATE phone_devices SET received=received+?,access_off_at=coalesce(access_off_at,?) WHERE id=?',
+                           (accepted, stamp, device))
+            else:
+                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL WHERE id=?',
+                           (stamp, accepted, device))
+        return accepted
+
+    def android_feed_batch(self, account, rows, read_existing=True, settle=True, transport='existing_openclaw_feed'):
+        """transport: how they came, kept on each event: the Gateway's feed, or 'machine_app' (machine/sources/phone_app.py)."""
+        coverage = ('Latest notification per key while The Machine app has notification access; phone gaps possible.'
+                    if transport == 'machine_app' else 'Latest forwarded preview per notification; queue/phone gaps possible.')
         groups = {}
         for row in rows:
             raw = json.loads(row['payload'])
             if 'text' in raw:  # sealed by the Gateway's plugin
                 raw['text'] = message_seal.open_inbox(self.sealer, raw['text'])
+            if 'sub_text' in raw:  # The Machine app's account line (phone_app.envelope), sealed as the text
+                raw['sub_text'] = message_seal.open_inbox(self.sealer, raw['sub_text'])
             groups.setdefault(raw['notification_key_hash'], []).append((row, raw))
         events, consumed = {}, []
         current = dt.datetime.fromisoformat(now())
@@ -363,10 +418,10 @@ class EventsStore:
                                                      last_notification_event_id=raw['id'])
                             events[event['source_id']] = json.loads(encoded(event))
                         continue
-                    if event and event['metadata'].get('transport') != 'existing_openclaw_feed':
+                    if event and event['metadata'].get('transport') != transport:
                         # Adopt an exactly keyed recovery snapshot. Retain its
                         # stable identity; subsequent feed updates then coalesce.
-                        event['metadata']['transport'] = 'existing_openclaw_feed'
+                        event['metadata']['transport'] = transport
                     if not event or not event['metadata'].get('is_active', True):
                         package = raw['package_name']
                         event = {'account_id': account['id'], 'source_id': 'notification:' + key + ':' + raw['id'],
@@ -375,13 +430,14 @@ class EventsStore:
                                  'title':'', 'body':'', 'deleted':False,
                                  'metadata':{'package_name':package, 'app_name':android_app_name(package),
                                      'app_name_source':'known_package_label' if package in ANDROID_APP_NAMES else 'package_id_fallback',
-                                     'notification_key_hash':key, 'source_account':'unknown', 'transport':'existing_openclaw_feed',
-                                     'truncated':True, 'coverage':'Latest forwarded preview per notification; queue/phone gaps possible.',
+                                     'notification_key_hash':key, 'source_account':'unknown', 'transport':transport,
+                                     'truncated':True, 'coverage':coverage,
                                      'updates_merged':0}}
                     # no text (a group's summary notification): the app by name, never its package id
                     package = event['metadata']['package_name']
                     event['title'] = (android_text_shown(raw.get('text'), package) or android_app_shown(package))[:1000]
-                    event['body'] = raw.get('text','')[:40000]
+                    # the app's account line after the text, as the OpenClaw path adds subText (android.py android_event)
+                    event['body'] = '\n'.join(x for x in (raw.get('text', ''), raw.get('sub_text', '')) if x)[:40000]
                     event['metadata'].update(is_active=True, change='posted',
                         security_code_omitted=raw.get('security_code_omitted',False),
                         last_notification_event_ms=raw['at_ms'], last_notification_event_id=raw['id'],
@@ -427,7 +483,7 @@ class EventsStore:
                 if os.environ.get('MESSAGE_SEAL_AUDIT') and (leaks := message_seal.plain_leaks(event, state)):
                     raise AssertionError(f"{event['kind']} keeps message text in the clear in {', '.join(leaks)}")
                 digest_event = event
-                if event['kind'] == 'android.notification' and event['metadata'].get('transport') == 'existing_openclaw_feed':
+                if event['kind'] == 'android.notification' and event['metadata'].get('transport') in ('existing_openclaw_feed', 'machine_app'):
                     digest_event = {**event, 'metadata':{k:v for k,v in event['metadata'].items()
                         if k not in ('is_active','last_notification_event_ms','last_notification_event_id','updates_merged','snapshot_content_hash','snapshot_checked_at')}}
                 if event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict):
