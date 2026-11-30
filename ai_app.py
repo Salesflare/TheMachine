@@ -595,7 +595,7 @@ class AiApp:
         on a calendar shared with the owner stays out. Never an invite's description or notes, Messages on or off: the
         join link comes from the call and location fields only. Titles and places as meeting_titles has them: an event
         a connected AI may not read (Only you, sensitive, private, or personal for Work only) shows its time alone.
-        Connected AIs get it once ai_calendar is on (ai_access.FLAGGED); Siri on the owner's phone calls it directly."""
+        Connected AIs get it once ai_calendar is on (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, args.get('area'))
         tz = timeutil.local_tz()
         try:

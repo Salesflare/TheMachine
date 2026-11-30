@@ -219,11 +219,10 @@ AI](intelligence.md#import-from-another-ai)).
 
 ### Behind a flag
 
-A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; `ai_calendar` for `list_events`,
-`ai_spoken_brief` for `get_spoken_brief`, both false by default, [Configuration](configuration.md)). Off, `tools/list`,
-`initialize`'s instructions and `server/discover` are byte for byte as before the tool, and a call to it is an unknown
-tool. On, it is listed in `TOOLS`' order, and `FLAGGED_WORDS` adds its word to the instructions. Siri on the owner's own
-phone app isn't a connection: it calls the tool's `ai_tool_` method itself, flag or not.
+A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
+default, [Configuration](configuration.md)). Off, `tools/list`, `initialize`'s instructions and `server/discover` are
+byte for byte as before the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
+`FLAGGED_WORDS` adds its word to the instructions.
 
 ## Learnings and the brief
 

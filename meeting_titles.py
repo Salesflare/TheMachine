@@ -1,4 +1,4 @@
-"""Meeting titles for a connected AI (ai_app.py: list_events, get_spoken_brief). A calendar event's title is other
+"""Meeting titles for a connected AI (ai_app.py). A calendar event's title is other
 people's text, so what goes out is:
 
 - never for an event a connected AI may not read, by the messages' own rule (knowledge.held): an Only you board's or
@@ -11,7 +11,7 @@ people's text, so what goes out is:
 
 A meeting's link to join (join_link) comes from its call and location fields only, never the invite's description.
 
-One rule for both tools, so a meeting the spoken brief keeps quiet about never shows in list_events, and the other way."""
+One rule for every tool that tells a connected AI about a meeting, so none of them says more than another."""
 import json
 import re
 import sqlite3

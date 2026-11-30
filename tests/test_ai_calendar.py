@@ -152,7 +152,7 @@ class Calendar(Base):
             db.execute('UPDATE suggestions SET deliver_after=? WHERE id=?', ('2026-11-30T20:00:00+00:00', self.work_card))
         self.assertEqual(self.events()['due_todos'], [])
 
-    def test_off_by_default_mcp_as_before_and_siri_still_reads_it(self):
+    def test_off_by_default_mcp_as_before_and_the_owners_own_path_still_reads_it(self):
         self.app.config.pop('ai_calendar')
         self.assertEqual(ai_access.flags_on(self.app.config), frozenset())
         _, tokens = self.signed_in('read')
@@ -164,8 +164,8 @@ class Calendar(Base):
         self.assertNotIn('calendar', ai_access.INSTRUCTIONS)
         _, _, refused = self.call(bearer, params={'name': 'list_events', 'arguments': {}})
         self.assertEqual(refused['error']['message'], 'Unknown tool')
-        # Siri on the owner's own phone app isn't a connection: it calls the tool itself (machine/app/siri.py)
-        owner = {'id': 'siri', 'name': 'Siri', 'area': 'both', 'messages': False}
+        # The owner's own path isn't a connection: it calls the tool itself
+        owner = {'id': 'owner', 'name': 'Owner', 'area': 'both', 'messages': False}
         out, _ = self.app.ai_tool_list_events(owner, {})
         self.assertEqual(len(out['events']), 2)
         self.app.config['ai_calendar'] = 'yes'  # only true turns it on
