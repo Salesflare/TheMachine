@@ -279,18 +279,24 @@ class SharedGraph(unittest.TestCase):
             'account_id': 'cal', 'source_id': f'cal-{n}', 'kind': 'calendar.event', 'occurred_at': ago(1, n), 'title': title, 'body': 'Agenda', 'deleted': False,
             'metadata': {'organizer': {'email': 'own1@acme.example'}, 'attendees': [{'email': 'own1@acme.example'}, *({'email': g} for g in guests)],
                          'end_at': ago(1, n)}}
+        cancelled, declined = meet(6, 'Called off', 'lee@client.example'), meet(7, 'Said no', 'lee@client.example')
+        cancelled['metadata']['status'] = 'cancelled'
+        declined['metadata']['attendees'][0].update({'self': True, 'responseStatus': 'declined'})
         self.add(self.own, meet(1, 'Renewal walkthrough', 'lee@client.example'), meet(2, 'Intro with Vera', 'lee@client.example', 'vera@secret.example'),
-                 meet(3, 'Team sync', 'adm2@acme.example'), meet(4, 'Price talk', 'lee@client.example'), meet(5, 'Follow-up call', 'lee@client.example'))
+                 meet(3, 'Team sync', 'adm2@acme.example'), meet(4, 'Price talk', 'lee@client.example'), meet(5, 'Follow-up call', 'lee@client.example'),
+                 cancelled, declined, meet(8, 'Room sync', 'adm2@acme.example', 'conference-room-3@buildingco.onmicrosoft.com'))
         with self.own.store.connect() as db:
             sg.keep_private(db, 'email:vera@secret.example')
         self.judge(self.own, ('cal-1', 'client', 'Olive walked Lee through the renewal'), ('cal-2', 'client', 'Olive met Lee and Vera'),
-                   ('cal-3', 'client', 'Olive and Ada synced'), ('cal-4', 'sensitive', 'Olive and Lee talked price'))
+                   ('cal-3', 'client', 'Olive and Ada synced'), ('cal-4', 'sensitive', 'Olive and Lee talked price'),
+                   ('cal-6', 'client', 'Olive and Lee called it off'), ('cal-7', 'client', 'Olive skipped Lee'), ('cal-8', 'client', 'Olive and Ada in a room'))
         with self.own.store.connect() as db:
             scope = sg.Scope(db, ['work', 'cal'], {'acme.example'}, {'own1@acme.example'})
             row = lambda source: {**dict(db.execute('SELECT * FROM events WHERE source_id=?', (source,)).fetchone()),
                                   'metadata': json.loads(db.execute('SELECT metadata FROM events WHERE source_id=?', (source,)).fetchone()[0])}
-            views = {s: sg.visibility(db, scope, row(s)) for s in ('cal-1', 'cal-2', 'cal-3', 'cal-4', 'cal-5')}
-            self.assertEqual(views, {'cal-1': 'team', 'cal-2': 'private', 'cal-3': 'internal', 'cal-4': 'sensitive', 'cal-5': 'pending'})
+            views = {s: sg.visibility(db, scope, row(s)) for s in ('cal-1', 'cal-2', 'cal-3', 'cal-4', 'cal-5', 'cal-6', 'cal-7', 'cal-8')}
+            self.assertEqual(views, {'cal-1': 'team', 'cal-2': 'private', 'cal-3': 'internal', 'cal-4': 'sensitive', 'cal-5': 'pending',
+                                     'cal-6': 'other', 'cal-7': 'other', 'cal-8': 'internal'})  # called off, said no to, a room is no client
             self.assertEqual(scope.company(row('cal-1')['metadata']), 'Client')  # its label says who it is with
             waiting = [x for x in sg.unjudged(db, scope, 20) if x['event_id'] == row('cal-5')['id']]
             self.assertEqual(len(waiting), 1)  # the history pass judges it, with who was on it
@@ -301,10 +307,23 @@ class SharedGraph(unittest.TestCase):
             lee = next(json.loads(r['body']) for r in self.team(box) if r['kind'] == 'person' and json.loads(r['body'])['name'] == 'Lee Park')
             lines = {x['line'] for x in lee['timeline']}
             self.assertIn('Olive walked Lee through the renewal', lines)
-            self.assertFalse(lines & {'Olive met Lee and Vera', 'Olive and Ada synced', 'Olive and Lee talked price'})
+            self.assertFalse(lines & {'Olive met Lee and Vera', 'Olive and Ada synced', 'Olive and Lee talked price', 'Olive and Lee called it off',
+                                      'Olive skipped Lee', 'Olive and Ada in a room'})
             sent = self.received(box)
             self.assertNotIn('Renewal walkthrough', sent)  # the meeting itself stays: only its line goes
             self.assertNotIn('Agenda', sent)
+        # Nothing said in it is drawn on for the team either: no promise of it in a meeting-context answer (nor brief
+        # facts or learnings, which read the same gate), unlike a client email's
+        with self.own.store.connect() as db:
+            gate, stamp = self.own.team_gate(db, FLEET), timeutil.now()
+            ev = lambda s: dict(db.execute('SELECT id,account_id,kind,metadata FROM events WHERE source_id=?', (s,)).fetchone())
+            self.assertEqual((gate(ev('work-1')), gate(ev('cal-1'))), (True, False))
+            for s in ('cal-1', 'work-1'):
+                db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('mine','Lee',?,?,?,?,'open',?,?)",
+                           (f'Promise in {s}', stamp, ev(s)['id'], ev(s)['account_id'], stamp, stamp))
+                db.execute('INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,0)', ('email:lee@client.example', ev(s)['id'], stamp))
+            opened = fleet._shared_promises(db, 'email:lee@client.example', ['work', 'cal'], gate)
+            self.assertEqual([p['what'] for p in opened['you_promised']], ['Promise in work-1'])
 
     def brief(self, box):
         with box.store.connect() as db:

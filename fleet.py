@@ -2036,14 +2036,14 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def team_gate(self, db, fleet):
         """Whether one event is something the Team Graph shares with this Work Fleet's team, or None while this Machine
         doesn't share its Graph with that Fleet: what a teammate's ask may be answered from by itself (brief facts, who
-        knows someone, meeting context) and what team learnings are read from (fleet_learnings.py)."""
+        knows someone, meeting context) and what team learnings are read from (fleet_learnings.py); no meeting on no board (whole)."""
         ref = self.ref(fleet)
         if self._graph_group(db, ref) is None:
             return None
         scope = self.scopes(db).get(ref)
         if not scope:
             return None
-        return lambda event: shared_graph.label(shared_graph.visibility(db, scope, event)) == 'team'
+        return lambda event: shared_graph.shared_graph_private.whole(scope, event) and shared_graph.label(shared_graph.visibility(db, scope, event)) == 'team'
 
     def learn_inputs(self, db, fleet):
         """What a team learnings pass reads for one Work Fleet (fleet_learnings.evidence), or None: only a Standard Work

@@ -675,6 +675,8 @@ def visibility(db, scope, event):
         return None  # a teammate's mail or notes seen through the CRM: theirs to share, not even on a board shared by name
     item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items)
     meeting = item or event['kind'] in MEETING_KINDS  # its guests are in no from/to/cc, on a board or not: read them all
+    if meeting and not item and shared_graph_private.skipped(metadata, scope.mine):
+        return 'other'  # canceled, or the owner declined: it never happened, so no line goes for it
     people = item_people(metadata) if meeting else addresses(metadata)
     slack = event['kind'] == 'slack.message'
     if slack:
@@ -1145,10 +1147,6 @@ def rule_key(metadata, scope):
     return None, ''
 
 
-def _meets(key, metadata):
-    return any(a == key or '@' + a.rsplit('@', 1)[-1] == key for a in item_people(metadata))
-
-
 def suggest_rule(db, scope, event_id, choice):
     """After a hand choice (team or private): when the owner chose the same way on SUGGEST_AFTER threads with one
     company and there is no rule yet, the rule to ask about, once: {key, name, choice}. Else None."""
@@ -1164,7 +1162,7 @@ def suggest_rule(db, scope, event_id, choice):
         return None
     same = 0
     for r in db.execute('SELECT e.metadata FROM share_threads s JOIN events e ON e.id=s.event_id WHERE s.hand=?', (choice,)):
-        if _meets(key, json.loads(r['metadata'] or '{}')):
+        if shared_graph_private.meets(key, json.loads(r['metadata'] or '{}')):
             same += 1
     if same < SUGGEST_AFTER:
         return None

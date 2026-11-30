@@ -110,7 +110,10 @@ Work records are shared by default:
 - **Who is on a meeting** (a calendar event, its notes or transcript) is its organizer, guests and host
   (`item_people`), on a board or not: they are in no from, to or cc. A client meeting on no board goes as its line on
   the Timeline only, never the meeting itself; one with someone kept private, only colleagues, or judged sensitive
-  stays. The history pass judges meetings the review never did, with their guests.
+  stays, and so does one that was canceled or the owner declined. A meeting room is no one (`graph.room_like`), so an
+  outside room address doesn't make a colleagues-only meeting a client's. Nothing said in such a meeting is drawn on
+  for the team either (`whole`, in `Fleet.team_gate`): no brief facts, promises in meeting context or learnings from
+  it. The history pass judges meetings the review never did, with their guests.
 
 - **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `crm.py`), else whoever in the
   team is closest. It travels only with a record that is shared anyway, and so do its own fields and tags
