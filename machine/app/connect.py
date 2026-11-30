@@ -300,7 +300,10 @@ class ConnectApp:
                 if account.get('member_name') and (account.get('workspace_name') or account.get('workspace')) else None
             session.update(account=account['id'], restarting=False if live else restart_self(3), live=live, state='done', guessed=guessed, who=who)
         except onboarding.SetupError as error:
-            session.update(state='cancelled' if session['ui'].cancelled else 'failed', error=error.message, fix=error.fix)
+            if error.code:  # the redacted label behind the owner's words, kept where a later look finds it
+                LOG.warning('connect source=%s failed code=%s', session['source'], error.code)
+            session.update(state='cancelled' if session['ui'].cancelled else 'failed', error=error.message, fix=error.fix,
+                           learn=error.learn)
         except subprocess.TimeoutExpired:  # a step waited on something that never answered: nothing is wrong with what was typed
             LOG.error('connect source=%s error=TimeoutExpired', session['source'])
             session.update(state='failed', error='It took too long to answer', fix='try again in a minute')
@@ -322,7 +325,7 @@ class ConnectApp:
         return {d for d in found if onboarding.company_of('a@' + d)}
 
     def connect_view(self, session):
-        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'account', 'restarting', 'live', 'guessed', 'who')}}
+        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'account', 'restarting', 'live', 'guessed', 'who')}}
         if view['state'] in ('failed', 'cancelled'):
             # A setup that ended without its source never keeps the steps that went well above that ("WhatsApp: linked",
             # "Connected. Reading your chats now."): they read as if it worked. What stopped it and what to do is the view.

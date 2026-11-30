@@ -25,6 +25,15 @@ On a hosted Machine:
 
 On your own computer, pair the phone in the OpenClaw app, then run `assistant connect android`.
 
+## Phone not connected
+
+Open the OpenClaw app on the phone, then try again.
+
+A new phone needs pairing first:
+
+- On a hosted Machine: press **Show a setup code** and scan it in the OpenClaw app, as in Connect it.
+- On your own computer: run `openclaw qr` in a terminal, then scan the code in the OpenClaw app.
+
 ## Remove it
 
 - In the dashboard: **Connections**, open Android, **Details**, then **Disconnect**.

@@ -61,6 +61,12 @@ class CliError(Exception):
     pass
 
 
+def setup_failed(error):
+    """A SetupError in a terminal: its words and fix, then its code on a line of its own (for developers: Microsoft's
+    no_lasting_access, declined and expired read alike otherwise)."""
+    return CliError(error.message + (f'\n  fix: {error.fix}' if error.fix else '') + (f'\n  code: {error.code}' if error.code else ''))
+
+
 def load_config(path):
     global TZ
     try:
@@ -649,7 +655,7 @@ def cmd_connect(config, args):
     try:
         google_pair.connect(onboarding, args.config, args.source, onboarding.UI(), args.account)
     except onboarding.SetupError as error:
-        raise CliError(error.message + (f'\n  fix: {error.fix}' if error.fix else '')) from None
+        raise setup_failed(error) from None
     except (KeyboardInterrupt, EOFError):
         raise CliError('stopped; nothing was saved to config.json') from None
     except Exception as error:  # say what broke instead of a traceback; config.json is only written after a good read
@@ -677,7 +683,7 @@ def cmd_telegram(config, args):
     try:
         notes = onboarding.set_telegram(args.config, args.owner if args.state == 'on' else None, remove_bot=args.remove_bot)
     except onboarding.SetupError as error:
-        raise CliError(error.message + (f'\n  fix: {error.fix}' if error.fix else '')) from None
+        raise setup_failed(error) from None
     if args.json:
         return out_json({'telegram': args.state == 'on', 'notes': notes})
     print('Telegram on: new to-dos go to Telegram again, next to the dashboard app.' if args.state == 'on' else
