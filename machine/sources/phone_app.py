@@ -23,10 +23,10 @@ import threading
 import time
 
 from machine.sources.android import ONE_TIME_CODE
+from machine.sources.phone_words import TRANSPORT
 from timeutil import now
 
 
-TRANSPORT = 'app-feed'  # an Android account whose notifications come from The Machine's own app
 OWN_PACKAGES = frozenset({'computer.themachine.app', 'ai.openclaw.app'})  # the apps that bring notifications in
 TOKEN_PREFIX = 'tmph1_'
 TOKEN = re.compile(r'tmph1_[A-Za-z0-9_-]{43}')
@@ -87,20 +87,6 @@ def phones(db):
     notification access is off."""
     return [{**dict(r), 'access_off': bool(r['access_off_at'])} for r in db.execute(
         'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
-
-
-# A phone that sends through The Machine app has no OpenClaw: its own words for the codes the OpenClaw path also gives
-# (onboarding.setup_problem and hint, which show onboarding.ERRORS and HINTS for the rest)
-ERRORS = {'android_offline': ('Your phone isn’t sending', 'open The Machine app on it and check that notification access is on',
-                              'android#phone-not-connected')}
-
-
-def own_errors(account, errors):
-    return ERRORS if (account or {}).get('transport') == TRANSPORT else errors
-
-
-def own_hints(account, hints):
-    return tuple((code, words[1]) for code, words in own_errors(account, {}).items()) + tuple(hints)
 
 
 def access_off_items(connectors):

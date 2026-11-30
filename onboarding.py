@@ -38,7 +38,7 @@ import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
-from machine.sources import calendar_setup, groups, imap_setup, phone_app, teams_setup
+from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -908,14 +908,14 @@ def hint(error, account=None):
         program = program_of(name)
         return f'{PROGRAMS.get(program, "the program that reads it, or Node.js,")} is not where the service looks: install it if it is missing, then ' + (
             f'run: assistant connect {"gmail" if name == "docs" else name}' if program else 'run ./install.sh again')
-    return next((text for prefix, text in phone_app.own_hints(account, HINTS) if str(error or '').startswith(prefix)), '')
+    return next((text for prefix, text in phone_words.own_hints(account, HINTS) if str(error or '').startswith(prefix)), '')
 
 
 def setup_problem(service, error, account=None):
     """The SetupError for a source whose check failed with error (a redacted label), in the owner's words: its own
     (SETUP 'errors' or 'hints', ERRORS for a built-in one), else a HINTS line, else FALLBACK, under the source's label.
     Never an account ID or the raw code: that stays on the error (code) for logs, the terminal and the control plane."""
-    own = next((text for prefix, text in [*phone_app.own_errors(account, setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
+    own = next((text for prefix, text in [*phone_words.own_errors(account, setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
     return SetupError(*own, code=error) if isinstance(own, tuple) else SetupError(f'Couldn’t connect {label(service)}', own or hint(error) or FALLBACK, code=error)
 
 
