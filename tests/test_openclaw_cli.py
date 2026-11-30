@@ -1,101 +1,17 @@
 """machine/openclaw_cli.py: at most a few `openclaw` commands at once (each loads all of OpenClaw); work the owner waits
-for waits its turn within its own timeout, background work skips while one runs; every app place that starts one goes
-through it, and no caller hands plain subprocess.run on to one that would. No OpenClaw: fake commands."""
-import ast
+for waits its turn within its own timeout and goes first, background work skips while one runs; the app places that
+take a run argument default to the gate. That every app place starting an `openclaw` command goes through it, and that
+no caller hands plain subprocess.run on to one that would, is checked over the whole repository in
+tests/test_architecture.py (OpenclawCommands, run on every change). No OpenClaw: fake commands."""
 import inspect
-import re
 import subprocess
 import sys
 import threading
 import time
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 from machine import openclaw_cli
-
-ROOT = Path(__file__).resolve().parents[1]
-SKIP = {'tests', 'node_modules', 'docs', '.git', 'dist', 'build', 'scripts', 'site'}
-SPAWN = re.compile(r'\bsubprocess\.(?:run|Popen|check_output|check_call|call)\b')
-# an argv list whose first item is the openclaw binary, in the forms the app writes it
-OPENCLAW_ARGV = re.compile(r"""\[\s*(?:str\([^\[\]]*?get\(\s*['"]openclaw['"]\s*\)[^\[\]]*?\)|['"]openclaw['"]|openclaw|binary"""
-                           r"""|self\.binary|self\.openclaw\(\)|command)\s*,""")
-# Places that start a process with such an argv directly, and why that is right for them
-DIRECT = {
-    'backup.py:run': 'restic (self.binary), not openclaw',
-    'browser_viewer.py:install': 'a setup step run from the command line, not by the running app',
-    'integrations/linkedin_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
-    'integrations/x_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
-}
-
-
-def direct_starts(source, rel):
-    """'path:function' for each function that builds an openclaw argv and starts it with subprocess itself (in its body
-    or as a parameter's default), docstrings and comments left out."""
-    found = []
-    tree = ast.parse(source)
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        text = ast.get_source_segment(source, node) or ''
-        for inner in ast.walk(node):
-            if inner is not node and isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                text = text.replace(ast.get_source_segment(source, inner) or '', '')  # looked at on its own
-        text = re.sub(r'#[^\n]*', '', re.sub(r'(?s)(\'\'\'|""").*?\1', '', text))
-        if SPAWN.search(text) and OPENCLAW_ARGV.search(text):
-            found.append(f'{rel}:{node.name}')
-    return found
-
-
-GATES = ('openclaw_cli.run', 'openclaw_cli.try_run', 'openclaw_cli.run_any')
-
-
-def defaults(node):
-    """{parameter: its default, as written} of one function."""
-    args = node.args
-    positional = args.posonlyargs + args.args
-    out = {a.arg: ast.unparse(d) for a, d in zip(positional[len(positional) - len(args.defaults):], args.defaults)}
-    out.update((a.arg, ast.unparse(d)) for a, d in zip(args.kwonlyargs, args.kw_defaults) if d is not None)
-    return out
-
-
-def gated_names(trees):
-    """The names of the functions (and of classes whose __init__ is one) that take a run defaulting to a gate."""
-    names = set()
-    for tree in trees:
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and set(defaults(node).values()) & set(GATES):
-                names.add(node.name)
-            if isinstance(node, ast.ClassDef):
-                init = next((n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == '__init__'), None)
-                if init and set(defaults(init).values()) & set(GATES):
-                    names.add(node.name)
-    return names
-
-
-def plain_hand_ons(tree, rel, gated):
-    """'path:function' for each function whose own parameter defaults to subprocess.run and goes on to a gated one:
-    called without that argument, the gated callee's `openclaw` command would bypass the gate (2026-11-30 review)."""
-    found = []
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        plain = {name for name, default in defaults(node).items() if default == 'subprocess.run'}
-        for call in ast.walk(node) if plain else ():
-            func = getattr(call, 'func', None)
-            name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else None
-            values = [*call.args, *(k.value for k in call.keywords)] if isinstance(call, ast.Call) else []
-            if name in gated and any(isinstance(v, ast.Name) and v.id in plain for v in values):
-                found.append(f'{rel}:{node.name}')
-                break
-    return found
-
-
-def app_trees():
-    for path in sorted(ROOT.rglob('*.py')):
-        rel = path.relative_to(ROOT)
-        if not SKIP.intersection(rel.parts[:-1]):
-            yield rel.as_posix(), path.read_text(encoding='utf-8')
 
 
 class Slots(unittest.TestCase):
@@ -221,45 +137,7 @@ class Slots(unittest.TestCase):
                 openclaw_cli.run_any(['openclaw', 'plugins', 'list', '--json'], timeout=0.05)
 
 
-class EveryPlaceWaits(unittest.TestCase):
-    """The places the app starts an `openclaw` command use openclaw_cli (its run as their default, or run/run_any)."""
-
-    def test_no_place_starts_openclaw_itself(self):
-        found = []
-        for path in sorted(ROOT.rglob('*.py')):
-            rel = path.relative_to(ROOT)
-            if not SKIP.intersection(rel.parts[:-1]):
-                found += direct_starts(path.read_text(encoding='utf-8'), rel.as_posix())
-        self.assertEqual(sorted(set(found) - set(DIRECT)), [], 'start `openclaw` commands with machine.openclaw_cli.run')
-        self.assertEqual(sorted(set(DIRECT) - set(found)), [])  # the list stays true
-
-    def test_the_check_catches_every_form(self):
-        for body in ("    return subprocess.run([str(config.get('openclaw') or 'openclaw'), 'models', 'status'], timeout=9)\n",
-                     "    subprocess.run(['openclaw', 'browser', '--json'])\n",
-                     "    subprocess.Popen([openclaw, 'logs'])\n",
-                     "    self.run([self.binary, *args])\n",):
-            source = 'def f(config, run=subprocess.run):\n' + body if 'self.run' in body else 'def f(config):\n' + body
-            with self.subTest(body):
-                self.assertEqual(direct_starts(source, 'x.py'), ['x.py:f'])
-        for source in ("def f(config, run=openclaw_cli.run):\n    return run(['openclaw', 'models', 'status'], timeout=9)\n",
-                       "def f():\n    subprocess.run(['systemctl', '--user', 'show'])\n",
-                       'def f():\n    """It used to run subprocess.run([\'openclaw\', \'x\'])."""\n'):
-            with self.subTest(source):
-                self.assertEqual(direct_starts(source, 'x.py'), [])
-
-    def test_no_place_hands_plain_subprocess_run_to_a_gated_one(self):
-        """A caller whose own run defaults to subprocess.run and passes it on: the worker calls it with no arguments, so
-        the callee's `openclaw` command never waits (WhatsApp photos and voice notes, 180 s commands, until 2026-11-30)."""
-        sources = list(app_trees())
-        trees = {rel: ast.parse(text) for rel, text in sources}
-        gated = gated_names(trees.values())
-        found = [hit for rel, tree in trees.items() for hit in plain_hand_ons(tree, rel, gated)]
-        self.assertEqual(found, [], 'default run to machine.openclaw_cli.run (owner waits) or try_run (background)')
-        old = ('def whatsapp_photo_step(self, run=subprocess.run):\n    return self.whatsapp_photo_read(row, run)\n'
-               'def whatsapp_voice_ready(self, run=subprocess.run):\n    return whatsapp_voice.ready(self.config, run)\n'
-               "def fine(self, run=subprocess.run):\n    return run(['systemctl'])\n")
-        self.assertEqual(plain_hand_ons(ast.parse(old), 'x.py', gated), ['x.py:whatsapp_photo_step', 'x.py:whatsapp_voice_ready'])
-
+class Defaults(unittest.TestCase):
     def test_the_defaults_are_the_gate(self):
         """The app places that take a run argument for their openclaw command default to the gate: run where the owner
         waits for it or where it must happen (the AI's check, dictation, turning the owner's jobs on again), try_run for
