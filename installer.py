@@ -2006,7 +2006,8 @@ def guided(paths, since, ui=None):
             google_pair.connect(onboarding, paths.config, account.get('service', 'gmail'), ui, account['id'], restart=False)
             connected.append(account['id'])
         except onboarding.SetupError as error:
-            say(f'  ✗ {error.message}' + (f'\n    fix: {error.fix}' if error.fix else '') + f'\n    later: assistant connect {name}')
+            say(f'  ✗ {error.message}' + (f'\n    fix: {error.fix}' if error.fix else '') + (f'\n    code: {error.code}' if error.code else '')
+                + f'\n    later: assistant connect {name}')
         except (KeyboardInterrupt, EOFError):
             raise
         except Exception as error:  # one source's surprise should not end the whole setup

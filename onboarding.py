@@ -13,6 +13,7 @@ import getpass
 import hashlib
 import importlib.util
 import json
+import logging
 import os
 import re
 import secrets
@@ -113,7 +114,7 @@ HINTS = (
     ('slack_credential_unavailable', 'the Maton credential file needs exactly one MATON_API_KEY=… line'),
     ('slack', 'Slack through Maton failed; check the key and connection in Maton'),
     ('missing_salesflare_credential', 'the Salesflare credential file needs a SALESFLARE_API_KEY=… line'),
-    ('salesflare:HTTP_401', 'Salesflare rejected the API key'),
+    ('salesflare:HTTP_401', 'Salesflare rejected the API key'), ('salesflare:HTTP_403', 'Salesflare refused that key; use the key of a user who can see the accounts'), ('salesflare:HTTP_5', 'Salesflare had a problem on its side; try again in a minute'),
     ('whatsapp_source_unavailable', 'WhatsApp could not be read; is this Machine still linked in WhatsApp, Linked devices?'),
     ('whatsapp_unlinked', 'WhatsApp unlinked this Machine; link it again from Connections'),
     ('whatsapp', 'WhatsApp did not answer as expected; it retries by itself'),
@@ -136,6 +137,7 @@ HINTS = (
 # A built-in source's own setup errors, as a connector's SETUP 'errors': code prefix -> (message, fix[, help page])
 ERRORS = {'android': {'android_offline': ('Your phone isn’t connected', 'open the OpenClaw app on it. New phone? Pair it first',
                                           'android#phone-not-connected')}}
+FALLBACK = 'try again in a minute; if it keeps failing, use Something\'s wrong?'  # a code with no words of its own: shown everywhere, hosted too
 
 
 class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log
@@ -908,12 +910,12 @@ def hint(error):
     return next((text for prefix, text in HINTS if str(error or '').startswith(prefix)), '')
 
 
-def setup_problem(service, error, name):
+def setup_problem(service, error):
     """The SetupError for a source whose check failed with error (a redacted label), in the owner's words: its own
-    (SETUP 'errors' or 'hints', ERRORS for a built-in one), else a HINTS line, under the source's label. Never an
-    account ID or the raw code: that stays on the error (code) for the log."""
+    (SETUP 'errors' or 'hints', ERRORS for a built-in one), else a HINTS line, else FALLBACK, under the source's label.
+    Never an account ID or the raw code: that stays on the error (code) for logs, the terminal and the control plane."""
     own = next((text for prefix, text in [*(setup_of(service).get('errors') or {}).items(), *(setup_of(service).get('hints') or {}).items()] if str(error).startswith(prefix)), '')
-    return SetupError(*own, code=error) if isinstance(own, tuple) else SetupError(f'Couldn’t connect {label(service)}', own or hint(error) or f'rerun: assistant connect {name}', code=error)
+    return SetupError(*own, code=error) if isinstance(own, tuple) else SetupError(f'Couldn’t connect {label(service)}', own or hint(error) or FALLBACK, code=error)
 
 
 def siblings(config, service):
@@ -1420,7 +1422,7 @@ def step_slack(config, account, ui):
         me = slack.get('auth.test')
         user = slack.get('users.info', {'user': me['user_id']}).get('user') or {}
     except assistant().SourceError as error:
-        raise SetupError('Slack did not answer', hint(error), code=error) from None
+        raise SetupError('Slack did not answer', hint(error) or FALLBACK, code=error) from None
     account.update(team_id=me['team_id'], user_id=me['user_id'], email=(user.get('profile') or {}).get('email') or account.get('email', ''))
     if me.get('url'):
         account['slack_host'] = urllib.parse.urlparse(me['url']).netloc or account.get('slack_host')
@@ -1486,7 +1488,7 @@ def step_salesflare(config, account, ui):
                 f'{account["api_base"]} rejected that key. Is it for another Salesflare server (staging, self-hosted)? '
                 'Its API address, or Enter to stop')
             if not other:
-                raise SetupError('Salesflare did not answer', hint(error), code=error) from None
+                raise SetupError('Salesflare did not answer', hint(error) or FALLBACK, code=error) from None
             if salesflare_address(other) == account['api_base']:
                 raise SetupError(f'{account["api_base"]} rejected that key', 'check the key, or give the API address of the server it is for')
             account['api_base'] = salesflare_address(other)
@@ -2242,7 +2244,8 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
     elif error:
-        raise setup_problem(service, error, name)
+        logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
+        raise setup_problem(service, error)
     offer_phone_skip(config, account, ui)
     if not existing and getattr(ui, 'guess', False) and account.get('email'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
@@ -2515,7 +2518,7 @@ def slack_signed_in(config, key, boundary=''):
         me = slack.get('auth.test')
         user = slack.get('users.info', {'user': user_id}).get('user') or {}
     except assistant().SourceError as error:
-        raise SetupError('Slack did not answer', hint(error), code=error) from None
+        raise SetupError('Slack did not answer', hint(error) or FALLBACK, code=error) from None
     if str(me.get('team_id', '')).upper() != team_id or str(me.get('user_id', '')).upper() != user_id:
         raise SetupError('Slack answered for another account', 'sign in with Slack again')
     if account.pop('new', None):
