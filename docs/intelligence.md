@@ -1493,7 +1493,8 @@ that only holds the word (`PAGE_TOKEN_LIMIT=500`) stays. OpenClaw's state
 database is read whole and read-only (`routine_imports.open_state`): in one read transaction under SQLite's shared
 lock, or, when OpenClaw is stopped or crashed (a WAL database without its `-wal` or `-shm`), from a copy in a private
 temporary folder whose source stayed still while it was copied, so no `-wal` or `-shm` appears in its folder. One copy
-serves every read while the source is unchanged, for a minute at most, and is then deleted. A database that is mid-write, crashed mid-write or kept
+serves the reads of one request while the source is unchanged, for five seconds at most, and is then deleted, never
+while a read still uses it; a copy a killed process left behind is deleted by the next process's first copy. A database that is mid-write, crashed mid-write or kept
 changing is not read that round, and nothing is marked gone. It may read only `cron_jobs` and `skill_workshop_changes`; its credential tables are
 never read, and no OpenClaw file is written, moved or deleted. Delete permanently scrubs a person's name from job
 records.

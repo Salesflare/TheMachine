@@ -5,6 +5,7 @@ listed or offered. A made-up OpenClaw home and workspace in a temporary folder, 
 import datetime as dt
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -400,6 +401,49 @@ class Records(unittest.TestCase):
             self.assertFalse(copies[1].parent.exists())
         routine_imports._drop_all()
         self.assertFalse(copies[2].parent.exists())
+
+    def test_a_copy_in_use_is_never_deleted_under_its_read(self):
+        """The copy's time runs out, or a newer one replaces it, while a read still uses it: that read goes on, and the
+        copy is deleted when it ends."""
+        import routine_imports
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        with routine_imports.open_state(self.state) as reading:
+            folder = routine_imports._COPIES[self.state.absolute()].folder
+            routine_imports._expire(routine_imports._COPIES[self.state.absolute()])  # the timer's own call
+            self.assertTrue(folder.exists())
+            with routine_imports.open_state(self.state) as other:  # a newer copy meanwhile
+                self.assertEqual(len(other.execute('SELECT job_id FROM cron_jobs').fetchall()), len(JOBS))
+            self.assertEqual(len(reading.execute('SELECT job_id FROM cron_jobs').fetchall()), len(JOBS))
+            self.assertEqual(len(reading.execute('SELECT name FROM cron_jobs').fetchall()), len(JOBS))
+        self.assertFalse(folder.exists())  # gone once its read ended
+        routine_imports._drop_all()
+        self.assertEqual(routine_imports._COPIES, {})
+
+    def test_a_killed_process_copy_is_swept(self):
+        """A copy holds the credential tables too: one a killed process left is deleted by the next process's first
+        copy; a running process's copy, another name and this process's own stay."""
+        import routine_imports
+        root = self.dir / 'tmp'
+        root.mkdir()
+        dead = subprocess.Popen([sys.executable, '-c', 'pass'])
+        dead.wait()
+        for name in (f'{routine_imports.COPY_PREFIX}{dead.pid}-x1', f'{routine_imports.COPY_PREFIX}{os.getppid()}-x2',
+                     f'{routine_imports.COPY_PREFIX}{os.getpid()}-x3', 'other-folder'):
+            (root / name).mkdir()
+            (root / name / 'state.sqlite').write_bytes(b'made-up')
+        self.assertEqual(routine_imports.sweep(root), 1)
+        self.assertEqual(sorted(p.name for p in root.iterdir()),
+                         sorted([f'{routine_imports.COPY_PREFIX}{os.getppid()}-x2', f'{routine_imports.COPY_PREFIX}{os.getpid()}-x3', 'other-folder']))
+        # and a process's first copy sweeps before it copies
+        (root / f'{routine_imports.COPY_PREFIX}{dead.pid}-x4').mkdir()
+        with closing(sqlite3.connect(self.state)) as db:
+            db.execute('PRAGMA journal_mode=WAL')
+        with patch.object(routine_imports.tempfile, 'tempdir', str(root)), patch.object(routine_imports, '_swept', False):
+            self.assertTrue(routine_imports.still_on(self.config, HOURLY))
+        self.assertFalse((root / f'{routine_imports.COPY_PREFIX}{dead.pid}-x4').exists())
+        routine_imports._drop_all()
+        self.assertEqual(len(list(root.glob(f'{routine_imports.COPY_PREFIX}{os.getpid()}-*'))), 1)  # x3 only: its copy went
 
     def test_a_crashed_openclaws_wal_without_its_shm_gets_no_new_file(self):
         """After a crash a -wal can be there without its -shm: even mode=ro would make the -shm. It is read from a copy
