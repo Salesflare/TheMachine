@@ -8,7 +8,9 @@ review's light status, the rest of clipped bodies), asks the model once per BATC
 suggest, looks_handled, promise (a refund too), remember_fact, handoff_on_it, graph (a role a message shows) and
 finish_analysis, each under the run's stamp (run_stamp.bound), so dedupe, the newer-message and automated-mail checks,
 Work or Personal, Work Fleet sharing, the proposal log and the run record stay the one place they are. What a check
-told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. Signals the
+told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names; a to-do still
+refused after them defers its messages, never the batch's others. An answer entry in the wrong shape, or a team
+verdict shared_graph.judge can't take, is left out (entries), never a reason to fail the run. Signals the
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
@@ -33,6 +35,7 @@ import memory_use
 import model_service
 import run_record
 import run_stamp
+import shared_graph
 from machine import model_reply
 from machine.prompts.batch_review import batch_prompt, follow_up, instructions
 from machine.store.review import REVIEW_SESSION_PREFIX
@@ -94,6 +97,13 @@ def picked(item, keys):
     return {k: item[k] for k in keys if k in item and item[k] is not None} if isinstance(item, dict) else {}
 
 
+def entries(answer, key):
+    """The objects in an answer's list: a key in another shape, or an entry that is no object, is no entry (left out,
+    never a reason to fail the run and the other messages with it)."""
+    value = answer.get(key)
+    return [e for e in value if isinstance(e, dict)] if isinstance(value, list) else []
+
+
 class Answers:
     """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
 
@@ -104,13 +114,14 @@ class Answers:
 
     def add(self, answer, batch):
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
-            for entry in answer.get(key) or ():
-                if isinstance(entry, dict) and str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
+            for entry in entries(answer, key):
+                if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
                     into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why'])}
-        for entry in answer.get('team') or ():
-            if isinstance(entry, dict) and str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch:
+        for entry in entries(answer, 'team'):
+            # a verdict shared_graph.judge can't take is no verdict: that thread stays the owner's until a review judges it
+            if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and entry.get('share') in shared_graph.VERDICTS:
                 self.team[int(entry['event_id'])] = {**entry, 'event_id': int(entry['event_id'])}
-        self.stages += [s for s in answer.get('stages') or () if isinstance(s, dict) and str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
+        self.stages += [s for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
         if isinstance(answer.get('projects'), dict):
             for name, ids in answer['projects'].items():
                 if isinstance(name, str) and name.strip():
@@ -235,7 +246,7 @@ class BatchReviewApp:
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while
         the run's deadline allows."""
-        rounds, newer = 0, []
+        rounds, newer, unsaved = 0, [], set()
         try:
             answer = self.batch_ask(prompt + follow_up(told) if told else prompt, model, deadline)
         except TimeUp:
@@ -245,7 +256,8 @@ class BatchReviewApp:
             return []
         while True:
             answers.add(answer, batch)
-            told, newer = self.batch_apply(answer, batch, run_id, session)
+            told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
+            unsaved = (unsaved | refused) - saved - {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit()}
             if not told or rounds >= FOLLOW_UPS:
                 break
             rounds += 1
@@ -257,12 +269,15 @@ class BatchReviewApp:
                 answer = self.batch_ask(again, model, deadline)
             except TimeUp:  # what was applied stays; what was told back is left as the service left it
                 break
+        # a to-do still refused when the follow-ups end: its messages wait for a later review (deferred), never reviewed
+        # without the to-do the answer meant for them; the batch's other messages are not held up by it
+        answers.defer |= unsaved & batch
         return told
 
     def batch_apply(self, answer, batch, run_id, session):
         """An answer through the review's own actions, under the run's stamp: (what was told back, the newer message ids
-        a to-do must be checked against first)."""
-        told, newer = [], []
+        a to-do must be checked against first, the message ids of to-dos refused, those of to-dos saved)."""
+        told, newer, refused, saved_ids = [], [], set(), set()
         stamp = {'_session': session, '_run': run_id}
 
         def call(name, args, what):
@@ -272,38 +287,39 @@ class BatchReviewApp:
             except ValueError as error:  # OwnerError too: a refusal says why in words
                 told.append(f'{what}: {error}')
                 return None
-        for todo in answer.get('todos') or ():
+        for todo in entries(answer, 'todos'):
             args = picked(todo, TODO_KEYS)
             args['event_ids'] = [i for i in ids_in(args.get('event_ids'))]
             if 'newer_checked' in args:
                 args['newer_checked'] = ids_in(args['newer_checked'])
             saved = call('suggest', args, f"to-do \"{str(args.get('title') or '')[:90]}\" (event_ids {args['event_ids']})")
+            (refused if saved is None else saved_ids).update(args['event_ids'])
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
-        for entry in answer.get('handled') or ():
+        for entry in entries(answer, 'handled'):
             args = picked(entry, HANDLED_KEYS)
             args['event_ids'] = ids_in(args.get('event_ids'))
             call('looks_handled', args, f"handled {args.get('suggestion_id')}")
-        for entry in answer.get('promises') or ():
+        for entry in entries(answer, 'promises'):
             args = picked(entry, PROMISE_KEYS)
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
             call('promise', args, f"promise {args.get('id') or args.get('what')}")
-        for entry in answer.get('facts') or ():
+        for entry in entries(answer, 'facts'):
             args = picked(entry, FACT_KEYS)
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
             call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
-        for entry in answer.get('handoffs_taken') or ():
-            call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id') if isinstance(entry, dict) else ''}")
-        for entry in answer.get('roles') or ():  # who someone is to the owner, as a message of the batch shows it
-            if not isinstance(entry, dict) or not str(entry.get('event_id') or '').isdigit() or int(entry['event_id']) not in batch:
+        for entry in entries(answer, 'handoffs_taken'):
+            call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id')}")
+        for entry in entries(answer, 'roles'):  # who someone is to the owner, as a message of the batch shows it
+            if not str(entry.get('event_id') or '').isdigit() or int(entry['event_id']) not in batch:
                 continue
             node = self.batch_role_node(int(entry['event_id']), entry.get('who'))
             if node and str(entry.get('role') or '').strip():
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
-        return told, sorted(set(newer) - batch)
+        return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
 
     def batch_role_node(self, event_id, who=None):
         """The Graph node a role is for: who (an address or graph identifier the message names), else the message's
