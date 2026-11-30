@@ -64,8 +64,11 @@ def failure(error):
     """An SmtpError for what went wrong before the message went. The server's words are never kept."""
     if isinstance(error, SmtpError):
         return error
-    if isinstance(error, smtplib.SMTPAuthenticationError) and not 400 <= error.smtp_code < 500:
-        return SmtpError('smtp_auth_failed', 401)  # 454 and other 4xx: the server's passing trouble (RFC 4954), below
+    # 454 and other 4xx are the server's passing trouble (RFC 4954), below; unless it says it stopped taking logins
+    # after too many wrong ones: that needs the password fixed
+    if isinstance(error, smtplib.SMTPAuthenticationError) and (
+            not 400 <= error.smtp_code < 500 or re.search(rb'too many|attempts|locked', error.smtp_error or b'', re.I)):
+        return SmtpError('smtp_auth_failed', 401)
     if isinstance(error, smtplib.SMTPNotSupportedError):
         return SmtpError('smtp_tls_failed' if 'STARTTLS' in str(error).upper() else 'smtp_no_auth')
     if isinstance(error, (socket.timeout, TimeoutError)):
@@ -84,17 +87,17 @@ def failure(error):
 def _plain(conn, username, password):
     """AUTH PLAIN in UTF-8: smtplib's own only takes ASCII names and passwords."""
     secret = b'\0' + username.encode() + b'\0' + password.encode()
-    code, _ = conn.docmd('AUTH', 'PLAIN ' + base64.b64encode(secret).decode())
+    code, said = conn.docmd('AUTH', 'PLAIN ' + base64.b64encode(secret).decode())
     if code != 235:
-        raise smtplib.SMTPAuthenticationError(code, b'')
+        raise smtplib.SMTPAuthenticationError(code, said)  # its words only matched in failure(), never kept
 
 
 def _login(conn, username, password):
     """AUTH LOGIN, for a server that offers no PLAIN: the name, then the password, each asked for in turn."""
     for step, (want, value) in enumerate(((334, None), (334, username), (235, password))):
-        code, _ = conn.docmd('AUTH', 'LOGIN') if step == 0 else conn.docmd(base64.b64encode(value.encode()).decode())
+        code, said = conn.docmd('AUTH', 'LOGIN') if step == 0 else conn.docmd(base64.b64encode(value.encode()).decode())
         if code != want:
-            raise smtplib.SMTPAuthenticationError(code, b'')
+            raise smtplib.SMTPAuthenticationError(code, said)
 
 
 def sign_in(conn, username, password):

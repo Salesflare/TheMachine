@@ -271,6 +271,9 @@ class ServerQuirks(SmtpBase):
         # 454 is the server's own trouble (RFC 4954): not sent, tried again, not "connect the mailbox again"
         self.assertEqual(smtp_mail.failure(smtplib.SMTPAuthenticationError(454, b'')).category, 'smtp_unavailable')
         self.assertEqual(smtp_mail.failure(smtplib.SMTPAuthenticationError(535, b'')).category, 'smtp_auth_failed')
+        # a 454 that says it stopped taking logins after wrong ones needs the password fixed
+        locked = smtplib.SMTPAuthenticationError(454, b'4.7.0 Too many login attempts, try again later')
+        self.assertEqual(smtp_mail.failure(locked).category, 'smtp_auth_failed')
 
     def test_a_non_ascii_password_over_auth_login(self):
         self.smtp.auth, self.smtp.users = ['LOGIN'], {USER: 'pw-Zoë-7731'}

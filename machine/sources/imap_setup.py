@@ -64,6 +64,7 @@ REFUSED = {
     'timeout': 'The mail server didn’t answer in time',
     'imap_rate_limited': 'The mail server asked to slow down',
     'imap_unavailable': 'The mail server is busy',
+    'imap_network': 'The mail server closed the connection before answering',
     'imap_no_inbox': 'The mail server has no inbox for this account',
 }
 
@@ -209,6 +210,8 @@ def step(config, account, ui):
             # verification stays on: the owner gets the name the certificate is for, to type instead
             raise onboarding.SetupError(f'The mail server’s certificate is for {names[0]}, not {names[1]}',
                                         f'use {names[0]} as the IMAP server in Server settings') from None
+        elif error.category == 'imap_network':
+            fix = 'try again in a minute; if it keeps happening, check the password and Server settings'
         else:
             fix = 'check the server name, port and security in Server settings'
         raise onboarding.SetupError(what, fix) from None

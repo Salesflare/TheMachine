@@ -157,12 +157,10 @@ def failure(error, login=False):
         if re.search(r'\[(UNAVAILABLE|SERVERBUG|INUSE|CORRUPTION)\]|try again later|temporar|server busy|maintenance',
                      text, re.I):
             return ImapError('imap_unavailable', 503, retry_after=300)
-        said_no = re.search(r'AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED|invalid credentials|LOGIN failed|'
-                            r'authentication failed|not authenticated', text, re.I)
-        # A login the server answered with NO is a refused password. One cut off before any answer (a dropped
-        # connection, a BYE without a word about the password) is the network: retried as that, not shown as
-        # a password to type again.
-        if said_no or (login and not isinstance(error, imaplib.IMAP4.abort)):
+        # Any other answer to a login, a NO or a BYE in any words, is a refused password (a login cut off with no
+        # answer at all is told apart in open_connection)
+        if login or re.search(r'AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED|invalid credentials|LOGIN failed|'
+                              r'authentication failed|not authenticated', text, re.I):
             # an hour before trying again: repeated wrong passwords can lock the account at the provider
             return ImapError('imap_auth_failed', 401, retry_after=3600)
         if isinstance(error, imaplib.IMAP4.abort):
@@ -313,9 +311,32 @@ def open_connection(account, password):
             secret = b'\0' + username.encode() + b'\0' + password.encode()
             conn.authenticate('PLAIN', lambda _: secret)
     except Exception as error:  # noqa: BLE001
+        bye = 'BYE' in (getattr(conn, 'untagged_responses', None) or {})
         _close(conn)
-        raise failure(error, login=True) from None
+        raise login_failure(account, error, bye) from None
+    _login_trouble.pop(account.get('id'), None)
     return conn
+
+
+# A login that got no answer (the connection dropped, no BYE) or the server's own trouble: retried by itself, with a
+# growing wait, LOGIN_TROUBLE_WAITS[n] seconds after the n-th in a row. The next one after those is taken as a refused
+# password, so a server that drops wrong passwords silently gets a Reconnect card and hourly tries, not a login every
+# few minutes that could lock the account. A login that gets in starts the count again (kept per process).
+LOGIN_TROUBLE_WAITS = (300, 900)
+_login_trouble = {}
+
+
+def login_failure(account, error, bye=False):
+    mapped = failure(error, login=True)
+    dropped = isinstance(error, imaplib.IMAP4.abort) and not bye and re.search(r'socket error', str(error), re.I)
+    if not dropped and mapped.category != 'imap_unavailable':
+        return mapped
+    tries = _login_trouble.get(account.get('id'), 0)
+    if tries >= len(LOGIN_TROUBLE_WAITS):
+        return ImapError('imap_auth_failed', 401, retry_after=3600)
+    _login_trouble[account.get('id')] = tries + 1
+    return ImapError('imap_network' if dropped else 'imap_unavailable', 503 if not dropped else None,
+                     retry_after=LOGIN_TROUBLE_WAITS[tries])
 
 
 def _close(conn):
