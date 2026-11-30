@@ -50,6 +50,7 @@ import memory_use
 import run_record
 import run_stamp
 import note_history
+import result_files
 import message_seal
 import note_pages
 import trip_notes
@@ -632,6 +633,7 @@ class StoreCore:
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
+            result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
             grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (learned_skills.py): a new table, empty

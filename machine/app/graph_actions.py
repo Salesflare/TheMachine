@@ -51,6 +51,7 @@ from machine.store import proposals
 import own_addresses
 import person_birthday
 import project_split
+import result_files
 import project_spread
 import project_success
 from sources import gog_read, SourceError
@@ -146,6 +147,7 @@ def delete_person_everywhere(store, config, node_id, workspace=None):
         done = graph.delete_person(db, node_id, config, now())
         memory_use.forget_person(db, done['needles'])  # the log of what prompts read never keeps their address
         proposals.person_gone(db, lambda text: graph.mentions(text, done['needles']))  # nor earlier versions of their to-dos
+        result_files.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept Do it result file
         learned_skills.forget(db)  # nor a procedure that still waits for its check
         note_history.forget_mentions(db, lambda text: graph.mentions(text, done['needles']))  # nor a kept version of USER.md or MEMORY.md
         gone = graph.forgotten(db)

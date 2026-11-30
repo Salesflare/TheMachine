@@ -222,6 +222,25 @@ class WorkersApp:
             if report is None or report['state'] in ('done', 'off', 'waiting'):
                 return
 
+    def result_files_worker(self):
+        """Once after the update: the Do it result files every to-do links, as records (result_files.py), read-only
+        from the workspace, in paced batches. Begins fifteen minutes after the start; an error is tried again in an
+        hour. Never stops the service."""
+        import result_files
+        from machine.store import views
+        wait = 900
+        while not self.stop.wait(wait):
+            wait = 3600
+            try:
+                report = result_files.backfill(self.store, views.WORKSPACE, self.config, self.stop)
+            except Exception as error:  # noqa: BLE001 - tried again in an hour
+                LOG.error('result files import error=%s', type(error).__name__)
+                continue
+            if report and report['state'] == 'done':
+                LOG.info('result files import done todos=%d kept=%d', report['todos'], report['kept'])
+            if report is None or report['state'] in ('done', 'off', 'waiting'):
+                return
+
     def whats_new_team(self):
         """Whether this Machine is in a Work Fleet, so What's new may pick what only a team can use."""
         fleet = getattr(self, 'fleet', None)
