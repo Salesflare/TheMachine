@@ -46,6 +46,7 @@ from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
 
+TABLES = ('proposal_revisions', 'proposal_evidence')  # the log's own tables, for a reader that declares what it reads
 REASON_CHARS = 2000  # a stated reason is a few lines; the review's tool allows far less
 # A presentation signal -> the surface it proves. draft_on_screen: the dashboard page had the whole draft in view long
 # enough to read and sent back the text it showed (App.draft_seen), in a browser or inside the desktop or phone app,
@@ -308,6 +309,24 @@ def history(db, suggestion_id):
              'gap': r['gap_state'], 'shown': [] if r['gap_state'] else seen.get(r['revision'], []),
              'shown_state': 'shown' if seen.get(r['revision']) and not r['gap_state'] else 'unknown'}
             for r in db.execute('SELECT * FROM proposal_revisions WHERE suggestion_id=? ORDER BY revision', (suggestion_id,)).fetchall()]
+
+
+def resting_on(db, event_ids, limit=200):
+    """Every revision, made or not, that rested on one of these messages, newest first and at most `limit`: one
+    situation across its to-dos, and what a review weighed and made no to-do of. For the owner's own read-only tools."""
+    ids = sorted({i for i in event_ids or () if isinstance(i, int) and not isinstance(i, bool)})[:500]
+    if not ids or not _table(db):
+        return []
+    rows = db.execute('SELECT * FROM proposal_revisions WHERE id IN (SELECT proposal_id FROM proposal_evidence WHERE event_id IN '
+                      f"({','.join('?' * len(ids))})) ORDER BY coalesce(made_at,logged_at) DESC LIMIT ?", (*ids, int(limit))).fetchall()
+    rested = {}
+    if rows:
+        for r in db.execute(f"SELECT proposal_id,event_id,event_version FROM proposal_evidence WHERE proposal_id IN ({','.join('?' * len(rows))}) "
+                            'ORDER BY rowid', [r['id'] for r in rows]):
+            rested.setdefault(r['proposal_id'], []).append([r['event_id'], r['event_version']])
+    return [{'id': r['id'], 'suggestion_id': r['suggestion_id'], 'revision': r['revision'], 'state': r['state'], 'made_by': r['made_by'],
+             'said_by': r['said_by'], 'run': r['run_id'], 'made_at': r['made_at'], 'logged_at': r['logged_at'], 'title': r['title'], 'body': r['body'],
+             'reason': r['reason'], 'reason_kind': r['reason_kind'], 'evidence': rested.get(r['id'], []), 'gap': r['gap_state']} for r in rows]
 
 
 # ------------------------------------------------------------------ deletion

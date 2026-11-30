@@ -1347,6 +1347,21 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 
 - **As of a time.** With `--as-of`, only what was written by then is shown. A row that is rewritten in place and may
   have changed since is left out and named as a gap. A row from later is not mentioned.
+- **What was known then comes from the kept history.** A message reads as it did then, from its
+  [earlier readings](#earlier-readings); the to-do reads as its revision from then, with the messages that revision
+  rested on ([the proposal log](#the-proposal-log)); a send passes through its kept states; a fact reads as worded then (the change log, when it ran by then).
+  Only where none of these reach back is it a gap. A run's model shows only for a try that ended by then. Without a cutoff, every revision, earlier reading and rewording is
+  listed too.
+- **The run and its conversation** come from The Machine's own record (`run_record.py`): which model the runner
+  reported, the code version, the messages it was given, the owner's chat words and the replies. The start message as
+  sent shows with `--detail` only.
+- **A situation across to-dos.** `assistant experience-situation <message id>` starts from a message instead: its
+  conversation, every to-do built on any of its messages (each read as above), what a review weighed and made no to-do
+  of with its reason, and runs given those messages that belong to no to-do. At a cutoff each message shows its
+  subject and sender as they read then, or none when that reading is cleared or hidden. It reads at most 50 messages,
+  20 to-dos and 20 such runs, with a gap past each. A message that is gone or hidden today is not found.
+- **Outcomes with proof.** A reply joined to a send, a promise kept and a to-do that closed by itself come from the
+  stored outcomes, with what proves them. How a send relates to the draft is the outcome stored when it settled.
 - **Every missing piece is a gap** with one kind and its reason. Absence is never read as proof: no edit row is not
   "sent as written", no reply is not a no, no outcome is not a failure.
 - **A draft has four states**, each with its own time or its own gap: generated, shown, approved, executed.
@@ -1355,7 +1370,10 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
   `observed` (came in from outside) or `machine`.
 - **Today's access rules hold.** A to-do that is gone is not found, and nothing kept about it elsewhere is read. A
   message that is gone, from an account that left, under an exclusion or from someone deleted permanently is a gap
-  without its text. A fact the owner removed is not shown.
+  without its text. A fact the owner removed is not shown. This holds at any cutoff and for every earlier reading and
+  revision: a deleted or excluded message never comes back through its history, nor do the words that rested on it or
+  a run's replies once it was given such a message. Like the [knowledge export](knowledge-export.md), it also hides
+  the words of threads kept private or judged sensitive and of Only you boards and projects.
 - **Whether anyone was looking.** For each account the to-do's messages came from, the time from the first message
   until the to-do closed (or the cutoff, or now) is checked against its [coverage spans](#coverage-spans): a pause in
   reading is a gap too.
@@ -1371,7 +1389,7 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
 | `expired` | A timer deleted it (run detail only expires with `keep_experience` off) |
 | `never_recorded` | No store keeps it |
 | `redacted` | Taken out by a deletion, Forget, an exclusion, a source deletion or a Work Fleet removal |
-| `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's (the inspector does not read `run_turns` yet, so a prompt or reply kept there still shows as this gap) |
+| `openclaw_only` | Kept only in OpenClaw's own store, not in The Machine's (a run from before its own record, or a turn the installed plugin did not report) |
 | `unknown` | Today's data cannot tell |
 | `not_yet` | Nothing observed so far, which is not proof that nothing will come |
 
@@ -1845,7 +1863,10 @@ signal said before is not lost.
 - **Not read anywhere else.** Search, the similarity index, prompts, drafts and sharing with a Work Fleet read
   `events` only, so none of them shows an earlier reading. The [portable copy](knowledge-export.md) says only that a
   source had earlier readings and when each was replaced, never what they said. A full export to
-  [move a Machine](moving.md) carries the table along.
+  [move a Machine](moving.md) carries the table along. The owner's own read-only
+  [`assistant experience`](#the-experience-behind-a-to-do) shows them through `events.readings`, which applies
+  today's rules itself: a reading that was deleted, cleared, excluded, kept private, from someone deleted permanently
+  or from an account that left keeps its times only. The proposal log's helpers for it do the same.
 - **Not a version:** the same mail whose text is only split differently, the details kept beside a signal (who
   closed a support conversation, a meeting's video link, a notification's counters), and The Machine's own record of
   a to-do. Each such write says why in the code (`# not a version: ...`), and a test fails for a writer that neither

@@ -1152,6 +1152,18 @@ def cmd_experience(config, args):
     out_json(found) if args.json else print(experience.text(found))
 
 
+def cmd_experience_situation(config, args):
+    """One situation from a message outward: its conversation, every to-do built on it and what made none, read-only."""
+    experience, db, cutoff = _experience_db(config, args.as_of)
+    try:
+        found = experience.situation(db, args.id, cutoff, config, detail=args.detail)
+    except experience.NotFound:
+        raise CliError(f'No message with id {args.id} can be read here now') from None
+    finally:
+        db.close()
+    out_json(found) if args.json else print(experience.situation_text(found))
+
+
 def cmd_experience_coverage(config, args):
     """How many of each kind of gap the to-dos have, numbers only, read-only."""
     experience, db, cutoff = _experience_db(config, args.as_of)
@@ -1243,7 +1255,12 @@ def parser():
     c.add_argument('id', help='to-do id or a unique start of it')
     c.add_argument('--as-of', help='only what was written by then: a day (2026-10-05) or a time (2026-10-05T14:30:00+02:00)')
     c.add_argument('--detail', action='store_true', help="also each tool call's and memory read's own rows")
-    c = add('experience-coverage', 'How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
+    c = add('experience-situation', 'One situation from a message outward: its conversation, every to-do built on it and what a review made no to-do of; read-only',
+            cmd_experience_situation)
+    c.add_argument('id', help='message (event) id')
+    c.add_argument('--as-of', help='only what was written by then: a day (2026-10-05) or a time (2026-10-05T14:30:00+02:00)')
+    c.add_argument('--detail', action='store_true', help="also each tool call's and memory read's own rows")
+    c = add('experience-coverage','How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
     c.add_argument('--as-of', help='count as of a day or a time')
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
     c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
