@@ -404,6 +404,137 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(args['read'], {'people': [1, 2], 'newsletters': [3]})
         self.assertEqual(args['reviewed_ids'], [1, 3])
 
+    def test_an_answer_in_the_wrong_shape_is_told_back_and_ids_outside_the_batch_are_left_out(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'), message('two', 'B', 'b'), message('three', 'C', 'c'))
+        sign = {'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks for a signature.'}
+        model = Model({'todos': sign, 'handoffs_taken': 'x', 'facts': [None], 'roles': ['x'],  # one object, text, no objects
+                       'no_todo': [{'event_id': str(ids['two']), 'why': 'Nothing'}, {'event_id': 999999, 'why': 'Not ours'}, 'junk'],
+                       'defer': ['x', 999999, ids['three']], 'team': [{'event_id': 999999, 'share': 'client', 'line': 'Not ours'}],
+                       'projects': {'P': 'not a list', 'Q': [999999]}, 'stages': 'none', 'summary': ['not text']},
+                      {'todos': [sign]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
+        for key in ('todos', 'handoffs_taken', 'facts', 'roles'):
+            self.assertIn(f'- {key}: not applied', model.prompts[1])
+        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Sign the order form'])
+        self.assertEqual([r['source_id'] for r in self.rows('SELECT source_id FROM events WHERE analyzed_version<version')], ['three'])  # its defer kept
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
+
+    def test_a_wrong_shape_never_answered_again_leaves_its_message_deferred(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'), message('two', 'B', 'b'))
+        model = Model({'todos': {'event_ids': [ids['one']], 'title': 'Sign the order form'}, 'no_todo': [{'event_id': ids['two'], 'why': 'Nothing'}]},
+                      {}, {})
+        result, _ = self.review(model)
+        self.assertEqual(result, 'ok')
+        left = self.rows('SELECT source_id,deferrals FROM events WHERE analyzed_version<version')
+        self.assertEqual([(r['source_id'], r['deferrals']) for r in left], [('one', 1)])
+
+    def test_one_to_do_refused_before_its_save_leaves_the_other_messages_reviewed(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'), message('two', 'Invoice', 'Please pay invoice 7 by Friday.'))
+        sign = {'event_ids': [ids['one']], 'title': 'Sign the order form'}  # no body: refused before the save, every time
+        model = Model({'todos': [sign, {'event_ids': [ids['two']], 'title': 'Pay invoice 7', 'body': 'Due Friday.'}]},
+                      {'todos': [sign]}, {'todos': [sign]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1 + batch_review.FOLLOW_UPS))
+        self.assertIn('suggest needs body', model.prompts[1])
+        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Pay invoice 7'])
+        left = self.rows('SELECT source_id,deferrals FROM events WHERE analyzed_version<version')
+        self.assertEqual([(r['source_id'], r['deferrals']) for r in left], [('one', 1)])  # a later review tries it; the invoice is reviewed
+
+    def test_a_no_todo_without_a_why_does_not_clear_a_refused_to_do(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+        model = Model({'todos': [{'event_ids': [ids['one']], 'title': 'Sign the order form'}]},
+                      {'no_todo': [{'event_id': ids['one']}]}, {'no_todo': [{'event_id': ids['one'], 'why': ' '}]})
+        result, _ = self.review(model)
+        self.assertEqual(result, 'ok')
+        self.assertEqual(self.rows('SELECT deferrals FROM events WHERE analyzed_version<version'), [{'deferrals': 1}])
+
+    def test_a_save_that_failed_is_held_back_without_a_deferral(self):
+        import sqlite3
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'), message('two', 'Invoice', 'Please pay invoice 7 by Friday.'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'suggest_save' and ids['one'] in args.get('event_ids', ()):
+                raise sqlite3.OperationalError('database is locked')
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        sign = {'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks for a signature.'}
+        model = Model({'todos': [sign, {'event_ids': [ids['two']], 'title': 'Pay invoice 7', 'body': 'Due Friday.'}]},
+                      {'todos': [sign]}, {'todos': [sign]})
+        result, _ = self.review(model)
+        self.assertEqual(result, 'ok')
+        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Pay invoice 7'])
+        left = self.rows('SELECT source_id,deferrals FROM events WHERE analyzed_version<version')
+        self.assertEqual([(r['source_id'], r['deferrals']) for r in left], [('one', 0)])  # never a step toward being set aside
+
+    def test_a_bad_share_verdict_on_one_thread_leaves_the_others_finished(self):
+        ids = self.commit(message('one', 'Launch', 'The launch moved to March'), message('two', 'Pricing', 'New price list attached'))
+        model = Model(lambda prompt: {'no_todo': [{'event_id': ids['one'], 'why': 'News'}, {'event_id': ids['two'], 'why': 'News'}],
+                                      'team': [{'event_id': ids['one'], 'share': 'team', 'line': 'Launch moved'},
+                                               {'event_id': ids['two'], 'share': 'internal', 'line': 'New prices'}]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        self.assertTrue(self.app.batch_review_on())
+        judged = {r['event_id']: r['verdict'] for r in self.rows('SELECT event_id,verdict FROM share_threads')}
+        self.assertEqual(judged, {ids['two']: 'internal'})  # the unreadable verdict is no verdict: that thread stays the owner's
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+
+    def test_a_batch_never_shares_a_thread_the_owner_or_an_earlier_review_kept_private(self):
+        import shared_graph
+        ids = self.commit(message('one', 'Diagnosis', 'Results from the clinic'), message('two', 'Contract', 'Signed contract attached'),
+                          message('three', 'Family', 'Dinner on Sunday?'))
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            shared_graph.judge(db, [{'event_id': ids['one'], 'share': 'sensitive', 'line': ''},
+                                    {'event_id': ids['three'], 'share': 'personal', 'line': ''}])
+            shared_graph.set_hand(db, ids['two'], 'private')  # Only you, by hand
+        model = Model(lambda prompt: {'no_todo': [{'event_id': i, 'why': 'Nothing'} for i in ids.values()],
+                                      'team': [{'event_id': i, 'share': 'client', 'line': 'Client news'} for i in ids.values()]})
+        result, _ = self.review(model)
+        self.assertEqual(result, 'ok')
+        rows = {r['event_id']: (r['verdict'], r['hand']) for r in self.rows('SELECT event_id,verdict,hand FROM share_threads')}
+        self.assertEqual(rows[ids['one']][0], 'sensitive')
+        self.assertEqual(rows[ids['three']][0], 'personal')
+        self.assertEqual(rows[ids['two']][1], 'private')
+        lines = {r['event_id'] for r in self.rows('SELECT event_id FROM share_lines')}
+        self.assertFalse(lines & {ids['one'], ids['three']})
+
+    def test_a_refused_finish_is_told_back_once_and_the_answer_to_it_finishes(self):
+        ids = self.commit(message('one', 'Re: Proposal', 'Thanks, all clear'))
+        original, finishes = self.app.action, []
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'finish_analysis':
+                finishes.append(args)
+                if len(finishes) == 1:
+                    raise ValueError(f'Not finished yet. These replies have no open to-do: {ids["one"]} "Re: Proposal" (Deal)')
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        model = Model({}, {'replies': [{'event_id': ids['one'], 'why': 'A thanks'}]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
+        self.assertIn('Not finished yet', model.prompts[1])
+        self.assertIn('Thanks, all clear', model.prompts[1])  # the message it names goes with it
+        self.assertEqual(finishes[-1]['replies'], [{'event_id': ids['one'], 'why': 'A thanks'}])
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
+
+    def test_a_failed_run_keeps_what_it_saved_and_hands_its_claim_to_an_agent_turn(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'finish_analysis':
+                raise ValueError('Analysis refused')  # and again after the re-ask: the run fails after its to-do was saved
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        todo = {'todos': [{'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks.'}]}
+        result, _ = self.review(Model(todo, {}))
+        self.assertEqual(result, 'error')
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+        self.assertEqual(len(self.rows('SELECT id FROM suggestions')), 1)
+        self.assertFalse(self.app.batch_review_on())  # the next run is the agent's, which resumes the claim
+
 
 if __name__ == '__main__':
     unittest.main()

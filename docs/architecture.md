@@ -179,7 +179,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   handoff_on_it, graph for a role a message shows, finish_analysis) under the run's stamp, so dedupe, the
   newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the proposal log and the run record
   stay where they are; a batch with a meeting's notes or transcript gets the meeting notes rule. What a check tells
-  back goes to the model in at most two short calls more. A run makes at most 6 calls of messages and starts no call,
+  back goes to the model in at most two short calls more, and so does an answer entry in the wrong shape; a to-do
+  still refused after them leaves its messages deferred for a later review (a save that failed is held back without
+  a deferral, as for an agent turn), and the batch's other messages finish without it. A Work Fleet verdict sharing
+  can't take is left out (that thread stays Only you until a review judges it), never a reason to fail the run. A
+  run makes at most 6 calls of messages and starts no call,
   re-asks and follow-ups included, after its deadline (`timeout_seconds` less a minute), each call's timeout capped
   by the time left: the messages past either go back unreviewed with no deferral counted, in their place for the next
   run. A run with
