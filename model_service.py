@@ -44,6 +44,7 @@ CANCEL_SECONDS = 3  # how long a helper may take to confirm it stopped a hung tu
 # How long a helper may take to read a prompt (megabytes at most) before it counts as hung: one reading stdin takes it in
 # well under a second, also on a busy computer
 WRITE_SECONDS = 10
+CLI_MIN_SECONDS = 1  # less time than this left for the CLI after the helper's try: the turn ends as one out of time
 # The thinking levels the CLI passes on as given (its normalizeThinkLevel): any other word it rewrites or refuses first
 LEVELS = frozenset({'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'adaptive', 'max', 'ultra'})
 # A provider/model the CLI passes on as given: lowercase (it looks a mixed-case one up in the catalog first), no @profile
@@ -82,7 +83,7 @@ class Service:
         self.lock = threading.Lock()
         self.proc = None
         self.ready = threading.Event()
-        self.waiting = {}  # id: [Event, reply, process, sent to the Gateway]
+        self.waiting = {}  # id: [Event, reply, process, sent to the Gateway, Event: the helper said anything of it]
 
     def start(self):
         """The running helper and its ready event, started when it isn't (or exited when idle). One whose output ended
@@ -156,9 +157,11 @@ class Service:
             slot = self.waiting.get(reply.get('id'))
             if slot and reply.get('sent'):  # about to go to the Gateway: from here on it is never run again
                 slot[3] = True
+                slot[4].set()
             elif slot:
                 slot[1] = reply
                 slot[0].set()
+                slot[4].set()
         with self.lock:  # it exited (idle, or failed): no turn goes to it again, and everyone still waiting on it wakes
             if self.proc is proc:
                 self.proc = None
@@ -166,6 +169,7 @@ class Service:
                 if slot[1] is None and slot[2] is proc:
                     slot[1] = {'down': True, 'sent': slot[3]}
                     slot[0].set()
+                    slot[4].set()
         proc.outbox.put(None)  # its writer is done too
         ready.set()
 
@@ -179,21 +183,28 @@ class Service:
     def cancel(self, proc, rid, slot):
         """Stop the hung turn `rid` on `proc`. A helper that doesn't confirm within CANCEL_SECONDS is hung itself: it
         is stopped, the next turn starts a fresh one, and its other turns end as the CLI's would when its connection
-        dropped (those it had sent), or go to the CLI (those it hadn't): none runs twice."""
+        dropped (those it had sent), or go to the CLI (those it hadn't): none runs twice. True when it was stopped."""
         start = time.monotonic()
         if self.delivered(self.put(proc, {'cancel': rid}), CANCEL_SECONDS) and \
                 slot[0].wait(max(0, CANCEL_SECONDS - (time.monotonic() - start))):
-            return
+            return False
         self.stop(proc)
+        return True
 
     def run(self, text, model=None, thinking=None, timeout=60):
         """The reply's text. Raises Down when the helper can't take the turn, help_chat.Unavailable when the model
         didn't answer (as the CLI's)."""
+        start = time.monotonic()
         proc, ready = self.start()
-        if not ready.wait(START_SECONDS) or proc.poll() is not None:
+        if not ready.wait(min(START_SECONDS, float(timeout))) or proc.poll() is not None:
             raise Down()
-        wait = gateway_wait(timeout)
-        rid, slot = uuid.uuid4().hex, [threading.Event(), None, proc, False]
+        # The Gateway gets only the time left after the helper's start (at least a second), so it gives up when this
+        # turn does: an answer it is paid for never comes after the turn gave up on it
+        wait = max(1, min(gateway_wait(timeout), float(timeout) - (time.monotonic() - start)))
+        # How long a prompt may take to be taken and said of before the helper counts as frozen: WRITE_SECONDS, at most
+        # what is left of the caller's time (a reading helper takes milliseconds), so the CLI still gets the rest
+        frozen = min(WRITE_SECONDS, max(CLI_MIN_SECONDS, float(timeout) - (time.monotonic() - start)))
+        rid, slot = uuid.uuid4().hex, [threading.Event(), None, proc, False, threading.Event()]
         try:
             line = {'id': rid, 'prompt': text, 'timeout_ms': int(wait * 1000)}
             line.update({k: v for k, v in (('model', model), ('thinking', thinking)) if v})
@@ -202,16 +213,27 @@ class Service:
                     raise Down()
                 self.waiting[rid] = slot
                 done = self.put(proc, line)
-            if not self.delivered(done, WRITE_SECONDS):
+            sent_at = time.monotonic()
+            if not self.delivered(done, frozen):
                 # It didn't take the prompt in time (stopped reading) or is gone: stopped, read() wakes every turn on
                 # it, this one too. Not sent: the CLI takes it; sent turns end as "can't reach".
                 self.stop(proc)
                 if not slot[0].wait(CANCEL_SECONDS):
                     slot[1] = {'down': True, 'sent': slot[3]}
-            elif not slot[0].wait(wait + LATE_SECONDS):
+            elif not slot[4].wait(max(0, frozen - (time.monotonic() - sent_at))):
+                # It has the prompt but said nothing of it: a helper that reads says `sent` (or why not) within
+                # milliseconds of reading, with no queue before it, so this one is frozen. Stopped like one that stopped
+                # reading; the turn never reached the Gateway, so the CLI takes it with the time left (run()).
+                self.stop(proc)
+                if not slot[0].wait(CANCEL_SECONDS):
+                    slot[1] = {'down': True, 'sent': slot[3]}
+            elif not slot[0].wait(max(0, wait + LATE_SECONDS - (time.monotonic() - sent_at))):
                 # Hung: the Gateway's own wait is over and no answer came. This turn alone is stopped, and ends as a
-                # CLI that ran out of time would; the others on the helper go on.
-                self.cancel(proc, rid, slot)
+                # CLI that ran out of time would; the others on the helper go on. When the helper itself was hung and
+                # stopped, a turn it never said it sent (its prompt may sit unread in the pipe: the write returned)
+                # never reached the Gateway: the CLI takes it, once. read() has every line it wrote once it wakes.
+                if self.cancel(proc, rid, slot) and slot[0].wait(CANCEL_SECONDS) and not slot[3]:
+                    raise Down()
                 raise late(timeout)
             reply = slot[1]
         finally:
@@ -311,7 +333,12 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT):
     call never takes the Claude CLI route (claude_print.py)."""
     if not takes(config, model, thinking):
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
+    start = time.monotonic()
     try:
         return service(config).run(text, model, thinking, timeout)
     except Down:
-        return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
+        # The CLI gets only the time left of the caller's: the helper's try counts (a frozen one took seconds to tell)
+        left = float(timeout) - (time.monotonic() - start)
+        if left < CLI_MIN_SECONDS:
+            raise late(timeout) from None
+        return help_chat.openclaw_model_run(config, text, model, thinking, timeout=left)
