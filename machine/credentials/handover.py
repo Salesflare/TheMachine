@@ -23,7 +23,13 @@ even a killed process's pause is undone by whoever comes next). In both directio
 the whole time, so no failure leaves anyone signed out. A crash mid-move leaves the mark: `recover` rolls it back. It
 runs at both commands, at every start of the service, and at every tick of a running service when the move's
 process is gone (`recover_if_abandoned`). A pair OpenClaw refreshed on its own is taken by the service
-(broker.adopt), never treated as a sign-out. Each move and its outcome is kept in the vault's events (no secrets)."""
+(broker.adopt), never treated as a sign-out. Each move and its outcome is kept in the vault's events (no secrets).
+
+A move never pauses OpenClaw while work runs on it (checked before anything is marked: HandoverError, `busy`, nothing
+changed, no Gateway stop). A rotation's copy stays behind and is tried again at the next quiet moment, until OpenClaw's
+copy is about to end (broker.COPY_FORCE): then the run under way gets COPY_FORCE_WAIT seconds, and OpenClaw is paused
+anyway, with an alert. A Gateway someone else stopped is never started by this, and one in between states is not
+touched (Side.pause); a start that fails keeps the paused mark, is tried again and alerts once (`_resume`)."""
 from __future__ import annotations
 
 import contextlib
@@ -32,14 +38,19 @@ import time
 
 from machine.credentials import CHATGPT, refresh
 from machine.credentials.broker import redact
-from machine.credentials.openclaw_side import tokens_for_openclaw
+from machine.credentials.openclaw_side import Busy, Untouched, tokens_for_openclaw
 from machine.credentials.vault import OPENCLAW_LOCK
 
 PAUSED_MARK = 'openclaw.paused'  # in the vault folder while this service has OpenClaw paused (no secret)
+RESUME_TRIES = 3  # starts of the Gateway after a pause before the mark is left for the next try (and ops hears)
+RESUME_GAP = 2  # seconds between them
+COPY_FORCE_WAIT = 600  # seconds a copy OpenClaw needs soon waits for the run under way, then goes anyway
 
 
 class HandoverError(RuntimeError):
-    """A move that did not happen; everything is as it was before it. Never holds a token."""
+    """A move that did not happen; everything is as it was before it. Never holds a token. `busy`: it did not start
+    because work ran on OpenClaw (try again at a quiet moment)."""
+    busy = False
 
 
 def owner(broker):
@@ -67,22 +78,68 @@ def _finish(broker, direction, new_owner, drop=None):
     broker._commit(change)
 
 
+def _write_mark(broker, text):
+    """The paused mark: 'stopping' (this may have stopped OpenClaw: start it again) or 'left' (someone else stopped
+    it: never start it). No secret."""
+    fd = os.open(broker.vault.base / PAUSED_MARK, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as out:
+        out.write(text)
+
+
+def _drop_mark(broker):
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(broker.vault.base / PAUSED_MARK)
+
+
 def _resume(broker, side):
-    """OpenClaw running again, and the paused mark gone once it is. Never raises (tried again by whoever is next)."""
+    """OpenClaw running again when this stopped it (the paused mark says so), and the mark gone once it is. No mark:
+    nothing to start (never a Gateway someone else stopped). A start that fails is tried RESUME_TRIES times; then
+    the mark stays (the next holder of the lock tries again) and ops hears of it once (`openclaw_not_started`).
+    Never raises."""
+    path = broker.vault.base / PAUSED_MARK
     try:
-        side.resume()
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(broker.vault.base / PAUSED_MARK)
-    except Exception:  # noqa: BLE001 - the mark stays, so the next holder of the lock resumes it
-        pass
+        mark = path.read_text().strip()
+    except FileNotFoundError:
+        return
+    except OSError:
+        mark = 'stopping'
+    if mark == 'left':
+        _drop_mark(broker)
+        return
+    for attempt in range(RESUME_TRIES):
+        try:
+            side.resume()
+        except Exception as error:  # noqa: BLE001
+            failed = error
+            if attempt + 1 < RESUME_TRIES:
+                time.sleep(RESUME_GAP)
+            continue
+        _drop_mark(broker)
+        broker.start_alerted = False
+        return
+    if not getattr(broker, 'start_alerted', False):
+        broker.start_alerted = True
+        with contextlib.suppress(Exception):
+            broker._alert('openclaw_not_started', '-', f'OpenClaw did not start again after a pause: '
+                                                       f'{redact(failed, broker._values())[:160]}')
 
 
 @contextlib.contextmanager
-def _paused(broker, side):
-    """OpenClaw paused for the block and resumed after it, whatever happens in it."""
-    (broker.vault.base / PAUSED_MARK).touch(mode=0o600)
+def _paused(broker, side, wait=None):
+    """OpenClaw paused for the block and resumed after it, whatever happens in it. One that someone else had stopped
+    stays stopped (the store is written while it is, and it is never started by this)."""
+    _write_mark(broker, 'stopping')
     try:
-        side.pause()
+        stopped = side.pause(wait=wait)
+    except Untouched:  # never stopped (busy, or in a state this leaves alone): nothing to start either
+        _drop_mark(broker)
+        raise
+    except BaseException:
+        _resume(broker, side)
+        raise
+    if not stopped:
+        _write_mark(broker, 'left')
+    try:
         yield
     finally:
         _resume(broker, side)
@@ -156,9 +213,21 @@ def _guarded(broker, side, what, body):
         with contextlib.suppress(Exception):
             recover(broker, side, f'{what} failed: {type(error).__name__}')
         text = error if isinstance(error, HandoverError) else f'{type(error).__name__}: {error}'
-        raise HandoverError(f'{what} rolled back: {redact(text, broker._values())[:300]}') from None
+        failed = HandoverError(f'{what} rolled back: {redact(text, broker._values())[:300]}')
+        failed.busy = isinstance(error, Busy)  # nothing was paused: the command waits and tries again (__main__)
+        raise failed from None
     finally:
         _resume(broker, side)  # also after a KeyboardInterrupt or SystemExit; their mark is rolled back next time
+
+
+def _not_busy(side, what):
+    """A move that would only find work running ends here, before its marks and events (one wait, not one start and
+    rollback per try). Side.pause checks again right before its stop."""
+    why = side.busy()
+    if why:
+        waiting = HandoverError(f'{what} waits: OpenClaw is busy ({why})')
+        waiting.busy = True
+        raise waiting
 
 
 def take_over(broker, side, prove, now=time.time):
@@ -169,6 +238,7 @@ def take_over(broker, side, prove, now=time.time):
         recover(broker, side, 'before take-over')
         if owner(broker) == 'broker':
             return 'already'
+        _not_busy(side, 'take-over')
         _mark(broker, 'forward', 'started')
         return _guarded(broker, side, 'take-over', lambda: _take_over(broker, side, prove, now))
 
@@ -202,13 +272,19 @@ def _take_over(broker, side, prove, now):
 
 def sync(broker, side):
     """The broker's on_rotated while it owns the sign-in: OpenClaw's copy gets the newest pair, OpenClaw paused for
-    the write. Raises on failure (the broker marks the copy behind and tries again)."""
-    def hand_on(name, record):
+    the write. Raises on failure (the broker marks the copy behind and tries again). `force` (OpenClaw's own copy ends
+    within broker.COPY_FORCE: it would soon refresh with a token the service already used, and sign the owner out):
+    the run under way gets up to COPY_FORCE_WAIT seconds to finish, then OpenClaw is paused anyway, and ops hears of
+    it (`openclaw_paused_busy`)."""
+    def hand_on(name, record, force=False):
         if name != CHATGPT or not record.get('copy_refresh'):
             return
-        with _alone(broker), _paused(broker, side):
+        with _alone(broker), _paused(broker, side, wait=COPY_FORCE_WAIT if force else None):
             side.write_chatgpt(tokens_for_openclaw(record),
                                expect_refresh=(record['copy_refresh'], record.get('previous_refresh')))
+        if side.forced:
+            broker._alert('openclaw_paused_busy', name, f'{name}: OpenClaw paused while busy ({side.forced}): its copy '
+                                                        'of the sign-in was about to end')
     return hand_on
 
 
@@ -219,6 +295,7 @@ def hand_back(broker, side, now=time.time):
         recover(broker, side, 'before hand-back')
         if owner(broker) != 'broker':
             return 'already'
+        _not_busy(side, 'hand-back')
         with contextlib.suppress(Exception):  # OpenClaw refreshed on its own: its pair is the one to hand back
             broker.adopt()
         _mark(broker, 'back', 'started')  # from here the broker refreshes nothing (a running refresh finished: the lock)

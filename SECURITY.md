@@ -138,7 +138,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   of its folder alone (a backup, an export); it does not keep it from a process of the same account, which can read
   the key as the service does. Callers reach it over a private local socket (same account only), each with its own
   token, and see only the credentials they were given. Every read is in its audit log, never a value. While OpenClaw
-  may take its sign-in back, OpenClaw's own store keeps a copy of the newest pair, as today.
+  may take its sign-in back, OpenClaw's own store keeps a copy of the newest pair, as today. The app's own caller
+  token (`app.token`, 0600, next to the vault) reads the ChatGPT sign-in only, and an access token is never sent within
+  two minutes of its end.
 
 ### Saved sign-ins and the browser
 
