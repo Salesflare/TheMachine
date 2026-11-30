@@ -3,6 +3,8 @@
 No systemd and no OpenClaw: a fake `systemctl`."""
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -19,7 +21,8 @@ from machine import openclaw_gateway as gw
 UNIT = 'openclaw-gateway.service'
 
 
-def systemctl(state='active', since=None, execstart='', environment='', units=('openclaw-tray.service', UNIT)):
+def systemctl(state='active', since=None, execstart='', environment='', units=('openclaw-tray.service', UNIT),
+              sub='running', restarts=0):
     """A fake run for `systemctl --user`: list-unit-files lists `units`, show answers with these properties."""
     calls = []
 
@@ -29,8 +32,9 @@ def systemctl(state='active', since=None, execstart='', environment='', units=('
             raise AssertionError(f'not systemctl: {args}')
         if args[2] == 'list-unit-files':
             return SimpleNamespace(stdout=''.join(f'{u} enabled enabled\n' for u in units), returncode=0)
-        props = {'ActiveState': state, 'ActiveEnterTimestampMonotonic': str(int((since or 0) * 1e6)),
-                 'ExecStart': execstart, 'Environment': environment}
+        at = str(int((since or 0) * 1e6))
+        props = {'ActiveState': state, 'SubState': sub, 'NRestarts': str(restarts), 'ActiveEnterTimestampMonotonic': at,
+                 'StateChangeTimestampMonotonic': at, 'ExecStart': execstart, 'Environment': environment}
         return SimpleNamespace(stdout=''.join(f'{k}={v}\n' for k, v in props.items()), returncode=0)
     run.calls = calls
     return run
@@ -58,8 +62,9 @@ class Port(unittest.TestCase):
         os.environ['OPENCLAW_GATEWAY_PORT'] = '18804'
         run = systemctl(execstart=execstart, environment=environment)
         self.assertEqual(gw.port(self.config, run), 18801)  # ExecStart's --port
-        self.assertIn(['systemctl', '--user', 'show', UNIT, '-p', 'ActiveState', '-p', 'ActiveEnterTimestampMonotonic',
-                       '-p', 'ExecStart', '-p', 'Environment'], run.calls)  # the gateway unit, not the first listed
+        self.assertIn(['systemctl', '--user', 'show', UNIT, '-p', 'ActiveState', '-p', 'SubState', '-p', 'NRestarts',
+                       '-p', 'ActiveEnterTimestampMonotonic', '-p', 'StateChangeTimestampMonotonic', '-p', 'ExecStart',
+                       '-p', 'Environment'], run.calls)  # the gateway unit, not the first listed
         self.assertEqual(gw.port(self.config, systemctl(execstart='{ argv[]=/node gateway --port=18805 }')), 18805)
         self.assertEqual(gw.port(self.config, systemctl(environment=environment)), 18802)  # then the unit's environment
         self.assertEqual(gw.port(self.config, systemctl()), 18804)  # then ours
@@ -90,10 +95,29 @@ class Starting(unittest.TestCase):
         self.assertTrue(gw.starting({}, systemctl(since=now - 5), closed, now))  # just started, port not bound yet
         self.assertFalse(gw.starting({}, systemctl(since=now - 5), open_, now))  # up
         self.assertFalse(gw.starting({}, systemctl(since=now - gw.READY), closed, now))  # long up: broken, not starting
-        self.assertTrue(gw.starting({}, systemctl('activating', since=now - 500), open_, now))  # a restart under way
+        self.assertTrue(gw.starting({}, systemctl('activating', since=now - 5), open_, now))  # a start under way
+        self.assertTrue(gw.starting({}, systemctl(since=now - 5, restarts=gw.LOOP - 1), closed, now))  # restarted once or twice
         self.assertFalse(gw.starting({}, systemctl('inactive'), closed, now))  # stopped: commands run as before
         self.assertFalse(gw.starting({}, systemctl(units=()), closed, now))  # no unit
         self.assertFalse(gw.starting({}, systemctl(since=0), closed, now))  # no start time known
+
+    def test_a_crash_looping_gateway_never_counts_as_starting(self):
+        """Else the status poll would skip forever and a real sign-out never reach the owner."""
+        now = 10_000.0
+        closed = lambda: False  # noqa: E731
+        self.assertFalse(gw.starting({}, systemctl('activating', since=now - gw.READY), closed, now))  # activating too long
+        self.assertFalse(gw.starting({}, systemctl('activating', since=now - 2, sub='auto-restart'), closed, now))  # between restarts
+        self.assertFalse(gw.starting({}, systemctl(since=now - 5, restarts=gw.LOOP), closed, now))  # systemd keeps restarting it
+        self.assertFalse(gw.starting({}, systemctl('activating', since=now - 5, restarts=gw.LOOP + 4), closed, now))
+        t = [0.0]
+        loop = systemctl('activating', since=1.0, sub='auto-restart', restarts=7)
+        self.assertEqual(gw.wait({}, 90, loop, lambda s: None, lambda: t[0], closed, lambda: 2.0), 0.0)  # no wait at all
+
+    def test_the_command_the_hosted_agent_runs(self):
+        root = Path(__file__).resolve().parent.parent
+        with patch.dict(os.environ, {'PATH': ''}):  # no systemctl: nothing is starting, so it says 0 at once
+            done = subprocess.run([sys.executable, '-m', 'machine.openclaw_gateway'], cwd=root, timeout=60)
+        self.assertEqual(done.returncode, 0)
 
     def test_the_port_checked_is_the_units(self):
         seen = []

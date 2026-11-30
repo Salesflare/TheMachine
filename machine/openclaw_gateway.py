@@ -22,6 +22,7 @@ LAYER = 0  # the Gateway's port and start, read only (a leaf)
 
 DEFAULT_PORT = 18789
 READY = 90  # seconds a started Gateway may take to accept connections; after that it counts as up (or broken), not starting
+LOOP = 3  # systemd restarted it this often since its last start by hand: crash-looping, not starting
 POLL = 2
 _PORT = re.compile(r'--port[= ](\d{1,5})\b')
 _ENV_PORT = re.compile(r'(?:^|\s)"?OPENCLAW_GATEWAY_PORT=(\d{1,5})\b')
@@ -50,8 +51,9 @@ def show(run=subprocess.run, name=None):
     if not name:
         return {}
     try:
-        out = run(['systemctl', '--user', 'show', name, '-p', 'ActiveState', '-p', 'ActiveEnterTimestampMonotonic',
-                   '-p', 'ExecStart', '-p', 'Environment'], capture_output=True, text=True, timeout=15).stdout or ''
+        out = run(['systemctl', '--user', 'show', name, '-p', 'ActiveState', '-p', 'SubState', '-p', 'NRestarts',
+                   '-p', 'ActiveEnterTimestampMonotonic', '-p', 'StateChangeTimestampMonotonic', '-p', 'ExecStart',
+                   '-p', 'Environment'], capture_output=True, text=True, timeout=15).stdout or ''
     except (OSError, subprocess.SubprocessError):
         return {}
     return dict(line.split('=', 1) for line in out.splitlines() if '=' in line)
@@ -93,23 +95,30 @@ def accepts(number, timeout=1):
         return False
 
 
+def _seconds(props, key):
+    try:
+        return int(props.get(key) or 0) / 1e6
+    except ValueError:
+        return 0
+
+
 def starting(config, run=subprocess.run, ready=None, now=None):
-    """True while the Gateway unit is starting: activating (or restarting), or active for less than READY seconds and
-    not yet accepting connections. False without systemd or a unit, and for one up longer than that (up, or broken:
-    the caller runs as before). `ready`/`now`: tests pass fakes (the port check; CLOCK_MONOTONIC seconds)."""
+    """True while the Gateway unit is starting: activating, or active and not yet accepting connections, for less than
+    READY seconds since that state began. Never for a crash loop: not between systemd's restarts (SubState
+    auto-restart: nothing runs then) and not once systemd restarted it LOOP times since its last start by hand, so a
+    broken Gateway never holds the app's commands back (a real sign-out still reaches the owner). False without systemd
+    or a unit (the caller runs as before). `ready`/`now`: tests pass fakes (the port check; CLOCK_MONOTONIC seconds)."""
     props = show(run)
     state = props.get('ActiveState')
-    if state in ('activating', 'reloading'):
-        return True
-    if state != 'active':
+    if state not in ('active', 'activating', 'reloading') or props.get('SubState') == 'auto-restart':
         return False
-    try:
-        since = int(props.get('ActiveEnterTimestampMonotonic') or 0) / 1e6
-    except ValueError:
-        since = 0
+    restarts = props.get('NRestarts') or '0'
+    if not restarts.isdigit() or int(restarts) >= LOOP:
+        return False
+    since = _seconds(props, 'ActiveEnterTimestampMonotonic' if state == 'active' else 'StateChangeTimestampMonotonic')
     if not since or (time.monotonic() if now is None else now) - since >= READY:
         return False
-    return not (ready or (lambda: accepts(port(config, run, props))))()
+    return state != 'active' or not (ready or (lambda: accepts(port(config, run, props))))()
 
 
 def wait(config, within=READY, run=subprocess.run, sleep=time.sleep, clock=time.monotonic, ready=None, now=None):
@@ -120,3 +129,7 @@ def wait(config, within=READY, run=subprocess.run, sleep=time.sleep, clock=time.
             return None
         sleep(POLL)
     return clock() - begun
+
+
+if __name__ == '__main__':  # the hosted agent runs this before its own `openclaw` commands: 0 once no start is under way
+    raise SystemExit(0 if wait({}) is not None else 1)
