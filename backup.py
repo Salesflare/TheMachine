@@ -723,6 +723,104 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     return done
 
 
+def _read_journal(read):
+    """A journal as read(): None when it isn't there, can't be read or comes from a newer version than this one."""
+    try:
+        found = json.loads(read())
+    except (OSError, ValueError, BackupError):
+        return None
+    return found if isinstance(found, dict) and isinstance(found.get('format'), int) and 1 <= found['format'] <= FORMAT else None
+
+
+# The owner's own switches that share or answer for them, which a restricted restore turns off (security_levels.OWN)
+RESTRICT_PREFS = ('meet_asks', 'people_lookup', 'help_topics')
+
+
+def restrict(store, config_path):
+    """A restored Machine with no journal it can read: what the owner took away after the snapshot is unknown, so what
+    acts or shares for them without asking waits for them, through the same setters as Settings: connected AIs Off,
+    Send without asking off for follow-ups and learnings, a Fleet's questions answered by themselves (Always) asked
+    first, or Never where a question takes no Ask me first (one that follows the Team Graph held there:
+    security_levels.hold_for_restore), sharing to the Team Graph per connection, the Network's Find and Discoverable,
+    Work in the second brain, and the owner's sharing switches (RESTRICT_PREFS) off. Nothing is deleted (a teammate's
+    exception stays, keep=True) and nothing else changes (Do it, its tools, coding agents and self-fix stay as they
+    were: never tightened). Returns what it restricted, each with its
+    value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (backup_review.py)."""
+    import ai_access  # noqa: PLC0415
+    import backup_review  # noqa: PLC0415
+    import fleet as fleet_module  # noqa: PLC0415
+    import follow_ups  # noqa: PLC0415
+    import team_learnings  # noqa: PLC0415
+    from machine.owner_error import OwnerError  # noqa: PLC0415
+    config = json.loads(Path(config_path).read_text())
+    out = []
+    with store.connect() as db:
+        for ref, level in db.execute("SELECT id,level FROM ai_connections WHERE level!='off'").fetchall() if _has(db, 'ai_connections') else ():
+            ai_access.change(db, ref, level='off')  # its tokens stay, unusable while Off: Put back needs no new sign-in
+            out.append({'kind': 'ai_connection', 'ref': ref, 'setting': 'level', 'now': 'off', 'back': level})
+        for scope, ref, raw in db.execute('SELECT scope,ref,settings FROM follow_up_rules').fetchall() if _has(db, 'follow_up_rules') else ():
+            with contextlib.suppress(ValueError, TypeError):
+                settings = json.loads(raw or '{}')
+                if isinstance(settings, dict) and settings.get('auto') is True:
+                    with contextlib.suppress(follow_ups.OwnerError):  # its board or project is gone
+                        follow_ups.save(db, scope, ref, {**settings, 'auto': False}, timeutil.stamp())
+                        out.append({'kind': scope, 'ref': str(ref), 'setting': 'follow_ups_auto', 'now': 'off', 'back': 'on'})
+        for key in ('auto', 'auto_personal') if _has(db, 'team_learning_prefs') else ():
+            was = team_learnings.pref(db, key)
+            if was not in (None, 'off'):
+                team_learnings.set_pref(db, key, 'off')
+                out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
+        import security_levels  # noqa: PLC0415
+        for key in RESTRICT_PREFS:
+            was = security_levels.pref(db, key)
+            if was not in (None, 'off'):
+                security_levels.set_pref(db, key, 'off', keep=True)  # Help's topics wait, not deleted
+                out.append({'kind': 'machine', 'ref': 'security', 'setting': key, 'now': 'off', 'back': was})
+    brain = config.get('gbrain') if isinstance(config.get('gbrain'), dict) else {}
+    if brain.get('work') is True:  # Work in the second brain
+        import onboarding  # noqa: PLC0415
+        saved = onboarding.load(config_path)
+        saved['gbrain'] = {**saved['gbrain'], 'work': False}
+        onboarding.save(config_path, saved)
+        out.append({'kind': 'machine', 'ref': 'config', 'setting': 'gbrain_work', 'now': 'off', 'back': 'on'})
+    if _has_tables(store, 'fleet_meta'):
+        found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+        network = found.meta('network', {})
+        for key in ('find', 'discoverable') if isinstance(network, dict) else ():
+            if network.get(key):
+                network = {**network, key: False}
+                found.set_meta('network', network)
+                out.append({'kind': 'machine', 'ref': 'network', 'setting': key, 'now': 'off', 'back': 'on'})
+        for ref in found.fleets():
+            # as Settings sees each one: a company Work connection with no entry is on too; what the Fleet requires stays
+            for conn in found.graph_connections(ref):
+                if conn['on'] and not conn['required']:
+                    chosen = found.meta('graph_conn:' + ref)
+                    found.set_meta('graph_conn:' + ref, {**(chosen if isinstance(chosen, dict) else {}), conn['id']: False})
+                    out.append({'kind': 'fleet', 'ref': ref, 'setting': f"team_graph:{conn['id']}", 'now': 'off', 'back': 'on'})
+    if _has_tables(store, 'fleet_rules') and _has_tables(store, 'fleet_meta'):
+        found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+        with store.connect() as db:
+            always = [(ref, fleet_module.ALL, kind) for ref in found.fleets() for kind in fleet_module.RULE_KINDS.get(found.kind_of(ref), ())
+                      if found.rule(db, ref, fleet_module.ALL, kind, raw=True)[0] == 'always']
+            always += [tuple(r) for r in db.execute("SELECT fleet,member_id,kind FROM fleet_rules WHERE rule='always' AND member_id!=?", (fleet_module.ALL,))]
+        for ref, member, kind in always:
+            held = member == fleet_module.ALL and found.follows_graph(ref, kind)
+            if held:  # Always or Never only while it follows the Team Graph: held at Ask me first
+                security_levels.hold_for_restore(found, ref, kind)
+            for rule in ('ask', 'never'):  # one that takes no Ask me first at all (brief facts, a teammate's own) goes to Never
+                try:
+                    found.set_rule(ref, member, kind, rule=rule, keep=True)  # a teammate's exception stays as it is
+                except (OwnerError, ValueError):
+                    continue
+                if held:
+                    security_levels.hold_for_restore(found, ref, kind, setting=False)
+                out.append({'kind': 'fleet', 'ref': ref, 'setting': f'rule:{kind}:{member}', 'now': rule, 'back': 'always'})
+                break
+    backup_review.add(config['database'], out, 'restricted', timeutil.stamp())
+    return out
+
+
 # ------------------------------------------------------------------ making a snapshot
 
 def _farm_entry(source, target):
@@ -1083,14 +1181,16 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         tree = work / 'restored'
         restic.restore(f'{picked["id"]}:{picked["paths"][0]}', tree)
         meta = json.loads((tree / 'meta' / 'backup.json').read_text())
-        found = json.loads((tree / 'meta' / 'journal.json').read_text())
+        found = _read_journal((tree / 'meta' / 'journal.json').read_text)
         # a newer journal than the snapshot's own (a later night's, or one sent since): deletions and revocations made since
         later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],
                        key=lambda pair: pair[0].get('time') or '')
         later = [(s, name) for s, name in later if (s.get('time') or '') > (picked.get('time') or '')]
         if later:
-            newer = json.loads(restic.dump(later[-1][0]['id'], later[-1][0]['paths'][0] + later[-1][1]))
-            if (newer.get('at') or '') >= (found.get('at') or ''):
+            newer = _read_journal(lambda: restic.dump(later[-1][0]['id'], later[-1][0]['paths'][0] + later[-1][1]))
+            if newer is None:
+                found = None  # there is a newer one, but what it says can't be known: restrict() below
+            elif found is None or (newer.get('at') or '') >= (found.get('at') or ''):
                 found = newer
         sealed = tree / 'meta' / message_seal.RECOVERY_NAME
         key = _open_key(sealed, recovery_key, earlier_key) if sealed.is_file() else None
@@ -1121,7 +1221,9 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         config = json.loads(config_path.read_text())
         database = Path(config['database']).expanduser()
         store = Store(database, protect=message_seal.wanted(config))  # seals the messages again, with a key of its own
-        applied = apply_journal(store, config_path, found, workspace, message_key=key)  # the snapshot's key keyed its lists
+        applied = apply_journal(store, config_path, found or {}, workspace, message_key=key)  # the snapshot's key keyed its lists
+        # no journal that can be read: what was taken away after the snapshot is unknown, so the Machine starts restricted
+        restricted = restrict(store, config_path) if found is None else []
         place = folder(database)
         _write_private(place / PASSWORD_NAME, password + '\n')
         if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
@@ -1132,8 +1234,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
             import onboarding  # noqa: PLC0415
             config['backup'] = {**(config.get('backup') if isinstance(config.get('backup'), dict) else {}), 'repository': str(repository)}
             onboarding.save(config_path, config)
-        return {'snapshot': picked['id'][:12], 'made_at': meta.get('created_at'), 'journal_at': found.get('at'),
-                'applied': applied, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
+        return {'snapshot': picked['id'][:12], 'made_at': meta.get('created_at'), 'journal_at': (found or {}).get('at'),
+                'applied': applied, 'restricted': restricted, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
                 'reconnect': done.get('reconnect') or []}
     finally:
         portable.shred_tree(work)

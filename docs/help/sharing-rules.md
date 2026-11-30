@@ -18,7 +18,7 @@ Decide what your Machine tells your Fleet. In the **Fleet** tab, open **Sharing*
 
 It never shares a whole email or what your meetings are about. In your Family, **Questions** (like "Any news about the carpet?") are Ask me first or Never, with **Always** for one person at a time: see [Family](family.md#always-for-one-person). **Different for someone? Add an exception** sets a rule for one person.
 
-Rules change only in the dashboard, never from a message.
+Rules change only in the dashboard, never from a message. After a restore with no journal the Machine can trust, a rule stays **Ask me first** until you **Keep** or **Put back** it under **Backup**, in a Work Fleet too.
 
 ## In a Work Fleet
 
