@@ -16,7 +16,13 @@ approval id: a replay, even after Undo, is the same approval (confirm_action: a 
 changed or expired one is refused, and the app asks again with the draft as it is now. The yes goes the normal
 confirm_action way with source 'voice' and Talk's Undo hold; the basis (action_basis.siri), the decision row (surface
 siri) and the showing (proposals: draft_on_siri, from the handout kept here) say it came from Siri. The app's shortcut
-needs the phone unlocked."""
+needs the phone unlocked.
+
+The Android app's assistant functions (mobile/android, AppFunctions: MachineFunctions.kt; Gemini as a rule) ask the
+same actions with 'via': 'android'. The library doesn't tell the app which assistant called, so that is all it
+claims: confirmation ids start with android-, and the new to-do, the basis and the decision surface say the Android
+assistant. No showing is kept: the app hands the draft to a model, which proves no reader. The id handed out decides
+which, never the send's own args. The app marks what these answers carry from other people before a model reads it."""
 import re
 import threading
 import time
@@ -35,7 +41,7 @@ OWNER = {'id': 'siri', 'name': 'Siri', 'area': 'both', 'messages': False}  # the
 SAID = 5          # items Siri reads out of a list
 ITEM_CHARS = 90   # each item, cut at a word
 TODO_ID = re.compile(r'[a-f0-9]{16}')
-CONFIRM_ID = re.compile(r'siri-[a-f0-9]{32}')
+CONFIRM_ID = re.compile(r'(?:siri|android)-[a-f0-9]{32}')
 KEPT = 50         # confirmation ids handed out and kept at once (the oldest go first)
 LOCK = threading.Lock()
 
@@ -76,6 +82,11 @@ def spoken(text, limit=ITEM_CHARS):
     return cut.rstrip(' ,;:.-') + '…'
 
 
+def assistant(args):
+    """Which phone assistant asks: 'android' from the Android app's assistant, else Siri (older apps send no via)."""
+    return action_basis.ANDROID if args.get('via') == action_basis.ANDROID else action_basis.SIRI
+
+
 def listed(items):
     return '; '.join(items[:SAID]) + ('.' if items else '')
 
@@ -98,7 +109,7 @@ class SiriApp:
         text = ' '.join(str(args.get('text') or '').split())
         if not text:
             raise OwnerError(i18n.t('Say what needs doing'))
-        saved = self.new_card({'text': text, 'via': 'siri'})
+        saved = self.new_card({'text': text, 'via': assistant(args)})
         return {'id': saved['id'], 'title': saved['title'], 'say': i18n.t('Added: {}', spoken(saved['title']))}
 
     def siri_todos(self, args):
@@ -171,14 +182,16 @@ class SiriApp:
         files = [str(a.get('name') or a.get('filename') or '') for a in action.get('attachments') or [] if isinstance(a, dict)]
         files = [f for f in files if f]
         question = asked(action, name)
-        confirm, at = 'siri-' + uuid.uuid4().hex, time.time()
+        via = assistant(args)
+        confirm, at = via + '-' + uuid.uuid4().hex, time.time()
         with LOCK:
             kept = self.siri_handouts()
             for old in [k for k, v in kept.items() if at - v['at'] > talk_live.ASK_SECONDS * 2]:
                 kept.pop(old)
             while len(kept) >= KEPT:
                 kept.pop(next(iter(kept)))
-            kept[confirm] = {'sid': sid, 'revision': action['revision'], 'digest': talk_live.digest(action), 'at': at, 'used': False}
+            kept[confirm] = {'sid': sid, 'revision': action['revision'], 'digest': talk_live.digest(action), 'at': at, 'used': False,
+                             'via': via}
         parts = [i18n.t('To {}.', ', '.join(everyone[:5]) + (' ' + by if by else ''))]
         parts += [i18n.t('Cc: {}.', ', '.join(cc[:5]))] if cc else []
         parts += [i18n.t('Bcc: {}.', ', '.join(bcc[:5]))] if bcc else []
@@ -208,13 +221,15 @@ class SiriApp:
             if not action or talk_live.digest(action) != handed['digest']:
                 return again
             handed['used'] = True
-        with self.store.connect() as db:   # shown and said in full by Siri before the confirmation: kept as such
+        via = handed.get('via') or action_basis.SIRI   # who it was handed to, never what this call says
+        with self.store.connect() as db:
             shown = proposals.presented(db, sid, handed['revision'])
-            talk_live.saw(db, sid, handed['revision'], handed['digest'], int(handed['at'] * 1000), shown, 'draft_on_siri')
+            if via == action_basis.SIRI:   # shown and said in full by Siri before the confirmation: kept as such
+                talk_live.saw(db, sid, handed['revision'], handed['digest'], int(handed['at'] * 1000), shown, 'draft_on_siri')
         try:
-            with decision_rows.tapped({'suggestion_id': sid, 'rev': shown or None}, surface='siri'):
+            with decision_rows.tapped({'suggestion_id': sid, 'rev': shown or None}, surface=via):
                 done = self.store.confirm_action(sid, handed['revision'], confirm, 'voice', hold=talk_live.UNDO_SECONDS,
-                                                 basis=action_basis.siri(confirm))
+                                                 basis=action_basis.siri(confirm, via))
         except ValueError as error:   # an OwnerError, or Can do things turned off: the reason, never asked again
             return {'status': 'refused', 'say': str(error)}
         if done.get('duplicate'):

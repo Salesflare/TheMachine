@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone's assistant (MachineFunctions.kt, GeminiNotice.kt). English only for now: other languages fall back to
+     it until the app's strings are translated with the rest. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Off before Android 16: AppFunctions need it (values-v36 turns it on) -->
+    <bool name="assistant_functions">false</bool>
+    <string name="assistant_send_channel">Sending</string>
+    <string name="assistant_send_title">Sending in %1$d seconds</string>
+    <string name="assistant_send_to">To %1$s</string>
+    <string name="assistant_send_undo">Undo</string>
+    <string name="assistant_send_undone">Canceled. It won’t be sent.</string>
+    <string name="assistant_send_undo_failed">Couldn’t undo it. Check its chat in The Machine.</string>
+</resources>

@@ -505,10 +505,11 @@ class CardChatApp:
                 payload = json.loads(r['payload'])
             except ValueError:
                 continue
-            if r['source'] == 'voice':  # a yes to Talk live's or Siri's confirm question: Undo while the send still waits (talk_live.py)
+            if r['source'] == 'voice':  # a yes to Talk live's, Siri's or the Android assistant's confirm question: Undo while the send still waits (talk_live.py)
                 wait = r['status'] == 'queued' and r['retry_at'] and r['retry_at'] > now()
-                siri = (action_basis.read(r['basis']) or {}).get('via') == action_basis.SIRI
-                owner.append({'kind': 'event', 'text': 'Approved with Siri' if siri else 'Approved by voice', 'mine': True, 'at': chat_ms(r['created_at']) - 1,
+                via = (action_basis.read(r['basis']) or {}).get('via')
+                said = {action_basis.SIRI: 'Approved with Siri', action_basis.ANDROID: 'Approved with the Android assistant'}.get(via, 'Approved by voice')
+                owner.append({'kind': 'event', 'text': said, 'mine': True, 'at': chat_ms(r['created_at']) - 1,
                               **({'undo_voice': r['approval_id'], 'undo_until': chat_ms(r['retry_at'])} if wait else {})})
             draft = chat_draft(payload)
             if draft:

@@ -117,6 +117,45 @@ confirmationActionName: .send)`, then `siri_send` with that id approves exactly 
 again; Can do things off ends with its reason. A Machine without the actions answers "Your Machine needs an
 update for this." Spoken words come from the Machine (i18n); phrases and fallback lines are English.
 
+## Gemini (Android)
+
+`android/app/src/main/java/computer/themachine/app/MachineFunctions.kt`: AppFunctions (Jetpack
+`androidx.appfunctions` 1.0.0, Android 16+), the counterpart of the Siri shortcuts: `addTodo`, `findTodos`,
+`whatsOpenWith`, `listPromises`, `snoozeTodo`, `markTodoDone`, `getDraftToSend` and `sendDraft`. KSP generates
+`MachineFunctionsService` (in the manifest, bound only by the system with `BIND_APP_FUNCTION_SERVICE`, enabled only
+from Android 16 by `res/values-v36/assistant_functions.xml`) and its schema; `res/xml/app_metadata.xml` tells the
+model how to use them. The logic is `GeminiCalls.kt` (tests: `GeminiCallsTest.kt`), the requests `GeminiLink.kt`:
+the saved Machine and the WebView's sign-in, as the notification buttons use them, never handed to the assistant.
+Nothing runs while the phone is locked or the app is signed out, and the Machine takes the `siri_*` actions
+(`machine/app/siri.py`) only from its owner. Everything from other people (titles, names, promises, the draft) is
+wrapped in `<untrusted source="messages">` with the Machine's own escaping before the model reads it.
+
+The library doesn't tell the app which app called (only the system's assistant, Gemini on most phones, or `adb`
+can), so the records claim no more than that: `via: android`, `android-` ids, and **Approved with the Android
+assistant**. No showing is kept: a model got the draft, which proves no reader.
+
+Sending is two calls, never one: `getDraftToSend` hands out the to-do's only draft in full with a one-time
+`android-` confirmation id; `sendDraft` takes it only after the owner confirmed that exact draft with the
+assistant. The app refuses an id it never handed out, one for another to-do, a second use, and one used within 4
+seconds of the handout (monotonic clock; a draft fetched and sent in one step: the id is spent, so the draft must be
+shown again). The Machine then checks it as for Siri (same draft, under 180 s, once) and holds the send 10 s. Meanwhile
+the phone shows the owner who it goes to, the subject and the first lines, with **Undo** (`GeminiNotice.kt`, the
+chat's own `talk_undo`). With the app's notifications off, `sendDraft` refuses. Older Machines hand out `siri-`
+ids; the app then says the Machine needs an update and passes nothing of the draft on.
+
+Building needs AGP 9.1+ and compileSdk 37 (the library's minimum); `targetSdk` stays 36. Gemini itself only calls
+an app's functions once Google lists it in Connected Apps (Play Console, a preview for now). Until then, test on an
+Android 16 phone with `adb`:
+
+```
+adb shell cmd app_function list-app-functions --package computer.themachine.app
+adb shell "cmd app_function execute-app-function --package computer.themachine.app \
+  --function 'computer.themachine.app.MachineFunctions#findTodos' --parameters '{\"withDraftOnly\": true}'"
+```
+
+or with Google's AppFunctions testing agent (github.com/android/appfunctions, `agent/`), which needs a privileged
+install. Gemini's own developer mode (on the web) only reaches MCP servers over HTTPS, not an app's functions.
+
 ## Building
 
 ```
@@ -126,9 +165,9 @@ npm test
 npm run sync      # the Capacitor CLI, pinned, through npx
 ```
 
-**Android** (any OS): JDK 21 and the Android SDK (platform 36). `cd android && ./gradlew assembleDebug`. The Java unit
-tests (`android/app/src/test`) run with `./gradlew testDebugUnitTest`; CI doesn't run them (it has no Android SDK), so
-run them after changing the Java. FCM needs
+**Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew assembleDebug`. The Java and
+Kotlin unit tests (`android/app/src/test`) run with `./gradlew testDebugUnitTest`; CI doesn't run them (it has no
+Android SDK), so run them after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
 
 **iOS**: Xcode on a Mac: open `ios/App/App.xcodeproj`, team Salesflare, and run. The Share extension

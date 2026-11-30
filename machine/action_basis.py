@@ -13,7 +13,7 @@ keeps its older wording for them.
 A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
 - todo, telegram, voice: the owner's tap on the to-do's own button (Send, Confirm, Merge, Try again), in the
   dashboard, in Telegram or by voice. 'approval' is that tap's approval id. A voice one made with Siri on the iPhone
-  app has 'via': 'siri' (siri()).
+  app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()).
 - chat: the owner asked for it in words (a to-do's chat, a Change note, or their own main chat). 'decision' is their
   message (decisions.id, or the main chat's note id) and 'quote' the start of their words. A quote is only shown when
   it is still found in that owner message (quoted), so words never get put in the owner's mouth.
@@ -54,13 +54,15 @@ def chat(decision_id, words=None):
     return basis
 
 
-SIRI = 'siri'
+SIRI, ANDROID = 'siri', 'android'
+ASSISTANTS = (SIRI, ANDROID)  # the phone's own assistants the app answers (machine/app/siri.py)
 
 
-def siri(approval_id):
-    """A yes to Siri's own confirmation on the iPhone app (machine/app/siri.py): a voice approval, made with Siri. An
-    older Machine reads it as any voice approval."""
-    return {'kind': 'voice', 'approval': str(approval_id or ''), 'via': SIRI}
+def siri(approval_id, via=SIRI):
+    """A yes to the phone assistant's confirmation (machine/app/siri.py): Siri on the iPhone app, or the Android app's
+    assistant (via 'android': Gemini as a rule, but the app can't see which). A voice approval, made with that assistant. An older Machine reads it as any voice
+    approval."""
+    return {'kind': 'voice', 'approval': str(approval_id or ''), 'via': via if via in ASSISTANTS else SIRI}
 
 
 def for_outbox(source, approval_id):
