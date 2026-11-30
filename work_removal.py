@@ -428,10 +428,23 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     out['signins'] = _forget_google(config, found, run) + len(outlook - {None})
     Path(config_path).with_name(config_path.name + '.bak').unlink(missing_ok=True)  # it still lists them
     out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask), fleet_ids(fleet_id)))
+    if fleet_ids(fleet_id) and config.get('database'):
+        import backup as nightly_backup  # noqa: PLC0415 - backup() here is the removal's own copy
+        nightly_backup.note_left(config['database'], fleet_ids(fleet_id))  # the journal says so: a restore leaves it again
     out.update(backup=folder.name, kept_days=BACKUP_DAYS)
     if restart:
         restart()
     return out
+
+
+def replay(config, removed, account_ids, store=None, fleets=(), run=None):
+    """A restore (backup.apply_journal), before the service first starts: what a removal took after the snapshot goes
+    again. removed: the accounts, already out of `config` (the caller saves it); account_ids: those and the ones
+    whose messages alone stayed; fleets: the Work Fleets left, by id ([]: none known, so no other Fleet's rows go).
+    Their own sign-ins go when no account that stays uses them, then what they brought in. Returns purge's counts."""
+    _drop_secrets(config, removed)
+    _forget_google(config, removed, run)
+    return purge(config, account_ids, store, fleets=sorted(set(fleets)))
 
 
 def settle(config, store=None):

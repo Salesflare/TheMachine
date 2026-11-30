@@ -296,6 +296,14 @@ snapshot it puts back.
 each kind and the newest 3 journals. Once a month restic reads a twelfth of the repository and the newest
 snapshot's database is restored into a private folder and read, then shredded.
 
+**Connections and exclusions in the journal:** it also holds the connections there are, those whose messages are
+kept and the Work Fleets left, as keyed hashes, and the exclusion rules, sealed. The key comes from the message key,
+which no journal or snapshot holds in the clear (`backup._journal_key`), so a journal's reader can't test a guess or
+read a rule; a restore opens it with the recovery key. A connection removed after the snapshot goes again on a
+restore. A Work Fleet goes only when the journal says it was left (`backup.note_left`), never because its rows are
+missing; what it brought in goes too, with its own sign-in. Exclusion rules added since are added back; one taken out
+since stays. Lists made with another key remove nothing, and the restore says so.
+
 **A hosted Machine** is backed up by its server every night (the cloud repository's `cloud/backups.py`), with a
 password the control plane keeps. Its owner can hold a recovery key of their own (Make a recovery key in Settings,
 General, Export; `backup.hosted_key`): it is made on the Machine and shown once, so the server never sees it. The

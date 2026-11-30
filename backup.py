@@ -29,6 +29,7 @@ access keys, as KEY=value lines, written by the owner), the folder a snapshot is
 (times, snapshot ids, sizes and error kinds of the last RUNS runs: no content, no key)."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import copy
 import datetime as dt
@@ -237,13 +238,61 @@ def _has(db, table):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
 
 
-def journal(db, now):
+ACCOUNT_EXCLUSIONS = ('exclude', 'excluded_terms', 'excluded_title_terms')  # an account's own exclusion rules (config.json)
+
+
+LEFT_KEEP = 50  # Work Fleets left, newest first, that the journal names (note_left)
+
+
+def _journal_key(database, message_key=None):
+    """The key the journal's lists are hashed and sealed with: derived from this Machine's message key (or the one
+    given: a restore's, opened with the recovery key), which is never in a snapshot or a journal (only its copy sealed
+    with the owner's recovery key), so the journal's reader can't test a guess at an account or a Fleet, nor read the
+    exclusion rules. None without a message key: no lists then."""
+    key = message_key
+    if key is None and database:
+        try:
+            key = message_seal.load_key(Path(database).expanduser())
+        except (message_seal.SealError, OSError):
+            return None
+    return hashlib.blake2b(b'journal-lists', key=key, digest_size=32).digest() if key else None
+
+
+def _fp(key, kind, value):
+    return hmac.new(key, f'{kind}\x00{value}'.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def note_left(database, fleets):
+    """Work Fleets left (work_removal.remove with their ids), kept where the backup keeps its state, so the journal
+    says so (as keyed hashes) and a restore of a snapshot from before leaves them again. Only with backups on."""
+    database = Path(database).expanduser()
+    if not fleets or not folder(database).is_dir():
+        return
+    state = load_state(database)
+    state['left_fleets'] = [*sorted(set(fleets)), *(f for f in state.get('left_fleets') or [] if f not in fleets)][:LEFT_KEEP]
+    _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
+
+
+def _fleet_ids(db):
+    try:
+        found = json.loads((db.execute("SELECT value FROM fleet_meta WHERE key='directory'").fetchone() or ['{}'])[0] or '{}')
+    except (sqlite3.Error, ValueError, TypeError):
+        return None
+    fleets = found.get('fleets') if isinstance(found, dict) else None
+    return [str(f['id']) for f in fleets if isinstance(f, dict) and f.get('kind') == 'work' and f.get('id')] if isinstance(fleets, list) else None
+
+
+def journal(db, now, config=None):
     """What was deleted and revoked on this Machine, without content, so a restore of any snapshot applies it:
     - people deleted permanently: the keyed hashes forgotten_people.py keeps of their identifiers and the key;
     - facts and rules removed: their ids;
     - messages deleted or revoked at their source: a keyed hash of (account, source id), with the same key;
     - permissions: the newest grant_history row of each setting, as codes (grant_history.py holds no credential,
-      address or name).
+      address or name);
+    - with `config`, under `lists`, keyed with _journal_key (not in the journal): the connections there are and those
+      whose messages are kept, as hashes of their ids (a connection a snapshot has and the journal doesn't went after
+      the snapshot: a Work Fleet removal takes its grant history with it, so the permissions can't say so); the Work
+      Fleets left (note_left), as hashes; the exclusion rules, sealed, so a restore adds back the ones it lacks.
     The caller's transaction: the key is made here when there is none yet. Its size follows what was deleted."""
     import forgotten_people  # noqa: PLC0415
     salt = forgotten_people.salt(db, create=True) if _has(db, 'forgotten_salt') else None
@@ -256,11 +305,31 @@ def journal(db, now):
         out['events'] = sorted(_digest(salt, r[0], r[1]) for r in db.execute('SELECT account_id,source_id FROM events WHERE deleted=1'))
     import grant_history  # noqa: PLC0415
     out['grants'] = grant_history.newest(db)
+    key = _journal_key(config['database']) if isinstance(config, dict) and config.get('database') else None
+    if key and _has(db, 'events'):
+        accounts = [a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id')]
+        rules = {_fp(key, 'account', str(a['id'])): {k: a[k] for k in ACCOUNT_EXCLUSIONS if isinstance(a.get(k), list) and a[k]}
+                 for a in accounts if any(isinstance(a.get(k), list) and a[k] for k in ACCOUNT_EXCLUSIONS)}
+        subjects = config['excluded_email_subjects'] if isinstance(config.get('excluded_email_subjects'), list) else None
+        plain = json.dumps({'accounts': rules, 'subjects': subjects}, sort_keys=True)
+        # rejoined: a leave takes every grant history row about its Fleet (grant_history.forget_work), so a row about
+        # it now was recorded since, from a directory that lists it again
+        joined = {g.get('target_id') for g in out['grants'] if g.get('target_kind') == 'fleet'}
+        left = [f for f in load_state(config['database']).get('left_fleets') or [] if f not in joined]
+        out['lists'] = {'check': _fp(key, 'check', ''),
+                        'accounts': sorted({_fp(key, 'account', str(a['id'])) for a in accounts}),
+                        'kept': sorted({_fp(key, 'account', r[0]) for r in db.execute('SELECT DISTINCT account_id FROM events')}),
+                        'left': sorted({_fp(key, 'fleet', f) for f in left}),
+                        'exclusions': base64.b64encode(message_seal.Sealer(key).seal(plain)).decode(),
+                        'exclusions_mac': _fp(key, 'exclusions', plain)}  # what journal_digest compares (the seal differs each time)
     return out
 
 
 def journal_digest(found):
-    return hashlib.sha256(json.dumps({k: v for k, v in found.items() if k != 'at'}, sort_keys=True).encode()).hexdigest()
+    plain = {k: v for k, v in found.items() if k != 'at'}
+    if isinstance(plain.get('lists'), dict):
+        plain['lists'] = {k: v for k, v in plain['lists'].items() if k != 'exclusions'}
+    return hashlib.sha256(json.dumps(plain, sort_keys=True).encode()).hexdigest()
 
 
 def _revoke(db, config, grant):
@@ -388,10 +457,80 @@ def _differs(db, config, grants):
     return sorted(out)
 
 
-def apply_journal(store, config_path, found, workspace=None):
+def _lists(found, config, message_key=None):
+    """The journal's keyed lists and the key that reads them, or (None, None): an older journal, none at all, a
+    Machine without a message key, or a key that isn't the one they were made with."""
+    lists = found.get('lists') if isinstance(found.get('lists'), dict) else None
+    key = _journal_key(config.get('database'), message_key) if lists else None
+    if not key or not hmac.compare_digest(str(lists.get('check') or ''), _fp(key, 'check', '')):
+        return None, None
+    return lists, key
+
+
+def _departed(store, config_path, config, lists, key):
+    """Connections the snapshot has and the journal's Machine no longer had leave config.json (a removal of any kind,
+    also one whose grant history went with it). Where their messages went too (a Work Fleet removal), they go again
+    through work_removal's own replay, with the Work Fleets the journal says were left: only those, never one
+    whose rows are merely missing. Returns how many connections went."""
+    if not lists or not isinstance(lists.get('accounts'), list) or not isinstance(lists.get('kept'), list):
+        return 0
+    there, kept, gone = set(lists['accounts']), set(lists['kept']), set(lists.get('left') or [])
+    removed = [a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id') and _fp(key, 'account', str(a['id'])) not in there]
+    with store.connect() as db:
+        stored = [r[0] for r in db.execute('SELECT DISTINCT account_id FROM events')] if _has(db, 'events') else []
+        fleets = _fleet_ids(db) if _has(db, 'fleet_meta') else None
+    data = sorted({i for i in [*(str(a['id']) for a in removed), *stored] if _fp(key, 'account', i) not in there | kept})
+    left = [f for f in fleets or [] if _fp(key, 'fleet', f) in gone]
+    if left:  # out of the directory the snapshot holds, as the Network's next one says too, through the Fleet's own setter
+        import fleet as fleet_module  # noqa: PLC0415
+        found_fleet = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
+        directory = found_fleet.meta('directory', {'fleets': []})
+        directory['fleets'] = [f for f in directory.get('fleets') or [] if not (isinstance(f, dict) and f.get('id') in left)]
+        found_fleet.set_meta('directory', directory)
+    import onboarding  # noqa: PLC0415
+    if removed:  # saved before what they brought in goes, as work_removal.remove does: their grant history goes with it
+        config['accounts'] = [a for a in config.get('accounts') or [] if a not in removed]
+        onboarding.save(config_path, config, by='admin' if data else 'owner')
+    if data or left:
+        import work_removal  # noqa: PLC0415
+        work_removal.replay(config, [a for a in removed if str(a['id']) in data], data, store, left)
+        onboarding.save(config_path, config, by='admin')  # their own sign-ins are out of it now
+    return len(removed)
+
+
+def _exclusions(config, lists, key):
+    """Exclusion rules the journal's Machine had and the snapshot lacks are added back. One the snapshot has and the
+    journal doesn't stays: a restore never lets more in. Returns how many rules were added."""
+    if not lists or not isinstance(lists.get('exclusions'), str):
+        return 0
+    try:
+        found = json.loads(message_seal.Sealer(key).open(base64.b64decode(lists['exclusions'])))
+    except (ValueError, TypeError, message_seal.SealError):
+        return 0
+    rules = found.get('accounts') if isinstance(found, dict) and isinstance(found.get('accounts'), dict) else {}
+    added = 0
+    for account in config.get('accounts') or []:
+        wanted = rules.get(_fp(key, 'account', str(account.get('id')))) if isinstance(account, dict) and account.get('id') else None
+        for name in ACCOUNT_EXCLUSIONS if isinstance(wanted, dict) else ():
+            more = [r for r in wanted.get(name) or [] if r not in (account.get(name) or [])]
+            if more:
+                account[name] = [*(account.get(name) or []), *more]
+                added += len(more)
+    if isinstance(found.get('subjects'), list):
+        from machine.sources import exclusions  # noqa: PLC0415
+        have = config.get('excluded_email_subjects', exclusions.DEFAULT_EXCLUDED_EMAIL_SUBJECTS)
+        more = [s for s in found['subjects'] if isinstance(s, str) and s not in have]
+        if more:
+            config['excluded_email_subjects'] = [*have, *more]
+            added += len(more)
+    return added
+
+
+def apply_journal(store, config_path, found, workspace=None, message_key=None):
     """A restored Machine, before its first start: what the journal says was deleted or revoked is deleted or
     revoked here too, through the same code as the owner's own Delete permanently, Forget, a deletion at the
-    source and Remove. Returns counts, and the revocations no code here can apply (`not_applied`: kinds only)."""
+    source and Remove. Returns counts, and the revocations no code here can apply (`not_applied`: kinds only).
+    message_key: the key the journal's lists were keyed with (_journal_key), when it isn't this database's own."""
     from machine.app import graph_actions  # noqa: PLC0415 - the app's own deletion
     from machine.store import core, events as event_store  # noqa: PLC0415
     import grant_history  # noqa: PLC0415
@@ -399,7 +538,7 @@ def apply_journal(store, config_path, found, workspace=None):
     config_path = Path(config_path)
     config = json.loads(config_path.read_text())
     before = copy.deepcopy(config)
-    done = {'people': 0, 'facts': 0, 'events': 0, 'revoked': 0, 'not_applied': []}
+    done = {'people': 0, 'facts': 0, 'events': 0, 'connections': 0, 'exclusions': 0, 'revoked': 0, 'not_applied': []}
     salt = found.get('salt')
     with store.connect() as db:
         import forgotten_people  # noqa: PLC0415
@@ -432,6 +571,11 @@ def apply_journal(store, config_path, found, workspace=None):
         if event:
             store.commit_page(account, state, [event], record_sync=False)
             done['events'] += 1
+    lists, key = _lists(found, config, message_key)
+    if found.get('lists') and not lists:
+        done['not_applied'].append('connections')  # made with another key: what went after the snapshot can't be told
+    done['connections'] = _departed(store, config_path, config, lists, key)
+    done['exclusions'] = _exclusions(config, lists, key)
     fleet_grants = []
     with store.connect() as db:
         for grant in found.get('grants') or []:
@@ -504,7 +648,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
         entries.append(entry)
     store = Store(database)
     with store.connect() as db:
-        found = journal(db, now)
+        found = journal(db, now, config)
     (place / 'meta' / 'journal.json').write_text(json.dumps(found))
     if message_seal.recovery_path(database).is_file():
         shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
@@ -580,7 +724,7 @@ def push_journal(config_path, now, restic=None):
     config = json.loads(Path(config_path).expanduser().read_text())
     database = Path(config['database']).expanduser()
     with Store(database).connect() as db:
-        found = journal(db, now)
+        found = journal(db, now, config)
     digest = journal_digest(found)
     if (load_state(database).get(JOURNAL) or {}).get('digest') == digest:
         return None
@@ -849,7 +993,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         config = json.loads(config_path.read_text())
         database = Path(config['database']).expanduser()
         store = Store(database, protect=message_seal.wanted(config))  # seals the messages again, with a key of its own
-        applied = apply_journal(store, config_path, found, workspace)
+        applied = apply_journal(store, config_path, found, workspace, message_key=key)  # the snapshot's key keyed its lists
         place = folder(database)
         _write_private(place / PASSWORD_NAME, password + '\n')
         if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
