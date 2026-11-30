@@ -627,6 +627,8 @@ class DirectTest(Base):
         found = sorted((package / 'node_modules' / '@openclaw' / 'ai' / 'dist').glob('openai-chatgpt-responses-*.mjs')) \
             if package else []
         if not found:
+            if os.environ.get('GITHUB_ACTIONS') or os.environ.get('CI'):  # CI installs OpenClaw: never a silent skip there
+                self.fail('CI installs OpenClaw: this drift guard must run there')
             self.skipTest('OpenClaw is not installed here')
         transport = '\n'.join(path.read_text(errors='replace') for path in found)
         prompts = '\n'.join(path.read_text(errors='replace') for path in (package / 'dist').glob('system-prompt-*.mjs'))
