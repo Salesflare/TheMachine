@@ -132,6 +132,12 @@ def maton_key(config, account, helpers):
     return secret.strip()
 
 
+def retry_later(error):
+    """A rate limit or a Zoom outage: the run fails and the next one tries again, never passing the meeting by."""
+    status = getattr(error, 'status', None) or 0
+    return status == 429 or status >= 500
+
+
 class Source:
     def __init__(self, config, account, helpers):
         self.config, self.account, self.helpers = config, account, helpers
@@ -236,15 +242,17 @@ class Source:
         rooms += (recurring[cursor:] + recurring[:cursor])[:max(0, MAX_ROOMS - len(rooms))]
         return found, rooms, len(recurring)
 
-    def past(self, start, end, cursor=0):
-        """The fallback: instances of the owner's past meetings in the window, each a (uuid, '') to try. Sets
-        self.rooms_next: (where the next run's turn of recurring meetings starts, whether every one has had a turn)."""
+    def past(self, start, end, cursor=0, seen=()):
+        """The fallback: instances of the owner's past meetings in the window not read yet (`seen`), each a (uuid, '')
+        to try, the personal room and this run's recurring meetings first. Sets self.rooms_next: (where the next run's
+        turn of recurring meetings starts, whether every one has had a turn), and self.cut when MAX_MEETINGS stopped it
+        before the last meeting. A rate limit or a Zoom outage on a meeting fails the run: that meeting is tried again."""
         previous, rooms, total = self.meetings(cursor)
-        found = []
+        found, self.cut = [], False
         cursor = cursor if isinstance(cursor, int) and 0 <= cursor < total else 0
         turn = [m for m in rooms if m.get('type') in RECURRING]
         visited = 0
-        for meeting in previous + rooms:
+        for meeting in rooms + previous:
             if meeting.get('type') in RECURRING and meeting in turn:
                 visited += 1
             begun = stamp(meeting.get('start_time'))
@@ -256,18 +264,24 @@ class Source:
             except (ValueError, TypeError):
                 continue
             except self.helpers.SourceError as error:
+                if retry_later(error):
+                    raise
                 if error.status not in (400, 403):
                     continue
                 try:  # the instances list is not granted to this sign-in: the meeting's latest instance
                     latest = self.get(f"/past_meetings/{int(meeting['id'])}")
-                except self.helpers.SourceError:
+                except self.helpers.SourceError as error:
+                    if retry_later(error):
+                        raise
                     continue
                 instances = {'meetings': [latest] if isinstance(latest, dict) else []}
             for item in instances.get('meetings') or []:
                 at = stamp((item or {}).get('start_time'))
-                if at and start <= at <= end and isinstance(item.get('uuid'), str) and (item['uuid'], '') not in found:
+                if (at and start <= at <= end and isinstance(item.get('uuid'), str) and (item['uuid'], '') not in found
+                        and source_id('summary', item['uuid']) not in seen):
                     found.append((item['uuid'], ''))
             if len(found) >= MAX_MEETINGS:
+                self.cut = meeting is not (rooms + previous)[-1]
                 break
         self.rooms_next = ((cursor + visited) % total if total else 0, cursor + visited >= total)
         return found
@@ -400,7 +414,7 @@ def sync(store, config, account, helpers):
     if listed is None:
         # Recurring meetings and the personal room were left out before: until each has had its turn and been read,
         # runs look as far back as a first run does
-        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0)), 'past_meetings'
+        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0), state.get('seen') or {}), 'past_meetings'
     seen = dict(state.get('seen') or {})
     count = read = 0
     skipped = helpers.Skips('zoom_invalid_summary')
@@ -424,7 +438,7 @@ def sync(store, config, account, helpers):
         store.commit_page(account['id'], {**state, 'seen': seen}, events)
         count += len(events)
     skipped.check().note(state)
-    more = len(listed) > MAX_MEETINGS
+    more = len(listed) > MAX_MEETINGS or getattr(source, 'cut', False)
     # The checkpoint's mode says caught up or not (any other mode reads again in seconds), so how it lists stays apart
     state.update(seen=seen, mode='incremental', listed_by=listed_by, coverage_complete=not more,
                  coverage='Older Zoom summaries are still being read.' if more else 'Zoom summaries caught up.')

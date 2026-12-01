@@ -265,10 +265,28 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         super().setUp()
         self.pmi, self.scheduled_status = self.ROOM, 200
         self.more_scheduled, self.room_status = [], 200
+        self.one_offs, self.weekly_status, self.instances_status = 0, 200, None
 
     def respond(self, request, timeout):
         url = urllib.parse.urlsplit(request.full_url)
         path, query = url.path.removeprefix('/zoom/v2'), urllib.parse.parse_qs(url.query)
+        if path == '/users/me/meetings' and query.get('type') == ['previous_meetings'] and self.one_offs:
+            return Response(json.dumps({'meetings': [{'id': 87000000000 + i, 'type': 2, 'start_time': '2026-10-22T08:00:00Z'}
+                                                     for i in range(self.one_offs)]}).encode())
+        if path.startswith('/past_meetings/87'):  # a busy week's one-off meetings, each with a summary
+            self.calls.append(url.path)
+            if path.endswith('/instances'):
+                raise urllib.error.HTTPError(request.full_url, 400, 'scope', {}, None)
+            return Response(json.dumps({'uuid': f"o{path.split('/')[2]}==", 'start_time': '2026-10-22T08:00:00Z'}).encode())
+        if path.startswith('/meetings/o87'):
+            self.calls.append(url.path)
+            uuid = urllib.parse.unquote(urllib.parse.unquote(path.split('/')[2]))
+            return Response(json.dumps({**SUMMARY, 'meeting_uuid': uuid, 'meeting_topic': 'one-off'}).encode())
+        if path == f'/past_meetings/{self.WEEKLY}/instances' and self.instances_status:
+            raise urllib.error.HTTPError(request.full_url, self.instances_status, 'slow down', {}, None)
+        if path == f'/past_meetings/{self.WEEKLY}' and self.weekly_status != 200:
+            self.calls.append(url.path)
+            raise urllib.error.HTTPError(request.full_url, self.weekly_status, 'slow down', {}, None)
         if path == '/users/me/meetings' and query.get('type') == ['scheduled']:
             self.calls.append(url.path + '?scheduled')
             if self.scheduled_status != 200:
@@ -366,6 +384,34 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         self.assertIn(str(86000000000 + zoom.MAX_ROOMS + 4), read())  # the last one, cut before, gets its turn
         stored = self.stored()
         self.assertEqual(len([s for s in stored if s.startswith('r86')]), zoom.MAX_ROOMS + 5)  # each one's summary, looked back for
+        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
+
+    def test_a_busy_week_of_one_offs_never_starves_the_rooms_or_the_other_way_round(self):
+        self.one_offs = zoom.MAX_MEETINGS + 10
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertTrue({'room', 'weekly'} <= set(self.stored()))  # the room and the recurring meeting come first
+        self.assertFalse(self.store.checkpoint(self.account['id'])['coverage_complete'])  # cut at the cap: the rest next run
+        self.assertFalse(self.store.checkpoint(self.account['id']).get('rooms_listed'))
+        zoom.sync(self.store, self.config, self.account, self.helpers)  # summaries already read don't count toward the cap
+        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
+        self.assertTrue(self.store.checkpoint(self.account['id'])['coverage_complete'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE kind='zoom.summary' AND title='one-off'").fetchone()[0], self.one_offs)
+
+    def test_a_rate_limit_on_a_meeting_fails_the_run_and_it_is_read_on_the_next(self):
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        self.instances_status = 429  # on its instances list, then on its latest instance
+        with self.assertRaises(sources.SourceError):
+            zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.instances_status = None
+        self.weekly_status = 429
+        with self.assertRaises(sources.SourceError):
+            zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertFalse(self.store.checkpoint(self.account['id']).get('rooms_listed'))  # never counted as its turn
+        self.weekly_status = 200
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn('weekly', self.stored())
         self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
 
 
