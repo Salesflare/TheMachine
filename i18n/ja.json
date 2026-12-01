@@ -425,6 +425,7 @@
  "All {}": "すべての{}",
  "Allergies and conditions": "アレルギーと持病",
  "Allow Sheets and Slides": "Sheets と Slides を許可する",
+ "Allow call log access": "通話履歴へのアクセスを許可",
  "Allow edits": "編集を許可",
  "Allow edits to Sheets and Slides": "Sheets と Slides の編集を許可",
  "Allow for 24 hours": "24時間許可",
@@ -488,6 +489,7 @@
  },
  "And {} more.": "ほかに{}件あります。",
  "Android": "Android",
+ "Android calls": "Android通話",
  "Android notification": "Androidの通知",
  "Android notifications": "Androidの通知",
  "Android notifications unavailable": "Androidの通知は利用できません",
@@ -3623,6 +3625,7 @@
  "Not offered for this model": "このモデルでは利用できません",
  "Not on the Network?": "Networkにいませんか？",
  "Not on yet": "まだオンになっていません",
+ "Not on yet. Try again, or allow it in Android settings.": "まだ有効になっていません。もう一度お試しいただくか、Androidの設定で許可してください。",
  "Not one of the choices": "選択肢にありません",
  "Not one of your areas": "自分のエリアではありません",
  "Not one of your connected addresses": "接続済みのアドレスではありません",
@@ -4122,6 +4125,7 @@
  "Open Settings": "設定を開く",
  "Open Tailscale": "Tailscaleを開く",
  "Open The Machine app on the phone.": "スマートフォンでThe Machineアプリを開いてください。",
+ "Open The Machine app on your phone and allow call log access.": "スマートフォンでThe Machineアプリを開き、通話履歴へのアクセスを許可してください。",
  "Open The Machine app on your phone and allow notification access.": "スマートフォンでThe Machineアプリを開き、通知へのアクセスを許可してください。",
  "Open The Machine on your computer": "コンピューターでThe Machineを開く",
  "Open The Machine: {}": "The Machineを開く：{}",
@@ -4710,6 +4714,7 @@
  "Reads stories that change state, with their owners and deadlines. Never changes anything in Shortcut.": "状態が変わったストーリーと、その担当者や期限を読み取ります。Shortcutの内容を変更することはありません。",
  "Reads the Sheets and Slides your to-dos link to. Never changes them.": "ToDo からリンクされた Sheets と Slides を読み取ります。変更はしません。",
  "Reads the birthdays on Facebook’s birthdays page once, in The Machine’s browser. Nothing is saved before you say so.": "The Machineのブラウザーで、Facebookの誕生日ページにある誕生日を一度だけ読み取ります。許可するまで何も保存しません。",
+ "Reads the calls on this phone.": "このスマートフォンの通話履歴を読み取ります。",
  "Reads the notifications on this phone.": "このスマートフォンの通知を読み取ります。",
  "Reads your WhatsApp chats.": "WhatsAppのチャットを読み取ります。",
  "Reads your conversations. Replies only after you approve them, as yourself. Never assigns or closes.": "会話を読み取ります。返信は承認後に本人として送信します。割り当てやクローズはしません。",
@@ -6981,6 +6986,7 @@
  "Up to {} tags": "最大{}個のタグ",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "最大{}件、1行に1件入力してください。空欄の場合は、自分で送信するリンクを1件にします。",
  "Update": "更新",
+ "Update The Machine app, then allow call log access.": "The Machineアプリを更新してから、通話履歴へのアクセスを許可してください。",
  "Update The Machine app, then allow notification access.": "The Machineアプリを更新してから、通知へのアクセスを許可してください。",
  "Update The Machine for Signal": "Signal用にThe Machineを更新",
  "Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date": "ステータスを「kept」または「dropped」にして理由を追加するか、新しい期限を設定して約束を更新します",
@@ -7128,6 +7134,7 @@
  "Waiting for the export file…": "エクスポートファイルを待っています…",
  "Waiting for the first sync. It starts within a few minutes.": "初回同期を待っています。数分以内に開始します。",
  "Waiting for the owner to confirm.": "オーナーの確認を待っています。",
+ "Waiting for the phone": "スマートフォンの接続を待っています",
  "Waiting for the result: {}": "結果を待っています：{}",
  "Waiting for the usage limit to reset.": "利用上限のリセットを待っています。",
  "Waiting for the usage limit to reset. Starts around {}.": "利用上限のリセットを待っています。{}頃に再開します。",
@@ -8684,6 +8691,7 @@
  "{} people": {
   "other": "{}人"
  },
+ "{} phone": "{}台のスマートフォン",
  "{} phones signed in": {
   "other": "{}台のスマートフォンでログイン中"
  },
