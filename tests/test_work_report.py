@@ -27,6 +27,19 @@ class WorkReport(unittest.TestCase):
         self.assertEqual(found, {'reviews': {'ok': 1, 'failed': 2, 'auth': 1}, 'routines': {'ok': 0, 'failed': 1, 'auth': 1}})
         self.assertNotIn('login', json.dumps(found))  # counts, never the error's words
 
+    def test_a_routine_run_that_was_ready_or_had_nothing_new_finished_well(self):
+        # routines.finish writes 'ready' or 'nothing', never 'ok': counted as failed-only, the daily check said
+        # "none finished well" for every Machine whose routines failed twice
+        import routines
+        db = sqlite3.connect(':memory:')
+        routines.ensure(db)
+        rows = [('a', 'ready', None), ('b', 'nothing', None), ('c', 'failed', 'not_started'), ('d', 'failed', 'no_result'),
+                ('e', 'running', None)]
+        db.executemany("INSERT INTO routine_runs(id,routine_id,period,version,state,started_at,finished_at,error) "
+                       "VALUES(?,'r',?,1,?,'2026-11-27T18:00:00+00:00','2026-11-27T19:00:00+00:00',?)",
+                       [(i, i, state, error) for i, state, error in rows])
+        self.assertEqual(work_report.report(db, NOW)['routines'], {'ok': 2, 'failed': 2, 'auth': 0})
+
     def test_jobs_that_found_no_model_are_counted_from_the_log_for_a_day(self):
         level = LOG.level
         LOG.setLevel('INFO')  # as the app runs (assistant.py's basicConfig)

@@ -55,6 +55,7 @@ SHORT_MAX = 18  # a suggested routine's name: it fits a phone's row next to its 
 MAX_SUGGESTED = 3  # open suggestions at a time: the next job or pattern is sorted once one is answered
 OLD_JOB_AFTER = 7  # days a routine from an OpenClaw job runs before it offers to turn the old job off
 RUN_STATES = ('running', 'ready', 'nothing', 'failed')
+WORKED = ('ready', 'nothing')  # a run that finished well: a result, or nothing new with why
 DEFAULT_AT = '08:00'
 NAME_MAX = 80
 PLACEHOLDER_MAX = 28  # a name made from the words until the first run names it: a card's title line on a phone
