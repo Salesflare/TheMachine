@@ -183,6 +183,75 @@ class LiveRemoval(unittest.TestCase):
         self.assertFalse(checker.is_alive())  # not an hour later
         self.assertEqual(refreshed, ['docs'])
 
+    def test_an_ability_check_under_way_holds_the_removal_and_never_writes_after_it(self):
+        # A check under way at Disconnect wrote its checkpoint after it, over the state of the same id connected again
+        docs = {'id': 'docs', 'service': 'docs', 'signals': False}
+        self.app.config['accounts'].append(docs)
+        inside, release, wrote = threading.Event(), threading.Event(), []
+
+        def refresh(store, config, account, helpers):
+            inside.set()
+            release.wait(5)
+            wrote.append(account['id'])
+        plugin = type('Plugin', (), {'refresh': staticmethod(refresh)})
+        with patch_everywhere(assistant, 'load_connector', lambda name: plugin):
+            checker = threading.Thread(target=self.app.ability_checker, args=(docs,), daemon=True)
+            checker.start()
+            self.assertTrue(inside.wait(5))
+            removed = []
+            remover = threading.Thread(target=lambda: removed.append(self.app.retire_account('docs')), daemon=True)
+            remover.start()
+            time.sleep(0.3)
+            self.assertEqual((removed, wrote), ([], []))  # the removal waits for the check's write
+            release.set()
+            remover.join(5)
+            checker.join(5)
+        self.assertEqual((removed, wrote), ([True], ['docs']))
+        self.assertFalse(checker.is_alive())
+
+    def test_a_disconnected_slack_users_kept_messages_stay_the_owners(self):
+        # Removing the last Slack account dropped its user ID, while its messages stayed: the owner's own replies read
+        # as someone else's, waiting on them
+        from machine.store.review import own_message
+        slack = {'id': 'team', 'service': 'slack', 'user_id': 'U0OWNER', 'team_id': 'T0TEAM'}
+        self.app.config['accounts'].append(slack)
+        self.app.store.owner_user_ids = self.app.store.own_slack_ids(self.app.config['accounts'])  # the start (App.__init__)
+        self.assertTrue(self.app.retire_account('team'))
+        reply = {'kind': 'slack.message', 'metadata': {'user_id': 'U0OWNER'}}
+        self.assertTrue(own_message(reply, self.app.store.owner_user_ids))
+        self.assertTrue(own_message(reply, self.app.store.own_slack_ids(self.app.config['accounts'])))  # and after a restart
+
+    def test_a_google_photos_read_under_way_keeps_nothing_after_the_removal(self):
+        gmail = {'id': 'home', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
+        self.app.config['accounts'].append(gmail)
+        reads = []
+
+        def read(config, account, *args):
+            if not reads:
+                self.assertTrue(self.app.retire_account('home'))  # Disconnect while the contacts are read
+            reads.append(account['id'])
+            return {}
+        self.assertEqual(self.app.google_photos_step(read), 0)
+        self.assertTrue(reads)
+        import enrichment
+        with self.app.store.connect() as db:
+            self.assertTrue(enrichment.contact_run_due(db, 'google:owner@example.com', '2026-12-01T00:00:00+00:00'))  # not marked done
+        reads.clear()
+        self.assertEqual(self.app.google_photos_step(read), 0)
+        self.assertEqual(reads, [])  # never read again
+
+    def test_own_addresses_of_a_mailbox_disconnected_while_read_are_not_kept(self):
+        import own_addresses
+        gmail = {'id': 'home', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
+        self.app.config['accounts'] = [gmail]
+
+        def read(config, account, *args):
+            self.assertTrue(self.app.retire_account('home'))
+            return {'sendAs': [{'sendAsEmail': 'owner@example.com', 'isPrimary': True}]}
+        self.app.own_addresses_fetch(read)
+        with self.app.store.connect() as db:
+            self.assertEqual(own_addresses.fetched(db, {'accounts': [gmail]}), {})
+
     def test_connected_again_it_reads_with_a_new_collector(self):
         begun = []
         self.app.collector = lambda account: begun.append(account)

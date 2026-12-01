@@ -22,6 +22,7 @@ import chat_model
 import corrections
 import deletion_reach
 import embeddings
+import enrichment
 import error_feed
 import experience
 import follow_ups
@@ -161,12 +162,15 @@ def entity_unlink(db, gone):
     return count
 
 
+OWN_SLACK_IDS = 'own_slack_ids'  # enrich_prefs: every Slack user ID of the owner's ever connected (StoreCore.own_slack_ids)
+
+
 class StoreCore:
     """The database: one per Machine. Store (assistant.py) adds the methods by table group."""
 
     exclusions = {}  # account id -> owner exclude rules, set by App from config
 
-    owner_user_ids = set()  # The owner's own chat user IDs (Slack), set by App from config
+    owner_user_ids = set()  # The owner's own chat user IDs (Slack), set by App (own_slack_ids)
 
     accounts = []  # configured accounts with their boundaries, set by App (Work/Personal labels)
 
@@ -1003,6 +1007,21 @@ class StoreCore:
     def checkpoint(self, account):
         with self.connect() as db:
             return checkpoint(db, account)
+
+    def own_slack_ids(self, accounts):
+        """The owner's own Slack user IDs (own_message): those of the Slack accounts connected now, and of every one
+        connected before, kept for good (enrich_prefs OWN_SLACK_IDS). A workspace disconnected later keeps its messages,
+        and the owner's own replies among them stay theirs, never someone waiting on them."""
+        ids = {str(a['user_id']) for a in accounts or () if a.get('service') == 'slack' and a.get('user_id')}
+        with self.connect() as db:
+            try:
+                kept = json.loads(enrichment.pref(db, OWN_SLACK_IDS) or '[]')
+            except ValueError:
+                kept = []
+            kept = {str(i) for i in kept} if isinstance(kept, list) else set()
+            if not ids <= kept:
+                enrichment.set_pref(db, OWN_SLACK_IDS, json.dumps(sorted(kept | ids)))
+        return kept | ids
 
     def tool_approval_proposal(self, proposal_id, title, detail):
         if (not re.fullmatch(r'[a-f0-9]{64}', str(proposal_id)) or not isinstance(detail, str) or

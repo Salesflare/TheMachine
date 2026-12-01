@@ -270,9 +270,10 @@ def reader(config, account):
     return module.Source(config, account, CONNECTOR_HELPERS).connections
 
 
-def step(connect, config, account, read=None, current=None):
+def step(connect, config, account, read=None, current=None, connected=lambda: True):
     """One paced step for one account: {'wait': code} when it waits, else what this page did ({'seen', 'matched',
-    'changed', 'noted', 'done'}) or {'error': code}."""
+    'changed', 'noted', 'done'}) or {'error': code}. connected: whether the account is still connected (App.account_live),
+    asked after the read: one disconnected meanwhile keeps nothing."""
     from sources import SourceError
     current = dt.datetime.fromisoformat(current or now_iso())
     stamp = current.isoformat()
@@ -293,10 +294,14 @@ def step(connect, config, account, read=None, current=None):
     try:
         page = (read or reader(config, account))(start, PACE['page'])
     except SourceError as error:
+        if not connected():
+            return {'wait': 'disconnected'}
         after(state, current, failed=error.category)
         with connect() as db:
             put_state(db, account['id'], state)
         return {'error': error.category}
+    if not connected():
+        return {'wait': 'disconnected'}  # Disconnect while it read: nothing kept, the next connection starts its own pass
     rows = [r for r in page['connections'] if isinstance(r, dict) and r.get('name')]
     if page['more'] and not rows:  # an odd answer: stop for the day rather than page on through nothing
         after(state, current, failed='linkedin_odd_page')

@@ -340,6 +340,31 @@ class MailHistory(Base):
         connector = next(c for c in self.app.store.snapshot([MAIL])['connectors'] if c['id'] == 'work')
         self.assertEqual(connector['backfill'], {'back_to': '2026-02', 'done': True, 'kept': 2})  # its card's (not WhatsApp's own `history`)
 
+    def test_a_page_read_while_it_was_disconnected_is_read_again_once_connected_again(self):
+        # history_keep kept nothing from a page read across a Disconnect, but its step still saved the cursor past it:
+        # the same mailbox connected again walked on from the next page and never kept that one
+        self.first_look_over()
+        with self.store.connect() as db:
+            db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?)', ('work', json.dumps({'mode': 'incremental', 'after': 1793350800})))
+        FakeGmail.messages = {'m1': mail(1, '2026-10-20T10:00:00+00:00'), 'm3': mail(3, '2026-02-01T10:00:00+00:00')}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm3'}]}}
+        get = FakeGmail.get
+
+        def disconnecting(source, resource, params=None):
+            if resource == 'messages/m1' and not self.app.__dict__.get('retired_accounts'):
+                self.assertTrue(self.app.retire_account('work'))
+            return get(source, resource, params)
+        with mock.patch.object(FakeGmail, 'get', disconnecting), mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertTrue(self.app.history_step())
+            self.assertEqual(self.rows(), [])
+            with self.store.connect() as db:
+                self.assertIsNone(history.get(db, 'work'))  # nothing saved for it, not even its cursor
+            self.app.config['accounts'].append(dict(MAIL))  # connected again: a new object, the same id
+            self.app.collector_resting.add('work')
+            self.assertTrue(self.app.history_step())
+        self.assertEqual([p.get('pageToken') for r, p in FakeGmail.reads if r == 'messages'], [None, None])
+        self.assertEqual(self.rows('SELECT source_id,history FROM events ORDER BY source_id'), [('m1', 1)])
+
     def test_outlook_reads_the_same_window(self):
         calls = []
         with mock.patch.object(ms_graph, 'call', side_effect=lambda *x, **k: calls.append(x[4]) or {'value': []}):

@@ -69,6 +69,18 @@ class PhoneApp(unittest.TestCase):
             self.assertEqual(db.execute('SELECT ended_why FROM phone_devices WHERE id=?', (self.device,)).fetchone()[0], 'removed')
         self.assertEqual(self.refused(batch(note())), (401, 'unknown_phone'))
 
+    def test_a_batch_let_in_before_a_disconnect_keeps_nothing_after_it(self):
+        # Its token was checked before Disconnect ended it, and its batch went into the inbox Disconnect had just
+        # cleared: connecting the phone again brought those notifications in
+        device = phone_app.admit(self.store, CONFIG, self.token, self.limits)
+        self.store.phone_revoke(None, why='disconnected')
+        with self.assertRaises(phone_app.Refused) as caught:
+            phone_app.accept(self.store, CONFIG, self.token, batch(note()), self.limits, device=device)
+        self.assertEqual((caught.exception.status, caught.exception.reason), (401, 'unknown_phone'))
+        self.assertEqual(self.inbox(), [])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT received FROM phone_devices WHERE id=?', (self.device,)).fetchone()[0], 0)
+
     def test_a_phone_set_up_again_replaces_its_old_token_and_the_oldest_ends_beyond_the_cap(self):
         self.accept(batch(note()))  # sent before it was set up again: the same phone's, so it still comes in
         again, token = phone_app.register(self.store, 'Moto G', replaces=self.device)
