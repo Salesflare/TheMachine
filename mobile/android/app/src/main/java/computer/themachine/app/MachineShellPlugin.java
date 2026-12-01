@@ -95,6 +95,7 @@ public class MachineShellPlugin extends Plugin {
     public void load() {
         handleIntent(getActivity().getIntent());
         NotificationReader.reattach(getContext()); // Android may have let go of it since the app last ran
+        CallLogReader.revive(getContext()); // calls only: no listener reconnect sets their jobs again
     }
 
     /**
@@ -350,6 +351,7 @@ public class MachineShellPlugin extends Plugin {
         Context c = getContext();
         CallLogReader.check(c); // a yes whose permission Android no longer gives goes: the screen asks again
         if (!ask) {
+            CallLogReader.revive(c);
             answer(reply, id, CallLogReader.on(c) ? "on" : "off", null);
             return;
         }

@@ -61,6 +61,15 @@
             android:name=".NotificationActions"
             android:exported="false" />
 
+        <!-- The phone started: calls' jobs set again (CallLogReader.revive); nothing for a phone that doesn't send calls -->
+        <receiver
+            android:name=".PhoneBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -157,6 +166,8 @@
     <!-- The phone's calls for its Machine (CallLogReader, mobile/README.md, Calls): asked only after the owner's yes on
          the app's own screen. Declared to Google Play under the CRM use (themachine.computer/crm). -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- PhoneBoot: a phone that sends its calls sets their jobs again once it restarted (no listener does it for calls) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Talk and dictation in the Machine's page: asked the first time, granted to the Machine's own address only -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

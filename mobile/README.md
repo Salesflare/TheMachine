@@ -219,6 +219,9 @@ owner says yes on the app's own screen and then to Android's question.
    read never goes back more than 30 days (`PhoneCalls.from`), whenever the yes was. Voicemail, blocked calls
    and ones answered on another device never go (`PhoneCalls.direction`).
 3. A JobScheduler job on the call log's content runs the upload once a call ends; the hourly run reads them too.
+   Neither job outlives a restart of the phone, and a calls-only phone has no notification listener to set them
+   again, so `CallLogReader.revive` does: when the phone starts (`PhoneBoot`, `RECEIVE_BOOT_COMPLETED`), when the
+   app opens and in the calls page's check.
    Another Machine, signing out, the phone removed or Android turned off on the Machine (`PhoneUpload.forget`), or
    Android's permission gone, ends the yes and where reading stood (`CallLogReader.unlink`): the screen asks again.
 

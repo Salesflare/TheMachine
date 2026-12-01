@@ -259,6 +259,56 @@ class PhoneApp(unittest.TestCase):
             self.assertEqual((phone['access_off'], phone['declined']), (True, False))
             self.assertEqual([i['id'] for i in needs(db)], ['phone-access-' + phone['id']])
 
+    def test_a_calls_only_phone_gone_quiet_needs_you_like_any_phone(self):
+        """Its declined notifications are no access-off line of their own, so its silence is what Needs you says."""
+        declined = json.dumps({'notifications': [], 'calls': [], 'access': 'off', 'notes': 'declined'}).encode()
+
+        def needs(at):
+            with pinned(at):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+            with self.store.connect() as db:
+                checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+                return connectors.silent_failure(db, ACCOUNT, checkpoint, at=at)
+        with pinned(NOW):
+            self.accept(declined)
+        self.assertIsNone(needs('2026-11-30T15:30:00+00:00'))
+        self.assertEqual(needs('2026-12-01T12:30:00+00:00'), {'error': 'android_offline', 'silent_since': NOW})
+        with pinned('2026-12-02T12:00:00+00:00'):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['reconciliation_error'], 'android_offline')
+
+    def test_declined_with_access_on_is_on_not_declined(self):
+        """"declined" only means something with access off: a phone whose notifications are on is heard and on."""
+        with pinned(NOW):
+            self.accept(json.dumps({'notifications': [], 'calls': [], 'access': 'on', 'notes': 'declined'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined'], phone['last_seen']), (False, False, NOW))
+            self.assertEqual(phone_app.access_off_items([{'transport': 'app-feed', 'phones': phone_app.phones(db)}]), [])
+
+    def test_an_older_machines_phone_table_gets_the_declined_column(self):
+        """A Machine from before calls-only phones: its phone rows stay, as not declined, and a declined batch is kept."""
+        import sqlite3
+        path = self.folder / 'old.sqlite3'
+        with sqlite3.connect(path) as db:
+            db.execute('CREATE TABLE phone_devices(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,label TEXT NOT NULL,'
+                       'created_at TEXT NOT NULL,last_seen TEXT,received INTEGER NOT NULL DEFAULT 0,ended_at TEXT,'
+                       'ended_why TEXT,access_off_at TEXT)')
+            db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at,access_off_at) VALUES('old','h','Pixel',?,?)", (NOW, NOW))
+        db.close()
+        store = machine_main.Store(path, protect=True)
+        with store.connect() as db:
+            columns = {r['name']: r for r in db.execute('PRAGMA table_info(phone_devices)')}
+            self.assertEqual((columns['notes_declined']['notnull'], columns['notes_declined']['dflt_value']), (1, '0'))
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['id'], phone['access_off'], phone['declined']), ('old', True, False))
+        machine_main.Store(path, protect=True)  # opened again: the column is there once
+        _, token = phone_app.register(store, 'Pixel 2')
+        with pinned(NOW):
+            phone_app.accept(store, CONFIG, token, json.dumps({'notifications': [], 'access': 'off', 'notes': 'declined'}).encode(), phone_app.Limits())
+        with store.connect() as db:
+            self.assertEqual(sorted((p['label'], p['declined']) for p in phone_app.phones(db)), [('Pixel', False), ('Pixel 2', True)])
+
     def test_the_account_line_is_tidied_capped_and_sealed(self):
         with pinned(NOW):
             self.accept(batch(note(subtext='  sam@example.com \n\t work '), note(key='k2', subtext='x' * 500), note(key='k3'),

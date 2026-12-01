@@ -134,7 +134,7 @@ public class PhoneUpload extends JobService {
         schedule(c, new JobInfo.Builder(LATER_JOB, new ComponentName(c, PhoneUpload.class)).setMinimumLatency(seconds * 1000), true);
     }
 
-    /** Once an hour while the phone has its token (again after a restart of the phone, from NotificationReader). */
+    /** Once an hour while the phone has its token (again after a restart of the phone, from NotificationReader or, for calls, CallLogReader.revive). */
     static void heartbeat(Context c) {
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
         if (scheduler == null || scheduler.getPendingJob(HEARTBEAT_JOB) != null) return;

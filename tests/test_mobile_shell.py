@@ -130,6 +130,31 @@ class MobileShellTest(unittest.TestCase):
         self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
         self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))
 
+    def test_a_calls_only_phone_keeps_sending_after_a_restart(self):
+        """The hourly run and the call log's watch don't outlive a restart of the phone. NotificationReader's reconnect
+        sets them again for notifications; a calls-only phone has no listener, so CallLogReader.revive does, when the
+        phone starts (PhoneBoot), when the app opens and in the calls page's quiet check."""
+        main = MOBILE / 'android/app/src/main'
+        app = main / 'java/computer/themachine/app'
+        manifest = (main / 'AndroidManifest.xml').read_text()
+        reader, shell = (app / 'CallLogReader.java').read_text(), (app / 'MachineShellPlugin.java').read_text()
+        revive = re.search(r'static void revive\(Context c\) \{(.*?)\n    \}', reader, re.S)[1]
+        self.assertTrue(revive.lstrip().startswith('if (!on(c)) return;'))
+        for step in ('PhoneUpload.heartbeat(c);', 'watch(c);', 'PhoneUpload.soon(c);'):
+            self.assertIn(step, revive)
+        self.assertIn('<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />', manifest)
+        receiver = re.search(r'<receiver\s+android:name="\.PhoneBoot"(.*?)</receiver>', manifest, re.S)
+        self.assertIsNotNone(receiver)
+        self.assertIn('android.intent.action.BOOT_COMPLETED', receiver[1])
+        boot = (app / 'PhoneBoot.java').read_text()
+        self.assertIn('if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;', boot)
+        self.assertIn('CallLogReader.revive(context.getApplicationContext());', boot)
+        load = re.search(r'public void load\(\) \{(.*?)\n    \}', shell, re.S)[1]
+        self.assertIn('CallLogReader.revive(getContext());', load)
+        calls = re.search(r'private void calls\(JavaScriptReplyProxy reply, String id, boolean ask\) \{(.*?)\n    \}', shell, re.S)[1]
+        quiet = re.search(r'if \(!ask\) \{(.*?)\n        \}', calls, re.S)[1]
+        self.assertIn('CallLogReader.revive(c);', quiet)
+
     def test_ios_build_only_by_hand(self):
         flow = (ROOT / '.github/workflows/ios.yml').read_text()
         on = re.search(r'^on:\n((?:  .*\n|\n)*)', flow, re.M).group(1)
