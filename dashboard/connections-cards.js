@@ -55,10 +55,10 @@ $('nav').addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('[data-ta
 $('#connectors').addEventListener('click',e=>{if(e.target.closest('.conn-extra')){const c=e.target.closest('[data-connect-card]');if(c)cardShow(c.dataset.connectCard,true);else{gbrainClick(e);connectClick(e)}return}
  const b=e.target.closest('[data-conn-open]');if(!b)return;const id=b.dataset.connOpen,body=b.nextElementSibling,open=body.hidden;
  body.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){connOpened.add(id);connClosed.delete(id)}else{connOpened.delete(id);connClosed.add(id)}});
-// ‹ Connections: a setup under way stops being shown (as its own Back does), and the list comes back
-$('#health').addEventListener('click',e=>{if(!e.target.closest('[data-conn-back]'))return;
- const stop=$('#connect-add [data-connect-stop]');if(stop)stop.click();
- else if(connFlowCat()){connectRun=null;connectSignin=null;connectForm=null;connectGbrain=null;clearTimeout(signinTimer);$('#connect-add').dataset.sig='';$('#connect-add').dataset.view='grid'}
+// Leaving a setup (‹ Connections, or another kind in the side list): it stops being shown, as its own Back does
+function connLeave(){const stop=$('#connect-add [data-connect-stop]');if(stop)stop.click();
+ else if(connFlowCat()){connectRun=null;connectSignin=null;connectForm=null;connectGbrain=null;clearTimeout(signinTimer);$('#connect-add').dataset.sig='';$('#connect-add').dataset.view='grid'}}
+$('#health').addEventListener('click',e=>{if(!e.target.closest('[data-conn-back]'))return;connLeave();
  healthPicked=false;healthPane=connShown;renderHealthTabs();scrollTo(0,0)});
 // Set aside under Checks (review_last_look.py): what each message the checks put off twice is waiting for; each opens the message
 function renderSetAside(rh){const sa=rh.set_aside_list||[],day=s=>localeDate(new Date(s),DL,{day:'numeric',month:'short'});
@@ -507,7 +507,7 @@ async function connectOpenNow(name){connectPicking=true;try{showTab('health','ad
  const item=box.querySelector(`[data-connect-signin="${CSS.escape(name)}"]`);if(item){item.click();viewTop(box);return}
  const x=connectList?.sources?.find(v=>v.name===name),el=x&&[...box.querySelectorAll('.connect-source')].find(n=>n.dataset.connect===name||n.querySelector('b')?.textContent.replace(' ↗','')===x.label);
  viewTop(box);if(el){el.classList.add('picked');el.focus()}}
-$('#health-tabs').onclick=e=>{const b=e.target.closest('[data-health-pane]');if(b)showHealthPane(b.dataset.healthPane)};
+$('#health-tabs').onclick=e=>{const b=e.target.closest('[data-health-pane]');if(b){connLeave();showHealthPane(b.dataset.healthPane)}};
 // The first Slack import reads the most active conversations first: the last day, then the week, quiet ones last.
 function slackProgress(c){const f=c.first_import,later=f&&f.quiet;
 if(!f)return t('{} of {} conversations collected',c.conversations_collected||0,c.conversations||0);
