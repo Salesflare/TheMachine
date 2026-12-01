@@ -129,19 +129,19 @@ def _busy(path):
     return any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal'))
 
 
-ASIDE = '.before-restore'  # a file a restore writes over, kept until it ends (backup.restore)
-
-
 def note_new(path, placed):
     """Before a file is written at `path` (moving._import's `placed`, so a failed restore takes it back): the first
     folder of its path that isn't there yet, with all that goes in it, or the file itself; a file already there is
-    copied aside first (ASIDE) and listed as replaced."""
+    copied into the restore's own folder first (placed['aside']) and listed as replaced. Only for a restore."""
+    if 'aside' not in placed:
+        return
     path = Path(path)
     top = next((p for p in reversed([path.parent, *path.parent.parents]) if not p.exists()), None)
     if top is not None:
         placed['created'].append(str(top))
     elif path.exists():
-        keep = path.with_name(path.name + ASIDE)
+        keep = Path(placed['aside']) / str(len(placed['replaced']))
+        keep.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         shutil.copy2(path, keep)
         placed['replaced'].append([str(path), str(keep)])
     else:

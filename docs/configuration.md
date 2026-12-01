@@ -292,15 +292,17 @@ go in as snapshots of their own, and only the newest of each kind stays on the d
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
-or is another Machine's (another key for the people deleted), the restore stops before anything is put in place and
-says which. Deleted data and permissions taken back never come back by themselves. Lists of connections made with
-another message key (a journal sent after an earlier restore, which gave that install a key of its own) open with the
-newest snapshot's key; if that fails only they are left out, and the result says `not_applied: connections`.
-A restore that fails or is stopped with Ctrl+C after it began putting things in place takes it all out again: the
-data folder is as it was, files and folders it added elsewhere go, and files it wrote over get their earlier copy
-back (`backup._take_back`). A crash or power cut can't do that: it leaves a note next to the data folder
-(`.<folder>.unfinished-restore`), and the next `assistant backup restore` takes the half restore out first, then
-starts again. Ids or digests in a journal the snapshot doesn't hold are skipped.
+is another Machine's (another key for the people deleted), or has lists of connections and exclusions that can't be
+opened, the restore stops before anything is put in place and says which. Deleted data and permissions taken back
+never come back by themselves. A restore gives the new install a message key of its own, which keys the lists of the
+journals it sends; each journal carries that key sealed with the recovery key, the way a snapshot does, so a later
+restore opens them. A restore that fails or is stopped with Ctrl+C after it began putting things in place takes it
+all out again: the data folder is as it was, the opened export goes, files and folders it added elsewhere go, and
+files it wrote over get their earlier copy back (`backup._take_back`). If that take-back fails too, what was there
+before stays in the restore's own folder next to the data folder, and the error says where. A crash or power cut
+can't take anything back: the install then has connected sources, and the next restore refuses it. Stop the service,
+move the data folder aside (keep it until the restore works), then restore again. Ids or digests in a journal the
+snapshot doesn't hold are skipped.
 
 **`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied
 (an incomplete journal's whole lists, an older one's deletions and permissions taken back), but the rest of what was

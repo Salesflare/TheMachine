@@ -1,15 +1,18 @@
 """A restore stops safely (backup.restore): deleted data and revoked access never come back. A journal that is
-incomplete, older than the snapshot or another Machine's stops the restore before anything is put in place, with the
-reason; lists made with another key are only left out; one that fails or is stopped half way takes back everything it
-had put in place, and one a crash cut off is taken back by the next. What a journal names that the snapshot doesn't
-hold is skipped. Made-up data only, in a temporary folder (test_backup's Machine)."""
+incomplete, older than the snapshot, another Machine's or has lists no key it has opens stops the restore before
+anything is put in place, with the reason; a journal sent after an earlier restore carries the key its lists need. One
+that fails or is stopped half way takes back everything it had put in place; an install a crash left half restored is
+refused, not deleted. What a journal names that the snapshot doesn't hold is skipped. Made-up data only, in a
+temporary folder (test_backup's Machine)."""
 import json
-import shutil
 import unittest
 from unittest import mock
 
 import backup
+import moving
+import onboarding
 from machine.app import graph_actions
+from machine.export import home as home_export
 from test_backup import LEE, NOW, Machine
 
 
@@ -61,13 +64,31 @@ class Stops(Machine):
             path.write_text(json.dumps({**json.loads(path.read_text()), 'salt': 'ab' * 32}))
         self.assert_stopped('another Machine')
 
-    def test_lists_made_with_another_key_are_only_left_out(self):
+    def test_lists_no_key_opens_stop(self):
         self.sent(lambda j: j['lists'].update(check='0' * 32))
-        done = self.restore(self.key)
+        self.assert_stopped("connections removed since can't be opened")
+        done = self.restore(self.key, restricted=True)
+        self.assertTrue(done['restricted'])
         self.assertEqual((done['applied']['people'], done['applied']['facts'], done['applied']['events']), (1, 1, 1))
-        self.assertGreaterEqual(done['applied']['revoked'], 1)
-        self.assertEqual(done['applied']['not_applied'], ['connections'])
-        self.assert_lee_gone()
+
+    def test_a_journal_sent_after_an_earlier_restore(self):
+        self.restore(self.key)  # the restored install has a message key of its own, which keys its journals' lists
+        config = json.loads(self.new_config.read_text())
+        config['accounts'] = []  # Work removed there, and an exclusion added; a journal goes out, no nightly
+        config['excluded_email_subjects'] = ['^Out of office']
+        onboarding.save(self.new_config, config)
+        self.assertTrue(backup.push_journal(self.new_config, NOW.replace(minute=9))['ok'])
+        third = self.tmp / 'third'
+        done = backup.restore(self.key, self.repo, third / 'data/config.json', workspace=third / 'workspace',
+                              openclaw_home=third / 'openclaw', now=NOW)
+        config = json.loads((third / 'data/config.json').read_text())
+        self.assertEqual(config['accounts'], [])
+        self.assertIn('^Out of office', config['excluded_email_subjects'])
+        self.assertEqual((done['restricted'], done['applied']['not_applied']), ([], []))
+
+    def test_a_malformed_entry_makes_the_journal_incomplete(self):
+        self.sent(lambda j: j['facts'].append({'id': 1}))
+        self.assert_stopped('incomplete')
 
     def test_a_snapshot_from_before_an_earlier_restore(self):
         first = self.repository().snapshots('nightly')[0]['id']
@@ -130,21 +151,43 @@ class Stops(Machine):
                 self.restore(self.key)
         self.assert_taken_back()
 
-    def test_the_next_restore_takes_back_one_a_crash_cut_off(self):
-        kept = self.tmp / 'note'
-
-        def crash(*_args):  # the process dies here: nothing of it gets to take itself back
-            shutil.copyfile(backup._unfinished(self.new / 'data'), kept)
-            raise KeyboardInterrupt
-        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=crash), \
+    def test_an_install_a_crash_left_half_restored_is_refused_not_deleted(self):
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=KeyboardInterrupt), \
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
+            self.restore(self.key)  # as if the power went: nothing taken back
+        with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):
             self.restore(self.key)
-        shutil.copyfile(kept, backup._unfinished(self.new / 'data'))
-        self.assertTrue(self.new_config.exists())  # half restored
-        done = self.restore(self.key)
-        self.assertEqual(done['applied']['people'], 1)
-        self.assertFalse(backup._unfinished(self.new / 'data').exists())
-        self.assert_lee_gone()
+        self.assertTrue(self.new_config.exists())
+
+    def test_a_failed_import_takes_its_opened_export_out_too(self):
+        with mock.patch.object(moving, 'offline_target', side_effect=moving.MoveError('The service is running')), \
+                self.assertRaises(moving.MoveError):
+            self.restore(self.key)
+        self.assertFalse(moving._staged_dir(self.new_config).exists())  # the export, opened, never stays
+        real, calls = home_export.note_new, []
+
+        def disk_full(path, placed):
+            calls.append(path)
+            if len(calls) == 2:
+                raise OSError('disk full')
+            real(path, placed)
+        with mock.patch.object(home_export, 'note_new', side_effect=disk_full), self.assertRaises(backup.BackupError):
+            self.restore(self.key)
+        self.assertFalse(moving._staged_dir(self.new_config).exists())
+        self.assert_taken_back()
+
+    def test_a_take_back_that_fails_keeps_what_was_there_before(self):
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=OSError('disk full')), \
+                mock.patch.object(backup, '_take_back', side_effect=OSError('disk gone')), \
+                self.assertRaisesRegex(backup.BackupError, 'kept in'):
+            self.restore(self.key)
+        self.assertTrue(list(self.tmp.glob('new/.data.restore-*')))  # not shredded: the owner puts it back from there
+
+    def test_a_journal_entry_that_fails_says_so(self):
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=ValueError('bad')), \
+                mock.patch.object(backup, '_revoke', side_effect=TypeError('bad')):
+            with self.assertRaisesRegex(backup.BackupError, 'applying its journal'):
+                self.restore(self.key)
 
     def test_a_file_of_its_own_it_writes_over_comes_back(self):
         (self.new / 'workspace').mkdir(parents=True)

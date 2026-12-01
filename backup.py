@@ -739,18 +739,19 @@ def _read_journal(read):
     salt = found.get('salt')
     salt = salt if isinstance(salt, str) and len(salt) == 64 and all(c in '0123456789abcdef' for c in salt) else None
     kept = {'format': found['format'], 'at': found.get('at') if isinstance(found.get('at'), str) else '', 'salt': salt}
+    def entries(name, fits):  # only entries of the right kind: one that isn't makes the journal incomplete
+        return [e for e in found[name] if fits(e)] if isinstance(found.get(name), list) else None
     for name in ('people', 'events') if salt else ():  # digests: they match only with the key they were made with
-        kept[name] = found[name] if isinstance(found.get(name), list) else None
-    kept['facts'] = found['facts'] if isinstance(found.get('facts'), list) else None
-    grants = found.get('grants')
-    kept['grants'] = [g for g in grants if isinstance(g, dict) and {'target_kind', 'target_id', 'setting', 'change'} <= set(g)] \
-        if isinstance(grants, list) else None
+        kept[name] = entries(name, lambda e: isinstance(e, str))
+    kept['facts'] = entries('facts', lambda e: isinstance(e, int) and not isinstance(e, bool))
+    kept['grants'] = entries('grants', lambda g: isinstance(g, dict) and all(
+        isinstance(g.get(k), str) for k in ('target_kind', 'setting', 'change')) and isinstance(g.get('target_id'), (str, int)) and isinstance(g.get('now'), (str, type(None))))
     if isinstance(found.get('lists'), dict):
         kept['lists'] = found['lists']
-    whole = (kept['at'] and None not in (kept['facts'], kept['grants']) and len(kept['grants']) == len(grants)
+    whole = (kept['at'] and all(kept.get(k) is not None and len(kept[k]) == len(found[k])
+                                for k in ('facts', 'grants', *(('people', 'events') if salt else ())))
              and ('lists' not in found or 'lists' in kept)
-             and (kept.get('people') is not None and kept.get('events') is not None if salt
-                  else found.get('salt') is None and not found.get('people') and not found.get('events')))
+             and (salt or (found.get('salt') is None and not found.get('people') and not found.get('events'))))
     return (found, None) if whole else ({k: v for k, v in kept.items() if v is not None}, 'it is incomplete')
 
 
@@ -777,53 +778,17 @@ def _untrusted(found, meta, salt):
     return found, None
 
 
-def _lists_key(found, keys):
-    """The first of `keys` the journal's lists open with (_lists), else None: a restore gives the new install a
-    message key of its own, so a journal sent after it has lists an older snapshot's key can't open, while the newest
-    snapshot's can."""
-    for key in keys:
-        if key and _lists(found, {}, key)[0] is not None:
-            return key
-    return None
-
-
-def _newest_key(restic, snaps, picked, work, recovery_key, earlier_key):
-    """The message key of the newest nightly snapshot when it isn't the one restored, opened with the recovery key
-    (or the earlier one), else None."""
-    if not snaps or snaps[-1].get('id') == picked.get('id'):
-        return None
+def _sealed_with(restic, source, work, recovery_key, earlier_key):
+    """The message key sealed with the recovery key next to a journal in the repository (source: its snapshot and
+    the journal's path in it), else None. A restore gives the new install a key of its own, which keys the lists of
+    the journals it sends: each carries that key sealed, the way a snapshot does."""
     try:
-        sealed = restic.dump(snaps[-1]['id'], snaps[-1]['paths'][0] + '/meta/' + message_seal.RECOVERY_NAME)
-        _write_private(work / 'newest.recovery', sealed)
-        return _open_key(work / 'newest.recovery', recovery_key, earlier_key)
-    except (BackupError, message_seal.SealError, OSError, KeyError, IndexError):
+        snap, name = source
+        sealed = restic.dump(snap['id'], snap['paths'][0] + name.replace('journal.json', message_seal.RECOVERY_NAME))
+        _write_private(work / 'journal.recovery', sealed)
+        return _open_key(work / 'journal.recovery', recovery_key, earlier_key)
+    except (BackupError, message_seal.SealError, OSError, KeyError, IndexError, TypeError):
         return None
-
-
-UNFINISHED = '.{}.unfinished-restore'  # next to the data folder while a restore puts things in place
-
-
-def _unfinished(data):
-    return data.parent / UNFINISHED.format(data.name)
-
-
-def _note_unfinished(data, work, placed, place):
-    _write_private(_unfinished(data), json.dumps({'work': str(work), 'placed': placed, 'place': str(place) if place else None}))
-
-
-def _finish_unfinished(data):
-    """A restore that stopped without taking back what it put in place (it never got the chance): take it back now,
-    from its own note: the data folder as it was, what it noted elsewhere, and its private work folder."""
-    note = _unfinished(data)
-    try:
-        found = json.loads(note.read_text())
-    except (OSError, ValueError):
-        return
-    work = Path(found.get('work') or '')
-    if work.name.startswith(f'.{data.name}.restore-') and work.parent == data.parent:
-        _take_back(data, work / 'before' / 'data', found.get('placed') or {}, found.get('place'))
-        portable.shred_tree(work)
-    note.unlink(missing_ok=True)
 
 
 class JournalError(BackupError):
@@ -1057,6 +1022,9 @@ def push_journal(config_path, now, restic=None):
     place = folder(database) / 'journal'
     try:
         _write_private(place / 'journal.json', json.dumps(found))
+        sealed = message_seal.recovery_path(database)  # what keyed its lists, sealed with the recovery key (restore)
+        if sealed.is_file():
+            _write_private(place / message_seal.RECOVERY_NAME, sealed.read_text())
         made = restic.backup([place], [JOURNAL])
         restic.forget(JOURNAL, '--keep-last', str(KEEP_JOURNALS))
     except (BackupError, OSError) as error:
@@ -1276,23 +1244,26 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     message key is sealed with the same recovery key again, and the backup goes on into the same repository.
     A snapshot made before a key change also needs the key it was made with (`earlier_key`): the current key opens
     the repository, the earlier one the snapshot's messages.
-    A journal that can't be read, is incomplete, newer, older than the snapshot or another Machine's stops it before
-    anything is put in place (JournalError), unless the owner chose `restricted`: then what of it can be trusted is
-    still applied and the Machine starts restricted (restrict). Lists made with a key the snapshot doesn't have (a
-    journal sent after an earlier restore) open with the newest snapshot's key, else only they are left out (as
-    `not_applied: connections`). A failure or Ctrl+C after things went in place takes them all out again (_take_back);
-    a crash or power cut leaves a note (UNFINISHED), and the next restore takes it back first (_finish_unfinished).
-    The service must be stopped (moving.offline_target). Returns what was restored and applied."""
+    A journal that can't be read, is incomplete, newer, older than the snapshot, another Machine's, or has lists that
+    neither the snapshot's key nor the key sent with it opens (_sealed_with) stops it before anything is put in place
+    (JournalError), unless the owner chose `restricted`: then what of it can be trusted is still applied and the
+    Machine starts restricted (restrict). A failure or Ctrl+C after things went in place takes them all out again
+    (_take_back). A crash or power cut can't: the install then has connected sources, and the next restore refuses
+    until the owner moves its data folder aside. The service must be stopped (moving.offline_target). Returns what
+    was restored and applied."""
     import moving  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
     now = now or timeutil.clock()
     config_path = Path(config_path).expanduser()
     password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
-    from machine.export import home as home_export  # noqa: PLC0415
     data = config_path.parent
+    if moving.occupied(config_path):
+        raise BackupError(f'{data} already has connected sources, maybe from a restore a crash or power cut stopped half '
+                          'way. A restore only goes onto a clean install: with the service stopped, move that folder '
+                          'aside (keep it until the restore works), then restore again.')
     data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    _finish_unfinished(data)  # one that a crash or power cut stopped part way, before it could take itself back
     work = Path(portable.private_dir(data.parent, f'.{data.name}.restore-'))
+    keep_work = False
     try:
         _write_private(work / 'password', password + '\n')
         restic = Restic(str(repository), work / 'password', binary, env_file, cache_dir)
@@ -1309,27 +1280,28 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],
                        key=lambda pair: pair[0].get('time') or '')
         later = [(s, name) for s, name in later if (s.get('time') or '') > (picked.get('time') or '')]
+        source = None
         if later:
             newer, newer_why = _read_journal(lambda: restic.dump(later[-1][0]['id'], later[-1][0]['paths'][0] + later[-1][1]))
-            if newer is None or newer_why:  # there is a newer one, but what it says can't be (fully) known
-                found, why = newer, newer_why
-            elif found is None or (newer.get('at') or '') >= (found.get('at') or ''):
-                found, why = newer, None
+            if newer is None or newer_why or found is None or (newer.get('at') or '') >= (found.get('at') or ''):
+                found, why, source = newer, newer_why, later[-1]  # a newer one, also when what it says can't be (fully) known
         sealed = tree / 'meta' / message_seal.RECOVERY_NAME
         key = _open_key(sealed, recovery_key, earlier_key) if sealed.is_file() else None
         if found is not None:
             found, untrusted = _untrusted(found, meta, _snapshot_salt(tree, meta))
             why = why or untrusted
+        lists_key = key
+        if found is not None and found.get('lists') and _lists(found, {}, key or b'')[0] is None:
+            lists_key = source and _sealed_with(restic, source, work, recovery_key, earlier_key)
+            if not lists_key or _lists(found, {}, lists_key)[0] is None:  # the connections removed since can't be told
+                found, lists_key = {k: v for k, v in found.items() if k != 'lists'}, key
+                why = why or 'its list of the connections removed since can\'t be opened with this recovery key'
         if why and not restricted:  # before anything is put in place: deleted data and revoked access never come back
             raise JournalError(f"The restore stopped and changed nothing. Its journal of what was deleted and taken back after "
                                f"this snapshot can't be fully used: {why}. Without it, those could come back. To restore "
                                'anyway, run it again with --restricted: what of the journal can be trusted is still applied, '
                                'what acts or shares for you starts off, and the rest of what was deleted or taken back after '
                                'the snapshot may be back.')
-        # lists made after a restore are keyed with that install's own key: the newest snapshot has it
-        lists_key = key
-        if found is not None and found.get('lists') and not _lists_key(found, [key]):
-            lists_key = _lists_key(found, [_newest_key(restic, snaps, picked, work, recovery_key, earlier_key)]) or key
         if (tree / 'copies').is_dir():
             for path in sorted((tree / 'copies').rglob('*')):
                 if path.is_file():
@@ -1353,17 +1325,14 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         (staged / 'staged.json').write_text(json.dumps({'created_at': meta.get('created_at'), 'source': 'backup', 'parts': {},
                                                         'not_exported': [], 'includes_keys': True,
                                                         'staged_at': now.isoformat(timespec='seconds')}))
-        before, placed = work / 'before', {}
-        clean = not moving.occupied(config_path)  # else the import refuses before it puts anything in place
-        if clean and data.is_dir():  # a clean install's few files, put back if it fails half way
+        before, placed = work / 'before', {'aside': str(work / 'aside')}
+        if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
             shutil.copytree(data, before / 'data', symlinks=True)
         place = None if folder(data / 'events.sqlite').exists() else folder(data / 'events.sqlite')
-        if clean:
-            _note_unfinished(data, work, placed, place)  # a crash or power cut from here on: the next restore takes it back
+        stage = 'import'
         try:
             done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed)
-            if clean:
-                _note_unfinished(data, work, placed, place)  # now with what went in place outside the data folder
+            stage = 'journal'
             config = json.loads(config_path.read_text())
             database = Path(config['database']).expanduser()
             store = Store(database, protect=message_seal.wanted(config))  # seals the messages again, with a key of its own
@@ -1372,19 +1341,23 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
             # so what acts or shares for them starts off
             limited = restrict(store, config_path) if why else []
         except BaseException as error:  # Ctrl+C too: nothing half applied stays
+            moving.discard_staged(config_path)  # the export, opened
             if 'created' not in placed:  # stopped before anything was put in place (the service still runs, say)
-                _unfinished(data).unlink(missing_ok=True)
                 raise
-            _take_back(data, before / 'data', placed, place)
-            _unfinished(data).unlink(missing_ok=True)
+            try:
+                _take_back(data, before / 'data', placed, place)
+            except BaseException:
+                keep_work = True  # what was there before stays, for the owner to put back
+                raise BackupError(f'The restore stopped half way and could not take back all it had put in place. What was '
+                                  f'there before is kept in {work}: put it back from there before you try again.') from None
             if isinstance(error, BackupError) or not isinstance(error, Exception):
                 raise
+            if stage == 'journal' and not isinstance(error, (OSError, sqlite3.OperationalError)):  # not the disk: an entry
+                raise BackupError(f'The restore stopped while applying its journal ({type(error).__name__}) and took out '
+                                  'everything it had put back. The backup is unchanged, but trying again will stop the same '
+                                  'way: please report it.') from None
             raise BackupError(f'The restore stopped half way ({type(error).__name__}) and everything it had put back was '
                               'taken out again, so nothing of it is left. The backup itself is unchanged: try again.') from None
-        for _target, kept in placed.get('replaced') or ():
-            if kept.endswith(home_export.ASIDE):
-                portable.shred(kept)
-        _unfinished(data).unlink(missing_ok=True)
         place = folder(database)
         _write_private(place / PASSWORD_NAME, password + '\n')
         if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
@@ -1399,4 +1372,5 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                 'applied': applied, 'restricted': limited, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
                 'reconnect': done.get('reconnect') or []}
     finally:
-        portable.shred_tree(work)
+        if not keep_work:
+            portable.shred_tree(work)
