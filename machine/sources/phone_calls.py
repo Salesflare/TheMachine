@@ -91,11 +91,26 @@ def e164(number, config, country=''):
     return found if found and low <= len(found) - 1 - len(code) <= high else None
 
 
+def state(batch):
+    """Whether a phone's batch says it sends its calls now: its "call_log" ('on': the owner's yes, Android's permission
+    and its token all hold; 'off': not, as when the permission was taken back), else 'on' for a batch that carries
+    calls (an app from before call_log), else None: nothing said, what it said last stays (Store.phone_inbox_add)."""
+    said = batch.get('call_log')
+    if said is not None and said not in ('on', 'off'):
+        raise ValueError('call_log')
+    return said or ('on' if batch.get('calls') else None)
+
+
+def sending(phone_rows):
+    """The live phones (phone_app.phones) that send their calls now: the Android calls tile and page say Connected by
+    these, each by its own name (app/connect.py, dashboard/connections-phone-app.js)."""
+    return [p for p in phone_rows if p['calls']]
+
+
 def received(db, account_id):
     """How many calls the Machine kept from this account's phones (android.call events, history included): the phone's
-    card counts them apart from its notifications, and the Android calls tile under + Add says Connected by them
-    (store/views.py connector_views, app/connect.py). By the calls' own index (events_kind_android_call): a pass over
-    the calls alone, never over all of the phone's notifications."""
+    card counts them apart from its notifications (store/views.py connector_views). By the calls' own index
+    (events_kind_android_call): a pass over the calls alone, never over all of the phone's notifications."""
     return db.execute('SELECT count(*) FROM events WHERE kind=? AND +account_id=?', (KIND, account_id)).fetchone()[0]
 
 

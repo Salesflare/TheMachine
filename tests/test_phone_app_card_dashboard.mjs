@@ -21,13 +21,17 @@ const heard={...waiting,phone_waiting:undefined,phones:[{...phone,last_seen:ago(
  sync_activity:[{at:ago(2),status:'success',signals:80}]};
 // two phones: the card names both, so each row names its own
 const two={...heard,card_title:'Pixel 11 Pro XL and Moto G',phones:[heard.phones[0],{...phone,id:'ph_00000000000000ab',label:'Moto G',last_seen:ago(9)}]};
-// its calls on too (phone_calls.received): the same card counts them apart from its notifications
-const called={...heard,total:110,calls:30};
+// its calls on too (the phone says so: calls): the same card counts the calls kept (phone_calls.received) apart
+const called={...heard,total:110,calls:30,phones:[{...heard.phones[0],calls:true}]};
+// calls kept from before, but call log access taken back since: the count stays, the phone sends none now
+const revoked={...called,phones:[{...heard.phones[0],calls:false}]};
+// two phones, only one of them sending its calls
+const twoCalls={...two,total:110,calls:30,phones:[two.phones[0],{...two.phones[1],calls:true}]};
 let connectors=[openclaw,waiting];
-// + Add's Android tiles as connect_sources gives them: Android calls Connected once the Machine has calls, on the phone's card
-const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed');return [
+// + Add's Android tiles as connect_sources gives them: Android calls Connected by the phones that send them now, by name
+const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label);return [
  {name:'android',service:'android',group:'other',label:'Android notifications',connected:connectors.length,broker:false,phone_app:true},
- {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:app?.calls?1:0,broker:false,phone_app:true,...app?.calls?{via:[app.id]}:{}}]};
+ {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:{}}]};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;
   res.end(JSON.parse(body).action==='connect_sources'?JSON.stringify({saveable:true,sources:tiles()}):'{}');return}
@@ -48,7 +52,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two],['calls',called]]){
+  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two],['calls',called],['revoked',revoked],['two-calls',twoCalls]]){
    connectors=[openclaw,app];
    await page.goto('about:blank');await page.goto(url+'/#connections=other');
    const card=page.locator('#connectors article[data-conn="phone"]');await card.locator('.conn-name').filter({hasText:'Pixel 11 Pro XL'}).waitFor();
@@ -56,7 +60,7 @@ try{
    assert.equal(await card.locator('.conn-name').innerText(),app.card_title);
    // the phones' rows: one the card is named after isn't named again; two each say which
    await card.locator('.crm-sync-list li').first().waitFor();
-   assert.deepEqual(await card.locator('.crm-sync-list li b').allInnerTexts(),name==='two'?['Pixel 11 Pro XL','Moto G']:[]);
+   assert.deepEqual(await card.locator('.crm-sync-list li b').allInnerTexts(),name.startsWith('two')?['Pixel 11 Pro XL','Moto G']:[]);
    // Last sync is the Machine's own read: before a phone sent anything it says nothing of the phone
    assert.equal(/Last sync/.test(await card.locator('.conn-foot').innerText()),name!=='waiting');
    assert.equal(await page.locator('#connectors article[data-conn="android"] .conn-name').innerText(),'Pixel 10 Pro XL');
@@ -71,13 +75,15 @@ try{
    }else{
     assert.match(row,/Connected · 80 last 24h/);
     assert.deepEqual(await card.locator('#sync-recent-phone p').allInnerTexts().then(l=>l.map(x=>x.replace(/^.* · /,''))),['Synced, 80 new or changed']);
-    // its figures: the calls apart once there are any, never a calls figure before
-    assert.deepEqual(await card.locator('.figures span').allInnerTexts(),name==='calls'?['notifications','calls','last 24h']:['notifications','last 24h','not checked']);
-    if(name==='calls')assert.deepEqual(await card.locator('.figures b').allInnerTexts(),['80','30','80']);
+    // its figures: the calls kept apart once there are any, never a calls figure before
+    const kept=!!app.calls;
+    assert.deepEqual(await card.locator('.figures span').allInnerTexts(),kept?['notifications','calls','last 24h','not checked']:['notifications','last 24h','not checked']);
+    if(kept)assert.deepEqual(await card.locator('.figures b').allInnerTexts(),['80','30','80','0']);
    }
-   // + Add's Android calls tile: Connected, by that same card, once the Machine has calls
-   const callsTile=page.locator('#connect-add [data-connect-signin="android_calls"]');await callsTile.waitFor();
-   assert.equal(/Connected: Pixel 11 Pro XL/.test(await callsTile.innerText()),name==='calls',name);
+   // + Add's Android calls tile: Connected by the phones that send their calls now, each by its own name
+   const callsTile=page.locator('#connect-add [data-connect-signin="android_calls"] small.count');
+   await page.locator('#connect-add [data-connect-signin="android_calls"]').waitFor();
+   assert.equal(await callsTile.count()?await callsTile.innerText():'',{calls:'Connected: Pixel 11 Pro XL','two-calls':'Connected: Moto G'}[name]||'',name);
    // the Other tile on the list: no help asked of the owner either way
    assert.equal(await page.locator('[data-health-pane="other"] .badge.warn').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
@@ -97,9 +103,15 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const box=page.locator('#connect-add'),open=async()=>{await page.goto('about:blank');await page.goto(url+'/#connections=other');
    await box.locator('[data-connect-signin="android_calls"]').click()};
-  if(!app){connectors=[openclaw,heard];await open();
-   await box.getByText('Open The Machine app on your phone and allow call log access.').waitFor();
-   assert.equal(await box.getByRole('button',{name:'Open its card'}).count(),0,'no calls yet: not Connected')}
+  // on a computer: no calls yet, access taken back since, or the phone removed: how to turn them on, never Connected;
+  // two phones: only the one that sends its calls
+  if(!app){for(const [why,c] of [['none yet',heard],['revoked',revoked],['removed',{...called,phones:[]}]]){connectors=[openclaw,c];await open();
+    await box.getByText('Open The Machine app on your phone and allow call log access.').waitFor();
+    assert.equal(await box.getByRole('button',{name:'Open its card'}).count(),0,why);
+    assert.equal(await box.locator('[data-connect-back]').count(),1,why)}
+   connectors=[openclaw,twoCalls];await open();
+   await box.getByText('Connected: Moto G',{exact:true}).waitFor({timeout:10000});
+   if(shots)await page.screenshot({path:`${shots}/calls-page-two-${width}x${height}.png`})}
   connectors=[openclaw,called];await open();
   await box.getByText('Connected: Pixel 11 Pro XL').waitFor({timeout:10000});
   if(shots)await page.screenshot({path:`${shots}/calls-page-${width}x${height}.png`});
@@ -107,7 +119,7 @@ try{
   const card=page.locator('#connectors article[data-conn="phone"]');
   await card.locator('.figures').waitFor();
   assert.ok(await card.locator('.conn-body').isVisible(),'its card, open');
-  assert.deepEqual(await card.locator('.figures span').allInnerTexts(),['notifications','calls','last 24h']);
+  assert.deepEqual(await card.locator('.figures span').allInnerTexts(),['notifications','calls','last 24h','not checked']);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   await page.waitForFunction(()=>[...document.images].filter(i=>i.offsetParent).every(i=>i.complete&&i.naturalWidth>0),null,{timeout:5000});
   // the card's smooth scroll ends first: its top stays put over two frames

@@ -149,7 +149,10 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('if (!linked(c, machine)) return false;', upload)
         # "none" (never said yes: shown off, never asked) apart from "off" (went off after the yes: asked in Needs you)
         self.assertIn('return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";', upload)
-        self.assertEqual(upload.count(', access(c)));'), 2)
+        self.assertEqual(upload.count(', access(c)), CallLogReader.on(c)));'), 2)
+        # and whether it sends its calls now, on every post (the Machine's Android calls tile, phone_calls.state)
+        self.assertEqual(upload.count('post(url, token, PhoneCalls.said('), 2)
+        self.assertEqual(upload.count('post(url, token, '), 2)
         # notifications said yes to with access already allowed (no new listener connect): the Machine hears it now
         self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
         self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))

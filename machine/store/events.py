@@ -361,12 +361,13 @@ class EventsStore:
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 
-    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on'):
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on', calls=None):
         """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
         taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
         access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
         and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
-        (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both."""
+        (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both.
+        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last."""
         stamp, accepted = now(), 0
         with self.connect() as db:
             if entries and db.execute('SELECT count(*) FROM android_inbox').fetchone()[0] + len(entries) > inbox_max:
@@ -387,6 +388,8 @@ class EventsStore:
             else:
                 db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL,notes_declined=0 WHERE id=?',
                            (stamp, accepted, device))
+            if calls in ('on', 'off'):
+                db.execute('UPDATE phone_devices SET calls_state=? WHERE id=?', (calls, device))
         return accepted
 
     def android_feed_batch(self, account, rows, read_existing=True, settle=True, transport='existing_openclaw_feed'):

@@ -203,7 +203,7 @@ public class PhoneUpload extends JobService {
             List<String> lines = PhoneQueue.peek(c);
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(lines.subList(0, n));
-            String[] answer = post(url, token, PhoneNotes.batch(sent, n, access(c)));
+            String[] answer = post(url, token, PhoneCalls.said(PhoneNotes.batch(sent, n, access(c)), CallLogReader.on(c)));
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
@@ -251,7 +251,7 @@ public class PhoneUpload extends JobService {
                 continue;
             }
             int n = read.lines.size();
-            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, access(c)));
+            String[] answer = post(url, token, PhoneCalls.said(PhoneCalls.batch(read.lines, n, access(c)), CallLogReader.on(c)));
             PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
             if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
             switch (next) {

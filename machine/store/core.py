@@ -273,6 +273,15 @@ class StoreCore:
             # a phone whose owner never said yes to its notifications (calls only): off on its card, never in Needs you
             if 'notes_declined' not in {r['name'] for r in db.execute('PRAGMA table_info(phone_devices)')}:
                 db.execute('ALTER TABLE phone_devices ADD COLUMN notes_declined INTEGER NOT NULL DEFAULT 0')
+            # whether a phone sends its calls now (phone_app.accept: the app's call_log, else a batch with calls): 'on',
+            # 'off', or NULL before it said. A Machine that had calls before this was kept: they came from its one live
+            # phone when that phone was set up before they came in (no other phone could have sent them), else unknown
+            if 'calls_state' not in {r['name'] for r in db.execute('PRAGMA table_info(phone_devices)')}:
+                db.execute('ALTER TABLE phone_devices ADD COLUMN calls_state TEXT')
+                live = db.execute('SELECT id,created_at FROM phone_devices WHERE ended_at IS NULL').fetchall()
+                last = db.execute("SELECT max(ingested_at) FROM events WHERE kind='android.call'").fetchone()[0]
+                if len(live) == 1 and last and last >= live[0]['created_at']:
+                    db.execute("UPDATE phone_devices SET calls_state='on' WHERE id=?", (live[0]['id'],))
             prompt_columns={r['name'] for r in db.execute('PRAGMA table_info(feedback_prompts)')}
             if 'attempted_at' not in prompt_columns:
                 db.execute('ALTER TABLE feedback_prompts ADD COLUMN attempted_at TEXT')

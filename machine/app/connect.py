@@ -93,10 +93,11 @@ class ConnectApp:
             # The app's phones count as connected for notifications only while one says they are on (a phone set up for
             # its calls alone, or with Android's access turned off since, doesn't), and once one was heard from: until
             # then its card waits for the phone (phone_app.notes_on, waiting)
-            notes, calls, app = None, 0, phone_app.app_account(self.config)
+            notes, calls, app = None, [], phone_app.app_account(self.config)
             if app:
                 with self.store.connect() as db:
-                    notes, calls = phone_app.notes_on(phone_app.phones(db)), phone_calls.received(db, app['id'])
+                    live = phone_app.phones(db)
+                notes, calls = phone_app.notes_on(live), phone_calls.sending(live)
             for source in found['sources']:
                 if source['service'] == 'android':
                     source['phone_app'] = True
@@ -107,14 +108,14 @@ class ConnectApp:
             found['suggested'] = self.connect_suggested([x for x in found['sources'] if hosted or not x.get('broker')], failed)
             # The phone's calls: their own connection beside the notifications, with their own page, yes and Android
             # permission, from The Machine's app only (phone_calls.py). They come in on the same phone account, so its
-            # card is that account's: Connected once the Machine has calls from it (phone_calls.received), however the
-            # phone said yes (its own page, or a yes and a permission it already had when the app updated)
+            # card is that account's: Connected by the phones that say they send their calls now (phone_calls.sending),
+            # however they said yes (the page, or a yes and a permission held from before an update), each by its name
             at = next((i for i, x in enumerate(found['sources']) if x['service'] == 'android'), None)
             if at is not None:
                 android = {k: v for k, v in found['sources'][at].items() if k not in ('hosted_signin', 'signin', 'signin_off', 'account_page')}
                 found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': None, 'note': None,
-                                                 'connected': int(bool(calls)), 'broker': False, 'phone_app': True,
-                                                 **({'via': [app['id']]} if calls else {})})
+                                                 'connected': len(calls), 'broker': False, 'phone_app': True,
+                                                 **({'via': [app['id']], 'phones': [p['label'] for p in calls]} if calls else {})})
             return found
         if name in ('codex_signin', 'codex_signin_state'):
             # Self-hosted: Codex's device sign-in on this computer. A hosted Machine's runs on its server, started by

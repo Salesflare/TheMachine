@@ -21,6 +21,13 @@ public class PhoneCallsTest {
     }
 
     @Test
+    public void everyUploadSaysWhetherCallsAreOn() {
+        assertEquals("{\"notifications\":[],\"access\":\"off\",\"notes\":\"declined\",\"call_log\":\"on\"}",
+            PhoneCalls.said(PhoneNotes.batch(Arrays.<String>asList(), 0, "none"), true));
+        assertEquals("{\"notifications\":[],\"calls\":[],\"call_log\":\"off\"}", PhoneCalls.said(PhoneCalls.batch(Arrays.<String>asList(), 0, "on"), false));
+    }
+
+    @Test
     public void voicemailBlockedAndAnsweredElsewhereNeverGo() {
         for (int type : new int[] {PhoneCalls.VOICEMAIL, PhoneCalls.BLOCKED, PhoneCalls.ANSWERED_EXTERNALLY, 99}) {
             assertNull(PhoneCalls.item(1, 1000, type, 0, "+15550100", "", "US", PhoneCalls.ALLOWED, null));

@@ -200,6 +200,33 @@ class PhoneCalls(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(phone_calls.received(db, ACCOUNT['id']), 2)
             self.assertEqual(phone_calls.received(db, 'other-phone'), 0)
+        self.assertEqual([p['calls'] for p in view['phones']], [True])  # a batch with calls: on
+
+    def test_what_a_phone_says_of_its_calls(self):
+        self.assertEqual([phone_calls.state(b) for b in ({'notifications': []}, {'calls': [{}]}, {'call_log': 'off', 'calls': [{}]},
+                                                          {'call_log': 'on'})], [None, 'on', 'off', 'on'])
+        for bad in ('yes', 1, ''):
+            with self.assertRaises(ValueError):
+                phone_calls.state({'call_log': bad})
+
+    def test_a_machine_with_calls_from_before_knows_its_one_phone_sends_them(self):
+        # calls_state is new: calls kept before it came from the one live phone when it was set up before they came
+        # in; with two live phones nobody can tell which, so neither says Connected until it says so itself
+        with pinned(NOW):
+            self.accept(batch(call()))
+        self.sync()
+        path = self.store.path
+        with self.store.connect() as db:  # set up the day before the calls came in (the sync's clock is pinned)
+            db.execute("UPDATE phone_devices SET created_at='2026-11-29T12:00:00+00:00'")
+        for phones, said in ((1, [True]), (2, [False, False])):
+            with self.subTest(phones=phones):
+                with self.store.connect() as db:
+                    if phones == 2:
+                        db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at) VALUES('ph_00000000000000ff','h','Moto E','2026-01-01')")
+                    db.execute('ALTER TABLE phone_devices DROP COLUMN calls_state')
+                store = machine_main.Store(path, protect=True)
+                with store.connect() as db:
+                    self.assertEqual([p['calls'] for p in phone_app.phones(db)], said)
 
     def test_no_service_brings_in_calls_today(self):
         self.assertEqual({k: v['calls'] for k, v in SERVICES.items() if v.get('calls')}, {})

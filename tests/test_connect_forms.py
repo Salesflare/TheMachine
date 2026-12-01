@@ -363,23 +363,37 @@ class FormTest(unittest.TestCase):
         phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())  # its heartbeat
         self.assertEqual(android(), 1)
 
-    def test_the_phones_calls_count_as_connected_once_the_machine_has_them(self):
+    def test_the_phones_calls_are_connected_by_each_phone_that_sends_them_now(self):
         # the app sends calls once the phone holds a yes and Android's permission, also when it held both before an
-        # update and no page was opened: the Android calls tile goes by the calls the Machine has, and points at the
-        # phone's own card (via), never at the OpenClaw phone's
+        # update and no page was opened: the Android calls tile goes by what each live phone said last (call_log, or a
+        # batch with calls from an app before it), names only those phones, and points at their card (via), never at
+        # the OpenClaw phone's. Access taken back, or the phone removed: not connected any more.
         from machine.sources import phone_app
         self.app.store = assistant.Store(Path(self.temp.name) / 'events.sqlite')
         account = phone_app.new_account(self.app.config)
         self.app.config['accounts'] = [*ACCOUNTS, account]
         tile = lambda: next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android_calls')
-        _, token = phone_app.register(self.app.store, 'Moto G')
-        phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())
-        self.assertEqual((tile()['connected'], tile().get('via')), (0, None))  # heard from, but no calls yet
+        post = lambda token, **batch: phone_app.accept(self.app.store, self.app.config, token, json.dumps({'notifications': [], **batch}).encode(),
+                                                       phone_app.Limits())
+        pixel, pixel_token = phone_app.register(self.app.store, 'Pixel 9')
+        moto, moto_token = phone_app.register(self.app.store, 'Moto G')
+        post(pixel_token)
+        post(moto_token)
+        self.assertEqual((tile()['connected'], tile().get('via'), tile().get('phones')), (0, None, None))  # heard from, no calls
         call = {'id': 7, 'at_ms': 1_796_040_000_000, 'direction': 'missed', 'duration_s': 0, 'number': '(555) 010-0199', 'presentation': 'allowed'}
-        phone_app.accept(self.app.store, self.app.config, token, json.dumps({'notifications': [], 'calls': [call]}).encode(), phone_app.Limits())
-        phone_app.sync_android_app(self.app.store, self.app.config, account)
-        self.assertEqual((tile()['connected'], tile()['via']), (1, [account['id']]))
+        post(moto_token, calls=[call])  # an app from before call_log: a batch with calls says they are on
+        self.assertEqual((tile()['connected'], tile()['via'], tile()['phones']), (1, [account['id']], ['Moto G']))
+        post(pixel_token, call_log='on')
+        self.assertEqual(tile()['phones'], ['Pixel 9', 'Moto G'])
+        post(pixel_token, call_log='off')  # call log access taken back in Android's settings
+        self.assertEqual((tile()['connected'], tile()['phones']), (1, ['Moto G']))
+        post(moto_token)  # nothing said: what it said last stays
+        self.assertEqual(tile()['connected'], 1)
+        self.app.store.phone_revoke(moto)  # Remove on its card
+        self.assertEqual((tile()['connected'], tile().get('phones')), (0, None))
         self.assertEqual(next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android')['connected'], 1)
+        with self.assertRaises(phone_app.Refused):
+            post(pixel_token, call_log='maybe')
 
     def test_a_rerun_fix_reads_as_try_again(self):
         def connect(path, name, ui, account_id=None, restart=True):
