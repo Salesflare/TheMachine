@@ -519,9 +519,13 @@ class SyncApp:
         return names, (wait['first'] if names else None)
 
     def slack_still_coming(self, wait):
-        """{(account id, channel id): its channel} of a run_slack_wait's asks that Slack hasn't read since (slack_waiting_in)."""
+        """{(account id, channel id): its channel} of a run_slack_wait's asks that Slack hasn't read since (slack_waiting_in).
+        One of a Slack connection no longer here (disconnected: its checkpoint stays) is no wait: it never comes."""
         coming = {}
+        connected = {a.get('id') for a in self.config.get('accounts') or ()}
         for (account_id, channel_id), at in ((wait or {}).get('asks') or {}).items():
+            if account_id not in connected:
+                continue
             channel = next((c for c in (self.store.checkpoint(account_id) or {}).get('channels') or () if c.get('id') == channel_id), None)
             if channel and not channel.get('error') and float(channel.get('last_scan') or 0) < at:
                 coming[(account_id, channel_id)] = channel
@@ -913,7 +917,8 @@ class SyncApp:
                     if str(error).endswith(NOT_SET_UP):  # looked at again soon, to read once it is; said on its card the first time
                         delay = NOT_SET_UP_RETRY
                         if not row or row['error'] != str(error):
-                            self.store.failed(account['id'], error, report)
+                            if not self.collector_failed(account, error, report):
+                                break
                             LOG.info('sync account=%s waits: not set up yet', account['id'])
                     else:
                         delay = outage_backoff(error, error.retry_after or delay, row['failures'] if row else 0, delay)
@@ -922,7 +927,8 @@ class SyncApp:
                             # poll (feed_backoff). Phone fallback attempts keep their own durable cap.
                             delay = feed_backoff(account, row['failures'] if row else 0)
                         error.retry_after = delay
-                        self.store.failed(account['id'], error, report)
+                        if not self.collector_failed(account, error, report):
+                            break
                         LOG.warning('sync account=%s error=%s%s', account['id'], error, error_route(error))
                         # Enter the checkpoint wait directly so renewed sign-ins are watched.
                         # Ordinary failures and rate limits retain their normal backoff.
@@ -931,14 +937,16 @@ class SyncApp:
                 except sqlite3.OperationalError as error:
                     if not db_busy(error):
                         safe = SourceError(type(error).__name__, retry_after=delay)
-                        self.store.failed(account['id'], safe, report)
+                        if not self.collector_failed(account, safe, report):
+                            break
                         LOG.error('sync account=%s error=%s', account['id'], safe)
                     else:  # another writer held the database past the busy timeout: transient, read again soon
                         LOG.info('sync account=%s waits: database busy', account['id'])
                         delay = DB_BUSY_RETRY
                 except Exception as error:
                     safe = SourceError(type(error).__name__, retry_after=delay)
-                    self.store.failed(account['id'], safe, report)
+                    if not self.collector_failed(account, safe, report):
+                        break
                     LOG.error('sync account=%s error=%s', account['id'], safe)
             except Exception as error:
                 # A database error here (locked, disk full) must never end this
@@ -946,7 +954,19 @@ class SyncApp:
                 LOG.error('collector account=%s internal_error=%s', account['id'], type(error).__name__)
                 delay = 60
             self.__dict__.setdefault('collector_reads', {})[account['id']] = time.time()  # a read ended (Check now waits for it)
+            if self.collector_retired(account):  # disconnected as it read: it never rests, so no wait or wake of the
+                break  # same id connected again is its own (collector_rest keys them by id)
             self.collector_rest(account['id'], delay)
+
+    def collector_failed(self, account, error, report):
+        """A collector's failed read, kept on its card and in the error feed (Store.failed); False, keeping nothing,
+        when a Disconnect came first: under the account's sync lock, which retire_account takes too, so a read that
+        failed as its account was disconnected never writes after it."""
+        with self.sync_lock(account['id']):
+            if self.collector_retired(account):
+                return False
+            self.store.failed(account['id'], error, report)
+            return True
 
     def connector_sync(self, args):
         """Stop, Start or Restart on a Salesflare card. Stop: nothing is read until Start, which goes on where it was.
@@ -962,6 +982,8 @@ class SyncApp:
         if not lock.acquire(timeout=20):
             raise OwnerError('It is reading a batch of accounts. Try again in a minute')
         try:
+            if self.collector_retired(account):  # disconnected while it waited for the lock: nothing kept for it
+                raise OwnerError('That account is not connected here')
             with self.store.connect() as db:
                 row = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
                 state = json.loads(row['state'] or '{}') if row else {}
@@ -1004,6 +1026,8 @@ class SyncApp:
         if not lock.acquire(timeout=20):
             raise OwnerError('It is reading Salesforce. Try again in a minute')
         try:
+            if self.collector_retired(account):  # disconnected during its preview: nothing kept for it
+                raise OwnerError('That account is not connected here')
             with self.store.connect() as db:
                 row = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
                 state = json.loads(row['state'] or '{}') if row else {}

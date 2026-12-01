@@ -382,7 +382,8 @@ def run(check, app):
         woken = app.wake_collectors(lambda account: fast(app.config, account))
         deadline = time.monotonic() + READ_WAIT
         while woken and not app.stop.is_set() and time.monotonic() < deadline:
-            if all(app.collector_reads.get(account_id, 0) >= started for account_id in woken):
+            connected = {a.get('id') for a in app.config.get('accounts') or ()}  # one disconnected meanwhile never reads
+            if all(app.collector_reads.get(account_id, 0) >= started or account_id not in connected for account_id in woken):
                 break
             app.stop.wait(1)
         check.read = time.time()

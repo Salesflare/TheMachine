@@ -368,10 +368,12 @@ def _close(conn):
 
 
 def forget(account):
-    """Close this account's kept connection (a new password, a removed account)."""
+    """Close this account's kept connection (a new password, a removed account), and forget its count of logins that
+    got no answer: the same id connected again (a Disconnect no longer restarts the app) starts from none."""
     with _lock:
         stale = [k for k in _sessions if k[0] == account.get('id')]
         sessions = [_sessions.pop(k) for k in stale]
+    _login_trouble.pop(account.get('id'), None)
     for session in sessions:
         _close(session.conn)
 

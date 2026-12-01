@@ -1,5 +1,7 @@
 """Android notifications from The Machine's own app (machine/sources/phone_app.py): a phone's device token, asked for
 by the signed-in app, and Remove on the Android card. A mixin of assistant.App (APP_MIXINS)."""
+import threading
+
 from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.sources import phone_app
@@ -25,6 +27,14 @@ class PhoneNotificationsApp:
         path = getattr(self, 'config_path', None)
         if not path:
             raise OwnerError('This Machine can’t save its settings')
+        # One at a time with Connections (connect_remove holds it from the file's change until the running app let go):
+        # a Disconnect under way never leaves the phone read without its account in the file, or the other way round
+        with self.__dict__.setdefault('connect_lock', threading.Lock()):
+            return self.phone_notifications_take(path, args)
+
+    def phone_notifications_take(self, path, args):
+        """register, under connect_lock: the Android account (made the first time), taken by the running app, then the
+        phone's token."""
         import onboarding
         config = onboarding.load(path)
         account = phone_app.app_account(config)

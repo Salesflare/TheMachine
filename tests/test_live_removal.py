@@ -15,6 +15,7 @@ import assistant
 import machine.app.sync as machine_app_sync
 import machine.app.workers as machine_app_workers
 import machine.main as machine_main
+from machine.owner_error import OwnerError
 from machine.sources import phone_app
 from seams import patch_everywhere
 
@@ -268,6 +269,167 @@ class LiveRemoval(unittest.TestCase):
         self.assertEqual([a['id'] for a in begun], ['work'])
         self.assertFalse(self.app.collector_retired(begun[0]))  # the new one reads; only the old object is retired
         self.assertEqual(self.restarts, [])
+
+    def hold_read(self, account_id, seconds=0.4):
+        """A read under way on the account (its sync lock held), ending after `seconds`; the event is set once it ended."""
+        lock, ended = self.app.sync_lock(account_id), threading.Event()
+        lock.acquire()
+
+        def end():
+            ended.set()
+            lock.release()
+        threading.Timer(seconds, end).start()
+        return ended
+
+    def test_a_phone_registering_during_a_disconnect_waits_for_it_and_is_read(self):
+        # The register read the file without the phone while the running app still read it (the Disconnect waited on a
+        # read), so it took no account, gave out a token, and the Disconnect then dropped the phone: every upload 410.
+        self.app.collector = lambda account: None
+        ended = self.hold_read('phone')
+        remover = threading.Thread(target=self.remove, args=('phone',), daemon=True)
+        remover.start()
+        for _ in range(200):  # the file lost it; the running app waits for the read
+            if 'phone' not in [a['id'] for a in json.loads(self.path.read_text())['accounts']]:
+                break
+            time.sleep(0.01)
+        answer = self.app.action('phone_notifications_register', {'label': 'Phone'}, owner_dashboard=True)
+        self.assertTrue(ended.is_set())  # it waited for the Disconnect
+        remover.join(5)
+        self.assertEqual(answer['account'], 'phone')
+        self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])  # read by the running app
+        self.assertIn('phone', [a['id'] for a in json.loads(self.path.read_text())['accounts']])
+        self.assertFalse(self.app.collector_retired(next(a for a in self.app.config['accounts'] if a['id'] == 'phone')))
+
+    def test_a_disconnect_forgets_the_sign_in_and_ends_the_phones_only_after_a_read_under_way(self):
+        # The sign-in was forgotten and the phones' tokens ended before the read under way finished: it failed on the
+        # missing sign-in, and the phones' last batch was swept from under it.
+        ended, seen = self.hold_read('phone'), []
+        self.app.forget_device_grant = lambda account, grant=True: seen.append(('grant', ended.is_set()))
+        revoke = self.app.store.phone_revoke
+        self.app.store.phone_revoke = lambda *args, **kwargs: seen.append(('phones', ended.is_set())) or revoke(*args, **kwargs)
+        self.assertTrue(self.remove('phone')['live'])
+        self.assertEqual(dict(seen), {'grant': True, 'phones': True})  # each only once the read had ended
+        self.assertTrue(all(after for _, after in seen))
+
+    def test_a_read_that_fails_as_its_account_is_disconnected_records_no_error(self):
+        work = self.app.config['accounts'][0]
+
+        def read(account, source):
+            self.assertTrue(self.app.retire_account('work'))  # Disconnect while the read failed
+            raise machine_app_sync.SourceError('network:x', retry_after=60)
+        self.app.read_account = read
+        rested = []
+        self.app.collector_rest = lambda account_id, delay: rested.append(account_id)
+        collector = threading.Thread(target=self.app.collector, args=(work,), daemon=True)
+        collector.start()
+        collector.join(5)
+        self.assertFalse(collector.is_alive())
+        with self.app.store.connect() as db:
+            self.assertIsNone(db.execute("SELECT error FROM checkpoints WHERE account_id='work'").fetchone())
+        self.assertEqual(rested, [])
+
+    def test_a_collector_whose_account_left_as_it_read_never_rests(self):
+        # it rested once more, clearing the shared wake and resting mark of the same id connected again (Check now)
+        work = self.app.config['accounts'][0]
+        self.app.read_account = lambda account, source: self.app.retire_account('work') and {'mode': 'incremental', 'events': 0}
+        self.app.store.checkpoint = lambda account_id: {'mode': 'incremental'}
+        rested = []
+        self.app.collector_rest = lambda account_id, delay: rested.append(account_id)
+        collector = threading.Thread(target=self.app.collector, args=(work,), daemon=True)
+        collector.start()
+        collector.join(5)
+        self.assertFalse(collector.is_alive())
+        self.assertEqual(rested, [])
+
+    def test_the_same_id_connected_again_as_it_leaves_keeps_its_settings(self):
+        again = {**MAIL, 'exclude': ['from:news@example.com']}
+        self.app.collector = lambda account: None
+
+        def forget(account):  # the removal's last steps: the same id is connected again meanwhile
+            if account is not again:
+                self.app.adopt_accounts([again], {}, {})
+        with patch.object(machine_app_workers.imap_mail, 'forget', forget):
+            self.assertTrue(self.app.retire_account('work'))
+        self.assertIn('work', self.app.store.exclusions)
+
+    def test_a_mailbox_search_disconnected_under_way_keeps_nothing(self):
+        import machine.app.mail as machine_app_mail
+        found = {'id': 'm1', 'threadId': 'm1'}
+
+        class Mailbox:
+            def __init__(_, config, account): pass
+            def profile(_): return {}
+
+            def get(_, path, params=None):
+                if path == 'messages':
+                    return {'messages': [found, {'id': 'm2'}]}
+                self.assertTrue(self.app.retire_account('work'))  # Disconnect as the first message is read
+                return found
+        event = {'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': '2026-01-01T00:00:00+00:00',
+                 'title': 'Hello', 'body': 'Text', 'metadata': {'thread_id': 'm1'}, 'deleted': False}
+        with patch.object(machine_app_mail, 'Gmail', Mailbox), patch.object(machine_app_mail, 'message_event', lambda *a: dict(event)):
+            self.assertEqual(self.app.mailbox_lookup(['work'], 'from:sam'), ([], {}))
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='work'").fetchone()[0], 0)
+
+    def test_cached_access_tokens_and_imap_login_trouble_go_with_the_account(self):
+        import google_api
+        import imap_mail
+        from machine.sources.connectors import load_connector
+        home = {'id': 'home', 'service': 'gmail', 'transport': 'broker', 'email': 'owner@example.com'}
+        meet = {'id': 'meet', 'service': 'zoom', 'transport': 'broker', 'email': 'owner@example.com'}
+        mailbox = {'id': 'mail', 'service': 'imap'}
+        self.app.config['accounts'] += [home, meet, mailbox]
+        self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'accounts': self.app.config['accounts']}))
+        zoom = load_connector('zoom')
+        google_api._tokens[('google', 'owner@example.com', 'gmail.readonly')] = ('old', time.monotonic() + 3600)
+        google_api._tokens[('google', 'other@example.com', 'gmail.readonly')] = ('kept', time.monotonic() + 3600)
+        zoom._tokens['owner@example.com'] = ('old', time.monotonic() + 3600)
+        imap_mail._login_trouble['mail'] = 2
+        self.addCleanup(google_api._tokens.clear)
+        with patch('mail_grants.forget'):
+            for account_id in ('home', 'meet', 'mail'):
+                self.assertTrue(self.remove(account_id)['live'])
+        self.assertEqual(list(google_api._tokens), [('google', 'other@example.com', 'gmail.readonly')])
+        self.assertNotIn('owner@example.com', zoom._tokens)
+        self.assertNotIn('mail', imap_mail._login_trouble)  # connected again, its first dropped login is no refusal
+
+    def test_a_crm_card_action_that_waited_on_a_disconnect_keeps_nothing(self):
+        salesforce = {'id': 'crm', 'service': 'salesforce'}
+        salesflare = {'id': 'sf', 'service': 'salesflare'}
+        self.app.config['accounts'] += [salesforce, salesflare]
+        plugin = type('Plugin', (), {'preview': staticmethod(lambda *a: (self.app.retire_account('crm') and [], None)),
+                                     'card': staticmethod(lambda account, state: {})})
+        with patch_everywhere(assistant, 'load_connector', lambda name: plugin):
+            with self.assertRaisesRegex(OwnerError, 'not connected'):
+                self.app.connector_contact_sync({'account': 'crm', 'do': 'preview'})
+        lock = self.app.sync_lock('sf')
+        lock.acquire()
+        refused = []
+
+        def stop():
+            try:
+                self.app.connector_sync({'account': 'sf', 'do': 'stop'})
+            except OwnerError as error:
+                refused.append(str(error))
+        stopping = threading.Thread(target=stop, daemon=True)
+        stopping.start()
+        time.sleep(0.1)  # Stop waits on a read; the Disconnect lands first (retire_account's own steps, under the lock)
+        self.app.config['accounts'].remove(salesflare)
+        self.app.__dict__.setdefault('retired_accounts', []).append(salesflare)
+        lock.release()
+        stopping.join(5)
+        self.assertEqual(refused, ['That account is not connected here'])
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM checkpoints WHERE account_id IN ('crm','sf')").fetchone()[0], 0)
+
+    def test_a_run_waiting_on_a_disconnected_slacks_read_waits_no_more(self):
+        self.app.store.checkpoint = lambda account_id: {'channels': [{'id': 'C1', 'name': 'sales', 'type': 'channel', 'last_scan': 0}]}
+        wait = {'asks': {('team', 'C1'): time.time()}, 'first': time.time()}
+        self.app.config['accounts'].append({'id': 'team', 'service': 'slack'})
+        self.assertEqual(self.app.slack_waiting_in(wait)[0], ['#sales'])
+        self.assertTrue(self.app.retire_account('team'))
+        self.assertEqual(self.app.slack_waiting_in(wait), ([], None))
 
     def test_sources_a_start_sets_up_still_restart(self):
         accounts = [{'id': 'chats', 'service': 'telegram'}, {'id': 'whatsapp', 'service': 'whatsapp'},

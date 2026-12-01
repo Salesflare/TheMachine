@@ -184,6 +184,14 @@ def token(config, credential, account, scope, fresh=False, provider='google'):
     return answer['access_token']
 
 
+def forget_tokens(email):
+    """Drop the access tokens kept for this address, every scope and sign-in (a Disconnect, App.forget_device_grant)."""
+    email = str(email or '').strip().lower()
+    with _lock:
+        for key in [k for k in _tokens if k[1] == email]:
+            _tokens.pop(key, None)
+
+
 def url_for(method, params, write=False):
     known = (WRITE if write else READ).get(method)
     if not known:

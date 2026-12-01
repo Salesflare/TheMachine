@@ -265,7 +265,7 @@ class ContactSyncTests(OrgCase):
 
     def turn_on(self):
         app = types.SimpleNamespace(config={**self.config, 'accounts': [ACCOUNT]}, store=self.store, sync_lock=lambda _: __import__('threading').Lock(),
-                                    sync_soon=lambda _: None)
+                                    sync_soon=lambda _: None, collector_retired=lambda account: False)
         bound = lambda args: machine_main.App.connector_contact_sync(app, args)
         with patch('machine.app.sync.CONNECTOR_HELPERS', self.helpers):
             with self.assertRaises(ValueError):

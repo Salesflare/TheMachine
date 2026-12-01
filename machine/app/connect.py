@@ -246,16 +246,18 @@ class ConnectApp:
                     onboarding.disconnect(self.config_path, account['id'])
                 except onboarding.SetupError as error:
                     raise ValueError(error.message) from None
-                if not hosted:
-                    self.forget_device_grant(account)
+                # The running app stops reading it itself (retire_account); only a source a start sets up still
+                # restarts. Under the same lock as the file's change, so a setup or a phone's register (both take it)
+                # never sees the file without the account while the running app still reads it. A read under way ends
+                # first, with its sign-in and its phones' tokens still there: they go only after it.
+                try:
+                    live = self.retire_account(account['id'])
+                except Exception as error:  # noqa: BLE001 - a restart stops it, as before
+                    LOG.warning('live removal not taken account=%s error=%s', account['id'], type(error).__name__)
+                    live = False
+                self.forget_device_grant(account, grant=not hosted)
                 if account.get('transport') == phone_app.TRANSPORT:  # its phones' tokens end with it
                     self.store.phone_revoke(why='disconnected')
-            # The running app stops reading it itself (retire_account); only a source a start sets up still restarts
-            try:
-                live = self.retire_account(account['id'])
-            except Exception as error:  # noqa: BLE001 - a restart stops it, as before
-                LOG.warning('live removal not taken account=%s error=%s', account['id'], type(error).__name__)
-                live = False
             LOG.info('connect removed account=%s live=%s', account['id'], live)
             return {'removed': account['id'], 'live': live, 'restarting': False if live else restart_self(3)}
         if name == 'connect_start':
