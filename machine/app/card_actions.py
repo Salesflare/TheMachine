@@ -586,7 +586,7 @@ class CardActionsApp:
                 raise OwnerError(i18n.t(refused))
         if args.get('choice') in ('accept','other','retry'):
             with self.store.connect() as db:
-                refused = todo_kinds.refused(db, args.get('suggestion_id'))  # its picks are on the to-do, or it is only for reading
+                refused = todo_kinds.refused(db, args.get('suggestion_id'), args['choice'])  # its picks are on the to-do, or it is only for reading
                 if refused:
                     raise OwnerError(refused)
                 # A briefing has no Do it. Its chat (other) answers or works the note in (meeting_prep.chat_rule), and

@@ -24,13 +24,17 @@ class TodoKind:
     reading: something to read or sort, not to do: an area's digest leaves it out (notifications.to_read).
     close_only: its Telegram card offers only Mark done, Snooze and Not needed: its picks are on the to-do (cards.py).
     refused: the line shown for Do it, Answer or Try again, which it has none of (card_actions.py), or None.
+    chat: its chat runs like any to-do's (a message, and Try again on that run): the owner can ask there for what the
+      picks don't do, like canceling on the merchant's site, and what commits still waits for their confirm. Do it stays
+      refused: on its own it says nothing about which item or what to do.
     reads: SQL reading its items for a list of to-dos at once (json_each of their ids), and read_as: the keyword its
       view takes them by; read_dict: each row as a dict (else the row)."""
 
     def __init__(self, key, module, *, test=None, view='view', metas=True, table=None, quiet=False, reading=False,
-                 close_only=False, refused=None, reads=None, read_as=None, read_dict=False):
+                 close_only=False, refused=None, chat=False, reads=None, read_as=None, read_dict=False):
         self.key, self.module, self.test_name, self.view_name, self.metas = key, module, test, view, metas
         self.table, self.quiet, self.reading, self.close_only, self.refused = table, quiet, reading, close_only, refused
+        self.chat = chat
         self.reads, self.read_as, self.read_dict = reads, read_as, read_dict
 
     def code(self):
@@ -54,8 +58,9 @@ KINDS = (
              reads='SELECT * FROM mail_cleanup_items WHERE suggestion_id IN (SELECT value FROM json_each(?))', read_as='have', read_dict=True),
     # Subscriptions and trials (subscriptions.py): Keep or Cancel per subscription. Cancel only drafts; the owner sends it.
     # Keep and Cancel live on the dashboard's rows, so its Telegram card has only Mark done, Snooze and Not needed. Unlike
-    # the other two, an area's digest keeps it (reading no): a trial about to charge needs the owner.
-    TodoKind('subs', 'subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True,
+    # the other two, an area's digest keeps it (reading no): a trial about to charge needs the owner. Its chat works: a
+    # plan to drop or a cancel the merchant only takes on their site is asked for there, and its last step waits for Confirm.
+    TodoKind('subs', 'subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True, chat=True,
              refused=lambda: i18n.t('Pick Keep or Cancel it for each one on the to-do.')),
     # The Daily digest (reading_digest.py): why each one matters, More or Less like this. Reading, never urgent.
     TodoKind('digest', 'reading_digest', test='is_digest', table='digest_items', quiet=True, reading=True, close_only=True,
@@ -81,10 +86,13 @@ def quiet(db, suggestion_id):
     return any(k.test(db, suggestion_id) for k in KINDS if k.quiet)
 
 
-def refused(db, suggestion_id):
-    """The line for Do it, Answer or Try again on a to-do of a kind that has none, or None."""
+CHAT = ('other', 'retry')  # the owner's message in the to-do's chat, and Try again on the run it started
+
+
+def refused(db, suggestion_id, choice='accept'):
+    """The line for Do it, Answer or Try again (choice) on a to-do of a kind that has none, or None."""
     for k in KINDS:
-        if k.refused and k.test(db, suggestion_id):
+        if k.refused and not (k.chat and choice in CHAT) and k.test(db, suggestion_id):
             return k.refused()
     return None
 

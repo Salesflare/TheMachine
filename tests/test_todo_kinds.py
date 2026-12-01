@@ -25,15 +25,16 @@ class TodoKindsTest(unittest.TestCase):
                     self.assertTrue(callable(getattr(code, kind.test_name)))
 
     def test_the_traits_keep_what_each_path_did(self):
-        traits = {k.key: (k.quiet, k.reading, k.close_only, bool(k.refused), bool(k.reads)) for k in todo_kinds.KINDS}
+        traits = {k.key: (k.quiet, k.reading, k.close_only, bool(k.refused), bool(k.reads), k.chat) for k in todo_kinds.KINDS}
         self.assertEqual(traits, {
-            'cleanup': (True, True, True, True, True),
-            'subs': (True, False, True, True, False),  # an area's digest keeps it: a trial about to charge needs the owner
-            'digest': (True, True, True, True, True),
-            'facebook_birthdays': (False, False, False, False, False),  # only its view is its own
-            'secondhand': (False, False, True, True, False),  # it buzzes: a good listing goes fast
-            'reorder': (True, False, True, True, False),  # due again: quiet, and its link opens the store
-            'notion_heads_up': (True, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
+            'cleanup': (True, True, True, True, True, False),
+            # an area's digest keeps it: a trial about to charge needs the owner; its chat can ask for a cancel on their site
+            'subs': (True, False, True, True, False, True),
+            'digest': (True, True, True, True, True, False),
+            'facebook_birthdays': (False, False, False, False, False, False),  # only its view is its own
+            'secondhand': (False, False, True, True, False, False),  # it buzzes: a good listing goes fast
+            'reorder': (True, False, True, True, False, False),  # due again: quiet, and its link opens the store
+            'notion_heads_up': (True, False, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
         })
         # the owner's decision asked cleanup, then Subscriptions, then the digest
         self.assertEqual([k.key for k in todo_kinds.KINDS if k.refused], ['cleanup', 'subs', 'digest', 'secondhand', 'reorder'])
@@ -94,6 +95,10 @@ class TodoKindsTest(unittest.TestCase):
                 self.assertEqual(one, todo_kinds.views(db, sid, metas[sid], pre))
                 self.assertTrue(todo_kinds.quiet(db, sid))
                 self.assertTrue(todo_kinds.refused(db, sid))
+                self.assertTrue(todo_kinds.refused(db, sid, 'accept'))
+                # a message in its chat, and Try again on that run: only Subscriptions' chat works like any to-do's
+                for choice in todo_kinds.CHAT:
+                    self.assertEqual(todo_kinds.refused(db, sid, choice) is None, key == 'subs', choice)
                 self.assertTrue(todo_kinds.close_only(one))
         self.assertEqual(todo_kinds.reading_ids(db), {'c1', 'd1'})
         self.assertFalse(todo_kinds.quiet(db, 'other'))
