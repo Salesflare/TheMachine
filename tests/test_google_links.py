@@ -90,6 +90,17 @@ class Forms(unittest.TestCase):
                 run(text)
                 self.assertLess(time.monotonic() - at, 1, (run.__name__, text[:40]))
 
+    def test_only_an_encoded_path_is_decoded(self):
+        """docs.google.com%2541%2541… is no link: decoding its 600 characters twice for each of thousands of them took
+        over a second on a slower computer. Only a path ("/" encoded once or twice) is decoded, and that still opens."""
+        junk = ('docs.google.com%2541' + '%2541' * 118 + ' ') * 50
+        with patch.object(google_links.urllib.parse, 'unquote', wraps=urllib.parse.unquote) as unquote:
+            self.assertEqual(google_links.find(junk), [])
+        unquote.assert_not_called()
+        for encoded in ('%2F', '%252F', '%2f'):
+            link = 'https://www.google.com/url?q=https%3A%2F%2Fdocs.google.com' + encoded + 'document' + encoded + 'd' + encoded + ID
+            self.assertEqual(google_links.find(link), [('doc', ID, '')], encoded)
+
     def test_email_body_is_quick_on_a_mail_full_of_links(self):
         ids = [f'{n:x}'.rjust(44, 'x') for n in range(12_000)]
         page = ''.join(f'<a href="https://docs.google.com/document/d/{i}/edit">x</a> ' for i in ids)

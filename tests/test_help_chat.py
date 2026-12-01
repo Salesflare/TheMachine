@@ -1,6 +1,7 @@
 """Help in the dashboard (help_chat.py) and Report a bug: answers come from the few help sections that match, with
 links, on the Machine's own model and with no tools; a bug report is the scrubbed support report the owner sees, sent
 only to the control plane and only on Send. No model, network or control plane: stand-ins."""
+import contextlib
 import json
 import sys
 import tempfile
@@ -159,13 +160,24 @@ class Retrieval(unittest.TestCase):
 
     def test_a_turn_that_never_got_the_slot_says_busy(self):
         """machine/openclaw_cli.py: another `openclaw` command held the only slot for the turn's whole time. The turn
-        never started: busy (Ask says so, not "can't reach your model"), and nothing ran."""
-        gate = threading.BoundedSemaphore(1)
-        gate.acquire()
-        with patch.object(openclaw_cli, '_free', gate), patch.object(help_chat.subprocess, 'run') as run, \
-                patch.object(help_chat.openclaw_gateway, 'wait', return_value=0):
-            with self.assertRaises(help_chat.Unavailable) as caught:
-                help_chat.openclaw_model_run({'openclaw': 'oc'}, 'prompt', 'p/m', timeout=1)
+        never started: busy (Ask says so, not "can't reach your model"), and nothing ran. The test holds every real slot
+        itself: a command still finishing from earlier (here, one let go 0.2 s in) gives its own slot back, never one of
+        these (a stand-in semaphore was freed by such a leftover on a slow runner, and the turn ran)."""
+        took, let_go = threading.Event(), threading.Event()
+
+        def earlier():
+            with openclaw_cli.slot(timeout=5):
+                took.set()
+                let_go.wait(5)
+        threading.Thread(target=earlier, daemon=True).start()
+        self.assertTrue(took.wait(5))
+        threading.Timer(0.2, let_go.set).start()
+        with contextlib.ExitStack() as held:
+            for _ in range(openclaw_cli.SLOTS):
+                held.enter_context(openclaw_cli.slot(timeout=5))
+            with patch.object(help_chat.subprocess, 'run') as run, patch.object(help_chat.openclaw_gateway, 'wait', return_value=0):
+                with self.assertRaises(help_chat.Unavailable) as caught:
+                    help_chat.openclaw_model_run({'openclaw': 'oc'}, 'prompt', 'p/m', timeout=1)
         self.assertEqual((caught.exception.reason, str(caught.exception)), ('busy', 'Your Machine is busy. Try again in a moment.'))
         run.assert_not_called()
 
