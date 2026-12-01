@@ -840,6 +840,8 @@ class SyncApp:
                     if self.wait_for_retry(account, row):
                         break
                 delay = account.get('poll_seconds', self.config.get('poll_seconds', 300))
+                if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake)
+                    delay = max(delay, phone_app.READ_SECONDS)
                 try:
                     result = self.read_account(account, source)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))

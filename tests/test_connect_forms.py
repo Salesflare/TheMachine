@@ -358,7 +358,9 @@ class FormTest(unittest.TestCase):
         android = lambda: next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android')['connected']
         calls, _ = phone_app.register(self.app.store, 'Moto G', notes=False)  # set up for its calls alone
         self.assertEqual(android(), 0)
-        phone_app.register(self.app.store, 'Moto G', calls)  # notifications on: the app registers again
+        _, token = phone_app.register(self.app.store, 'Moto G', calls)  # notifications on: the app registers again
+        self.assertEqual(android(), 0)  # nothing from the phone yet: its card waits for the phone, so the tile does too
+        phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())  # its heartbeat
         self.assertEqual(android(), 1)
 
     def test_a_rerun_fix_reads_as_try_again(self):

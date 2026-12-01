@@ -13,8 +13,10 @@ const appPhones=()=>(state.connectors||[]).find(c=>c.transport==='app-feed'&&c.p
 const appRedraw=()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()};
 const appOn={};let appWoke=0;
 function phoneAppBody(back,s){const calls=s.source==='android_calls',k=calls?'callState':'noteState',here=DEV.phoneApp&&DEV.android,mp=window.machinePhone,
-  can=here&&mp?.[calls?'callAccess':'notificationAccess'],own=can&&mp[k],app=appPhones(),ps=app?app.phones.filter(p=>own||!p.access_off):[];
+  can=here&&mp?.[calls?'callAccess':'notificationAccess'],own=can&&mp[k],app=appPhones(),ps=app?app.phones.filter(p=>own||p.last_seen&&!p.access_off):[];
  if(own&&appOn[k]===undefined){appOn[k]=null;mp[k]().then(v=>{appOn[k]=v;appRedraw()},errCaught)}
+ // on, but nothing from a phone yet (its card's phone_waiting): waiting, not Connected
+ if(own&&appOn[k]==='on'&&!calls&&app?.phone_waiting)return html`<p class="muted">${t('Waiting for the phone')}</p><div class="actions">${back}</div>`;
  if(own?appOn[k]==='on'&&(calls||app):!calls&&ps.length)return html`<p class="note sent-ok">${t('Connected: {}',ps.map(p=>p.label).join(', ')||s.label)}</p><div class="actions">${app?html`<button type="button" class="primary" data-connect-card="${app.id}">${t('Open its card')}</button>`:''}${back}</div>`;
  const play=state.phone_app_store?.android,store=!DEV.phoneApp&&/^https:\/\//.test(play||'')?html`<a class="btn-link" href="${safeHref(play)}" target="_blank" rel="noopener">${t('Google Play')}</a>`:'';
  return calls?html`<p class="muted">${!here?t('Open The Machine app on your phone and allow call log access.'):can?t('Reads the calls on this phone.'):t('Update The Machine app, then allow call log access.')}</p><div class="actions">${can?html`<button type="button" class="primary" data-phone-access="calls">${t('Allow call log access')}</button>`:''}${store}${back}</div>`

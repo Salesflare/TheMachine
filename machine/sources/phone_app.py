@@ -51,6 +51,9 @@ PHONES_MAX = 10  # phones with a live token per Machine: a new one beyond it end
 SILENT_HOURS = 4  # a phone with notification access silent this long (four missed hourly heartbeats): Needs you says so
 # The app says it is alive at most this often (an empty batch), so the card knows the phone is still there
 HEARTBEAT_SECONDS = 3600
+# The phones push: each upload wakes the account's read (App.collector_wake), so the Machine reads the inbox on its own
+# only this often, for the quiet check (SILENT_HOURS), never at the account's 15-second poll
+READ_SECONDS = 600
 
 
 class Refused(Exception):
@@ -97,6 +100,17 @@ def phones(db):
     notifications are off (access_off), and whether its owner never said yes to them (declined: calls only)."""
     return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined'])} for r in db.execute(
         'SELECT id,label,created_at,last_seen,access_off_at,notes_declined FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+
+
+def waiting(phone_rows):
+    """No phone has sent anything yet (not even its heartbeat), or none is left: the card, the + Add tile and the page
+    say they wait for the phone, never Connected. A phone's first upload ends it."""
+    return not any(p['last_seen'] for p in phone_rows)
+
+
+def notes_on(phone_rows):
+    """The app's phones count as connected for notifications: one was heard from with its access on."""
+    return any(p['last_seen'] and not p['access_off'] for p in phone_rows)
 
 
 def access_off_items(connectors):
@@ -297,6 +311,9 @@ def sync_android_app(store, config, account):
     called, taken = phone_calls.events(store, config, account, [r for r in calls if r['id'] not in acked])
     events, consumed = [*events, *called], [*consumed, *taken, *acked]
     state = store.checkpoint(account['id']) or {}
+    if not state.get('empty_syncs_gone'):  # once: the empty reads a Machine from before kept every 15 seconds; the card
+        store.drop_empty_syncs(account['id'])  # shows only reads that brought something
+        state['empty_syncs_gone'] = True
     heard = max((p['last_seen'] for p in live if p['last_seen']), default=None)
     # A phone that went quiet is no failed read (connectors.silent_failure reads it as "Phone disconnected"): any live
     # one past SILENT_HOURS since its last word (or its token, never heard from). One that says its notification access
@@ -310,6 +327,7 @@ def sync_android_app(store, config, account):
         state.pop('reconciliation_error', None)
     state.update(mode='incremental', transport='machine_app', phones=len(live), phone_last_seen=heard, phone_silent_since=silent[0] if silent else None,
                  coverage='Notifications the phone shows while The Machine app has notification access, and its calls once allowed. One-time codes stay out.')
-    # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone
-    store.commit_page(account['id'], state, events, android_inbox_ids=consumed)
+    # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone. A read that
+    # found nothing is no sync on the card's Recent syncs (empty_receipt): the phones push, so most reads find nothing
+    store.commit_page(account['id'], state, events, android_inbox_ids=consumed, empty_receipt=False)
     return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed)}

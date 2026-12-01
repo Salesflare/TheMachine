@@ -251,11 +251,16 @@ try{
   await shot(page,`android-notes-after-calls-${width}x${height}`);
   await box(page).getByRole('button',{name:'Allow notification access'}).click();
   await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not on yet'));
-  // allowed: Connected once the Machine's card has the phone with its notifications on
-  connectors=[{...callsOnly,phones:[{...callsOnly.phones[0],access_off:false}]}];
+  // allowed: waiting until the phone first sends (phone_app.waiting), then Connected once the Machine's card has the
+  // phone heard from with its notifications on
+  connectors=[{...callsOnly,phone_waiting:true,phones:[{...callsOnly.phones[0],access_off:false}]}];
   await page.evaluate(()=>window.answer('notes','on'));
   await box(page).getByRole('button',{name:'Allow notification access'}).click();
-  await box(page).getByText('Connected: Pixel 9').waitFor({timeout:10000});
+  await box(page).getByText('Waiting for the phone').waitFor({timeout:10000});
+  assert.equal(await box(page).getByText(/^Connected/).count(),0,'not Connected before the phone sent anything');
+  await shot(page,`android-notes-waiting-${width}x${height}`);
+  connectors=[{...callsOnly,phones:[{...callsOnly.phones[0],access_off:false,last_seen:new Date().toISOString()}]}];
+  await box(page).getByText('Connected: Pixel 9').waitFor({timeout:25000});  // the page reads the Machine again (connectionsSettle)
   await box(page).getByRole('button',{name:'Open its card'}).waitFor();
   assert.equal(await toastShown(),false,'no "Not on yet" left beside Connected');
   await shot(page,`android-notes-on-${width}x${height}`);

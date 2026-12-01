@@ -91,11 +91,12 @@ class ConnectApp:
             # Android: a new phone connects from The Machine's own app (machine/sources/phone_app.py); pairing the
             # OpenClaw app with a setup code stays the other way (its hosted_signin), and phones paired so keep working
             # The app's phones count as connected for notifications only while one says they are on (a phone set up for
-            # its calls alone, or with Android's access turned off since, doesn't): as on its card and in Needs you
+            # its calls alone, or with Android's access turned off since, doesn't), and once one was heard from: until
+            # then its card waits for the phone (phone_app.notes_on, waiting)
             notes = None
             if phone_app.app_account(self.config):
                 with self.store.connect() as db:
-                    notes = any(not p['access_off'] for p in phone_app.phones(db))
+                    notes = phone_app.notes_on(phone_app.phones(db))
             for source in found['sources']:
                 if source['service'] == 'android':
                     source['phone_app'] = True

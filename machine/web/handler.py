@@ -1179,7 +1179,11 @@ def make_handler(app):
                 self.close_connection = True
                 return
             try:
-                self.output(200, phone_app.accept(app.store, app.config, token, body, device=device))
+                taken = phone_app.accept(app.store, app.config, token, body, device=device)
+                account = phone_app.app_account(app.config)
+                if account and hasattr(app, 'collector_wake'):  # read at once: the phone pushes, nothing polls it often
+                    app.collector_wake(account['id'])
+                self.output(200, taken)
             except phone_app.Refused as refused:
                 self.output(refused.status, {'error': refused.reason, **({'retry_after': refused.retry_after} if refused.retry_after else {})})
             except sqlite3.OperationalError:  # a busy database: the phone keeps them and tries again

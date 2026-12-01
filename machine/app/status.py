@@ -483,8 +483,11 @@ class StatusApp:
         for connector in connectors:
             connector.update(sign_in_help(connector.get('service', ''), connector.get('error'), manage))
             account = by_id.get(connector['id'])
+            told = checkpoint_state(connector)
+            if connector.get('transport') == 'app-feed':  # The Machine app's phones: named by their models
+                told = {**told, 'device_names': [p.get('label') for p in connector.get('phones') or ()]}
             try:  # its card's title and subtitle, made the same way for every kind (names.account_card)
-                connector.update(display_names.account_card(account, self.config['accounts'], checkpoint_state(connector), labels) if account else {})
+                connector.update(display_names.account_card(account, self.config['accounts'], told, labels) if account else {})
             except Exception as error:  # noqa: BLE001 - a name never costs the status: the card falls back to its own
                 LOG.error('card name error=%s', type(error).__name__)
             connector.update(connector_says(account, connector.get('service', 'gmail')))

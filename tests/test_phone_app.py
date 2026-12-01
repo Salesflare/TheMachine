@@ -346,6 +346,81 @@ class PhoneApp(unittest.TestCase):
         self.assertIsNone(needs('2026-11-29T07:30:00+00:00'))  # 8.5 hours in airplane mode: a usual night
         self.assertEqual(needs('2026-11-29T10:00:00+00:00'), {'error': 'android_offline', 'silent_since': '2026-11-28T23:00:00+00:00'})
 
+    def card(self):
+        self.store.config = CONFIG
+        return next(c for c in self.store.snapshot([ACCOUNT])['connectors'] if c['id'] == ACCOUNT['id'])
+
+    def test_the_card_waits_for_the_phone_until_its_first_upload_and_needs_you_stays_quiet(self):
+        """The owner's card read "Connected · 0 last 24h" over a phone row "Not heard from yet": a read that worked is
+        not a phone that sent. Until one sends (its heartbeat is enough) the card waits, and Needs you asks nothing."""
+        with pinned(NOW):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        card = self.card()
+        self.assertTrue(card['last_success'])  # the read worked
+        self.assertIs(card.get('phone_waiting'), True)
+        self.assertEqual(phone_app.access_off_items([card]), [])
+        with self.store.connect() as db:
+            checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+            self.assertIsNone(connectors.silent_failure(db, ACCOUNT, checkpoint, at=NOW))
+        self.assertFalse(phone_app.notes_on(card['phones']))  # the + Add tile: not connected either
+        with pinned('2026-11-30T12:05:00+00:00'):
+            self.accept(batch())
+        card = self.card()
+        self.assertNotIn('phone_waiting', card)
+        self.assertTrue(phone_app.notes_on(card['phones']))
+        # removed again: nothing left to hear from, so it waits once more
+        with self.store.connect() as db:
+            db.execute("UPDATE phone_devices SET ended_at=?", (NOW,))
+        self.assertIs(self.card().get('phone_waiting'), True)
+        # the page and chat read the same flag
+        shared = (Path(__file__).resolve().parent.parent / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
+        self.assertIn("if(c.phone_waiting)return {tone:'muted',text:t('Waiting for the phone')}", shared)
+        from machine.app import ask_connections
+        self.assertIn("view.get('phone_waiting')", Path(ask_connections.__file__).read_text(encoding='utf-8'))
+
+    def test_a_read_that_finds_nothing_is_no_sync_on_the_card(self):
+        """The phones push, so most reads find nothing: those are no Recent syncs row (the owner's card listed
+        "Synced, 0 new or changed" every 15 seconds over the one real sync), and Last sync's count stays the last
+        one that brought something. Empty rows a Machine from before kept go once, and never show."""
+        with self.store.connect() as db:  # as a Machine from before kept them
+            for n in range(20):
+                db.execute("INSERT INTO sync_activity VALUES(?,?,?,'success',0,NULL,NULL)", (f'old{n}', ACCOUNT['id'], f'2026-11-30T11:{n:02d}:00+00:00'))
+            db.execute("INSERT INTO sync_activity VALUES('fail',?,?,'failed',NULL,'busy',NULL)", (ACCOUNT['id'], '2026-11-30T11:30:00+00:00'))
+        self.assertEqual(len(self.card()['sync_activity']), 1)  # shown: only the failed one, before any read
+        with pinned(NOW):
+            self.accept(batch(note()))
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        for minute in range(10, 60, 10):
+            with pinned(f'2026-11-30T12:{minute}:00+00:00'):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        card = self.card()
+        self.assertEqual([(a['status'], a['signals']) for a in card['sync_activity']], [('success', 1), ('failed', None)])
+        self.assertEqual((card['last_success'], card['last_sync_signals']), ('2026-11-30T12:50:00+00:00', 1))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE signals=0").fetchone()[0], 0)
+        # every other source keeps its empty reads, as before
+        other = {'id': 'mail', 'service': 'gmail', 'boundary': 'work'}
+        self.store.commit_page(other['id'], {'mode': 'incremental'}, [])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id='mail' AND signals=0").fetchone()[0], 1)
+
+    def test_an_upload_wakes_the_read_and_the_machine_reads_on_its_own_only_every_ten_minutes(self):
+        sync_py = (Path(__file__).resolve().parent.parent / 'machine' / 'app' / 'sync.py').read_text(encoding='utf-8')
+        self.assertIn("if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake)\n"
+                      "                    delay = max(delay, phone_app.READ_SECONDS)", sync_py)
+        self.assertEqual(phone_app.READ_SECONDS, 600)
+        self.assertLess(phone_app.READ_SECONDS, phone_app.SILENT_HOURS * 3600)  # the quiet check still runs in time
+        from machine.app.check_now import CheckNowApp
+        app = object.__new__(CheckNowApp)
+        import threading
+        app.collector_wakes, app.collector_resting = {'phone': threading.Event(), 'mail': threading.Event()}, {'phone', 'mail'}
+        app.collector_wake('phone')
+        self.assertEqual((app.collector_wakes['phone'].is_set(), app.collector_wakes['mail'].is_set()), (True, False))
+        app.collector_resting = set()  # reading already: not woken again
+        app.collector_wakes['phone'].clear()
+        app.collector_wake('phone')
+        self.assertFalse(app.collector_wakes['phone'].is_set())
+
     def test_access_off_shows_on_the_card_through_the_snapshot_and_in_needs_you(self):
         with pinned(NOW):
             self.accept(json.dumps({'notifications': [], 'access': 'off'}).encode())
@@ -514,7 +589,9 @@ class Upload(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG)
+        self.woken = []
+        self.app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG,
+                                         collector_wake=self.woken.append)
         _, self.token = phone_app.register(self.app.store, 'Moto G')
         phone_app.LIMITS.seen.clear()
 
@@ -535,8 +612,12 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(b'', length=0), (400, {'error': 'invalid_batch'}))
         self.assertEqual(self.post(b'{}', length=phone_app.BATCH_BYTES + 1), (413, {'error': 'too_big'}))
         self.assertEqual(self.post(batch(note())), (200, {'accepted': 1, 'duplicates': 0}))
+        self.assertEqual(self.woken, ['phone'])  # each upload reads at once: the phone pushes
+        self.assertEqual(self.post(batch(note())), (200, {'accepted': 0, 'duplicates': 1}))
+        self.assertEqual(self.woken, ['phone', 'phone'])  # a heartbeat or a repeat too: a phone back from quiet clears at once
         self.app.config = {}
         self.assertEqual(self.post(batch(note())), (410, {'error': 'turned_off'}))  # exactly these: the app reads them
+        self.assertEqual(self.woken, ['phone', 'phone'])
 
     def test_on_a_hosted_machine_the_gates_phone_route_needs_only_the_token(self):
         self.assertEqual(self.post(batch(note()), owner=False, route='phone'), (403, {'error': 'Unauthorized'}))  # not hosted

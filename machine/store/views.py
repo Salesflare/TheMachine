@@ -1084,8 +1084,10 @@ class ViewsStore(ConversationStore):
                 channel_health = {'transport':account.get('transport'), 'feed_health':dict(feed) if feed else None}
                 if account.get('transport') == 'app-feed':  # The Machine app's phones, each with Remove (phone_app.phones)
                     from machine.sources import phone_app
+                    live = phone_app.phones(db)
                     channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined')}
-                                                                                            for p in phone_app.phones(db)]}
+                                                                                            for p in live],
+                                      **({'phone_waiting': True} if phone_app.waiting(live) else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':
@@ -1114,7 +1116,10 @@ class ViewsStore(ConversationStore):
                 channel_health = {'upcoming_7d': db.execute(
                     f"SELECT count(*) {coming} COALESCE(json_extract(metadata,'$.status'),'')!='cancelled' AND NOT ({unseen})", week).fetchone()[0] + sum(
                     (json.loads(m or '{}').get('status') or '') != 'cancelled' for (m,) in db.execute(f'SELECT metadata {coming} {unseen}', week))}
-            activity = [dict(r) for r in db.execute('SELECT at,status,signals,error,retry_at FROM sync_activity WHERE account_id=? ORDER BY at DESC,rowid DESC LIMIT 12',(account['id'],))]
+            # a source that pushes (The Machine app's phones): only the reads that brought something or failed, also
+            # the empty ones a Machine from before kept every 15 seconds (commit_page empty_receipt)
+            pushed = " AND NOT (status='success' AND signals=0)" if account.get('transport') == 'app-feed' else ''
+            activity = [dict(r) for r in db.execute(f'SELECT at,status,signals,error,retry_at FROM sync_activity WHERE account_id=?{pushed} ORDER BY at DESC,rowid DESC LIMIT 12',(account['id'],))]
             last_failure = db.execute("SELECT at,error FROM sync_activity WHERE account_id=? AND status='failed' ORDER BY at DESC,rowid DESC LIMIT 1",(account['id'],)).fetchone()
             failures_24h = db.execute("SELECT count(*) FROM sync_activity WHERE account_id=? AND status='failed' AND at>=?",(account['id'],cutoff)).fetchone()[0]
             out.append({'sync_activity':activity,'last_failure':dict(last_failure) if last_failure else None,

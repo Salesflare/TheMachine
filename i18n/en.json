@@ -7224,6 +7224,7 @@
  "Waiting for the export file…": "Waiting for the export file…",
  "Waiting for the first sync. It starts within a few minutes.": "Waiting for the first sync. It starts within a few minutes.",
  "Waiting for the owner to confirm.": "Waiting for the owner to confirm.",
+ "Waiting for the phone": "Waiting for the phone",
  "Waiting for the result: {}": "Waiting for the result: {}",
  "Waiting for the usage limit to reset.": "Waiting for the usage limit to reset.",
  "Waiting for the usage limit to reset. Starts around {}.": "Waiting for the usage limit to reset. Starts around {}.",
@@ -8870,6 +8871,7 @@
   "one": "{} person",
   "other": "{} people"
  },
+ "{} phone": "{} phone",
  "{} phones signed in": {
   "one": "{} phone signed in",
   "other": "{} phones signed in"

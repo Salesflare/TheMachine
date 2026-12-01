@@ -483,7 +483,8 @@ class EventsStore:
         refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
         return [e for e in events if e['source_id'] not in hits], refs
 
-    def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False):
+    def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
+                    empty_receipt=True):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         rules = self.exclusions.get(account)
         routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # read, and left out by what: coverage_spans
@@ -608,10 +609,15 @@ class EventsStore:
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
-                self.record_sync_activity(db, account, 'success', signals=len(changed))
+                # empty_receipt False (a source that pushes, read again on its own only for its checks): a read that
+                # found nothing is still a read that worked, but no Recent syncs row, and Last sync's count stays the
+                # last one that brought something
+                quiet = not empty_receipt and not changed
+                if not quiet:
+                    self.record_sync_activity(db, account, 'success', signals=len(changed))
                 self.note_first_import(db, account, state)
-                db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=excluded.last_sync_signals,error=NULL,failures=0,retry_at=NULL',
-                           (account, encoded(state), now(), len(changed)))
+                db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=COALESCE(excluded.last_sync_signals,last_sync_signals),error=NULL,failures=0,retry_at=NULL',
+                           (account, encoded(state), now(), None if quiet else len(changed)))
             else:
                 # Internal cursor/retry transitions are not successful source reads.
                 db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state',
@@ -644,6 +650,12 @@ class EventsStore:
             db.executemany('UPDATE events SET analyzed_version=version WHERE id=?',
                            [(rows[e['source_id']],) for e in fresh if e['source_id'] in rows and not came_after(e.get('occurred_at'), line)])
         return [rows[e['source_id']] for e in events if e['source_id'] in rows]
+
+    def drop_empty_syncs(self, account):
+        """A source that pushes (commit_page empty_receipt False): the empty reads a Machine from before kept for it.
+        When it was read stays in coverage_spans."""
+        with self.connect() as db:
+            db.execute("DELETE FROM sync_activity WHERE account_id=? AND status='success' AND signals=0", (account,))
 
     def record_sync_activity(self, db, account, status, signals=None, error=None, retry_at=None):
         return record_sync_activity(db, account, status, signals, error, retry_at)

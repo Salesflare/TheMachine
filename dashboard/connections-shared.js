@@ -16,6 +16,7 @@ if(c.error==='android_offline')return {tone:'orange',text:'Phone disconnected'};
 if(c.error){const help=/(auth|unauthor|forbidden|permission|invalid_grant|signin_expired|not_installed|HTTP_40[13])/.test(c.error);return /:not_set_up$/.test(c.error)?{tone:'orange',text:syncError(c.error)}:help?{tone:'orange',text:'Needs your help'}:c.last_success&&again?resting:{tone:'amber',text:'Reconnecting automatically'}}
 if(c.salesflare?.no_access_all||c.salesflare?.feed_off)return {tone:'orange',text:'Needs your help'};  // its key opens no account, or the team's feed is off
 if(c.signals===false)return {tone:'mint',text:'Connected'};  // action-only: nothing to sync, so never "waiting"
+if(c.phone_waiting)return {tone:'muted',text:t('Waiting for the phone')};  // The Machine app's phones: none heard from yet (phone_app.waiting)
 if(!c.last_success)return {tone:'muted',text:'Waiting for first sync'};
 if(again)return resting;
 const since=Math.max(Date.parse(c.last_success),Date.parse(w?.reads_again_at||w?.opened_at||'')||0);

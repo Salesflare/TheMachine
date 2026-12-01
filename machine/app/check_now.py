@@ -36,6 +36,13 @@ class CheckNowApp:
             self.collector_resting.discard(account_id)
             until.pop(account_id, None)
 
+    def collector_wake(self, account_id):
+        """A source that pushes (a phone's upload, phone_app.accept): its resting collector reads now instead of at its
+        next round. One reading already, or waiting out an error, isn't woken; the next round reads it anyway."""
+        wakes = self.__dict__.get('collector_wakes') or {}
+        if account_id in (self.__dict__.get('collector_resting') or ()) and account_id in wakes:
+            wakes[account_id].set()
+
     def wake_collectors(self, wanted):
         """Check now (check_now.run): every resting collector whose account `wanted` takes reads now. Returns their ids;
         one waiting out an error, or reading already, isn't woken."""

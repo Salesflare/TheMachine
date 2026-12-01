@@ -34,7 +34,7 @@ Nothing on your phone. It only reads notifications and, once you say yes, your c
 2. In the app, open **Connections**, then **Other**, pick Android notifications and press **Allow notification access**.
 3. Turn on The Machine in Android's notification access screen, then go back to the app. The page then says Connected.
 
-Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later.
+Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later. The card is named after the phone's model and says Waiting for the phone until the phone first sends.
 
 ### Or through the OpenClaw app
 
