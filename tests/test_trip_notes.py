@@ -299,6 +299,31 @@ class HeldMail(unittest.TestCase):
         with self.store.connect() as db:
             return [(x['name'], len(note_pages.page(db, x['id'])['lines'])) for x in note_pages.dated(db, '0001-01-01', '9999-12-31') if x['kind'] == 'trip']
 
+    def test_a_page_read_while_it_was_disconnected_keeps_nothing_and_is_read_again(self):
+        # The bookings walk wrote its rows straight to the database, past history_keep: a page read across a Disconnect
+        # still kept bookings for the removed mailbox, and its walk moved on
+        from machine.store import history
+        get = HeldMail.Reader.get
+
+        def disconnecting(reader, resource, params=None):
+            if resource == 'messages/m1' and not self.app.__dict__.get('retired_accounts'):
+                self.assertTrue(self.app.retire_account(MAIL['id']))
+            return get(reader, resource, params)
+        with self.store.connect() as db:
+            pending = db.execute('SELECT count(*) FROM trip_pending').fetchone()[0]
+        with mock.patch.object(HeldMail.Reader, 'get', disconnecting):
+            self.assertTrue(self.app.history_step())
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM trip_bookings').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM trip_pending').fetchone()[0], pending)
+            self.assertNotIn('bookings', history.get(db, MAIL['id'])['state'])  # its walk stays on that page
+        self.app.config['accounts'].append(dict(MAIL))  # connected again
+        HeldMail.Reader.reads = []
+        self.assertTrue(self.app.history_step())
+        self.assertEqual(HeldMail.Reader.reads, ['messages', 'messages/m1'])
+        self.app.trip_notes_step()
+        self.assertEqual(self.trips(), [('Lisbon', 2)])
+
     def test_held_mail_is_read_again_once_and_the_trips_follow(self):
         self.app.trip_notes_step()
         self.assertEqual(self.trips(), [])
@@ -324,6 +349,7 @@ class HeldMail(unittest.TestCase):
         with self.store.connect() as db:
             history.save(db, 'job', {'target': '2025-11-14T10:00:00+00:00'}, AT, done=True, depth_days=365)
         self.app.collector_resting = {'job', MAIL['id']}
+        self.app.config['accounts'] = [work, home]  # both connected: a walk saves only for a connected account (account_fence)
         read = []
 
         def page(account, walk):

@@ -188,7 +188,7 @@ class WorkersApp:
             if rules:
                 self.store.exclusions[account['id']] = rules
             if account.get('service') == 'slack' and account.get('user_id'):
-                self.store.owner_user_ids.add(account['user_id'])
+                self.store.owner_user_ids.update(self.store.own_slack_ids([account]))
             self.config['accounts'].append(account)  # the store reads the same list (App.__init__)
         self.note_connections()
         if getattr(self, 'stop', None) is None:
@@ -224,11 +224,7 @@ class WorkersApp:
             lock.release()
         imap_mail.forget(account)  # its kept IMAP connection closes: connected again, it signs in afresh
         store = getattr(self, 'store', None)  # an App made without one (a tool's, a test's): only the config
-        getattr(store, 'exclusions', {}).pop(account_id, None)
-        ids = getattr(store, 'owner_user_ids', None)
-        if ids is not None and account.get('service') == 'slack' and account.get('user_id') and not any(
-                a.get('service') == 'slack' and a.get('user_id') == account['user_id'] for a in accounts):
-            ids.discard(account['user_id'])
+        getattr(store, 'exclusions', {}).pop(account_id, None)  # its Slack user ID stays the owner's (own_slack_ids)
         self.__dict__.get('slack_sources', {}).pop(account_id, None)
         self.collector_wake(account_id)  # its rest (or its wait for a push) ends now: it sees it is retired and stops
         if store is not None:
@@ -401,17 +397,7 @@ class WorkersApp:
                 found = enrichment.people_step(self.store.connect, self.config, now(), paired=bool(getattr(self, 'fleet', None)), stop=self.stop.is_set)
                 photos = enrichment.photos_step(self.store.connect, now())  # straight after the lookups (hosted ones too, through the agent)
                 photos += enrichment.site_logos_step(self.store.connect, now())  # organizations that show no logo: their own site's
-                for account in google_photo_accounts(self.config):
-                    with self.store.connect() as db:
-                        due = enrichment.contact_run_due(db, 'google:' + account['email'].lower(), now())
-                    if due and not self.stop.is_set():
-                        facts = []
-                        offers = google_photo_offers(self.config, account, facts=facts)
-                        with self.store.connect() as db:
-                            enrichment.offer_photos(db, offers, 'google', now())
-                            known = enrichment.graph_people(db)  # contacts the Machine knows, like their photos
-                            found += enrichment.offer_facts(db, [(ids, f, r) for ids, f, r in facts if any(i in known for i in ids)], 'google', now())
-                            enrichment.contact_run_done(db, 'google:' + account['email'].lower(), now())
+                found += self.google_photos_step()
                 photos += enrichment.contact_photos_step(self.store.connect, now())
                 saved, changed = ms_photos.step(self.store.connect, self.config, credential, now(), stop=self.stop.is_set, ask=outlook_photos_ask)
                 photos, found = photos + saved, found + changed
@@ -433,6 +419,27 @@ class WorkersApp:
                 LOG.error('enrichment error=%s', type(error).__name__)
                 wait = 3600
 
+    def google_photos_step(self, read=None):
+        """The owner's Google contacts' photos and facts, each sign-in's when its run is due (enrichment_worker). A
+        sign-in disconnected since the pass began is never read, and one disconnected while it read keeps nothing
+        (account_live). Returns how many facts it found."""
+        found = 0
+        for account in google_photo_accounts(self.config):
+            with self.store.connect() as db:
+                due = enrichment.contact_run_due(db, 'google:' + account['email'].lower(), now())
+            if not due or self.stop.is_set() or not self.account_live(account):
+                continue
+            facts = []
+            offers = google_photo_offers(self.config, account, read=read, facts=facts)
+            if not self.account_live(account):
+                continue  # its run isn't marked done: the same sign-in connected again reads it in full
+            with self.store.connect() as db:
+                enrichment.offer_photos(db, offers, 'google', now())
+                known = enrichment.graph_people(db)  # contacts the Machine knows, like their photos
+                found += enrichment.offer_facts(db, [(ids, f, r) for ids, f, r in facts if any(i in known for i in ids)], 'google', now())
+                enrichment.contact_run_done(db, 'google:' + account['email'].lower(), now())
+        return found
+
     def linkedin_connections_worker(self):
         """LinkedIn connections' titles and companies onto the Graph's people (linkedin_connections.py): checks every
         five minutes; each account's own slow pace decides whether a page is read."""
@@ -440,8 +447,10 @@ class WorkersApp:
             for account in linkedin_connections.accounts(self.config):
                 if self.stop.is_set():
                     break
+                if not self.account_live(account):
+                    continue  # disconnected since this round began: never read again
                 try:
-                    found = linkedin_connections.step(self.store.connect, self.config, account)
+                    found = linkedin_connections.step(self.store.connect, self.config, account, connected=lambda: self.account_live(account))
                 except Exception as error:  # noqa: BLE001 - its pace waits; never stops the service
                     LOG.error('linkedin connections error=%s', type(error).__name__)
                     continue

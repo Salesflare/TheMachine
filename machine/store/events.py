@@ -367,9 +367,15 @@ class EventsStore:
         access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
         and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
         (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both.
-        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last."""
+        calls 'on' or 'off': whether it sends its calls now (calls_state); None leaves what it said last.
+        False, writing nothing, when the phone's token ended (phone_revoke) after its request was let in, unless the same
+        phone was set up again ('replaced', whose unread rows stay too): the check is this transaction's first write, so a
+        Disconnect lands wholly before it or after it, never in between."""
         stamp, accepted = now(), 0
         with self.connect() as db:
+            if not db.execute("UPDATE phone_devices SET received=received WHERE id=? AND (ended_at IS NULL OR ended_why='replaced')",
+                              (device,)).rowcount:
+                return False
             if entries and db.execute('SELECT count(*) FROM android_inbox').fetchone()[0] + len(entries) > inbox_max:
                 return None
             for entry in entries:

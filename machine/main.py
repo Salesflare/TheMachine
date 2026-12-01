@@ -207,7 +207,7 @@ class App(*APP_MIXINS):
         with self.store.connect() as db:  # the first view reads these: made at start, never by a view waiting behind an import
             notify.ensure(db)
         self.store.exclusions = {a['id']: rules for a in config['accounts'] if (rules := (a.get('exclude') or []) + default_exclusions(config, a))}
-        self.store.owner_user_ids = {a['user_id'] for a in config['accounts'] if a.get('service') == 'slack' and a.get('user_id')}
+        self.store.owner_user_ids = self.store.own_slack_ids(config['accounts'])
         self.store.accounts = config['accounts']
         self.store.config = config
         self.note_connections()

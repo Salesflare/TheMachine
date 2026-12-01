@@ -997,6 +997,8 @@ class GraphActionsApp:
         for account in own_addresses.mail_accounts(self.config):
             if getattr(self, 'stop', None) and self.stop.is_set():
                 return
+            if not self.account_live(account):
+                continue  # disconnected since this pass began: never read
             with self.store.connect() as db:
                 if not own_addresses.fetch_due(db, account['id'], now()):
                     continue
@@ -1007,6 +1009,8 @@ class GraphActionsApp:
             except (SourceError, OSError, ValueError, KeyError, TypeError) as error:
                 LOG.info('own addresses account=%s error=%s', account['id'], type(error).__name__)
                 entries = None
+            if not self.account_live(account):
+                continue  # disconnected while it read (retire_account): nothing kept
             with self.store.connect() as db:
                 own_addresses.save_fetched(db, account['id'], entries, now())
 

@@ -331,14 +331,20 @@ class HistoryApp:
                 LOG.info('history account=%s waits error=%s', account['id'], error)
                 if pace:  # any failed or odd answer: a day off for this one, the others go on
                     pace_after(pace, state, dt.datetime.fromisoformat(stamp), failed=error.category)
-                with self.store.connect() as db:
-                    history.save(db, account['id'], {**state, 'error_at': stamp}, stamp)
+                with self.account_fence(account) as live, self.store.connect() as db:
+                    if live:
+                        history.save(db, account['id'], {**state, 'error_at': stamp}, stamp)
                 if pace:
                     return self.history_waits('error')
                 return self.history_waits('rate_limit' if self.history_rest(error) else 'error')
             if pace:
                 pace_after(pace, state, dt.datetime.fromisoformat(stamp))
-            with self.store.connect() as db:
+            # Disconnected while it read: history_keep kept nothing, so its cursor stays where it was too, and the same
+            # account connected again reads that page instead of walking on past it
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if not live:
+                    LOG.info('history account=%s disconnected during its step: nothing saved', account['id'])
+                    return True
                 history.save(db, account['id'], state, now(), kept, oldest, done, days)
             self.history_waits(None)
             if kept or done:
@@ -380,10 +386,14 @@ class HistoryApp:
             except SourceError as error:  # tried again later; a 429 rests all history work
                 LOG.info('history bookings account=%s waits error=%s', account['id'], error)
                 self.history_rest(error)
-                with self.store.connect() as db:
-                    history.set_state(db, account['id'], {**state, 'bookings': {**walk, 'error_at': stamp}})
+                with self.account_fence(account) as live, self.store.connect() as db:
+                    if live:
+                        history.set_state(db, account['id'], {**state, 'bookings': {**walk, 'error_at': stamp}})
                 return False
-            with self.store.connect() as db:
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if kept is None or not live:
+                    LOG.info('history bookings account=%s disconnected during its page: nothing saved', account['id'])
+                    return True
                 history.set_state(db, account['id'], {**state, 'bookings': walk})
             if kept:
                 self.trip_bookings_added = True  # trip_notes_step brings the trips and events up to date
@@ -428,12 +438,15 @@ class HistoryApp:
             elif message and bookings.looks_booked(message.get('title'), meta.get('from'), message.get('body')):
                 booked.append((*held[ref], message.get('body')))  # for the model (TripsApp.trip_extract_step), with the text read now
         kept = 0
-        if found or booked:
-            with self.store.connect() as db:
-                for event_id, occurred_at, rows in found:
-                    kept += trip_notes.keep(db, event_id, account['id'], occurred_at, rows)
-                for event_id, occurred_at, text in booked:
-                    trip_notes.queue(db, event_id, account['id'], occurred_at, text)
+        with self.account_fence(account) as live:  # disconnected while it read: nothing kept, and the walk stays on this page
+            if not live:
+                return None
+            if found or booked:
+                with self.store.connect() as db:
+                    for event_id, occurred_at, rows in found:
+                        kept += trip_notes.keep(db, event_id, account['id'], occurred_at, rows)
+                    for event_id, occurred_at, text in booked:
+                        trip_notes.queue(db, event_id, account['id'], occurred_at, text)
         walk['token'] = page.get('nextPageToken')
         walk['done'] = not walk['token']
         return kept
@@ -508,8 +521,8 @@ class HistoryApp:
             return 0, None
         # Under its sync lock, like a collector's read: a Disconnect (retire_account) waits for this commit, and a step
         # that read before it keeps nothing after it (its rows would get no side once the account left the running list)
-        with self.sync_lock(account['id']):
-            if self.collector_retired(account) or not any(a is account for a in self.config.get('accounts') or []):
+        with self.account_fence(account) as live:
+            if not live:
                 return 0, None
             kept = self.store.commit_page(account['id'], None, events, record_sync=False, history=True)
         return kept, min(e['occurred_at'] for e in events)

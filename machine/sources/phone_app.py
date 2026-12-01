@@ -299,6 +299,8 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         raise Refused(400, 'invalid_batch') from None
     limits.take(device['id'], len(items) + len(calls), request=not admitted)
     accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access, calls=call_log)
+    if accepted is False:
+        raise Refused(401, 'unknown_phone')  # disconnected or removed while this batch came in: nothing of it kept
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
     return {'accepted': accepted, 'duplicates': len(entries) - accepted}

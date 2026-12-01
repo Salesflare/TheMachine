@@ -1,5 +1,6 @@
 """Reading the owner's accounts: each account's collector with its lock and waits, a connector's sync, and what an
 action-only connection may do. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+import contextlib
 import datetime as dt
 from decimal import Decimal
 import json
@@ -789,6 +790,20 @@ class SyncApp:
         more. By the object the collector was started with, so the same id connected again is a new one."""
         return any(a is account for a in self.__dict__.get('retired_accounts') or ())
 
+    def account_live(self, account):
+        """Whether work for this account may still read or keep anything: not disconnected (collector_retired) and still
+        in the running config as this very object, so a step that began before a Disconnect, or before the same id was
+        connected again, never counts as the new connection's."""
+        return not self.collector_retired(account) and any(a is account for a in self.config.get('accounts') or ())
+
+    @contextlib.contextmanager
+    def account_fence(self, account):
+        """The one fence for a write that read before it: under the account's sync lock, which a Disconnect
+        (retire_account) takes too, so it either lands before the removal or sees it. Yields account_live; a False
+        means write nothing, not its rows, its cursor or its state."""
+        with self.sync_lock(account['id']):
+            yield self.account_live(account)
+
     def sync_lock(self, account_id):
         """One sync of an account at a time: its collector, and a read right after a calendar change (sync_soon)."""
         with SYNC_LOCKS_LOCK:
@@ -801,7 +816,10 @@ class SyncApp:
         refresh = getattr(plugin, 'refresh', None)
         while refresh and not self.stop.is_set() and not self.collector_retired(account):
             try:
-                refresh(self.store, self.config, account, CONNECTOR_HELPERS)
+                with self.account_fence(account) as live:  # a check under way at Disconnect never writes over the next one's
+                    if not live:
+                        break
+                    refresh(self.store, self.config, account, CONNECTOR_HELPERS)
             except Exception as error:  # noqa: BLE001 - the card keeps what it knew
                 LOG.warning('ability check account=%s error=%s', account['id'], type(error).__name__)
             if self.ability_rest(account):

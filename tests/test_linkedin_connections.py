@@ -81,6 +81,16 @@ class LinkedInConnections(unittest.TestCase):
     def later(self, minutes, at=NOW):
         return (dt.datetime.fromisoformat(at) + dt.timedelta(minutes=minutes)).isoformat()
 
+    def test_a_page_read_while_it_was_disconnected_keeps_nothing(self):
+        before = self.facts('email:ada@globex.example')
+        read = Reader([[conn('Ada Quill', 'Engineer at Globex', slug='ada-q')], [conn('Bo Tamsin', 'Founder at Acme')]])
+        found = lc.step(self.store.connect, {}, ACCOUNT, read, NOW, connected=lambda: False)
+        self.assertEqual(found, {'wait': 'disconnected'})
+        self.assertEqual(read.calls, [0])
+        self.assertEqual(self.facts('email:ada@globex.example'), before)
+        with self.store.connect() as db:
+            self.assertEqual(lc.get_state(db, 'li'), {})  # no pass begun: the same account connected again starts at the top
+
     def test_a_headline_gives_a_title_and_company_only_when_it_says_so(self):
         self.assertEqual(lc.job('Head of Sales at Acme | Helping teams grow'), ('Head of Sales', 'Acme'))
         self.assertEqual(lc.job('CTO @ Globex'), ('CTO', 'Globex'))
