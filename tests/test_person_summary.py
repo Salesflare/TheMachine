@@ -237,9 +237,10 @@ class PersonSummary(unittest.TestCase):
         self.assertIn('send the contract', everything)
         self.assertIn('bring the cake', everything)
 
-    def test_a_fact_told_in_the_other_area_stays_out_of_a_to_dos_facts(self):
-        """A fact about a Work person told on a Personal to-do stays out of a Work to-do's facts block and its People
-        line, by the one rule for a fact's side (row_sides.fact_side)."""
+    def test_a_fact_goes_where_the_person_is_and_where_it_was_told_only_when_they_are_on_both_sides(self):
+        """A fact about someone on one side goes to that side's to-dos, wherever it was told (a family member's
+        birthday mentioned on a Work to-do is Personal); about someone on both sides, or with no side, the to-do it was
+        told on decides (facts.in_area, row_sides.fact_side)."""
         e = self.events
         with self.store.connect() as db:
             at = timeutil.now()
@@ -252,16 +253,80 @@ class PersonSummary(unittest.TestCase):
         work = self.store.facts_for('work', accounts=self.accounts)
         home = self.store.facts_for('home', accounts=self.accounts)
         self.assertIn('prefers calls before 10', work)
-        self.assertNotIn('expecting a baby', work)
-        self.assertNotIn('expecting a baby', home)  # Ann is on the Work side (fact_links.on_side), as before
+        self.assertIn('expecting a baby', work)  # Ann is on the Work side: her side decides, not where it was told
+        self.assertNotIn('expecting a baby', home)
         self.app.gbrain_lines = lambda db, ids: ''
-        self.assertNotIn('expecting a baby', self.app.graph_lines('work'))
-        with self.store.connect() as db:  # on both sides (no side of her own): the Personal to-do gets it, the Work one doesn't
+        self.assertIn('expecting a baby', self.app.graph_lines('work'))
+        self.assertNotIn('expecting a baby', self.app.graph_lines('home'))
+        with self.store.connect() as db:  # a family member: told on a Work to-do, still Personal
+            db.execute("UPDATE graph_nodes SET info=json_set(info,'$.side','personal') WHERE id=?", (ANN,))
+            db.execute("UPDATE facts SET suggestion_id='work' WHERE id=?", (told,))
+        self.assertIn('expecting a baby', self.store.facts_for('home', accounts=self.accounts))
+        self.assertNotIn('expecting a baby', self.store.facts_for('work', accounts=self.accounts))
+        with self.store.connect() as db:  # on both sides (no side of her own): the to-do it was told on decides
+            db.execute("UPDATE facts SET suggestion_id='home' WHERE id=?", (told,))
             db.execute("UPDATE graph_nodes SET info=json_remove(info,'$.side') WHERE id=?", (ANN,))
         self.assertNotIn('expecting a baby', self.store.facts_for('work', accounts=self.accounts))
         self.assertIn('expecting a baby', self.store.facts_for('home', accounts=self.accounts))
         self.assertNotIn('expecting a baby', self.app.graph_lines('work'))
         self.assertIn('expecting a baby', self.app.graph_lines('home'))
+
+    def test_a_fact_about_no_one_stays_on_the_side_it_was_told(self):
+        """A fact about no one has no people to go by: it stays with the to-dos of the side it was told on. A writing
+        rule about no one goes everywhere, as before."""
+        with self.store.connect() as db:
+            at = timeutil.now()
+            add = "INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,area) VALUES(?,?,?,'',?,?,'pending',?,?)"
+            db.execute(add, ('home', 'home', 'Plan the party', '[]', '["home"]', at, None))
+            db.execute(add, ('work', 'work', 'Reply on legal', '[]', '["work"]', at, None))
+            db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The garden gate code is 1234.','d1','home',?,'fact')", (at,))
+            db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('Sign off with just a first name.','d1','home',?,'draft')", (at,))
+        self.assertNotIn('garden gate', self.store.facts_for('work', accounts=self.accounts))
+        self.assertIn('garden gate', self.store.facts_for('home', accounts=self.accounts))
+        self.assertIn('first name', self.store.facts_for('work', 'draft', accounts=self.accounts))
+
+    def test_a_to_do_with_no_side_is_judged_by_nothing(self):
+        """A to-do whose label shows no side (none of its accounts placed, not pinned) gets everything open, as before."""
+        e = self.events
+        with self.store.connect() as db:
+            at = timeutil.now()
+            db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) "
+                       "VALUES('theirs','Ann','bring the cake',NULL,?,?,'home','open',?,?)", (at, e[3], at, at))
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES('loose','loose','Reply to Ann','',?,'[\"gone\"]','pending',?)",
+                       (json.dumps([e[2]]), at))
+            self.assertEqual(person_summary.todo_sides(db, 'loose', {'work': 'work', 'home': 'personal'}), [])
+        self.app.gbrain_lines = lambda db, ids: ''
+        lines = self.app.graph_lines('loose')
+        self.assertIn('send the contract', lines)
+        self.assertIn('bring the cake', lines)
+
+    def test_a_connected_ai_sees_a_persons_promises_in_its_area_by_the_reviews_word(self):
+        """knowledge.open_with: a promise the review placed in Personal on the work mailbox is Personal for a
+        connected AI too (row_sides.promise_side)."""
+        import knowledge
+        opened = lambda area: [p['what'] for p in knowledge.open_with(self.store, self.app.config, ANN, knowledge.connection(self.app.config, area))['you_promised']]
+        self.assertEqual(opened('work'), ['send the contract'])
+        self.assertEqual(opened('personal'), [])
+        with self.store.connect() as db:
+            db.execute("UPDATE promises SET area='personal' WHERE id=?", (self.promise,))
+        self.assertEqual(opened('work'), [])
+        self.assertEqual(opened('personal'), ['send the contract'])
+
+    def test_a_to_do_chats_new_facts_follow_the_same_rule(self):
+        """retained_facts.since_session: a fact about no one told on a Personal to-do is no news to a Work to-do's chat."""
+        from machine.app import retained_facts
+        with self.store.connect() as db:
+            at, before = timeutil.now(), (self.now - dt.timedelta(hours=1)).isoformat()
+            add = "INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,area) VALUES(?,?,?,'',?,?,'pending',?,?)"
+            for todo, account in (('home', 'home'), ('home2', 'home'), ('work', 'work')):
+                db.execute(add, (todo, todo, 'Reply', '[]', json.dumps([account]), at, None))
+            db.execute('CREATE TABLE IF NOT EXISTS preparation_runs(job_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,session_job_id TEXT NOT NULL,'
+                       'status TEXT NOT NULL,started_at TEXT NOT NULL,finished_at TEXT,history_read INTEGER NOT NULL DEFAULT 0)')
+            for todo in ('home2', 'work'):
+                db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,'done',?)", (todo, todo, todo, before))
+            db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The garden gate code is 1234.','d1','home',?,'fact')", (at,))
+        self.assertNotIn('garden gate', retained_facts.since_session(self.app, 'work', 'work'))
+        self.assertIn('garden gate', retained_facts.since_session(self.app, 'home2', 'home2'))
 
     def test_a_promise_is_in_the_area_the_review_placed_it_whatever_mailbox_it_came_on(self):
         sides = {'work': 'work', 'home': 'personal'}

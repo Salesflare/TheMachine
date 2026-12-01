@@ -242,7 +242,7 @@ def read(db, meeting, nodes, same_side, sides, owned, domains, current, same=Non
 def since(db, notes, nodes, same_side, shown, sent, calendar):
     """What happened after the oldest of these notes: ({event id: row}, {'messages', 'promises_closed', 'todos_done',
     'open': promises read from the notes that are still open}). shown: messages the turn reads already; sent(meta): whether
-    the owner wrote it; calendar: the kinds that are meetings."""
+    the owner wrote it; calendar: the kinds that are meetings. same_side(x): an account id, or a promise row (meeting_prep._same_side)."""
     oldest = min(n['start'] for n in notes).isoformat()
     ids = json.dumps(sorted(nodes))
     rows = [r for r in db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM '
@@ -268,16 +268,16 @@ def since(db, notes, nodes, same_side, shown, sent, calendar):
     open_ = {}
     if _has(db, 'promises'):
         elses = {i for n in nodes for i in graph_promises.of_others(db, n)}
-        closed = [p for p in db.execute("SELECT id,direction,who,what,account_id,status,updated_at FROM promises WHERE status IN ('kept','dropped') AND updated_at>? "
+        closed = [p for p in db.execute("SELECT id,direction,who,what,account_id,area,status,updated_at FROM promises WHERE status IN ('kept','dropped') AND updated_at>? "
                                         f'AND event_id IN ({touching}) ORDER BY updated_at DESC LIMIT 20', (oldest, ids, mine)).fetchall()
-                  if same_side(p['account_id']) and p['id'] not in elses]
+                  if same_side(p) and p['id'] not in elses]  # a promise row: its side as the review placed it
         if closed:
             out['promises_closed'] = [{'promised_by': promised_by(p), 'what': str(p['what'])[:120], 'now': 'done' if p['status'] == 'kept' else 'no longer needed',
                                        'date': str(p['updated_at'])[:10]} for p in closed[:8]]
-        for p in db.execute("SELECT id,direction,who,what,due,account_id FROM promises p WHERE (status='open' OR (status='carded' AND NOT EXISTS "
+        for p in db.execute("SELECT id,direction,who,what,due,account_id,area FROM promises p WHERE (status='open' OR (status='carded' AND NOT EXISTS "
                             f"(SELECT 1 FROM suggestions s WHERE s.id=p.suggestion_id AND s.status IN {todo_states.sql(todo_states.CLOSED)}))) "
                             'AND event_id IN (SELECT value FROM json_each(?)) ORDER BY coalesce(due,check_at) LIMIT 8', (mine,)).fetchall():
-            if same_side(p['account_id']):
+            if same_side(p):
                 open_[p['id']] = p
     done = db.execute("SELECT s.title,max(d.created_at) AS at,e.account_id FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id AND d.choice='complete' AND d.source!='expiry' "
                       "JOIN json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE s.status='completed' AND d.created_at>? AND s.dedupe_key NOT LIKE 'meetprep:%' "

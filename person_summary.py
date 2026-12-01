@@ -518,18 +518,16 @@ def sides_of(db, sources, account_sides):
             account = row and row['account_id']
         elif kind == 'P' and _table(db, 'promises'):  # the review's word on what it is about wins over its mailbox (promises.area)
             row = db.execute('SELECT account_id,area FROM promises WHERE id=?', (number,)).fetchone()
-            out.add(row and row_sides.promise_side(row, _accounts(account_sides)))
+            out.add(row and row_sides.promise_side(row, accounts_of(account_sides)))
         elif kind == 'F' and _table(db, 'facts') and _table(db, 'suggestions'):  # a fact: its own area, else its to-do's
             row = db.execute('SELECT * FROM facts WHERE id=?', (number,)).fetchone()
-            out.add(row and _placed(lambda: row_sides.fact_side(db, {'side': None, **dict(row)}, _accounts(account_sides))))
+            out.add(row and _placed(lambda: row_sides.fact_side(db, row, accounts_of(account_sides))))
         if account:
             out.add(account_sides.get(account))
     return sorted(s for s in out if s)
 
 
-def _accounts(account_sides):
-    """account id -> side as the accounts list the label reads (facts.suggestion_scope reads an account's scope)."""
-    return [{'id': a, 'scope': s} for a, s in (account_sides or {}).items() if s]
+accounts_of = row_sides.accounts_of
 
 
 def _placed(side):
@@ -541,9 +539,13 @@ def _placed(side):
 
 def todo_sides(db, todo_id, account_sides):
     """[the one side of a to-do], exactly as its label has it (row_sides.todo_side, facts.suggestion_scope): Work
-    when any of its accounts is Work, else Personal; Personal when pinned Personal. [] for no such to-do.
+    when any of its accounts is Work, else Personal; Personal when pinned Personal. [] for no such to-do, and for one
+    whose label shows no side (none of its accounts placed: the Machine's own): unknown, judged by nothing.
     account_sides: account id -> side."""
-    side = _table(db, 'suggestions') and _placed(lambda: row_sides.todo_side(db, todo_id, _accounts(account_sides)))
+    row = _table(db, 'suggestions') and _placed(lambda: db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (todo_id,)).fetchone())
+    if not row or row['area'] != 'personal' and not any((account_sides or {}).get(a) for a in json.loads(row['account_ids'] or '[]')):
+        return []
+    side = row_sides.todo_side(db, todo_id, accounts_of(account_sides))
     return [side] if side else []
 
 

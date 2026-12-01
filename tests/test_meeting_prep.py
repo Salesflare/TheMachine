@@ -486,6 +486,18 @@ class MeetingPrep(unittest.TestCase):
         self.chat(*((f'2026-11-0{d}T{h:02d}:{i:02d}', 'Sam R', 'Private plans') for d in range(1, 8) for h in (9, 10) for i in range(0, 60, 2)), account='pmail')
         self.assertEqual([m['text'] for m in self.said()], ['The work question.'])
 
+    def test_a_promise_the_review_placed_in_personal_stays_out_of_a_work_briefing(self):
+        """A promise's side is the review's word on it, else its mailbox's (row_sides.promise_side), whatever mailbox
+        it came on: a Personal one on the work mailbox stays out, a Work one stays in."""
+        asked = self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        self.promise(asked, 'the pilot plan')
+        home = self.promise(asked, 'the birthday gift')
+        with self.store.connect() as db:
+            db.execute("UPDATE promises SET area='personal' WHERE id=?", (home,))
+        found = self.found()
+        self.assertEqual([p['what'] for p in found['people'][0].get('open_promises', [])], ['the pilot plan'])
+        self.assertNotIn(home, found['promises'])
+
     def test_a_chats_source_is_its_newest_message_and_an_older_one_is_none(self):
         ids = self.chat(('2026-11-08T09:00', 'Sam R', 'Can we start in December?'), ('2026-11-08T09:01', None, 'Let me check'))
         old = self.chat(('2026-09-08T09:00', 'Sam R', 'Who signs?'), ('2026-09-08T09:01', None, 'I do'), table=meeting_prep.HISTORY)

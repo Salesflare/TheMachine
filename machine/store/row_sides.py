@@ -81,12 +81,19 @@ def event(db, account_id):
     return (account_side(accounts, account_id), WRITTEN) if accounts else (None, None)
 
 
+def accounts_of(account_sides):
+    """account id -> side as the accounts list the label reads (facts.suggestion_scope reads an account's scope)."""
+    return [{'id': a, 'scope': s} for a, s in (account_sides or {}).items() if s]
+
+
 def promise_side(row, accounts):
     """A promise's side: the area the review placed it in (promises.area: Personal, or a company's Work), whatever
     mailbox it came on; else its account's. row: its area and account_id. The one rule for a person's summary lines
-    (person_summary.sides_of), a preparation's People lines and a Work Fleet's meeting answer (fleet.meeting)."""
-    if row['area']:
-        return 'personal' if row['area'] == 'personal' else 'work'
+    (person_summary.sides_of), a preparation's People lines, meeting briefings, connected AIs and a Work Fleet's
+    meeting answer (fleet_promises.py)."""
+    area = row['area'] if 'area' in row.keys() else None
+    if area:
+        return 'personal' if area == 'personal' else 'work'
     return account_side(accounts or [], row['account_id'])
 
 
@@ -95,7 +102,7 @@ def fact_side(db, row, accounts):
     loop's), else that of the to-do it was told on (todo_side), else None. row: its side and suggestion_id. The one
     rule for the stamp, a person's summary lines (person_summary.sides_of) and what a preparation may carry
     (Store.facts_picked, graph.open_in_sides)."""
-    side = row['side'] if row['side'] in AREAS else None
+    side = row['side'] if 'side' in row.keys() and row['side'] in AREAS else None
     if side is None and row['suggestion_id']:
         side = todo_side(db, row['suggestion_id'], accounts)
     return side

@@ -407,8 +407,9 @@ it builds itself. (The [Shared Graph](shared-graph.md) is the one place Work cli
 
 - **Only work contacts.** A Work Fleet only hears about people seen in your work accounts (accounts with a `work:`
   boundary; without boundaries, every account not marked personal). Neither roles, nor people with only a free-mail
-  address unless asked by that exact address. Meeting context counts only open promises from those accounts that are
-  Work: one the review placed in Personal never counts, whatever mailbox it came on (`row_sides.promise_side`).
+  address unless asked by that exact address. Meeting context counts only open promises on the accounts the answer
+  reads, and in a Work Fleet only Work ones: one the review placed in Personal never counts, whatever mailbox it came
+  on (`fleet_promises.py`).
 - **No content, ever:** no message text, subjects, files, calendar titles, notes or facts.
 
 ## You decide, per Fleet

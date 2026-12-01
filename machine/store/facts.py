@@ -269,10 +269,26 @@ def fact_outdated(fact):
 
 
 def in_area(fact, area, who, told=None):
-    """Whether a fact may go in a prompt of this area (work or personal): not a connected AI's fact of the other area,
-    not one about people all on the other side (fact_links.on_side), not one about someone told in the other area
-    (told: its row_sides.fact_side, as the People lines and summary lines judge it). Store.in_scope, retained_facts."""
-    return fact.get('side') in (None, area) and told in (None, area) and fact_links.on_side(fact['about'], who, area)
+    """Whether a fact may go in a prompt of this area (work or personal), the one rule for every reader (area_facts):
+    never a connected AI's fact of the other area. The people it is about decide when they are all on one side
+    (fact_links.people_side: a family member's birthday mentioned on a Work to-do is Personal). Otherwise (about no
+    one, about people on both sides or of no known side) the area it was told in decides (told: row_sides.fact_side),
+    except for a writing rule about no one, which holds everywhere as before."""
+    if fact.get('side') not in (None, area):
+        return False
+    one = fact_links.people_side(fact.get('about') or (), who)
+    if one:
+        return one == area
+    return fact.get('kind') == 'draft' and not fact.get('about') or told in (None, area)
+
+
+def area_facts(db, facts, area, accounts):
+    """The facts (each with about, side, suggestion_id and kind) that may go in work of this area by in_area, with who
+    they are about (fact_links.records) and where each was told (row_sides.fact_side). area None: all of them."""
+    if area is None:
+        return facts
+    who = fact_links.records(db, {n for f in facts for n in f.get('about') or ()})
+    return [f for f in facts if in_area(f, area, who, row_sides.fact_side(db, f, accounts))]
 
 
 def suggestion_scope(account_ids, accounts, area=None):
@@ -1147,7 +1163,7 @@ class FactsStore:
             with_about(db, facts)
             near = fact_links.todo_records(db, todo) if todo and any(f['about'] for f in facts) else set()
             who = fact_links.records(db, {n for f in facts for n in f['about']})
-            told = {f['id']: row_sides.fact_side(db, f, asked['accounts']) for f in facts if f['about']} \
+            told = {f['id']: row_sides.fact_side(db, f, asked['accounts']) for f in facts} \
                 if asked.get('area') and asked.get('accounts') is not None else {}
         facts = self.in_scope(facts, asked, who, near, told)
         for f in facts:  # a line says who it is about when its own words don't
@@ -1196,9 +1212,8 @@ class FactsStore:
     @staticmethod
     def in_scope(facts, asked, who, near=frozenset(), told=None):
         """The facts that may go in a prompt for this work at all, before any ranking. With an area (asked['area']), a
-        connected AI's fact of the other area stays out, and so does a fact about a person on the other side only
-        (fact_links.on_side), and one about someone that was told in the other area (told: fact id -> its side,
-        row_sides.fact_side, as the People lines and summary lines judge it). A rule or fact the learning loop scoped (scope, learning_loop.scope_of) goes only where it
+        fact of the other area stays out by in_area (its people's side, else where it was told: told, fact id ->
+        row_sides.fact_side). A rule or fact the learning loop scoped (scope, learning_loop.scope_of) goes only where it
         holds: one for an area only in that area's work (never in work of no known area, like a routine), one for a
         channel only where the work goes out on it (asked['channels']), one for a person or organization only on
         their to-dos (near: the records on its messages) or in a routine whose words name them. NULL and 'global':

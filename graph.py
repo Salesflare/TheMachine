@@ -2146,8 +2146,20 @@ def open_in_sides(db, node_id, limit, skip_card=None, sides=None, account_sides=
     ok = lambda kind, item: not set(person_summary.sides_of(db, [f"{kind}{item['id']}"], account_sides)) - allowed  # noqa: E731
     out = {k: [x for x in v if ok('P', x)] for k, v in found.items() if k in ('you_promised', 'they_promised')}
     out['cards'] = [c for c in found.get('cards', ()) if not set(person_summary.todo_sides(db, c['id'], account_sides)) - allowed]
-    out['known'] = [f for f in found.get('known', ()) if ok('F', f)]
+    out['known'] = _known_in(db, found.get('known', ()), allowed, account_sides)
     return {k: v[:limit] for k, v in out.items() if v}
+
+
+def _known_in(db, known, allowed, account_sides):
+    """Of a record's known facts, those the facts block would give a to-do of this area (facts.in_area: the people's
+    side, else where it was told). allowed: the to-do's one side."""
+    from machine.store import facts as store_facts  # it imports graph
+    if len(allowed) != 1 or not known:
+        return list(known)
+    rows = {r['id']: dict(r) for r in db.execute(f"SELECT * FROM facts WHERE id IN ({','.join('?' * len(known))})", [f['id'] for f in known])}
+    store_facts.with_about(db, list(rows.values()))
+    keep = {f['id'] for f in store_facts.area_facts(db, list(rows.values()), next(iter(allowed)), person_summary.accounts_of(account_sides))}
+    return [f for f in known if f['id'] in keep]
 
 
 def open_line(items, skip=(), who=None):

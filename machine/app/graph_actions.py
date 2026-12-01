@@ -920,9 +920,10 @@ class GraphActionsApp:
 
     def todo_sides(self, db, suggestion_id):
         """(account id -> side, the to-do's areas) for what a preparation may carry about its people: only what is in
-        the to-do's own area, by the summary lines' rule (person_summary.todo_sides, sides_of)."""
+        the to-do's own area, by the summary lines' rule (person_summary.todo_sides, sides_of). None: its label shows no
+        area, so nothing is judged by one (only a summary's lines without an area, as before)."""
         area = {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
-        return area, set(person_summary.todo_sides(db, suggestion_id, area))
+        return area, set(person_summary.todo_sides(db, suggestion_id, area)) or None
 
     def graph_lines(self, suggestion_id, skip_facts=()):
         """Who the people on a task are to the owner, and the projects around them, for a preparation. skip_facts: ids of
