@@ -71,11 +71,14 @@ class PhoneCalls(unittest.TestCase):
             self.accept(batch(*[call(id=i) for i in range(phone_calls.CALLS_MAX + 1)]))
 
     def test_a_call_time_ahead_is_clamped_and_the_phones_time_kept(self):
+        # the clamp reads the Machine's real clock (phone_app.accept passes time.time), which pinned() doesn't set: a
+        # month ahead of it, never of a fixed date that today's date passes
+        ahead = int(phone_app.time.time() * 1000) + 30 * 86_400_000
         with pinned(NOW):
-            self.accept(batch(call(at=AT_MS + 86_400_000)))
+            self.accept(batch(call(at=ahead)))
         row = self.inbox()[0]
-        self.assertLess(row['at_ms'], AT_MS + 86_400_000)
-        self.assertEqual(row['phone_at_ms'], AT_MS + 86_400_000)
+        self.assertLessEqual(row['at_ms'], int(phone_app.time.time() * 1000) + phone_calls.AHEAD_MS)
+        self.assertEqual(row['phone_at_ms'], ahead)
 
     def test_the_sync_makes_call_events_with_the_number_in_e164(self):
         with pinned(NOW):
