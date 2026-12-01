@@ -440,15 +440,17 @@ def _visible_at(row):
 
 def todos_created(app, db, connection, args, since, at):
     """(item, moment, data, todo id) of to-dos that came on the owner's screen since: open, not snoozed, in the area,
-    never one an AI added (loops). Text as get_todo gives it (marked when it came from others)."""
+    never one an AI added (loops), nor one that looks done (in Done on the dashboard, machine/cards.looks_done). Text
+    as get_todo gives it (marked when it came from others)."""
     from machine import todo_states
+    from machine.cards import looks_done
     ids, want = app.ai_accounts(connection, args.get('area'))
     rows = db.execute(f"SELECT * FROM suggestions WHERE status IN ({','.join('?' * len(todo_states.OPEN_NOT_SNOOZED))}) "
                       "AND (created_at>=? OR deliver_after>=?) AND coalesce(dedupe_key,'') NOT LIKE 'ai:%' ORDER BY created_at LIMIT 500",
                       (*todo_states.OPEN_NOT_SNOOZED, _stamp(since - dt.timedelta(days=1)), _stamp(since))).fetchall()
     for r in rows:
         moment = _visible_at(r)
-        if not moment or moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']):
+        if not moment or moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']) or looks_done(dict(r)):
             continue
         item, source = app.ai_todo(r), app.ai_todo_source(r)
         why = _short(r['body'])  # shortened before it is marked, so the mark stays whole
@@ -458,8 +460,9 @@ def todos_created(app, db, connection, args, since, at):
 
 def briefings_ready(app, db, connection, args, since, at):
     """A meeting starting within the next day whose briefing (meeting_prep.py: a to-do) is open and in the area: once
-    the briefing is on the screen and the meeting is a day away."""
+    the briefing is on the screen and the meeting is a day away; not one that looks done (machine/cards.looks_done)."""
     from machine import todo_states
+    from machine.cards import looks_done
     ids, want = app.ai_accounts(connection, args.get('area'))
     try:
         rows = db.execute(f"SELECT s.*,m.starts_at meeting_at FROM meeting_preps m JOIN suggestions s ON s.id=m.suggestion_id "
@@ -473,7 +476,7 @@ def briefings_ready(app, db, connection, args, since, at):
         if not starts or not shown or starts <= at:
             continue
         moment = max(shown, starts - dt.timedelta(days=1))
-        if moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']):
+        if moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']) or looks_done(dict(r)):
             continue
         item = app.ai_todo(r)
         yield f"meeting:{r['id']}:{r['meeting_at']}", moment, {'todo_id': r['id'], 'title': item['title'], 'area': item['area'],

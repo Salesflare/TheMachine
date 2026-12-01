@@ -509,7 +509,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 
 | Command | What it does |
 |---|---|
-| `assistant tasks` | Outstanding tasks; `--later`, `--done` or `--all` for the other tabs |
+| `assistant tasks` | Outstanding tasks; `--later`, `--done` or `--all` for the other tabs. One that looks done is under Done, as on the dashboard |
 | `assistant show <id>` | One task (a unique ID prefix is enough) with decisions and evidence; `--full` keeps long evidence whole, `--no-evidence` leaves it out |
 | `assistant promises` | Open promises, yours and those made to you; `--all` adds the ones closed in the last two weeks |
 | `assistant search "<text>"` | Full-text search over all sources; `--account <id>` (repeatable) narrows it, `--limit` (20) |

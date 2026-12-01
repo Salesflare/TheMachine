@@ -35,6 +35,7 @@ import office_files  # noqa: E402
 import service  # noqa: E402
 import support  # noqa: E402
 from machine import todo_states
+from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 import timeutil
 
@@ -53,8 +54,18 @@ LABELS = {'pending': 'Needs you', 'accepted': 'Accepted', 'instructions': 'Chang
 
 
 def state_label(task):
-    """A task's state as the dashboard says it: a prepared one with nothing ready, only a need of yours, is Needs you."""
+    """A task's state as the dashboard says it: a prepared one with nothing ready, only a need of yours, is Needs you;
+    one that looks done or waits on others says so (machine/cards.py, the dashboard's own rule)."""
+    if looks_done(task):
+        return 'Looks done'
+    if waits_on_others(task):
+        return 'Waiting on others'
     return LABELS['pending'] if task.get('needs_owner') else LABELS.get(task['status'], task['status'])
+
+
+def group_of(task):
+    """Where the dashboard lists a task: one that looks done is in Done / dismissed, still open (looks_done)."""
+    return next((g for g in ('done', 'later') if task['status'] in GROUPS[g]), 'done' if looks_done(task) else 'outstanding')
 
 
 class CliError(Exception):
@@ -165,15 +176,14 @@ def print_event(event, full=False):
 def cmd_tasks(config, args):
     status = call(config, 'status', {'full': True})
     groups = ['outstanding', 'later', 'done'] if args.all else [g for g in ('outstanding', 'later', 'done') if getattr(args, g)] or ['outstanding']
-    wanted = {s for g in groups for s in GROUPS[g]}
-    tasks = sorted((s for s in status['suggestions'] if s['status'] in wanted), key=lambda s: s['created_at'], reverse=True)
+    tasks = sorted((s for s in status['suggestions'] if group_of(s) in groups), key=lambda s: s['created_at'], reverse=True)
     if args.json:
         return out_json(tasks)
     if not tasks:
         print('No tasks in ' + ', '.join(groups) + '.')
         return
     for group in groups:
-        rows = [s for s in tasks if s['status'] in GROUPS[group]]
+        rows = [s for s in tasks if group_of(s) == group]
         if not rows:
             continue
         print(f'{group.capitalize()} ({len(rows)})')
