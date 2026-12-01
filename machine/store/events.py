@@ -922,6 +922,21 @@ class EventsStore:
             result.append((keys, row))
         return sorted(result, key=lambda x: (x[1]['start'], x[1]['id']))
 
+    def _personal_projects(self, db, nodes):
+        """Which of these project nodes are the owner's Personal ones: off any board, and most of the messages filed
+        under them came from Personal accounts. One with nothing filed, or as much Work, is not."""
+        if not nodes:
+            return set()
+        sides = {a.get('id'): graph.account_side(a) for a in ((getattr(self, 'config', None) or {}).get('accounts') or [])
+                 if isinstance(a, dict) and a.get('id')}
+        board = 'p.board_id IS NULL AND ' if 'board_id' in {r[1] for r in db.execute('PRAGMA table_info(projects)')} else ''
+        count = collections.defaultdict(collections.Counter)
+        for node, account, n in db.execute(
+                "SELECT 'project:'||p.id,e.account_id,COUNT(*) FROM projects p JOIN event_projects ep ON ep.project_id=p.id JOIN events e ON e.id=ep.event_id "
+                f"WHERE {board}'project:'||p.id IN (SELECT value FROM json_each(?)) GROUP BY 1,2", (json.dumps(sorted(nodes)),)):
+            count[node][sides.get(account)] += n
+        return {node for node, c in count.items() if c['personal'] > c['work']}
+
     def _calendar_links(self, rows):
         """The Graph behind each meeting, for links in its details: each guest the Graph knows gets their node
         (`node_id` on `with`), and the meeting carries its organizations and open projects (`orgs`, `projects`:
@@ -944,10 +959,12 @@ class EventsStore:
                                        (json.dumps(people),)).fetchall() if people else []
                 filed = db.execute("SELECT e.event_id,'project:'||p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id "
                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
+                personal = self._personal_projects(db, {node for _, node, _ in on_people})
                 rooms = graph.resources(db)
         except sqlite3.OperationalError:
             return  # no Graph yet
         per, projects_of = collections.defaultdict(list), collections.defaultdict(list)
+        accounts = {a.get('id'): a for a in ((getattr(self, 'config', None) or {}).get('accounts') or []) if isinstance(a, dict)}
         for r in found:
             per[r['event_id']].append(r)
         for who, node, name in on_people:
@@ -976,12 +993,16 @@ class EventsStore:
                     orgs.setdefault(r['id'], r['name'])
                 else:
                     projects.setdefault(r['id'], r['name'])
-            # A project of its people is what the meeting is about when an outside guest is on it with others of them, or
-            # when it is the only outside guest's. Teammates alone never make it so: they share many projects, the owner's
-            # own too (two teammates on a home project don't make it the team meeting's). The meeting's own projects
-            # (filed with it) always are.
+            # A project of its people is what the meeting is about when several of them are on it together, or when it is
+            # one outside guest's and they are the only one: a teammate on every project doesn't make each one this meeting's.
+            # Never one of the owner's Personal projects on a Work meeting, or through teammates alone: teammates end up
+            # on the owner's own projects (a reply in a team chat thread filed under a home project). Filed with the
+            # meeting, it shows all the same.
+            work = graph.account_side(accounts.get(row.get('account_id')) or {}) == 'work'
             for node, (name, many, outsider) in sorted(theirs.items(), key=lambda kv: -kv[1][1]):
-                if outsider and (many >= 2 or outside == 1):
+                if node in personal and (work or not outsider):
+                    continue
+                if many >= 2 or (outsider and outside == 1):
                     projects.setdefault(node, name)
             out, nodes = [], {}
             for w in row['with']:
