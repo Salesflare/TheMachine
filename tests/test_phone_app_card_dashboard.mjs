@@ -21,8 +21,16 @@ const heard={...waiting,phone_waiting:undefined,phones:[{...phone,last_seen:ago(
  sync_activity:[{at:ago(2),status:'success',signals:80}]};
 // two phones: the card names both, so each row names its own
 const two={...heard,card_title:'Pixel 11 Pro XL and Moto G',phones:[heard.phones[0],{...phone,id:'ph_00000000000000ab',label:'Moto G',last_seen:ago(9)}]};
+// its calls on too (phone_calls.received): the same card counts them apart from its notifications
+const called={...heard,total:110,calls:30};
 let connectors=[openclaw,waiting];
+// + Add's Android tiles as connect_sources gives them: Android calls Connected once the Machine has calls, on the phone's card
+const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed');return [
+ {name:'android',service:'android',group:'other',label:'Android notifications',connected:connectors.length,broker:false,phone_app:true},
+ {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:app?.calls?1:0,broker:false,phone_app:true,...app?.calls?{via:[app.id]}:{}}]};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;
+  res.end(JSON.parse(body).action==='connect_sources'?JSON.stringify({saveable:true,sources:tiles()}):'{}');return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  // the robot and the services' logos, as the Machine serves them (machine/config.py), so screenshots show them
  const logo=url.pathname==='/brand/avatar.png'?'brand/app-icon-192.png':url.pathname.match(/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/)?.[1];
@@ -40,7 +48,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two]]){
+  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two],['calls',called]]){
    connectors=[openclaw,app];
    await page.goto('about:blank');await page.goto(url+'/#connections=other');
    const card=page.locator('#connectors article[data-conn="phone"]');await card.locator('.conn-name').filter({hasText:'Pixel 11 Pro XL'}).waitFor();
@@ -63,13 +71,47 @@ try{
    }else{
     assert.match(row,/Connected · 80 last 24h/);
     assert.deepEqual(await card.locator('#sync-recent-phone p').allInnerTexts().then(l=>l.map(x=>x.replace(/^.* · /,''))),['Synced, 80 new or changed']);
+    // its figures: the calls apart once there are any, never a calls figure before
+    assert.deepEqual(await card.locator('.figures span').allInnerTexts(),name==='calls'?['notifications','calls','last 24h']:['notifications','last 24h','not checked']);
+    if(name==='calls')assert.deepEqual(await card.locator('.figures b').allInnerTexts(),['80','30','80']);
    }
+   // + Add's Android calls tile: Connected, by that same card, once the Machine has calls
+   const callsTile=page.locator('#connect-add [data-connect-signin="android_calls"]');await callsTile.waitFor();
+   assert.equal(/Connected: Pixel 11 Pro XL/.test(await callsTile.innerText()),name==='calls',name);
    // the Other tile on the list: no help asked of the owner either way
    assert.equal(await page.locator('[data-health-pane="other"] .badge.warn').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
    await page.waitForFunction(()=>[...document.images].filter(i=>i.offsetParent).every(i=>i.complete&&i.naturalWidth>0),null,{timeout:5000});
    if(shots){await card.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/phone-card-${name}-${width}x${height}.png`})}
   }
+  await context.close()}
+ // The Android calls page: Open its card leads to the phone's card, which shows the calls. In the app on the phone
+ // (the phone says calls are on: a yes and a permission it may have had since before an update), and on a computer
+ // (Connected by the calls the Machine has; none yet: how to turn them on instead)
+ for(const [width,height,app] of shots?[[390,844,true],[1440,900,false]]:[[390,844,true],[1440,900,false]]){
+  const context=await browser.newContext({viewport:{width,height},isMobile:app,hasTouch:app,locale:'en-US',
+   ...app?{userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile TheMachineApp/16'}:{}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  if(app)await context.addInitScript(()=>{window.machinePhone={settings:async()=>({state:'ok'}),callState:async()=>'on',noteState:async()=>'on',
+   callAccess:async()=>({state:'on'}),notificationAccess:async()=>({state:'on'})}});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const box=page.locator('#connect-add'),open=async()=>{await page.goto('about:blank');await page.goto(url+'/#connections=other');
+   await box.locator('[data-connect-signin="android_calls"]').click()};
+  if(!app){connectors=[openclaw,heard];await open();
+   await box.getByText('Open The Machine app on your phone and allow call log access.').waitFor();
+   assert.equal(await box.getByRole('button',{name:'Open its card'}).count(),0,'no calls yet: not Connected')}
+  connectors=[openclaw,called];await open();
+  await box.getByText('Connected: Pixel 11 Pro XL').waitFor({timeout:10000});
+  if(shots)await page.screenshot({path:`${shots}/calls-page-${width}x${height}.png`});
+  await box.getByRole('button',{name:'Open its card'}).click();
+  const card=page.locator('#connectors article[data-conn="phone"]');
+  await card.locator('.figures').waitFor();
+  assert.ok(await card.locator('.conn-body').isVisible(),'its card, open');
+  assert.deepEqual(await card.locator('.figures span').allInnerTexts(),['notifications','calls','last 24h']);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
+  await page.waitForFunction(()=>[...document.images].filter(i=>i.offsetParent).every(i=>i.complete&&i.naturalWidth>0),null,{timeout:5000});
+  // the card's smooth scroll ends first: its top stays put over two frames
+  if(shots){await card.evaluate(e=>new Promise(r=>{let y;const f=()=>{const n=e.getBoundingClientRect().top;if(n===y)r();else{y=n;requestAnimationFrame(()=>requestAnimationFrame(f))}};f()}));await page.screenshot({path:`${shots}/calls-card-${width}x${height}.png`})}
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

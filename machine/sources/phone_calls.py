@@ -91,6 +91,14 @@ def e164(number, config, country=''):
     return found if found and low <= len(found) - 1 - len(code) <= high else None
 
 
+def received(db, account_id):
+    """How many calls the Machine kept from this account's phones (android.call events, history included): the phone's
+    card counts them apart from its notifications, and the Android calls tile under + Add says Connected by them
+    (store/views.py connector_views, app/connect.py). By the calls' own index (events_kind_android_call): a pass over
+    the calls alone, never over all of the phone's notifications."""
+    return db.execute('SELECT count(*) FROM events WHERE kind=? AND +account_id=?', (KIND, account_id)).fetchone()[0]
+
+
 def duration_text(seconds):
     """4 min 12 s, 38 s, 1 h 5 min."""
     hours, rest = divmod(int(seconds), 3600)

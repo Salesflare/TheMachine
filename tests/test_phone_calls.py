@@ -184,6 +184,23 @@ class PhoneCalls(unittest.TestCase):
         self.sync(config)
         self.assertEqual(sorted(e['metadata']['call_id'] for e in self.store.events(['phone'])), [1, 2])
 
+    def test_the_phones_card_counts_its_calls_apart(self):
+        # the calls come in on the phone's own account, so its card is theirs too: it counts them apart from the
+        # notifications (the card's figures, the Android calls tile), and says nothing of calls before any came in
+        def card():
+            with self.store.connect() as db:
+                return next(c for c in self.store.connector_views(db, [ACCOUNT]) if c['id'] == ACCOUNT['id'])
+        with pinned(NOW):
+            self.accept(batch(notes=[]))
+            self.assertNotIn('calls', card())
+            self.accept(batch(call(), call(id=2, direction='missed', duration=0)))
+        self.sync()
+        view = card()
+        self.assertEqual((view['calls'], view['total']), (2, 2))
+        with self.store.connect() as db:
+            self.assertEqual(phone_calls.received(db, ACCOUNT['id']), 2)
+            self.assertEqual(phone_calls.received(db, 'other-phone'), 0)
+
     def test_no_service_brings_in_calls_today(self):
         self.assertEqual({k: v['calls'] for k, v in SERVICES.items() if v.get('calls')}, {})
 

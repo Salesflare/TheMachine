@@ -132,8 +132,8 @@ function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.co
  const line=why?html`<small class="why">${why}</small>`:x.what?html`<small class="what">${x.what}</small>`:'';
  return html`<span class="cs-icon">${connectLogo(x)}${on}</span><span class="cs-text"><span class="cs-head"><b>${x.label}</b>${tag?html`<span class="cs-tag">${t('Suggested')}</span>`:''}</span>${line}${note?html`<small class="count">${note}</small>`:''}</span><span class="cs-go" aria-hidden="true">${ext?'↗':'›'}</span>`}
 function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefined,tag);
- // opens the card it rests on
- if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
+ // opens the card it rests on; the phone's calls their own page first (on the phone, what the phone says now)
+ if(x.via&&!x.phone_app)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
  if(x.phone_app||x.hosted_signin&&connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
  if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
  if(x.signin&&!connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
@@ -628,6 +628,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
 // A CRM counts the accounts it read this week and the emails and meetings it brought in.
 const connFigures=(c,unit)=>CALENDAR_SERVICES.includes(c.service)?[[c.total,'events'],[c.upcoming_7d,'next 7 days'],[c.signals_24h,'last 24h']]
  :c.service==='salesflare'?[[c.salesflare?.accounts_read,'accounts read'],[c.total,'emails and meetings'],[c.signals_24h,'last 24h']]
+ // The Machine app's phone with its calls on (phone_calls.received): its calls apart from its notifications
+ :c.calls?[[c.total-c.calls,unit],[c.calls,'calls'],[c.signals_24h,'last 24h']]
  :[[c.total,unit],[c.signals_24h,'last 24h'],[c.pending,'not checked']];
 // Recent syncs, newest first, in the dashboard's own time style (Today 08:18, the year only when it isn't this one).
 // A failed sync that a later one made up for reads calm, without its old Retry time; only a failure that is still

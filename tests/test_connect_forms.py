@@ -363,6 +363,24 @@ class FormTest(unittest.TestCase):
         phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())  # its heartbeat
         self.assertEqual(android(), 1)
 
+    def test_the_phones_calls_count_as_connected_once_the_machine_has_them(self):
+        # the app sends calls once the phone holds a yes and Android's permission, also when it held both before an
+        # update and no page was opened: the Android calls tile goes by the calls the Machine has, and points at the
+        # phone's own card (via), never at the OpenClaw phone's
+        from machine.sources import phone_app
+        self.app.store = assistant.Store(Path(self.temp.name) / 'events.sqlite')
+        account = phone_app.new_account(self.app.config)
+        self.app.config['accounts'] = [*ACCOUNTS, account]
+        tile = lambda: next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android_calls')
+        _, token = phone_app.register(self.app.store, 'Moto G')
+        phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())
+        self.assertEqual((tile()['connected'], tile().get('via')), (0, None))  # heard from, but no calls yet
+        call = {'id': 7, 'at_ms': 1_796_040_000_000, 'direction': 'missed', 'duration_s': 0, 'number': '(555) 010-0199', 'presentation': 'allowed'}
+        phone_app.accept(self.app.store, self.app.config, token, json.dumps({'notifications': [], 'calls': [call]}).encode(), phone_app.Limits())
+        phone_app.sync_android_app(self.app.store, self.app.config, account)
+        self.assertEqual((tile()['connected'], tile()['via']), (1, [account['id']]))
+        self.assertEqual(next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android')['connected'], 1)
+
     def test_a_rerun_fix_reads_as_try_again(self):
         def connect(path, name, ui, account_id=None, restart=True):
             raise onboarding.SetupError('No url given', 'rerun: assistant connect rss')
