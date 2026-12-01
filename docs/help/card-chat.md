@@ -10,6 +10,8 @@ order: 4
 
 Press **Chat** on the to-do, or pick it in the sidebar's list. A tap or click on the title edits the title.
 
+A to-do with a choice per item, like **Keep** or **Cancel it** per subscription, shows those choices in its chat too.
+
 ## Emails in the chat
 
 Each email shows only what is new in it. The earlier messages it quotes are folded under **Earlier messages**. **Read the thread** opens the emails in full.

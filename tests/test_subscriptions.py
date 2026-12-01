@@ -310,6 +310,35 @@ class Subs(unittest.TestCase):
         self.mail('Streamly <help@streamly.example>', 'Payment received', 'Total €12.99', -1, account='p')  # it charged again
         self.assertIn('streamly.example', [c['key'] for c in self.fresh()])
 
+    def test_its_chat_takes_a_request_like_any_todos_chat(self):
+        """A message in the to-do's chat ("drop it to the free plan on their site") starts its run like any to-do's,
+        instead of a line that points at the picks; the message itself sends or changes nothing, and Do it alone stays
+        refused. Try again on that run, once it stopped, goes through too."""
+        self.fixture()
+        self.add()
+        sid = self.todos()[0]['id']
+        with patch('smtplib.SMTP') as smtp, patch('smtplib.SMTP_SSL') as smtp_ssl:
+            got = self.act('decide', suggestion_id=sid, choice='other', decision_id='d-chat',
+                           feedback='Do it in the browser, preferably drop to the free plan')
+        self.assertFalse(smtp.called or smtp_ssl.called)
+        self.assertEqual(got['status'], 'instructions')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()[0], 'instructions')
+            self.assertEqual(db.execute("SELECT choice,feedback FROM decisions WHERE id='d-chat'").fetchone()[:],
+                             ('other', 'Do it in the browser, preferably drop to the free plan'))
+            self.assertTrue(db.execute('SELECT 1 FROM preparations WHERE suggestion_id=?', (sid,)).fetchone())  # its run
+            self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0], 0)  # nothing approved to go
+        self.assertIsNotNone(self.view(sid)[1].get('subs'))  # the picks stay on it
+        with self.assertRaises(ValueError) as refused:
+            self.act('decide', suggestion_id=sid, choice='accept', decision_id='d-doit')
+        self.assertEqual(str(refused.exception), 'Pick Keep or Cancel it for each one on the to-do.')
+        with self.store.connect() as db:  # the run stopped on a blocker (a sign-in on their site)
+            db.execute("UPDATE preparations SET status='blocked' WHERE suggestion_id=?", (sid,))
+        again = self.act('decide', suggestion_id=sid, choice='retry', decision_id='d-retry')
+        self.assertTrue(again.get('retrying'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT choice FROM decisions WHERE id='d-retry'").fetchone()[0], 'retry')
+
     # --- the 7-day warning -----------------------------------------------------------------------------------------
 
     def test_the_daily_check_warns_only_about_a_new_charge_within_7_days(self):

@@ -74,7 +74,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-msg{position:relative;display:flex;flex-direction:column;align-items:flex-start;max-width:100%}.chat-msg.you{align-self:flex-end;align-items:flex-end;max-width:min(80%,58ch)}
 .chat-msg.machine{align-self:stretch}
 .bubble{overflow-wrap:anywhere}.bubble>.say{display:contents}
-.bubble p,.bubble ul,.bubble ol{margin:0}.bubble p+p,.bubble p+ul,.bubble p+ol,.bubble ul+p,.bubble ol+p{margin-top:10px}.bubble ul,.bubble ol{padding-left:22px}.bubble li+li{margin-top:2px}
+.bubble p,.bubble ul,.bubble ol{margin:0}.bubble p+p,.bubble p+ul,.bubble p+ol,.bubble ul+p,.bubble ol+p{margin-top:10px}.bubble ul,.bubble ol{padding-left:22px}.bubble li+li{margin-top:2px}.bubble .kind-box :is(ul,ol){padding:0}.bubble:has(>.kind-box){align-self:stretch}
 /* Your own messages: a soft, low-contrast pill on the right; whom it went to, small above it, when that changes */
 .chat-msg.you .bubble{padding:9px 16px;border-radius:20px;background:color-mix(in srgb,var(--text) 8%,var(--bg))}
 .chat-to{margin:0 0 4px;font-size:var(--chat-meta);color:var(--chat-quiet)}
