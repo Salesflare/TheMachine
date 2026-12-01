@@ -79,11 +79,16 @@ try{
   assert.equal(await todo.locator('.dg-row').count(),3);
   assert.equal(await text(todo.locator('.dg-row').first().locator('.dg-why')),'New field data from towns colder than yours, with running costs.');
   assert.equal(await todo.getByRole('button',{name:'Do it',exact:true}).count(),0,'a digest has no Do it');
-  assert.equal(await text(todo.locator('.card-badges .chip').first()),'To read','a digest is calm reading, not Needs you');
+  // Calm reading, not Needs you: its line says so in place of the To read chip
+  assert.equal(await text(todo.locator('.status-line.read-line')),'Just to read. Nothing to do.');
+  assert.equal(await todo.locator('.card-badges .chip',{hasText:/^(To read|Needs you)$/}).count(),0,'the line, not a chip');
+  // as it arrives, before any tap: the routine's earlier toast gone, the pointer off it
+  if(SHOTS){await page.evaluate(()=>document.querySelector('#toast')?.classList.remove('show'));await page.mouse.move(0,0);await todo.scrollIntoViewIfNeeded();await page.locator('#toast').waitFor({state:'hidden'});await shot('digest-todo-new')}
   assert.equal(await page.locator('#badge-inbox').textContent(),'1','To-dos counts a digest, as For you does');
   assert.equal(await todo.locator('[data-dg-open]').count(),2,'only a pick with a kept mail opens it');
   assert.equal(await todo.locator('a.dg-out').count(),3,'every pick from a mail links to it');
-  assert.equal(await text(todo.locator('button.primary[data-choice="complete"]')),'Done','Done finishes a digest');
+  assert.equal(await text(todo.locator('.actions button[data-choice="complete"]').first()),'Done','Done finishes a digest');
+  assert.equal(await todo.locator('.actions button.primary').count(),0,'nothing to do, so no button leads');
   await todo.locator('[data-dg="dg1"][data-dg-n="0"][data-dg-to="more"]').click();
   assert.equal(await todo.locator('[data-dg-n="0"][data-dg-to="more"]').getAttribute('aria-pressed'),'true');
   await todo.locator('[data-dg="dg1"][data-dg-n="1"][data-dg-to="less"]').click();

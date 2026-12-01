@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'to-read-hint', 'date': '2026-12-01', 'weight': 1, 'title': 'Clearer what’s just to read',
+     'text': 'Meeting briefings and the Daily digest now say there’s nothing to do. Done clears them once read.',
+     'art': 'meeting'},
     {'id': 'doc-spacing', 'date': '2026-12-01', 'weight': 1, 'title': 'Tidier Google Docs',
      'text': 'Docs your Machine makes now have space between paragraphs. Text for someone’s page follows the entries already there.',
      'art': 'files'},

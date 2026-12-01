@@ -52,9 +52,12 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto(base);const todo=page.locator('#task-'+ID);await todo.locator('.body').waitFor();
   assert.equal(await todo.locator('h3').innerText(),TITLE);
-  // Only for reading, like the Daily digest: To read, Done leads, no Do it or Ask for changes; counted in To-dos as For you counts it
-  assert.equal(await todo.locator('.card-badges .chip').first().innerText(),'To read');
-  assert.equal(await todo.locator('button.primary[data-choice="complete"]').innerText(),'Done');
+  // Only for reading, like the Daily digest: its line in place of the To read chip, Done first but plain (nothing leads),
+  // no Do it or Ask for changes; counted in To-dos as For you counts it
+  assert.equal(await todo.locator('.status-line.read-line').innerText(),'Background for the meeting. Nothing to do.');
+  assert.equal(await todo.locator('.card-badges .chip',{hasText:/^(To read|Needs you)$/}).count(),0,'the line, not a chip');
+  assert.equal(await todo.locator('.actions button[data-choice]').first().innerText(),'Done');
+  assert.equal(await todo.locator('.actions button.primary').count(),0,'nothing to do, so no button leads');
   assert.equal(await todo.locator('[data-choice="accept"],[data-choice="change"]').count(),0,'nothing to do it with or change');
   assert.ok(await todo.locator('.actions [data-choice="snooze"]').first().isVisible(),'Snooze in sight');
   assert.equal(await page.locator('#badge-inbox').textContent(),'1','To-dos counts it, as For you does');
