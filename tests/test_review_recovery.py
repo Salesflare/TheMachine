@@ -270,7 +270,7 @@ class ReviewRecovery(unittest.TestCase):
         self.store.owner_user_ids={'U_ME'}
         batch=self.store.begin_analysis(['work'],limit=10)
         lost=next(e for e in batch['events'] if e['body']=='wait I am lost')
-        self.assertEqual([l.split(' ',2)[2] for l in lost['earlier_in_conversation']],['you: I found the email','U_OTHER: which one?'])
+        self.assertEqual([l.split(' ',2)[2] for l in lost['earlier_in_conversation']],['the owner: I found the email','U_OTHER: which one?'])
 
     def test_redacted_error_and_resume_account_boundaries(self):
         self.store.commit_page('work',{},[event('work',1)])

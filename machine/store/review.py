@@ -34,7 +34,7 @@ from machine.store import proposals
 import project_success
 import shared_graph
 from timeutil import in_hours, is_work_day, local_tz, now
-from machine import todo_states
+from machine import kinds, todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -327,9 +327,16 @@ def local_when(value):
         return None
 
 
+# What owner_wrote is said on: one mail or chat message, with one sender. Not a meeting's notes or transcript (the
+# owner owns the note, others speak in it) nor a notification (GitHub's from_me is who opened the PR, not who acted).
+OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT))
+
+
 def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief=False, owner_in_thread=False, team_inbox=None, assigned=None,
-                passage=None):
+                passage=None, owner_ids=()):
     """What a reviewer needs from a signal, without sync bookkeeping. brief: bulk mail as a title line (bulk_kind).
+    owner_ids: the owner's Slack user ids; a message they sent says so (owner_wrote, by own_message), so a chat's title
+    (the other side's name) never reads as its sender (the review prompt's OWNER_WROTE).
     team_inbox: the team address it only went to (team_only). assigned: who an Intercom conversation is assigned to
     (intercom_assignment). passage: where a search by meaning matched in a long body (embeddings.Hit.start): a body
     that doesn't fit is shown from there instead of from its start (body_matched, with body_offset as for any part)."""
@@ -343,6 +350,8 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     offset = passage if matched else offset
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'], 'occurred_at': row['occurred_at'],
             'title': clamp(row['title']), 'body': text[offset:offset + preview]}
+    if row['kind'] in OWNER_WROTE_KINDS and own_message({**row, 'metadata': metadata}, owner_ids):
+        view['owner_wrote'] = True
     if matched:
         view['body_matched'] = True
     if offset or len(text) > offset + preview:
@@ -1072,7 +1081,8 @@ class ReviewStore:
                 lines = []
                 for e in reversed(slack_named(db, [{**dict(e), 'kind': row['kind']} for e in earlier])):
                     m = e['metadata'] if isinstance(e['metadata'], dict) else json.loads(e['metadata'])
-                    who = 'you' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
+                    # "the owner", as the review prompt names them: "you" there is the reviewer (OWNER_WROTE)
+                    who = 'the owner' if m.get('from_me') or m.get('user_id') in self.owner_user_ids else \
                         (m.get('sender_display') or m.get('user_id') or '?')
                     when = dt.datetime.fromisoformat(e['occurred_at']).astimezone(local_tz()).strftime('%a %H:%M')
                     text = ' '.join(e['body'].split())
@@ -1333,7 +1343,7 @@ class ReviewStore:
         rows = [x for r in rows if r['id'] not in within for x in [r, *(e for e in rows if within.get(e['id']) == r['id'])]]
         pages = review_pages([conversation_view(r, within[r['id']]) if r['id'] in within else
                               {**review_view(r, earlier=context.get(r['id']), brief=True, owner_in_thread=r['id'] in owned, team_inbox=teams.get(r['id']),
-                                             assigned=assigned.get(r['id'])),
+                                             assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
                                **hints.get(r['id'], {})} for r in rows])
@@ -1366,7 +1376,8 @@ class ReviewStore:
             waits = waiting_cards(db, [rows[i] for i in ids if i in rows], self.owner_user_ids)
         within = {i['id']: i['with'] for i in items if i.get('with')}  # as review_claim offered them (in_conversation)
         views = [conversation_view(rows[i], within[i]) if i in within else
-                 {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i)),
+                 {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i),
+                                owner_ids=self.owner_user_ids),
                   **({'answers_your_card': replies[i]} if i in replies else {}),
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]
