@@ -62,6 +62,7 @@ OVERLAP_HOURS = 24  # a summary is made, or edited, a while after its meeting: r
 MAX_MEETINGS = 60  # per run, at most this many summaries are read (the rest next run)
 ONE_OFF, RECURRING, PERSONAL_ROOM = (1, 2), (3, 8), 4  # Zoom's meeting types: instant and scheduled; recurring; the personal room
 MAX_ROOMS = 40  # recurring meetings and the personal room the fallback looks at per run: one or two GETs each
+SCHEDULED_PAGES = 5  # pages of scheduled meetings the fallback reads for the recurring ones
 TRANSCRIPT_BYTES = 2_000_000
 TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
 SEEN_KEEP = 500
@@ -209,27 +210,43 @@ class Source:
                 return None
             raise
 
-    def meetings(self):
-        """The owner's meetings whose past instances the fallback reads: Zoom's previous meetings, then the recurring
-        ones and the owner's personal meeting room, which that list leaves out (a weekly team meeting, a call in the
-        owner's own room), at most MAX_ROOMS of those."""
+    def meetings(self, cursor=0):
+        """The owner's meetings whose past instances the fallback reads: Zoom's previous meetings, then the owner's
+        personal meeting room and recurring meetings, which that list leaves out (a call in the owner's own room, a
+        weekly team meeting). At most MAX_ROOMS of those a run: the room always, the recurring ones in turns from
+        `cursor`. Returns (previous meetings, this run's rooms, how many recurring ones there are)."""
         found = [m for m in (self.get('/users/me/meetings', {'type': 'previous_meetings', 'page_size': PAGE}).get('meetings') or [])
                  if isinstance(m, dict) and m.get('id')]
         ids = {str(m['id']) for m in found}
-        rooms = []
-        for m in ((self._listing('/users/me/meetings', {'type': 'scheduled', 'page_size': PAGE}) or {}).get('meetings') or []):
-            if isinstance(m, dict) and m.get('id') and m.get('type') in RECURRING and str(m['id']) not in ids:
-                rooms.append(m)
-                ids.add(str(m['id']))
+        rooms, recurring, token = [], [], ''
         pmi = (self._listing('/users/me') or {}).get('pmi')
         if pmi and str(pmi) not in ids:
             rooms.append({'id': pmi, 'type': PERSONAL_ROOM})
-        return found + rooms[:MAX_ROOMS]
+            ids.add(str(pmi))
+        for _ in range(SCHEDULED_PAGES):
+            page = self._listing('/users/me/meetings', {'type': 'scheduled', 'page_size': PAGE, **({'next_page_token': token} if token else {})}) or {}
+            for m in page.get('meetings') or []:
+                if isinstance(m, dict) and m.get('id') and m.get('type') in RECURRING and str(m['id']) not in ids:
+                    recurring.append(m)
+                    ids.add(str(m['id']))
+            token = page.get('next_page_token') or ''
+            if not token:
+                break
+        cursor = cursor if isinstance(cursor, int) and 0 <= cursor < len(recurring) else 0
+        rooms += (recurring[cursor:] + recurring[:cursor])[:max(0, MAX_ROOMS - len(rooms))]
+        return found, rooms, len(recurring)
 
-    def past(self, start, end):
-        """The fallback: instances of the owner's past meetings in the window, each a (uuid, '') to try."""
+    def past(self, start, end, cursor=0):
+        """The fallback: instances of the owner's past meetings in the window, each a (uuid, '') to try. Sets
+        self.rooms_next: (where the next run's turn of recurring meetings starts, whether every one has had a turn)."""
+        previous, rooms, total = self.meetings(cursor)
         found = []
-        for meeting in self.meetings():
+        cursor = cursor if isinstance(cursor, int) and 0 <= cursor < total else 0
+        turn = [m for m in rooms if m.get('type') in RECURRING]
+        visited = 0
+        for meeting in previous + rooms:
+            if meeting.get('type') in RECURRING and meeting in turn:
+                visited += 1
             begun = stamp(meeting.get('start_time'))
             # A one-off's start is its only one; a recurring meeting's is its first or next, so it says nothing here
             if begun and meeting.get('type') in ONE_OFF and (begun > end or begun < start - dt.timedelta(days=1)):
@@ -252,6 +269,7 @@ class Source:
                     found.append((item['uuid'], ''))
             if len(found) >= MAX_MEETINGS:
                 break
+        self.rooms_next = ((cursor + visited) % total if total else 0, cursor + visited >= total)
         return found
 
     def summary(self, uuid):
@@ -380,10 +398,9 @@ def sync(store, config, account, helpers):
     listed = source.listed(start, now)
     listed_by = 'summaries'
     if listed is None:
-        # Recurring meetings and the personal room were left out before: the first run that lists them looks as far
-        # back as a first run does, once
-        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now), 'past_meetings'
-        state['rooms_listed'] = True
+        # Recurring meetings and the personal room were left out before: until each has had its turn and been read,
+        # runs look as far back as a first run does
+        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0)), 'past_meetings'
     seen = dict(state.get('seen') or {})
     count = read = 0
     skipped = helpers.Skips('zoom_invalid_summary')
@@ -413,6 +430,9 @@ def sync(store, config, account, helpers):
                  coverage='Older Zoom summaries are still being read.' if more else 'Zoom summaries caught up.')
     if not more:
         state['since'] = now.isoformat()
+        if listed_by == 'past_meetings':  # only once this run's meetings are all read: a failed or cut run tries again
+            state['rooms_from'], done = source.rooms_next
+            state['rooms_listed'] = state.get('rooms_listed') or done
     store.commit_page(account['id'], state, [])
     return {'mode': 'incremental', 'events': count, 'read': read, 'more': more, 'skipped': sum(skipped.values())}
 

@@ -108,10 +108,11 @@ def match(db, notes):
             return event  # the calendar event the notes name, by its own id
         if em.get('all_day'):
             continue
-        if meeting_id and meeting_id in zoom_ids(em.get('location'), event.get('body')) and abs(begun - start) <= dt.timedelta(hours=SAME_ID_HOURS):
-            by_id.append((abs(begun - start), event))
-            continue
         overlap = (min(end, ended) - max(start, begun)).total_seconds()
+        if meeting_id and meeting_id in zoom_ids(em.get('location'), event.get('body')) and abs(begun - start) <= dt.timedelta(hours=SAME_ID_HOURS):
+            # One ID can be on several invites (the owner's personal room): the one the meeting ran in comes first
+            by_id.append(((overlap <= 0, abs(begun - start)), event))
+            continue
         if abs(begun - start) <= dt.timedelta(minutes=NEAR_MINUTES) or overlap >= 0.5 * max(60, (end - start).total_seconds()):
             by_time.append((host in _people(em), event))
     if by_id:

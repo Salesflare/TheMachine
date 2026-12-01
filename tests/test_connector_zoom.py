@@ -264,6 +264,7 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
     def setUp(self):
         super().setUp()
         self.pmi, self.scheduled_status = self.ROOM, 200
+        self.more_scheduled, self.room_status = [], 200
 
     def respond(self, request, timeout):
         url = urllib.parse.urlsplit(request.full_url)
@@ -272,7 +273,9 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
             self.calls.append(url.path + '?scheduled')
             if self.scheduled_status != 200:
                 raise urllib.error.HTTPError(request.full_url, self.scheduled_status, 'scope', {}, None)
-            return Response(json.dumps({'meetings': [
+            if self.more_scheduled and query.get('next_page_token') == ['page-2']:
+                return Response(json.dumps({'meetings': self.more_scheduled}).encode())
+            return Response(json.dumps({**({'next_page_token': 'page-2'} if self.more_scheduled else {}), 'meetings': [
                 {'id': self.WEEKLY, 'type': 3, 'topic': 'Team meeting'},  # recurring, no fixed time: no start_time at all
                 {'id': 84444444444, 'type': 8, 'start_time': '2026-10-30T09:00:00Z'},  # recurring, next one still to come
                 {'id': 85555555555, 'type': 2, 'start_time': '2026-10-30T09:00:00Z'}]}).encode())  # a one-off to come: not read
@@ -288,9 +291,18 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         if path == '/past_meetings/84444444444' or path == '/past_meetings/84444444444/instances':
             self.calls.append(url.path)
             raise urllib.error.HTTPError(request.full_url, 404, 'none yet', {}, None)
+        if path.startswith('/past_meetings/86'):  # more recurring meetings, each with its latest instance
+            self.calls.append(url.path)
+            if path.endswith('/instances'):
+                raise urllib.error.HTTPError(request.full_url, 400, 'scope', {}, None)
+            meeting = path.split('/')[2]
+            self.LATEST = {**self.LATEST, int(meeting): (f'r{meeting}-uuid==', '2026-10-22T09:00:00Z')}
+            return Response(json.dumps({'uuid': f'r{meeting}-uuid==', 'start_time': '2026-10-22T09:00:00Z'}).encode())
         for uuid, at in self.LATEST.values():
             if path == f'/meetings/{zoom.meeting_path(uuid)}/meeting_summary':
                 self.calls.append(url.path)
+                if uuid == 'room-uuid==' and self.room_status != 200:
+                    raise urllib.error.HTTPError(request.full_url, self.room_status, 'slow down', {}, None)
                 return Response(json.dumps({**SUMMARY, 'meeting_uuid': uuid, 'meeting_id': 1, 'meeting_topic': uuid.split('-')[0],
                                             'meeting_start_time': at, 'meeting_end_time': at.replace(':00:00Z', ':45:00Z')}).encode())
         return super().respond(request, timeout)
@@ -322,6 +334,39 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         self.scheduled_status, self.pmi = 403, None
         self.assertEqual(zoom.sync(self.store, self.config, self.account, self.helpers)['events'], 1)
         self.assertEqual(self.stored(), ['Sprint prep week 1: issues'])
+
+    def test_a_recurring_meeting_whose_start_is_its_next_one_is_still_read(self):
+        # Type 8 lists its next occurrence as its start, after now: its past instance has a summary all the same
+        self.more_scheduled = [{'id': 86000000001, 'type': 8, 'start_time': '2026-11-06T09:00:00Z'}]
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn('r86000000001', self.stored())
+
+    def test_a_run_that_fails_before_the_end_keeps_the_look_back(self):
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        self.room_status = 429
+        with self.assertRaises(sources.SourceError):
+            zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertFalse(self.store.checkpoint(self.account['id']).get('rooms_listed'))
+        self.room_status = 200
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertEqual(self.stored(), ['Sprint prep week 1: issues', 'room', 'weekly'])
+        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
+
+    def test_over_the_cap_the_room_comes_first_and_the_rest_take_turns(self):
+        self.more_scheduled = [{'id': 86000000000 + i, 'type': 8, 'start_time': '2026-10-30T09:00:00Z'} for i in range(zoom.MAX_ROOMS + 5)]
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        read = lambda: {c.split('/')[-1] for c in self.calls if c.startswith('/zoom/v2/past_meetings/') and not c.endswith('/instances')}
+        self.assertIn(str(self.ROOM), read())
+        self.assertEqual(len(read()), zoom.MAX_ROOMS)
+        self.assertFalse(self.store.checkpoint(self.account['id']).get('rooms_listed'))  # not every one has had a turn yet
+        self.calls.clear()
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn(str(self.ROOM), read())
+        self.assertIn(str(86000000000 + zoom.MAX_ROOMS + 4), read())  # the last one, cut before, gets its turn
+        stored = self.stored()
+        self.assertEqual(len([s for s in stored if s.startswith('r86')]), zoom.MAX_ROOMS + 5)  # each one's summary, looked back for
+        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
 
 
 if __name__ == '__main__':

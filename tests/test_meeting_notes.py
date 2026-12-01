@@ -188,6 +188,22 @@ class MeetingNotes(unittest.TestCase):
         self.assertEqual((read['transcript']['text'], read['zoom']['transcript']['text'][:5]), (TURNS, 'Dana:'))
         self.assertIsNone(self.app.action('meeting_notes', {'event_id': self.ids['standup']})['zoom'])  # another meeting gets none
 
+    def test_two_invites_in_the_personal_room_the_notes_go_to_the_one_it_ran_in(self):
+        room = 'https://acme.zoom.us/j/3333333333'
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(WORK, raw('client', 'Client call', '2026-10-29T11:00:00+01:00', '2026-10-29T11:30:00+01:00', location=room), 'Europe/Brussels'),
+            a.calendar_event(WORK, raw('partner', 'Partner intro', '2026-10-29T11:45:00+01:00', '2026-10-29T12:15:00+01:00', location=room), 'Europe/Brussels')])
+        with self.store.connect() as db:
+            for opened in ('10:05', '10:25'):  # the client call opened late: its start is nearer the next invite's
+                notes = {'kind': 'zoom.summary', 'source_id': 'summary:room', 'occurred_at': f'2026-10-29T{opened}:00+00:00',
+                         'metadata': {'meeting_id': '3333333333', 'start_at': f'2026-10-29T{opened}:00+00:00', 'end_at': '2026-10-29T10:40:00+00:00',
+                                      'host_email': 'owner@example.com'}}
+                self.assertEqual(meeting_notes.match(db, notes)['title'], 'Client call', opened)
+            # Neither invite overlaps: the nearest start, as before
+            later = {'kind': 'zoom.summary', 'source_id': 'summary:room', 'occurred_at': '2026-10-29T11:20:00+00:00',
+                     'metadata': {'meeting_id': '3333333333', 'start_at': '2026-10-29T11:20:00+00:00', 'end_at': '2026-10-29T11:40:00+00:00'}}
+            self.assertEqual(meeting_notes.match(db, later)['title'], 'Partner intro')
+
     def test_google_meet_puts_its_notes_in_notes_and_its_transcript_in_transcript_matched_by_time(self):
         meet = {'id': 'google-meet', 'service': 'google_meet', 'boundary': 'work:Example'}
         self.app.config['accounts'].append(meet)
