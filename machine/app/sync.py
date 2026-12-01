@@ -11,6 +11,7 @@ import time
 
 import enrichment
 import graph
+import imap_mail
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
@@ -833,6 +834,8 @@ class SyncApp:
                 with self.store.connect() as db:
                     row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
                 local_android_feed = account.get('service') == 'android' and account.get('transport') == 'openclaw-feed'
+                if row and account.get('service') == 'imap':  # a login refused before a restart stays refused after it
+                    imap_mail.seed_login_trouble(account['id'], row['error'], row['failures'])
                 if row and row['retry_at'] and not local_android_feed:
                     if self.wait_for_retry(account, row):
                         break

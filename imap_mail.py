@@ -153,8 +153,12 @@ def failure(error, login=False):
             return ImapError('imap_tls_failed', retry_after=3600)
         if re.search(r'THROTTL|\[LIMIT\]|too many|rate.?limit|slow down', text, re.I):
             return ImapError('imap_rate_limited', 429, retry_after=600)
-        if re.search(r'\[UNAVAILABLE\]|try again later|temporar|server busy|maintenance', text, re.I):
+        # the server's own trouble (RFC 5530 SERVERBUG, INUSE, CORRUPTION), also when it answers a login with it
+        if re.search(r'\[(UNAVAILABLE|SERVERBUG|INUSE|CORRUPTION)\]|try again later|temporar|server busy|maintenance',
+                     text, re.I):
             return ImapError('imap_unavailable', 503, retry_after=300)
+        # Any other answer to a login, a NO or a BYE in any words, is a refused password (a login cut off with no
+        # answer at all is told apart in open_connection)
         if login or re.search(r'AUTHENTICATIONFAILED|AUTHORIZATIONFAILED|EXPIRED|invalid credentials|LOGIN failed|'
                               r'authentication failed|not authenticated', text, re.I):
             # an hour before trying again: repeated wrong passwords can lock the account at the provider
@@ -308,8 +312,47 @@ def open_connection(account, password):
             conn.authenticate('PLAIN', lambda _: secret)
     except Exception as error:  # noqa: BLE001
         _close(conn)
-        raise failure(error, login=True) from None
+        raise login_failure(account, error) from None
+    _login_trouble.pop(account.get('id'), None)
     return conn
+
+
+# A login that got no answer (the connection dropped: imaplib says "socket error" only when no BYE came, as it raises
+# a BYE's own words first) or the server's own lasting trouble ([SERVERBUG], [INUSE], [CORRUPTION]): retried by itself,
+# LOGIN_TROUBLE_WAITS[n] seconds after the n-th in a row. The next one after those is taken as a refused password, so a
+# server that drops wrong passwords silently gets a Reconnect card and hourly tries, not a login every few minutes that
+# could lock the account. [UNAVAILABLE] and "try again later" are an outage the server says is passing: never counted,
+# retried every 5 minutes. A login that gets in starts the count again. The count is kept per process, seeded from the
+# checkpoint once (seed_login_trouble), so a known refusal stays one across a restart.
+LOGIN_TROUBLE_WAITS = (300, 900)
+LOGIN_TROUBLE_SERVER = re.compile(r'\[(SERVERBUG|INUSE|CORRUPTION)\]', re.I)
+_login_trouble = {}
+_seeded = set()
+
+
+def seed_login_trouble(account_id, error, failures):
+    """Once per process and account: the count as the checkpoint left it (its stored error label and failures)."""
+    if account_id in _seeded:
+        return
+    _seeded.add(account_id)
+    error = str(error or '')
+    if error.startswith('imap_auth_failed'):
+        _login_trouble.setdefault(account_id, len(LOGIN_TROUBLE_WAITS))
+    elif error.startswith('imap_network') and failures:
+        _login_trouble.setdefault(account_id, min(int(failures), len(LOGIN_TROUBLE_WAITS)))
+
+
+def login_failure(account, error):
+    mapped = failure(error, login=True)
+    dropped = isinstance(error, imaplib.IMAP4.abort) and re.search(r'socket error', str(error), re.I)
+    if not dropped and not (mapped.category == 'imap_unavailable' and LOGIN_TROUBLE_SERVER.search(str(error))):
+        return mapped
+    tries = _login_trouble.get(account.get('id'), 0)
+    if tries >= len(LOGIN_TROUBLE_WAITS):
+        return ImapError('imap_auth_failed', 401, retry_after=3600)
+    _login_trouble[account.get('id')] = tries + 1
+    return ImapError('imap_network' if dropped else 'imap_unavailable', None if dropped else 503,
+                     retry_after=LOGIN_TROUBLE_WAITS[tries])
 
 
 def _close(conn):
