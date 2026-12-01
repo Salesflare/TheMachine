@@ -232,6 +232,12 @@ class Checks(unittest.TestCase):
         row, _ = self.rate_limited_run(self.usage_reply(100, int(time.time()) + 2 * DAY), VAGUE)
         self.assertEqual((row['status'], row['error'], row['auto_retries'], row['reported']), ('queued', 'usage_limited', 0, []))
 
+    def test_a_generic_failure_read_as_the_limit_no_longer_says_unclassified(self):
+        receipt = dict(VAGUE)
+        with patch.object(self.app, 'plan_full', lambda: True):
+            self.app.note_usage_limit(receipt)
+        self.assertEqual(receipt, {'status': 'error', 'error': 'usage_limited', 'error_phase': 'runtime'})
+
     def test_a_generic_failure_with_room_in_the_plan_is_tried_again_as_before(self):
         row, _ = self.rate_limited_run(self.usage_reply(60, int(time.time()) + 2 * DAY), VAGUE)
         self.assertEqual((row['status'], row['error'], row['auto_retries']), ('queued', 'ai_run_failed', 1))

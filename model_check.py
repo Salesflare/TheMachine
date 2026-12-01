@@ -51,12 +51,20 @@ NOT_REACHED = (f'No answer within {TIMEOUT} seconds.', 'OpenClaw could not be st
 
 # A check that stopped at a limit (limit), from the provider's words. A run's failure is read by the same words
 # (preparation-run.mjs USAGE_LIMIT and its rate_limited line; tests/test_model_check.py holds them to it). Out of credits
-# first (an API key's insufficient_quota, a billing error): waiting won't help, credits will.
-QUOTA = re.compile(r'insufficient_quota|exceeded your current quota|out of credits|credit balance|insufficient balance|'
-                   r'payment required|\b402\b|billing error', re.I)
+# first (an API key's insufficient_quota, a billing hard limit, a spending limit): waiting won't help, credits will.
+# Gemini's "429 You exceeded your current quota" is its per-minute limit: a limit, not out of credits.
+QUOTA = re.compile(r'insufficient_quota|insufficient (?:credits|balance|funds)|out of credits|credit balance|spending limit|'
+                   r'billing[ _]hard[ _]limit|payment required|\b402\b|billing error', re.I)
 USAGE_LIMIT = re.compile(r'usage limit|(?:reached|hit) (?:your|the) [a-z0-9 -]*limit|limit (?:reached|exceeded)|insufficient_quota|'
                          r'quota exceeded|in cooldown|out of (?:credits|usage)', re.I)
 RATE_LIMIT = re.compile(r'rate.?limit|\b429\b|needs a short break|asking us to slow down|usage-limit error', re.I)
+# A request too long for the model ("max tokens", "context length ... limit exceeded"): no wait makes it fit
+TOO_LONG = re.compile(r'max(?:imum)?[ _](?:output[ _])?tokens|context[ _](?:length|window)', re.I)
+# A sign-in the provider refused: preparation-run.mjs REASONS reads a run's failure as auth_failed by the same words
+# (tests/test_model_check.py holds them to it). A plan read full never makes one of these a limit.
+AUTH = re.compile(r'unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|'
+                  r'not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?'
+                  r'(?:expired|been revoked)|expired and could not be refreshed', re.I)
 
 # What never shows from a provider's error: anything like a key or token, an address
 SECRET = re.compile(r'(?i)\b(?:sk|rk|pk|key)-[A-Za-z0-9_-]{6,}|\bBearer\s+\S+|\b[A-Za-z0-9_\-]{32,}\b|[\w.+-]+@[\w-]+\.[\w.-]+')
@@ -119,18 +127,31 @@ def probe(config, model=None, run=openclaw_cli.run):
 
 def limit(error):
     """'quota' when the provider's error says the account is out of credits, 'limit' for a usage or rate limit that
-    lifts by itself, else None."""
+    lifts by itself, else None. A request too long for the model (TOO_LONG) is neither."""
     text = str(error or '')
     if QUOTA.search(text):
         return 'quota'
+    if TOO_LONG.search(text):
+        return None
     return 'limit' if USAGE_LIMIT.search(text) or RATE_LIMIT.search(text) else None
 
 
-def limit_note(found, status):
-    """{'limit': 'quota' or 'limit'} for the line under a failed check, else {}: the provider's words (limit), or the
-    plan's own windows read full for this model (`status`, model_usage.model_status), whatever the words."""
-    status = status or {}
-    kind = limit(found.get('error')) or ('limit' if status.get('limit_reached') and status.get('model') == found.get('model') else None)
+def plan_full(found, status, at=None):
+    """The plan's own windows for this check's model read full until a reset still to come (`status`,
+    model_usage.model_status limit_resets_at; not its limit_reached, which a usage reading that stopped early or a revoked
+    sign-in's old windows keep true), and the check's error is one a full plan explains: not one that never reached the
+    AI (NOT_REACHED), nor a sign-in refused (AUTH, Claude Code's signed-out words among them)."""
+    status, error = status or {}, str(found.get('error') or '')
+    resets = status.get('limit_resets_at')
+    if status.get('model') != found.get('model') or not isinstance(resets, (int, float)) or resets <= (at or time.time()):
+        return False
+    return not (error in NOT_REACHED or AUTH.search(error))
+
+
+def limit_note(found, status, at=None):
+    """{'limit': 'quota' or 'limit'} for the line under a failed check, else {}: the provider's words (limit), else a
+    plan read full (plan_full). The check's stored limit (check) and the health report say the same (review.py)."""
+    kind = limit(found.get('error')) or ('limit' if plan_full(found, status, at) else None)
     return {'limit': kind} if kind else {}
 
 
@@ -141,7 +162,7 @@ def plan_note(found, status):
     (model_usage.model_status): nothing is read for this. Not for a check that never reached the AI, a limit reached, an
     API key or another provider, nor a plan its provider says is paid."""
     status = status or {}
-    if found.get('error') in NOT_REACHED or limit_note(found, status) or status.get('model') != found.get('model'):
+    if found.get('error') in NOT_REACHED or found.get('limit') or limit_note(found, status) or status.get('model') != found.get('model'):
         return {}
     plan = 'chatgpt' if status.get('chatgpt') else 'claude' if status.get('claude_plan') else None
     kind = ai_training.plan_kind(status.get('plan'))
@@ -284,15 +305,16 @@ def candidates(config, model, catalog=None):
     return found[:FALLBACKS]
 
 
-def check(found, config, model, now_text, run=None):
-    """The main model's check, made now: the new state to save."""
+def check(found, config, model, now_text, run=None, status=None):
+    """The main model's check, made now: the new state to save. A failure's limit (limit_note, with the plan's windows in
+    `status`) is kept with it: the dashboard and the health report (the setup page) read that one."""
     ok, error = (run or probe)(config, None)
     failed = 0 if ok else (int(found.get('failed') or 0) + 1 if found and found.get('model') == model and not found.get('ok') else 1)
     out = {'model': model, 'ok': ok, 'at': now_text, 'stamp': sign_in_stamp(config), 'failed': failed}
     if error:
         out['error'] = error
-    if not ok and limit(error):
-        out['limit'] = limit(error)  # for the setup page too (health first_cards.model_check)
+    if not ok:
+        out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):
