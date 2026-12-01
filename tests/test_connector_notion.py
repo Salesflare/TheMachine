@@ -237,6 +237,19 @@ class NotionTests(unittest.TestCase):
         added = [e for e in self.events() if e['kind'] == 'notion.page']
         self.assertEqual([e['title'] for e in added], ['Partner pricing'])
 
+    def test_a_comment_edited_since_moves_to_the_newest_end_so_the_trim_keeps_it(self):
+        self.helpers.now = lambda: '2026-11-15T12:00:00+00:00'  # the day before: its comments are in the next run's window
+        self.sync()
+        self.helpers.now = lambda: NOW
+        before = list(self.store.checkpoint(self.account['id'])['seen'])
+        edited = dict(self.api.comments[THEIRS][0], last_edited_time='2026-11-16T11:30:00.000Z')
+        self.api.comments[THEIRS] = [edited]
+        self.api.pages[THEIRS]['last_edited_time'] = '2026-11-16T11:30:00.000Z'
+        self.sync()
+        seen = list(self.store.checkpoint(self.account['id'])['seen'].items())
+        at = next(i for i, (_, value) in enumerate(seen) if value == '2026-11-16T11:30:00.000Z')
+        self.assertTrue(all(key not in before for key, _ in seen[at + 1:]))  # after everything read before it
+
     def test_a_person_without_an_address_is_linked_only_by_a_full_name_one_graph_person_has(self):
         self.api.comments[MINE] = [comment('c3', D3, THIRD, [text('Looks good to me')])]
         self.sync()

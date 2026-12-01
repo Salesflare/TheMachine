@@ -102,6 +102,11 @@ class ZoomTests(unittest.TestCase):
             self.sync()
         self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), keys[1:] + [zoom.source_id('summary', UUID)])
 
+    def test_a_checkpoint_saved_without_a_read_keeps_its_order_too(self):
+        keys = sorted((zoom.source_id('summary', f'old-{i}') for i in range(3)), reverse=True)
+        self.store.commit_page(ACCOUNT['id'], {'seen': dict.fromkeys(keys, 'read')}, [], record_sync=False)
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), keys)
+
     def test_a_summary_read_again_moves_to_the_newest_end(self):
         key = zoom.source_id('summary', UUID)
         others = [zoom.source_id('summary', f'old-{i}') for i in range(2)]

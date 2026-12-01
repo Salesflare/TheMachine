@@ -145,6 +145,13 @@ class Google(unittest.TestCase):
         self.assertIn('1 new suggested edit on “Q4 plan”, by Robin Reviewer', suggestion[0]['body'])
         self.assertIn('Add: and week 4', suggestion[0]['body'])
 
+    def test_a_comment_edited_since_moves_to_the_newest_end_so_the_trim_keeps_it(self):
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
+        self.fake.comments['doc1'] = [comment('c1', ROBIN, 'Can we move this to week 4?', when='2026-10-27T10:10:00.000Z')]
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
+        seen = self.store.checkpoint(ACCOUNT['id'])['seen']
+        self.assertEqual(list(seen)[-1], docs.short_id('doc1', 'c1', ''))
+
     def test_google_pages_beyond_40_are_not_skipped(self):
         original = self.fake.respond
         def pages(request, data=None, timeout=None):

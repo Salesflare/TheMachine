@@ -188,6 +188,21 @@ class SalesforceTests(OrgCase):
         self.assertEqual(bigger['title'], 'Deal amount changed: Globex rollout')
         self.assertIn('Amount: 15,000 (was 12,000)', bigger['body'])
 
+    def test_a_deal_that_changes_again_moves_to_the_newest_end_so_the_trim_keeps_it(self):
+        self.sync()  # both deals known, the first one oldest
+        changed, new = dict(self.org.opportunities[0], Amount=15000), dict(self.org.opportunities[1], Id='006000000000003AAA')
+        self.org.opportunities = [changed, new]
+        with patch.object(salesforce, 'DEALS_KEEP', 2):
+            self.sync()
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['deals']), ['006000000000001AAA', '006000000000003AAA'])
+
+    def test_a_field_written_again_is_kept_as_the_newest_write(self):
+        written = {}
+        with patch.object(crm_sync, 'WRITTEN_KEEP', 2):
+            for contact in 'ABAC':
+                written = crm_sync.remember(written, {'contact_id': contact, 'changes': [{'field': 'Title', 'new': 'CTO'}]})
+        self.assertEqual(list(written), ['A:Title', 'C:Title'])  # B is the oldest write now, not A
+
     def test_the_owners_task_once_done_updates_its_signal(self):
         self.sync()
         self.org.tasks[0].update(IsClosed=True, Status='Completed', CompletedDateTime='2026-11-09T11:30:00.000+0000')

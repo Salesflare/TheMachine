@@ -489,6 +489,7 @@ def sync(store, config, account, helpers):
         if event:
             events.append(event)
         if ID.fullmatch(str(row.get('Id') or '')):
+            deals.pop(row['Id'], None)  # changed again: the newest end, so the trim keeps it
             deals[row['Id']] = {'stage': str(row.get('StageName') or ''), 'amount': row.get('Amount')}
     upto, more = (min(upto, last), True) if last else (upto, more)
     open_tasks = set(state.get('open_tasks') or [])

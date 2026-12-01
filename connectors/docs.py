@@ -601,6 +601,7 @@ def google_comment_events(account, owner, info, comments, since, seen):
             edit = str(part.get('modifiedTime') or part.get('createdTime'))
             if seen.get(key) == edit:
                 continue
+            seen.pop(key, None)  # edited since: the newest end, so the trim keeps it
             seen[key] = edit
             name, email = person(author)
             said = plain(part.get('content') or part.get('htmlContent'))
