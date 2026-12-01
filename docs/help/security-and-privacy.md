@@ -27,7 +27,9 @@ Can we open them? Yes, to restore a failed Machine: we hold the key, apart from 
 
 To hold a key of your own too, use **Make a recovery key** under **Backup** in **Settings** › **General** › **Export**. It is made on your Machine and shown once, so we never see it. From that night on it opens your backup and its messages without us.
 
-A restore of a hosted Machine never brings back what you deleted or turned off after the backup either. Your Machine keeps a short record of it, without content, next to the backups, and the restore applies it before your Machine starts.
+A restore of a hosted Machine also keeps gone what you deleted or turned off after the backup. Your Machine keeps a short record of it, without content, next to the backups, and the restore applies it before your Machine starts.
+
+That record doesn't cover the last 30 minutes before a server was lost, a restricted restore (support's choice when the record can't be fully used), or connections removed after a change of key.
 
 They are a safety net, so keep your own copy of what you can't lose: **Everything**, in **Settings** › **General** › **Export**. See [Move to another computer](moving.md).
 

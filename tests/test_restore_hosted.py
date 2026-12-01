@@ -75,9 +75,11 @@ class Hosted(Machine):
             self.assertEqual(self.held(), dict.fromkeys(('lee', 'm1', 'm2', 'fact', 'ai', 'spare'), True))
 
     def test_a_journal_from_before_the_snapshot_changes_nothing(self):
-        done = self.put_back(self.journal(lambda j: j.update(at='2026-10-15T12:00:00+00:00')))  # nothing changed since
-        self.assertEqual(self.held(), dict.fromkeys(('lee', 'm1', 'm2', 'fact', 'ai', 'spare'), True))
-        self.assertEqual((done['journal_at'], done['why']), (None, None))
+        old = lambda j: j.update(at='2026-10-15T12:00:00+00:00')  # nothing changed since
+        for later in (self.journal(old), self.journal(lambda j: (old(j), j.pop('grants')))):  # an incomplete one too
+            done = self.put_back(later)
+            self.assertEqual(self.held(), dict.fromkeys(('lee', 'm1', 'm2', 'fact', 'ai', 'spare'), True))
+            self.assertEqual((done['journal_at'], done['why'], done['restricted']), (None, None, 0))
 
     def test_another_machines_journal_stops(self):
         shutil.rmtree(self.snapshot)

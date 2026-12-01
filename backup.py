@@ -1228,8 +1228,8 @@ def apply_hosted(config_path, later, made_at, restricted=False, workspace=None):
     config = json.loads(config_path.read_text())
     database = Path(config['database']).expanduser()
     found, why = _read_journal(lambda: later) if later is not None else (None, None)
-    if found is not None and not why and '' < found['at'] < made_at:
-        found = None
+    if found is not None and '' < found['at'] < made_at:
+        found, why = None, None  # whole or not, the snapshot already holds all it could say
     if found is not None:
         found, untrusted = _untrusted(found, {'created_at': made_at}, _salt_in(database))
         why = why or untrusted
