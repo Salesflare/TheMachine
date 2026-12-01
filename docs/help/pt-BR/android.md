@@ -30,7 +30,7 @@ Nada no seu celular. Ela só lê as notificações e, quando você autoriza, sua
 ## Conectar
 
 1. Instale o app da The Machine pelo Google Play e entre na sua conta.
-2. No app, abra **Conexões**, depois **Outras**, escolha Android notifications e toque em **Permitir acesso às notificações**.
+2. No app, abra **Conexões**, depois **Outras**, escolha Notificações do Android e toque em **Permitir acesso às notificações**.
 3. Ative The Machine na tela de acesso às notificações do Android e volte ao app.
 
 As notificações começam a chegar assim que aparecem. Se o celular estiver sem conexão, o app guarda as notificações e as envia mais tarde.
@@ -40,7 +40,7 @@ As notificações começam a chegar assim que aparecem. Se o celular estiver sem
 Em uma Machine hospedada:
 
 1. Instale o OpenClaw pelo Google Play no celular.
-2. No painel, abra **Conexões**, depois **Outras**, escolha Android notifications, toque em **Use o app OpenClaw no lugar...** e depois em **Mostrar um código de configuração**.
+2. No painel, abra **Conexões**, depois **Outras**, escolha Notificações do Android, toque em **Use o app OpenClaw no lugar** e depois em **Mostrar um código de configuração**.
 3. No app OpenClaw, adicione um Gateway e escaneie o código. Volte ao painel e toque em **Aprovar**.
 4. Quando o app pedir, permita o acesso às notificações. Depois, ative Forward Notification Events nas configurações do app, para que as notificações cheguem assim que aparecerem, e não apenas durante a verificação a cada 10 minutos.
 
