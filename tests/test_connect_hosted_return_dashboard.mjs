@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 // opens the same form, never the account page. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
-let states={},asked=[],posted=[],approved=[],connectors=[];
+let states={},asked=[],posted=[],approved=[],connectors=[],statuses=0;
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
  const logo=url.pathname==='/brand/avatar.png'?'brand/app-icon-192.png':url.pathname.match(/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/)?.[1];
  if(logo){try{const file=await readFile(new URL('../'+(logo.startsWith('logos/')?'dashboard/':'')+logo,import.meta.url));
   res.setHeader('Content-Type',logo.endsWith('.svg')?'image/svg+xml':'image/png');res.end(file)}catch{res.statusCode=404;res.end()}return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
+ if(url.pathname==='/api/status'){statuses++;res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;const form=Object.fromEntries(new URLSearchParams(body));posted.push(form);
@@ -271,6 +271,45 @@ try{
   await box(page).getByRole('button',{name:'Back'}).click();
   await box(page).locator('[data-connect-signin="android_calls"]').click();
   await box(page).getByText('Connected: Pixel 9').waitFor();
+  connectors=[];await context.close();
+ }
+ // Set up again after Remove on the Machine, notification access allowed long ago: the phone still says on (its old
+ // token, until its next upload is turned away) while the Machine has no phone. The page waits, with Try again (the
+ // app then gets a new token), never the Allow button again that did nothing. A first upload Android holds back past
+ // 20 s still turns the page Connected: it reads the Machine again for two minutes.
+ for(const [width,height] of shots?[[390,844],[1440,900]]:[[390,844]]){
+  const context=await browser.newContext({viewport:{width,height},userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile TheMachineApp/15',isMobile:true,hasTouch:true}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.addInitScript(()=>{if(location.protocol!=='http:')return;window.asks=[];
+   window.machinePhone={settings:async()=>({state:'ok'}),callState:async()=>'off',noteState:async()=>'on',
+    notificationAccess:async()=>{window.asks.push('notes');return {state:'on'}},callAccess:async()=>({state:'off'})}});
+  connectors=[];
+  await page.goto(base+'/#connections=other');
+  await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Waiting for the phone').waitFor({timeout:10000});
+  assert.equal(await box(page).getByRole('button',{name:'Allow notification access'}).count(),0,'not the button that did nothing');
+  assert.equal(await box(page).getByText(/^Connected/).count(),0,'no phone on the Machine: not Connected');
+  await shot(page,`android-notes-removed-${width}x${height}`);
+  // its tile tapped while the list of sources reloads (a phone's yes and a Remove drop it): read again, never a TypeError
+  await box(page).locator('[data-connect-back]').first().click();
+  await box(page).locator('[data-connect-signin="android"]').waitFor();
+  await page.evaluate(()=>{connectList=null});
+  await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Waiting for the phone').waitFor({timeout:10000});
+  // Try again: the app's new token makes the Machine's phone, which sends its first batch only after 20 s
+  await page.clock.install();
+  connectors=[{id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phone_waiting:true,
+   phones:[{id:'ph_00000000000000cc',label:'Pixel 9',last_seen:null,access_off:false}]}];
+  await box(page).getByRole('button',{name:'Try again'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.asks),['notes']);
+  const read=async ms=>{const n=statuses;await page.clock.runFor(ms);for(let i=0;i<200&&statuses===n;i++)await new Promise(r=>setTimeout(r,25))};
+  await read(21000);
+  await box(page).getByText('Waiting for the phone').waitFor();
+  connectors=[{...connectors[0],phone_waiting:undefined,phones:[{...connectors[0].phones[0],last_seen:new Date().toISOString()}]}];
+  await read(20000);
+  await box(page).getByText('Connected: Pixel 9').waitFor({timeout:10000});
+  await shot(page,`android-notes-again-on-${width}x${height}`);
   connectors=[];await context.close();
  }
  assert.deepEqual(errors,[]);

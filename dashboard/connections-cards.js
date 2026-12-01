@@ -473,7 +473,8 @@ async function connectAnswer(value){const q=connectRun?.question;if(!q)return;tr
 const connectClick=async e=>{const t=e.target;
  const ms=t.closest('[data-connect-ms]');if(ms){const to=ms.closest('form')?.dataset.msTo;if(to)connectMsGo(to);return}
  if(t.closest('[data-codex-signin]')){connectSignin=signinOf(codexSource(),'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
- const signin=t.closest('[data-connect-signin]');if(signin){const x=connectList.sources.find(v=>v.name===signin.dataset.connectSignin);connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
+ // a tile still on screen while the list reloads (connectList null: a phone's yes, a Remove): read again first
+ const signin=t.closest('[data-connect-signin]');if(signin){const n=signin.dataset.connectSignin;if(!connectList){await connectAdd(true);await connectAddSettled()}const x=connectList?.sources.find(v=>v.name===n);if(!x)return;connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
  if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
@@ -687,8 +688,11 @@ PAGE_MARKS.push(['m-conn-split','#health.conn-split:not(.conn-index):not([hidden
 // going, it asks the Machine at once and a few times more while a new connection settles (it restarts to read it).
 // Here, in Connections' own part: before it is in, nothing of it shows and no sign-in is going.
 let settleTimers=[],connWokeAt=0;
-function connectionsSettle(after){for(const x of settleTimers)clearTimeout(x);connectList=null;
- settleTimers=[0,3e3,8e3,20e3].map(ms=>setTimeout(()=>{if(document.hidden||refreshes)return;refresh(true).then(()=>after?.(),()=>{})},ms))}
+// The Machine app's phones (an app-feed card with any): its pages under + Add (connections-phone-app.js)
+const appPhones=()=>(state.connectors||[]).find(c=>c.transport==='app-feed'&&c.phones?.length);
+// long: a phone's first upload (The Machine app), which Android may hold back past 20 s: on until two minutes
+function connectionsSettle(after,long){for(const x of settleTimers)clearTimeout(x);connectList=null;
+ settleTimers=[0,3e3,8e3,20e3,...long?[40e3,70e3,120e3]:[]].map(ms=>setTimeout(()=>{if(document.hidden||refreshes)return;refresh(true).then(()=>after?.(),()=>{})},ms))}
 function connectionsWake(){if(document.hidden||Date.now()-connWokeAt<2000)return;
  const going=['started','connecting','checking','starting'].includes(connectSignin?.state);
  if(!going&&$('#health').hidden)return;connWokeAt=Date.now();
