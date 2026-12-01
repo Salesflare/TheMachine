@@ -26,6 +26,8 @@ from machine.sources import phone_app
 from sources import MICROSOFT_SERVICES
 from machine.owner_error import OwnerError
 
+PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
+
 
 class ConnectApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
@@ -94,6 +96,13 @@ class ConnectApp:
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first
             failed = [v['source'] for v in sessions.values() if v['state'] == 'failed']
             found['suggested'] = self.connect_suggested([x for x in found['sources'] if hosted or not x.get('broker')], failed)
+            # The phone's calls: their own connection beside the notifications, with their own page, yes and Android
+            # permission, from The Machine's app only (phone_calls.py). They come in on the same phone account.
+            at = next((i for i, x in enumerate(found['sources']) if x['service'] == 'android'), None)
+            if at is not None:
+                android = {k: v for k, v in found['sources'][at].items() if k not in ('hosted_signin', 'signin', 'signin_off', 'account_page')}
+                found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': None, 'note': None,
+                                                 'connected': 0, 'broker': False, 'phone_app': True})
             return found
         if name in ('codex_signin', 'codex_signin_state'):
             # Self-hosted: Codex's device sign-in on this computer. A hosted Machine's runs on its server, started by

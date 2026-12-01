@@ -293,8 +293,9 @@ const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;
 const NO_SCOPE_SIGNIN=['intercom','android','microsoft_docs','microsoft_docs_write','microsoft_teams','google_docs_files','google_docs_files_write','codex'];
 const STARTING={github:'Getting a sign-in code from GitHub…',whatsapp:'Getting a code from WhatsApp…',android:'Making a setup code…'};
 const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-qr?s='+encodeURIComponent(s.provider)+'&c='+encodeURIComponent(s.command)+'&v='+encodeURIComponent(String(s.until||'')))}" alt="QR code">`;
-// The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in
-const phoneWait=()=>(lazyRun('phone',()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs()}),'');
+// The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
+// The Machine app's own pages (notifications, calls) the same in theirs (connections-phone-app.js, 'phoneapp')
+const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs()}),'');
 function hostedSigninBody(s,copy,back){const scope=NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;
@@ -367,7 +368,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  const base=SIGNIN_COPY[s.provider]||{},copy=!s.hosted&&base.selfAbout?{...base,about:base.selfAbout}:base;
  // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
  if(s.provider==='codex')body=codexBody(s,back);
- else if(s.phoneApp)body=lazyIn('phone')?phoneAppBody(back):phoneWait();
+ else if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;
@@ -475,7 +476,7 @@ const connectClick=async e=>{const t=e.target;
  if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
- if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return; // connections-phone.js
+ if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return; // connections-phone.js, connections-phone-app.js
  const start=t.closest('[data-connect]');if(start){connectSignin=null;clearTimeout(signinTimer);
   if(!start.dataset.connectAccount&&connectList?.sources.some(v=>v.name===start.dataset.connect&&v.form)){connectRun=null;connectForm=start.dataset.connect;$('#connect-add').dataset.sig='';renderConnectForm();return}
   start.disabled=true;if(!await connectStart(start.dataset.connect,start.dataset.connectAccount))start.disabled=false;return}

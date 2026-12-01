@@ -403,6 +403,38 @@ test('inject: notification access asks the Machine for the phone\'s token with t
   assert.equal((await old.win.machinePhone.notificationAccess()).state, 'off');
 });
 
+test('inject: calls are their own connection: their own ask, the same token path, and blocked passed on', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const sent = [];
+  const p = page(base);
+  p.win.MachinePhone = {postMessage: m => {
+    const q = JSON.parse(m);
+    sent.push(q);
+    const answer = q.ask === 'calls' ? (q.show ? {state: 'token', replaces: 'ph_00000000000000aa'} : {state: 'off'})
+      : q.ask === 'notes' ? {state: 'off'} : {state: 'on'};
+    setTimeout(() => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...answer})}), 0);
+  }};
+  const real = p.win.fetch;
+  p.win.fetch = async (url, opts = {}) => url.includes('/api/action')
+    ? (p.calls.push({url, method: 'POST', body: JSON.parse(opts.body)}),
+       {ok: true, status: 200, json: async () => ({id: 'ph_00000000000000bb', token: 'tmph1_' + 'a'.repeat(43)})})
+    : real(url, opts);
+  await p.run({base, device});
+  assert.equal(await p.win.machinePhone.callState(), 'off');
+  assert.equal(p.calls.length, 0);
+  assert.equal((await p.win.machinePhone.callAccess()).state, 'on');
+  assert.deepEqual(p.calls.find(c => c.method === 'POST').body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa'}});
+  assert.ok(sent.find(q => q.ask === 'notesToken'));
+  // asking for calls never asks for notification access, nor the other way round
+  assert.deepEqual(sent.filter(q => q.show).map(q => q.ask), ['calls']);
+
+  const q = page(base);
+  phone(q, {calls: {state: 'blocked'}, notes: {state: 'off'}});
+  await q.run({base, device});
+  assert.equal((await q.win.machinePhone.callAccess()).state, 'blocked');
+  assert.equal(q.calls.length, 0);
+});
+
 test('the offline page tries the Machine again by itself once online or in front again, never in a loop', async () => {
   const listeners = {}, docListeners = {}, replaced = [];
   const el = () => ({hidden: false, dataset: {}, textContent: '', querySelector: () => null, onclick: null});

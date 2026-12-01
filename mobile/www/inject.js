@@ -132,9 +132,12 @@
     // The app shows its own screen, then Android's notification access. Once allowed, this page asks the Machine for
     // the phone's token with its own sign-in and hands it to the app. {state: 'on'|'off'}. Each load does the same
     // quietly when access is allowed but the phone has no token yet; a phone removed on the Machine waits for a tap.
+    // The phone's calls are their own connection, from their own page (the app's CallLogReader): the app's own screen,
+    // then Android's call log question, then the same token as notifications. {state: 'on'|'off'|'blocked'}: blocked
+    // once Android won't ask again (only its settings change it). callState: 'on' or 'off', asking nothing.
     if (android) {
       const token = async r => {
-        if (!r || r.state !== 'token') return {state: r && r.state === 'on' ? 'on' : 'off'};
+        if (!r || r.state !== 'token') return {state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'};
         try {
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
             replaces: typeof r.replaces === 'string' ? r.replaces : null});
@@ -143,6 +146,8 @@
         } catch (e) { return {state: 'off'}; }
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
+      window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}));
+      window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it

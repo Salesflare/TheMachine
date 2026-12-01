@@ -342,6 +342,13 @@ class FormTest(unittest.TestCase):
         # the phone: The Machine app on it first, the OpenClaw app's setup code the other way, never the account page
         android = sources['android']
         self.assertEqual((android.get('phone_app'), android.get('hosted_signin'), android.get('account_page')), (True, 'android', None))
+        # the phone's calls: their own tile right after it, from The Machine app only (no OpenClaw way, no account page)
+        names = [s['name'] for s in self.act('connect_sources', {})['sources']]
+        self.assertEqual(names[names.index('android') + 1], 'android_calls')
+        calls = sources['android_calls']
+        self.assertEqual((calls['service'], calls['group'], calls['phone_app'], calls['connected']), ('android', android['group'], True, 0))
+        self.assertFalse(calls.get('hosted_signin') or calls.get('signin') or calls.get('account_page') or calls.get('broker'))
+        self.assertNotIn('android_calls', [s['name'] for s in self.act('connect_sources', {})['suggested']])
         self.assertFalse(sources['linkedin'].get('account_page') or sources['linkedin'].get('hosted_signin'))
 
     def test_a_rerun_fix_reads_as_try_again(self):

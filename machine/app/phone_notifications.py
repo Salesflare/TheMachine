@@ -28,17 +28,25 @@ class PhoneNotificationsApp:
         import onboarding
         config = onboarding.load(path)
         account = phone_app.app_account(config)
-        if not account:
+        made = not account
+        if made:
             account = phone_app.new_account(config)
             config['accounts'] = [*config.get('accounts', []), account]
             onboarding.save(path, config)
-            try:
-                self.accounts_follow_action('accounts_follow', {})
-            except Exception as error:  # noqa: BLE001 - a token now would get 410 on every upload: no token, no account
-                LOG.warning('phone account not taken live error=%s', type(error).__name__)
+        # The running app must read the account before a token goes out: uploads are checked against the running
+        # config, so a token for an account only in the file gets 410 turned_off and the app forgets it. accounts_follow
+        # takes new accounts only while nothing else in the file differs; the account is new and the app's alone, so
+        # it is taken on its own otherwise. Also for an account saved before but never taken (an earlier register).
+        try:
+            self.accounts_follow_action('accounts_follow', {})
+            if not any(a.get('id') == account['id'] for a in self.config.get('accounts') or []):
+                self.adopt_accounts([account], {}, {})
+        except Exception as error:  # noqa: BLE001 - a token now would get 410 on every upload: no token, no account
+            LOG.warning('phone account not taken live error=%s', type(error).__name__)
+            if made:
                 config['accounts'] = [a for a in config['accounts'] if a.get('id') != account['id']]
                 onboarding.save(path, config)
-                raise OwnerError('Your Machine couldn’t start reading this phone. Try again in a minute.') from None
+            raise OwnerError('Your Machine couldn’t start reading this phone. Try again in a minute.') from None
         device, token = phone_app.register(self.store, args.get('label'), args.get('replaces'))
         LOG.info('phone notifications registered')
         return {'id': device, 'token': token, 'account': account['id'], 'heartbeat_seconds': phone_app.HEARTBEAT_SECONDS,

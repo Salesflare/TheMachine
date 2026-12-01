@@ -34,6 +34,7 @@ const server=createServer(async(req,res)=>{
    {name:'intercom',service:'intercom',group:'customers',label:'Intercom',connected:0,broker:false,account_page:'source-intercom',hosted_signin:'intercom'},
    {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp'},
    {name:'android',service:'android',group:'other',label:'Android phone',connected:0,broker:false,hosted_signin:'android',phone_app:true},
+   {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:0,broker:false,phone_app:true},
    {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'}]}));return}
   res.end('{}');return}
  res.end('{}');
@@ -146,6 +147,17 @@ try{
   assert.equal(await box(page).locator('h3').innerText(),'Android phone');
   assert.equal(await box(page).getByRole('link',{name:'Google Play'}).getAttribute('href'),PLAY);
   await shot(page,`android-phone-${tag}`);
+  // The phone's calls: their own page beside it, The Machine app's only (no OpenClaw way)
+  await box(page).getByRole('button',{name:'Back'}).click();
+  await box(page).locator('[data-connect-signin="android_calls"]').click();
+  await box(page).getByText('Open The Machine app on your phone and allow call log access.').waitFor();
+  assert.equal(await box(page).locator('h3').innerText(),'Android calls');
+  assert.equal(await box(page).getByRole('button',{name:'Use the OpenClaw app instead'}).count(),0);
+  assert.equal(posted.length,sent);
+  await shot(page,`android-calls-${tag}`);
+  await box(page).getByRole('button',{name:'Back'}).click();
+  await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Open The Machine app on your phone and allow notification access.').waitFor();
   // The OpenClaw app instead: its setup code, the pairing request to approve, and how the phone is
   await box(page).getByRole('button',{name:'Use the OpenClaw app instead'}).click();
   await box(page).getByRole('button',{name:'Show a setup code'}).waitFor();
@@ -184,6 +196,43 @@ try{
    assert.equal(await box(page).locator(`a[href^="${MANAGE}"]`).count(),0,k)}
   if(first)await shot(page,`add-list-${tag}`);
   await context.close();
+ }
+ // In The Machine app on the phone: each page asks only for its own access. Back from Android's settings the page
+ // shows Connected once the Machine (notifications) or the phone (calls) says so; still off, it says what to do next.
+ for(const [width,height] of shots?[[390,844],[1440,900]]:[[390,844]]){
+  const context=await browser.newContext({viewport:{width,height},userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile TheMachineApp/15',isMobile:true,hasTouch:true}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.addInitScript(()=>{window.asks=[];const said={notes:'off',calls:'off'};window.answer=(k,v)=>said[k]=v;
+   window.machinePhone={settings:async()=>{window.asks.push('settings');return {state:'ok'}},callState:async()=>said.calls==='on'?'on':'off',
+    notificationAccess:async()=>{window.asks.push('notes');return {state:said.notes}},callAccess:async()=>{window.asks.push('calls');return {state:said.calls}}}});
+  connectors=[];
+  await page.goto(base+'/#connections=other');
+  await box(page).locator('[data-connect-signin="android_calls"]').click();
+  await box(page).getByText('Reads the calls on this phone.').waitFor();
+  await page.evaluate(()=>window.answer('calls','blocked'));
+  await box(page).getByRole('button',{name:'Allow call log access'}).click();
+  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not on yet'));
+  assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings'],'blocked: the app\'s settings page');
+  await page.evaluate(()=>window.answer('calls','on'));
+  await box(page).getByRole('button',{name:'Allow call log access'}).click();
+  await box(page).getByText('Connected: Android calls').waitFor();
+  await shot(page,`android-calls-on-${width}x${height}`);
+  assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings','calls'],'never notification access from the calls page');
+  await box(page).getByRole('button',{name:'Back'}).click();
+  await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Reads the notifications on this phone.').waitFor();
+  await box(page).getByRole('button',{name:'Allow notification access'}).click();
+  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not on yet'));
+  // allowed: the Machine's card for the phone shows once it reads the account
+  connectors=[{id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phones:[{id:'ph_00000000000000bb',label:'Pixel 9',last_seen:null,access_off:false}]}];
+  await page.evaluate(()=>window.answer('notes','on'));
+  await box(page).getByRole('button',{name:'Allow notification access'}).click();
+  await box(page).getByText('Connected: Pixel 9').waitFor({timeout:10000});
+  await box(page).getByRole('button',{name:'Open its card'}).waitFor();
+  await shot(page,`android-notes-on-${width}x${height}`);
+  assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings','calls','notes','notes'],'never the call log from the notifications page');
+  connectors=[];await context.close();
  }
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

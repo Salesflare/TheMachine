@@ -44,11 +44,23 @@ public class PhoneUpload extends JobService {
     private static final PhoneNotes.Single SINGLE = new PhoneNotes.Single();
     private static final AtomicBoolean STOP = new AtomicBoolean();
 
-    /** The token, only for the Machine it was given by and the owner said yes to (a different Machine saved since: none). */
+    /** The token, only for the Machine it was given by and the owner said yes to, for notifications or for calls (a
+     *  different Machine saved since: none). Each is its own connection: notifications go only with their own yes
+     *  (notesOn), calls only with theirs (CallLogReader.on). */
     static String token(Context c) {
         String token = PhoneLink.get(c, "token"), machine = MachinePushService.machine(c);
-        if (token == null || machine == null || !machine.equals(PhoneLink.get(c, "machine")) || !consented(c)) return null;
+        if (token == null || machine == null || !machine.equals(PhoneLink.get(c, "machine")) || !linked(c, machine)) return null;
         return PhoneNotes.TOKEN.matcher(token).matches() ? token : null;
+    }
+
+    /** Whether the owner said yes to this Machine on the notifications screen or on the calls screen. */
+    static boolean linked(Context c, String machine) {
+        return machine != null && (machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls")));
+    }
+
+    /** Notifications go to the Machine: the phone has its token and the owner said yes to notifications for it. */
+    static boolean notesOn(Context c) {
+        return consented(c) && token(c) != null;
     }
 
     static String device(Context c) {
@@ -72,9 +84,9 @@ public class PhoneUpload extends JobService {
         if (machine != null) PhoneLink.put(c, "consent", machine, "ended", null);
     }
 
-    /** Keeps the token the Machine gave, only for the Machine the owner said yes to. */
+    /** Keeps the token the Machine gave, only for the Machine the owner said yes to (notifications or calls). */
     static boolean keep(Context c, String token, String device, String machine) {
-        if (machine == null || !machine.equals(PhoneLink.get(c, "consent"))) return false;
+        if (!linked(c, machine)) return false;
         PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null);
         heartbeat(c);
         soon(c);
@@ -177,7 +189,7 @@ public class PhoneUpload extends JobService {
             List<String> lines = PhoneQueue.peek(c);
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(lines.subList(0, n));
-            String[] answer = post(url, token, PhoneNotes.batch(sent, n, !NotificationReader.allowed(c)));
+            String[] answer = post(url, token, PhoneNotes.batch(sent, n, accessOff(c)));
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
@@ -225,7 +237,7 @@ public class PhoneUpload extends JobService {
                 continue;
             }
             int n = read.lines.size();
-            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, !NotificationReader.allowed(c)));
+            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, accessOff(c)));
             PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
             if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
             switch (next) {
@@ -248,6 +260,12 @@ public class PhoneUpload extends JobService {
         }
         later(c, SOON / 1000); // a long call log: the rest in the next run
         return false;
+    }
+
+    /** Notification access off while the owner said yes to notifications (the card says so). A phone that only
+     *  sends its calls never says it is off: it never asked for that access. */
+    static boolean accessOff(Context c) {
+        return consented(c) && !NotificationReader.allowed(c);
     }
 
     /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). */

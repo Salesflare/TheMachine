@@ -166,7 +166,8 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
 1. In Connections, Android, the owner taps **Allow notification access** (`machinePhone.notificationAccess`,
    `www/inject.js`). The app's own screen comes first (an `AlertDialog`, `notes_*` strings in every language the app
    has): what goes where. It shows once per Machine, also when access was already allowed in Android's settings; then
-   Android's notification access page for the app.
+   Android's notification access page for the app, then only the battery step. Calls are never asked here: they are
+   their own connection (Calls, below).
 2. Back in the app with access on, the page asks the Machine for this phone's token with its own sign-in (action
    `phone_notifications_register`) and hands it to the app, only for the Machine the owner said yes to. `PhoneLink`
    keeps it in a file that is never backed up or moved to a new phone (`noBackupFilesDir`), with that Machine. The
@@ -197,11 +198,15 @@ The phone's calls (incoming, outgoing, missed, declined), so the Machine shows t
 `machine/sources/phone_calls.py`. The one build asks for `READ_CALL_LOG` in its manifest, and reads nothing until the
 owner says yes on the app's own screen and then to Android's question.
 
-1. Right after notification access is on, the app's own screen (`calls_*` strings) says what goes where: each call's
-   number and country, whether the caller hid it, the contact name the phone shows, time, length, direction (declined
-   too) and the calling app when it isn't the phone's own, to the owner's Machine (on a hosted Machine kept on The
-   Machine's servers), the last 30 days first, then in the background. **Agree** is once per Machine; then Android's
-   own call log question. Not now goes on to the battery step.
+1. Their own connection: in Connections, Android calls, the owner taps **Allow call log access**
+   (`machinePhone.callAccess`, `www/inject.js`; the dashboard's `connections-phone-app.js`). The app's own screen
+   (`calls_*` strings) says what goes where: each call's number and country, whether the caller hid it, the contact
+   name the phone shows, time, length, direction (declined too) and the calling app when it isn't the phone's own, to
+   the owner's Machine (on a hosted Machine kept on The Machine's servers), the last 30 days first, then in the
+   background. **Agree** is once per Machine; then Android's own call log question. Allowed without a token yet (calls
+   before notifications), the page gets one as for notifications: the token is the phone's, kept for either yes
+   (`PhoneUpload.linked`), while notifications go only with their own (`PhoneUpload.notesOn`). Android refusing for
+   good answers `blocked`, and the page opens the app's settings page.
 2. `PhoneUpload`'s job (never Android's main thread) first reads the calls after the last one the Machine took
    (`CallLogReader`, `PhoneLink` `calls_after`, a file never backed up), oldest first, and sends them in their own
    batches of at most 100 (`{"notifications":[],"calls":[...]}`) over the same token path. Where reading stands moves
