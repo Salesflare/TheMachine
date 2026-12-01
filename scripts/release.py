@@ -193,7 +193,9 @@ def require_green_tests(sha):
     if going:
         raise Going(f'the full test run on {sha[:7]} is not done yet ({going[0]["html_url"]}): cut again when it passes, '
                     'or with --full-run, which waits for it', going[0])
-    failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] not in ('cancelled', 'skipped', 'success')]
+    # a manual macOS or Windows run alone (tested-portable) is no full run, red or green
+    failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] not in ('cancelled', 'skipped', 'success')
+              and ci.marker(r, _gh_api) != 'portable']
     if failed:
         raise RuntimeError(f'the full test run on {sha[:7]} {failed[0]["conclusion"]} ({failed[0]["html_url"]})')
     newest = None

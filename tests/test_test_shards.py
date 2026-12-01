@@ -126,6 +126,20 @@ class Base(unittest.TestCase):
         self.assertIsNone(ci.base(a, api=self.api(runs, {1: ['tested-full']}), ancestor=lambda old, new: True))
         self.assertFalse(ci.passed_full(a, api=self.api(runs, {1: ['tested-full']})))
 
+    def test_a_portable_only_run_is_not_a_full_one(self):
+        # a manual macOS or Windows run alone ran every file there, but no Linux tests: never a base or a release's proof
+        a, b = 'a' * 40, 'b' * 40
+        runs = [self.ci_run(2, b, event='workflow_dispatch'), self.ci_run(1, a, event='schedule')]
+        api = self.api(runs, {2: ['tested-portable'], 1: ['tested-full']})
+        self.assertEqual(ci.tested(runs[0], api), 'portable')
+        self.assertFalse(ci.passed_full(b, api=api))
+        self.assertEqual(ci.base(b, api=api, ancestor=lambda old, new: True), a)
+        self.assertFalse(ci.testing_full(runs[0], api))
+        # other manual and nightly runs still test every file, also before their plan names it
+        self.assertTrue(ci.testing_full(self.ci_run(3, b, event='workflow_dispatch'), self.api(runs, {})))
+        self.assertTrue(ci.testing_full(self.ci_run(4, b, event='schedule'), self.api(runs, {4: ['tested-full']})))
+        self.assertFalse(ci.testing_full(self.ci_run(5, b), self.api(runs, {})))
+
     def test_a_selected_run_is_not_a_full_one(self):
         a, b = 'a' * 40, 'b' * 40
         runs = [self.ci_run(2, b), self.ci_run(1, a)]
@@ -165,11 +179,106 @@ class Gate(unittest.TestCase):
     def test_the_workflow_names_the_required_check(self):
         text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()
         job = text[text.index('\n  gate:\n'):text.index('\n  impact:\n')]
-        self.assertIn('    name: tests (3.12, 24.22.1, 2026.11.2)\n', job)
+        self.assertIn("    name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || ", job)
         self.assertIn('needs: [plan, tests]', job)
         self.assertIn('if: always()', job)
         self.assertIn('ci_runs.py gate "$PLAN" "$TESTS" "$SHARDS"', job)
         self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.10"', text)
+
+
+class PortableOnly(unittest.TestCase):
+    """A manual run with portable_only runs the plan and the macOS or Windows shards it names, nothing else; every other
+    run starts the jobs it did before. The jobs' if: expressions, evaluated for each kind of run."""
+
+    WORKFLOW = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+    TOKEN = re.compile(r"\s*('(?:[^']|'')*'|&&|\|\||==|!=|!|\(|\)|,|[A-Za-z_][\w.]*)")
+
+    def evaluate(self, expression, context):
+        """GitHub's expressions as these jobs use them (&&, || and ! as Python's and, or and not; a missing value null)."""
+        out, at = [], 0
+        while at < len(expression.rstrip()):
+            match = self.TOKEN.match(expression, at)
+            self.assertIsNotNone(match, f'cannot read {expression[at:]!r}')
+            token, at = match.group(1), match.end()
+            if token.startswith("'"):
+                out.append(repr(token[1:-1].replace("''", "'")))
+            elif token in ('&&', '||', '!'):
+                out.append({'&&': ' and ', '||': ' or ', '!': ' not '}[token])
+            elif token in ('==', '!=', '(', ')', ','):
+                out.append(f' {token} ')
+            elif token in ('always', 'fromJSON'):
+                out.append(token)
+            else:
+                out.append(f'context.get({token!r})')
+        return eval(''.join(out), {'always': lambda: True, 'fromJSON': json.loads, 'context': context})  # noqa: S307
+
+    def job(self, name):
+        start = self.WORKFLOW.index(f'\n  {name}:\n')
+        following = re.search(r'\n  [\w-]+:\n', self.WORKFLOW[start + 1:])
+        return self.WORKFLOW[start:start + 1 + following.start()] if following else self.WORKFLOW[start:]
+
+    def jobs_for(self, **context):
+        names = re.findall(r'^  ([\w-]+):\n', self.WORKFLOW[self.WORKFLOW.index('\njobs:\n'):], re.M)
+        context = {'needs.plan.outputs.shards': '["1","2","3","4"]', 'needs.plan.outputs.full': 'true', **context}
+        ran = {}
+        for name in names:
+            condition = re.search(r'^    if: (.*)$', self.job(name), re.M)
+            if condition and not self.evaluate(condition.group(1), context):
+                continue
+            ran[name] = None
+            if name == 'portable':
+                os_line = re.search(r'^        os: (.*)$', self.job(name), re.M).group(1)
+                expression = re.fullmatch(r'\$\{\{ (.*) \}\}', os_line)
+                ran[name] = self.evaluate(expression.group(1), context) if expression else re.findall(r'[\w-]+', os_line)
+            if name == 'gate':
+                # the check's name, and whether it judges the shards
+                job = self.job(name)
+                title = re.search(r'^    name: (.*)$', job, re.M).group(1)
+                expression = re.fullmatch(r'\$\{\{ (.*) \}\}', title)
+                step = re.search(r'- name: Every shard passed\n(?:        if: (.*)\n)?', job).group(1)
+                ran[name] = (self.evaluate(expression.group(1), context) if expression else title,
+                             bool(self.evaluate(step, context)) if step else True)
+        return ran
+
+    def test_each_kind_of_run_starts_its_jobs(self):
+        both = ['macos-latest', 'windows-latest']
+        dispatch = lambda **inputs: {'github.event_name': 'workflow_dispatch', 'inputs.own_runner': False,
+                                     'inputs.portable_only': 'none', **{f'inputs.{k}': v for k, v in inputs.items()}}
+        required, apart = ('tests (3.12, 24.22.1, 2026.11.2)', True), ('portable only (no Linux tests)', False)
+        linux = {'plan': None, 'tests': None, 'gate': required, 'impact': None}
+        for context, expected in (
+                ({'github.event_name': 'push'}, linux),
+                ({'github.event_name': 'pull_request', 'needs.plan.outputs.full': 'false'}, {'plan': None, 'tests': None, 'gate': required}),
+                ({'github.event_name': 'merge_group'}, {'plan': None, 'tests': None, 'gate': required}),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, {**linux, 'nightly-alert': None}),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both}),
+                # a manual run as before: everything on GitHub's runners, or the Linux jobs alone on ours
+                (dispatch(), {**linux, 'portable': both}),
+                (dispatch(own_runner=True), linux),
+                # portable_only: the plan and the shards of the OS it names, also with own_runner; no Linux tests, no
+                # impact map, and the gate under another name: skipped, the required check would pass on the commit
+                (dispatch(portable_only='macos'), {'plan': None, 'gate': apart, 'portable': ['macos-latest']}),
+                (dispatch(portable_only='windows'), {'plan': None, 'gate': apart, 'portable': ['windows-latest']}),
+                (dispatch(portable_only='both'), {'plan': None, 'gate': apart, 'portable': both}),
+                (dispatch(portable_only='macos', own_runner=True), {'plan': None, 'gate': apart, 'portable': ['macos-latest']}),
+                # nothing to test: no shards anywhere
+                ({**dispatch(portable_only='macos'), 'needs.plan.outputs.shards': '[]'}, {'plan': None, 'gate': apart})):
+            with self.subTest(context=context):
+                self.assertEqual(self.jobs_for(**context), expected)
+
+    def test_the_plan_lists_every_file_but_names_no_full_run(self):
+        job = self.job('plan')
+        self.assertIn("          PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}\n", job)
+        # after the full-run marker is set, before it is written to the artifact scripts/ci_runs.py reads
+        script = job[job.index('id: split'):]
+        full, portable = script.rindex('marker=tested-full'), script.index('[ "$PORTABLE_ONLY" = none ] || marker=tested-portable')
+        self.assertLess(full, portable)
+        self.assertLess(portable, script.index('echo "$marker" > "$RUNNER_TEMP/tested"'))
+        self.assertLess(portable, script.index('scripts/test_shards.py'))  # the shards are the full run's
+        self.assertEqual(ci.PORTABLE, 'tested-portable')
+        options = re.search(r'\n      portable_only:\n(?:        .*\n)+', self.WORKFLOW).group(0)
+        self.assertIn('        default: none\n', options)
+        self.assertIn('        options: [none, macos, windows, both]\n', options)
 
 
 class Merge(unittest.TestCase):
