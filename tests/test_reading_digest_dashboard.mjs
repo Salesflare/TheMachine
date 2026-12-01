@@ -82,6 +82,8 @@ try{
   // Calm reading, not Needs you: its line says so in place of the To read chip
   assert.equal(await text(todo.locator('.status-line.read-line')),'Just to read. Nothing to do.');
   assert.equal(await todo.locator('.card-badges .chip',{hasText:/^(To read|Needs you)$/}).count(),0,'the line, not a chip');
+  // as it arrives, before any tap: the routine's earlier toast gone, the pointer off it
+  if(SHOTS){await page.evaluate(()=>document.querySelector('#toast')?.classList.remove('show'));await page.mouse.move(0,0);await todo.scrollIntoViewIfNeeded();await page.locator('#toast').waitFor({state:'hidden'});await shot('digest-todo-new')}
   assert.equal(await page.locator('#badge-inbox').textContent(),'1','To-dos counts a digest, as For you does');
   assert.equal(await todo.locator('[data-dg-open]').count(),2,'only a pick with a kept mail opens it');
   assert.equal(await todo.locator('a.dg-out').count(),3,'every pick from a mail links to it');
