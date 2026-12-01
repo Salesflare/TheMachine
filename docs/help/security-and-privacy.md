@@ -27,6 +27,8 @@ Can we open them? Yes, to restore a failed Machine: we hold the key, apart from 
 
 To hold a key of your own too, use **Make a recovery key** under **Backup** in **Settings** › **General** › **Export**. It is made on your Machine and shown once, so we never see it. From that night on it opens your backup and its messages without us.
 
+A restore of a hosted Machine never brings back what you deleted or turned off after the backup either. Your Machine keeps a short record of it, without content, next to the backups, and the restore applies it before your Machine starts.
+
 They are a safety net, so keep your own copy of what you can't lose: **Everything**, in **Settings** › **General** › **Export**. See [Move to another computer](moving.md).
 
 On your own computer, turn on **Backup** in **Settings** › **General** › **Export**. Every night an encrypted copy goes to another disk or a server you pick, and we have no copy. You see a recovery key once: print it or save it away from this computer. Without it the backup can't be opened.

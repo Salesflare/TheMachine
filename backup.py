@@ -24,6 +24,10 @@ import does (moving.apply_staged: what waited to go out stays waiting), seals th
 install's own key, then applies the newest journal before the service first starts. A journal it can't use stops
 it before anything is put in place, and a failure half way takes back what it put there.
 
+A hosted Machine's server makes its snapshots and restores them itself, with the same journal: the app writes it
+(hosted_journal), the server's agent sends it to the Machine's own repository, and after a restore the agent has the
+app check and apply the newest one before the first start (apply_hosted).
+
 What it keeps next to the data folder, in `.<data folder>.backup/` (never in an export or a snapshot): the
 repository's password (derived from the recovery key, owner-only), restic.env (optional: a cloud repository's
 access keys, as KEY=value lines, written by the owner), the folder a snapshot is put together in, and state.json
@@ -758,7 +762,11 @@ def _read_journal(read):
 def _snapshot_salt(tree, meta):
     """The forgotten-people key in the snapshot's own database (None before its first deletion): a journal of this
     Machine has the same one."""
-    path = tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name
+    return _salt_in(tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name)
+
+
+def _salt_in(path):
+    """The forgotten-people key in the database at `path`, read only, or None."""
     import forgotten_people  # noqa: PLC0415
     try:
         with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
@@ -1190,6 +1198,51 @@ def hosted_status(database):
     info = message_seal.recovery_info(database) or {}
     return {'hosted': True, 'recovery_key': info.get('id'), 'made_at': info.get('at') or None,
             'waiting': (folder(database) / OWNER_KEY_NAME).exists()}
+
+
+def hosted_journal(config_path, place, digest=None, now=None):
+    """A hosted Machine's journal (journal()), written to `place`/journal.json for the server's agent, which holds the
+    repository's access: it sends it to this Machine's repository as a snapshot of its own, tagged JOURNAL like
+    push_journal's (the cloud repository's agent, backups). Returns {'digest', 'at'}, or {} when its digest is still
+    `digest` (the last one the agent sent)."""
+    from machine.main import Store  # noqa: PLC0415
+    now = now or timeutil.clock()
+    config = json.loads(Path(config_path).expanduser().read_text())
+    with Store(Path(config['database']).expanduser()).connect() as db:
+        found = journal(db, now, config)
+    if journal_digest(found) == digest:
+        return {}
+    _write_private(Path(place) / 'journal.json', json.dumps(found))
+    return {'digest': journal_digest(found), 'at': found['at']}
+
+
+def apply_hosted(config_path, later, made_at, restricted=False, workspace=None):
+    """A hosted Machine its server's agent put back in place from the newest nightly snapshot, before its first start.
+    `later` is the text of the newest journal in its repository, or None when there is none; one made before the
+    snapshot changes nothing (the snapshot holds what it says). It is checked as restore() checks one (_read_journal, _untrusted)
+    and applied the same way (apply_journal). One that can't be fully trusted stops it (JournalError) before anything
+    is applied, unless `restricted`: then what of it can be trusted is applied and the Machine starts restricted
+    (restrict). `made_at`: when the snapshot was made, in journal()'s format. Returns what was applied."""
+    from machine.main import Store  # noqa: PLC0415
+    config_path = Path(config_path).expanduser()
+    config = json.loads(config_path.read_text())
+    database = Path(config['database']).expanduser()
+    found, why = _read_journal(lambda: later) if later is not None else (None, None)
+    if found is not None and not why and '' < found['at'] < made_at:
+        found = None
+    if found is not None:
+        found, untrusted = _untrusted(found, {'created_at': made_at}, _salt_in(database))
+        why = why or untrusted
+    if why and not restricted:
+        raise JournalError(f"The restore stopped before the Machine started. Its journal of what was deleted and taken "
+                           f"back after the snapshot can't be fully used: {why}. Without it, those could come back. A "
+                           'restricted restore applies what of the journal can be trusted and starts what acts or '
+                           'shares for the owner off.')
+    store = Store(database, protect=message_seal.wanted(config))
+    applied = apply_journal(store, config_path, found or {}, workspace)
+    limited = restrict(store, config_path) if why else []
+    # counts and kinds only: the server's agent reports it in its health (Settings lists what was restricted)
+    return {'journal_at': (found or {}).get('at'), 'applied': applied, 'restricted': len(limited), 'why': why}
 
 
 def _open_key(sealed, recovery_key, earlier_key=None):

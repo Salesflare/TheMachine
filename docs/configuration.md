@@ -349,6 +349,13 @@ repository password derived from it in `.<data folder>.backup/owner-key.password
 to the repository as a restic key of its own before its next backup and removes the file. A new key replaces the one
 before it; the control plane keeps only the newest owner key when it thins the backups out.
 
+A hosted Machine keeps the same journal. The app writes it (`backup.hosted_journal`) and the server's agent sends it to
+the Machine's own repository, at most every 30 minutes and only when it changed, as a snapshot tagged `journal`. A
+restore puts back the newest nightly snapshot, then the app checks and applies the newest journal (`backup.apply_hosted`;
+one from before the snapshot changes nothing) before anything starts: what was deleted or taken back since that night
+stays gone. A journal
+it can't fully trust stops the restore before the Machine starts, unless support chooses a restricted restore.
+
 | Command | Does |
 |---|---|
 | `assistant backup status` | On or off, the recovery key's id, the last runs and the last failure (no content) |
