@@ -186,11 +186,21 @@ class Stops(Machine):
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
             self.restore(self.key)  # as if the power went: nothing taken back
         moving._staged_dir(self.new_config).mkdir(parents=True, exist_ok=True)  # as if its opened export stayed
-        (moving._staged_dir(self.new_config) / 'staged.json').write_text('{}')
+        (moving._staged_dir(self.new_config) / 'staged.json').write_text(json.dumps({'source': 'backup'}))
         with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):
             self.restore(self.key)
         self.assertTrue(self.new_config.exists())
         self.assertFalse(moving._staged_dir(self.new_config).exists())
+
+    def test_the_owners_own_pending_export_stays_when_a_restore_is_refused(self):
+        self.new_config = self.new / 'data/config.json'
+        self.new_config.parent.mkdir(parents=True)
+        self.new_config.write_text(json.dumps({'accounts': [{'id': 'work'}]}))
+        moving._staged_dir(self.new_config).mkdir(parents=True)
+        (moving._staged_dir(self.new_config) / 'staged.json').write_text(json.dumps({'source': 'local'}))
+        with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):
+            self.restore(self.key)
+        self.assertTrue((moving._staged_dir(self.new_config) / 'staged.json').exists())
 
     def test_a_full_disk_before_the_import_leaves_no_opened_export(self):
         (self.new / 'data').mkdir(parents=True)

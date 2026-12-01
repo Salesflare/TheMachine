@@ -1262,7 +1262,9 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
     data = config_path.parent
     if moving.occupied(config_path):
-        moving.discard_staged(config_path)  # an opened export a stopped restore left: never imported without its journal
+        with contextlib.suppress(OSError, ValueError, AttributeError):  # one a stopped restore left: never imported without its journal
+            if json.loads((moving._staged_dir(config_path) / 'staged.json').read_text()).get('source') == 'backup':
+                moving.discard_staged(config_path)  # the owner's own pending export stays
         raise BackupError(f'{data} already has connected sources, maybe from a restore a crash or power cut stopped half '
                           'way. A restore only goes onto a clean install: with the service stopped, move that folder '
                           'aside (keep it until the restore works), then restore again.')
