@@ -1024,7 +1024,7 @@ class SalesflareStopAndRestart(unittest.TestCase):
         lock = threading.Lock()
         self.app = type('App', (), {'config': {'accounts': [ACCOUNT, {'id': 'work-mail', 'service': 'gmail'}]}, 'store': self.store,
                                     'sync_lock': lambda _, account: lock, 'sync_soon': lambda _, account: self.soon.append(account),
-                                    'connector_sync': a.App.connector_sync})()
+                                    'connector_sync': a.App.connector_sync, 'collector_retired': a.App.collector_retired})()
 
     def test_the_card_shows_the_round_and_a_round_running_too_long_as_stuck(self):
         a.sync_salesflare(self.store, {}, ACCOUNT, FakeCRM())

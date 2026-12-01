@@ -510,10 +510,12 @@ class FleetApp:
             raise OwnerError('Only the owner keeps or removes these, on the dashboard')
         return kept_lessons.decide(self.store, args.get('keep'), args.get('remove'))
 
-    def forget_device_grant(self, account):
+    def forget_device_grant(self, account, grant=True):
         """A Google, Microsoft, Zoom, Stripe or Slack account signed in from this paired Machine's dashboard (onboarding.connect_grant),
-        disconnected: once no account on that sign-in is left, its refresh token is forgotten here (Google's revoked) and
-        the control plane forgets this Machine had it, so nothing refreshes it again."""
+        disconnected: once no account on that sign-in is left, the access tokens kept in memory for it go (a Disconnect
+        no longer restarts the app, which dropped them), and with grant (not on a hosted Machine, whose control plane
+        keeps the sign-in) its refresh token is forgotten here (Google's revoked) and the control plane forgets this
+        Machine had it, so nothing refreshes it again."""
         import mail_grants
         provider = {'microsoft_docs': 'microsoft', 'microsoft_teams': 'microsoft'}.get(fleet.SIGNIN_OF.get(account.get('service')),
                                                                                        fleet.SIGNIN_OF.get(account.get('service')))
@@ -530,6 +532,13 @@ class FleetApp:
             return
         if provider == 'slack':
             slack_api.forget_token(account)
+        elif provider in ('google', 'google_meet'):
+            import google_api
+            google_api.forget_tokens(email)
+        elif provider in ('zoom', 'stripe', 'salesforce'):
+            getattr(load_connector(provider), 'forget_token', lambda key: None)(email)
+        if not grant:
+            return
         try:
             mail_grants.forget(self.config, provider, email)
         except (mail_grants.GrantError, OSError) as error:

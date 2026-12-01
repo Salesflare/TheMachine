@@ -216,16 +216,18 @@ class WorkersApp:
         if not lock.acquire(timeout=RETIRE_WAIT):
             LOG.info('live removal waits on a read account=%s: restarting instead', account_id)
             return False
+        store = getattr(self, 'store', None)  # an App made without one (a tool's, a test's): only the config
         try:
             with self.__dict__.setdefault('config_following', threading.Lock()):  # follow_config adds to the same list
                 accounts[:] = [a for a in accounts if a is not account]  # in place: the store reads the same list
                 self.__dict__.setdefault('retired_accounts', []).append(account)  # the collector's own object (collector_retired)
+                # in the same turn as the removal: the same id connected again (follow_config adopts under this
+                # lock) keeps its own settings and Slack client. Its Slack user ID stays the owner's (own_slack_ids).
+                getattr(store, 'exclusions', {}).pop(account_id, None)
+                self.__dict__.get('slack_sources', {}).pop(account_id, None)
         finally:
             lock.release()
         imap_mail.forget(account)  # its kept IMAP connection closes: connected again, it signs in afresh
-        store = getattr(self, 'store', None)  # an App made without one (a tool's, a test's): only the config
-        getattr(store, 'exclusions', {}).pop(account_id, None)  # its Slack user ID stays the owner's (own_slack_ids)
-        self.__dict__.get('slack_sources', {}).pop(account_id, None)
         self.collector_wake(account_id)  # its rest (or its wait for a push) ends now: it sees it is retired and stops
         if store is not None:
             self.note_connections()

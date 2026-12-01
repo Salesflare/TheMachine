@@ -94,6 +94,11 @@ def _key(account):
     return str(account.get('stripe_account') or '').strip().lower()
 
 
+def forget_token(stripe_account):
+    """Drop the access token kept for this Stripe account (a Disconnect). Not under _lock, which a refresh holds."""
+    _tokens.pop(str(stripe_account or '').strip().lower(), None)
+
+
 def broker_token(config, account, helpers, fresh=False, min_left=0):
     """A short-lived access token for a signed-in Stripe account: (token, seconds left). Sends the sign-in kept here to
     the broker and keeps the one Stripe rolled. min_left: a cached token with less time left is refreshed first."""

@@ -69,6 +69,11 @@ _tokens = {}
 _lock = threading.Lock()
 
 
+def forget_token(email):
+    """Drop the access token kept for this address (a Disconnect). Not under _lock, which a refresh holds while it asks."""
+    _tokens.pop(str(email or '').strip().lower(), None)
+
+
 def broker_token(config, account, helpers, fresh=False):
     """(access token, instance url) through the broker, sending the sign-in kept here and keeping a rotated one."""
     import mail_grants

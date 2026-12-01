@@ -116,19 +116,26 @@ class MailApp:
             raise ValueError('mailbox_search needs a query: Gmail search words, such as from:sam subject:pricing in:sent')
         limit = max(1, min(int(limit or 5), self.MAILBOX_LOOKUP_MAX))
         found, failed = [], {}
-        for account in self.config.get('accounts', []):
+        for account in list(self.config.get('accounts', [])):
             if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared'):
                 continue
             source = Gmail(self.config, account)
             try:
                 source.profile()  # fail closed on account routing, as a sync does
                 refs = source.get('messages', {'q': query, 'maxResults': limit}).get('messages') or []
-                events = [e for e in (message_event(account, source.get('messages/' + r['id'], {'format': 'full'}), self.config)
-                                      for r in refs[:limit]) if e]
+                events = []
+                for ref in refs[:limit]:
+                    if not self.account_live(account):  # disconnected while it searched: read no more
+                        break
+                    events += [e for e in [message_event(account, source.get('messages/' + ref['id'], {'format': 'full'}), self.config)] if e]
             except SourceError as error:
                 failed[account['id']] = error.category
                 continue
-            found += self.store.keep_found(account['id'], events)
+            # kept under the account's fence (account_fence): a Disconnect during the search (one search_ask gave up
+            # on goes on in the background) leaves nothing for the removed account
+            with self.account_fence(account) as live:
+                if live:
+                    found += self.store.keep_found(account['id'], events)
         return found, failed
 
     def newer_unchecked(self, event_ids, checked=None):

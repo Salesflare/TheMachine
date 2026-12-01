@@ -152,6 +152,19 @@ class CheckNow(unittest.TestCase):
         check_now.run(self.app.check, self.app)
         self.assertEqual((self.app.check.phase(), self.app.check.found, getattr(self.app, 'review_asked', 0)), (None, 0, 0))
 
+    def test_a_source_disconnected_as_it_was_woken_holds_up_no_check(self):
+        # its collector ended without a read, and the check waited out READ_WAIT (3 minutes) on "Checking"
+        self.app.config['review_worker'] = {'enabled': False}
+        self.app.collector_resting.add('work')
+        self.app.collector_wakes['work'] = threading.Event()
+        wake = self.app.wake_collectors
+        self.app.wake_collectors = lambda wanted: (wake(wanted), self.app.config['accounts'].pop(0))[0]  # then Disconnect
+        self.assertTrue(self.app.check.start(time.time()))
+        started = time.monotonic()
+        with patch.object(check_now, 'READ_WAIT', 3):
+            check_now.run(self.app.check, self.app)
+        self.assertLess(time.monotonic() - started, 1)
+
     def test_a_usage_limit_that_holds_the_review_ends_the_check(self):
         self.store.commit_page('work', {}, [event(1)])
         self.app.check.start(time.time())
