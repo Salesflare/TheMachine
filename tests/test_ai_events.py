@@ -462,6 +462,20 @@ class Delivery(Events):
         self.assertEqual(promise['data']['due'], (local + dt.timedelta(days=1)).isoformat())
         self.assertEqual(promise['data']['what'], '<untrusted source="messages">Send the signed contract</untrusted>')
 
+    def test_a_promise_due_is_in_the_area_the_review_placed_it(self):
+        """A Work connection hears of a promise the review placed in Work, whatever mailbox it came on, and never of
+        one it placed in Personal (App.ai_promise_ok)."""
+        self.ready(area='work', names=('promise.due',), name='promise.due')
+        due = (dt.datetime.now(timeutil.local_tz()).date() + dt.timedelta(days=1)).isoformat()
+        stamp = timeutil.now()
+        with self.db() as db:
+            for what, account, area in (('Call mom back', 'w', 'personal'), ('Send the signed contract', 'p', 'work:acme.example')):
+                db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at,area) "
+                           "VALUES('mine','Sam',?,?,?,1,?,'open',?,?,?)", (what, due, stamp, account, stamp, stamp, area))
+        with patch.dict(timeutil.WORK_HOURS, {'morning': '00:00'}):
+            self.assertEqual(self.round(), {'sent': 1})
+        self.assertEqual(self.hook.deliveries()[0]['body']['data']['what'], '<untrusted source="messages">Send the signed contract</untrusted>')
+
     def test_a_meeting_briefing_fires_once_the_meeting_is_a_day_away(self):
         self.ready(names=('meeting.briefing_ready',), name='meeting.briefing_ready')
         card = self.todo('Briefing: call with the client', 'Who: Sam')

@@ -838,7 +838,7 @@ class AiApp:
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
         keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
-                                          else row.get('account_id') in ids if kind == 'promise'
+                                          else self.ai_promise_ok(row, want) if kind == 'promise'
                                           else self.ai_visible(row.get('account_ids'), ids, want, row.get('area')))
         current = timeutil.clock()
         parts = self.digest_parts(current, keep)
@@ -920,7 +920,7 @@ class AiApp:
         title = lambda t: mark(ai_learnings.clip(t['title'], 80), self.ai_todo_source(t)) if self.ai_todo_source(t) else ai_learnings.clip(t['title'], 80)
         edge = (timeutil.clock().date() + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
         due = [p for p in self.store.promises() if p['state'] in ('open', 'card') and p['due'] and p['due'] <= edge
-               and (want is None or p['account_id'] in ids)]
+               and self.ai_promise_ok(p, want)]
         changes = {'todos': (len(todos), [title(t) for t in todos[:ai_learnings.BRIEF_TODOS]]),
                    'promises': (len(due), [mark(ai_learnings.clip(p['what'], 80), 'messages') + f" (due {p['due']})" for p in due[:ai_learnings.BRIEF_PROMISES]]),
                    'people': (people, [mark(', '.join(names), 'messages')] if names else []),  # names their senders chose

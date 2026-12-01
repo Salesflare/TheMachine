@@ -43,6 +43,7 @@ import re
 import uuid
 
 import timeutil
+from machine.store import row_sides
 from machine.store.facts import suggestion_scope, terms, word_scores
 from machine.text import quoted_in
 
@@ -234,8 +235,8 @@ def context(db, accounts, area, current):
                                          'ORDER BY created_at DESC LIMIT 200', (since,)) if set(json.loads(r['account_ids'] or '[]')) & ids][:120]
     promises = []
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='promises'").fetchone():
-        promises = [dict(r) for r in db.execute("SELECT id,direction,who,what,account_id FROM promises WHERE status='open' LIMIT 100")
-                    if r['account_id'] in ids][:40]
+        promises = [dict(r) for r in db.execute("SELECT id,direction,who,what,account_id,area FROM promises WHERE status='open' LIMIT 100")
+                    if row_sides.promise_side(r, accounts) == area][:40]  # the review's word on it, else its mailbox's
     return todos, promises
 
 

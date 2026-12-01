@@ -135,6 +135,17 @@ class Brief(Taught):
         self.assertLess(len(text.split()), 260)  # about 200 words
         self.assertEqual([r['tool'] for r in self.activity()][-1], 'brief')
 
+    def test_the_brief_places_a_promise_where_the_review_did(self):
+        """A promise the review placed in Personal stays out of a Work connection's brief, whatever mailbox it came on,
+        and one it placed in Work comes in from a personal one (App.ai_promise_ok)."""
+        _, tokens = self.signed_in('read', area='work')
+        due = (timeutil.clock().date() + dt.timedelta(days=2)).isoformat()
+        self.store.promises = lambda: [{'id': 'p1', 'direction': 'mine', 'who': 'Mom', 'what': 'Call back', 'due': due, 'state': 'open', 'account_id': 'w', 'area': 'personal'},
+                                       {'id': 'p2', 'direction': 'mine', 'who': 'Sam', 'what': 'Send the deck', 'due': due, 'state': 'open', 'account_id': 'p', 'area': 'work:acme.example'}]
+        text = self.brief(tokens['access_token'])
+        self.assertNotIn('Call back', text)
+        self.assertIn('<untrusted source="messages">Send the deck</untrusted>', text)
+
     def test_since_the_last_visit(self):
         _, tokens = self.signed_in('read', area='work')
         key = tokens['access_token']

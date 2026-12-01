@@ -94,6 +94,20 @@ class Opportunities(unittest.TestCase):
         return {'propose': True, 'value': value, 'title': title, 'why': why, 'work': work,
                 'quotes': [{'source': f'E{a}', 'quote': 'our mailer boxes cost 12% more'}, {'source': f'E{b}', 'quote': 'mailer boxes at 0.41'}]}
 
+    def test_an_areas_open_promises_are_placed_by_the_reviews_word(self):
+        """The judging turn's open promises: in the area the review placed them, else their mailbox's
+        (row_sides.promise_side)."""
+        with self.store.connect() as db:
+            add = ("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at,area) "
+                   "VALUES('mine','Sam',?,?,1,?,'open',?,?,?)")
+            at = timeutil.now()
+            for what, account, area in (('Send the quote', 'w', None), ('Bring the cake', 'w', 'personal'), ('Send the invoice', 'p', 'work:Larkspur')):
+                db.execute(add, (what, at, account, at, at, area))
+            work = [p['what'] for p in opportunities.context(db, ACCOUNTS, 'work', timeutil.clock())[1]]
+            home = [p['what'] for p in opportunities.context(db, ACCOUNTS, 'personal', timeutil.clock())[1]]
+        self.assertCountEqual(work, ['Send the quote', 'Send the invoice'])
+        self.assertEqual(home, ['Bring the cake'])
+
     def test_off_by_default(self):
         self.app.config['review_worker'] = {'enabled': True}
         self.assertIsNone(self.app.opportunity_step())

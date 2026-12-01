@@ -486,10 +486,10 @@ def briefings_ready(app, db, connection, args, since, at):
 def promises_due(app, db, connection, args, since, at):
     """An open promise due tomorrow, in the area, from the owner's morning the day before (or when it was noted, if
     later). Again when its date moves."""
-    ids, want = app.ai_accounts(connection, args.get('area'))
+    want = app.ai_accounts(connection, args.get('area'))[1]
     hour, minute = timeutil.hour_minute(timeutil.WORK_HOURS.get('morning') or '08:00')
-    for p in app.store.promises():
-        if p['state'] not in ('open', 'card') or not p.get('due') or (want is not None and p['account_id'] not in ids):
+    for p in app.store.promises():  # in the area by the review's word, else its mailbox's (App.ai_promise_ok)
+        if p['state'] not in ('open', 'card') or not p.get('due') or not app.ai_promise_ok(p, want):
             continue
         try:
             due = dt.date.fromisoformat(p['due'])

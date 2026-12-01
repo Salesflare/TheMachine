@@ -33,6 +33,7 @@ import memory_use
 import person_summary
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
+from machine.store import row_sides
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
 from timeutil import now
@@ -188,12 +189,14 @@ def promises(app, about, room):
     if not accounts or not (nodes or hits):
         return _block([], [])
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=CLOSED_DAYS)).isoformat()
-    with app.store.connect() as db:
+    area, configured = about['area'], app.config.get('accounts', [])
+    with app.store.connect() as db:  # an area: the review's word on a promise, else its mailbox's (row_sides.promise_side)
         rows = [dict(r) for r in db.execute(
-            'SELECT p.id,p.direction,p.who,p.what,p.due,p.status,p.event_id,p.updated_at,p.together,p.suggestion_id,e.occurred_at made_at,e.kind,e.metadata,'
-            's.status card_status FROM promises p JOIN events e ON e.id=p.event_id LEFT JOIN suggestions s ON s.id=p.suggestion_id '
-            f"WHERE e.deleted=0 AND p.account_id IN ({_marks(accounts)}) AND (p.status IN ('open','carded') OR p.updated_at>=?) "
-            'ORDER BY e.occurred_at DESC,p.id DESC', (*accounts, since))]
+            'SELECT p.id,p.direction,p.who,p.what,p.due,p.status,p.event_id,p.updated_at,p.together,p.suggestion_id,p.account_id,p.area,'
+            'e.occurred_at made_at,e.kind,e.metadata,s.status card_status FROM promises p JOIN events e ON e.id=p.event_id '
+            "LEFT JOIN suggestions s ON s.id=p.suggestion_id WHERE e.deleted=0 AND (p.status IN ('open','carded') OR p.updated_at>=?) "
+            'ORDER BY e.occurred_at DESC,p.id DESC', (since,))
+            if (row_sides.promise_side(r, configured) == area if area else r['account_id'] in accounts)]
         on = set()
         if nodes and rows:
             nodes = _on(db, nodes)
