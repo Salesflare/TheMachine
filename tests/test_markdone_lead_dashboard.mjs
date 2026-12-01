@@ -38,6 +38,8 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
   await page.locator('#task-cl-done .cl-row').first().waitFor();
+  // and the rest: a page's first drawing has only the to-dos that fit a screen (shell-render.js firstCards)
+  await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&!!drawnWhole);
   const card=id=>page.locator('#task-'+id);
   const lead=async id=>(await card(id).locator('.actions').first().locator(':scope>button.primary,:scope>a.primary').allInnerTexts()).map(x=>x.trim());
   const menu=async id=>(await card(id).locator('.more-menu [data-choice]').evaluateAll(b=>b.map(x=>x.dataset.choice)));

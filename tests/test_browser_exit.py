@@ -2,7 +2,7 @@
 sites go that way, the owner-only upgrade at /api/exit, straight out while the computer is away (the sign-in dialog
 asking for it), challenges counted after a site's way out changed, and a page Chromium opens
 through the Machine's listener, the real upgrade and a stand-in for the desktop app, where the site sees the stand-in's
-address. Offline: only 127.0.0.1 and 127.0.0.2."""
+connections. Offline: only 127.0.0.1."""
 import http.client
 import http.server
 import json
@@ -28,6 +28,7 @@ import served
 
 CHROME = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome-stable') or shutil.which('chromium-browser')
 HOST = 'machine.example:8443'
+COMPUTER_PORTS = set()  # the local ports of the stand-in computer's open connections to sites (Peer)
 OWNER = {'Host': HOST, 'Tailscale-User-Login': 'owner@example.com'}
 UPGRADE = {**OWNER, 'Origin': 'https://' + HOST, 'Connection': 'Upgrade', 'Upgrade': x.PROTOCOL}
 
@@ -181,10 +182,12 @@ def socks(port, host, target_port):
 
 class Peer:
     """A stand-in for the desktop app's side (its exit.rs): the upgrade with the owner's headers, HELLO, and the
-    streams it is asked for, connected from `source` (the app checks addresses itself; this stand-in allows these)."""
+    streams it is asked for (the app checks addresses itself; this stand-in allows these). The site tells its
+    connections from the Machine's by their ports (COMPUTER_PORTS): a second loopback address such as 127.0.0.2 is
+    Linux's only, macOS has 127.0.0.1 alone."""
 
-    def __init__(self, port, resolve, source='127.0.0.2', headers=UPGRADE):
-        self.resolve, self.source, self.outs, self.lock = resolve, source, {}, threading.Lock()
+    def __init__(self, port, resolve, headers=UPGRADE):
+        self.resolve, self.outs, self.lock = resolve, {}, threading.Lock()
         self.sock = socket.create_connection(('127.0.0.1', port), timeout=30)
         self.sock.sendall(('GET /api/exit HTTP/1.1\r\n' + ''.join(f'{k}: {v}\r\n' for k, v in headers.items()) + '\r\n').encode())
         head = b''
@@ -216,10 +219,11 @@ class Peer:
                 if kind == x.OPEN:
                     want = json.loads(payload)
                     try:
-                        out = socket.create_connection((self.resolve(want['host']), want['port']), 5, source_address=(self.source, 0))
+                        out = socket.create_connection((self.resolve(want['host']), want['port']), 5)
                     except OSError:
                         self.send(x.REFUSED, sid, b'unreachable')
                         continue
+                    COMPUTER_PORTS.add(out.getsockname()[1])  # before OPENED: nothing reaches the site before it
                     self.outs[sid] = out
                     self.send(x.OPENED, sid)
                     threading.Thread(target=self.pump, args=(sid, out), daemon=True).start()
@@ -240,6 +244,7 @@ class Peer:
         except OSError:
             pass
         finally:
+            COMPUTER_PORTS.discard(out.getsockname()[1])  # its port may go to a connection of the Machine's next
             out.close()  # only here: closed by another thread, its number could go to a new socket this one then reads
 
     def close(self, bye=None):
@@ -263,7 +268,7 @@ class Seen(http.server.BaseHTTPRequestHandler):
     paths = []
 
     def do_GET(self):
-        Seen.peers.append(self.client_address[0])
+        Seen.peers.append('computer' if self.client_address[1] in COMPUTER_PORTS else 'machine')
         Seen.paths.append(self.path)
         body = b'<!doctype html><title>Site</title><p>The site page</p><img src="/read.png">'
         self.send_response(200)
@@ -340,7 +345,7 @@ class Served(unittest.TestCase):
             answer += part
         conn.close()
         self.assertIn(b'The site page', answer)
-        self.assertEqual(Seen.peers, ['127.0.0.2'])
+        self.assertEqual(Seen.peers, ['computer'])
         # a site that isn't listed goes out from the Machine itself
         code, conn = socks(port, '127.0.0.1', site.server_address[1])
         self.assertEqual(code, 0)
@@ -348,12 +353,12 @@ class Served(unittest.TestCase):
         while conn.recv(65536):
             pass
         conn.close()
-        self.assertEqual(Seen.peers, ['127.0.0.2', '127.0.0.1'])
+        self.assertEqual(Seen.peers, ['computer', 'machine'])
         # the app refuses one: the browser is told no, and it doesn't go straight out instead
         code, conn = socks(port, 'no.exit.test', 1)
         conn.close()
         self.assertEqual(code, 2)
-        self.assertEqual(Seen.peers, ['127.0.0.2', '127.0.0.1'])
+        self.assertEqual(Seen.peers, ['computer', 'machine'])
 
     def test_while_the_computer_is_away_a_listed_site_goes_straight_out_at_once(self):
         site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), KeptSeen)
@@ -378,7 +383,7 @@ class Served(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertLess(time.monotonic() - begun, 5)  # no wait for the computer
             self.assertIn(b'The site page', fetch(kept))  # a kept-alive connection, straight out
-            self.assertEqual(Seen.peers, ['127.0.0.1'])
+            self.assertEqual(Seen.peers, ['machine'])
             # the computer connects: the direct one is closed, and the browser's next one goes through it
             self.peer = Peer(self.port, lambda host: '127.0.0.1').start()
             self.addCleanup(self.peer.close)
@@ -388,7 +393,7 @@ class Served(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn(b'The site page', fetch(conn))
             conn.close()
-            self.assertEqual(Seen.peers, ['127.0.0.1', '127.0.0.2'])
+            self.assertEqual(Seen.peers, ['machine', 'computer'])
             # a challenge right after that switch is one to count, once; with the computer there all along, none
             self.assertEqual(x.challenge(self.app.config, 'www.exit.test', 'signin'), ('other', 'direct', 'computer'))
             self.assertIsNone(x.challenge(self.app.config, 'www.exit.test', 'signin'))
@@ -403,10 +408,10 @@ class Served(unittest.TestCase):
             self.assertEqual(code, 0)
             fetch(conn)
             conn.close()
-            self.assertEqual(Seen.peers[-1], '127.0.0.1')
+            self.assertEqual(Seen.peers[-1], 'machine')
             self.assertEqual(x.challenge(self.app.config, 'login.www.exit.test', 'wall'), ('other', 'computer', 'direct'))
 
-    @unittest.skipUnless(CHROME and sys.platform.startswith('linux'), 'needs Chromium, and 127.0.0.2 (Linux)')
+    @unittest.skipUnless(CHROME and os.name == 'posix', 'needs Chromium, and process groups (Linux, macOS) to end it')
     def test_chromium_through_the_machine_and_the_computer_sees_the_computers_address(self):
         site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Seen)
         threading.Thread(target=site.serve_forever, daemon=True).start()
@@ -445,9 +450,9 @@ class Served(unittest.TestCase):
                     time.sleep(0.1)
             return Seen.paths
         self.assertIn('/read.png', load(f'http://page.exit.test:{site.server_address[1]}/'))
-        self.assertEqual(set(Seen.peers), {'127.0.0.2'})  # the site saw the computer's address only
+        self.assertEqual(set(Seen.peers), {'computer'})  # the site saw the computer's address only
         self.assertIn('/read.png', load(f'http://127.0.0.1:{site.server_address[1]}/'))
-        self.assertEqual(set(Seen.peers), {'127.0.0.1'})  # not listed: straight out from the Machine
+        self.assertEqual(set(Seen.peers), {'machine'})  # not listed: straight out from the Machine
 
 
 class SignInDialog(unittest.TestCase):

@@ -576,6 +576,7 @@ class DirectTest(Base):
     def serving(self):
         self.take_over()
         cli.ensure_app_caller(self.broker, self.tmp / 'vault')
+        self.assertLess(len(os.fsencode(runtime_socket())), 104, 'the socket path fits macOS (104 bytes)')
         server, _ = serve(self.broker, runtime_socket())
         self.addCleanup(lambda: (self.broker.stop.set(), self.broker.wake.set(), server.shutdown(), server.server_close()))
 

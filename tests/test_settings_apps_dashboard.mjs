@@ -24,6 +24,8 @@ const MAC_SAFARI='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/60
 const WINDOWS_EDGE='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0';
 const LINUX_FIREFOX='Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
 const CHROMEBOOK='Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+// A computer's Chromium on Linux, whatever system runs the test (headless Chromium names its own: Mac on the macOS run)
+const LINUX_CHROME='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 // The desktop app as the Machine hands it to a browser with this User-Agent (desk.app), once per agent
 const deskFor=new Map(),desktopApp=ua=>{if(!deskFor.has(ua))deskFor.set(ua,JSON.parse(execFileSync('python3',['-c','import json,sys;from machine.delivery import desk;print(json.dumps(desk.app(sys.argv[1])))',ua||''],{cwd:new URL('..',import.meta.url)}).toString()));return deskFor.get(ua)};
 const DL='https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-';
@@ -79,7 +81,7 @@ try{
    await page.evaluate(d=>dispatchEvent(new CustomEvent('machinedesktop',{detail:d})),detail);
    await page.locator('#toast.show',{hasText:text}).waitFor()}
   await context.close()}
- for(const [name,ua,width,want] of [['computer',null,1440,['ios','android']],['narrow',null,390,['ios','android']],['iphone',IPHONE,390,['ios']],['android',ANDROID,390,['android']],['in-app',IPHONE+' TheMachineApp/1.0',390,[]]]){
+ for(const [name,ua,width,want] of [['computer',LINUX_CHROME,1440,['ios','android']],['narrow',LINUX_CHROME,390,['ios','android']],['iphone',IPHONE,390,['ios']],['android',ANDROID,390,['android']],['in-app',IPHONE+' TheMachineApp/1.0',390,[]]]){
   store=STORE;
   const context=await browser.newContext({viewport:{width,height:844},...(ua?{userAgent:ua}:{})}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
@@ -88,7 +90,7 @@ try{
   for(const scheme of ['light','dark']){await page.emulateMedia({colorScheme:scheme});
    assert.equal(await selected(page),'Apps');
    assert.deepEqual(await stores(page),want,name);
-   // a computer (this headless browser says Linux): the three systems, Linux its own
+   // a computer (a Linux one by its User-Agent): the three systems, Linux its own
    assert.deepEqual(await desks(page),['computer','narrow'].includes(name)?['windows','mac','linux']:[],name+': desktop app');
    if(['computer','narrow'].includes(name)){
     assert.deepEqual((await deskRows(page)).map(r=>r.slice(0,6)),[['windows','Windows',[],'Download',DESK_FILES.windows,false],['mac','Mac',[],'Download',DESK_FILES.mac,false],

@@ -210,7 +210,7 @@ WAITS = {
     'tests/test_todo_move_area_dashboard.mjs': 1,
     'tests/test_todo_stuck_details_dashboard.mjs': 1,
     'tests/test_todo_use_sources_dashboard.mjs': 1,
-    'tests/test_touch_hover_dashboard.mjs': 3,
+    'tests/test_touch_hover_dashboard.mjs': 2,
     'tests/test_ux_dashboard.mjs': 6,
     'tests/test_voice_input_dashboard.mjs': 20,
     'tests/test_voice_saved_dashboard.mjs': 1,

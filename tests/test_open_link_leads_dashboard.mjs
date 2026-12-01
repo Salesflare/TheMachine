@@ -37,6 +37,8 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
   await page.locator('#task-left').waitFor();
+  // and the rest: a page's first drawing has only the to-dos that fit a screen (shell-render.js firstCards)
+  await page.waitForFunction(()=>typeof drawnWhole!=='undefined'&&!!drawnWhole);
   const row=id=>page.locator('#task-'+id+' .actions').first(),why=`at ${width}`;
   const lead=async id=>(await row(id).locator(':scope>button.primary,:scope>a.primary').allInnerTexts()).map(x=>x.replace('↗','').trim());
   for(const id of ['left','two']){

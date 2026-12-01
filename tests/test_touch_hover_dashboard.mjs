@@ -20,6 +20,10 @@ const errors=[];let browser;
 const look=page=>page.evaluate(()=>{const bg=q=>getComputedStyle(document.querySelector(q)).backgroundColor,r=q=>document.querySelector(q).getBoundingClientRect();
  return {fold:bg('#graph-fold'),row:bg('nav [data-tab="people"]'),gap:r('#graph-fold').left-r('nav [data-tab="people"] .nl').right}});
 const clear=c=>c==='transparent'||Number((/\/\s*([\d.e-]+)\)$|rgba\([^)]*,\s*([\d.e-]+)\)$/.exec(c)||[])[1]??(/rgba\([^)]*,\s*([\d.e-]+)\)$/.exec(c)||[])[1]??1)<0.01;  // none, or the last of a press fading out
+// The same in the page: the chevron and the Graph row both clear, with no fade still running on them (a fade only just
+// begun can still read as its end for a moment)
+const CLEARED=`(()=>{const clear=${clear};return ['#graph-fold','nav [data-tab="people"]'].every(q=>{const el=document.querySelector(q);
+ return !el.getAnimations().some(a=>a.playState!=='finished')&&clear(getComputedStyle(el).backgroundColor)})})()`;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const width of [390,360]){
@@ -29,7 +33,9 @@ try{
   await page.goto(base);await page.locator('#task-'+cards[0].id).waitFor();
   assert.ok(await page.evaluate(()=>matchMedia('(hover:none)').matches),'a touch screen');
   await page.locator('#drawer-open').tap();await page.waitForTimeout(450);
-  for(let i=0;i<2;i++){await page.locator('#graph-fold').tap();await page.waitForTimeout(600);
+  // after each tap the press fades out (shell-sidebar.css :active): wait until it has, as long as a slow runner takes,
+  // then look; a hover that sticks never clears, and the checks below say so
+  for(let i=0;i<2;i++){await page.locator('#graph-fold').tap();await page.waitForFunction(CLEARED,null,{timeout:5000}).catch(()=>{});
    const l=await look(page);assert.ok(clear(l.fold),`no box left on the chevron after a tap at ${width}: ${l.fold}`);assert.ok(clear(l.row),`no highlight left on the row at ${width}: ${l.row}`);
    assert.ok(l.gap>=1,`the chevron's box starts after the word Graph at ${width}: ${l.gap}`)}
   if(process.env.TOUCH_SHOT)await page.screenshot({path:`${process.env.TOUCH_SHOT}-${width}.png`,clip:{x:0,y:0,width,height:520}});

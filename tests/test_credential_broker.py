@@ -261,7 +261,11 @@ class Base(unittest.TestCase):
         os.chmod(self.tmp, 0o700)
         # never this computer's own OpenClaw, keyring folder or vault: a home of its own, no OpenClaw state dir
         environ = {k: v for k, v in os.environ.items() if k != 'OPENCLAW_STATE_DIR'}
-        environ.update(HOME=str(self.tmp / 'home'), XDG_RUNTIME_DIR=str(self.tmp / 'xdg'))
+        # a runtime folder as short as a real one (/run/user/<uid>): a socket's path has 104 bytes on macOS, and the
+        # sign-in service's under macOS's temp folder (/var/folders/../T/broker-test-../xdg/..) took more
+        runtime = Path(tempfile.mkdtemp(prefix='xdg-', dir='/tmp' if os.path.isdir('/tmp') else None))
+        self.addCleanup(shutil.rmtree, runtime, True)
+        environ.update(HOME=str(self.tmp / 'home'), XDG_RUNTIME_DIR=str(runtime))
         patcher = unittest.mock.patch.dict(os.environ, environ, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
