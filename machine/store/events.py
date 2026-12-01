@@ -293,6 +293,9 @@ def add_ai_request(db, account, key, stamp, title, text, meta):
     return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
 
 
+PERSONAL_MIN, PERSONAL_SHARE = 3, 0.8  # a project is surely Personal from this many messages of Personal accounts, and this share
+
+
 class EventsStore:
     """Store methods for the events table and the sync checkpoints."""
 
@@ -922,6 +925,24 @@ class EventsStore:
             result.append((keys, row))
         return sorted(result, key=lambda x: (x[1]['start'], x[1]['id']))
 
+    def _personal_projects(self, db, nodes):
+        """Which of these project nodes are surely the owner's Personal ones: off any board, at least PERSONAL_MIN
+        messages filed under them came from Personal accounts, and at least PERSONAL_SHARE of those from a Work or
+        Personal account did. A client project with a mail or two to a personal address is not."""
+        pids = sorted({int(n.split(':', 1)[1]) for n in nodes if str(n).startswith('project:') and str(n).split(':', 1)[1].isdigit()})
+        if not pids:
+            return set()
+        sides = {a.get('id'): graph.account_side(a) for a in ((getattr(self, 'config', None) or {}).get('accounts') or [])
+                 if isinstance(a, dict) and a.get('id')}
+        if 'board_id' in {r[1] for r in db.execute('PRAGMA table_info(projects)')}:
+            pids = [r[0] for r in db.execute('SELECT id FROM projects WHERE board_id IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps(pids),))]
+        count = collections.defaultdict(collections.Counter)
+        for pid, account, n in db.execute('SELECT ep.project_id,e.account_id,COUNT(*) FROM event_projects ep JOIN events e ON e.id=ep.event_id '
+                                          'WHERE ep.project_id IN (SELECT value FROM json_each(?)) GROUP BY 1,2', (json.dumps(pids),)):
+            count[pid][sides.get(account)] += n
+        return {f'project:{pid}' for pid, c in count.items()
+                if c['personal'] >= PERSONAL_MIN and c['personal'] >= PERSONAL_SHARE * (c['personal'] + c['work'])}
+
     def _calendar_links(self, rows):
         """The Graph behind each meeting, for links in its details: each guest the Graph knows gets their node
         (`node_id` on `with`), and the meeting carries its organizations and open projects (`orgs`, `projects`:
@@ -948,10 +969,12 @@ class EventsStore:
         except sqlite3.OperationalError:
             return  # no Graph yet
         per, projects_of = collections.defaultdict(list), collections.defaultdict(list)
+        accounts = {a.get('id'): a for a in ((getattr(self, 'config', None) or {}).get('accounts') or []) if isinstance(a, dict)}
         for r in found:
             per[r['event_id']].append(r)
         for who, node, name in on_people:
             projects_of[who].append((node, name))
+        pending, doubtful = [], {}  # each meeting's projects; per meeting, the ones only its guests brought that may be Personal
         for row in rows:
             emails, orgs, projects, theirs, outside = {}, {}, {}, {}, 0
             for event_id, node, name in filed:
@@ -978,9 +1001,15 @@ class EventsStore:
                     projects.setdefault(r['id'], r['name'])
             # A project of its people is what the meeting is about when several of them are on it together, or when it is
             # one outside guest's and they are the only one: a teammate on every project doesn't make each one this meeting's.
+            # Never one of the owner's Personal projects on a Work meeting, or through teammates alone: teammates end up
+            # on the owner's own projects (a reply in a team chat thread filed under a home project). Filed with the
+            # meeting, it shows all the same.
+            work = graph.account_side(accounts.get(row.get('account_id')) or {}) == 'work'
             for node, (name, many, outsider) in sorted(theirs.items(), key=lambda kv: -kv[1][1]):
-                if many >= 2 or (outsider and outside == 1):
-                    projects.setdefault(node, name)
+                if (many >= 2 or (outsider and outside == 1)) and node not in projects:
+                    projects[node] = name
+                    if work or not outsider:
+                        doubtful.setdefault(row['id'], set()).add(node)
             out, nodes = [], {}
             for w in row['with']:
                 if 'email:' + w['email'].lower() in rooms:
@@ -1004,7 +1033,19 @@ class EventsStore:
             if orgs:
                 row['orgs'] = [{'node_id': k, 'name': str(v)[:80]} for k, v in orgs.items()][:6]
             if projects:
-                row['projects'] = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items()][:6]
+                pending.append((row, projects))
+        # Only the projects that came through the guests alone onto a Work or teammates-only meeting are checked
+        personal = set()
+        if doubtful:
+            try:
+                with self.connect() as db:
+                    personal = self._personal_projects(db, set().union(*doubtful.values()))
+            except sqlite3.OperationalError:
+                personal = set()
+        for row, projects in pending:
+            shown = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items() if k not in (personal & doubtful.get(row['id'], set()))][:6]
+            if shown:
+                row['projects'] = shown
 
     def name_slack_titles(self, account_id, ids=None):
         """Writes stored Slack titles again with people's names in place of member ids ("#DM U02AB3CD4: hi" becomes
