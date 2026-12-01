@@ -67,7 +67,8 @@ try{
   assert.deepEqual(await places(page),was,at+': nothing on the card moves');
   assert.ok(f.left>=0&&f.right<=width&&f.top<title[0].y&&f.bottom>title.at(-1).y+title.at(-1).h-2,at+': it covers the title and stays on the screen');
   // It grows with what is typed and never gets smaller than the title it covers
-  await page.keyboard.press('End');await page.keyboard.type(', and ask about the new loading dock and the two extra shifts for next week so it is all in one place');
+  // to the end of the selected title: the right arrow, as on every system (End moves nothing in a Mac's text field)
+  await page.keyboard.press('ArrowRight');await page.keyboard.type(', and ask about the new loading dock and the two extra shifts for next week so it is all in one place');
   const g=await field(page);await page.evaluate(()=>document.querySelector('#twin').remove());await shot(page,`card-${name}-2-longer`);
   assert.equal(g.cut,false,at+': longer, still all of it');assert.ok(g.bottom>f.bottom,at+': grown');near(g.top,f.top,1,at+': grown down');assert.deepEqual(await places(page),was,at+': nothing moves while it grows');
   await page.locator(FIELD).fill('x');const x=await field(page);await page.evaluate(()=>document.querySelector('#twin').remove());
