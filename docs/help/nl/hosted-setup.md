@@ -27,7 +27,7 @@ Je eerste to-do's verschijnen daar: je Machine controleert eerst je nieuwste e-m
 
 Tijdens de installatie wordt alleen naar verplichte gegevens gevraagd. Daarna vind je op de installatiepagina onder **Altijd meer toevoegen** de optie **Meer bronnen**, zoals Slack, WhatsApp, GitHub, [Telegram](telegram.md) en [Codex](hand-to-agent.md). Je dashboard stelt ook bronnen voor als dat handig is, zoals GitHub wanneer er steeds meer e-mail over binnenkomt.
 
-Als je Machine klaar is, verschijnt bovenaan **Open je dashboard**. Met **Toevoegen aan Claude** kun je Claude vragen stellen over je e-mail en to-do's. Wil je meldingen ontvangen? Voeg The Machine toe aan het beginscherm van je telefoon. Bekijk [De app installeren en meldingen aanzetten](phone-app.md).
+Als je Machine klaar is, verschijnt bovenaan **Open je dashboard**. Met **Toevoegen aan Claude** kun je Claude vragen stellen over je e-mail en to-do's. Wil je meldingen ontvangen? Voeg The Machine toe aan het beginscherm van je telefoon. Bekijk [Installeer de app en zet meldingen aan](phone-app.md).
 
 ## Een bron aanvragen
 

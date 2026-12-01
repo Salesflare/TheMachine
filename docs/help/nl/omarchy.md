@@ -18,4 +18,4 @@ Het staat standaard aan in een browser of de desktop-app op die computer, en uit
 
 Alleen het kleurenbestand dat Omarchy voor het huidige thema schrijft. Aan de instellingen van Omarchy zelf verandert niets, en op een computer zonder Omarchy verschijnt de optie niet.
 
-Installeer het dashboard als app om het in de Omarchy-launcher bij je andere apps te hebben. Zie [De app installeren en meldingen aanzetten](phone-app.md).
+Installeer het dashboard als app om het in de Omarchy-launcher bij je andere apps te hebben. Zie [Installeer de app en zet meldingen aan](phone-app.md).
