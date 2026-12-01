@@ -291,6 +291,12 @@ try{
   assert.equal(await box(page).getByRole('button',{name:'Allow notification access'}).count(),0,'not the button that did nothing');
   assert.equal(await box(page).getByText(/^Connected/).count(),0,'no phone on the Machine: not Connected');
   await shot(page,`android-notes-removed-${width}x${height}`);
+  // its tile tapped while the list of sources reloads (a phone's yes and a Remove drop it): read again, never a TypeError
+  await box(page).locator('[data-connect-back]').first().click();
+  await box(page).locator('[data-connect-signin="android"]').waitFor();
+  await page.evaluate(()=>{connectList=null});
+  await box(page).locator('[data-connect-signin="android"]').click();
+  await box(page).getByText('Waiting for the phone').waitFor({timeout:10000});
   // Try again: the app's new token makes the Machine's phone, which sends its first batch only after 20 s
   await page.clock.install();
   connectors=[{id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phone_waiting:true,
