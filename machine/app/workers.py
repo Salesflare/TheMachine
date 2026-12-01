@@ -18,12 +18,14 @@ import fact_ties
 import help_chat
 import model_service
 import help_topics
+import imap_mail
 import linkedin_connections
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
+from machine.sources import phone_app
 from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
@@ -36,6 +38,7 @@ import ms_photos
 import next_actions
 import openclaw_records
 import retention
+import shared_connectors
 from sources import credential, gog_read, SourceError
 import team_learnings
 from timeutil import local_tz, now
@@ -116,6 +119,17 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker')
 # beside settings that stay as they were. Anything else changed, or a source with a process or store of its own, still
 # restarts. The services below keep a process or store of their own that only a start sets up.
 LIVE_SKIP = frozenset({'android', 'gateway', 'telegram', 'signal', 'whatsapp'})
+RETIRE_WAIT = 20  # seconds a Disconnect waits for a read under way (retire_account) before it restarts instead
+
+
+def live_removal(accounts, account):
+    """Whether the running app can stop reading this account itself when it is disconnected (retire_account), with no
+    restart. Not a source in LIVE_SKIP, which a start sets up (the app's own phone feed is not one of them: nothing of
+    its own starts, and phone_notifications takes it live). Not the owner's own connection that a Fleet share rests
+    behind (shared_connectors.covered_by): that share reads again then, and only a start sets it up."""
+    if account.get('service') in LIVE_SKIP and not (account.get('service') == 'android' and account.get('transport') == phone_app.TRANSPORT):
+        return False
+    return not any(shared_connectors.covered_by(accounts, a) == account.get('id') for a in accounts)
 
 
 def live_additions(running, saved):
@@ -183,6 +197,44 @@ class WorkersApp:
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
         LOG.info('accounts added without a restart: %d', len(accounts))
+
+    def retire_account(self, account_id):
+        """A disconnected account (connect_remove, after config.json lost it) stops in the running app: it leaves the
+        running config, the start's settings for it go, and its collector (or ability check) ends at its next look,
+        never reading again; one resting between reads, as the phone's does, looks now. Returns False when it takes a
+        restart instead (live_removal). Connecting it again afterwards starts a new collector (adopt_accounts)."""
+        accounts = self.config.get('accounts') or []
+        account = next((a for a in accounts if a.get('id') == account_id), None)
+        if account is None:
+            return True  # the running app never read it
+        if not live_removal(accounts, account):
+            return False
+        # A read under way finishes first, while the account is still in the running config (its rows get their side
+        # as any read's); one that starts after finds it retired inside the same lock (sync_retrying) and reads nothing.
+        # A read that runs past RETIRE_WAIT: the restart stops it, as before.
+        lock = self.sync_lock(account_id)
+        if not lock.acquire(timeout=RETIRE_WAIT):
+            LOG.info('live removal waits on a read account=%s: restarting instead', account_id)
+            return False
+        try:
+            with self.__dict__.setdefault('config_following', threading.Lock()):  # follow_config adds to the same list
+                accounts[:] = [a for a in accounts if a is not account]  # in place: the store reads the same list
+                self.__dict__.setdefault('retired_accounts', []).append(account)  # the collector's own object (collector_retired)
+        finally:
+            lock.release()
+        imap_mail.forget(account)  # its kept IMAP connection closes: connected again, it signs in afresh
+        store = getattr(self, 'store', None)  # an App made without one (a tool's, a test's): only the config
+        getattr(store, 'exclusions', {}).pop(account_id, None)
+        ids = getattr(store, 'owner_user_ids', None)
+        if ids is not None and account.get('service') == 'slack' and account.get('user_id') and not any(
+                a.get('service') == 'slack' and a.get('user_id') == account['user_id'] for a in accounts):
+            ids.discard(account['user_id'])
+        self.__dict__.get('slack_sources', {}).pop(account_id, None)
+        self.collector_wake(account_id)  # its rest (or its wait for a push) ends now: it sees it is retired and stops
+        if store is not None:
+            self.note_connections()
+        LOG.info('account removed without a restart account=%s', account_id)
+        return True
 
     def plain_keys_worker(self):
         """Once after the update: the messages kept before get their routing keys in the clear (machine/store/plain_keys.py),

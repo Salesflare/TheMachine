@@ -478,8 +478,9 @@ class ReconnectDisconnectTest(unittest.TestCase):
             self.app.action('connect_remove', {'account': 'work-slack'})  # not from the dashboard
         with patch_everywhere(assistant, 'restart_self', return_value=True) as restart:
             self.assertEqual(self.app.action('connect_remove', {'account': 'work-slack'}, owner_dashboard=True),
-                             {'removed': 'work-slack', 'restarting': True})
-        restart.assert_called_once()
+                             {'removed': 'work-slack', 'live': True, 'restarting': False})
+        restart.assert_not_called()  # the running app stops reading it itself (test_live_removal.py)
+        self.assertEqual([a['id'] for a in self.app.config['accounts']], ['work-gmail', 'hosted-outlook'])
         self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['work-gmail', 'hosted-outlook'])
         self.assertIn('work-slack', self.path.with_name('config.json.bak').read_text())
         with self.assertRaisesRegex(ValueError, 'not connected'):

@@ -243,8 +243,14 @@ class ConnectApp:
                     self.forget_device_grant(account)
                 if account.get('transport') == phone_app.TRANSPORT:  # its phones' tokens end with it
                     self.store.phone_revoke(why='disconnected')
-            LOG.info('connect removed account=%s', account['id'])
-            return {'removed': account['id'], 'restarting': restart_self(3)}
+            # The running app stops reading it itself (retire_account); only a source a start sets up still restarts
+            try:
+                live = self.retire_account(account['id'])
+            except Exception as error:  # noqa: BLE001 - a restart stops it, as before
+                LOG.warning('live removal not taken account=%s error=%s', account['id'], type(error).__name__)
+                live = False
+            LOG.info('connect removed account=%s live=%s', account['id'], live)
+            return {'removed': account['id'], 'live': live, 'restarting': False if live else restart_self(3)}
         if name == 'connect_start':
             # `name`, since the dashboard's requests carry their own `source` (always "dashboard")
             source = args.get('name') if isinstance(args.get('name'), str) else args.get('source')

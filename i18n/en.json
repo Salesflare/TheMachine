@@ -1519,6 +1519,7 @@
  "Disconnect {}? It stops syncing. What it already brought in stays.": "Disconnect {}? It stops syncing. What it already brought in stays.",
  "Disconnect ↗": "Disconnect ↗",
  "Disconnected lately": "Disconnected lately",
+ "Disconnected.": "Disconnected.",
  "Disconnected. Restart the service to stop syncing it.": "Disconnected. Restart the service to stop syncing it.",
  "Disconnected. Restarting…": "Disconnected. Restarting…",
  "Dismiss": "Dismiss",

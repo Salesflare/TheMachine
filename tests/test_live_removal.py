@@ -1,0 +1,220 @@
+"""Disconnect (connect_remove) stops a source in the running app, without restarting the service
+(WorkersApp.retire_account): disconnecting the phone and connecting it again restarted the whole Machine, and its
+dashboard said "Your Machine is restarting." Its collector ends and never reads again; the same id connected again is
+a new collector. Sources a start sets up, and a connection a Fleet share rests behind, still restart."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+import assistant
+import machine.app.sync as machine_app_sync
+import machine.app.workers as machine_app_workers
+import machine.main as machine_main
+from machine.sources import phone_app
+from seams import patch_everywhere
+
+PHONE = {'id': 'phone', 'service': 'android', 'transport': phone_app.TRANSPORT, 'boundary': 'personal:phone', 'poll_seconds': 3600}
+MAIL = {'id': 'work', 'service': 'gmail'}
+
+
+class LiveRemoval(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / 'config.json'
+        self.path.write_text(json.dumps({'accounts': [MAIL, PHONE], 'database': str(Path(temp.name) / 'events.sqlite')}))
+        self.app = app = object.__new__(assistant.App)
+        app.config, app.config_path = json.loads(self.path.read_text()), self.path
+        app.config_stamp = self.path.stat().st_mtime_ns
+        app.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        app.store.accounts, app.store.exclusions, app.store.owner_user_ids = app.config['accounts'], {'phone': ['x'], 'work': ['y']}, set()
+        app.stop = threading.Event()
+        self.addCleanup(app.stop.set)
+        app.collector_wakes, app.collector_reads, app.collector_resting = {}, {}, set()
+        self.restarts = []
+        restart = patch_everywhere(assistant, 'restart_self', side_effect=lambda delay=5: self.restarts.append(delay) or True)
+        restart.start()
+        self.addCleanup(restart.stop)
+
+    def remove(self, account_id):
+        return self.app.action('connect_remove', {'account': account_id}, owner_dashboard=True)
+
+    def test_disconnecting_the_phone_stops_its_reads_without_a_restart(self):
+        reads = []
+        self.app.read_account = lambda account, source: reads.append(account['id']) or {'mode': 'incremental', 'events': 0}
+        self.app.store.checkpoint = lambda account_id: {'mode': 'incremental'}
+        phone = self.app.config['accounts'][1]
+        collector = threading.Thread(target=self.app.collector, args=(phone,), daemon=True)
+        collector.start()
+        for _ in range(500):  # its first read, then its rest of an hour
+            if 'phone' in self.app.collector_resting:
+                break
+            time.sleep(0.01)
+        self.assertEqual(reads, ['phone'])
+        self.assertEqual(self.remove('phone'), {'removed': 'phone', 'live': True, 'restarting': False})
+        self.assertEqual(self.restarts, [])
+        collector.join(5)
+        self.assertFalse(collector.is_alive())  # it looked at once and ended, an hour before its next read
+        self.assertEqual(reads, ['phone'])  # and never read again
+        self.assertEqual([a['id'] for a in self.app.config['accounts']], ['work'])
+        self.assertIs(self.app.store.accounts, self.app.config['accounts'])  # the store reads the same list
+        self.assertEqual(self.app.store.exclusions, {'work': ['y']})
+        self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['work'])
+
+    def test_a_push_for_a_disconnected_phone_reads_nothing(self):
+        # waiting out an error, a phone's collector wakes on its pushes (wait_for_retry): the removal's wake ends it
+        reads = []
+        self.app.read_account = lambda account, source: reads.append(account['id']) or {'mode': 'incremental', 'events': 0}
+        with self.app.store.connect() as db:
+            db.execute("INSERT INTO checkpoints(account_id,state,retry_at,error) VALUES('phone','{}','2999-01-01T00:00:00+00:00','network:x')")
+        collector = threading.Thread(target=self.app.collector, args=(self.app.config['accounts'][1],), daemon=True)
+        collector.start()
+        time.sleep(0.2)
+        self.remove('phone')
+        collector.join(10)
+        self.assertFalse(collector.is_alive())
+        self.assertEqual(reads, [])
+
+    def collect_with_read(self, read):
+        """The phone's collector, with sync_source (inside the account's sync lock) replaced by `read`."""
+        self.app.store.checkpoint = lambda account_id: {'mode': 'incremental'}
+        patched = patch.object(machine_app_sync, 'sync_source', read)
+        patched.start()
+        self.addCleanup(patched.stop)
+        collector = threading.Thread(target=self.app.collector, args=(self.app.config['accounts'][1],), daemon=True)
+        collector.start()
+        return collector
+
+    def test_a_read_under_way_finishes_before_the_account_leaves_and_none_starts_after(self):
+        # A read in flight at Disconnect committed its rows after the account had left the running list, so they were
+        # stamped with no side for good, and its checkpoint moved on. The removal now waits for it, under its lock.
+        inside, release, reads = threading.Event(), threading.Event(), []
+
+        def read(store, config, account):
+            inside.set()
+            release.wait(10)
+            reads.append([a['id'] for a in config['accounts']])  # what its rows' side is worked out from
+            return {'mode': 'incremental', 'events': 1}
+        collector = self.collect_with_read(read)
+        self.assertTrue(inside.wait(5))
+        removed = []
+        remover = threading.Thread(target=lambda: removed.append(self.remove('phone')), daemon=True)
+        remover.start()
+        time.sleep(0.3)
+        self.assertEqual(removed, [])  # waits for the read
+        self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])
+        release.set()
+        remover.join(5)
+        collector.join(5)
+        self.assertEqual(removed, [{'removed': 'phone', 'live': True, 'restarting': False}])
+        self.assertFalse(collector.is_alive())
+        self.assertEqual(reads, [['work', 'phone']])  # it committed while the phone was still connected, and was the last
+
+    def test_a_read_that_starts_after_the_removal_reads_nothing(self):
+        phone = self.app.config['accounts'][1]
+        self.assertTrue(self.app.retire_account('phone'))
+        with patch.object(machine_app_sync, 'sync_source', side_effect=AssertionError('read after Disconnect')):
+            self.assertEqual(self.app.sync_retrying(phone)['retired'], True)
+            self.app.config['accounts'].append(phone)  # sync_soon finds it by id; the object is retired
+            self.app.sync_soon('phone')
+            time.sleep(0.2)
+
+    def test_a_read_that_runs_long_leaves_it_to_the_restart(self):
+        lock = self.app.sync_lock('phone')
+        lock.acquire()
+        self.addCleanup(lock.release)
+        with patch.object(machine_app_workers, 'RETIRE_WAIT', 0.1):
+            self.assertEqual(self.remove('phone'), {'removed': 'phone', 'live': False, 'restarting': True})
+        self.assertEqual(self.restarts, [3])
+        self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])  # nothing half done
+
+    def test_a_history_step_that_read_before_the_removal_keeps_nothing_after_it(self):
+        work = self.app.config['accounts'][0]
+        late = {'account_id': 'work', 'source_id': 'late-1', 'kind': 'gmail.message', 'occurred_at': '2026-01-01T00:00:00+00:00',
+                'title': 'Hello', 'body': 'Text', 'metadata': {'thread_id': 'late-1'}, 'deleted': False}
+        self.assertTrue(self.app.retire_account('work'))
+        self.assertEqual(self.app.history_keep(work, [late]), (0, None))
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE source_id='late-1'").fetchone()[0], 0)
+
+    def test_a_history_commit_under_way_holds_the_removal(self):
+        lock = self.app.sync_lock('work')  # what history_keep holds while it commits
+        lock.acquire()
+        released = threading.Timer(0.3, lock.release)
+        released.start()
+        started = time.monotonic()
+        self.assertTrue(self.app.retire_account('work'))
+        self.assertGreaterEqual(time.monotonic() - started, 0.25)
+
+    def test_a_send_later_read_of_a_disconnected_mailbox_reads_nothing(self):
+        import machine.app.send_later as machine_app_send_later
+        work = self.app.config['accounts'][0]
+        self.assertTrue(self.app.retire_account('work'))
+        with patch.object(machine_app_send_later, 'sync_source', side_effect=AssertionError('read after Disconnect')):
+            with self.assertRaisesRegex(machine_app_send_later.Unread, 'disconnected'):
+                self.app.send_later_read(work, '2026-01-01T00:00:00+00:00')
+
+    def test_its_kept_imap_connection_closes(self):
+        mailbox = {'id': 'mail', 'service': 'imap'}
+        self.app.config['accounts'].append(mailbox)
+        with patch.object(machine_app_workers.imap_mail, 'forget') as forget:
+            self.assertTrue(self.app.retire_account('mail'))
+        forget.assert_called_once_with(mailbox)
+
+    def test_an_action_only_connection_ends_its_check_at_once(self):
+        docs = {'id': 'docs', 'service': 'docs', 'signals': False}
+        self.app.config['accounts'].append(docs)
+        refreshed = []
+        plugin = type('Plugin', (), {'refresh': staticmethod(lambda store, config, account, helpers: refreshed.append(account['id']))})
+        with patch_everywhere(assistant, 'load_connector', lambda name: plugin):
+            checker = threading.Thread(target=self.app.ability_checker, args=(docs,), daemon=True)
+            checker.start()
+            for _ in range(200):
+                if refreshed:
+                    break
+                time.sleep(0.01)
+            self.assertTrue(self.app.retire_account('docs'))
+            checker.join(5)
+        self.assertFalse(checker.is_alive())  # not an hour later
+        self.assertEqual(refreshed, ['docs'])
+
+    def test_connected_again_it_reads_with_a_new_collector(self):
+        begun = []
+        self.app.collector = lambda account: begun.append(account)
+        self.assertTrue(self.remove('work')['live'])
+        saved = json.loads(self.path.read_text())
+        self.path.write_text(json.dumps({**saved, 'accounts': [*saved['accounts'], dict(MAIL)]}))
+        stamp = self.path.stat().st_mtime_ns + 1_000_000
+        os.utime(self.path, ns=(stamp, stamp))
+        self.assertEqual(self.app.action('accounts_follow', {}), {'accounts': ['phone', 'work'], 'taken': True})
+        for _ in range(100):
+            if begun:
+                break
+            time.sleep(0.01)
+        self.assertEqual([a['id'] for a in begun], ['work'])
+        self.assertFalse(self.app.collector_retired(begun[0]))  # the new one reads; only the old object is retired
+        self.assertEqual(self.restarts, [])
+
+    def test_sources_a_start_sets_up_still_restart(self):
+        accounts = [{'id': 'chats', 'service': 'telegram'}, {'id': 'whatsapp', 'service': 'whatsapp'},
+                    {'id': 'node', 'service': 'android', 'transport': 'openclaw-feed'},
+                    {'id': 'own-intercom', 'service': 'intercom', 'workspace_id': 'w1'},
+                    {'id': 'team-intercom', 'service': 'intercom', 'workspace_id': 'w1', 'shared': {'fleet_id': 'f1'}},
+                    {'id': 'other-intercom', 'service': 'intercom', 'workspace_id': 'w2'}]
+        live = {a['id']: machine_app_workers.live_removal(accounts, a) for a in accounts}
+        # the owner's own Intercom a Fleet share rests behind: the share reads again, which a start sets up
+        self.assertEqual(live, {'chats': False, 'whatsapp': False, 'node': False, 'own-intercom': False,
+                                'team-intercom': True, 'other-intercom': True})
+        self.assertTrue(machine_app_workers.live_removal(accounts, PHONE))
+        self.app.config['accounts'].append({'id': 'node', 'service': 'android', 'transport': 'openclaw-feed'})
+        self.assertEqual(self.app.retire_account('node'), False)
+        self.assertIn('node', [a['id'] for a in self.app.config['accounts']])  # left to the restart
+
+
+if __name__ == '__main__':
+    unittest.main()

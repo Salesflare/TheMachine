@@ -762,6 +762,8 @@ class SyncApp:
         expired = bool(re.search(SIGNIN_ERROR, row['error'] or ''))
         pushed = account.get('transport') == phone_app.TRANSPORT and self.__dict__.get('collector_wakes') is not None
         while True:
+            if self.collector_retired(account):
+                return True
             seconds = (dt.datetime.fromisoformat(row['retry_at']) - dt.datetime.fromisoformat(now())).total_seconds()
             if seconds <= 0:
                 return False
@@ -782,6 +784,11 @@ class SyncApp:
             if self.stop.wait(min(seconds, 15) if expired else seconds):
                 return True
 
+    def collector_retired(self, account):
+        """Whether this account was disconnected while the app runs (WorkersApp.retire_account): its collector reads no
+        more. By the object the collector was started with, so the same id connected again is a new one."""
+        return any(a is account for a in self.__dict__.get('retired_accounts') or ())
+
     def sync_lock(self, account_id):
         """One sync of an account at a time: its collector, and a read right after a calendar change (sync_soon)."""
         with SYNC_LOCKS_LOCK:
@@ -792,13 +799,25 @@ class SyncApp:
         reads and writes, from its consent) is checked now and every ABILITY_CHECK_SECONDS, for its card."""
         plugin = load_connector(account.get('service', '')) if account.get('service') not in BUILT_IN_SERVICES else None
         refresh = getattr(plugin, 'refresh', None)
-        while refresh and not self.stop.is_set():
+        while refresh and not self.stop.is_set() and not self.collector_retired(account):
             try:
                 refresh(self.store, self.config, account, CONNECTOR_HELPERS)
             except Exception as error:  # noqa: BLE001 - the card keeps what it knew
                 LOG.warning('ability check account=%s error=%s', account['id'], type(error).__name__)
-            if self.stop.wait(ABILITY_CHECK_SECONDS):
+            if self.ability_rest(account):
                 break
+
+    def ability_rest(self, account):
+        """The ability check's wait till its next look; True when it ends. On its account's wake (collector_wakes), which
+        the service's stop and a Disconnect (retire_account) set, so a retired one ends now, not an hour later."""
+        wakes = self.__dict__.get('collector_wakes')
+        if wakes is None:  # an App made without __init__ (a test's)
+            return self.stop.wait(ABILITY_CHECK_SECONDS)
+        wake = wakes.setdefault(account['id'], threading.Event())
+        wake.clear()
+        if not (self.stop.is_set() or self.collector_retired(account)):  # after the clear: a wake past it stays set
+            wake.wait(ABILITY_CHECK_SECONDS)
+        return self.stop.is_set() or self.collector_retired(account)
 
     def not_set_up(self, account):
         """For a read that failed on a file that isn't there: a SourceError that says so when that is because the owner hasn't
@@ -840,7 +859,7 @@ class SyncApp:
             LOG.info('sync account=%s resumes in %ds (last read before the restart)', account['id'], wait)
             if self.stop.wait(wait):
                 return
-        while not self.stop.is_set():
+        while not self.stop.is_set() and not self.collector_retired(account):  # disconnected: it ends (retire_account)
             try:
                 with self.store.connect() as db:
                     row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
@@ -848,11 +867,13 @@ class SyncApp:
                 if row and account.get('service') == 'imap':  # a login refused before a restart stays refused after it
                     imap_mail.seed_login_trouble(account['id'], row['error'], row['failures'])
                 if row and row['retry_at'] and not local_android_feed:
-                    if self.wait_for_retry(account, row):
+                    if self.wait_for_retry(account, row) or self.collector_retired(account):
                         break
                 delay = account.get('poll_seconds', self.config.get('poll_seconds', 300))
                 try:
                     result = self.read_account(account, source)
+                    if result.get('retired'):  # disconnected before its read began (sync_retrying): nothing read
+                        break
                     if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake);
                         # a failed read keeps the short poll. Rows held to settle are read as soon as the first settles
                         delay = max(delay, phone_app.READ_SECONDS)
@@ -995,6 +1016,8 @@ class SyncApp:
         for attempt in (0, 1):
             try:
                 with self.sync_lock(account['id']):
+                    if self.collector_retired(account):  # Disconnect took the lock first (retire_account): no read, no rows
+                        return {'mode': 'retired', 'events': 0, 'retired': True}
                     return sync_slack(self.store, self.config, account, source) if source else sync_source(self.store, self.config, account)
             except SourceError as error:
                 if attempt and error.status == 400:
@@ -1016,7 +1039,8 @@ class SyncApp:
         def read():
             try:
                 with self.sync_lock(account_id):
-                    sync_source(self.store, self.config, account)
+                    if not self.collector_retired(account):  # disconnected meanwhile: nothing read
+                        sync_source(self.store, self.config, account)
             except Exception as error:  # noqa: BLE001 - the next poll reads it anyway
                 LOG.warning('sync_soon account=%s error=%s', account_id, type(error).__name__)
         threading.Thread(target=read, name='sync-soon-' + account_id, daemon=True).start()

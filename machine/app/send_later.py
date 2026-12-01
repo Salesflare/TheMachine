@@ -124,6 +124,8 @@ class SendLaterApp:
         if not lock.acquire(timeout=LOCK_SECONDS):
             raise Unread(why='a longer read is going on')
         try:
+            if self.collector_retired(account):  # disconnected (retire_account): nothing read
+                raise Unread(why='disconnected')
             for _ in range(CATCH_UP):
                 result = sync_source(self.store, self.config, account) or {}
                 state = self.store.checkpoint(account['id']) or {}

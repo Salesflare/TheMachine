@@ -101,7 +101,7 @@ SETUP = {'label': 'RSS feed',                          # name in prompts, doctor
 
 1. adds the account from `account` and asks each `ask` key (an empty answer stops it);
 2. stores the secret (with `credential_variable` in `account`, as `VARIABLE=value`, leaving other lines in that file as they were);
-3. verifies a real read, saves `config.json` and shows the first sync. The running service takes a new account at once (`App.follow_config`); a changed one restarts it.
+3. verifies a real read, saves `config.json` and shows the first sync. The running service takes a new account at once (`App.follow_config`); a changed one restarts it. **Disconnect** stops one the same way (`App.retire_account`): its collector ends at its next look, with no restart.
 
 When the owner already has an account of this service, the new one starts from it instead of `account`, without the identity keys (`id`, `email`, `handle`, `login`, `url`, `connection_id`, … and your first `ask` key). `assistant doctor` treats a missing `ask` key or credential file as not set up.
 

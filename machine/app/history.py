@@ -506,7 +506,12 @@ class HistoryApp:
         """Kept as history (Store.commit_page history=True): new rows only, reviewed from the start. (kept, oldest)."""
         if not events:
             return 0, None
-        kept = self.store.commit_page(account['id'], None, events, record_sync=False, history=True)
+        # Under its sync lock, like a collector's read: a Disconnect (retire_account) waits for this commit, and a step
+        # that read before it keeps nothing after it (its rows would get no side once the account left the running list)
+        with self.sync_lock(account['id']):
+            if self.collector_retired(account) or not any(a is account for a in self.config.get('accounts') or []):
+                return 0, None
+            kept = self.store.commit_page(account['id'], None, events, record_sync=False, history=True)
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):
