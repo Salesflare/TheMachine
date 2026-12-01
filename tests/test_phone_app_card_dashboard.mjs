@@ -26,13 +26,16 @@ const called={...heard,total:110,calls:30,phones:[{...heard.phones[0],calls:true
 // calls kept from before, but call log access taken back since: the count stays, the phone sends none now
 const revoked={...called,phones:[{...heard.phones[0],calls:false}]};
 // two phones, only one of them sending its calls
+// said its calls are on, then went quiet past SILENT_HOURS (its permission or token gone before it said off): the
+// tile says Phone disconnected, as Needs you does, never Connected (phone_calls.away)
+const quiet={...called,phones:[{...heard.phones[0],calls:false,away:true}]};
 const twoCalls={...two,total:110,calls:30,phones:[two.phones[0],{...two.phones[1],calls:true}]};
 let connectors=[openclaw,waiting];
 // + Add's Android tiles as connect_sources gives them: Android calls Connected by the phones that send them now, by name
-const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label);return [
+const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label),away=(app?.phones||[]).filter(p=>p.away).map(p=>p.label);return [
  {name:'android',service:'android',group:'other',label:'Android notifications',what:'The notifications on your Android phone, through The Machine app.',
   connected:connectors.length,broker:false,phone_app:true},
- {name:'android_calls',service:'android',group:'other',label:'Android calls',what:'The calls on your Android phone, through The Machine app.',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:{}}]};
+ {name:'android_calls',service:'android',group:'other',label:'Android calls',what:'The calls on your Android phone, through The Machine app.',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:away.length?{away}:{}}]};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;
   res.end(JSON.parse(body).action==='connect_sources'?JSON.stringify({saveable:true,sources:tiles()}):'{}');return}
@@ -53,7 +56,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two],['calls',called],['revoked',revoked],['two-calls',twoCalls]]){
+  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two],['calls',called],['revoked',revoked],['quiet',quiet],['two-calls',twoCalls]]){
    connectors=[openclaw,app];
    await page.goto('about:blank');await page.goto(url+'/#connections=other');
    const card=page.locator('#connectors article[data-conn="phone"]');await card.locator('.conn-name').filter({hasText:'Pixel 11 Pro XL'}).waitFor();
@@ -84,7 +87,7 @@ try{
    // + Add's Android calls tile: Connected by the phones that send their calls now, each by its own name
    const callsTile=page.locator('#connect-add [data-connect-signin="android_calls"] small.count');
    await page.locator('#connect-add [data-connect-signin="android_calls"]').waitFor();
-   assert.equal(await callsTile.count()?await callsTile.innerText():'',{calls:'Connected: Pixel 11 Pro XL','two-calls':'Connected: Moto G'}[name]||'',name);
+   assert.equal(await callsTile.count()?await callsTile.innerText():'',{calls:'Connected: Pixel 11 Pro XL',quiet:'Phone disconnected','two-calls':'Connected: Moto G'}[name]||'',name);
    // the Other tile on the list: no help asked of the owner either way
    assert.equal(await page.locator('[data-health-pane="other"] .badge.warn').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
@@ -106,7 +109,7 @@ try{
    await box.locator('[data-connect-signin="android_calls"]').click()};
   // on a computer: no calls yet, access taken back since, or the phone removed: how to turn them on, never Connected;
   // two phones: only the one that sends its calls
-  if(!app){for(const [why,c] of [['none yet',heard],['revoked',revoked],['removed',{...called,phones:[]}]]){connectors=[openclaw,c];await open();
+  if(!app){for(const [why,c] of [['none yet',heard],['revoked',revoked],['quiet',quiet],['removed',{...called,phones:[]}]]){connectors=[openclaw,c];await open();
     await box.getByText('Open The Machine app on your phone and allow call log access.').waitFor();
     assert.equal(await box.getByRole('button',{name:'Open its card'}).count(),0,why);
     assert.equal(await box.locator('[data-connect-back]').count(),1,why)}

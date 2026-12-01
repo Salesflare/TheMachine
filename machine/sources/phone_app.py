@@ -99,8 +99,12 @@ def register(store, label, replaces=None, notes=True):
 def phones(db):
     """The phones with a live token, for the Android card: id, name, when it was last heard from, whether its
     notifications are off (access_off), whether its owner never said yes to them (declined: calls only), and whether it
-    sends its calls now (calls: what it said last, phone_calls.state)."""
-    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined']), 'calls': r['calls_state'] == 'on'}
+    sends its calls now (calls: what it said last, phone_calls.state, and heard from within SILENT_HOURS, the same
+    window as Needs you's "Phone disconnected": a phone that lost its token or its call log permission before it could
+    say "off", or an app from before that never says it, isn't Connected for days)."""
+    cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=SILENT_HOURS)).isoformat()
+    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined']),
+             'calls': r['calls_state'] == 'on' and bool(r['last_seen']) and r['last_seen'] >= cutoff}
             for r in db.execute('SELECT id,label,created_at,last_seen,access_off_at,notes_declined,calls_state FROM phone_devices '
                                 'WHERE ended_at IS NULL ORDER BY created_at')]
 

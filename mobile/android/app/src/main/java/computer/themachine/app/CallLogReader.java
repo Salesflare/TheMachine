@@ -70,9 +70,15 @@ final class CallLogReader {
         if (scheduler != null) scheduler.cancel(WATCH_JOB);
     }
 
-    /** The owner said yes, but Android's permission is off now: that yes goes too (unlink). */
+    /** The owner said yes, but Android's permission is off now: that yes goes too (unlink). The token stays for this
+     *  Machine (calls_off, PhoneUpload.linked) and an upload goes soon, saying "call_log": "off": a phone that sends
+     *  only its calls would otherwise lose its token with the yes and never tell the Machine, which kept saying
+     *  Connected. */
     static void check(Context c) {
-        if (consented(c) && !allowed(c)) unlink(c);
+        if (!consented(c) || allowed(c)) return;
+        if (PhoneUpload.token(c) != null) PhoneLink.put(c, "calls_off", MachinePushService.machine(c));
+        unlink(c);
+        PhoneUpload.soon(c);
     }
 
     /** All of it holds: the owner's yes, Android's permission and the phone's token. */

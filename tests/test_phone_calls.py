@@ -200,7 +200,9 @@ class PhoneCalls(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(phone_calls.received(db, ACCOUNT['id']), 2)
             self.assertEqual(phone_calls.received(db, 'other-phone'), 0)
-        self.assertEqual([p['calls'] for p in view['phones']], [True])  # a batch with calls: on
+        with pinned(NOW):  # read when it was heard from: a phone quiet past SILENT_HOURS isn't sending
+            self.assertEqual([p['calls'] for p in card()['phones']], [True])  # a batch with calls: on
+        self.assertEqual([p['calls'] for p in view['phones']], [False])
 
     def test_what_a_phone_says_of_its_calls(self):
         self.assertEqual([phone_calls.state(b) for b in ({'notifications': []}, {'calls': [{}]}, {'call_log': 'off', 'calls': [{}]},
@@ -216,17 +218,19 @@ class PhoneCalls(unittest.TestCase):
             self.accept(batch(call()))
         self.sync()
         path = self.store.path
-        with self.store.connect() as db:  # set up the day before the calls came in (the sync's clock is pinned)
-            db.execute("UPDATE phone_devices SET created_at='2026-11-29T12:00:00+00:00'")
-        for phones, said in ((1, [True]), (2, [False, False])):
-            with self.subTest(phones=phones):
+        # set up the day before the calls came in (the sync's clock is pinned); one set up after them, the day after,
+        # never sent them (another phone's, since removed): no saying it does
+        for phones, made, said in ((1, '2026-12-01T12:00:00+00:00', [None]), (1, '2026-11-29T12:00:00+00:00', ['on']),
+                                   (2, '2026-11-29T12:00:00+00:00', [None, None])):
+            with self.subTest(phones=phones, made=made):
                 with self.store.connect() as db:
+                    db.execute('UPDATE phone_devices SET created_at=? WHERE id=?', (made, self.device))
                     if phones == 2:
                         db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at) VALUES('ph_00000000000000ff','h','Moto E','2026-01-01')")
                     db.execute('ALTER TABLE phone_devices DROP COLUMN calls_state')
                 store = machine_main.Store(path, protect=True)
                 with store.connect() as db:
-                    self.assertEqual([p['calls'] for p in phone_app.phones(db)], said)
+                    self.assertEqual([p['calls_state'] for p in phone_app.phones(db)], said)
 
     def test_no_service_brings_in_calls_today(self):
         self.assertEqual({k: v['calls'] for k, v in SERVICES.items() if v.get('calls')}, {})

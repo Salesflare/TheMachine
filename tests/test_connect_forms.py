@@ -1,6 +1,7 @@
 """Connections, + Add as the account's setup page: one form per source (onboarding.web_form), Work or Personal as two
 choices, LinkedIn and X signed in right there while their connect waits, and GitHub's and WhatsApp's codes shown on the
 dashboard, so nothing asks for work:<Company> or a command in a terminal."""
+import datetime as dt
 import json
 import os
 import signal
@@ -406,6 +407,14 @@ class FormTest(unittest.TestCase):
         self.assertEqual((tile()['connected'], tile()['phones']), (1, ['Moto G']))
         post(moto_token)  # nothing said: what it said last stays
         self.assertEqual(tile()['connected'], 1)
+        # quiet past SILENT_HOURS (its token or its permission went before it could say off, or an app that never
+        # says it): Phone disconnected, as Needs you says, never Connected; heard from again, Connected again
+        quiet = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=phone_app.SILENT_HOURS, minutes=1)).isoformat()
+        with self.app.store.connect() as db:
+            db.execute('UPDATE phone_devices SET last_seen=? WHERE id=?', (quiet, moto))
+        self.assertEqual((tile()['connected'], tile().get('phones'), tile().get('via'), tile()['away']), (0, None, None, ['Moto G']))
+        post(moto_token)
+        self.assertEqual((tile()['connected'], tile()['phones'], tile().get('away')), (1, ['Moto G'], None))
         self.app.store.phone_revoke(moto)  # Remove on its card
         self.assertEqual((tile()['connected'], tile().get('phones')), (0, None))
         self.assertEqual(next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android')['connected'], 1)

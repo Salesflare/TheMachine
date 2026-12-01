@@ -85,6 +85,28 @@ class MobileShellTest(unittest.TestCase):
         reader = (app / 'src/main/java/computer/themachine/app/CallLogReader.java').read_text()
         self.assertIn('return consented(c) && allowed(c) && PhoneUpload.token(c) != null;', reader)
 
+    def test_call_log_permission_taken_away_still_says_off(self):
+        """The permission gone (CallLogReader.check, from an upload or from the calls page) drops the yes to calls, and
+        on a phone that sends only its calls the token went with it (linked): no upload ever said off, and the Machine
+        kept saying Connected. The token stays for that Machine (calls_off) until the phone is removed, another
+        Machine is saved or the app signs out, and an upload goes soon; after a restart, any phone with a token gets
+        its uploads again (PhoneBoot), not only one still sending calls."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        upload, reader, boot = ((app / n).read_text() for n in ('PhoneUpload.java', 'CallLogReader.java', 'PhoneBoot.java'))
+        check = re.search(r'static void check\(Context c\) \{(.*?)\n    \}', reader, re.S)[1]
+        keep, drop = check.index('PhoneLink.put(c, "calls_off", MachinePushService.machine(c));'), check.index('unlink(c);')
+        self.assertLess(check.index('if (PhoneUpload.token(c) != null)'), keep)
+        self.assertLess(keep, drop)  # read while the yes still links the token
+        self.assertIn('PhoneUpload.soon(c);', check[drop:])
+        linked = re.search(r'static boolean linked\(Context c, String machine\) \{(.*?)\n    \}', upload, re.S)[1]
+        self.assertIn('machine.equals(PhoneLink.get(c, "calls_off"))', linked)
+        forget = re.search(r'static void forget\(Context c, boolean ended\) \{(.*?)\n    \}', upload, re.S)[1]
+        self.assertIn('"calls_off", null', forget)
+        self.assertIn('if (from.equals(PhoneLink.get(c, "calls_off"))) PhoneLink.put(c, "calls_off", to);', upload)
+        on_boot = boot[boot.index('CallLogReader.revive(c);'):]
+        self.assertIn('if (PhoneUpload.token(c) != null) {', on_boot)
+        self.assertIn('PhoneUpload.heartbeat(c);', on_boot)
+
     def test_removing_the_phone_clears_the_yes_to_calls(self):
         """The phone removed or Android off on the Machine (forget, ended) also ends the yes to calls and where reading
         stood, and a permission gone does too (check, before each upload and in setup): the calls screen asks again."""
@@ -94,7 +116,8 @@ class MobileShellTest(unittest.TestCase):
         self.assertIsNotNone(forget)
         self.assertIn('if (ended) CallLogReader.unlink(c);', forget[1])
         check = re.search(r'static void check\(Context c\) \{(.*?)\n    \}', reader, re.S)
-        self.assertIn('if (consented(c) && !allowed(c)) unlink(c);', check[1])
+        self.assertIn('if (!consented(c) || allowed(c)) return;', check[1])
+        self.assertIn('unlink(c);', check[1])
         self.assertIn('CallLogReader.check(c);', upload)
         self.assertIn('CallLogReader.check(c);', (app / 'MachineShellPlugin.java').read_text())
 
@@ -175,7 +198,7 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('android.intent.action.BOOT_COMPLETED', receiver[1])
         boot = (app / 'PhoneBoot.java').read_text()
         self.assertIn('if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;', boot)
-        self.assertIn('CallLogReader.revive(context.getApplicationContext());', boot)
+        self.assertIn('CallLogReader.revive(c);', boot)
         load = re.search(r'public void load\(\) \{(.*?)\n    \}', shell, re.S)[1]
         self.assertIn('CallLogReader.revive(getContext());', load)
         calls = re.search(r'private void calls\(JavaScriptReplyProxy reply, String id, boolean ask\) \{(.*?)\n    \}', shell, re.S)[1]

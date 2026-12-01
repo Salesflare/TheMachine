@@ -101,6 +101,12 @@ def state(batch):
     return said or ('on' if batch.get('calls') else None)
 
 
+def away(phone_rows):
+    """The live phones that said they send their calls but went quiet past SILENT_HOURS (phone_app.phones): the calls
+    tile says Phone disconnected for them, as Needs you does, never Connected."""
+    return [p for p in phone_rows if p['calls_state'] == 'on' and not p['calls']]
+
+
 def sending(phone_rows):
     """The live phones (phone_app.phones) that send their calls now: the Android calls tile and page say Connected by
     these, each by its own name (app/connect.py, dashboard/connections-phone-app.js)."""

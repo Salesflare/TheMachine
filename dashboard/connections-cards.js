@@ -126,7 +126,7 @@ const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs
 // on a Google sign-in). Named as its card is (connTitle), never "Zoom".
 const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by):[],connectHaveName=c=>c.card_title||c.display_name||c.email||c.id;
 // the phone's calls: the phones that send them now (connect_sources phones), not every phone on the card
-function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connectHaveName);return !have.length?'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
+function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connectHaveName);return !have.length?x.away?t('Phone disconnected'):'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
 function connectHaveNote(x){const have=connectHave(x);if(!have.length)return '';
  return html`<p class="fine connect-note connect-have"><span>${connectHaveLine(x)}</span> <button type="button" class="browser-link" data-connect-card="${have[0].id}">${t('Open its card')}</button><br><span>${t('This adds a new connection. Existing ones stay.')}</span></p>`}
 function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.connected?html`<span class="cs-on" title="${t('{} connected',x.connected)}" aria-label="${t('{} connected',x.connected)}">✓</span>`:'';

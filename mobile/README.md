@@ -185,7 +185,8 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    yes (Needs you asks), plus `"notes": "declined"` with no yes to them (a phone that only sends its calls, on its
    calls' batches too: off on the card, never asked, still heard from; a Machine from before reads plain off). Every batch
    also says `"call_log": "on"` or `"off"`, whether the phone sends its calls now (`PhoneCalls.said`): the Machine's
-   Android calls tile goes by it. Saying yes with access already allowed sends at once. One
+   Android calls tile goes by it, while the phone was heard from in the last 4 hours (else Phone disconnected, as
+   Needs you says). Saying yes with access already allowed sends at once. One
    run at a time (`PhoneNotes.Single`), and sent lines leave the queue by content, never by count. Offline or signed
    out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
    can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on
@@ -226,9 +227,11 @@ owner says yes on the app's own screen and then to Android's question.
 3. A JobScheduler job on the call log's content runs the upload once a call ends; the hourly run reads them too.
    Neither job outlives a restart of the phone, and a calls-only phone has no notification listener to set them
    again, so `CallLogReader.revive` does: when the phone starts (`PhoneBoot`, `RECEIVE_BOOT_COMPLETED`), when the
-   app opens and in the calls page's check.
+   app opens and in the calls page's check. At start, any phone with a token also gets its hourly upload again.
    Another Machine, signing out, the phone removed or Android turned off on the Machine (`PhoneUpload.forget`), or
    Android's permission gone, ends the yes and where reading stood (`CallLogReader.unlink`): the screen asks again.
+   With the permission gone, the token stays for that Machine (`calls_off`) and an upload goes soon, so a phone that
+   sends only its calls still says `"call_log": "off"`.
 
 On the Machine, a number only calls show never goes to Network discovery (Graph `call_only`), and a national number
 that doesn't fit its country's length gets no E.164 (`phone_calls.NATIONAL`).
