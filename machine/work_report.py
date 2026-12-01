@@ -17,14 +17,16 @@ import re
 import threading
 import time
 
+import routines
 from machine.config import LOG
 
 LAYER = 1  # counts of the background jobs' runs, for the hosted health report
 WINDOW = 24 * 3600
-# job -> (table, its status column, when it finished)
-JOBS = {'reviews': ('review_runs', 'status', 'finished_at'), 'profiles': ('profile_runs', 'status', 'finished_at'),
-        'preparations': ('preparations', 'status', 'updated_at'), 'routines': ('routine_runs', 'state', 'finished_at')}
 OK = ('ok', 'done')
+# job -> (table, its status column, when it finished, the states that finished well)
+JOBS = {'reviews': ('review_runs', 'status', 'finished_at', OK), 'profiles': ('profile_runs', 'status', 'finished_at', OK),
+        'preparations': ('preparations', 'status', 'updated_at', OK),
+        'routines': ('routine_runs', 'state', 'finished_at', routines.WORKED)}  # Ready or Nothing new, never 'ok'
 FAILED = ('error', 'failed', 'timed_out', 'lost', 'aborted')
 AUTH = re.compile(r'(?i)not logged in|/login|signed[ _-]?out|unauthori[sz]ed|\b40[13]\b|api key|no model|invalid (?:token|key)|\bauth\b')
 NO_MODEL = re.compile(r'([a-z][a-z ]{1,38}): no model now')
@@ -54,12 +56,12 @@ def report(db, current, now_s=None):
     since = (dt.datetime.fromisoformat(current) - dt.timedelta(seconds=WINDOW)).isoformat()
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     out = {}
-    for job, (table, status, at) in JOBS.items():
+    for job, (table, status, at, ok) in JOBS.items():
         if table not in tables:
             continue
         rows = db.execute(f'SELECT {status},error FROM {table} WHERE {at}>=?', (since,)).fetchall()
         failed = [r for r in rows if r[0] in FAILED]
-        out[job] = {'ok': sum(r[0] in OK for r in rows), 'failed': len(failed),
+        out[job] = {'ok': sum(r[0] in ok for r in rows), 'failed': len(failed),
                     'auth': sum(bool(AUTH.search(str(r[1] or ''))) for r in failed)}
     now_s = time.time() if now_s is None else now_s
     with _lock:
