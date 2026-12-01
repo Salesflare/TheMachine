@@ -27,7 +27,7 @@ Suas primeiras tarefas aparecem ali: sua Machine verifica primeiro os e-mails ma
 
 A configuração não pede nada opcional. Depois, **Adicionar mais a qualquer momento** na página de configuração mostra **Mais fontes**, como Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Seu painel também sugere fontes quando faz sentido, como o GitHub quando seus e-mails continuam chegando.
 
-Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá na parte de cima. **Adicionar ao Claude** permite fazer perguntas ao Claude sobre seus e-mails e tarefas. Para receber notificações, adicione The Machine à tela inicial do seu celular. Veja [Instale o app e ative as notificações](phone-app.md).
+Quando sua Machine estiver pronta, **Abrir seu painel** aparecerá na parte de cima. **Adicionar ao Claude** permite fazer perguntas ao Claude sobre seus e-mails e tarefas. Para receber notificações, adicione The Machine à tela inicial do seu celular. Veja [Instalar o app e ativar notificações](phone-app.md).
 
 ## Pedir uma fonte
 

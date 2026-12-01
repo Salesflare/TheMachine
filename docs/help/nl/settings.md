@@ -25,7 +25,7 @@ Een tabblad zonder inhoud is verborgen.
 
 - **Taal en regio**: met **Regio** bepaal je hoe datums, tijden en getallen worden weergegeven (24 okt of 24 oktober). Met **Tijdnotatie** kies je voor 12-uursnotatie (2:05 PM) of 24-uursnotatie (14:05). To-do's, Telegram, het overzicht en Fleet-berichten gebruiken beide instellingen. Een gehoste Machine gebruikt standaard de tijdzone die je bij het aanmelden hebt gekozen.
 - **Taal**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 of Русский. De taal is standaard die van je browser. Het dashboard, Help, meldingen, Telegram, het wekelijkse overzicht en de to-do's die je Machine schrijft, schakelen over zodra je een taal kiest. Oudere tekst blijft ongewijzigd. Teamgenoten krijgen Fleet- en Family-vragen in hun eigen taal. Concepten voor anderen blijven in de taal van het gesprek.
-- **Dit apparaat**: **App installeren**, **Meldingen** met **Test versturen** en **Lichte modus**, alleen voor deze browser of telefoon. Zie [De app installeren en meldingen aanzetten](phone-app.md). Op [Omarchy](omarchy.md) staat ook **Omarchy-thema**.
+- **Dit apparaat**: **App installeren**, **Meldingen** met **Test versturen** en **Lichte modus**, alleen voor deze browser of telefoon. Zie [Installeer de app en zet meldingen aan](phone-app.md). Op [Omarchy](omarchy.md) staat ook **Omarchy-thema**.
 - **Spraakinvoer**: hoe je gesproken woorden worden omgezet in tekst en welke stem Talk live gebruikt. Zie [Spraakinvoer](voice-input.md) en [Live praten](talk-live.md).
 - **De browser van je Machine openen ↗**: de browser die je Machine gebruikt voor sites zoals LinkedIn.
 - **Fleet-regels**: zie [Deelregels](sharing-rules.md).

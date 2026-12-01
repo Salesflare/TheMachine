@@ -1,25 +1,27 @@
 ---
 title: App installieren und Benachrichtigungen einschalten
 area: getting-started
-summary: Installiere The Machine auf deinem Handy oder Computer und erhalte für jede Aufgabe eine Benachrichtigung. Telegram ist optional.
+summary: Installiere The Machine auf deinem Handy oder Computer und lass dich bei jeder Aufgabe benachrichtigen. Telegram ist optional.
 covers: phone-app
 code: manifest.webmanifest, sw.js, dashboard.html
 order: 3
-translated: c1ead6181c38a6d8
+translated: e4aaf9f64fe014d0
 ---
-Installiere The Machine als App auf deinem Handy oder Computer, um innerhalb deiner [Arbeitszeiten](work-hours.md) eine Benachrichtigung für jede Aufgabe, jedes Ergebnis und jede Erinnerung zu erhalten. Lege unter [Benachrichtigungen](notifications.md) fest, was gesendet wird.
+Installiere The Machine als App auf deinem Handy oder Computer, damit du während deiner [Arbeitszeiten](work-hours.md) bei jeder Aufgabe, jedem Ergebnis und jeder Erinnerung benachrichtigt wirst. Wähle unter [Benachrichtigungen](notifications.md) aus, was gesendet wird.
 
-Die Aufgabe **Hol mehr aus The Machine heraus** oben unter „Aufgaben“ enthält für jede Option eine Zeile: **Hol dir die App fürs Handy** (siehe [Die mobile App](mobile-app.md)), **Desktop-App herunterladen** (siehe [Die Desktop-App](desktop-app.md)), **Benachrichtigungen einschalten** und **Auf diesem Computer installieren**. Angezeigt wird nur, was auf dem jeweiligen Gerät noch fehlt. Über das × in einer Zeile kannst du sie schließen. Dieselben Optionen findest du unter **Einstellungen**, **Allgemein**, **Dieses Gerät**.
+Die Aufgabe **Hol mehr aus The Machine heraus** ganz oben unter Aufgaben enthält jeweils eine Zeile für **Hol dir die App fürs Handy** (siehe [Die mobile App](mobile-app.md)), **Desktop-App herunterladen** (siehe [Die Desktop-App](desktop-app.md)), **Benachrichtigungen einschalten** und **Auf diesem Computer installieren**. Angezeigt werden nur Optionen, die auf dem jeweiligen Gerät noch nicht eingerichtet sind. Über das × in einer Zeile kannst du sie schließen. Dieselben Optionen findest du unter **Einstellungen**, **Allgemein**, **Dieses Gerät**.
 
 **Auf diesem Computer installieren** wird nur auf einem Computer ohne Desktop-App angezeigt, zum Beispiel auf einem Chromebook.
 
-In der Handy-App wird bei ausgeschalteten Benachrichtigungen **Lass dich benachrichtigen, wenn etwas deine Aufmerksamkeit braucht.** angezeigt. **Einschalten** fragt die Berechtigung am Handy ab oder öffnet die Einstellungen. Mit **×** blendest du den Hinweis 7 Tage lang aus.
+In der Handy-App erscheint bei ausgeschalteten Benachrichtigungen der Hinweis **Lass dich benachrichtigen, wenn etwas deine Aufmerksamkeit braucht.** Über **Einschalten** kannst du die Anfrage des Handys öffnen oder direkt zu den Einstellungen wechseln. Mit **×** wird der Hinweis 7 Tage lang ausgeblendet.
+
+Die Handy-App fragt nicht selbst nach der Erlaubnis für Benachrichtigungen. Sobald deine ersten Aufgaben angezeigt werden, erscheint ein kurzer Hinweis **Verpasse nichts, was deine Aufmerksamkeit braucht** mit den Optionen **Einschalten** und **Nicht jetzt**. Nach **Nicht jetzt** erscheint der Hinweis zunächst nach 1 Tag, dann nach 3 Tagen und danach nach einer Woche wieder, höchstens 5 Mal. Wenn du die Anfrage des Handys einmal abgelehnt hast, bietet die App nur noch **Einstellungen öffnen** an.
 
 ## Auf einem Computer (Chrome oder Edge)
 
-1. Öffne dein Dashboard und klicke unter „Einstellungen“ → „Allgemein“ → „Dieses Gerät“ auf **App installieren**. Auf einem Chromebook kannst du stattdessen in der entsprechenden Aufgabe auf **Installieren** klicken.
-2. The Machine öffnet sich in einem eigenen Fenster. Heft sie an die Taskleiste oder das Dock an.
-3. Klicke in der Zeile auf **Einschalten** und erlaube Benachrichtigungen. Sofort wird eine Testbenachrichtigung angezeigt.
+1. Öffne dein Dashboard und klicke unter **Einstellungen**, **Allgemein**, **Dieses Gerät** auf **App installieren**. Auf einem Chromebook kannst du stattdessen in der entsprechenden Aufgabe auf **Installieren** klicken.
+2. The Machine wird in einem eigenen Fenster geöffnet. Heft sie an die Taskleiste oder das Dock.
+3. Klicke in der entsprechenden Zeile auf **Einschalten** und erlaube Benachrichtigungen. Eine Testbenachrichtigung wird sofort angezeigt.
 
 ## Auf einem Mac (Safari)
 
@@ -28,15 +30,15 @@ In der Handy-App wird bei ausgeschalteten Benachrichtigungen **Lass dich benachr
 
 ## In Firefox
 
-Firefox kann die App nicht installieren. Benachrichtigungen funktionieren im Tab: Klicke in der Zeile auf **Einschalten** oder in den Einstellungen auf die Glocke neben **Benachrichtigungen**.
+Firefox kann die App nicht installieren. Benachrichtigungen funktionieren im Tab: Klicke in der entsprechenden Zeile auf **Einschalten** oder in den Einstellungen neben **Benachrichtigungen** auf die Glocke.
 
 ## Auf einem iPhone oder iPad
 
-1. Öffne dein Dashboard in Safari. Dafür brauchst du iOS 16.4 oder neuer.
+1. Öffne dein Dashboard in Safari. Du brauchst iOS 16.4 oder neuer.
 2. Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
 3. Öffne The Machine über den Home-Bildschirm und tippe auf **Einschalten**.
 
-Benachrichtigungen funktionieren nur in der App auf dem Home-Bildschirm, nicht in einem Safari-Tab.
+Benachrichtigungen funktionieren nur über die App auf dem Home-Bildschirm, nicht in einem Safari-Tab.
 
 ## Auf Android
 
@@ -45,27 +47,27 @@ Benachrichtigungen funktionieren nur in der App auf dem Home-Bildschirm, nicht i
 
 ## Prüfen oder ändern
 
-Unter **Einstellungen**, **Allgemein**, **Dieses Gerät** kannst du über die Glocke neben **Benachrichtigungen** die Benachrichtigungen nur für dieses Gerät ein- oder ausschalten. Mit **Test senden** schickst du eine Testbenachrichtigung an dieses Gerät.
+Unter **Einstellungen**, **Allgemein**, **Dieses Gerät** kannst du über die Glocke neben **Benachrichtigungen** die Benachrichtigungen nur für dieses Gerät ein- oder ausschalten. Mit **Test senden** wird eine Testbenachrichtigung an das Gerät geschickt.
 
-Keine Benachrichtigungen? Klicke am Computer links neben der Adresszeile auf das Symbol und erlaube Benachrichtigungen. Öffne auf einem iPhone die App „Einstellungen“ und wähle „Mitteilungen“ und dann The Machine.
+Blockiert? Klicke auf einem Computer links neben der Adressleiste auf das Symbol und erlaube Benachrichtigungen. Öffne auf einem iPhone die App „Einstellungen“ und gehe zu „Mitteilungen“ und dann zu „The Machine“.
 
 ## Schnell öffnen
 
-Die App zeigt sofort deine zuletzt verwendeten Aufgaben und aktualisiert sie anschließend. Diese Kopie bleibt höchstens 7 Tage lang verschlüsselt auf dem Gerät und wird gelöscht, wenn du dich abmeldest.
+Die App zeigt sofort deine zuletzt angezeigten Aufgaben und aktualisiert sie anschließend. Diese Kopie bleibt höchstens 7 Tage lang verschlüsselt auf dem Gerät gespeichert und wird beim Abmelden gelöscht.
 
-## Ohne Internet oder bei schlechtem WLAN
+## Ohne Internet und bei schlechtem WLAN
 
-Im Flugzeug oder Zug funktioniert das Dashboard weiterhin. Oben wird eine Leiste mit dem Status **Offline** und dem Zeitpunkt der letzten Aktualisierung angezeigt. Deine Aufgaben, die zugehörigen Chats, der Kalender und die Graph-Listen lassen sich vom Gerät aus öffnen.
+Im Flugzeug oder Zug funktioniert das Dashboard weiter. Oben wird eine Leiste mit dem Status **Offline** und dem Zeitpunkt der letzten Aktualisierung angezeigt. Deine Aufgaben, ihre Chats, der Kalender und die Graph-Listen lassen sich auf dem Gerät öffnen.
 
-- **Zurückstellen**, **Nicht nötig**, **Als erledigt markieren**, **Wieder öffnen** und Chatnachrichten an The Machine werden mit **Abbrechen** auf dem Gerät vorgemerkt. Sobald du wieder online bist, werden sie automatisch gesendet.
-- Nachrichten an andere Personen werden nicht vorgemerkt. Sende sie erneut, wenn du wieder online bist.
-- Was du in einen Chat eingibst, bleibt auf dem Gerät, bis du es sendest, auch nach einem Neuladen.
-- Die App versucht es automatisch immer wieder. Mit **Jetzt versuchen** startest du einen neuen Versuch.
-- Auf deine eigene Machine greifst du über Tailscale zu. Auf einem Handy kann Tailscale im Hintergrund ausgeschaltet werden. Wenn deine Machine auf diesem Weg nicht erreichbar ist, steht in der Leiste **Tailscale ist auf diesem Gerät möglicherweise ausgeschaltet**. Auf einem Handy öffnet **Tailscale öffnen** die App oder ihre Store-Seite, damit du Tailscale wieder einschalten kannst.
-- Eine ausgelastete Machine braucht manchmal länger für eine Antwort. Dann zeigt die App **Deine Machine antwortet langsam** an und behält die angezeigten Inhalte bei. Das bedeutet nicht, dass du offline bist.
+- **Zurückstellen**, **Nicht nötig**, **Als erledigt markieren**, **Wieder öffnen** und Chat-Nachrichten an The Machine werden mit der Option **Abbrechen** auf dem Gerät vorgemerkt. Sobald du wieder online bist, werden sie automatisch gesendet.
+- Nachrichten an andere Personen werden nicht vorgemerkt. Sende sie erneut, sobald du wieder online bist.
+- Texte, die du in einen Chat eingibst, bleiben bis zum Senden auf dem Gerät gespeichert, auch wenn du die Seite neu lädst.
+- Die App versucht es automatisch weiter. Mit **Jetzt versuchen** wird es sofort erneut versucht.
+- Deine eigene Machine erreichst du über Tailscale. Auf einem Handy kann Tailscale im Hintergrund ausgeschaltet werden. Wenn deine Machine darüber nicht erreichbar ist, steht in der Leiste **Tailscale ist auf diesem Gerät möglicherweise ausgeschaltet**. Auf einem Handy öffnet **Tailscale öffnen** Tailscale oder die Store-Seite, damit du es wieder einschalten kannst.
+- Eine ausgelastete Machine braucht möglicherweise etwas länger für eine Antwort. Dann zeigt die App **Deine Machine antwortet langsam** an und behält die angezeigten Inhalte bei. Das bedeutet nicht, dass du offline bist.
 
 ## Weitere Geräte
 
-Melde dich auf jedem Gerät auf dieselbe Weise an. Bei einer gehosteten Machine kannst du dich schneller anmelden, wenn du pro Gerät einen Passkey verwendest: Gehe in **Einstellungen** › **Konto** und klicke neben „Anmeldung“ auf **Verwalten**.
+Melde dich auf jedem Gerät auf dieselbe Weise an. Bei einer gehosteten Machine kannst du dich schneller anmelden, wenn du für jedes Gerät einen Passkey einrichtest: Gehe zu **Einstellungen** › **Konto** und klicke neben „Anmeldung“ auf **Verwalten**.
 
-Wie du Benachrichtigungen von deinem Android-Handy als Quelle einliest, erfährst du unter [Android-Benachrichtigungen](android.md).
+Informationen dazu, wie du die Benachrichtigungen deines Android-Handys als Quelle verwendest, findest du unter [Android-Benachrichtigungen](android.md).
