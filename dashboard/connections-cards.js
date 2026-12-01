@@ -134,10 +134,12 @@ function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.co
  return html`<span class="cs-icon">${connectLogo(x)}${on}</span><span class="cs-text"><span class="cs-head"><b>${x.label}</b>${tag?html`<span class="cs-tag">${t('Suggested')}</span>`:''}</span>${line}${note?html`<small class="count">${note}</small>`:''}</span><span class="cs-go" aria-hidden="true">${ext?'↗':'›'}</span>`}
 function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefined,tag);
  // opens the card it rests on; the phone's calls their own page first (on the phone, what the phone says now)
- if(x.via&&!x.phone_app)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
- if(x.phone_app||x.hosted_signin&&connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ const signin=()=>html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.phone_app)return signin();
+ if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
+ if(x.hosted_signin&&connectList.manage_url)return signin();
  if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
- if(x.signin&&!connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.signin&&!connectList.manage_url)return signin();
  return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
 // a setup ended before the list came: leave it
 function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!connectList?.sources)return connectDraw(box,'grid',html``);
