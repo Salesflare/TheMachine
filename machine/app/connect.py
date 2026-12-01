@@ -112,8 +112,9 @@ class ConnectApp:
             # however they said yes (the page, or a yes and a permission held from before an update), each by its name
             at = next((i for i, x in enumerate(found['sources']) if x['service'] == 'android'), None)
             if at is not None:
+                import onboarding
                 android = {k: v for k, v in found['sources'][at].items() if k not in ('hosted_signin', 'signin', 'signin_off', 'account_page')}
-                found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': None, 'note': None,
+                found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': onboarding.WHAT[PHONE_CALLS], 'note': None,
                                                  'connected': len(calls), 'broker': False, 'phone_app': True,
                                                  **({'via': [app['id']], 'phones': [p['label'] for p in calls]} if calls else {})})
             return found

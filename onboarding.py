@@ -61,6 +61,8 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'slack': 'Your direct messages, mentions and the threads you are in.',
         'salesflare': 'Accounts, contacts and deals, so it knows who matters.',
         'android': 'The notifications on your Android phone, through The Machine app.',
+        # the phone's calls, their own tile beside it (machine/app/connect.py PHONE_CALLS), on the same card
+        'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control

@@ -363,6 +363,23 @@ class FormTest(unittest.TestCase):
         phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())  # its heartbeat
         self.assertEqual(android(), 1)
 
+    def test_every_tile_says_what_it_brings_in(self):
+        # + Add's contract: every tile, on a self-hosted and a hosted Machine and with the phone app's account (its
+        # Android calls tile), has a line under its name of what it brings in, in the house style
+        from machine.sources import phone_app
+        self.app.store = assistant.Store(Path(self.temp.name) / 'events.sqlite')
+        self.app.config['accounts'] = [*ACCOUNTS, phone_app.new_account(self.app.config)]
+        for hosted in (False, True):
+            if hosted:
+                self.app.config['manage_url'] = 'https://cp.example.org/setup'
+            found = self.act('connect_sources', {})
+            self.assertIn('android_calls', [s['name'] for s in found['sources']])
+            for source in found['sources']:
+                with self.subTest(hosted=hosted, source=source['name']):
+                    what = source.get('what')
+                    self.assertTrue(isinstance(what, str) and what.strip() and what.endswith('.') and len(what) <= 120, what)
+                    self.assertNotIn('—', what)
+
     def test_the_phones_calls_are_connected_by_each_phone_that_sends_them_now(self):
         # the app sends calls once the phone holds a yes and Android's permission, also when it held both before an
         # update and no page was opened: the Android calls tile goes by what each live phone said last (call_log, or a

@@ -30,8 +30,9 @@ const twoCalls={...two,total:110,calls:30,phones:[two.phones[0],{...two.phones[1
 let connectors=[openclaw,waiting];
 // + Add's Android tiles as connect_sources gives them: Android calls Connected by the phones that send them now, by name
 const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label);return [
- {name:'android',service:'android',group:'other',label:'Android notifications',connected:connectors.length,broker:false,phone_app:true},
- {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:{}}]};
+ {name:'android',service:'android',group:'other',label:'Android notifications',what:'The notifications on your Android phone, through The Machine app.',
+  connected:connectors.length,broker:false,phone_app:true},
+ {name:'android_calls',service:'android',group:'other',label:'Android calls',what:'The calls on your Android phone, through The Machine app.',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:{}}]};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;
   res.end(JSON.parse(body).action==='connect_sources'?JSON.stringify({saveable:true,sources:tiles()}):'{}');return}
