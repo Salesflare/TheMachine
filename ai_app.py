@@ -38,6 +38,7 @@ import pairing
 import person_summary
 import shared_graph
 from machine import todo_states
+from machine.cards import looks_done, todo_state
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
@@ -475,24 +476,43 @@ class AiApp:
             raise ValueError('status is open, snoozed or done')
         limit, offset = clamp_int(args.get('limit'), 25, 50), int(args.get('offset') or 0)
         stamp = ai_access.stamp()
-        columns = 'id,account_ids,area,deliver_after,created_at'
+        # where the dashboard puts each one is looks_done and todo_state's (machine/cards.py), so the columns they read
+        columns = 'id,status,account_ids,area,deliver_after,created_at,handled_hint,outcome,next_action'
         with self.store.connect() as db:
-            if status == 'done':  # done in the last 30 days, the latest first (when it was marked done)
+            if status == 'done':
+                # the dashboard's Done / dismissed: the ones that look done first (still open, newest first), then the
+                # ones done in the last 30 days, the latest first (when it was marked done)
                 since = (timeutil.clock() - dt.timedelta(days=30)).isoformat(timespec='seconds')
                 done_at = "coalesce((SELECT d.created_at FROM decisions d WHERE d.id=s.closed_decision_id),s.created_at)"
-                rows = db.execute(f"SELECT * FROM (SELECT {columns},{done_at} done_at FROM suggestions s WHERE status='completed') "
-                                  'WHERE done_at>=? ORDER BY done_at DESC,id', (since,)).fetchall()
+                rows = [r for r in db.execute(f"SELECT {columns} FROM suggestions WHERE status IN {todo_states.sql(OPEN)} "
+                                              'ORDER BY created_at DESC,id').fetchall() if looks_done(dict(r))]
+                rows += db.execute(f"SELECT * FROM (SELECT {columns},{done_at} done_at FROM suggestions s WHERE status='completed') "
+                                   'WHERE done_at>=? ORDER BY done_at DESC,id', (since,)).fetchall()
             else:
+                # one that looks done is in Done / dismissed on the dashboard, not on its open lists: not here either
                 statuses = (todo_states.SNOOZED,) if status == 'snoozed' else OPEN
-                rows = db.execute(f"SELECT {columns} FROM suggestions WHERE status IN ({','.join('?' * len(statuses))}) "
-                                  'ORDER BY created_at DESC,id', statuses).fetchall()
+                rows = [r for r in db.execute(f"SELECT {columns} FROM suggestions WHERE status IN ({','.join('?' * len(statuses))}) "
+                                              'ORDER BY created_at DESC,id', statuses).fetchall() if not looks_done(dict(r))]
             # prepared ahead (deliver_after): not on the owner's screen yet
             found = [r['id'] for r in rows if not (r['deliver_after'] and r['deliver_after'] > stamp)
                      and self.ai_visible(r['account_ids'], ids, want, r['area'])]
             page = found[offset:offset + limit]
             whole = {r['id']: r for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(page),))}
-        out = [self.ai_todo(whole[i]) for i in page if i in whole]
+            states = self.ai_states(db, whole.values())
+        out = [self.ai_todo(whole[i], state=states[i]) for i in page if i in whole]
         return {'todos': out, **more_of(len(found), offset, len(page))}, i18n.t('{} to-dos', len(out))
+
+    @staticmethod
+    def ai_states(db, rows):
+        """Each to-do's state by its id, as the dashboard's lists show it (machine/cards.todo_state, the rule of
+        looksDone, waitsOnOthers and placeOf in dashboard/todos-for-you.js): prepared, needs you, preparing, waiting on
+        others, snoozed, looks done, done or dismissed. Its run's status as every view shows it (agent_jobs.shown_preparation).
+        rows: whole suggestions rows."""
+        from machine.delivery.deliver import shown_rows  # its run's status as the card, chat and push show it
+        rows = [dict(r) for r in rows]
+        runs = dict(db.execute(shown_rows(db, 'SELECT s.id,p.status preparation_status FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id '
+                                              'WHERE s.id IN (SELECT value FROM json_each(?))'), (json.dumps([r['id'] for r in rows]),)).fetchall()) if rows else {}
+        return {r['id']: todo_state({**r, 'preparation_status': runs.get(r['id'])}, db) for r in rows}
 
     @staticmethod
     def ai_todo_source(r):
@@ -501,13 +521,15 @@ class AiApp:
         key = str(r['dedupe_key'] or '')
         return None if key.startswith('owner:') else 'ai' if key.startswith('ai:') else 'messages'
 
-    def ai_todo(self, r, full=False):
+    def ai_todo(self, r, full=False, state=None):
+        """One to-do for a connected AI. state: its status as the dashboard shows it (ai_states); left out, todo_state
+        without its run's status."""
         draft = self.ai_draft(r['next_action'])
         source = self.ai_todo_source(r)
         title, text = r['title'], (r['body'] or '')[:5000 if full else 600]
         if source:
             title, text = mark(title, source), mark(text, source)
-        item = {'id': r['id'], 'title': title, 'text': text, 'status': r['status'],
+        item = {'id': r['id'], 'title': title, 'text': text, 'status': state or todo_state(dict(r)),
                 'area': self.ai_card_area(r['account_ids'], r['area']), 'due': r['due'], 'created_at': r['created_at'],
                 'has_draft': bool(draft), 'link': self.ai_link(r['id'])}
         if r['project']:
@@ -550,7 +572,8 @@ class AiApp:
             # its kept history, only when asked: off by default, so a plain get_todo reads nothing more
             history = ai_experience.history(db, self.config, r, self.ai_rules(db, connection, ids, want), self.ai_todo_source(r)) \
                 if args.get('history') is True else None
-        item = self.ai_todo(r, full=True)
+            state = self.ai_states(db, [r])[r['id']]
+        item = self.ai_todo(r, full=True, state=state)
         sources = []
         for e in rows:
             try:
@@ -621,6 +644,8 @@ class AiApp:
                 known = {}  # no Graph yet
             due = db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND due>=? AND due<? ORDER BY due,created_at,id',
                              (json.dumps(OPEN), day.isoformat(), (day + dt.timedelta(days=days)).isoformat())).fetchall()
+            due = [r for r in due if not looks_done(dict(r))]  # in Done on the dashboard, never late (machine/cards.py)
+            states = self.ai_states(db, due)
         stamp = ai_access.stamp()
         due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp) and self.ai_visible(r['account_ids'], ids, want, r['area'])]
 
@@ -650,7 +675,7 @@ class AiApp:
             if join:
                 item['join'] = join
             out.append(item)
-        result = {'from': day.isoformat(), 'days': days, 'events': out, 'due_todos': [self.ai_todo(r) for r in due[:TODOS_DUE]]}
+        result = {'from': day.isoformat(), 'days': days, 'events': out, 'due_todos': [self.ai_todo(r, state=states[r['id']]) for r in due[:TODOS_DUE]]}
         if len(rows) > len(page):
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:
@@ -703,15 +728,18 @@ class AiApp:
             if not view or not self.ai_node_ok(view, want):
                 raise ValueError('Not in the Graph here')
             events = 'SELECT event_id FROM graph_events WHERE node_id=?'
-            # every open to-do about the record, as on its Graph page: a snoozed one too, marked by its status
-            todos = db.execute(f"SELECT DISTINCT s.id,s.dedupe_key,s.title,s.status,s.due,s.snoozed_until,s.account_ids,s.area FROM suggestions s, "
+            # every open to-do about the record, as on its Graph page: a snoozed one too, marked by its status; one that
+            # looks done is in Done on the dashboard, so not here
+            todos = db.execute(f"SELECT DISTINCT s.* FROM suggestions s, "
                                f"json_each(s.event_ids) j WHERE j.value IN ({events}) AND s.status IN {todo_states.sql(todo_states.OPEN)} "
                                'ORDER BY s.created_at DESC', (node,)).fetchall()
+            todos = [t for t in todos if not looks_done(dict(t))]
+            states = self.ai_states(db, todos)
             # still open: one whose to-do is done or dismissed is kept or dropped by now
             promises = db.execute(f"SELECT p.id FROM promises p WHERE p.event_id IN ({events}) AND {person_summary.OPEN_PROMISE}", (node,)).fetchall()
         item = self.ai_node(view)
         item['todos'] = [{'id': t['id'], 'title': mark(t['title'], self.ai_todo_source(t)) if self.ai_todo_source(t) else t['title'],
-                          'status': t['status'], 'due': t['due'],
+                          'status': states[t['id']], 'due': t['due'],
                           **({'snoozed_until': t['snoozed_until']} if t['status'] == todo_states.SNOOZED and t['snoozed_until'] else {})}
                          for t in todos if self.ai_visible(t['account_ids'], ids, want, t['area'])]
         self.ai_first(item, 'todos', 'list_todos')
@@ -877,8 +905,9 @@ class AiApp:
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
             rules, facts = ai_learnings.rows(db, self.config.get('accounts', []), want)
             said = ai_learnings.voices(db)
-            todos = db.execute(f"SELECT id,title,dedupe_key,account_ids,area,deliver_after FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
+            todos = db.execute(f"SELECT id,status,title,dedupe_key,account_ids,area,deliver_after,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
                                'AND created_at>? ORDER BY created_at DESC LIMIT ?', (*OPEN, at, ai_learnings.SCAN)).fetchall()
+            todos = [t for t in todos if not looks_done(dict(t))]  # in Done on the dashboard (machine/cards.py)
             people, names = ai_learnings.new_people(db, at, lambda v: self.ai_node_ok(v, want), graph.node_view)
         now = ai_access.stamp()
         todos = [t for t in todos if not (t['deliver_after'] and t['deliver_after'] > now) and self.ai_visible(t['account_ids'], ids, want, t['area'])]

@@ -147,7 +147,7 @@ who changed a record outlives the 90 days of Undo.
 
 | tool | level | what |
 |---|---|---|
-| `list_todos` | Read | Open (or snoozed, or done in the last 30 days) to-dos: title, text, status, due date, Work or Personal, project |
+| `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project |
 | `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
@@ -291,6 +291,12 @@ What The Machine already keeps about its own work, read through the helpers that
 
 Versions come from the proposal log (`experience_records.history`), what was known from `events.readings`. A to-do from
 before the log began says so (`note`). Only the versions it lists are loaded, and only their messages read.
+
+**Status.** A to-do's `status` is its state as the dashboard's lists show it (`machine/cards.todo_state`, the rule of
+`dashboard/todos-for-you.js`): `prepared`, `needs you`, `preparing`, `waiting on others`, `snoozed`, `looks done` or
+`done`. One that looks done (`machine/cards.looks_done`) sits in Done / dismissed on the dashboard, still open: `list_todos`
+lists it under `done`, first, and never under `open`; `get_graph_record`, `list_events`' due to-dos, the brief's new
+to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks done`.
 
 **Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
 `list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.

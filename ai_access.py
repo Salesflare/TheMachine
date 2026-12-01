@@ -134,9 +134,11 @@ CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'int
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
 FLAGGED, FLAGGED_WORDS = {}, {}
 TOOLS = {
-    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, newest first.", {
+    'list_todos': ('read', "The owner's to-dos in The Machine: open ones by default, newest first. Each has its status as the "
+                           "dashboard shows it: prepared, needs you, preparing, waiting on others, snoozed, looks done or done.", {
         'type': 'object', 'properties': {
-            'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'], 'description': 'open (default), snoozed, or done in the last 30 days'},
+            'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
+                       'description': 'open (default), snoozed, or done: the ones that look done, then those done in the last 30 days'},
             'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
     'get_todo': ('read', 'One to-do: its text, its ready draft if it has one, and where it came from. With history: why it was '
                          'made, the versions The Machine put forward and which were shown, what was known for each, and what came of it.', {

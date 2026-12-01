@@ -572,7 +572,7 @@ class Calls(Base):
             error, out = self.tool(tokens['access_token'], 'list_todos', status=status)
             self.assertFalse(error, (status, out))
         error, out = self.tool(tokens['access_token'], 'list_todos', status='done')
-        self.assertEqual([(t['id'], t['status']) for t in out['todos']], [(self.home_card, 'completed')])
+        self.assertEqual([(t['id'], t['status']) for t in out['todos']], [(self.home_card, 'done')])  # the dashboard's word
         error, out = self.tool(tokens['access_token'], 'list_todos')
         self.assertEqual([t['id'] for t in out['todos']], [self.work_card])
         error, text = self.tool(tokens['access_token'], 'list_todos', status='all')

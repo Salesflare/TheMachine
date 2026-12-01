@@ -11,6 +11,8 @@ order: 95
 
 Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs and the people and companies in your Graph.
 
+They see each to-do where your **To-dos** list has it, with the same status: one that looks done is with the done ones, not with the open ones.
+
 With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
 
 Each change shows in **Activity** with **Undo**. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
