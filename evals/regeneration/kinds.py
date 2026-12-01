@@ -80,6 +80,7 @@ CAP = 1_000_000
 GRADER_RESERVE = 250_000
 OUT = 3_000               # output cap of a rebuild call (reasoning included)
 GRADE_OUT = 5_000
+SAME_OUT = 1_500          # the same-item check (machine/app/same_item.py): a number, after the model's reasoning
 CLIP = 3_000              # characters of evidence per unit
 ROUTES = ('T', 'T2', 'D', 'G')
 HOSTS = {'salesflare-openai': None, 'ollama-cloud': 'ollama.com'}  # salesflare-openai's host comes from OpenClaw's settings
@@ -463,6 +464,10 @@ def parse_json(text):
 
 
 def fake_model(prompt):
+    if prompt.startswith('The owner removed these'):  # the same-item check: a removed item whose words new holds
+        listed = re.findall(r'^(\d+)\. (.*)$', prompt.split('\n\nA new one', 1)[0], re.M)
+        new = set(re.findall(r'\w+', prompt.split('\nNEW. ', 1)[1].split('\n', 1)[0].lower()))
+        return next((n for n, text in listed if set(re.findall(r'\w+', text.lower())) <= new), '0')
     if prompt.startswith('GRADE'):
         lists = json.loads(prompt.split('\nLists:\n', 1)[1].split('\nRemoved by the owner:\n', 1)[0])
         removed = json.loads(prompt.split('\nRemoved by the owner:\n', 1)[1].split('\nEvidence:\n', 1)[0])
@@ -691,11 +696,23 @@ def grade(run_id, model, fake=False, workers=4):
 
 
 @r2.command
-def replay(run_id):
-    """Each route's items through today's writers on a fresh copy of the base, one route at a time; then the checks."""
+def replay(run_id, same_model=None, fake=False):
+    """Each route's items through today's writers on a fresh copy of the base, one route at a time; then the checks.
+    same_model: the small model the Machine's same-item check asks (machine/app/same_item.py; the app sets it on its
+    store), metered as route S; without it the writers hold back only the same words."""
     import graph
     import run_stamp
+    from machine.prompts.same_item import same_item_answer, same_item_prompt
     run = open_run(run_id)
+    check = None
+    if same_model:
+        meter = Meter(run, 'S', same_model, fake)
+
+        def check(kind, removed, new):
+            try:
+                return same_item_answer(meter.call(same_item_prompt(kind, removed, new), SAME_OUT), len(removed))
+            except (OSError, r2.Refused):
+                return None
     if r2.file_sha(run.path('base.sqlite')) != run.get('base_sha'):
         raise SystemExit('the base copy changed')
     deleted = set(run.get('b_deleted') or [])
@@ -705,6 +722,7 @@ def replay(run_id):
         work = 'work-T.sqlite'
         r2.backup(f'file:{run.path("base.sqlite")}?mode=ro', run.path(work))
         store = store_for(run, work)
+        store.same_item = check
         checks = {k: 0 for k in ('forgotten restated and written back', 'revoked restated and reopened', 'deleted cited by an item',
                                  'deleted cited by a written row', 'out of scope named', 'owner rows changed', 'owner tables changed',
                                  'written rows without provenance')}
@@ -940,8 +958,12 @@ def main(argv=None):
     f = sub.add_parser('freeze')
     f.add_argument('--data', required=True)
     f.add_argument('--run', required=True)
-    for name in ('prepare', 'replay', 'report', 'purge'):
+    for name in ('prepare', 'report', 'purge'):
         sub.add_parser(name).add_argument('--run', required=True)
+    y = sub.add_parser('replay')
+    y.add_argument('--run', required=True)
+    y.add_argument('--same-model', help="the small model of the Machine's same-item check, e.g. salesflare-openai/gpt-6-luna")
+    y.add_argument('--model-fake', action='store_true')
     r = sub.add_parser('regen')
     r.add_argument('--run', required=True)
     r.add_argument('--route', required=True, choices=ROUTES)
@@ -961,7 +983,7 @@ def main(argv=None):
     elif a.cmd == 'grade':
         grade(a.run, a.model, a.model_fake)
     elif a.cmd == 'replay':
-        replay(a.run)
+        replay(a.run, a.same_model, a.model_fake)
     elif a.cmd == 'report':
         report(a.run)
     elif a.cmd == 'purge':

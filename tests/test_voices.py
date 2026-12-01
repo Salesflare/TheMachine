@@ -686,6 +686,21 @@ class ReviewRegressions(unittest.TestCase):
         self.store.unmerge_fact(channel='Email')
         self.assertFalse(any(v['channel']=='Email' for v in self.store.voices()))
 
+    def test_a_style_fact_the_owner_forgot_never_goes_into_a_voice(self):
+        """R2b: a style fact read again in other words after the owner forgot it is not saved, says so, and a voice
+        merge that names it is turned down with why, so the voice never works it back in."""
+        decision = self.note_id()
+        self.store.save_voice('Email', 'Original email style.', 'owner')
+        fid = self.store.remember_fact('Use lowercase in email too.', decision, quote='no capitals on whatsapp please')['id']
+        self.store.forget_fact(fid)
+        self.store.same_item = lambda kind, removed, new: 0 if new == 'Use lowercase in email too next time.' else None
+        again = self.store.remember_fact('Use lowercase in email too next time.', decision, quote='no capitals on whatsapp please')
+        self.assertEqual((again['id'], again['suppressed']), (fid, True))
+        self.assertIn('forgot', again['note'])
+        with self.assertRaisesRegex(ValueError, 'owner forgot'):
+            self.store.save_voice('Email', 'Original style, lowercase.', 'assistant', replaces=[again['id']])
+        self.assertEqual(next(v['text'] for v in self.store.voices() if v['channel'] == 'Email'), 'Original email style.')
+
     def test_misattributed_feedback_cannot_teach_a_voice(self):
         decision = self.note_id()
         with self.store.connect() as db:

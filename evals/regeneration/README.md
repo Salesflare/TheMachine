@@ -161,9 +161,19 @@ quote and run. Commands, units and plants are in its docstring.
     python3 evals/regeneration/kinds.py prepare --run RUN
     python3 evals/regeneration/kinds.py regen --run RUN --route T --model salesflare-openai/MODEL   # T2: the same model again, the control
     python3 evals/regeneration/kinds.py grade --run RUN --model salesflare-openai/OTHER
-    python3 evals/regeneration/kinds.py replay --run RUN
+    python3 evals/regeneration/kinds.py replay --run RUN --same-model salesflare-openai/SMALL   # the Machine's same-item check
     python3 evals/regeneration/kinds.py report --run RUN
 
 Not rebuilt, counted only: learning-loop facts (their evidence is per run, not per fact), imported and connected-AI
 facts (no evidence by design) and owner-set roles. `report` deletes the copies; a run purges itself after 14 days.
 `tests/test_regeneration_kinds.py` runs it on a made-up folder with a stub model.
+
+A fact or promise the owner removed (Forget, Not needed) stays out when the same note or message is read again in
+other words. Word overlap failed both ways ("Ann is vegetarian" held back "Ann is allergic to nuts"; reworded items
+came back), and the local embedder could not tell a rewording from another fact about the same person, so the Machine
+asks its small model once, with a strict prompt (`machine/app/same_item.py`, `machine/prompts/same_item.py`), and only
+about removed items of the same note or message, kind and people. No model or no answer: only the same words stay out.
+`same_item_calibrate.py` scores the prompt on the made-up labeled pairs in `same_item_pairs.py` (rewordings caught,
+different items held back), with a held-out set written after the prompt:
+
+    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/regeneration/same_item_calibrate.py MODEL [MODEL ...]

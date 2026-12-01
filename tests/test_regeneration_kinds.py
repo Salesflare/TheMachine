@@ -86,7 +86,7 @@ class Kinds(unittest.TestCase):
             kinds.regen('k', 'T', 'fake-a', fake=True)
             kinds.regen('k', 'D', 'fake-b', fake=True)
             kinds.grade('k', 'fake-c', fake=True)
-            kinds.replay('k')
+            kinds.replay('k', 'fake-s', fake=True)
             text = kinds.report('k')
         self.assertIn('## Quality, plain units', text)
         self.assertIn('| relationships | T |', text)

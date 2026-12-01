@@ -437,45 +437,26 @@ def replaced_facts(db, replaces):
     rows = [dict(r) for r in db.execute('SELECT id,text,kind,fact_kind,valid_until,decision_id,suggestion_id,created_at FROM facts WHERE removed_at IS NULL AND id IN (' +
                                          ','.join('?' for _ in ids) + ') ORDER BY created_at,id', ids)]
     if len(rows) != len(ids):
+        if db.execute('SELECT 1 FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL AND id IN (' + ','.join('?' for _ in ids) + ')', ids).fetchone():
+            raise ValueError('replaces names a fact the owner forgot: leave it out, it is not to come back')
         raise ValueError('replaces names a fact that is not current (removed or merged already)')
     return rows
 
 
-def named_words(text):
-    """The words that name what a fact is about: numbers, and names (a capital after the first letter, or on a word
-    that does not start the sentence)."""
-    words = re.findall(r'\w+', str(text or ''))
-    return {w.casefold() for i, w in enumerate(words)
-            if any(c.isdigit() for c in w) or any(c.isupper() for c in w[1:]) or (i and w[:1].isupper())} - FILLER
+SAME_ITEM_MAX = 12  # the removed facts of one note one check reads, newest first
 
 
-def same_thing(new, old):
-    """Whether new says what old said, in other words: rewords() either way; every name and number of old in new;
-    or, when old names none, half the words of the shorter one in the other."""
-    if rewords(new, old):
-        return True
-    keys, wn, wo = named_words(old), fact_words(new), fact_words(old)
-    if keys:
-        return keys <= wn
-    return bool(wn and wo) and len(wn & wo) * 2 >= min(len(wn), len(wo))
-
-
-def forgotten_again(db, row, text, storage, quote, about, decision_id):
-    """Whether a new fact from a note says again what the owner forgot from that same note (row: a forgotten fact of
-    it), so a re-read in other words (another model, a regeneration) never brings it back. The same text always; else
-    the same kind, about the same people, saying the same thing (same_thing), and resting on the same owner's words
-    (one quote inside the other), or, when the forgotten one was kept without its quote (older facts), from one of the
-    owner's own notes. A connected AI's facts share one id per connection and cite no words: only their exact text."""
-    if ' '.join(row['text'].casefold().split()) == text.casefold():
-        return True
-    if row['kind'] != storage or not same_thing(text, row['text']):
-        return False
-    was = {r[0] for r in db.execute('SELECT node_id FROM fact_about WHERE fact_id=?', (row['id'],))}
-    if was and about and not was & set(about):
-        return False
-    if row['quote'] and quote:
-        return bool(quoted_in(quote, row['quote']) or quoted_in(row['quote'], quote))
-    return not row['quote'] and ':' not in str(decision_id)  # a note on a to-do: not ai:, notes:, import:, tune:, history:, said
+def removed_like(db, decision_id, storage, about):
+    """The facts the owner removed from one note (Forget, not merged into another) that a new fact could say again:
+    the same kind, about the same people when both say who. Newest last."""
+    rows = [dict(r) for r in db.execute('SELECT id,text,kind FROM facts WHERE decision_id=? AND kind=? AND removed_at IS NOT NULL '
+                                        'AND merged_into IS NULL ORDER BY id', (str(decision_id), storage))]
+    if not about:
+        return rows
+    def same_people(row):
+        was = {r[0] for r in db.execute('SELECT node_id FROM fact_about WHERE fact_id=?', (row['id'],))}
+        return not was or bool(was & set(about))
+    return [r for r in rows if same_people(r)]
 
 
 def said_before(db, kind, text):
@@ -647,6 +628,28 @@ class FactsStore:
             db.execute("INSERT INTO fact_search(fact_search) VALUES('rebuild')")
         return True
 
+    def forgotten_again(self, decision_id, storage, about, text):
+        """The fact the owner forgot from this note that text says again, or None. The same words always; in other
+        words when the Machine has its small model (same_item, set by the app: machine/app/same_item.py), asked about the
+        removed facts of the same kind and people only. A word match fails both ways ("Ann is vegetarian" is not "Ann is
+        allergic to nuts"; "Avery lives in Lisbon now" is "Avery moved to Lisbon"), so without the model only the
+        same words are held back."""
+        with self.connect() as db:
+            exact = next((dict(r) for r in db.execute('SELECT id,text FROM facts WHERE decision_id=? AND removed_at IS NOT NULL AND merged_into IS NULL',
+                                                       (str(decision_id),)) if ' '.join(r['text'].casefold().split()) == text.casefold()), None)
+            if exact:
+                return exact
+            try:  # who, as node ids (the names and addresses a caller gives resolve as the save will)
+                people = self.fact_subjects(db, about, self.own_config()) if about and storage == 'fact' else []
+            except (ValueError, OwnerError):
+                people = []
+            alike = removed_like(db, decision_id, storage, people)[-SAME_ITEM_MAX:]
+        check = getattr(self, 'same_item', None)
+        if not alike or not check:
+            return None
+        found = check(storage, [r['text'] for r in alike], text)
+        return alike[found] if found is not None else None
+
     def remember_fact(self, text, decision_id, kind=None, replaces=None, about=None, until=None, source=None, side=None, said=False,
                       quote=None, said_text=None):
         """Keep a lasting fact from one of the owner's own written notes, so later reviews and preparations use it.
@@ -688,6 +691,7 @@ class FactsStore:
                              'or voice (how the owner writes on one channel, with channel)')
         until = fact_until(until) if storage == 'fact' else None
         explicit = kind != 'fact' or until is not None
+        again = None if replaces else self.forgotten_again(decision_id, storage, about, text)  # a model call: before the write lock
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             originals = self.replaced_facts(db, replaces)
@@ -713,10 +717,9 @@ class FactsStore:
             else:
                 quote = None
             if not originals:
-                removed = db.execute('SELECT id,text,kind,quote FROM facts WHERE decision_id=? AND removed_at IS NOT NULL AND merged_into IS NULL',(decision_id,)).fetchall()
-                tombstone = next((r for r in removed if forgotten_again(db, r, text, storage, quote, about, decision_id)), None)
-                if tombstone:
-                    return {'id':tombstone['id'],'suppressed':True}
+                if again:
+                    return {'id': again['id'], 'suppressed': True, 'note': 'Not saved: the owner forgot this from that note. Leave it out, '
+                                                                          'also of a voice or a condensed fact.'}
                 if contact and not by_ai and not notes:  # on the person's record when certain who (contact_facts.py)
                     moved = self.contact_move(db, text, decision_id, note['suggestion_id'], about)
                     if moved:

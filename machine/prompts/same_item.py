@@ -1,0 +1,29 @@
+"""Whether a fact, rule or promise read again from a note or message is one the owner removed from it (Forget, Not
+needed), in other words (machine/app/same_item.py). Word overlap and embeddings both fail here: "Ann is vegetarian" and
+"Ann is allergic to nuts" share a person and a topic, while "Avery moved to Lisbon" and "Avery lives in Lisbon now"
+share few words. evals/regeneration/same_item_pairs.py holds the labeled pairs this prompt is held to."""
+import re
+
+WHAT = {'fact': 'a fact', 'draft': 'a rule for how a kind of task is done', 'promise': 'a promise (who does what)'}
+
+
+def same_item_prompt(kind, removed, new):
+    """The prompt: removed, numbered from 1, are the items the owner took out of one note or message; new is the item
+    read again from it. The answer is the number of the removed item new says again, or 0."""
+    listed = '\n'.join(f'{n}. {text}' for n, text in enumerate(removed, 1))
+    return (f'The owner removed these, each {WHAT.get(kind, "an item")}, from what their assistant keeps:\n{listed}\n\n'
+            f'A new one was just read from the same source:\nNEW. {new}\n\n'
+            'Does NEW say the same thing as one removed item, in other words? It is the same when someone who removed '
+            'that item would see NEW as that item coming back: the same claim, rule or task about the same matter, '
+            'also when NEW puts it another way (moved to a city / lives there now; prefers email over Slack / reach '
+            'by email), states what plainly follows from it, or adds or drops a small detail such as a day or a reason. '
+            'It is NOT the same when NEW says something else about the same person or topic (another attribute, '
+            'preference, value, date, place, task or step), or the opposite.\n'
+            'Answer with the number of that removed item, or 0 when none is the same. Only the number.')
+
+
+def same_item_answer(text, count):
+    """The 0-based index of the removed item the answer names, else None (0, anything unclear, out of range)."""
+    found = re.fullmatch(r'\s*(\d+)\s*\.?\s*', str(text or ''))
+    n = int(found[1]) if found else 0
+    return n - 1 if 1 <= n <= count else None

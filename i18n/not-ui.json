@@ -487,6 +487,7 @@
  "rename is true or false",
  "rename needs the owner’s own message in this turn asking for that name; leave it out (title alone is the generated title)",
  "rename needs title: the name the owner asked for",
+ "replaces names a fact the owner forgot: leave it out, it is not to come back",
  "role to confirm",
  "roles to confirm",
  "s links don",

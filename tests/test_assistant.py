@@ -389,8 +389,6 @@ class Invariants(unittest.TestCase):
         app.action('forget_fact',{'id':first['id']},owner_dashboard=True)
         self.assertEqual(self.store.facts_text(),'')
         self.assertTrue(self.store.remember_fact('we stopped using translateco.','owner-note',quote=quote)['suppressed'])
-        # Lasting knowledge (R2b): read again in other words (another model, a rebuild), from the same owner's words, it stays forgotten
-        self.assertTrue(self.store.remember_fact('TranslateCo is no longer used.','owner-note',quote='stopped using TranslateCo')['suppressed'])
         self.assertEqual(self.store.facts_text(),'')
         with self.store.connect() as db:
             db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('owner-note','excluded','wrong prompt')")
@@ -398,20 +396,32 @@ class Invariants(unittest.TestCase):
         self.assertIn('forget_fact',machine_actions.OWNER_ACTIONS)
 
     def test_a_forgotten_fact_stays_forgotten_in_other_words_and_holds_nothing_else_back(self):
-        """Lasting knowledge (R2b): a re-read in other words of what the owner forgot stays forgotten, whichever quote
-        holds the other; another fact from the same note, or from the same connected AI, is still kept."""
+        """Lasting knowledge (R2b): what the owner forgot from a note stays forgotten when it is read again in other
+        words (the small model says so: machine/app/same_item.py), and another fact of the same note and person is kept,
+        however many words they share. The model is asked only about that note's forgotten facts of the same kind."""
         self.store.commit_page('work', {}, [event()])
         sid=self.store.suggest('notes','Notes','Body',[1])['id']
-        note='Avery moved to Lisbon in May and Mara prefers calls before noon. Sam joined Acme in June, ask him about the rollout.'
-        self.store.decide(sid,'accept',note,'two-facts','dashboard')
-        whole='Avery moved to Lisbon in May and Mara prefers calls before noon'
-        self.store.forget_fact(self.store.remember_fact('Avery moved to Lisbon in May.','two-facts',quote=whole)['id'])
-        mara=self.store.remember_fact('Mara prefers calls before noon.','two-facts',quote=whole)  # same quote, another fact
-        self.assertNotIn('suppressed',mara)
-        self.store.forget_fact(self.store.remember_fact('Sam joined Acme in June.','two-facts',quote='Sam joined Acme in June')['id'])
-        again=self.store.remember_fact('Sam works at Acme since June.','two-facts',quote='Sam joined Acme in June, ask him')  # the new quote holds the forgotten one
-        self.assertTrue(again.get('suppressed'))
-        self.assertEqual(self.store.facts_text(),'- Mara prefers calls before noon.')
+        note='Ann is vegetarian and allergic to nuts. Avery moved to Lisbon in May. Keep replies short.'
+        self.store.decide(sid,'accept',note,'one-note','dashboard')
+        same={('Ann is vegetarian.','Ann does not eat meat.'),('Avery moved to Lisbon in May.','Avery lives in Lisbon now.')}
+        asked=[]
+        def check(kind,removed,new):
+            asked.append((kind,tuple(removed),new))
+            return next((i for i,r in enumerate(removed) if (r,new) in same),None)
+        self.store.same_item=check
+        for text,quote in (('Ann is vegetarian.','Ann is vegetarian'),('Avery moved to Lisbon in May.','Avery moved to Lisbon in May')):
+            self.store.forget_fact(self.store.remember_fact(text,'one-note',quote=quote)['id'])
+        nuts=self.store.remember_fact('Ann is allergic to nuts.','one-note',quote='allergic to nuts')  # same person and words, another fact
+        self.assertNotIn('suppressed',nuts)
+        for text,quote in (('Ann does not eat meat.','Ann is vegetarian'),('Avery lives in Lisbon now.','Avery moved to Lisbon')):
+            self.assertTrue(self.store.remember_fact(text,'one-note',quote=quote).get('suppressed'),text)
+        self.assertNotIn('suppressed',self.store.remember_fact('Keep replies short.','one-note','draft',quote='Keep replies short'))
+        self.assertEqual({a[0] for a in asked},{'fact'})  # a rule is never compared with facts
+        self.assertEqual(next(a[1] for a in asked if a[2]=='Ann is allergic to nuts.'),('Ann is vegetarian.','Avery moved to Lisbon in May.'))
+        self.assertEqual(sorted(self.store.facts_text().splitlines()),['- Ann is allergic to nuts.'])
+        self.store.same_item=None  # no model: only the same words stay out
+        self.assertNotIn('suppressed',self.store.remember_fact('Avery is based in Lisbon.','one-note',quote='Avery moved to Lisbon'))
+        self.assertTrue(self.store.remember_fact('avery moved to lisbon in may.','one-note',quote='Avery moved to Lisbon in May').get('suppressed'))
 
     def test_looks_handled_is_a_hint_that_holds_undelivered_cards(self):
         self.store.commit_page('work', {}, [event(source='ask'),event(source='signed')])
