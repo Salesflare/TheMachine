@@ -1,7 +1,7 @@
 """Whether a fact, rule or promise read again from one note or message is one the owner removed from it (Forget, Not
 needed), in other words: one call to the small model (models.small_model) with a strict prompt
 (machine/prompts/same_item.py). The Store asks it through `store.same_item`, set by the app, and only when that note
-or message has removed items of the same kind and people, so most saves make no call. No model, or no answer: only
+or message has removed items of the same people (facts and rules count together), so most saves make no call. No model, or no answer: only
 the same words are held back, as before.
 
 Calibrated on evals/regeneration/same_item_pairs.py (made up): see evals/regeneration/README.md, R2b."""

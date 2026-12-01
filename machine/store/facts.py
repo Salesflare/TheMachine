@@ -446,11 +446,16 @@ def replaced_facts(db, replaces):
 SAME_ITEM_MAX = 12  # the removed facts of one note one check reads, newest first
 
 
+KNOWLEDGE = ('fact', 'draft')  # a fact and a rule: the owner removed what it says, not its kind
+
+
 def removed_like(db, decision_id, storage, about):
-    """The facts the owner removed from one note (Forget, not merged into another) that a new fact could say again:
-    the same kind, about the same people when both say who. Newest last."""
-    rows = [dict(r) for r in db.execute('SELECT id,text,kind FROM facts WHERE decision_id=? AND kind=? AND removed_at IS NOT NULL '
-                                        'AND merged_into IS NULL ORDER BY id', (str(decision_id), storage))]
+    """The facts and rules the owner removed from one note (Forget, not merged into another) that a new one could say
+    again: facts and rules together (a forgotten fact restated as a rule is still forgotten), another storage only
+    itself; about the same people when both say who. Newest last."""
+    kinds = KNOWLEDGE if storage in KNOWLEDGE else (storage,)
+    rows = [dict(r) for r in db.execute(f'SELECT id,text,kind FROM facts WHERE decision_id=? AND kind IN ({",".join("?" * len(kinds))}) '
+                                        'AND removed_at IS NOT NULL AND merged_into IS NULL ORDER BY id', (str(decision_id), *kinds))]
     if not about:
         return rows
     def same_people(row):
@@ -631,7 +636,7 @@ class FactsStore:
     def forgotten_again(self, decision_id, storage, about, text):
         """The fact the owner forgot from this note that text says again, or None. The same words always; in other
         words when the Machine has its small model (same_item, set by the app: machine/app/same_item.py), asked about the
-        removed facts of the same kind and people only. A word match fails both ways ("Ann is vegetarian" is not "Ann is
+        removed facts and rules of the same people only. A word match fails both ways ("Ann is vegetarian" is not "Ann is
         allergic to nuts"; "Avery lives in Lisbon now" is "Avery moved to Lisbon"), so without the model only the
         same words are held back."""
         with self.connect() as db:
@@ -647,7 +652,7 @@ class FactsStore:
         check = getattr(self, 'same_item', None)
         if not alike or not check:
             return None
-        found = check(storage, [r['text'] for r in alike], text)
+        found = check('knowledge' if storage in KNOWLEDGE else storage, [r['text'] for r in alike], text)
         return alike[found] if found is not None else None
 
     def remember_fact(self, text, decision_id, kind=None, replaces=None, about=None, until=None, source=None, side=None, said=False,

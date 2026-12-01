@@ -72,6 +72,14 @@ SAME = [
     ('draft', 'Keep replies short, no emoji.', 'No emoji in replies.'),
     ('promise', 'send the plan and the budget', 'send the budget'),
     ('fact', 'Jo is on parental leave until March, Lee covers for her.', 'Lee covers for Jo while she is on leave.'),
+    # a fact said again as a rule, or a rule as a fact: the owner removed the content, not the kind
+    ('knowledge', 'Ann is vegetarian.', 'Offer Ann only vegetarian options.'),
+    ('knowledge', 'Ben prefers email over Slack.', 'Reach Ben by email, not Slack.'),
+    ('knowledge', 'Mara prefers calls before noon.', 'Schedule calls with Mara in the morning.'),
+    ('knowledge', 'Lee handles all invoices for Globex.', 'Send Globex invoice questions to Lee.'),
+    ('knowledge', 'Reply to Ann in Dutch.', 'Ann wants replies in Dutch.'),
+    ('knowledge', 'Always cc Lee on Globex mails.', 'Lee is copied on every Globex mail.'),
+    ('knowledge', 'Never propose meetings on Friday.', 'The owner does not take meetings on Fridays.'),
 ]
 
 DIFFERENT = [
@@ -128,11 +136,18 @@ DIFFERENT = [
     ('promise', 'check with legal about the NDA', 'sign the NDA'),
     ('promise', 'fix the login bug', 'fix the export bug'),
     ('promise', 'schedule a demo next week', 'schedule a training next week'),
+    # a fact and a rule on the same person or topic that say different things
+    ('knowledge', 'Ann is vegetarian.', 'Reply to Ann in Dutch.'),
+    ('knowledge', 'Ben prefers email over Slack.', 'Keep emails to Ben short.'),
+    ('knowledge', 'Reply to Ann in Dutch.', 'Ann lives in Utrecht.'),
+    ('knowledge', 'Always cc Lee on Globex mails.', 'Lee handles all contracts for Globex.'),
+    ('knowledge', 'Mara prefers calls before noon.', 'Send Mara an agenda before each call.'),
+    ('knowledge', 'Never propose meetings on Friday.', 'The owner works from home on Fridays.'),
 ]
 
 PAIRS = [(k, a, b, True) for k, a, b in SAME] + [(k, a, b, False) for k, a, b in DIFFERENT]
 
-# Held out: written after the prompt was set (the containing and partial ones after its second version), none of its examples, so they test it rather than fit it.
+# Held out: written after the prompt was set (the containing and partial ones after its second version, the cross-kind ones after its third), none of its examples, so they test it rather than fit it.
 HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('fact', 'Tess is moving to Antwerp next month.', 'Next month Tess relocates to Antwerp.'),
     ('fact', 'Omar runs the Paris team.', 'The Paris team is led by Omar.'),
@@ -150,6 +165,9 @@ HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('draft', 'Put the ask in the first line.', 'Put the ask in the first line and keep it under 100 words.'),
     ('promise', 'update the roadmap slide', 'update the roadmap slide and send the deck to Eva'),
     ('fact', 'Eva is off on Wednesdays and works from home on Fridays.', 'Eva does not work on Wednesdays.'),
+    ('knowledge', 'Eva is off on Wednesdays.', 'Do not book Eva on Wednesdays.'),
+    ('knowledge', 'Use "Hi" not "Dear" in emails.', 'The owner opens emails with Hi.'),
+    ('knowledge', 'Rui is the main contact at Umbrella.', 'Address Umbrella questions to Rui.'),
 )] + [(k, a, b, False) for k, a, b in (
     ('fact', 'Tess is moving to Antwerp next month.', 'Tess is moving to Antwerp next year.'),
     ('fact', 'Omar runs the Paris team.', 'Omar runs the Paris marathon.'),
@@ -167,4 +185,7 @@ HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('fact', 'Tess is moving to Antwerp next month.', 'Tess is moving out of Antwerp next month.'),
     ('promise', 'update the roadmap slide', 'send Eva the deck once the slides are done'),
     ('draft', 'Put the ask in the first line.', 'Put a summary of the thread in the first line.'),
+    ('knowledge', 'Eva is off on Wednesdays.', 'Send Eva the weekly report on Wednesdays.'),
+    ('knowledge', 'Use "Hi" not "Dear" in emails.', 'The owner signs emails with Best.'),
+    ('knowledge', 'Rui is the main contact at Umbrella.', 'Keep Umbrella updates under five lines.'),
 )]

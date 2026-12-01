@@ -172,7 +172,7 @@ A fact or promise the owner removed (Forget, Not needed) stays out when the same
 other words. Word overlap failed both ways ("Ann is vegetarian" held back "Ann is allergic to nuts"; reworded items
 came back), and the local embedder could not tell a rewording from another fact about the same person, so the Machine
 asks its small model once, with a strict prompt (`machine/app/same_item.py`, `machine/prompts/same_item.py`), and only
-about removed items of the same note or message, kind and people. No model or no answer: only the same words stay out.
+about removed items of the same note or message and people (facts and rules together: the owner removed the content, not its kind). No model or no answer: only the same words stay out.
 `same_item_calibrate.py` scores the prompt on the made-up labeled pairs in `same_item_pairs.py` (rewordings caught,
 different items held back), with a held-out set written after the prompt:
 

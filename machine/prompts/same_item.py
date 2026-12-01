@@ -4,7 +4,8 @@ needed), in other words (machine/app/same_item.py). Word overlap and embeddings 
 share few words. evals/regeneration/same_item_pairs.py holds the labeled pairs this prompt is held to."""
 import re
 
-WHAT = {'fact': 'a fact', 'draft': 'a rule for how a kind of task is done', 'promise': 'a promise (who does what)'}
+WHAT = {'fact': 'a fact', 'draft': 'a rule for how a kind of task is done', 'promise': 'a promise (who does what)',
+        'knowledge': 'a fact or a rule for how a kind of task is done'}
 
 
 def same_item_prompt(kind, removed, new):
@@ -18,7 +19,8 @@ def same_item_prompt(kind, removed, new):
             'also when NEW puts it another way (moved to a city / lives there now; prefers email over Slack / reach '
             'by email), states what plainly follows from it, or adds or drops a small detail such as a day or a reason. '
             'It is also the same when NEW includes a removed item together with something more (the owner\'s removal '
-            'wins, even if the rest is lost), or says part of a removed item. '
+            'wins, even if the rest is lost), or says part of a removed item. A fact said again as a rule, or a rule '
+            'as a fact, is the same when it carries the same content. '
             'It is NOT the same when NEW says something else about the same person or topic (another attribute, '
             'preference, value, date, place, task or step), or the opposite.\n'
             'Answer with the number of that removed item, or 0 when none is the same. Only the number.')
