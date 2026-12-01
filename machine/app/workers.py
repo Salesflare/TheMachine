@@ -18,6 +18,7 @@ import fact_ties
 import help_chat
 import model_service
 import help_topics
+import imap_mail
 import linkedin_connections
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
@@ -118,6 +119,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker')
 # beside settings that stay as they were. Anything else changed, or a source with a process or store of its own, still
 # restarts. The services below keep a process or store of their own that only a start sets up.
 LIVE_SKIP = frozenset({'android', 'gateway', 'telegram', 'signal', 'whatsapp'})
+RETIRE_WAIT = 20  # seconds a Disconnect waits for a read under way (retire_account) before it restarts instead
 
 
 def live_removal(accounts, account):
@@ -201,15 +203,26 @@ class WorkersApp:
         running config, the start's settings for it go, and its collector (or ability check) ends at its next look,
         never reading again; one resting between reads, as the phone's does, looks now. Returns False when it takes a
         restart instead (live_removal). Connecting it again afterwards starts a new collector (adopt_accounts)."""
-        with self.__dict__.setdefault('config_following', threading.Lock()):  # follow_config adds to the same list
-            accounts = self.config.get('accounts') or []
-            account = next((a for a in accounts if a.get('id') == account_id), None)
-            if account is None:
-                return True  # the running app never read it
-            if not live_removal(accounts, account):
-                return False
-            accounts[:] = [a for a in accounts if a is not account]  # in place: the store reads the same list
-            self.__dict__.setdefault('retired_accounts', []).append(account)  # the collector's own object (collector_retired)
+        accounts = self.config.get('accounts') or []
+        account = next((a for a in accounts if a.get('id') == account_id), None)
+        if account is None:
+            return True  # the running app never read it
+        if not live_removal(accounts, account):
+            return False
+        # A read under way finishes first, while the account is still in the running config (its rows get their side
+        # as any read's); one that starts after finds it retired inside the same lock (sync_retrying) and reads nothing.
+        # A read that runs past RETIRE_WAIT: the restart stops it, as before.
+        lock = self.sync_lock(account_id)
+        if not lock.acquire(timeout=RETIRE_WAIT):
+            LOG.info('live removal waits on a read account=%s: restarting instead', account_id)
+            return False
+        try:
+            with self.__dict__.setdefault('config_following', threading.Lock()):  # follow_config adds to the same list
+                accounts[:] = [a for a in accounts if a is not account]  # in place: the store reads the same list
+                self.__dict__.setdefault('retired_accounts', []).append(account)  # the collector's own object (collector_retired)
+        finally:
+            lock.release()
+        imap_mail.forget(account)  # its kept IMAP connection closes: connected again, it signs in afresh
         store = getattr(self, 'store', None)  # an App made without one (a tool's, a test's): only the config
         getattr(store, 'exclusions', {}).pop(account_id, None)
         ids = getattr(store, 'owner_user_ids', None)

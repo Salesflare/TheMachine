@@ -9,8 +9,10 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import assistant
+import machine.app.sync as machine_app_sync
 import machine.app.workers as machine_app_workers
 import machine.main as machine_main
 from machine.sources import phone_app
@@ -77,6 +79,83 @@ class LiveRemoval(unittest.TestCase):
         collector.join(10)
         self.assertFalse(collector.is_alive())
         self.assertEqual(reads, [])
+
+    def collect_with_read(self, read):
+        """The phone's collector, with sync_source (inside the account's sync lock) replaced by `read`."""
+        self.app.store.checkpoint = lambda account_id: {'mode': 'incremental'}
+        patched = patch.object(machine_app_sync, 'sync_source', read)
+        patched.start()
+        self.addCleanup(patched.stop)
+        collector = threading.Thread(target=self.app.collector, args=(self.app.config['accounts'][1],), daemon=True)
+        collector.start()
+        return collector
+
+    def test_a_read_under_way_finishes_before_the_account_leaves_and_none_starts_after(self):
+        # A read in flight at Disconnect committed its rows after the account had left the running list, so they were
+        # stamped with no side for good, and its checkpoint moved on. The removal now waits for it, under its lock.
+        inside, release, reads = threading.Event(), threading.Event(), []
+
+        def read(store, config, account):
+            inside.set()
+            release.wait(10)
+            reads.append([a['id'] for a in config['accounts']])  # what its rows' side is worked out from
+            return {'mode': 'incremental', 'events': 1}
+        collector = self.collect_with_read(read)
+        self.assertTrue(inside.wait(5))
+        removed = []
+        remover = threading.Thread(target=lambda: removed.append(self.remove('phone')), daemon=True)
+        remover.start()
+        time.sleep(0.3)
+        self.assertEqual(removed, [])  # waits for the read
+        self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])
+        release.set()
+        remover.join(5)
+        collector.join(5)
+        self.assertEqual(removed, [{'removed': 'phone', 'live': True, 'restarting': False}])
+        self.assertFalse(collector.is_alive())
+        self.assertEqual(reads, [['work', 'phone']])  # it committed while the phone was still connected, and was the last
+
+    def test_a_read_that_starts_after_the_removal_reads_nothing(self):
+        phone = self.app.config['accounts'][1]
+        self.assertTrue(self.app.retire_account('phone'))
+        with patch.object(machine_app_sync, 'sync_source', side_effect=AssertionError('read after Disconnect')):
+            self.assertEqual(self.app.sync_retrying(phone)['retired'], True)
+            self.app.config['accounts'].append(phone)  # sync_soon finds it by id; the object is retired
+            self.app.sync_soon('phone')
+            time.sleep(0.2)
+
+    def test_a_read_that_runs_long_leaves_it_to_the_restart(self):
+        lock = self.app.sync_lock('phone')
+        lock.acquire()
+        self.addCleanup(lock.release)
+        with patch.object(machine_app_workers, 'RETIRE_WAIT', 0.1):
+            self.assertEqual(self.remove('phone'), {'removed': 'phone', 'live': False, 'restarting': True})
+        self.assertEqual(self.restarts, [3])
+        self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])  # nothing half done
+
+    def test_its_kept_imap_connection_closes(self):
+        mailbox = {'id': 'mail', 'service': 'imap'}
+        self.app.config['accounts'].append(mailbox)
+        with patch.object(machine_app_workers.imap_mail, 'forget') as forget:
+            self.assertTrue(self.app.retire_account('mail'))
+        forget.assert_called_once_with(mailbox)
+
+    def test_an_action_only_connection_ends_its_check_at_once(self):
+        docs = {'id': 'docs', 'service': 'docs', 'signals': False}
+        self.app.config['accounts'].append(docs)
+        refreshed = []
+        plugin = type('Plugin', (), {'refresh': staticmethod(lambda store, config, account, helpers: refreshed.append(account['id']))})
+        with patch_everywhere(assistant, 'load_connector', lambda name: plugin):
+            checker = threading.Thread(target=self.app.ability_checker, args=(docs,), daemon=True)
+            checker.start()
+            for _ in range(200):
+                if refreshed:
+                    break
+                time.sleep(0.01)
+            self.assertTrue(self.app.retire_account('docs'))
+            checker.join(5)
+        self.assertFalse(checker.is_alive())  # not an hour later
+        self.assertEqual(refreshed, ['docs'])
 
     def test_connected_again_it_reads_with_a_new_collector(self):
         begun = []
