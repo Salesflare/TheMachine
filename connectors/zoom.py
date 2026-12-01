@@ -63,6 +63,8 @@ MAX_MEETINGS = 60  # per run, at most this many summaries are read (the rest nex
 ONE_OFF, RECURRING, PERSONAL_ROOM = (1, 2), (3, 8), 4  # Zoom's meeting types: instant and scheduled; recurring; the personal room
 MAX_ROOMS = 40  # recurring meetings and the personal room the fallback looks at per run: one or two GETs each
 SCHEDULED_PAGES = 5  # pages of scheduled meetings the fallback reads for the recurring ones
+FAIL_LIMIT, FAIL_REST_HOURS = 3, 24  # a meeting Zoom failed on this many runs in a row is left alone this long, then tried again
+FAILING_KEEP = 100
 TRANSCRIPT_BYTES = 2_000_000
 TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
 SEEN_KEEP = 500
@@ -242,49 +244,75 @@ class Source:
         rooms += (recurring[cursor:] + recurring[:cursor])[:max(0, MAX_ROOMS - len(rooms))]
         return found, rooms, len(recurring)
 
-    def past(self, start, end, cursor=0, seen=()):
+    def past(self, start, end, cursor=0, seen=(), failing=None):
         """The fallback: instances of the owner's past meetings in the window not read yet (`seen`), each a (uuid, '')
         to try, the personal room and this run's recurring meetings first. Sets self.rooms_next: (where the next run's
-        turn of recurring meetings starts, whether every one has had a turn), and self.cut when MAX_MEETINGS stopped it
-        before the last meeting. A rate limit or a Zoom outage on a meeting fails the run: that meeting is tried again."""
+        turn of recurring meetings starts, whether every one has had a turn), and self.cut when it stopped before the
+        last meeting: at MAX_MEETINGS, or at a meeting Zoom answered with a rate limit or an outage. That meeting goes
+        last on the next runs (self.failing: meeting id -> [failures in a row, when]); after FAIL_LIMIT in a row it is
+        left alone FAIL_REST_HOURS, then tried again, so one broken meeting never holds up the others."""
         previous, rooms, total = self.meetings(cursor)
         found, self.cut = [], False
+        self.failing = {k: v for k, v in (failing or {}).items() if isinstance(v, list) and len(v) == 2}
         cursor = cursor if isinstance(cursor, int) and 0 <= cursor < total else 0
         turn = [m for m in rooms if m.get('type') in RECURRING]
         visited = 0
-        for meeting in rooms + previous:
+        resting = {k for k, (n, at) in self.failing.items()
+                   if n >= FAIL_LIMIT and stamp(at) and end - stamp(at) < dt.timedelta(hours=FAIL_REST_HOURS)}
+        order = sorted(rooms + previous, key=lambda m: str(m['id']) in self.failing)  # stable: ones that failed before last
+        for meeting in order:
             if meeting.get('type') in RECURRING and meeting in turn:
                 visited += 1
+            if str(meeting['id']) in resting:
+                continue
             begun = stamp(meeting.get('start_time'))
             # A one-off's start is its only one; a recurring meeting's is its first or next, so it says nothing here
             if begun and meeting.get('type') in ONE_OFF and (begun > end or begun < start - dt.timedelta(days=1)):
                 continue  # a one-off meeting from before the window, or still to come: nothing new there
             try:
-                instances = self.get(f"/past_meetings/{int(meeting['id'])}/instances")
-            except (ValueError, TypeError):
-                continue
+                instances = self.instances(meeting)
             except self.helpers.SourceError as error:
-                if retry_later(error):
+                if not retry_later(error):
                     raise
-                if error.status not in (400, 403):
-                    continue
-                try:  # the instances list is not granted to this sign-in: the meeting's latest instance
-                    latest = self.get(f"/past_meetings/{int(meeting['id'])}")
-                except self.helpers.SourceError as error:
-                    if retry_later(error):
-                        raise
-                    continue
-                instances = {'meetings': [latest] if isinstance(latest, dict) else []}
+                # Zoom can't answer for it now: stop here, read what was found, and try it again (last) next run
+                n, _ = self.failing.get(str(meeting['id']), [0, None])
+                self.failing[str(meeting['id'])] = [n + 1, end.isoformat()]
+                self.failing = dict(list(self.failing.items())[-FAILING_KEEP:])
+                self.cut = True
+                break
+            self.failing.pop(str(meeting['id']), None)
+            if instances is None:
+                continue
             for item in instances.get('meetings') or []:
                 at = stamp((item or {}).get('start_time'))
                 if (at and start <= at <= end and isinstance(item.get('uuid'), str) and (item['uuid'], '') not in found
                         and source_id('summary', item['uuid']) not in seen):
                     found.append((item['uuid'], ''))
             if len(found) >= MAX_MEETINGS:
-                self.cut = meeting is not (rooms + previous)[-1]
+                self.cut = any(str(m['id']) not in resting for m in order[order.index(meeting) + 1:])
                 break
         self.rooms_next = ((cursor + visited) % total if total else 0, cursor + visited >= total)
         return found
+
+    def instances(self, meeting):
+        """A meeting's past instances ({'meetings': [...]}), or None when it has none this sign-in may read. A rate
+        limit or an outage is raised (retry_later)."""
+        try:
+            return self.get(f"/past_meetings/{int(meeting['id'])}/instances")
+        except (ValueError, TypeError):
+            return None
+        except self.helpers.SourceError as error:
+            if retry_later(error):
+                raise
+            if error.status not in (400, 403):
+                return None
+        try:  # the instances list is not granted to this sign-in: the meeting's latest instance
+            latest = self.get(f"/past_meetings/{int(meeting['id'])}")
+        except self.helpers.SourceError as error:
+            if retry_later(error):
+                raise
+            return None
+        return {'meetings': [latest] if isinstance(latest, dict) else []}
 
     def summary(self, uuid):
         try:
@@ -414,7 +442,9 @@ def sync(store, config, account, helpers):
     if listed is None:
         # Recurring meetings and the personal room were left out before: until each has had its turn and been read,
         # runs look as far back as a first run does
-        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0), state.get('seen') or {}), 'past_meetings'
+        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0),
+                                        state.get('seen') or {}, state.get('failing')), 'past_meetings'
+        state['failing'] = source.failing
     seen = dict(state.get('seen') or {})
     count = read = 0
     skipped = helpers.Skips('zoom_invalid_summary')

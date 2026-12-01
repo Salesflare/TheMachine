@@ -399,20 +399,53 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE kind='zoom.summary' AND title='one-off'").fetchone()[0], self.one_offs)
 
-    def test_a_rate_limit_on_a_meeting_fails_the_run_and_it_is_read_on_the_next(self):
+    def test_a_passing_rate_limit_stops_the_listing_there_and_that_meeting_is_read_next_run(self):
+        for where in ('instances', 'latest'):
+            with self.subTest(where):
+                self.setUp()
+                self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+                self.instances_status, self.weekly_status = (429, 200) if where == 'instances' else (None, 429)
+                zoom.sync(self.store, self.config, self.account, self.helpers)  # no failure: what was found is read
+                checkpoint = self.store.checkpoint(self.account['id'])
+                self.assertEqual(self.stored(), ['room'])  # the room came before it
+                self.assertFalse(checkpoint['coverage_complete'])  # not caught up: since and the turn stay
+                self.assertFalse(checkpoint.get('rooms_listed'))
+                self.assertEqual(checkpoint['failing'], {str(self.WEEKLY): [1, NOW]})
+                self.instances_status, self.weekly_status = None, 200
+                zoom.sync(self.store, self.config, self.account, self.helpers)
+                checkpoint = self.store.checkpoint(self.account['id'])
+                self.assertEqual(self.stored(), ['Sprint prep week 1: issues', 'room', 'weekly'])  # the meeting is not lost
+                self.assertEqual(checkpoint['failing'], {})
+                self.assertTrue(checkpoint['rooms_listed'])
+
+    def test_a_meeting_zoom_keeps_failing_on_goes_last_then_rests_a_day_then_is_tried_again(self):
         self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
-        self.instances_status = 429  # on its instances list, then on its latest instance
-        with self.assertRaises(sources.SourceError):
+        self.weekly_status = 500
+        weekly = f'/zoom/v2/past_meetings/{self.WEEKLY}'
+        for run in range(3):  # three runs in a row, each trying it
+            self.calls.clear()
             zoom.sync(self.store, self.config, self.account, self.helpers)
-        self.instances_status = None
-        self.weekly_status = 429
-        with self.assertRaises(sources.SourceError):
-            zoom.sync(self.store, self.config, self.account, self.helpers)
-        self.assertFalse(self.store.checkpoint(self.account['id']).get('rooms_listed'))  # never counted as its turn
-        self.weekly_status = 200
+            self.assertIn(weekly, self.calls)
+            if run == 1:  # tried last the second time: the others are all read before it
+                self.assertEqual(self.stored(), ['Sprint prep week 1: issues', 'room'])
+        self.assertEqual(self.store.checkpoint(self.account['id'])['failing'][str(self.WEEKLY)][0], 3)
+        self.calls.clear()
         zoom.sync(self.store, self.config, self.account, self.helpers)
-        self.assertIn('weekly', self.stored())
-        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
+        self.assertNotIn(weekly, self.calls)  # left alone, and the run catches up without it
+        self.assertTrue(self.store.checkpoint(self.account['id'])['coverage_complete'])
+        later = '2026-10-24T13:00:00+00:00'
+        self.helpers.now = lambda: later
+        self.calls.clear()
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn(weekly, self.calls)  # a day on, it is tried again
+
+    def test_a_run_cut_at_the_cap_before_only_resting_meetings_is_caught_up(self):
+        self.one_offs = 2
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {},
+                                                    'failing': {str(self.WEEKLY): [3, NOW]}}, [])
+        with patch.object(zoom, 'MAX_MEETINGS', 3):  # the room and the two one-offs fill it; only the resting meeting is left
+            zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertTrue(self.store.checkpoint(self.account['id'])['coverage_complete'])
 
 
 if __name__ == '__main__':
