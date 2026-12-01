@@ -359,6 +359,26 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(app.grant_sweep(), 1)
         self.assertEqual(mail_grants.held(app.config), [('google', 'new@acme.example'), ('microsoft', 'saved@acme.example')])
 
+    def test_a_google_docs_connection_keeps_the_google_sign_in_it_reads_with(self):
+        # Docs reads with its address's Google sign-in when no Outlook is on it (connectors/docs.provider), not Microsoft's
+        for docs in ({'id': 'acme-docs', 'service': 'docs', 'email': 'dee@acme.example', 'transport': 'broker', 'provider': 'google'},
+                     {'id': 'acme-docs', 'service': 'docs', 'email': 'dee@acme.example', 'transport': 'broker'}):
+            with self.subTest(provider=docs.get('provider')):
+                app = self.app([docs])
+                self.kept_long_ago(app, 'google', 'dee@acme.example')
+                self.assertEqual(app.grant_sweep(), 0)
+                self.assertEqual(mail_grants.held(app.config), [('google', 'dee@acme.example')])
+                mail_grants.forget(app.config, 'google', 'dee@acme.example')
+
+    def test_disconnecting_gmail_keeps_the_sign_in_its_google_docs_reads_with(self):
+        gmail = {'id': 'acme-gmail', 'service': 'gmail', 'email': 'dee@acme.example', 'transport': 'broker', 'boundary': 'work:Acme'}
+        docs = {'id': 'acme-docs', 'service': 'docs', 'email': 'dee@acme.example', 'transport': 'broker'}
+        app = self.app([gmail, docs])
+        mail_grants.put(app.config, 'google', 'dee@acme.example', REFRESH)
+        app.config['accounts'] = [docs]  # Gmail removed, as connect_remove saves it before forgetting
+        app.forget_device_grant(gmail)
+        self.assertEqual(mail_grants.held(app.config), [('google', 'dee@acme.example')])
+
     def test_the_sweep_leaves_a_hosted_machines_sign_ins_to_its_control_plane(self):
         app = self.app([])
         app.config['manage_url'] = 'https://app.example/manage'

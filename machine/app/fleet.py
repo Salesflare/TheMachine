@@ -54,14 +54,23 @@ GRANT_SWEEP_GRACE = 3600  # seconds a sign-in kept here is left alone by the swe
 GRANT_SWEEP_EVERY = 6 * 3600  # the sweep after the start's: one left alone for its grace goes at a later one
 
 
-def signin_key(account):
+def signin_key(config, account):
     """(provider, key) of the sign-in this connection reads with, as mail_grants keeps it: Stripe's account id, Slack's
     team and user, else the address; None for one that has no such sign-in. Its transport is not looked at: a
-    connection of that service and address keeps the sign-in, as it always did."""
+    connection of that service and address keeps the sign-in, as it always did. config: the accounts a Docs
+    connection's provider is told from (connectors/docs.provider)."""
     import slack_api
-    provider = fleet.SIGNIN_OF.get(account.get('service'))
-    # Docs and Teams for a Microsoft address read with the same sign-in as its Outlook mail and calendar
-    provider = {'microsoft_docs': 'microsoft', 'microsoft_teams': 'microsoft'}.get(provider, provider)
+    if account.get('service') == 'docs':
+        # Docs reads with its address's Google or Microsoft sign-in (connectors/docs.signin); Google Docs' own one is
+        # kept apart (google_docs) and not swept
+        docs = load_connector('docs')
+        provider = docs.provider(config, account)
+        if provider == 'google' and account.get('own_grant') and account.get('transport') == 'broker':
+            provider = docs.GOOGLE_DOCS
+    else:
+        provider = fleet.SIGNIN_OF.get(account.get('service'))
+        # Teams for a Microsoft address reads with the same sign-in as its Outlook mail and calendar
+        provider = {'microsoft_teams': 'microsoft'}.get(provider, provider)
     if provider not in SWEPT_SIGNINS:
         return None
     key = slack_api.key(account) if provider == 'slack' else account.get('stripe_account' if provider == 'stripe' else 'email')
@@ -539,11 +548,11 @@ class FleetApp:
         no longer restarts the app, which dropped them), and with grant (not on a hosted Machine, whose control plane
         keeps the sign-in) its refresh token is forgotten here (Google's revoked) and the control plane forgets this
         Machine had it, so nothing refreshes it again."""
-        signin = signin_key(account)
+        signin = signin_key(self.config, account)
         if account.get('transport') != 'broker' or signin is None:
             return
         provider, email = signin
-        if any(a.get('id') != account['id'] and signin_key(a) == signin for a in self.config.get('accounts', [])):
+        if any(a.get('id') != account['id'] and signin_key(self.config, a) == signin for a in self.config.get('accounts', [])):
             return
         if provider == 'slack':
             import slack_api
@@ -574,8 +583,8 @@ class FleetApp:
         return bool(gone)
 
     def grant_sweep(self):
-        """Once after a start, on a paired self-hosted Machine: a sign-in kept here that no connection uses any more is
-        forgotten, as Disconnect does (forget_device_grant). Disconnect saves config.json first and forgets after, so a
+        """Once after a start, on a self-hosted Machine: a sign-in kept here that no connection uses any more is
+        forgotten, as Disconnect does (forget_device_grant), and the control plane is told while it is paired. Disconnect saves config.json first and forgets after, so a
         stop between the two left the sign-in kept for good. Never one a setup may still be adding: not while a setup
         runs here (under connect_lock, which a setup's start and Disconnect take), never one kept in the last
         GRANT_SWEEP_GRACE (a terminal's `assistant connect` keeps the sign-in before it saves the account), and an
@@ -594,7 +603,8 @@ class FleetApp:
             except (OSError, ValueError, AttributeError):
                 return 0  # a file being written, or unreadable: nothing is known to be unused
             accounts += [a for a in saved or [] if isinstance(a, dict)]
-            used = {signin_key(a) for a in accounts} - {None}
+            both = {'accounts': accounts}  # a Docs connection's provider is told from either's Outlook (docs.provider)
+            used = {signin_key(both, a) for a in accounts} - {None}
             try:
                 held = mail_grants.held(self.config)
             except mail_grants.GrantError:
