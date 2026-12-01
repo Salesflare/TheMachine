@@ -67,7 +67,7 @@ function clearCheck(){const n=checkNow();if(!n||readsNothing()||n.kind==='busy'|
  return html`<div class="check-row">${checkButton()}${n.kind==='ok'?html`<button type="button" class="quiet check-more" data-check-details>${t('Details')}</button>`:''}</div>`}
 document.addEventListener('click',e=>{const m=e.target.closest('#suggestions .all-clear [data-clear-more]');
  if(m){clearOpen=!clearOpen;m.setAttribute('aria-expanded',clearOpen);checkDraw();return}
- if(e.target.closest('#suggestions .all-clear [data-check-details]')){showTab('health');showHealthPane('reviews')}});
+ if(e.target.closest('#suggestions .all-clear [data-check-details]'))showTab('health','reviews')});
 // The head and the all-clear (its robot, line and Check now) follow the check at once.
 function checkDraw(){pageHead();const k=$('#suggestions .all-clear .clear-check');if(k)setHTML(k,clearCheck());
  const l=$('#suggestions .all-clear .poke-line'),i=$('#suggestions .all-clear img.sleepy');if(l&&!pokeLine)l.textContent=clearLine();
