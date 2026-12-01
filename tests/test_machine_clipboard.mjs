@@ -42,13 +42,14 @@ try{
 
  // Ctrl+V on the screen: the paste event's text, then Ctrl+V over there; noVNC never sees the V, no clipboard read
  await p.locator('canvas').focus();
- await p.keyboard.press(MOD+'+V');await p.waitForTimeout(250);
+ // the keys go 50 ms after the text (a busy computer takes longer): wait for them all, as for the fallback below
+ await p.keyboard.press(MOD+'+V');await p.waitForFunction(n=>window.sent.length>=n,1+pasted(SECRET).length);
  assert.deepEqual(await sent(p),[['novnc',MOD],...pasted(SECRET)],'Ctrl+V pastes the local clipboard there');
 
  // A phone's long-press Paste in the on-screen keyboard's box: the same, and the box itself stays empty
  await p.evaluate(t=>{const d=new DataTransfer();d.setData('text/plain',t);
   document.getElementById('noVNC_keyboardinput').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))},'café ✓ 42');
- await p.waitForTimeout(150);
+ await p.waitForFunction(n=>window.sent.length>=n,pasted('café ✓ 42').length);
  assert.deepEqual(await sent(p),pasted('café ✓ 42'),'a long-press Paste on a phone');
  assert.equal(await p.inputValue('#noVNC_keyboardinput'),'');
 

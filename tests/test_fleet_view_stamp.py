@@ -5,7 +5,9 @@ seconds). The dashboard side: test_fleet_stamp_dashboard.mjs."""
 import json
 import unittest
 
+import timeutil
 from machine import stamps
+from pinned import pinned
 import test_fleet as t
 import machine.main as machine_main
 
@@ -17,7 +19,19 @@ class FleetViewStamp(unittest.TestCase):
         with self.fleet.connect() as db:
             return stamps.fleet_view_stamp(db)
 
+    def test_the_hour_changes_it(self):
+        """What only time changes (a split's last day) shows on the hour, so the stamp carries it"""
+        with pinned(timeutil.clock().replace(minute=59, second=59)) as pin:
+            first = self.view_stamp()
+            pin.move(seconds=2)
+            self.assertNotEqual(self.view_stamp(), first)
+
     def test_it_changes_with_what_the_fleet_view_shows_and_only_then(self):
+        # The clock stays still: the stamp carries the hour, and a run across one (16:59 to 17:00) is not a change
+        with pinned(timeutil.clock()):
+            self.changes_with_the_view()
+
+    def changes_with_the_view(self):
         first = self.view_stamp()
         self.assertIsNotNone(first)
         self.fleet.view(); self.fleet.summary()

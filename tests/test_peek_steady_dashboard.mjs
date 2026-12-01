@@ -44,11 +44,16 @@ try{
   const context=await browser.newContext({viewport:{width,height},locale:'en-US',colorScheme:scheme,hasTouch:phone,isMobile:phone});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const list=await context.newPage(),chat=await context.newPage();
-  for(const p of [list,chat])p.on('pageerror',e=>errors.push(e.message));
+  const asked=new Map([[list,[]],[chat,[]]]),t1=Date.now();
+  for(const p of [list,chat]){p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{const u=new URL(r.url());if(/^\/api\/(progress|peek)$/.test(u.pathname))asked.get(p).push(u.pathname.slice(5)+'@'+((Date.now()-t1)/1000).toFixed(1))})}
   await list.goto(base+'/');await chat.goto(base+'/#chat='+ID);
   const cardImg=`#task-${ID} .prep .peek-thumb img`,chatImg='.chat-panel .chat-peek .peek-thumb img';
-  // On a browser step: the picture on the card and in the chat (this run isn't waiting on the browser, so no link first)
-  await list.locator(cardImg).waitFor({timeout:20000});await chat.locator(chatImg).waitFor({timeout:20000});
+  // On a browser step: the picture on the card and in the chat (this run isn't waiting on the browser, so no link first).
+  // Not there in time: what the page knew (shown, hidden, its card, its picture) and what it asked for when, to say why
+  const shows=(page,sel)=>page.locator(sel).waitFor({timeout:20000}).catch(async e=>{const seen=await page.evaluate(id=>({shown:document.visibilityState,
+   card:!!document.getElementById('task-'+id),slot:!!document.querySelector(`[data-peek="${id}"]`),peek:typeof peeks==='undefined'?'none':JSON.stringify({...peeks.get(id),image:!!peeks.get(id)?.image})}),ID).catch(x=>x.message);
+   throw Error(`${tag} ${scheme} ${page===list?'card':'chat'}: ${e.message.split('\n')[0]} ${JSON.stringify(seen)}; asked ${asked.get(page).join(' ')||'nothing'}`)});
+  await shows(list,cardImg);await shows(chat,chatImg);
   // The gap: a command after the browser step, and no new picture for a while. Both keep the last one, steady.
   await watch(list,cardImg);await watch(chat,chatImg);
   phase='gap';const calls=peekCalls;
