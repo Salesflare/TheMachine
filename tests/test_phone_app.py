@@ -2,10 +2,13 @@
 ends on Remove; an upload needs it, stays within its limits, is sealed like the Gateway plugin's and comes in once;
 one-time codes, the app's own and ongoing notifications never come in; the sync makes them events, and the OpenClaw
 sync leaves them alone."""
+import datetime as dt
 import io
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 import types
 import unittest
 
@@ -235,11 +238,79 @@ class PhoneApp(unittest.TestCase):
             [phone] = phone_app.phones(db)
             self.assertEqual((phone['access_off'], phone['last_seen']), (True, NOW))
         self.assertEqual(self.refused(json.dumps({'notifications': [], 'access': 'maybe'}).encode()), (400, 'invalid_batch'))
+        self.assertEqual(self.refused(json.dumps({'notifications': [], 'access': 'none'}).encode()), (400, 'invalid_batch'))
         with pinned('2026-11-30T14:00:00+00:00'):
             self.accept(batch())
         with self.store.connect() as db:
             [phone] = phone_app.phones(db)
             self.assertEqual((phone['access_off'], phone['last_seen']), (False, '2026-11-30T14:00:00+00:00'))
+
+    def test_a_calls_only_phone_is_heard_from_and_off_but_asked_only_once_its_notifications_were_on_and_went_off(self):
+        needs = lambda db: phone_app.access_off_items([{'transport': 'app-feed', 'phones': phone_app.phones(db)}])
+        with pinned(NOW):  # its calls' batch: no yes to its notifications on the phone
+            self.accept(json.dumps({'notifications': [], 'calls': [], 'access': 'off', 'notes': 'declined'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined'], phone['last_seen']), (True, True, NOW))
+            self.assertEqual(needs(db), [])
+        with pinned('2026-11-30T14:00:00+00:00'):  # notifications said yes to: on
+            self.accept(batch())
+        with pinned('2026-11-30T15:00:00+00:00'):  # then Android's access turned off: now Needs you asks
+            self.accept(json.dumps({'notifications': [], 'access': 'off'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined']), (True, False))
+            self.assertEqual([i['id'] for i in needs(db)], ['phone-access-' + phone['id']])
+
+    def test_a_calls_only_phone_gone_quiet_needs_you_like_any_phone(self):
+        """Its declined notifications are no access-off line of their own, so its silence is what Needs you says."""
+        declined = json.dumps({'notifications': [], 'calls': [], 'access': 'off', 'notes': 'declined'}).encode()
+
+        def needs(at):
+            with pinned(at):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+            with self.store.connect() as db:
+                checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+                return connectors.silent_failure(db, ACCOUNT, checkpoint, at=at)
+        with pinned(NOW):
+            self.accept(declined)
+        self.assertIsNone(needs('2026-11-30T15:30:00+00:00'))
+        self.assertEqual(needs('2026-12-01T12:30:00+00:00'), {'error': 'android_offline', 'silent_since': NOW})
+        with pinned('2026-12-02T12:00:00+00:00'):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['reconciliation_error'], 'android_offline')
+
+    def test_declined_with_access_on_is_on_not_declined(self):
+        """"declined" only means something with access off: a phone whose notifications are on is heard and on."""
+        with pinned(NOW):
+            self.accept(json.dumps({'notifications': [], 'calls': [], 'access': 'on', 'notes': 'declined'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined'], phone['last_seen']), (False, False, NOW))
+            self.assertEqual(phone_app.access_off_items([{'transport': 'app-feed', 'phones': phone_app.phones(db)}]), [])
+
+    def test_an_older_machines_phone_table_gets_the_declined_column(self):
+        """A Machine from before calls-only phones: its phone rows stay, as not declined, and a declined batch is kept."""
+        import sqlite3
+        path = self.folder / 'old.sqlite3'
+        with sqlite3.connect(path) as db:
+            db.execute('CREATE TABLE phone_devices(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,label TEXT NOT NULL,'
+                       'created_at TEXT NOT NULL,last_seen TEXT,received INTEGER NOT NULL DEFAULT 0,ended_at TEXT,'
+                       'ended_why TEXT,access_off_at TEXT)')
+            db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at,access_off_at) VALUES('old','h','Pixel',?,?)", (NOW, NOW))
+        db.close()
+        store = machine_main.Store(path, protect=True)
+        with store.connect() as db:
+            columns = {r['name']: r for r in db.execute('PRAGMA table_info(phone_devices)')}
+            self.assertEqual((columns['notes_declined']['notnull'], columns['notes_declined']['dflt_value']), (1, '0'))
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['id'], phone['access_off'], phone['declined']), ('old', True, False))
+        machine_main.Store(path, protect=True)  # opened again: the column is there once
+        _, token = phone_app.register(store, 'Pixel 2')
+        with pinned(NOW):
+            phone_app.accept(store, CONFIG, token, json.dumps({'notifications': [], 'access': 'off', 'notes': 'declined'}).encode(), phone_app.Limits())
+        with store.connect() as db:
+            self.assertEqual(sorted((p['label'], p['declined']) for p in phone_app.phones(db)), [('Pixel', False), ('Pixel 2', True)])
 
     def test_the_account_line_is_tidied_capped_and_sealed(self):
         with pinned(NOW):
@@ -277,6 +348,90 @@ class PhoneApp(unittest.TestCase):
                 return connectors.silent_failure(db, ACCOUNT, checkpoint, at=at)
         self.assertIsNone(needs('2026-11-29T07:30:00+00:00'))  # 8.5 hours in airplane mode: a usual night
         self.assertEqual(needs('2026-11-29T10:00:00+00:00'), {'error': 'android_offline', 'silent_since': '2026-11-28T23:00:00+00:00'})
+
+    def card(self):
+        self.store.config = CONFIG
+        return next(c for c in self.store.snapshot([ACCOUNT])['connectors'] if c['id'] == ACCOUNT['id'])
+
+    def test_the_card_waits_for_the_phone_until_its_first_upload_and_needs_you_stays_quiet(self):
+        """The owner's card read "Connected · 0 last 24h" over a phone row "Not heard from yet": a read that worked is
+        not a phone that sent. Until one sends (its heartbeat is enough) the card waits, and Needs you asks nothing."""
+        with pinned(NOW):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        card = self.card()
+        self.assertTrue(card['last_success'])  # the read worked
+        self.assertIs(card.get('phone_waiting'), True)
+        self.assertEqual(phone_app.access_off_items([card]), [])
+        with self.store.connect() as db:
+            checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+            self.assertIsNone(connectors.silent_failure(db, ACCOUNT, checkpoint, at=NOW))
+        self.assertFalse(phone_app.notes_on(card['phones']))  # the + Add tile: not connected either
+        with pinned('2026-11-30T12:05:00+00:00'):
+            self.accept(batch())
+        card = self.card()
+        self.assertNotIn('phone_waiting', card)
+        self.assertTrue(phone_app.notes_on(card['phones']))
+        # removed again: nothing left to hear from, so it waits once more
+        with self.store.connect() as db:
+            db.execute("UPDATE phone_devices SET ended_at=?", (NOW,))
+        self.assertIs(self.card().get('phone_waiting'), True)
+        # the page reads the same flag
+        shared = (Path(__file__).resolve().parent.parent / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
+        self.assertIn("if(c.phone_waiting)return {tone:'muted',text:t('Waiting for the phone')}", shared)
+
+    def test_a_read_that_finds_nothing_is_no_sync_on_the_card(self):
+        """The phones push, so most reads find nothing: those are no Recent syncs row (the owner's card listed
+        "Synced, 0 new or changed" every 15 seconds over the one real sync), and Last sync's count stays the last
+        one that brought something. Empty rows a Machine from before kept go once, and never show."""
+        with self.store.connect() as db:  # as a Machine from before kept them
+            for n in range(20):
+                db.execute("INSERT INTO sync_activity VALUES(?,?,?,'success',0,NULL,NULL)", (f'old{n}', ACCOUNT['id'], f'2026-11-30T11:{n:02d}:00+00:00'))
+            db.execute("INSERT INTO sync_activity VALUES('fail',?,?,'failed',NULL,'busy',NULL)", (ACCOUNT['id'], '2026-11-30T11:30:00+00:00'))
+            # another source's empty read, there before the cleanup: it stays
+            db.execute("INSERT INTO sync_activity VALUES('mail0','mail','2026-11-30T11:40:00+00:00','success',0,NULL,NULL)")
+        self.assertEqual(len(self.card()['sync_activity']), 1)  # shown: only the failed one, before any read
+        with pinned(NOW):
+            self.accept(batch(note()))
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        for minute in range(10, 60, 10):
+            with pinned(f'2026-11-30T12:{minute}:00+00:00'):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        card = self.card()
+        self.assertEqual([(a['status'], a['signals']) for a in card['sync_activity']], [('success', 1), ('failed', None)])
+        self.assertEqual((card['last_success'], card['last_sync_signals']), ('2026-11-30T12:50:00+00:00', 1))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id=? AND signals=0", (ACCOUNT['id'],)).fetchone()[0], 0)
+        # every other source keeps its empty reads, as before: the one from before the cleanup, and a new one
+        other = {'id': 'mail', 'service': 'gmail', 'boundary': 'work'}
+        self.store.commit_page(other['id'], {'mode': 'incremental'}, [])
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT id FROM sync_activity WHERE account_id='mail' AND signals=0 ORDER BY at")][0], 'mail0')
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id='mail' AND signals=0").fetchone()[0], 2)
+
+    def test_a_read_says_when_the_notifications_it_held_back_settle(self):
+        """A notification is held 60 s after its last update (at most 5 minutes) to absorb progress updates: the read
+        says when the first held one settles, so the collector reads then, not READ_SECONDS later."""
+        with pinned('2026-11-30T11:59:50+00:00'):
+            self.accept(batch(note('k1')))
+        with pinned('2026-11-30T11:59:30+00:00'):
+            self.accept(batch(note('k2', at=AT_MS + 1000)))
+        with pinned(NOW):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (0, 30))  # k2 first: 30 s left
+        with pinned('2026-11-30T12:00:31+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (1, 19))
+        with pinned('2026-11-30T12:00:51+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual(result['events'], 1)
+        self.assertNotIn('settles_in', result)  # nothing held: the next read is READ_SECONDS away
+        # one that keeps updating is read 5 minutes after its first row, however recent its last
+        for second in range(0, 300, 30):
+            with pinned(f'2026-11-30T12:0{2 + second // 60}:{second % 60:02d}+00:00'):
+                self.accept(batch(note('k3', at=AT_MS + 10_000 + second * 1000)))
+        with pinned('2026-11-30T12:06:50+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (0, 10))
 
     def test_access_off_shows_on_the_card_through_the_snapshot_and_in_needs_you(self):
         with pinned(NOW):
@@ -328,10 +483,25 @@ class Actions(unittest.TestCase):
         folder = Path(temp.name)
         self.config_path = folder / 'config.json'
         self.config_path.write_text(json.dumps({'accounts': [{'id': 'phone', 'service': 'gmail'}]}))
-        self.followed = []
-        self.app = types.SimpleNamespace(store=machine_main.Store(folder / 'events.sqlite3'), config_path=self.config_path,
-                                         accounts_follow_action=lambda name, args: self.followed.append(name))
-        self.act = lambda name, args, dashboard=True: PhoneNotificationsApp.phone_notifications_action(self.app, name, args, dashboard)
+        # the real running app (App.accounts_follow_action, follow_config, adopt_accounts), not started: no collectors
+        self.app = object.__new__(machine_main.App)
+        self.app.config, self.app.config_path = {'accounts': [{'id': 'phone', 'service': 'gmail'}]}, self.config_path
+        self.app.config_stamp = self.config_path.stat().st_mtime_ns
+        self.app.store = machine_main.Store(folder / 'events.sqlite3')
+        self.adopted = []
+        real = self.app.adopt_accounts
+        self.app.adopt_accounts = lambda accounts, keys, inside: (self.adopted.extend(a['id'] for a in accounts), real(accounts, keys, inside))
+        self.act = lambda name, args, dashboard=True: self.app.phone_notifications_action(name, args, dashboard)
+
+    def running(self):
+        return [a['id'] for a in self.app.config['accounts']]
+
+    def saved(self):
+        return [a['id'] for a in json.loads(self.config_path.read_text())['accounts']]
+
+    def phones(self):
+        with self.app.store.connect() as db:
+            return phone_app.phones(db)
 
     def test_register_makes_the_account_once_and_answers_the_apps_contract(self):
         with self.assertRaises(OwnerError):
@@ -343,7 +513,8 @@ class Actions(unittest.TestCase):
         self.assertEqual(again['account'], 'phone-2')
         accounts = json.loads(self.config_path.read_text())['accounts']
         self.assertEqual([a['transport'] for a in accounts if a.get('service') == 'android'], [phone_app.TRANSPORT])
-        self.assertEqual(self.followed, ['accounts_follow'])
+        self.assertEqual(self.adopted, ['phone-2'])  # taken once; accounts_follow never takes an Android account (LIVE_SKIP)
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
         with self.app.store.connect() as db:
             self.assertEqual([p['label'] for p in phone_app.phones(db)], ['Galaxy'])
         self.act('phone_notifications_remove', {'id': again['id']})
@@ -352,15 +523,48 @@ class Actions(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.act('phone_notifications_remove', {'id': '../x'})
 
+    def test_the_running_app_reads_the_account_before_a_token_goes_out(self):
+        # uploads are checked against the running config: a token for an account only in config.json gets 410
+        # turned_off, the app forgets it, and the Connections page never sees the phone. Also while something else in
+        # the file differs from the running config (accounts_follow then takes nothing at all).
+        self.config_path.write_text(json.dumps({'accounts': [{'id': 'phone', 'service': 'gmail'}], 'language': 'nl'}))
+        first = self.act('phone_notifications_register', {'label': 'Moto G'})
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
+        self.assertIsNotNone(phone_app.app_account(self.app.config))
+        self.assertEqual(phone_app.accept(self.app.store, self.app.config, first['token'], b'{"notifications": []}')['accepted'], 0)  # not 410
+        # saved before but never taken (an earlier Machine's register, then never restarted): the next register takes it
+        self.app.config['accounts'] = [a for a in self.app.config['accounts'] if a['id'] != 'phone-2']
+        self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': first['id']})
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
+        self.act('phone_notifications_register', {'label': 'Moto G'})
+        self.assertEqual(self.adopted, ['phone-2', 'phone-2'])  # once each time it was missing, never twice
+        self.assertEqual(self.saved(), ['phone', 'phone-2'])
+
     def test_register_fails_visibly_when_the_running_app_cant_take_the_account(self):
-        def fails(name, args):
+        def fails(accounts, keys, inside):
             raise RuntimeError('busy')
-        self.app.accounts_follow_action = fails
+        self.app.adopt_accounts = fails
+        # made just now: no token, and the account goes again
         with self.assertRaises(OwnerError):
             self.act('phone_notifications_register', {'label': 'Moto G'})
-        self.assertEqual(json.loads(self.config_path.read_text())['accounts'], [{'id': 'phone', 'service': 'gmail'}])
-        with self.app.store.connect() as db:
-            self.assertEqual(phone_app.phones(db), [])  # no token that would only ever get 410
+        self.assertEqual(self.saved(), ['phone'])
+        self.assertEqual(self.phones(), [])  # no token that would only ever get 410
+        # saved before but not running: also no token (it would get 410 the same way), and the saved account stays
+        saved = json.loads(self.config_path.read_text())
+        saved['accounts'].append(phone_app.new_account(saved))
+        self.config_path.write_text(json.dumps(saved))
+        with self.assertRaises(OwnerError):
+            self.act('phone_notifications_register', {'label': 'Moto G'})
+        self.assertEqual(self.saved(), ['phone', 'phone-2'])
+        self.assertEqual((self.running(), self.phones()), (['phone'], []))
+
+    def test_a_phone_set_up_for_its_calls_shows_its_notifications_off_but_never_asks_for_them(self):
+        needs = lambda: phone_app.access_off_items([{'transport': 'app-feed', 'phones': self.phones()}])
+        calls = self.act('phone_notifications_register', {'label': 'Moto G', 'notes': False})
+        self.assertEqual([(p['access_off'], p['declined']) for p in self.phones()], [(True, True)])  # off on its card and tile
+        self.assertEqual(needs(), [])  # its owner said no to notifications: Needs you never asks
+        self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': calls['id']})  # an older app: no notes
+        self.assertEqual([(p['access_off'], p['declined']) for p in self.phones()], [(False, False)])
 
 
 class Disconnect(unittest.TestCase):
@@ -397,7 +601,9 @@ class Upload(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG)
+        self.woken = []
+        self.app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG,
+                                         collector_wake=self.woken.append)
         _, self.token = phone_app.register(self.app.store, 'Moto G')
         phone_app.LIMITS.seen.clear()
 
@@ -418,8 +624,12 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.post(b'', length=0), (400, {'error': 'invalid_batch'}))
         self.assertEqual(self.post(b'{}', length=phone_app.BATCH_BYTES + 1), (413, {'error': 'too_big'}))
         self.assertEqual(self.post(batch(note())), (200, {'accepted': 1, 'duplicates': 0}))
+        self.assertEqual(self.woken, ['phone'])  # each upload reads at once: the phone pushes
+        self.assertEqual(self.post(batch(note())), (200, {'accepted': 0, 'duplicates': 1}))
+        self.assertEqual(self.woken, ['phone', 'phone'])  # a heartbeat or a repeat too: a phone back from quiet clears at once
         self.app.config = {}
         self.assertEqual(self.post(batch(note())), (410, {'error': 'turned_off'}))  # exactly these: the app reads them
+        self.assertEqual(self.woken, ['phone', 'phone'])
 
     def test_on_a_hosted_machine_the_gates_phone_route_needs_only_the_token(self):
         self.assertEqual(self.post(batch(note()), owner=False, route='phone'), (403, {'error': 'Unauthorized'}))  # not hosted
@@ -463,6 +673,104 @@ class Upload(unittest.TestCase):
         self.assertTrue(self.closed)
         self.assertIsNone(self.post(batch(note()), length=len(batch(note())) + 5))  # ends early: no answer, closed
         self.assertTrue(self.closed)
+
+
+class Collector(unittest.TestCase):
+    """The app phone's read in App.collector on the real clock: an upload wakes it (also one that lands mid-read, or
+    while a failed read waits to retry), a notification held to settle is read when it settles, and on its own it reads
+    only every READ_SECONDS."""
+    POLLED = {**ACCOUNT, 'poll_seconds': 15}
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        self.device, self.token = phone_app.register(self.store, 'Moto G')
+        self.limits = phone_app.Limits()
+        app = self.app = object.__new__(machine_main.App)
+        app.config, app.store, app.stop = {'accounts': [self.POLLED]}, self.store, threading.Event()
+        app.check, app.collector_wakes, app.collector_reads, app.collector_resting = None, {}, {}, set()
+        self.addCleanup(app.stop.set)
+        self.rests, real_rest = [], app.collector_rest
+        app.collector_rest = lambda a, s: (self.rests.append(s), real_rest(a, s))
+        self.thread = threading.Thread(target=app.collector, args=(self.POLLED,), daemon=True)
+
+    def upload(self, key):
+        phone_app.accept(self.store, self.app.config, self.token, batch(note(key, at=int(time.time() * 1000))), self.limits)
+        self.app.collector_wake(self.POLLED['id'])  # what the upload route does (handler.py)
+
+    def until(self, check, seconds):
+        end = time.monotonic() + seconds
+        while not check():
+            if time.monotonic() > end:
+                return False
+            self.app.stop.wait(0.05)
+        return True
+
+    def events(self):
+        with self.store.connect() as db:
+            return db.execute('SELECT count(*) FROM events').fetchone()[0]
+
+    def test_on_its_own_it_reads_every_ten_minutes_and_an_upload_wakes_it(self):
+        self.assertEqual(phone_app.READ_SECONDS, 600)
+        self.assertLess(phone_app.READ_SECONDS, phone_app.SILENT_HOURS * 3600)  # the quiet check still runs in time
+        self.thread.start()
+        self.assertTrue(self.until(lambda: 'phone' in self.app.collector_resting, 5))
+        self.assertEqual(self.rests, [600])  # not the account's 15 s poll
+        self.upload('k1')
+        self.assertTrue(self.until(lambda: len(self.rests) == 2, 5))  # woken: read now, the row held 60 s to settle
+        self.assertTrue(55 <= self.rests[1] <= 60, self.rests)
+
+    def test_a_held_notification_is_read_when_it_settles(self):
+        with pinned((dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=57)).isoformat()):
+            phone_app.accept(self.store, self.app.config, self.token, batch(note('k1', at=int(time.time() * 1000))), self.limits)
+        self.thread.start()
+        self.assertTrue(self.until(lambda: self.events() == 1, 15))  # before: 600 s later
+        self.assertLessEqual(self.rests[0], 4)
+
+    def test_an_upload_that_lands_mid_read_is_read_right_after(self):
+        real, uploads = self.store.android_feed_batch, []
+
+        def feed(*a, **k):
+            out = real(*a, **k)
+            if not uploads:  # the second upload lands after the read's SELECT
+                uploads.append(1)
+                self.upload('k2')
+            return out
+        self.store.android_feed_batch = feed
+        self.thread.start()
+        self.assertTrue(self.until(lambda: len(self.rests) >= 2, 5), self.rests)  # read again at once, not in 600 s
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM android_inbox').fetchone()[0], 1)  # k2, now settling
+        self.assertTrue(55 <= self.rests[-1] <= 60, self.rests)
+
+    def test_a_failed_read_retries_soon_and_an_upload_wakes_it(self):
+        from sources import SourceError
+        real, failing = self.app.read_account, [True]
+
+        def read(account, source):
+            if failing[0]:
+                raise SourceError('HTTP_503')
+            return real(account, source)
+        self.app.read_account = read
+        waiting, real_wait = threading.Event(), self.app.wait_for_retry
+        self.app.wait_for_retry = lambda *a: (waiting.set(), real_wait(*a))[1]
+        self.thread.start()
+        self.assertTrue(self.until(lambda: 'phone' in self.app.collector_resting, 5))
+        with self.store.connect() as db:
+            row = db.execute('SELECT retry_at,error FROM checkpoints WHERE account_id=?', ('phone',)).fetchone()
+        left = (dt.datetime.fromisoformat(row['retry_at']) - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        self.assertLess(left, 60)  # the short poll's backoff, not READ_SECONDS
+        self.assertLess(self.rests[0], 60)
+        self.app.collector_wakes['phone'].set()  # through the rest: the next round now waits out retry_at
+        self.assertTrue(waiting.wait(5))
+        self.assertFalse(self.until(lambda: len(self.rests) >= 2, 0.5))  # it waits there
+        failing[0] = False
+        self.upload('k1')  # wakes the retry wait at once, not at its next look
+        self.assertTrue(self.until(lambda: len(self.rests) >= 2, 2), self.rests)
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT error FROM checkpoints WHERE account_id=?', ('phone',)).fetchone()[0])
+
 
 if __name__ == '__main__':
     unittest.main()

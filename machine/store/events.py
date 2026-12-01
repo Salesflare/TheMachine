@@ -16,7 +16,7 @@ import uuid
 import error_feed
 import graph
 from machine.config import LOG
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -330,15 +330,17 @@ class EventsStore:
                            'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
             return {'observations_before':len(originals), 'signals_after':len(events), 'removed':len(originals)-len(events)}
 
-    def phone_register(self, device, token_hash, label, replaces=None, keep=10):
+    def phone_register(self, device, token_hash, label, replaces=None, keep=10, notes=True):
         """A phone of The Machine app (machine/sources/phone_app.py): only its token's hash is kept. replaces: the same
         phone's earlier device id, which ends; what it sent that wasn't read yet stays (the same phone's). Beyond `keep`
-        live phones the oldest ends."""
+        live phones the oldest ends. notes False: set up for its calls alone, its notifications off and declined from
+        the start (off on its card, never asked in Needs you)."""
         with self.connect() as db:
             if replaces:
                 self.phone_revoke(replaces, 'replaced', db, drop_unread=False)
-            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why) '
-                       'VALUES(?,?,?,?,NULL,0,NULL,NULL)', (device, token_hash, label, now()))
+            at = now()
+            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why,access_off_at,'
+                       'notes_declined) VALUES(?,?,?,?,NULL,0,NULL,NULL,?,?)', (device, token_hash, label, at, None if notes else at, int(not notes)))
             for row in db.execute('SELECT id FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at DESC,rowid DESC').fetchall()[keep:]:
                 self.phone_revoke(row['id'], 'too_many', db)
 
@@ -356,11 +358,12 @@ class EventsStore:
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 
-    def phone_inbox_add(self, account_id, device, entries, inbox_max, access_off=False):
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on'):
         """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
         taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
-        access_off: the app says Android's notification access is off on it (its hourly call): kept as access_off_at, and
-        the phone counts as not heard from (last_seen stays); any other upload clears it."""
+        access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
+        and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
+        (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both."""
         stamp, accepted = now(), 0
         with self.connect() as db:
             if entries and db.execute('SELECT count(*) FROM android_inbox').fetchone()[0] + len(entries) > inbox_max:
@@ -372,11 +375,14 @@ class EventsStore:
                 accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
                                        'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
                                        (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
-            if access_off:
+            if access == 'off':
                 db.execute('UPDATE phone_devices SET received=received+?,access_off_at=coalesce(access_off_at,?) WHERE id=?',
                            (accepted, stamp, device))
+            elif access == 'none':
+                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=coalesce(access_off_at,?),'
+                           'notes_declined=1 WHERE id=?', (stamp, accepted, stamp, device))
             else:
-                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL WHERE id=?',
+                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL,notes_declined=0 WHERE id=?',
                            (stamp, accepted, device))
         return accepted
 
@@ -396,12 +402,8 @@ class EventsStore:
         current = dt.datetime.fromisoformat(now())
         with self.connect() as db:
             for key, entries in groups.items():
-                # Short quiet period absorbs progress updates; a five-minute cap
-                # keeps continuously updating notifications from starving review.
-                newest = max(dt.datetime.fromisoformat(row['received_at']) for row, _ in entries)
-                oldest = min(dt.datetime.fromisoformat(row['received_at']) for row, _ in entries)
                 if (settle and entries[-1][1]['change'] != 'removed' and
-                        (current-newest).total_seconds() < 60 and (current-oldest).total_seconds() < 300):
+                        settle_left([row['received_at'] for row, _ in entries], current) > 0):
                     continue
                 old = db.execute("SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.notification_key_hash')=? ORDER BY occurred_at DESC,id DESC LIMIT 1",
                                  (account['id'],key)).fetchone() if read_existing else None
@@ -477,7 +479,8 @@ class EventsStore:
         refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
         return [e for e in events if e['source_id'] not in hits], refs
 
-    def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False):
+    def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
+                    empty_receipt=True):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         rules = self.exclusions.get(account)
         routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # read, and left out by what: coverage_spans
@@ -602,10 +605,15 @@ class EventsStore:
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
-                self.record_sync_activity(db, account, 'success', signals=len(changed))
+                # empty_receipt False (a source that pushes, read again on its own only for its checks): a read that
+                # found nothing is still a read that worked, but no Recent syncs row, and Last sync's count stays the
+                # last one that brought something
+                quiet = not empty_receipt and not changed
+                if not quiet:
+                    self.record_sync_activity(db, account, 'success', signals=len(changed))
                 self.note_first_import(db, account, state)
-                db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=excluded.last_sync_signals,error=NULL,failures=0,retry_at=NULL',
-                           (account, encoded(state), now(), len(changed)))
+                db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=COALESCE(excluded.last_sync_signals,last_sync_signals),error=NULL,failures=0,retry_at=NULL',
+                           (account, encoded(state), now(), None if quiet else len(changed)))
             else:
                 # Internal cursor/retry transitions are not successful source reads.
                 db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state',
@@ -638,6 +646,12 @@ class EventsStore:
             db.executemany('UPDATE events SET analyzed_version=version WHERE id=?',
                            [(rows[e['source_id']],) for e in fresh if e['source_id'] in rows and not came_after(e.get('occurred_at'), line)])
         return [rows[e['source_id']] for e in events if e['source_id'] in rows]
+
+    def drop_empty_syncs(self, account):
+        """A source that pushes (commit_page empty_receipt False): the empty reads a Machine from before kept for it.
+        When it was read stays in coverage_spans."""
+        with self.connect() as db:
+            db.execute("DELETE FROM sync_activity WHERE account_id=? AND status='success' AND signals=0", (account,))
 
     def record_sync_activity(self, db, account, status, signals=None, error=None, retry_at=None):
         return record_sync_activity(db, account, status, signals, error, retry_at)

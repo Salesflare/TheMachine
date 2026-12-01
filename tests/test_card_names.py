@@ -42,6 +42,14 @@ def fixtures(service):
         ('plain work', {**base, 'id': f'{service}-w', 'display_name': names.SERVICES.get(service) or service, 'boundary': 'work'}, [], {}),
         ('told', {**base, 'id': f'{service}-t', 'boundary': f'personal:{service}'}, [], {'account_name': 'Sam Example'}),
         ('second', {**base, 'id': f'{service}-b', 'boundary': 'personal:me'}, [{**base, 'id': f'{service}-a'}, {**base, 'id': f'{service}-b'}], {}),
+        # made of the owner's devices (The Machine app's phones, status_connectors): by their models, one or several,
+        # also as the second of its kind, and with none that tells a model
+        ('devices', {**base, 'id': f'{service}-d', 'boundary': 'personal:phone'}, [{**base, 'id': f'{service}-a'}, {**base, 'id': f'{service}-d'}],
+         {'device_names': ['Pixel 11 Pro XL']}),
+        ('several devices', {**base, 'id': f'{service}-e', 'boundary': 'personal:phone'}, [],
+         {'device_names': ['Pixel 11 Pro XL', 'Galaxy S26', 'Pixel 11 Pro XL', 'Moto G']}),
+        ('no device yet', {**base, 'id': f'{service}-f', 'boundary': 'personal:phone'}, [{**base, 'id': f'{service}-a'}, {**base, 'id': f'{service}-f'}],
+         {'device_names': [service, '']}),
     ]
 
 
@@ -73,6 +81,25 @@ class CardNames(unittest.TestCase):
                     self.assertFalse(shared, f'{title!r} / {subtitle!r} repeat {shared}')
                     self.assertLessEqual(len(parts), 3, subtitle)  # Work (· its company) and one detail at most
                     self.assertIn(parts[0] if parts else 'Work', ('Work', 'Personal'), subtitle)
+                    if 'device_names' in state:  # a device's name, never the provider's with a counter ('Android 2')
+                        self.assertNotRegex(title, r'\s\d+$', title)
+
+    def test_the_app_phone_reads_as_its_model_beside_the_openclaw_phone(self):
+        """The owner's Connections, Other: the OpenClaw phone and The Machine app's phone. The app's card once read
+        "Android 2"; it reads as the phone's model, and several phones in words."""
+        openclaw = {'id': 'android', 'service': 'android', 'transport': 'openclaw-feed', 'boundary': 'personal:phone', 'display_name': 'Pixel 10 Pro XL'}
+        app = {'id': 'phone', 'service': 'android', 'transport': 'app-feed', 'boundary': 'personal:phone', 'poll_seconds': 15}
+        accounts = [openclaw, app]
+        card = lambda *models: names.account_card(app, accounts, {'device_names': list(models)}, {})
+        self.assertEqual(names.account_card(openclaw, accounts, None, {}), {'card_title': 'Pixel 10 Pro XL', 'card_subtitle': 'Personal'})
+        self.assertEqual(card('Pixel 11 Pro XL'), {'card_title': 'Pixel 11 Pro XL', 'card_subtitle': 'Personal'})
+        self.assertEqual(card('Pixel 11 Pro XL', 'Galaxy S26')['card_title'], 'Pixel 11 Pro XL and Galaxy S26')
+        self.assertEqual(card('Pixel 11 Pro XL', 'Pixel 11 Pro XL')['card_title'], 'Pixel 11 Pro XL')  # the same model once
+        self.assertEqual(card('Pixel 11 Pro XL', 'Galaxy S26', 'Moto G')['card_title'], 'Pixel 11 Pro XL and 2 more')
+        self.assertEqual(card()['card_title'], 'Android phone')  # every phone removed
+        self.assertEqual(card('Android')['card_title'], 'Android phone')  # a phone that tells no model
+        self.assertEqual(names.account_card({**app, 'display_name': 'Work phone'}, accounts, {'device_names': ['Pixel 11 Pro XL']}, {})['card_title'],
+                         'Work phone')  # a name the owner gave it wins
 
     def test_what_the_owner_saw(self):
         accounts = [{'id': 'personal-signal', 'service': 'signal', 'boundary': 'personal:signal', 'transport': 'signal_mirror'},
@@ -237,6 +264,13 @@ class StatusCarriesThem(unittest.TestCase):
         app.store.commit_page('personal-signal', {'account_name': 'Sam Example'}, [])
         cards = {c['id']: (c.get('card_title'), c.get('card_subtitle')) for c in app.status_built(None)['connectors']}
         self.assertEqual(cards, {'work': ('owner@acme.example', 'Work'), 'personal-signal': ('Sam’s Signal', 'Personal')})
+        # The Machine app's phone beside the OpenClaw one: status names it by the model the phone registered with
+        from machine.sources import phone_app
+        openclaw = {'id': 'android', 'service': 'android', 'transport': 'openclaw-feed', 'boundary': 'personal:phone', 'display_name': 'Pixel 10 Pro XL'}
+        app.config['accounts'] += [openclaw, phone_app.new_account(app.config)]
+        phone_app.register(app.store, 'Pixel 11 Pro XL')
+        cards = {c['id']: c.get('card_title') for c in app.status_built(None)['connectors']}
+        self.assertEqual((cards['android'], cards['phone']), ('Pixel 10 Pro XL', 'Pixel 11 Pro XL'))
         from machine.app import status
         self.assertEqual(status.checkpoint_state({'state': '{"account_name": "Sam Example"}'}), {'account_name': 'Sam Example'})
         self.assertEqual(status.checkpoint_state({'state': 'not json'}), {})

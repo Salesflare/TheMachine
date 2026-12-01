@@ -98,6 +98,63 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('CallLogReader.check(c);', upload)
         self.assertIn('CallLogReader.check(c);', (app / 'MachineShellPlugin.java').read_text())
 
+    def test_notifications_and_calls_are_separate_connections(self):
+        """Each starts from its own page in Connections with its own yes and its own Android permission: notification
+        access never chains on to the calls screen or the call log question (it once asked them all in a row), and
+        the calls screen is only reached from the calls page (ask "calls" with show)."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        shell, upload = (app / 'MachineShellPlugin.java').read_text(), (app / 'PhoneUpload.java').read_text()
+        self.assertNotIn('callsOffer', shell)
+        method = lambda name: re.search(r'(?:private |static )*void ' + name + r'\((.*?)\n    \}', shell, re.S)[1]
+        for name in ('notes', 'notesAllow', 'notesBack', 'answerNotes', 'notesSettings'):
+            self.assertNotIn('calls', method(name).replace('callsReply', ''), name)
+            self.assertNotIn('READ_CALL_LOG', method(name), name)
+        self.assertIn('case "calls":', shell)
+        self.assertEqual(shell.count('R.string.calls_title'), 1)
+        self.assertIn('calls(reply, id, m.optBoolean("show", false));', shell)
+        self.assertEqual(shell.count('Manifest.permission.READ_CALL_LOG}, ASK_CALLS)'), 1)
+        self.assertIn('callsAsk(reply, id);', method('calls'))
+        # Android's answer goes back to the page: on (or a token to fetch), blocked once it won't ask again, else off
+        answered = method('callsAnswered')
+        self.assertIn('callsOn(reply, callsId)', answered)
+        self.assertIn('again ? "off" : "blocked"', answered)
+        self.assertIn('answer(reply, id, "token", null, PhoneUpload.device(c));', method('callsOn'))
+        # the token kept for either yes; a calls-only phone says its notifications are off (card, tile, Needs you),
+        # on every post, calls' too
+        self.assertIn('machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls"))', upload)
+        self.assertIn('if (!linked(c, machine)) return false;', upload)
+        # "none" (never said yes: shown off, never asked) apart from "off" (went off after the yes: asked in Needs you)
+        self.assertIn('return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";', upload)
+        self.assertEqual(upload.count(', access(c)));'), 2)
+        # notifications said yes to with access already allowed (no new listener connect): the Machine hears it now
+        self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
+        self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))
+
+    def test_a_calls_only_phone_keeps_sending_after_a_restart(self):
+        """The hourly run and the call log's watch don't outlive a restart of the phone. NotificationReader's reconnect
+        sets them again for notifications; a calls-only phone has no listener, so CallLogReader.revive does, when the
+        phone starts (PhoneBoot), when the app opens and in the calls page's quiet check."""
+        main = MOBILE / 'android/app/src/main'
+        app = main / 'java/computer/themachine/app'
+        manifest = (main / 'AndroidManifest.xml').read_text()
+        reader, shell = (app / 'CallLogReader.java').read_text(), (app / 'MachineShellPlugin.java').read_text()
+        revive = re.search(r'static void revive\(Context c\) \{(.*?)\n    \}', reader, re.S)[1]
+        self.assertTrue(revive.lstrip().startswith('if (!on(c)) return;'))
+        for step in ('PhoneUpload.heartbeat(c);', 'watch(c);', 'PhoneUpload.soon(c);'):
+            self.assertIn(step, revive)
+        self.assertIn('<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />', manifest)
+        receiver = re.search(r'<receiver\s+android:name="\.PhoneBoot"(.*?)</receiver>', manifest, re.S)
+        self.assertIsNotNone(receiver)
+        self.assertIn('android.intent.action.BOOT_COMPLETED', receiver[1])
+        boot = (app / 'PhoneBoot.java').read_text()
+        self.assertIn('if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;', boot)
+        self.assertIn('CallLogReader.revive(context.getApplicationContext());', boot)
+        load = re.search(r'public void load\(\) \{(.*?)\n    \}', shell, re.S)[1]
+        self.assertIn('CallLogReader.revive(getContext());', load)
+        calls = re.search(r'private void calls\(JavaScriptReplyProxy reply, String id, boolean ask\) \{(.*?)\n    \}', shell, re.S)[1]
+        quiet = re.search(r'if \(!ask\) \{(.*?)\n        \}', calls, re.S)[1]
+        self.assertIn('CallLogReader.revive(c);', quiet)
+
     def test_ios_build_only_by_hand(self):
         flow = (ROOT / '.github/workflows/ios.yml').read_text()
         on = re.search(r'^on:\n((?:  .*\n|\n)*)', flow, re.M).group(1)
@@ -402,7 +459,7 @@ class IOSNotifications(unittest.TestCase):
         self.assertIn('putString("machine", saved)', moved)
         # a line handed to the writer as the link ends never lands in the emptied queue: checked under the queue's lock
         queue = (app / 'PhoneQueue.java').read_text()
-        self.assertIn('append(app, line, () -> PhoneUpload.token(app) != null)', queue)
+        self.assertIn('append(app, line, () -> PhoneUpload.notesOn(app))', queue)
         self.assertIn('if (!linked.getAsBoolean()) return false;', queue)
         forget = upload[upload.index('static void forget('):]
         self.assertLess(forget.index('PhoneLink.put('), forget.index('PhoneQueue.clear('))  # link first, then queue
@@ -411,7 +468,11 @@ class IOSNotifications(unittest.TestCase):
         # the consent screen names everything that is sent, the account line (subtext) too
         self.assertIn('app, account line, title and text', (MOBILE / 'android/app/src/main/res/values/strings.xml').read_text())
         self.assertIn('EXTRA_SUB_TEXT', (app / 'NotificationReader.java').read_text())
-        self.assertIn('!consented(c)', upload)
+        # notifications go only with their own yes, also when the phone's token came from the calls page
+        self.assertIn('return consented(c) && token(c) != null;', upload)
+        reader = (app / 'NotificationReader.java').read_text()
+        self.assertEqual(reader.count('PhoneUpload.notesOn(this)'), 2)  # connected, and each notification
+        self.assertNotIn('PhoneUpload.token(', reader)
         # the app's own screen, in every language the app has
         res = MOBILE / 'android/app/src/main/res'
         keys = ('notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service')

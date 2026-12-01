@@ -77,15 +77,14 @@ final class PhoneCalls {
     }
 
     /** The upload's body for these calls, with no notifications (they go in their own batches). */
-    static String batch(List<String> calls, int n, boolean accessOff) {
+    static String batch(List<String> calls, int n, String access) {
         StringBuilder out = new StringBuilder("{\"notifications\":[],\"calls\":[");
         for (int i = 0; i < n; i++) {
             if (i > 0) out.append(',');
             out.append(calls.get(i));
         }
         out.append(']');
-        if (accessOff) out.append(",\"access\":\"off\"");
-        return out.append('}').toString();
+        return PhoneNotes.access(out, access);
     }
 
     /** Where the first read starts: BACKFILL_MS before the owner's yes. */

@@ -128,6 +128,20 @@ final class CallLogReader {
     }
 
     /**
+     * Calls on: the hourly call and the call log's watch are set again, and what came in meanwhile goes now. Neither
+     * job outlives a restart of the phone (a content-triggered job can't be persisted), and for notifications
+     * NotificationReader sets them again when Android reconnects it. A phone that sends only its calls has no
+     * listener, so this runs from PhoneBoot (the phone started), MachineShellPlugin.load (the app opened) and the
+     * page's quiet calls check. Each step is a no-op when its job already waits.
+     */
+    static void revive(Context c) {
+        if (!on(c)) return;
+        PhoneUpload.heartbeat(c);
+        watch(c);
+        PhoneUpload.soon(c);
+    }
+
+    /**
      * Runs PhoneUpload once the call log changes (a call ended), without a service of its own: a JobScheduler job
      * triggered by the call log's content, scheduled again after each run.
      */

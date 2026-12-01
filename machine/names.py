@@ -143,6 +143,8 @@ def card_title(account, accounts=(), state=None, t=None):
         return told
     if own:
         return own
+    if 'device_names' in state:  # The Machine app's phones (status_connectors): by their model, as the phones tell it
+        return devices_title([usable_name(n, account) for n in state['device_names'] or ()], provider, t)
     if told:
         return t('{}’s {}', told.split()[0], provider) if service in OWNED_CHATS else told
     handle = ' '.join(str(account.get('handle') or account.get('login') or '').split())[:80].lstrip('@')
@@ -160,6 +162,18 @@ def card_title(account, accounts=(), state=None, t=None):
     same = [a.get('id') for a in accounts or () if isinstance(a, dict) and account_service(a) == service]
     at = same.index(account.get('id')) + 1 if account.get('id') in same else 1
     return provider if at == 1 else f'{provider} {at}'
+
+
+def devices_title(models, provider, t):
+    """The card of a connection made of the owner's devices: one by its model ('Pixel 11 Pro XL'), two as 'A and B',
+    more as 'A and 2 more'. The same model twice reads once. None that says a model (not set up yet, or a phone that
+    tells only 'Android'): '<provider> phone'. Never a counter on the provider's name."""
+    models = list(dict.fromkeys(m for m in models if m))
+    if not models:
+        return t('{} phone', provider)
+    if len(models) == 1:
+        return models[0]
+    return t('{} and {}', *models) if len(models) == 2 else t('{} and {} more', models[0], len(models) - 1)
 
 
 def scope_part(boundary, labels=None, t=None):

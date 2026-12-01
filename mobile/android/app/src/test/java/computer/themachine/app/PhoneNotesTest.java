@@ -196,7 +196,8 @@ public class PhoneNotesTest {
         assertEquals("Long text", PhoneNotes.body("Long text", Arrays.asList("x"), "short"));
         assertEquals("Robin: Lunch?\nSam: Invoice", PhoneNotes.body("", Arrays.asList("Robin: Lunch?", " ", "Sam: Invoice"), "2 new messages"));
         assertEquals("short", PhoneNotes.body(null, null, "short"));
-        assertEquals("{\"notifications\":[],\"access\":\"off\"}", PhoneNotes.batch(new ArrayList<>(), 0, true));
+        assertEquals("{\"notifications\":[],\"access\":\"off\"}", PhoneNotes.batch(new ArrayList<>(), 0, "off"));
+        assertEquals("{\"notifications\":[],\"access\":\"off\",\"notes\":\"declined\"}", PhoneNotes.batch(new ArrayList<>(), 0, "none"));
     }
 
     @Test

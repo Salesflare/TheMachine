@@ -43,7 +43,7 @@ final class PhoneQueue {
     static void add(Context c, String line, Runnable then) {
         Context app = c.getApplicationContext();
         WRITER.execute(() -> {
-            if (append(app, line, () -> PhoneUpload.token(app) != null) && then != null) then.run();
+            if (append(app, line, () -> PhoneUpload.notesOn(app)) && then != null) then.run();
         });
     }
 

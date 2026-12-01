@@ -43,7 +43,7 @@ public class NotificationReader extends NotificationListenerService {
 
     @Override
     public void onListenerConnected() {
-        if (PhoneUpload.token(this) == null) return;
+        if (!PhoneUpload.notesOn(this)) return;
         PhoneUpload.heartbeat(this);
         PhoneUpload.soon(this);
     }
@@ -64,7 +64,7 @@ public class NotificationReader extends NotificationListenerService {
     }
 
     private void note(StatusBarNotification sbn, boolean removed) {
-        if (sbn == null || PhoneUpload.token(this) == null) return;
+        if (sbn == null || !PhoneUpload.notesOn(this)) return;
         Notification n = sbn.getNotification();
         if (n == null) return;
         Bundle extras = n.extras;

@@ -132,17 +132,32 @@
     // The app shows its own screen, then Android's notification access. Once allowed, this page asks the Machine for
     // the phone's token with its own sign-in and hands it to the app. {state: 'on'|'off'}. Each load does the same
     // quietly when access is allowed but the phone has no token yet; a phone removed on the Machine waits for a tap.
+    // The phone's calls are their own connection, from their own page (the app's CallLogReader): the app's own screen,
+    // then Android's call log question, then the same token as notifications. {state: 'on'|'off'|'blocked'}: blocked
+    // once Android won't ask again (only its settings change it). callState and noteState: 'on' or 'off', each from the
+    // phone itself and asking nothing. A phone set up for its calls alone registers with notes false, so the Machine
+    // shows its notifications as off from the start.
     if (android) {
-      const token = async r => {
-        if (!r || r.state !== 'token') return {state: r && r.state === 'on' ? 'on' : 'off'};
+      // One register at a time: the load's own ask and the page's (noteState, a tap) arriving together share it, so no
+      // second phone row is left behind
+      let registering = null;
+      const state = r => ({state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'});
+      const token = (r, notes = true) => {
+        if (!r || r.state !== 'token') return Promise.resolve(state(r));
+        return registering || (registering = register(r, notes).finally(() => { registering = null; }));
+      };
+      const register = async (r, notes) => {
         try {
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
-            replaces: typeof r.replaces === 'string' ? r.replaces : null});
+            replaces: typeof r.replaces === 'string' ? r.replaces : null, notes});
           if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
-          return token(await ask('notesToken', {token: got.token, device: got.id}));
+          return state(await ask('notesToken', {token: got.token, device: got.id}));
         } catch (e) { return {state: 'off'}; }
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
+      window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}), false);
+      window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
+      window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it

@@ -192,7 +192,8 @@ class StoreCore:
               CREATE TABLE IF NOT EXISTS android_receipts(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,processed_at TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS android_feed_health(id INTEGER PRIMARY KEY,last_checked TEXT,last_recorded TEXT,error TEXT);
               CREATE TABLE IF NOT EXISTS phone_devices(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL,
-                last_seen TEXT,received INTEGER NOT NULL DEFAULT 0,ended_at TEXT,ended_why TEXT,access_off_at TEXT);
+                last_seen TEXT,received INTEGER NOT NULL DEFAULT 0,ended_at TEXT,ended_why TEXT,access_off_at TEXT,
+                notes_declined INTEGER NOT NULL DEFAULT 0);
               CREATE INDEX IF NOT EXISTS phone_devices_token ON phone_devices(token_hash);
               CREATE TABLE IF NOT EXISTS events(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -269,6 +270,9 @@ class StoreCore:
                 INSERT INTO event_search(event_search,rowid,title,body) VALUES('delete',old.id,old.title,old.body);
                 INSERT INTO event_search(rowid,title,body) VALUES(new.id,new.title,new.body); END;
             ''')
+            # a phone whose owner never said yes to its notifications (calls only): off on its card, never in Needs you
+            if 'notes_declined' not in {r['name'] for r in db.execute('PRAGMA table_info(phone_devices)')}:
+                db.execute('ALTER TABLE phone_devices ADD COLUMN notes_declined INTEGER NOT NULL DEFAULT 0')
             prompt_columns={r['name'] for r in db.execute('PRAGMA table_info(feedback_prompts)')}
             if 'attempted_at' not in prompt_columns:
                 db.execute('ALTER TABLE feedback_prompts ADD COLUMN attempted_at TEXT')

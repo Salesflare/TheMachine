@@ -19,13 +19,14 @@ Machine. Apart from the OpenClaw phone (machine/sources/android.py, transport op
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 import secrets
 import threading
 import time
 
 from machine.sources import phone_calls
-from machine.sources.android import ONE_TIME_CODE
+from machine.sources.android import ONE_TIME_CODE, settle_left
 from machine.sources.phone_words import TRANSPORT
 from timeutil import now
 
@@ -51,6 +52,9 @@ PHONES_MAX = 10  # phones with a live token per Machine: a new one beyond it end
 SILENT_HOURS = 4  # a phone with notification access silent this long (four missed hourly heartbeats): Needs you says so
 # The app says it is alive at most this often (an empty batch), so the card knows the phone is still there
 HEARTBEAT_SECONDS = 3600
+# The phones push: each upload wakes the account's read (App.collector_wake), so the Machine reads the inbox on its own
+# only this often, for the quiet check (SILENT_HOURS), never at the account's 15-second poll
+READ_SECONDS = 600
 
 
 class Refused(Exception):
@@ -81,28 +85,42 @@ def new_account(config):
     return {'id': name, 'service': 'android', 'transport': TRANSPORT, 'boundary': 'personal:phone', 'poll_seconds': 15}
 
 
-def register(store, label, replaces=None):
+def register(store, label, replaces=None, notes=True):
     """A new phone: (device id, token). The token is shown once, to the app that asked; only its hash stays
     (Store.phone_register). replaces: the same phone's earlier device id (the app set up again), which ends. More than
-    PHONES_MAX: the oldest ends."""
+    PHONES_MAX: the oldest ends. notes False: set up for its calls alone, its notifications off and declined from
+    the start (the card and the tile say off until the phone says they are on; Needs you never asks)."""
     device, token = 'ph_' + secrets.token_hex(8), TOKEN_PREFIX + secrets.token_urlsafe(32)
-    store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX)
+    store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX,
+                         notes=notes)
     return device, token
 
 
 def phones(db):
-    """The phones with a live token, for the Android card: id, name, when it was last heard from, and whether it says
-    notification access is off."""
-    return [{**dict(r), 'access_off': bool(r['access_off_at'])} for r in db.execute(
-        'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+    """The phones with a live token, for the Android card: id, name, when it was last heard from, whether its
+    notifications are off (access_off), and whether its owner never said yes to them (declined: calls only)."""
+    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined'])} for r in db.execute(
+        'SELECT id,label,created_at,last_seen,access_off_at,notes_declined FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+
+
+def waiting(phone_rows):
+    """No phone has sent anything yet (not even its heartbeat), or none is left: the card, the + Add tile and the page
+    say they wait for the phone, never Connected. A phone's first upload ends it."""
+    return not any(p['last_seen'] for p in phone_rows)
+
+
+def notes_on(phone_rows):
+    """The app's phones count as connected for notifications: one was heard from with its access on."""
+    return any(p['last_seen'] and not p['access_off'] for p in phone_rows)
 
 
 def access_off_items(connectors):
     """Needs you (machine/app/status.py status_fresh): each phone on an app-feed card (the store's snapshot,
-    Store.connector_views) that says Android's notification access is off on it, so nothing comes in from it."""
+    Store.connector_views) whose notification access went off after its owner said yes, so nothing comes in from it.
+    A phone whose owner never said yes (declined: it sends only its calls) is never asked about."""
     return [{'id': 'phone-access-' + p['id'], 'text': f"Notification access is off on {p['label']}. Turn it on in The Machine app.",
              'url': None, 'action': None}
-            for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off')]
+            for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off') and not p.get('declined')]
 
 
 def gate_passed(config, client, headers):
@@ -239,7 +257,8 @@ def envelope(device, item, clock=time.time):
 
 def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
-    with "access": "off" when Android's notification access is off on it (the card says so). Returns {'accepted': n,
+    with "access": "off" when Android's notification access went off on it, and "notes": "declined" beside it when its
+    owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
     token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
     already counted)."""
@@ -262,12 +281,15 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         if (not isinstance(items, list) or len(items) > BATCH_MAX or access not in ('on', 'off') or not isinstance(calls, list)
                 or len(calls) > phone_calls.CALLS_MAX):
             raise ValueError('batch')
+        # off with "notes": "declined": its owner never said yes to its notifications (calls only), sent so that a
+        # Machine from before reads plain off
+        access = 'none' if access == 'off' and batch.get('notes') == 'declined' else access
         entries = [e for e in (envelope(device['id'], item) for item in items) if e]
         entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
     limits.take(device['id'], len(items) + len(calls), request=not admitted)
-    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access_off=access == 'off')
+    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access)
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
     return {'accepted': accepted, 'duplicates': len(entries) - accepted}
@@ -290,18 +312,32 @@ def sync_android_app(store, config, account):
     called, taken = phone_calls.events(store, config, account, [r for r in calls if r['id'] not in acked])
     events, consumed = [*events, *called], [*consumed, *taken, *acked]
     state = store.checkpoint(account['id']) or {}
+    if not state.get('empty_syncs_gone'):  # once: the empty reads a Machine from before kept every 15 seconds; the card
+        store.drop_empty_syncs(account['id'])  # shows only reads that brought something
+        state['empty_syncs_gone'] = True
     heard = max((p['last_seen'] for p in live if p['last_seen']), default=None)
     # A phone that went quiet is no failed read (connectors.silent_failure reads it as "Phone disconnected"): any live
     # one past SILENT_HOURS since its last word (or its token, never heard from). One that says its notification access
-    # is off has its own line on the card instead, never both.
+    # went off has its own line on the card instead, never both; one that sends only its calls is still heard from.
     cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=SILENT_HOURS)).isoformat()
-    silent = sorted(p['last_seen'] or p['created_at'] for p in live if not p['access_off'] and (p['last_seen'] or p['created_at']) < cutoff)
+    silent = sorted(p['last_seen'] or p['created_at'] for p in live if (p['declined'] or not p['access_off'])
+                    and (p['last_seen'] or p['created_at']) < cutoff)
     if silent:
         state['reconciliation_error'] = 'android_offline'
     else:
         state.pop('reconciliation_error', None)
     state.update(mode='incremental', transport='machine_app', phones=len(live), phone_last_seen=heard, phone_silent_since=silent[0] if silent else None,
                  coverage='Notifications the phone shows while The Machine app has notification access, and its calls once allowed. One-time codes stay out.')
-    # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone
-    store.commit_page(account['id'], state, events, android_inbox_ids=consumed)
-    return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed)}
+    # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone. A read that
+    # found nothing is no sync on the card's Recent syncs (empty_receipt): the phones push, so most reads find nothing
+    store.commit_page(account['id'], state, events, android_inbox_ids=consumed, empty_receipt=False)
+    # Rows a read held back to settle (android.settle_left) come in no upload of their own: the next read is when the
+    # first of them settles (App.collector), never READ_SECONDS later
+    held, gone = {}, set(consumed)
+    for r in rows:
+        if r['id'] not in gone:
+            held.setdefault(json.loads(r['payload'])['notification_key_hash'], []).append(r['received_at'])
+    current = dt.datetime.fromisoformat(now())
+    settles = min((settle_left(at, current) for at in held.values()), default=None)
+    return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed),
+            **({'settles_in': max(1, math.ceil(settles))} if settles is not None else {})}

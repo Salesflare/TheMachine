@@ -95,6 +95,7 @@ public class MachineShellPlugin extends Plugin {
     public void load() {
         handleIntent(getActivity().getIntent());
         NotificationReader.reattach(getContext()); // Android may have let go of it since the app last ran
+        CallLogReader.revive(getContext()); // calls only: no listener reconnect sets their jobs again
     }
 
     /**
@@ -215,13 +216,16 @@ public class MachineShellPlugin extends Plugin {
             case "notes": // notification access (NotificationReader): with show, the app's own screen, then Android's settings
                 notes(reply, id, m.optBoolean("show", false));
                 break;
+            case "calls": // the call log (CallLogReader), its own connection: with show, the app's own screen, then Android's question
+                calls(reply, id, m.optBoolean("show", false));
+                break;
             case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
                 String token = m.optString("token", ""), device = m.optString("device", ""), saved = MachinePushService.machine(getContext());
                 if (!PhoneNotes.TOKEN.matcher(token).matches() || !PhoneNotes.DEVICE.matcher(device).matches() || saved == null) {
                     answer(reply, id, "off", null);
                     break;
                 }
-                // only for the Machine the owner said yes to on the app's own screen
+                // only for the Machine the owner said yes to on the app's own screen (notifications or calls)
                 answer(reply, id, PhoneUpload.keep(getContext(), token, device, saved) ? "on" : "off", null);
                 break;
             case "tailscale": // the offline bar's Open Tailscale: the Tailscale app (queried in AndroidManifest.xml); "off" when it isn't on the phone
@@ -300,11 +304,13 @@ public class MachineShellPlugin extends Plugin {
         });
     }
 
-    /** After the owner's yes: on (or a token) when access is allowed already, else Android's settings. */
+    /** After the owner's yes: on (or a token) when access is allowed already, else Android's settings. Then only the
+     *  battery step: calls are their own connection, asked from their own page (calls), never chained on here. */
     private void notesAllow(JavaScriptReplyProxy reply, String id) {
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, id);
-            callsOffer();
+            notesOnNow();
+            notesBattery();
         } else notesSettings(reply, id);
     }
 
@@ -332,18 +338,27 @@ public class MachineShellPlugin extends Plugin {
         });
     }
 
-    // -- the phone's calls (mobile/README.md, Calls): after notification access is on, the app's own screen
-    // (calls_body: what goes where), once per Machine, then Android's call log permission. Nothing is read until the
-    // owner says yes on both. Then setup's battery step.
+    // -- the phone's calls (mobile/README.md, Calls): their own connection, from their own page in Connections
+    // (machinePhone.callAccess). The app's own screen (calls_body: what goes where), once per Machine, then Android's
+    // call log permission. Nothing is read until the owner says yes on both. Answers on (allowed, with a token), token
+    // (allowed: the page asks the Machine for one, as for notifications), blocked (Android won't ask again: only its
+    // settings) or off. Without show: on or off, quietly.
 
-    /** The calls step while they aren't on yet; else straight to the battery step. */
-    private void callsOffer() {
+    private JavaScriptReplyProxy callsReply;
+    private String callsId;
+
+    private void calls(JavaScriptReplyProxy reply, String id, boolean ask) {
         Context c = getContext();
-        if (CallLogReader.consented(c) && CallLogReader.allowed(c)) {
-            notesBattery();
+        CallLogReader.check(c); // a yes whose permission Android no longer gives goes: the screen asks again
+        if (!ask) {
+            CallLogReader.revive(c);
+            answer(reply, id, CallLogReader.on(c) ? "on" : "off", null);
             return;
         }
-        CallLogReader.check(c); // a yes whose permission Android no longer gives goes: the screen asks again
+        if (CallLogReader.consented(c)) { // the owner saw the calls screen for this Machine: straight to Android's question
+            callsAsk(reply, id);
+            return;
+        }
         bridge.executeOnMainThread(() -> {
             try {
                 new androidx.appcompat.app.AlertDialog.Builder(getActivity())
@@ -351,37 +366,54 @@ public class MachineShellPlugin extends Plugin {
                     .setMessage(R.string.calls_body)
                     .setPositiveButton(R.string.calls_agree, (d, w) -> {
                         CallLogReader.consent(c);
-                        callsAsk();
+                        callsAsk(reply, id);
                     })
-                    .setNegativeButton(R.string.notes_later, (d, w) -> notesBattery())
-                    .setOnCancelListener(d -> notesBattery())
+                    .setNegativeButton(R.string.notes_later, (d, w) -> answer(reply, id, "off", null))
+                    .setOnCancelListener(d -> answer(reply, id, "off", null))
                     .show();
             } catch (RuntimeException e) {
-                // the page is gone
+                answer(reply, id, "off", null);
             }
         });
     }
 
     /** Android's own question for the call log; its answer comes back in callsAnswered. */
-    private void callsAsk() {
+    private void callsAsk(JavaScriptReplyProxy reply, String id) {
         if (CallLogReader.allowed(getContext())) {
-            callsAnswered(true);
+            callsOn(reply, id);
             return;
         }
+        callsReply = reply;
+        callsId = id;
         try {
             ActivityCompat.requestPermissions(getActivity(), new String[] {Manifest.permission.READ_CALL_LOG}, ASK_CALLS);
         } catch (RuntimeException e) {
-            notesBattery();
+            callsReply = null;
+            answer(reply, id, "off", null);
         }
     }
 
-    /** From MainActivity: allowed, the calls go in the next upload and each time the call log changes. */
+    /** From MainActivity: Android's answer. Denied without the question shown again (never ask again): blocked. */
     void callsAnswered(boolean granted) {
-        if (granted) {
-            CallLogReader.watch(getContext());
-            PhoneUpload.soon(getContext());
+        JavaScriptReplyProxy reply = callsReply;
+        callsReply = null;
+        if (reply == null) return;
+        if (granted) callsOn(reply, callsId);
+        else {
+            boolean again = ActivityCompat.shouldShowRequestPermissionRationale(getActivity(), Manifest.permission.READ_CALL_LOG);
+            answer(reply, callsId, again ? "off" : "blocked", null);
         }
-        notesBattery();
+    }
+
+    /** Allowed: with the phone's token, the calls go in the next upload and each time the call log changes; without
+     *  one (calls before notifications, or the phone removed on the Machine), the page asks the Machine for it. */
+    private void callsOn(JavaScriptReplyProxy reply, String id) {
+        Context c = getContext();
+        if (PhoneUpload.token(c) != null) {
+            CallLogReader.watch(c);
+            PhoneUpload.soon(c);
+            answer(reply, id, "on", null);
+        } else answer(reply, id, "token", null, PhoneUpload.device(c));
     }
 
     /** This app's page in Android's settings, else the list of apps (a phone without the page). */
@@ -433,8 +465,18 @@ public class MachineShellPlugin extends Plugin {
         if (reply == null) return;
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, notesId);
-            callsOffer();
+            notesOnNow();
+            notesBattery();
         } else answer(reply, notesId, "off", null);
+    }
+
+    /** Notifications just said yes to: the Machine hears it now, not at the next hourly call. Access allowed before the
+     *  yes (or a phone already sending its calls) never reconnects the listener, which would do the same. */
+    private void notesOnNow() {
+        Context c = getContext();
+        if (!PhoneUpload.notesOn(c)) return; // no token yet: the page registers, and notesToken starts it
+        PhoneUpload.heartbeat(c);
+        PhoneUpload.soon(c);
     }
 
     /** granted, prompt (the phone asks) or blocked (only the phone's settings change it). */

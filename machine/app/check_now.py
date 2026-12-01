@@ -29,12 +29,32 @@ class CheckNowApp:
         until[account_id] = end
         self.collector_resting.add(account_id)
         try:
+            if self.collector_pushed(account_id):  # after wake.clear(): a push past this check sets wake again
+                return
             while not self.stop.is_set() and (left := end - time.monotonic()) > 0:
                 if wake.wait(min(left, 60)):
+                    self.collector_pushed(account_id)
                     return
         finally:
             self.collector_resting.discard(account_id)
             until.pop(account_id, None)
+
+    def collector_pushed(self, account_id):
+        """Whether a push (collector_wake) came since the collector last looked; it looks once per wait."""
+        pending = self.__dict__.setdefault('collector_pending', set())
+        if account_id in pending:
+            pending.discard(account_id)
+            return True
+        return False
+
+    def collector_wake(self, account_id):
+        """A source that pushes (a phone's upload, phone_app.accept): its collector reads now instead of at its next
+        round. A push while it reads is kept (collector_pending) and read right after, never lost to the next round; one
+        waiting out an error reads too (wait_for_retry)."""
+        self.__dict__.setdefault('collector_pending', set()).add(account_id)  # before the set: collector_rest clears it
+        wakes = self.__dict__.get('collector_wakes')
+        if wakes is not None:
+            wakes.setdefault(account_id, threading.Event()).set()
 
     def wake_collectors(self, wanted):
         """Check now (check_now.run): every resting collector whose account `wanted` takes reads now. Returns their ids;

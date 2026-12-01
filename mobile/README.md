@@ -166,7 +166,8 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
 1. In Connections, Android, the owner taps **Allow notification access** (`machinePhone.notificationAccess`,
    `www/inject.js`). The app's own screen comes first (an `AlertDialog`, `notes_*` strings in every language the app
    has): what goes where. It shows once per Machine, also when access was already allowed in Android's settings; then
-   Android's notification access page for the app.
+   Android's notification access page for the app, then only the battery step. Calls are never asked here: they are
+   their own connection (Calls, below).
 2. Back in the app with access on, the page asks the Machine for this phone's token with its own sign-in (action
    `phone_notifications_register`) and hands it to the app, only for the Machine the owner said yes to. `PhoneLink`
    keeps it in a file that is never backed up or moved to a new phone (`noBackupFilesDir`), with that Machine. The
@@ -180,7 +181,9 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    itself). When Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
 4. `PhoneUpload`, a job that needs a network (so Doze only delays it), sends them in batches of at most 100 over
    https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour an
-   empty batch to say the phone is still there, with `"access": "off"` when notification access was turned off. One
+   empty batch to say the phone is still there, with `"access": "off"` when notification access went off after the
+   yes (Needs you asks), plus `"notes": "declined"` with no yes to them (a phone that only sends its calls, on its
+   calls' batches too: off on the card, never asked, still heard from; a Machine from before reads plain off). Saying yes with access already allowed sends at once. One
    run at a time (`PhoneNotes.Single`), and sent lines leave the queue by content, never by count. Offline or signed
    out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
    can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on
@@ -197,11 +200,18 @@ The phone's calls (incoming, outgoing, missed, declined), so the Machine shows t
 `machine/sources/phone_calls.py`. The one build asks for `READ_CALL_LOG` in its manifest, and reads nothing until the
 owner says yes on the app's own screen and then to Android's question.
 
-1. Right after notification access is on, the app's own screen (`calls_*` strings) says what goes where: each call's
-   number and country, whether the caller hid it, the contact name the phone shows, time, length, direction (declined
-   too) and the calling app when it isn't the phone's own, to the owner's Machine (on a hosted Machine kept on The
-   Machine's servers), the last 30 days first, then in the background. **Agree** is once per Machine; then Android's
-   own call log question. Not now goes on to the battery step.
+1. Their own connection: in Connections, Android calls, the owner taps **Allow call log access**
+   (`machinePhone.callAccess`, `www/inject.js`; the dashboard's `connections-phone-app.js`). The app's own screen
+   (`calls_*` strings) says what goes where: each call's number and country, whether the caller hid it, the contact
+   name the phone shows, time, length, direction (declined too) and the calling app when it isn't the phone's own, to
+   the owner's Machine (on a hosted Machine kept on The Machine's servers), the last 30 days first, then in the
+   background. **Agree** is once per Machine; then Android's own call log question. Allowed without a token yet (calls
+   before notifications), the page gets one as for notifications: the token is the phone's, kept for either yes
+   (`PhoneUpload.linked`), while notifications go only with their own (`PhoneUpload.notesOn`). That register says
+   `notes: false`, so the Machine shows the phone's notifications as off on its card and tile, never asked about in
+   Needs you, until the phone says otherwise. Registers that arrive together (the load's own and the page's) share one. Each page is Connected by the phone's own state (`machinePhone.callState`, `noteState`), asked again
+   when the app comes back to the front. Android refusing for good answers `blocked`, and the page opens the app's
+   settings page.
 2. `PhoneUpload`'s job (never Android's main thread) first reads the calls after the last one the Machine took
    (`CallLogReader`, `PhoneLink` `calls_after`, a file never backed up), oldest first, and sends them in their own
    batches of at most 100 (`{"notifications":[],"calls":[...]}`) over the same token path. Where reading stands moves
@@ -209,6 +219,9 @@ owner says yes on the app's own screen and then to Android's question.
    read never goes back more than 30 days (`PhoneCalls.from`), whenever the yes was. Voicemail, blocked calls
    and ones answered on another device never go (`PhoneCalls.direction`).
 3. A JobScheduler job on the call log's content runs the upload once a call ends; the hourly run reads them too.
+   Neither job outlives a restart of the phone, and a calls-only phone has no notification listener to set them
+   again, so `CallLogReader.revive` does: when the phone starts (`PhoneBoot`, `RECEIVE_BOOT_COMPLETED`), when the
+   app opens and in the calls page's check.
    Another Machine, signing out, the phone removed or Android turned off on the Machine (`PhoneUpload.forget`), or
    Android's permission gone, ends the yes and where reading stood (`CallLogReader.unlink`): the screen asks again.
 

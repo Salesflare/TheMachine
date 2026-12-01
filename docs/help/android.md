@@ -4,7 +4,7 @@ area: connections
 summary: The notifications and calls on your Android phone, through The Machine app. It only reads.
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, android-notifications.mjs
-site: Allow notification access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
+site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 ---
 ## What it reads
 
@@ -16,7 +16,9 @@ Notifications from other apps always come in, including WhatsApp, Teams, LinkedI
 
 ### Calls
 
-The Machine app can also bring in your calls: incoming, outgoing, missed and declined, with the number and its country, whether the caller hid it, the contact name your phone shows, the time, how long, and the calling app if it isn't the phone's own. After notification access, it asks once, then Android asks for access to call logs.
+The Machine app can also bring in your calls: incoming, outgoing, missed and declined, with the number and its country, whether the caller hid it, the contact name your phone shows, the time, how long, and the calling app if it isn't the phone's own.
+
+Calls are their own connection, apart from notifications: in the app, open **Connections**, then **Other**, pick Android calls and press **Allow call log access**. The app says what goes where, then Android asks for access to call logs. A phone that only sends its calls shows its notifications as off, and your Machine doesn't ask you to turn them on.
 
 The last 30 days come first, then new calls in the background. Calls show in the timeline and link to people by their number. They go only to your Machine, never to the Network.
 
@@ -30,9 +32,9 @@ Nothing on your phone. It only reads notifications and, once you say yes, your c
 
 1. Install The Machine app from Google Play and sign in.
 2. In the app, open **Connections**, then **Other**, pick Android notifications and press **Allow notification access**.
-3. Turn on The Machine in Android's notification access screen, then go back to the app.
+3. Turn on The Machine in Android's notification access screen, then go back to the app. The page then says Connected.
 
-Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later.
+Notifications then come in as they arrive. When the phone is offline, the app keeps them and sends them later. The card is named after the phone's model and says Waiting for the phone until the phone first sends.
 
 ### Or through the OpenClaw app
 

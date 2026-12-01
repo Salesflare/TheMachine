@@ -83,18 +83,25 @@ final class PhoneNotes {
 
     /** The upload's body for the first `n` lines; none says the phone is still there. */
     static String batch(List<String> lines, int n) {
-        return batch(lines, n, false);
+        return batch(lines, n, "on");
     }
 
-    /** With accessOff, it also says Android's notification access for the app is off, so the Machine shows it. */
-    static String batch(List<String> lines, int n, boolean accessOff) {
+    /** access (PhoneUpload.access): "off" says Android's notification access for the app went off, "none" that the
+     *  owner never said yes to notifications on this phone (calls only); the Machine shows both, and only "off" asks. */
+    static String batch(List<String> lines, int n, String access) {
         StringBuilder out = new StringBuilder("{\"notifications\":[");
         for (int i = 0; i < n; i++) {
             if (i > 0) out.append(',');
             out.append(lines.get(i));
         }
         out.append(']');
-        if (accessOff) out.append(",\"access\":\"off\"");
+        return access(out, access);
+    }
+
+    /** "none" goes as "off" plus "notes":"declined": a Machine from before reads it as off, as it always did. */
+    static String access(StringBuilder out, String access) {
+        if ("off".equals(access) || "none".equals(access)) out.append(",\"access\":\"off\"");
+        if ("none".equals(access)) out.append(",\"notes\":\"declined\"");
         return out.append('}').toString();
     }
 

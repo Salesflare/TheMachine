@@ -44,11 +44,23 @@ public class PhoneUpload extends JobService {
     private static final PhoneNotes.Single SINGLE = new PhoneNotes.Single();
     private static final AtomicBoolean STOP = new AtomicBoolean();
 
-    /** The token, only for the Machine it was given by and the owner said yes to (a different Machine saved since: none). */
+    /** The token, only for the Machine it was given by and the owner said yes to, for notifications or for calls (a
+     *  different Machine saved since: none). Each is its own connection: notifications go only with their own yes
+     *  (notesOn), calls only with theirs (CallLogReader.on). */
     static String token(Context c) {
         String token = PhoneLink.get(c, "token"), machine = MachinePushService.machine(c);
-        if (token == null || machine == null || !machine.equals(PhoneLink.get(c, "machine")) || !consented(c)) return null;
+        if (token == null || machine == null || !machine.equals(PhoneLink.get(c, "machine")) || !linked(c, machine)) return null;
         return PhoneNotes.TOKEN.matcher(token).matches() ? token : null;
+    }
+
+    /** Whether the owner said yes to this Machine on the notifications screen or on the calls screen. */
+    static boolean linked(Context c, String machine) {
+        return machine != null && (machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls")));
+    }
+
+    /** Notifications go to the Machine: the phone has its token and the owner said yes to notifications for it. */
+    static boolean notesOn(Context c) {
+        return consented(c) && token(c) != null;
     }
 
     static String device(Context c) {
@@ -72,9 +84,9 @@ public class PhoneUpload extends JobService {
         if (machine != null) PhoneLink.put(c, "consent", machine, "ended", null);
     }
 
-    /** Keeps the token the Machine gave, only for the Machine the owner said yes to. */
+    /** Keeps the token the Machine gave, only for the Machine the owner said yes to (notifications or calls). */
     static boolean keep(Context c, String token, String device, String machine) {
-        if (machine == null || !machine.equals(PhoneLink.get(c, "consent"))) return false;
+        if (!linked(c, machine)) return false;
         PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null);
         heartbeat(c);
         soon(c);
@@ -122,7 +134,7 @@ public class PhoneUpload extends JobService {
         schedule(c, new JobInfo.Builder(LATER_JOB, new ComponentName(c, PhoneUpload.class)).setMinimumLatency(seconds * 1000), true);
     }
 
-    /** Once an hour while the phone has its token (again after a restart of the phone, from NotificationReader). */
+    /** Once an hour while the phone has its token (again after a restart of the phone, from NotificationReader or, for calls, CallLogReader.revive). */
     static void heartbeat(Context c) {
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
         if (scheduler == null || scheduler.getPendingJob(HEARTBEAT_JOB) != null) return;
@@ -177,7 +189,7 @@ public class PhoneUpload extends JobService {
             List<String> lines = PhoneQueue.peek(c);
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(lines.subList(0, n));
-            String[] answer = post(url, token, PhoneNotes.batch(sent, n, !NotificationReader.allowed(c)));
+            String[] answer = post(url, token, PhoneNotes.batch(sent, n, access(c)));
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
@@ -225,7 +237,7 @@ public class PhoneUpload extends JobService {
                 continue;
             }
             int n = read.lines.size();
-            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, !NotificationReader.allowed(c)));
+            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, access(c)));
             PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
             if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
             switch (next) {
@@ -248,6 +260,13 @@ public class PhoneUpload extends JobService {
         }
         later(c, SOON / 1000); // a long call log: the rest in the next run
         return false;
+    }
+
+    /** This phone's notifications for the Machine: "none" with no yes to them (a phone that only sends its calls),
+     *  "off" when Android's access went off after the yes, else "on". The card and tile show both as off; only "off"
+     *  asks in Needs you (phone_app.access_off_items), so a phone whose owner said no is never nagged. */
+    static String access(Context c) {
+        return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";
     }
 
     /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). */

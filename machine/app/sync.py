@@ -757,12 +757,23 @@ class SyncApp:
 
     def wait_for_retry(self, account, row):
         """Wait until the checkpoint's retry time; True when stopping. An expired Google sign-in
-        is retried as soon as the owner signs in again, instead of after the full hour."""
+        is retried as soon as the owner signs in again, instead of after the full hour. A source that pushes (the phone
+        app) retries at its next push too (collector_wake)."""
         expired = bool(re.search(SIGNIN_ERROR, row['error'] or ''))
+        pushed = account.get('transport') == phone_app.TRANSPORT and self.__dict__.get('collector_wakes') is not None
         while True:
             seconds = (dt.datetime.fromisoformat(row['retry_at']) - dt.datetime.fromisoformat(now())).total_seconds()
             if seconds <= 0:
                 return False
+            if pushed:
+                wake = self.collector_wakes.setdefault(account['id'], threading.Event())
+                if self.collector_pushed(account['id']) or wake.wait(min(seconds, 5)) and self.collector_pushed(account['id']):
+                    LOG.info('sync account=%s pushed, retrying now', account['id'])
+                    return False
+                wake.clear()
+                if self.stop.is_set():
+                    return True
+                continue
             if expired and gog_signed_in_since(self.config, account, row['error_at']):
                 LOG.info('sync account=%s signed in again, retrying now', account['id'])
                 with self.store.connect() as db:
@@ -842,6 +853,10 @@ class SyncApp:
                 delay = account.get('poll_seconds', self.config.get('poll_seconds', 300))
                 try:
                     result = self.read_account(account, source)
+                    if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake);
+                        # a failed read keeps the short poll. Rows held to settle are read as soon as the first settles
+                        delay = max(delay, phone_app.READ_SECONDS)
+                        delay = min(delay, result.get('settles_in') or delay)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))
                     if result.get('waiting'):  # Outlook messages Graph failed to serve: read again next round, never dropped
                         LOG.info('sync account=%s waiting=%d since=%s', account['id'], result['waiting'], result.get('waiting_since'))
