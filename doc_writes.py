@@ -29,6 +29,10 @@ own chat message asked for that change (do_now, 2026-11-06). Never with send_now
   {format, link} links that text. New text (insert, append, a new doc's body) may hold "- " or "1. " list lines,
   **bold**, *italic* and [text](https://link); its other text is plain. All of it goes in the same documents.batchUpdate
   under the scope edits already use. Word and Notion take the text as it is written; tables are not made.
+- Spacing (2026-12-01, a new doc's paragraphs sat glued together and its chat had no way to space them): a new Google
+  Doc's normal paragraphs, and the last item of each list, get SPACE after them, so it reads like text with empty lines
+  between paragraphs without empty paragraphs in it. {format, style: space} gives an existing doc's normal paragraphs
+  the same (through `through`; list items but the last of their list and headings stay as they are).
 
 Pinned: an edit carries the doc's version when it was drafted (Google's revisionId, Word's cTag), read live when the
 draft was saved; the to-do shows the changes against that version. If the doc changed since, nothing is written and
@@ -78,9 +82,10 @@ HEADING = re.compile(r'(#{1,3}) +(.*)')
 # {format, style}: what the owner reads for each style (the dashboard translates it); link's slot is the link
 FORMATS = {'bold': 'Bold', 'italic': 'Italic', 'underline': 'Underline', 'plain': 'Plain text', 'h1': 'Heading 1',
            'h2': 'Heading 2', 'h3': 'Heading 3', 'p': 'Normal text', 'bullet': 'Bulleted list', 'number': 'Numbered list',
-           'no_list': 'No list', 'page_break': 'Page break before', 'link': 'Link to {}'}
+           'no_list': 'No list', 'page_break': 'Page break before', 'space': 'Space after paragraphs', 'link': 'Link to {}'}
 TEXT_FORMATS = ('bold', 'italic', 'underline', 'plain', 'link')  # the text itself; the others style its paragraph
-RANGE_FORMATS = ('h1', 'h2', 'h3', 'p', 'bullet', 'number', 'no_list')  # these may run on through a later paragraph
+RANGE_FORMATS = ('h1', 'h2', 'h3', 'p', 'bullet', 'number', 'no_list', 'space')  # these may run on through a later paragraph
+SPACE = {'magnitude': 10, 'unit': 'PT'}  # after a normal paragraph: about an empty line of the default 11 pt text
 # a link is https:// or http://, as next_actions.check wants a draft's [text](link)
 LINK = re.compile(r'https?://[^\s<>"\\]{1,2000}')
 LIST_LINE = re.compile(r'(?:([-*•])|\d{1,3}[.)]) +(.*)')
@@ -189,7 +194,7 @@ def resolve(snapshot, changes):
         k = bisect.bisect_right(starts, first) - 1
         return k, first - starts[k]
 
-    out, spans, marked = [], [], []
+    out, spans, marked, formats = [], [], [], []
     for change in changes:
         if 'format' in change:
             k, s = locate(change['format'], 'format')
@@ -206,6 +211,7 @@ def resolve(snapshot, changes):
                 if any(c in FIXED for c in change['format']):
                     raise ValueError(f'“{short(change["format"])}” runs across a tab, line break or image. Pick text within it')
                 marked.append((k, s, s + len(change['format']), change['format']))
+            formats.append((k, last, style))
             # the paragraph it is in, through the last one it styles
             out.append({**change, 'before': paragraph_text(para['text']) + (' … ' + paragraph_text(paras[last]['text']) if last > k else ''),
                         'how': FORMATS[style]})
@@ -233,6 +239,12 @@ def resolve(snapshot, changes):
     for k, s, e, text in marked:  # formatting text a change replaces: one of them would miss
         if any(k == k2 and s < e2 and s2 < e for k2, s2, e2 in spans):
             raise ValueError(f'“{short(text)}” is formatted and changed. Format the new text in a later edit, once it is in the doc')
+    shape = formatted_shape(paras, [f for f in formats if f[2] != 'space'])
+    for (k, last, style), change in zip(formats, [c for c in changes if 'format' in c]):
+        if style == 'space' and not any(spaced(shape, i) for i in range(k, last + 1)):
+            raise ValueError(f'“{short(change["format"])}” has no paragraph to space after: headings keep their own spacing and '
+                             'a list item inside its list gets none. Format from a normal paragraph or a list’s last item, '
+                             'with through for a range')
     return out
 
 
@@ -670,9 +682,11 @@ def google_paragraphs(doc):
         else:
             at.append(index)
             editable = False
-        named = str((para.get('paragraphStyle') or {}).get('namedStyleType') or 'NORMAL_TEXT')
+        look = para.get('paragraphStyle') or {}
+        named = str(look.get('namedStyleType') or 'NORMAL_TEXT')
+        below = (look.get('spaceBelow') or {}).get('magnitude')
         out.append({'text': text, 'editable': editable, 'at': at, 'style': STYLE_OF.get(named, named.lower()),
-                    'list': bool(para.get('bullet'))})
+                    'list': bool(para.get('bullet')), 'space': below if isinstance(below, (int, float)) and below > 0 else 0})
     return out
 
 
@@ -712,15 +726,47 @@ def _span(start, end):
     return {'startIndex': start, 'endIndex': end}
 
 
-def styled(start, new, listed=False):
+NO_SPACE = {'magnitude': 0, 'unit': 'PT'}
+
+
+def spaced(shape, i):
+    """Whether paragraph i of shape [(style, list kind or None)] gets SPACE after it: normal text, unless the next
+    paragraph goes on with its list."""
+    style, kind = shape[i]
+    after = shape[i + 1] if i + 1 < len(shape) else (None, None)
+    return style == 'p' and not (kind and after == ('p', kind))
+
+
+def formatted_shape(paras, formats):
+    """[(style, True or None)] of the doc's paragraphs once these paragraph formats [(k, last, style)] are applied: what
+    `space` reads, so a list or heading made in the same edit counts (an existing paragraph's list is True)."""
+    shape = [(p.get('style', 'p'), True if p.get('list') else None) for p in paras]
+    for k, last, style in formats:
+        for i in range(k, last + 1):
+            if style in STYLE:
+                shape[i] = (style, shape[i][1])
+            elif style in ('bullet', 'number', 'no_list'):
+                shape[i] = (shape[i][0], None if style == 'no_list' else True)
+    return shape
+
+
+def styled(start, new, listed=False, space=None, then=(None, None)):
     """The requests that give new paragraphs (google_lines), their text from document index `start` on, their own look:
     each one's heading or normal style, its list, plain text but for its marks. Inserted text takes the look of the text
-    it follows (a list item's bullet, a bold end), so the rest is set back: bullets go only after a list item (listed)."""
+    it follows (a list item's bullet, a bold end), so the rest is set back: bullets go only after a list item (listed).
+    `space`, a gap (SPACE for a new doc; next to a spaced paragraph, the doc's own, followed by `then`): its normal
+    paragraphs and each list's last item get it after them, the rest none, and headings their own style's (not the
+    spacing they would inherit)."""
     ops, marks, runs, at = [], [], [], start
-    for style, kind, text, found in new:
+    shape = [(style, kind) for style, kind, _, _ in new] + [then]
+    for i, (style, kind, text, found) in enumerate(new):
         end = at + utf16(text) + 1
-        ops.append({'updateParagraphStyle': {'range': _span(at, end), 'paragraphStyle': {'namedStyleType': STYLE[style]},
-                                             'fields': 'namedStyleType'}})
+        look, fields = {'namedStyleType': STYLE[style]}, 'namedStyleType'
+        if space and style == 'p':
+            look, fields = {**look, 'spaceBelow': space if spaced(shape, i) else NO_SPACE}, fields + ',spaceBelow'
+        elif space:
+            fields += ',spaceBelow'  # left out of look: back to the heading style's own
+        ops.append({'updateParagraphStyle': {'range': _span(at, end), 'paragraphStyle': look, 'fields': fields}})
         if runs and runs[-1][0] == kind:
             runs[-1][2] = end
         else:
@@ -739,14 +785,21 @@ def styled(start, new, listed=False):
     return ops + marks
 
 
-def google_format(paras, k, s, e, change, last):
-    """The requests for a {format} change: its text's look, or its paragraphs' (k through last). None moves any index."""
+def google_format(paras, k, s, e, change, last, shape=None):
+    """The requests for a {format} change: its text's look, or its paragraphs' (k through last). None moves any index.
+    `space` sets each normal paragraph's space after it, SPACE or none, by `shape` (formatted_shape)."""
     style, para = change.get('style', 'link'), paras[k]
     if style in TEXT_FORMATS:
         look = ({'link': {'url': change['link']}}, 'link') if style == 'link' else ({}, 'bold,italic,underline') \
             if style == 'plain' else ({style: True}, style)
         return [{'updateTextStyle': {'range': _span(para['at'][s], para['at'][e]), 'textStyle': look[0], 'fields': look[1]}}]
     span = _span(para['at'][0], paras[last]['at'][0] + 1)  # a paragraph's style is set by any range in it
+    if style == 'space':
+        shape = shape or formatted_shape(paras, [])
+        return [{'updateParagraphStyle': {'range': _span(paras[i]['at'][0], paras[i]['at'][0] + 1),
+                                          'paragraphStyle': {'spaceBelow': SPACE if spaced(shape, i) else NO_SPACE},
+                                          'fields': 'spaceBelow'}}
+                for i in range(k, last + 1) if shape[i][0] == 'p']
     if style == 'page_break':
         return [{'updateParagraphStyle': {'range': span, 'paragraphStyle': {'pageBreakBefore': True}, 'fields': 'pageBreakBefore'}}]
     if style in PRESET:
@@ -762,16 +815,19 @@ def google_requests(doc, changes):
     paras = google_paragraphs(doc)
     if not paras:
         raise ValueError('changed')
-    steps, looks, listed = [], [], [p['list'] for p in paras]
+    steps, looks, listed, formats = [], [], [p['list'] for p in paras], []
     found = _positions(paras, changes)
-    for k, s, e, order, change in found:
+    # space last, on the doc as the edit's other formats leave it: a list made in the same edit isn't spread out
+    for k, s, e, order, change in sorted(found, key=lambda f: f[4].get('style') == 'space'):
         if 'format' in change:
             if not paras[k]['editable']:
                 raise ValueError('changed')
             last = _positions(paras, [{'find': change['through']}])[0][0] if 'through' in change else k
-            looks += google_format(paras, k, s, e, change, last)
+            looks += google_format(paras, k, s, e, change, last, formatted_shape(paras, formats))
+            formats.append((k, last, change.get('style')))
             if change.get('style') in ('bullet', 'number', 'no_list'):
                 listed[k:last + 1] = [change['style'] != 'no_list'] * (last + 1 - k)
+    shape = formatted_shape(paras, formats)
     for k, s, e, order, change in found:
         para = paras[k]
         if 'format' in change:
@@ -788,7 +844,28 @@ def google_requests(doc, changes):
             new = google_lines(change.get('insert') or change.get('append'))
             at = para['at'][-1]  # before this paragraph's newline: its text ends, the new paragraphs follow
             ops = [{'insertText': {'location': {'index': at}, 'text': ''.join('\n' + text for _, _, text, _ in new)}}]
-            steps.append(((at, 2 if 'append' in change else 1, order), ops + styled(at + 1, new, listed[k])))
+            then = shape[k + 1] if k + 1 < len(shape) else (None, None)
+            if then[1] and listed[k] and new[-1][1]:  # put in the middle of a list: its last new item goes on with it
+                then = (then[0], new[-1][1])
+            # new paragraphs take the spacing of the one they split from: next to a spaced normal paragraph, they get the
+            # doc's own gap (that paragraph's, else the next one's) by their place in it. The paragraph they follow keeps
+            # its spacing, but for its list: none when a new item goes on from it, the gap when it now ends its list
+            gap = next((paras[i]['space'] for i in (k, k + 1) if i < len(paras) and shape[i][0] == 'p' and paras[i].get('space')), 0)
+            if shape[k][1]:  # after a list item, only that list's own gap (after its last item); none there: copied as it is
+                end = k
+                while end + 1 < len(paras) and shape[end + 1][1]:
+                    end += 1
+                gap = paras[end].get('space') or 0
+            # a list spaced after every item (the owner's own, not ours: none but after its last) is copied as it is
+            even = shape[k][1] and para.get('space') and any(
+                0 <= i < len(paras) and shape[i][1] and paras[i].get('space') for i in (k - 1, k + 1))
+            space = {'magnitude': gap, 'unit': 'PT'} if gap and not even else None
+            if space and shape[k][0] == 'p' and shape[k][1]:
+                goes_on = bool(new[0][0] == 'p' and new[0][1])
+                if goes_on or not para.get('space'):
+                    ops.append({'updateParagraphStyle': {'range': _span(para['at'][0], para['at'][0] + 1),
+                                                         'paragraphStyle': {'spaceBelow': NO_SPACE if goes_on else space}, 'fields': 'spaceBelow'}})
+            steps.append(((at, 2 if 'append' in change else 1, order), ops + styled(at + 1, new, listed[k], space, then)))
     return looks + [op for _, ops in sorted(steps, key=lambda step: step[0], reverse=True) for op in ops]
 
 
@@ -796,7 +873,13 @@ def google_html(title, body):
     """A new Google Doc's content: Drive converts this HTML (headings, paragraphs, lists, bold, italic, links) to a doc."""
     tags = {'h1': 'h1', 'h2': 'h2', 'h3': 'h3', 'p': 'p'}
     parts, open_list = [], None
-    for style, kind, text, marks in google_lines(body):
+    found = google_lines(body)
+    shape = [(style, kind) for style, kind, _, _ in found]
+    # Drive's import reads padding as the space above and after a paragraph, but a margin it takes for lists too and,
+    # for a heading, adds to the paragraph before it; so all spacing goes in padding, headings with Docs' own (2026-12-01)
+    flat, gap = 'margin:0;padding:0', f'margin:0;padding:0 0 {SPACE["magnitude"]}pt 0'
+    heads = {'h1': 'margin:0;padding:20pt 0 6pt 0', 'h2': 'margin:0;padding:18pt 0 6pt 0', 'h3': 'margin:0;padding:16pt 0 4pt 0'}
+    for i, (style, kind, text, marks) in enumerate(found):
         wanted = {'bullet': 'ul', 'number': 'ol'}.get(kind)
         if open_list != wanted:
             parts.append((f'</{open_list}>' if open_list else '') + (f'<{wanted}>' if wanted else ''))
@@ -808,7 +891,8 @@ def google_html(title, body):
                                                              f'<b>{piece}</b>' if mark == 'bold' else f'<i>{piece}</i>')
             at = e
         inner += html.escape(text[at:], quote=False)
-        parts.append(f'<li>{inner}</li>' if wanted else f'<{tags[style]}>{inner}</{tags[style]}>')
+        look = f' style="{gap if spaced(shape, i) else flat}"' if style == 'p' else f' style="{heads[style]}"'
+        parts.append(f'<li{look}>{inner}</li>' if wanted else f'<{tags[style]}{look}>{inner}</{tags[style]}>')
     parts.append(f'</{open_list}>' if open_list else '')
     return (f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>{html.escape(title, quote=False)}</title></head>'
             f'<body>{"".join(parts)}</body></html>')
@@ -818,7 +902,7 @@ def google_fill(body):
     """The batchUpdate requests that write a new doc's text into an empty Google Doc: its paragraphs, then their look
     (styled: headings, lists, marks)."""
     found = google_lines(body)
-    return [{'insertText': {'location': {'index': 1}, 'text': '\n'.join(text for _, _, text, _ in found)}}] + styled(1, found)
+    return [{'insertText': {'location': {'index': 1}, 'text': '\n'.join(text for _, _, text, _ in found)}}] + styled(1, found, space=SPACE)
 
 
 def google_upload(token, title, body, boundary='tm-doc-write-boundary'):
