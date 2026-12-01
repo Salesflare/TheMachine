@@ -188,7 +188,10 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
    can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on
    the Machine (its own `unknown_phone` or `turned_off`, not any 401 or 410): the token and the queue go, and only
-   another tap asks again.
+   another tap asks again, unless the phone was set up again while that upload was on its way (a newer token stays).
+   Each tap on the page (Allow notification access, or Try again while it waits for the phone) gets a new token in
+   place of the old one, so setting up again after **Remove** never needs a reinstall, and a new token's first
+   upload goes at once.
 
 Each notification's app, account line, title and text reach the Machine as they are. There, one-time codes are
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on

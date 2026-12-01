@@ -89,7 +89,7 @@ public class PhoneUpload extends JobService {
         if (!linked(c, machine)) return false;
         PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null);
         heartbeat(c);
-        soon(c);
+        now(c);
         return true;
     }
 
@@ -116,10 +116,24 @@ public class PhoneUpload extends JobService {
         }
     }
 
+    /** The Machine ended the token this upload went with: forgotten, unless the phone was set up again meanwhile (a new
+     *  token kept while the old one's upload was on its way, which the Machine ended by that set-up). */
+    private static void ended(Context c, String token) {
+        if (token.equals(PhoneLink.get(c, "token"))) forget(c, true);
+    }
+
     /** Another Machine saved, or the app signed out: all of it, the owner's yes too. Only a tap starts it again. */
     static void unlink(Context c) {
         forget(c, true); // the yes to calls and where reading them stood go with it (CallLogReader.unlink)
         PhoneLink.put(c, "consent", null, "device", null);
+    }
+
+    /** A new token: the first upload goes now, not after SOON, so the Machine (and the page waiting for the phone) hears
+     *  from it at once. Set up again with notification access allowed long ago, nothing else would start it: the
+     *  listener stays connected (onListenerConnected doesn't come again), and a periodic heartbeat may wait its hour. */
+    static void now(Context c) {
+        if (SINGLE.poke()) return;
+        schedule(c, new JobInfo.Builder(JOB, new ComponentName(c, PhoneUpload.class)), true);
     }
 
     /** A notification is waiting: sent within a short while, together with the ones that come after it. While a run
@@ -205,7 +219,7 @@ public class PhoneUpload extends JobService {
                     PhoneLink.put(c, "batch", max);
                     break;
                 case ENDED:
-                    forget(c, true);
+                    ended(c, token);
                     return false;
                 case LATER:
                     later(c, PhoneNotes.retryAfter(answer[1], 300));
@@ -249,7 +263,7 @@ public class PhoneUpload extends JobService {
                     if (n > 1) max = Math.max(1, n / 2); // else the one call the Machine won't take: past it
                     break;
                 case ENDED:
-                    forget(c, true);
+                    ended(c, token);
                     return false;
                 case LATER:
                     later(c, PhoneNotes.retryAfter(answer[1], 300));

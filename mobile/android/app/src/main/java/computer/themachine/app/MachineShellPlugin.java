@@ -276,7 +276,7 @@ public class MachineShellPlugin extends Plugin {
     private void notes(JavaScriptReplyProxy reply, String id, boolean ask) {
         Context c = getContext();
         if (!ask) { // on each load: only for the Machine the owner said yes to, with access still on
-            if (PhoneUpload.consented(c) && NotificationReader.allowed(c)) answerNotes(reply, id);
+            if (PhoneUpload.consented(c) && NotificationReader.allowed(c)) answerNotes(reply, id, false);
             else answer(reply, id, "off", null);
             return;
         }
@@ -308,7 +308,7 @@ public class MachineShellPlugin extends Plugin {
      *  battery step: calls are their own connection, asked from their own page (calls), never chained on here. */
     private void notesAllow(JavaScriptReplyProxy reply, String id) {
         if (NotificationReader.allowed(getContext())) {
-            answerNotes(reply, id);
+            answerNotes(reply, id, true);
             notesOnNow();
             notesBattery();
         } else notesSettings(reply, id);
@@ -429,11 +429,15 @@ public class MachineShellPlugin extends Plugin {
         }
     }
 
-    private void answerNotes(JavaScriptReplyProxy reply, String id) {
+    /** tapped: the owner set notifications up (again) on the page, so the page gets a new token from the Machine in
+     *  place of this phone's earlier one (replaces). Removed on the Machine, the phone still holds its old token until
+     *  its next upload is turned away: answered "on" with it, the page would wait on a phone the Machine no longer has,
+     *  and only a reinstall cleared it. Each load (not tapped) keeps the token it has. */
+    private void answerNotes(JavaScriptReplyProxy reply, String id, boolean tapped) {
         Context c = getContext();
         NotificationReader.reattach(c);
-        if (PhoneUpload.token(c) != null) answer(reply, id, "on", null);
-        else if (PhoneUpload.ended(c)) answer(reply, id, "off", null);
+        if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null);
+        else if (!tapped && PhoneUpload.ended(c)) answer(reply, id, "off", null);
         else answer(reply, id, "token", null, PhoneUpload.device(c));
     }
 
@@ -464,7 +468,7 @@ public class MachineShellPlugin extends Plugin {
         notesReply = null;
         if (reply == null) return;
         if (NotificationReader.allowed(getContext())) {
-            answerNotes(reply, notesId);
+            answerNotes(reply, notesId, true);
             notesOnNow();
             notesBattery();
         } else answer(reply, notesId, "off", null);

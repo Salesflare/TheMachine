@@ -687,8 +687,11 @@ PAGE_MARKS.push(['m-conn-split','#health.conn-split:not(.conn-index):not([hidden
 // going, it asks the Machine at once and a few times more while a new connection settles (it restarts to read it).
 // Here, in Connections' own part: before it is in, nothing of it shows and no sign-in is going.
 let settleTimers=[],connWokeAt=0;
-function connectionsSettle(after){for(const x of settleTimers)clearTimeout(x);connectList=null;
- settleTimers=[0,3e3,8e3,20e3].map(ms=>setTimeout(()=>{if(document.hidden||refreshes)return;refresh(true).then(()=>after?.(),()=>{})},ms))}
+// The Machine app's phones (an app-feed card with any): its pages under + Add (connections-phone-app.js)
+const appPhones=()=>(state.connectors||[]).find(c=>c.transport==='app-feed'&&c.phones?.length);
+// long: a phone's first upload (The Machine app), which Android may hold back past 20 s: on until two minutes
+function connectionsSettle(after,long){for(const x of settleTimers)clearTimeout(x);connectList=null;
+ settleTimers=[0,3e3,8e3,20e3,...long?[40e3,70e3,120e3]:[]].map(ms=>setTimeout(()=>{if(document.hidden||refreshes)return;refresh(true).then(()=>after?.(),()=>{})},ms))}
 function connectionsWake(){if(document.hidden||Date.now()-connWokeAt<2000)return;
  const going=['started','connecting','checking','starting'].includes(connectSignin?.state);
  if(!going&&$('#health').hidden)return;connWokeAt=Date.now();

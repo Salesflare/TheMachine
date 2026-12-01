@@ -98,6 +98,30 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('CallLogReader.check(c);', upload)
         self.assertIn('CallLogReader.check(c);', (app / 'MachineShellPlugin.java').read_text())
 
+    def test_set_up_again_after_a_remove_needs_no_reinstall(self):
+        """Removed on the Machine, the phone keeps its old token until its next upload is turned away, and its
+        notification access and listener stay as they were. A tap on the page then always gets a new token (replacing
+        the old one), never "on" with the old one; the new token's first upload goes at once (the listener doesn't
+        connect again to start it); and an old upload turned away meanwhile never forgets the new token. Each load
+        (no tap) still keeps the token it has. Only a reinstall cleared it before."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        shell, upload = (app / 'MachineShellPlugin.java').read_text(), (app / 'PhoneUpload.java').read_text()
+        method = lambda text, name: re.search(r'(?:private |static )*void ' + name + r'\((.*?)\n    \}', text, re.S)[1]
+        answer = method(shell, 'answerNotes')
+        self.assertIn('if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null);', answer)
+        self.assertIn('else if (!tapped && PhoneUpload.ended(c)) answer(reply, id, "off", null);', answer)
+        self.assertIn('else answer(reply, id, "token", null, PhoneUpload.device(c));', answer)
+        self.assertIn('answerNotes(reply, id, true);', method(shell, 'notesAllow'))
+        self.assertIn('answerNotes(reply, notesId, true);', method(shell, 'notesBack'))
+        self.assertIn('answerNotes(reply, id, false);', method(shell, 'notes'))
+        keep = re.search(r'static boolean keep\((.*?)\n    \}', upload, re.S)[1]
+        self.assertIn('now(c);', keep)
+        self.assertNotIn('soon(c);', keep)
+        self.assertNotIn('setMinimumLatency', method(upload, 'now'))
+        self.assertNotIn('forget(c, true);\n                    return false;', upload)
+        self.assertEqual(upload.count('ended(c, token);'), 2)
+        self.assertIn('if (token.equals(PhoneLink.get(c, "token"))) forget(c, true);', method(upload, 'ended'))
+
     def test_notifications_and_calls_are_separate_connections(self):
         """Each starts from its own page in Connections with its own yes and its own Android permission: notification
         access never chains on to the calls screen or the call log question (it once asked them all in a row), and

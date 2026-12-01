@@ -49,7 +49,7 @@ On your own computer, pair the phone in the OpenClaw app, then run `assistant co
 
 ## Remove a phone
 
-In the dashboard: **Connections**, open Android, then **Remove** next to the phone. It stops sending right away, and what it sent that wasn't read yet goes too. What it already brought in stays.
+In the dashboard: **Connections**, open Android, then **Remove** next to the phone. It stops sending right away, and what it sent that wasn't read yet goes too. What it already brought in stays. To connect it again, open **Android notifications** under **Add another** in The Machine app on the phone. While the page says **Waiting for the phone**, **Try again** sets it up afresh.
 
 ## Phone not connected
 
