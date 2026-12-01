@@ -425,6 +425,7 @@
  "All {}": "全部{}",
  "Allergies and conditions": "过敏和病症",
  "Allow Sheets and Slides": "允许访问Sheets和Slides",
+ "Allow call log access": "允许访问通话记录",
  "Allow edits": "允许编辑",
  "Allow edits to Sheets and Slides": "允许编辑Sheets和Slides",
  "Allow for 24 hours": "允许24小时",
@@ -488,6 +489,7 @@
  },
  "And {} more.": "还有{}个。",
  "Android": "Android",
+ "Android calls": "Android通话",
  "Android notification": "Android通知",
  "Android notifications": "Android通知",
  "Android notifications unavailable": "Android通知不可用",
@@ -3623,6 +3625,7 @@
  "Not offered for this model": "此模型不支持",
  "Not on the Network?": "不在Network上？",
  "Not on yet": "尚未开启",
+ "Not on yet. Try again, or allow it in Android settings.": "尚未开启。请重试，或在Android设置中允许访问。",
  "Not one of the choices": "不是其中一个选项",
  "Not one of your areas": "不属于你的领域",
  "Not one of your connected addresses": "不是你已连接的地址之一",
@@ -4122,6 +4125,7 @@
  "Open Settings": "打开设置",
  "Open Tailscale": "打开Tailscale",
  "Open The Machine app on the phone.": "在手机上打开The Machine应用。",
+ "Open The Machine app on your phone and allow call log access.": "在手机上打开The Machine应用，并允许访问通话记录。",
  "Open The Machine app on your phone and allow notification access.": "在手机上打开The Machine应用并允许通知访问权限。",
  "Open The Machine on your computer": "在电脑上打开The Machine",
  "Open The Machine: {}": "打开The Machine：{}",
@@ -4710,6 +4714,7 @@
  "Reads stories that change state, with their owners and deadlines. Never changes anything in Shortcut.": "读取状态发生变化的事项，以及其负责人和截止日期。绝不会更改Shortcut中的任何内容。",
  "Reads the Sheets and Slides your to-dos link to. Never changes them.": "读取你的待办关联的Sheets和Slides，不会更改它们。",
  "Reads the birthdays on Facebook’s birthdays page once, in The Machine’s browser. Nothing is saved before you say so.": "在The Machine的浏览器中读取一次Facebook生日页面上的生日信息。未经你同意，不会保存任何内容。",
+ "Reads the calls on this phone.": "读取此手机上的通话记录。",
  "Reads the notifications on this phone.": "读取此手机上的通知。",
  "Reads your WhatsApp chats.": "读取你的WhatsApp聊天。",
  "Reads your conversations. Replies only after you approve them, as yourself. Never assigns or closes.": "读取你的对话。只有得到你批准后，才会以你的身份回复。绝不会分配或关闭对话。",
@@ -6981,6 +6986,7 @@
  "Up to {} tags": "最多{}个标签",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "最多{}个，每行一个。留空则使用你自行发送的一个链接。",
  "Update": "更新",
+ "Update The Machine app, then allow call log access.": "更新The Machine应用，然后允许访问通话记录。",
  "Update The Machine app, then allow notification access.": "请更新The Machine应用，然后允许通知访问权限。",
  "Update The Machine for Signal": "为Signal更新The Machine",
  "Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date": "将承诺状态更新为“kept”或“dropped”并填写原因，或设置新的截止日期",
@@ -7128,6 +7134,7 @@
  "Waiting for the export file…": "正在等待导出文件…",
  "Waiting for the first sync. It starts within a few minutes.": "等待首次同步，几分钟内就会开始。",
  "Waiting for the owner to confirm.": "等待所有者确认。",
+ "Waiting for the phone": "正在等待手机",
  "Waiting for the result: {}": "等待结果：{}",
  "Waiting for the usage limit to reset.": "等待使用量限额重置。",
  "Waiting for the usage limit to reset. Starts around {}.": "等待使用量限额重置。预计在{}左右开始。",
@@ -8684,6 +8691,7 @@
  "{} people": {
   "other": "{}人"
  },
+ "{} phone": "{}部手机",
  "{} phones signed in": {
   "other": "{}部手机已登录"
  },

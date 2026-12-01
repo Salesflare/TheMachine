@@ -425,6 +425,7 @@
  "All {}": "모든 {}",
  "Allergies and conditions": "알레르기 및 질환",
  "Allow Sheets and Slides": "Sheets 및 Slides 허용",
+ "Allow call log access": "통화 기록 접근 허용",
  "Allow edits": "수정 허용",
  "Allow edits to Sheets and Slides": "Sheets 및 Slides 수정 허용",
  "Allow for 24 hours": "24시간 동안 허용",
@@ -488,6 +489,7 @@
  },
  "And {} more.": "그리고 {}개 더 있어요.",
  "Android": "Android",
+ "Android calls": "Android 통화",
  "Android notification": "Android 알림",
  "Android notifications": "Android 알림",
  "Android notifications unavailable": "Android 알림을 사용할 수 없어요",
@@ -3623,6 +3625,7 @@
  "Not offered for this model": "이 모델에서는 제공되지 않음",
  "Not on the Network?": "Network에 없나요?",
  "Not on yet": "아직 켜지지 않음",
+ "Not on yet. Try again, or allow it in Android settings.": "아직 켜져 있지 않아요. 다시 시도하거나 Android 설정에서 허용해 주세요.",
  "Not one of the choices": "선택지에 없음",
  "Not one of your areas": "내 영역에 해당하지 않아요",
  "Not one of your connected addresses": "연결된 주소가 아님",
@@ -4122,6 +4125,7 @@
  "Open Settings": "설정 열기",
  "Open Tailscale": "Tailscale 열기",
  "Open The Machine app on the phone.": "휴대전화에서 The Machine 앱을 열어요.",
+ "Open The Machine app on your phone and allow call log access.": "휴대전화에서 The Machine 앱을 열고 통화 기록 접근을 허용해 주세요.",
  "Open The Machine app on your phone and allow notification access.": "내 휴대전화에서 The Machine 앱을 열고 알림 접근을 허용해요.",
  "Open The Machine on your computer": "컴퓨터에서 The Machine 열기",
  "Open The Machine: {}": "The Machine 열기: {}",
@@ -4710,6 +4714,7 @@
  "Reads stories that change state, with their owners and deadlines. Never changes anything in Shortcut.": "상태가 변경된 스토리와 담당자, 마감일을 읽어요. Shortcut의 어떤 내용도 변경하지 않아요.",
  "Reads the Sheets and Slides your to-dos link to. Never changes them.": "할 일에 연결된 Sheets와 Slides를 읽어요. 변경하지 않아요.",
  "Reads the birthdays on Facebook’s birthdays page once, in The Machine’s browser. Nothing is saved before you say so.": "The Machine의 브라우저에서 Facebook 생일 페이지의 생일을 한 번 읽어요. 허락하기 전에는 아무것도 저장하지 않아요.",
+ "Reads the calls on this phone.": "이 휴대전화의 통화 기록을 읽어요.",
  "Reads the notifications on this phone.": "이 휴대전화의 알림을 읽어요.",
  "Reads your WhatsApp chats.": "WhatsApp 채팅을 읽어요.",
  "Reads your conversations. Replies only after you approve them, as yourself. Never assigns or closes.": "대화를 읽어요. 승인한 뒤에만 본인 이름으로 답장해요. 할당하거나 종료하지 않아요.",
@@ -6981,6 +6986,7 @@
  "Up to {} tags": "최대 {}개 태그",
  "Up to {}, one per line. Leave empty for one link you send yourself.": "최대 {}개까지, 한 줄에 하나씩 입력하세요. 직접 보내는 링크 하나만 사용하려면 비워 두세요.",
  "Update": "업데이트",
+ "Update The Machine app, then allow call log access.": "The Machine 앱을 업데이트한 다음 통화 기록 접근을 허용해 주세요.",
  "Update The Machine app, then allow notification access.": "The Machine 앱을 업데이트한 다음 알림 접근을 허용해요.",
  "Update The Machine for Signal": "Signal용 The Machine 업데이트",
  "Update a promise with status 'kept' or 'dropped' and a reason, or with a new due date": "약속 상태를 '이행' 또는 '취소'로 바꾸고 사유를 추가하거나, 새 마감일을 설정하세요",
@@ -7128,6 +7134,7 @@
  "Waiting for the export file…": "내보내기 파일을 기다리는 중…",
  "Waiting for the first sync. It starts within a few minutes.": "첫 동기화를 기다리는 중이에요. 몇 분 안에 시작돼요.",
  "Waiting for the owner to confirm.": "소유자의 확인을 기다리는 중이에요.",
+ "Waiting for the phone": "휴대전화 연결 대기 중",
  "Waiting for the result: {}": "결과를 기다리는 중: {}",
  "Waiting for the usage limit to reset.": "사용량 한도가 초기화되길 기다리는 중이에요.",
  "Waiting for the usage limit to reset. Starts around {}.": "사용량 한도가 초기화되길 기다리는 중이에요. {}쯤 시작돼요.",
@@ -8684,6 +8691,7 @@
  "{} people": {
   "other": "{}명"
  },
+ "{} phone": "{} 휴대전화",
  "{} phones signed in": {
   "other": "{}대의 휴대폰 로그인됨"
  },
