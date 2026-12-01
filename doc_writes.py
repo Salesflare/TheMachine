@@ -851,6 +851,11 @@ def google_requests(doc, changes):
             # doc's own gap (that paragraph's, else the next one's) by their place in it. The paragraph they follow keeps
             # its spacing, but for its list: none when a new item goes on from it, the gap when it now ends its list
             gap = next((paras[i]['space'] for i in (k, k + 1) if i < len(paras) and shape[i][0] == 'p' and paras[i].get('space')), 0)
+            if shape[k][1]:  # after a list item, only that list's own gap (after its last item); none there: copied as it is
+                end = k
+                while end + 1 < len(paras) and shape[end + 1][1]:
+                    end += 1
+                gap = paras[end].get('space') or 0
             # a list spaced after every item (the owner's own, not ours: none but after its last) is copied as it is
             even = shape[k][1] and para.get('space') and any(
                 0 <= i < len(paras) and shape[i][1] and paras[i].get('space') for i in (k - 1, k + 1))

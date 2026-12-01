@@ -348,6 +348,19 @@ class GoogleRequests(unittest.TestCase):
         made = looks(doc, w.google_requests(doc, w.resolve(snap, [{'after': 'Intro', 'insert': 'More'}])))
         self.assertEqual([(t, what['spaceBelow']['magnitude']) for kind, t, what in made if 'spaceBelow' in (what or {})], [('More\n', 6)])
 
+    def test_after_a_list_without_space_new_text_copies_it(self):
+        """2026-12-01 review: after the last item of a list with no space after any item, new text took the gap of the
+        paragraph below the list: the item above went from none to 6 pt, a gap the owner never had."""
+        doc = gdoc(['Intro', 'i1', 'i2', 'End'])
+        for i, below in ((1, 6), (2, 0), (3, 0), (4, 6)):
+            doc['body']['content'][i]['paragraph']['paragraphStyle'] = {'namedStyleType': 'NORMAL_TEXT', 'spaceBelow': {'magnitude': below, 'unit': 'PT'}}
+        for i in (2, 3):
+            doc['body']['content'][i]['paragraph']['bullet'] = {'listId': 'l1'}
+        snap = w.google_snapshot(doc, 'd')
+        for change in ({'after': 'i2', 'insert': 'Note'}, {'after': 'i2', 'insert': '- i3'}, {'after': 'i1', 'insert': 'Note'}):
+            made = w.google_requests(doc, w.resolve(snap, [change]))
+            self.assertFalse([r for r in made if 'spaceBelow' in r.get('updateParagraphStyle', {}).get('fields', '')], change)
+
     def test_new_text_takes_the_docs_own_spacing_and_leaves_the_rest_alone(self):
         """2026-12-01 review: in a doc spaced its own way (6 pt, from an import), an insert set its neighbor and itself to
         10 pt: a paragraph the owner never asked to change, and mixed spacing."""
