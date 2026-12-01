@@ -510,6 +510,17 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
                 self.assertEqual('weekly' in self.stored(), comes_in)
                 self.assertEqual(self.store.checkpoint(self.account['id'])['failing'], {})
 
+    def test_after_a_long_gap_a_meeting_back_from_failing_reads_as_far_back_as_the_others(self):
+        ago = lambda days: (dt.datetime.fromisoformat(NOW) - dt.timedelta(days=days))
+        at = ago(45).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.LATEST = {self.WEEKLY: ('weekly-uuid==', at), self.ROOM: ('room-uuid==', at)}
+        failing = {str(self.WEEKLY): [1, ago(50).isoformat(), ago(50).isoformat()]}
+        self.store.commit_page(self.account['id'], {'since': ago(50).isoformat(), 'mode': 'incremental', 'seen': {},
+                                                    'rooms_listed': True, 'failing': failing}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn('weekly', self.stored())
+        self.assertIn('room', self.stored())
+
     def test_a_meeting_broken_for_good_stops_holding_up_the_look_back_from_its_third_rest(self):
         for errors, done in ((3, False), (4, False), (5, True)):  # its first, second and third rest
             with self.subTest(errors=errors):

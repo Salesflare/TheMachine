@@ -276,7 +276,8 @@ class Source:
             if key in resting:
                 held = held or holds(self.failing[key][0])  # not read: its turn isn't done
                 continue
-            begin = max(floor, min(start, stamp(self.failing[key][2]) or start)) if key in self.failing else start
+            # never short of this run's own window (a long gap): the cap only bounds how far before it a failing one reaches
+            begin = min(start, max(floor, stamp(self.failing[key][2]) or start)) if key in self.failing else start
             began = stamp(meeting.get('start_time'))
             # A one-off's start is its only one; a recurring meeting's is its first or next, so it says nothing here
             if began and meeting.get('type') in ONE_OFF and (began > end or began < begin - dt.timedelta(days=1)):
