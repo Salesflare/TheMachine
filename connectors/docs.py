@@ -676,6 +676,7 @@ def sync_google(store, config, account, helpers, state, now):
             known = set(marks.get(f['id']) or [])
             new = [text for sid, text in found.items() if sid not in known]
             if found or f['id'] in marks:
+                marks.pop(f['id'], None)  # read again: the newest end, so the trim keeps an active doc's marks
                 marks[f['id']] = sorted(found)[:500]
             editor = f.get('lastModifyingUser') or {}
             if new and since is not None and not editor.get('me'):  # the first run only learns what is already there
@@ -753,6 +754,7 @@ def sync_microsoft(store, config, account, helpers, state, now):
             new = [text for sid, text in found.items() if sid not in known]
             authors = {ch['author'] for ch in word_changes(data)}
             if found or file_id in marks:
+                marks.pop(file_id, None)  # read again: the newest end, so the trim keeps an active doc's marks
                 marks[file_id] = sorted(found)[:500]
             editor = person((item.get('lastModifiedBy') or {}).get('user'))
             if new and since is not None and editor[1] != owner:
