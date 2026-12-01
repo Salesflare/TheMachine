@@ -194,7 +194,7 @@ def resolve(snapshot, changes):
         k = bisect.bisect_right(starts, first) - 1
         return k, first - starts[k]
 
-    out, spans, marked = [], [], []
+    out, spans, marked, formats = [], [], [], []
     for change in changes:
         if 'format' in change:
             k, s = locate(change['format'], 'format')
@@ -211,6 +211,7 @@ def resolve(snapshot, changes):
                 if any(c in FIXED for c in change['format']):
                     raise ValueError(f'“{short(change["format"])}” runs across a tab, line break or image. Pick text within it')
                 marked.append((k, s, s + len(change['format']), change['format']))
+            formats.append((k, last, style))
             # the paragraph it is in, through the last one it styles
             out.append({**change, 'before': paragraph_text(para['text']) + (' … ' + paragraph_text(paras[last]['text']) if last > k else ''),
                         'how': FORMATS[style]})
@@ -238,6 +239,12 @@ def resolve(snapshot, changes):
     for k, s, e, text in marked:  # formatting text a change replaces: one of them would miss
         if any(k == k2 and s < e2 and s2 < e for k2, s2, e2 in spans):
             raise ValueError(f'“{short(text)}” is formatted and changed. Format the new text in a later edit, once it is in the doc')
+    shape = formatted_shape(paras, [f for f in formats if f[2] != 'space'])
+    for (k, last, style), change in zip(formats, [c for c in changes if 'format' in c]):
+        if style == 'space' and not any(spaced(shape, i) for i in range(k, last + 1)):
+            raise ValueError(f'“{short(change["format"])}” has no paragraph to space after: headings keep their own spacing and '
+                             'a list item inside its list gets none. Format from a normal paragraph or a list’s last item, '
+                             'with through for a range')
     return out
 
 
@@ -675,9 +682,11 @@ def google_paragraphs(doc):
         else:
             at.append(index)
             editable = False
-        named = str((para.get('paragraphStyle') or {}).get('namedStyleType') or 'NORMAL_TEXT')
+        look = para.get('paragraphStyle') or {}
+        named = str(look.get('namedStyleType') or 'NORMAL_TEXT')
+        below = (look.get('spaceBelow') or {}).get('magnitude')
         out.append({'text': text, 'editable': editable, 'at': at, 'style': STYLE_OF.get(named, named.lower()),
-                    'list': bool(para.get('bullet'))})
+                    'list': bool(para.get('bullet')), 'space': below if isinstance(below, (int, float)) and below > 0 else 0})
     return out
 
 
@@ -717,6 +726,9 @@ def _span(start, end):
     return {'startIndex': start, 'endIndex': end}
 
 
+NO_SPACE = {'magnitude': 0, 'unit': 'PT'}
+
+
 def spaced(shape, i):
     """Whether paragraph i of shape [(style, list kind or None)] gets SPACE after it: normal text, unless the next
     paragraph goes on with its list."""
@@ -725,18 +737,34 @@ def spaced(shape, i):
     return style == 'p' and not (kind and after == ('p', kind))
 
 
-def styled(start, new, listed=False, space=False):
+def formatted_shape(paras, formats):
+    """[(style, True or None)] of the doc's paragraphs once these paragraph formats [(k, last, style)] are applied: what
+    `space` reads, so a list or heading made in the same edit counts (an existing paragraph's list is True)."""
+    shape = [(p.get('style', 'p'), True if p.get('list') else None) for p in paras]
+    for k, last, style in formats:
+        for i in range(k, last + 1):
+            if style in STYLE:
+                shape[i] = (style, shape[i][1])
+            elif style in ('bullet', 'number', 'no_list'):
+                shape[i] = (shape[i][0], None if style == 'no_list' else True)
+    return shape
+
+
+def styled(start, new, listed=False, space=False, then=(None, None)):
     """The requests that give new paragraphs (google_lines), their text from document index `start` on, their own look:
     each one's heading or normal style, its list, plain text but for its marks. Inserted text takes the look of the text
     it follows (a list item's bullet, a bold end), so the rest is set back: bullets go only after a list item (listed).
-    `space` (a new doc): its normal paragraphs and each list's last item get SPACE after them, the rest none."""
+    `space` (a new doc, or text next to a spaced paragraph, followed by `then`): its normal paragraphs and each list's
+    last item get SPACE after them, the rest none, and headings their own style's (not the spacing they would inherit)."""
     ops, marks, runs, at = [], [], [], start
-    shape = [(style, kind) for style, kind, _, _ in new]
+    shape = [(style, kind) for style, kind, _, _ in new] + [then]
     for i, (style, kind, text, found) in enumerate(new):
         end = at + utf16(text) + 1
         look, fields = {'namedStyleType': STYLE[style]}, 'namedStyleType'
         if space and style == 'p':
-            look, fields = {**look, 'spaceBelow': SPACE if spaced(shape, i) else {'magnitude': 0, 'unit': 'PT'}}, fields + ',spaceBelow'
+            look, fields = {**look, 'spaceBelow': SPACE if spaced(shape, i) else NO_SPACE}, fields + ',spaceBelow'
+        elif space:
+            fields += ',spaceBelow'  # left out of look: back to the heading style's own
         ops.append({'updateParagraphStyle': {'range': _span(at, end), 'paragraphStyle': look, 'fields': fields}})
         if runs and runs[-1][0] == kind:
             runs[-1][2] = end
@@ -756,8 +784,9 @@ def styled(start, new, listed=False, space=False):
     return ops + marks
 
 
-def google_format(paras, k, s, e, change, last):
-    """The requests for a {format} change: its text's look, or its paragraphs' (k through last). None moves any index."""
+def google_format(paras, k, s, e, change, last, shape=None):
+    """The requests for a {format} change: its text's look, or its paragraphs' (k through last). None moves any index.
+    `space` sets each normal paragraph's space after it, SPACE or none, by `shape` (formatted_shape)."""
     style, para = change.get('style', 'link'), paras[k]
     if style in TEXT_FORMATS:
         look = ({'link': {'url': change['link']}}, 'link') if style == 'link' else ({}, 'bold,italic,underline') \
@@ -765,10 +794,11 @@ def google_format(paras, k, s, e, change, last):
         return [{'updateTextStyle': {'range': _span(para['at'][s], para['at'][e]), 'textStyle': look[0], 'fields': look[1]}}]
     span = _span(para['at'][0], paras[last]['at'][0] + 1)  # a paragraph's style is set by any range in it
     if style == 'space':
-        shape = [(p['style'], p['list'] or None) for p in paras]
+        shape = shape or formatted_shape(paras, [])
         return [{'updateParagraphStyle': {'range': _span(paras[i]['at'][0], paras[i]['at'][0] + 1),
-                                          'paragraphStyle': {'spaceBelow': SPACE}, 'fields': 'spaceBelow'}}
-                for i in range(k, last + 1) if spaced(shape, i)]
+                                          'paragraphStyle': {'spaceBelow': SPACE if spaced(shape, i) else NO_SPACE},
+                                          'fields': 'spaceBelow'}}
+                for i in range(k, last + 1) if shape[i][0] == 'p']
     if style == 'page_break':
         return [{'updateParagraphStyle': {'range': span, 'paragraphStyle': {'pageBreakBefore': True}, 'fields': 'pageBreakBefore'}}]
     if style in PRESET:
@@ -784,16 +814,19 @@ def google_requests(doc, changes):
     paras = google_paragraphs(doc)
     if not paras:
         raise ValueError('changed')
-    steps, looks, listed = [], [], [p['list'] for p in paras]
+    steps, looks, listed, formats = [], [], [p['list'] for p in paras], []
     found = _positions(paras, changes)
-    for k, s, e, order, change in found:
+    # space last, on the doc as the edit's other formats leave it: a list made in the same edit isn't spread out
+    for k, s, e, order, change in sorted(found, key=lambda f: f[4].get('style') == 'space'):
         if 'format' in change:
             if not paras[k]['editable']:
                 raise ValueError('changed')
             last = _positions(paras, [{'find': change['through']}])[0][0] if 'through' in change else k
-            looks += google_format(paras, k, s, e, change, last)
+            looks += google_format(paras, k, s, e, change, last, formatted_shape(paras, formats))
+            formats.append((k, last, change.get('style')))
             if change.get('style') in ('bullet', 'number', 'no_list'):
                 listed[k:last + 1] = [change['style'] != 'no_list'] * (last + 1 - k)
+    shape = formatted_shape(paras, formats)
     for k, s, e, order, change in found:
         para = paras[k]
         if 'format' in change:
@@ -810,7 +843,17 @@ def google_requests(doc, changes):
             new = google_lines(change.get('insert') or change.get('append'))
             at = para['at'][-1]  # before this paragraph's newline: its text ends, the new paragraphs follow
             ops = [{'insertText': {'location': {'index': at}, 'text': ''.join('\n' + text for _, _, text, _ in new)}}]
-            steps.append(((at, 2 if 'append' in change else 1, order), ops + styled(at + 1, new, listed[k])))
+            then = shape[k + 1] if k + 1 < len(shape) else (None, None)
+            if then[1] and listed[k] and new[-1][1]:  # put in the middle of a list: its last new item goes on with it
+                then = (then[0], new[-1][1])
+            # new paragraphs take the spacing of the one they split from: next to a spaced paragraph, they get their own,
+            # and so does that paragraph, now followed by them (a list item that a new item goes on from, none)
+            space = bool(para.get('space') or (k + 1 < len(paras) and paras[k + 1].get('space')))
+            if space and shape[k][0] == 'p':
+                goes_on = bool(shape[k][1] and new[0][0] == 'p' and new[0][1])
+                ops.append({'updateParagraphStyle': {'range': _span(para['at'][0], para['at'][0] + 1),
+                                                     'paragraphStyle': {'spaceBelow': NO_SPACE if goes_on else SPACE}, 'fields': 'spaceBelow'}})
+            steps.append(((at, 2 if 'append' in change else 1, order), ops + styled(at + 1, new, listed[k], space, then)))
     return looks + [op for _, ops in sorted(steps, key=lambda step: step[0], reverse=True) for op in ops]
 
 

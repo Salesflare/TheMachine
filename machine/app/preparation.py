@@ -364,7 +364,8 @@ This step is one only the owner can do themselves, in person or offline (going s
 
 def preparation_prompt(job, facts='', config=None, edits='', rules='', style='', gaps='', model=None):
     # The standing rules live in PREPARATION.md, which the plugin prepends to every preparation
-    # session (outside the runner's message limit); this message carries only the job itself.
+    # session (outside the runner's message limit); this message carries the job itself, and the rules that no
+    # longer fit there (PREPARATION.md is at its size limit).
     j,sid=job['job_id'],job['suggestion_id']
     plain='' if job.get('finish') else bias.plain_writing(model)  # drafts plainly, under the owner's voice (machine/prompts/bias.py)
     opening = (f'''Prepare suggestion {sid} ahead. This is a preparation task, not a signal-review task. The owner has NOT tapped Do it yet: the card reaches them once it's ready, so they can approve it in one tap. Preparation job ID: {j}.

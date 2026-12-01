@@ -273,11 +273,61 @@ class GoogleRequests(unittest.TestCase):
         self.assertEqual(w.change_lines(changes[0]), ['Space after paragraphs: “Plan”', 'In: Plan … Price: 10'])
         requests = w.google_requests(doc, changes)
         self.assertEqual(looks(doc, requests), [('updateParagraphStyle', 'I', {'spaceBelow': w.SPACE}),
+                                                ('updateParagraphStyle', 'A', {'spaceBelow': w.NO_SPACE}),  # a spread list closes up
                                                 ('updateParagraphStyle', 'B', {'spaceBelow': w.SPACE}),
                                                 ('updateParagraphStyle', 'P', {'spaceBelow': w.SPACE}),
                                                 ('updateParagraphStyle', 'E', {'spaceBelow': w.SPACE})])
         self.assertEqual({r['updateParagraphStyle']['fields'] for r in requests}, {'spaceBelow'})  # nothing else changes
         self.assertEqual(apply(doc, requests)[0], texts(w.google_snapshot(doc, 'doc1')))
+        # a list made in the same edit is spaced as a list, whichever change comes first
+        plain = gdoc(['A', 'B', 'C'])
+        for order in ((0, 1), (1, 0)):
+            pair = [{'format': 'A', 'style': 'bullet', 'through': 'C'}, {'format': 'A', 'style': 'space', 'through': 'C'}]
+            made = w.google_requests(plain, w.resolve(w.google_snapshot(plain, 'd'), w._changes([pair[i] for i in order])))
+            self.assertEqual([(t, what) for kind, t, what in looks(plain, made) if kind == 'updateParagraphStyle'],
+                             [('A', {'spaceBelow': w.NO_SPACE}), ('B', {'spaceBelow': w.NO_SPACE}), ('C', {'spaceBelow': w.SPACE})])
+
+    def test_space_with_nothing_to_space_is_refused_with_what_to_do(self):
+        doc = gdoc(['Plan', 'Alpha', 'Beta'])
+        doc['body']['content'][1]['paragraph']['paragraphStyle'] = {'namedStyleType': 'HEADING_1'}
+        for i in (2, 3):
+            doc['body']['content'][i]['paragraph']['bullet'] = {'listId': 'l1'}
+        snap = w.google_snapshot(doc, 'd')
+        for change in ({'format': 'Alpha', 'style': 'space'}, {'format': 'Plan', 'style': 'space'},
+                       {'format': 'Plan', 'style': 'space', 'through': 'Alpha'}):
+            with self.assertRaisesRegex(ValueError, 'has no paragraph to space after: headings keep their own spacing .* '
+                                                    'Format from a normal paragraph or a list’s last item'):
+                w.resolve(snap, w._changes([change]))
+        self.assertTrue(w.resolve(snap, w._changes([{'format': 'Alpha', 'style': 'space', 'through': 'Beta'}])))
+        # a paragraph made normal in the same edit can be spaced
+        self.assertTrue(w.resolve(snap, w._changes([{'format': 'Plan', 'style': 'p'}, {'format': 'Plan', 'style': 'space'}])))
+
+    def test_new_text_next_to_a_spaced_paragraph_gets_its_own_spacing(self):
+        """2026-12-01 review: inserted paragraphs take the spacing of the one they split from, so a list put into a spaced
+        doc came out spread, 10 pt after every item."""
+        doc = gdoc(['Intro', 'one', 'two', 'After'])
+        for i, below in ((1, 10), (2, 0), (3, 10), (4, 10)):
+            doc['body']['content'][i]['paragraph']['paragraphStyle'] = {'namedStyleType': 'NORMAL_TEXT', 'spaceBelow': {'magnitude': below, 'unit': 'PT'}}
+        for i in (2, 3):
+            doc['body']['content'][i]['paragraph']['bullet'] = {'listId': 'l1'}
+        snap = w.google_snapshot(doc, 'd')
+        self.assertEqual([p['space'] for p in snap['paragraphs']], [10, 0, 10, 10])
+
+        def space(change):
+            made = looks(doc, w.google_requests(doc, w.resolve(snap, [change])))
+            return [(t.rstrip('\n'), what.get('spaceBelow', {}).get('magnitude'), 'spaceBelow' in what) for kind, t, what in made
+                    if kind == 'updateParagraphStyle']
+
+        self.assertEqual(space({'after': 'Intro', 'insert': '- x\n- y\n- z'}),
+                         [('I', 10, True), ('x', 0, True), ('y', 0, True), ('z', 10, True)])
+        # the item it goes on from closes up, the new last item is spaced
+        self.assertEqual(space({'after': 'two', 'insert': '- three'}), [('t', 0, True), ('three', 10, True)])
+        # put inside the list, it stays closed up
+        self.assertEqual(space({'after': 'one', 'insert': '- half'}), [('o', 0, True), ('half', 0, True)])
+        # a heading gets its own style's spacing back, not the 10 pt it would inherit
+        self.assertEqual(space({'append': '## Next\nMore'}), [('A', 10, True), ('Next', None, False), ('More', 10, True)])
+        made = w.google_requests(doc, w.resolve(snap, [{'append': '## Next'}]))
+        self.assertIn('namedStyleType,spaceBelow', [r['updateParagraphStyle']['fields'] for r in made if 'updateParagraphStyle' in r])
 
     def test_formatting_that_cant_be_done_well_is_refused_with_what_to_do(self):
         snap = w.google_snapshot(gdoc(['Plan', 'Launch in week 2.', '\tTabbed', 'End']), 'doc1')
