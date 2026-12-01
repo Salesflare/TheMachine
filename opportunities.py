@@ -235,8 +235,10 @@ def context(db, accounts, area, current):
                                          'ORDER BY created_at DESC LIMIT 200', (since,)) if set(json.loads(r['account_ids'] or '[]')) & ids][:120]
     promises = []
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='promises'").fetchone():
+        # the review's word on it (row_sides.promise_side), else its mailbox's as its to-dos are labeled: an account
+        # with no scope and no Work boundary is Personal (suggestion_scope)
         promises = [dict(r) for r in db.execute("SELECT id,direction,who,what,account_id,area FROM promises WHERE status='open' LIMIT 100")
-                    if row_sides.promise_side(r, accounts) == area][:40]  # the review's word on it, else its mailbox's
+                    if (row_sides.promise_side(r, accounts) == area if r['area'] else r['account_id'] in ids)][:40]
     return todos, promises
 
 

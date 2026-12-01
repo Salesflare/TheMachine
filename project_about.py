@@ -32,6 +32,7 @@ import json
 import re
 import sqlite3
 
+import fact_links
 import graph
 import person_summary
 import timeutil
@@ -376,7 +377,7 @@ def shared(db, row, views):
         elif m and m.group(1) == 'F':
             found = db.execute('SELECT s.event_ids FROM facts f JOIN suggestions s ON s.id=f.suggestion_id WHERE f.id=?', (int(m.group(2)),)).fetchone() \
                 if _table(db, 'facts') and _table(db, 'suggestions') else None
-            ok = bool(found) and went(_ids(found['event_ids']))
+            ok = bool(found) and went(_ids(found['event_ids'])) and _work_fact(db, int(m.group(2)))
         elif source.startswith('T:') and _table(db, 'suggestions'):  # a to-do, by its id
             found = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (source[2:],)).fetchone()
             ok = bool(found) and went(_ids(found['event_ids']))
@@ -385,6 +386,19 @@ def shared(db, row, views):
         if not ok:
             return None
     return p['about']
+
+
+def _work_fact(db, fact_id):
+    """Whether a cited fact is Work by the one rule for a fact's side (facts.in_area): its own side, else the people it
+    is about (a family member's birthday told on a Work to-do is Personal), else the to-do it was told on."""
+    from machine.store import facts as store_facts, row_sides  # they import graph
+    row = db.execute('SELECT * FROM facts WHERE id=?', (fact_id,)).fetchone()
+    if not row:
+        return False
+    fact = store_facts.with_about(db, [dict(row)])[0]
+    accounts = row_sides.known(db)
+    told = row_sides.fact_side(db, fact, accounts) if accounts else None
+    return store_facts.in_area(fact, 'work', fact_links.records(db, set(fact['about'])), told)
 
 
 def _ids(raw):

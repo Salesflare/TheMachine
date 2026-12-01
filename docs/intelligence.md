@@ -1829,7 +1829,9 @@ turned off the offer, Never ask or Careful, stays off; only a Machine that never
   an error excerpt or the owner's email.
 - A batch the check would change, or one not through within 24 hours, waits for the owner under Learning, Shared.
 - A batch made from a Personal to-do waits for the owner too (`personal`): a note on a to-do whose label is Personal
-  (`suggestion_scope`), or a fact or rule taken from such a note, or a waiting Personal offer it carried over. A run made
+  (`suggestion_scope`), or a fact or rule taken from such a note, or any fact that is Personal by the one rule for a
+  fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a waiting Personal
+  offer it carried over. A run made
   only from Work material leaves a waiting Personal offer alone, so it keeps waiting. The offer then says so.
 - An owner who had turned Send automatically on before Personal to-dos asked first keeps that choice: their Personal
   batches go by themselves too (`auto_personal`, set once by `ensure`, `personal_auto`). Turning it off ends that, and
