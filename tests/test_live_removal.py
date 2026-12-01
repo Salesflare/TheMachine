@@ -133,6 +133,32 @@ class LiveRemoval(unittest.TestCase):
         self.assertEqual(self.restarts, [3])
         self.assertIn('phone', [a['id'] for a in self.app.config['accounts']])  # nothing half done
 
+    def test_a_history_step_that_read_before_the_removal_keeps_nothing_after_it(self):
+        work = self.app.config['accounts'][0]
+        late = {'account_id': 'work', 'source_id': 'late-1', 'kind': 'gmail.message', 'occurred_at': '2026-01-01T00:00:00+00:00',
+                'title': 'Hello', 'body': 'Text', 'metadata': {'thread_id': 'late-1'}, 'deleted': False}
+        self.assertTrue(self.app.retire_account('work'))
+        self.assertEqual(self.app.history_keep(work, [late]), (0, None))
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE source_id='late-1'").fetchone()[0], 0)
+
+    def test_a_history_commit_under_way_holds_the_removal(self):
+        lock = self.app.sync_lock('work')  # what history_keep holds while it commits
+        lock.acquire()
+        released = threading.Timer(0.3, lock.release)
+        released.start()
+        started = time.monotonic()
+        self.assertTrue(self.app.retire_account('work'))
+        self.assertGreaterEqual(time.monotonic() - started, 0.25)
+
+    def test_a_send_later_read_of_a_disconnected_mailbox_reads_nothing(self):
+        import machine.app.send_later as machine_app_send_later
+        work = self.app.config['accounts'][0]
+        self.assertTrue(self.app.retire_account('work'))
+        with patch.object(machine_app_send_later, 'sync_source', side_effect=AssertionError('read after Disconnect')):
+            with self.assertRaisesRegex(machine_app_send_later.Unread, 'disconnected'):
+                self.app.send_later_read(work, '2026-01-01T00:00:00+00:00')
+
     def test_its_kept_imap_connection_closes(self):
         mailbox = {'id': 'mail', 'service': 'imap'}
         self.app.config['accounts'].append(mailbox)
