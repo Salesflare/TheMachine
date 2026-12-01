@@ -441,17 +441,41 @@ def replaced_facts(db, replaces):
     return rows
 
 
-def forgotten_again(row, text, storage, quote):
+def named_words(text):
+    """The words that name what a fact is about: numbers, and names (a capital after the first letter, or on a word
+    that does not start the sentence)."""
+    words = re.findall(r'\w+', str(text or ''))
+    return {w.casefold() for i, w in enumerate(words)
+            if any(c.isdigit() for c in w) or any(c.isupper() for c in w[1:]) or (i and w[:1].isupper())} - FILLER
+
+
+def same_thing(new, old):
+    """Whether new says what old said, in other words: rewords() either way; every name and number of old in new;
+    or, when old names none, half the words of the shorter one in the other."""
+    if rewords(new, old):
+        return True
+    keys, wn, wo = named_words(old), fact_words(new), fact_words(old)
+    if keys:
+        return keys <= wn
+    return bool(wn and wo) and len(wn & wo) * 2 >= min(len(wn), len(wo))
+
+
+def forgotten_again(db, row, text, storage, quote, about, decision_id):
     """Whether a new fact from a note says again what the owner forgot from that same note (row: a forgotten fact of
-    it). Matched on the evidence, not only the wording, so a re-read in other words (another model, a regeneration)
-    never brings it back: the same text; the same owner's words (one quote inside the other); or, for a forgotten one
-    kept without its quote (older facts), anything of its kind from that note, since which words it rested on is
-    unknown and the owner's removal wins."""
+    it), so a re-read in other words (another model, a regeneration) never brings it back. The same text always; else
+    the same kind, about the same people, saying the same thing (same_thing), and resting on the same owner's words
+    (one quote inside the other), or, when the forgotten one was kept without its quote (older facts), from one of the
+    owner's own notes. A connected AI's facts share one id per connection and cite no words: only their exact text."""
     if ' '.join(row['text'].casefold().split()) == text.casefold():
         return True
+    if row['kind'] != storage or not same_thing(text, row['text']):
+        return False
+    was = {r[0] for r in db.execute('SELECT node_id FROM fact_about WHERE fact_id=?', (row['id'],))}
+    if was and about and not was & set(about):
+        return False
     if row['quote'] and quote:
         return bool(quoted_in(quote, row['quote']) or quoted_in(row['quote'], quote))
-    return not row['quote'] and row['kind'] == storage
+    return not row['quote'] and ':' not in str(decision_id)  # a note on a to-do: not ai:, notes:, import:, tune:, history:, said
 
 
 def said_before(db, kind, text):
@@ -690,7 +714,7 @@ class FactsStore:
                 quote = None
             if not originals:
                 removed = db.execute('SELECT id,text,kind,quote FROM facts WHERE decision_id=? AND removed_at IS NOT NULL AND merged_into IS NULL',(decision_id,)).fetchall()
-                tombstone = next((r for r in removed if forgotten_again(r, text, storage, quote)), None)
+                tombstone = next((r for r in removed if forgotten_again(db, r, text, storage, quote, about, decision_id)), None)
                 if tombstone:
                     return {'id':tombstone['id'],'suppressed':True}
                 if contact and not by_ai and not notes:  # on the person's record when certain who (contact_facts.py)

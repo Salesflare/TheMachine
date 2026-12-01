@@ -263,6 +263,14 @@ class MemoryEndToEnd(unittest.TestCase):
             for word in ('Ghent', 'Antwerp'):
                 self.assertNotIn(word, chat)
 
+    def test_forgetting_one_fact_of_a_connected_ai_keeps_its_others(self):
+        """Lasting knowledge (R2b): a connected AI's facts share one id and cite no words, so forgetting one holds back
+        only that text, never every later fact of that AI."""
+        self.app.action('forget_fact', {'id': self.ai_fact()}, owner_dashboard=True)
+        self.assertTrue(self.store.remember_fact(AI_FACT, 'ai:c1', about=[ANN], source='ai:Helper', side='work').get('suppressed'))
+        other = self.store.remember_fact('Ann Example books Lufthansa for the whole team now.', 'ai:c1', about=[ANN], source='ai:Helper', side='work')
+        self.assertNotIn('suppressed', other)
+
     def test_a_personal_fact_stays_out_of_work_and_the_team_and_an_ais_fact_is_not_the_owners(self):
         mia = self.private_chat(MIA_SAID, 901, MIA_FACT, about=[MIA])
         self.assertEqual(mia['about'], [MIA])

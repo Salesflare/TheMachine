@@ -397,6 +397,22 @@ class Invariants(unittest.TestCase):
         with self.assertRaises(ValueError):self.store.remember_fact('We use another service now.','owner-note')
         self.assertIn('forget_fact',machine_actions.OWNER_ACTIONS)
 
+    def test_a_forgotten_fact_stays_forgotten_in_other_words_and_holds_nothing_else_back(self):
+        """Lasting knowledge (R2b): a re-read in other words of what the owner forgot stays forgotten, whichever quote
+        holds the other; another fact from the same note, or from the same connected AI, is still kept."""
+        self.store.commit_page('work', {}, [event()])
+        sid=self.store.suggest('notes','Notes','Body',[1])['id']
+        note='Avery moved to Lisbon in May and Mara prefers calls before noon. Sam joined Acme in June, ask him about the rollout.'
+        self.store.decide(sid,'accept',note,'two-facts','dashboard')
+        whole='Avery moved to Lisbon in May and Mara prefers calls before noon'
+        self.store.forget_fact(self.store.remember_fact('Avery moved to Lisbon in May.','two-facts',quote=whole)['id'])
+        mara=self.store.remember_fact('Mara prefers calls before noon.','two-facts',quote=whole)  # same quote, another fact
+        self.assertNotIn('suppressed',mara)
+        self.store.forget_fact(self.store.remember_fact('Sam joined Acme in June.','two-facts',quote='Sam joined Acme in June')['id'])
+        again=self.store.remember_fact('Sam works at Acme since June.','two-facts',quote='Sam joined Acme in June, ask him')  # the new quote holds the forgotten one
+        self.assertTrue(again.get('suppressed'))
+        self.assertEqual(self.store.facts_text(),'- Mara prefers calls before noon.')
+
     def test_looks_handled_is_a_hint_that_holds_undelivered_cards(self):
         self.store.commit_page('work', {}, [event(source='ask'),event(source='signed')])
         sid=self.store.suggest('sign','Sign the jury agreement','Body',[1])['id']

@@ -414,6 +414,8 @@ class Promises(unittest.TestCase):
         self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM promises WHERE status IN ('open','carded')").fetchone()[0], 0)
+        other = self.record(who='Dana Roe', what='book the venue for the launch')  # another task from that message still counts
+        self.assertEqual(other['status'], 'open')
         mine = self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner', 'what': 'send the deck'})
         self.app().action('promise', {'id': mine['id'], 'status': 'dropped', 'reason': 'They called it off'})
         self.assertEqual(self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner',
@@ -480,6 +482,13 @@ class Promises(unittest.TestCase):
         self.at('2026-10-21T07:00:00+00:00')
         self.app().promise_step()
         return promise, self.row(promise)['suggestion_id']
+
+    def test_not_needed_on_its_to_do_stands_when_the_message_is_read_again(self):
+        """Lasting knowledge (R2b): the owner's Not needed on the to-do a promise became holds as on its row."""
+        promise, card = self.carded()
+        self.store.decide(card, 'reject', '', 'not-needed', 'dashboard')
+        again = self.record(what='get the signed contract over by Friday')
+        self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
 
     def card_status(self, card):
         with self.store.connect() as db:

@@ -83,17 +83,32 @@ def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
         action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
 
 
-def owner_dropped(db, event_id, direction, who):
-    """A promise from this message and direction the owner marked not needed (promise_log 'dropped' by the dashboard),
-    with this person, or the only kind this message and direction gave: nothing else from it is still current. Matched
-    on the message, not the wording, so a re-read in other words never reopens what the owner closed."""
-    rows = db.execute('SELECT id,status,who FROM promises WHERE event_id=? AND direction=?', (event_id, direction)).fetchall()
-    dropped = [r for r in rows if r['status'] == 'dropped' and db.execute(
-        "SELECT 1 FROM promise_log WHERE promise_id=? AND kind='dropped' AND detail='dashboard'", (r['id'],)).fetchone()]
-    if not dropped:
-        return None
-    same = next((r for r in dropped if ' '.join(str(r['who']).split()).casefold() == who.casefold()), None)
-    return same or (dropped[0] if all(r['status'] == 'dropped' for r in rows) else None)
+def same_task(a, b):
+    """Two wordings of one task: at least half the words of the shorter one are in the other ('send the signed
+    contract', 'get the signed contract over by Friday'), filler words aside."""
+    wa, wb = ({w for w in re.findall(r'\w+', str(t or '').casefold()) if len(w) > 2} - TASK_FILLER for t in (a, b))
+    return bool(wa and wb) and len(wa & wb) * 2 >= min(len(wa), len(wb))
+
+
+TASK_FILLER = {'the', 'and', 'for', 'with', 'from', 'about', 'over', 'them', 'their', 'our', 'your', 'his', 'her', 'today', 'tomorrow'}
+
+
+def owner_dropped(db, event_id, direction, what):
+    """The promise from this message and direction the owner said Not needed to, on its row (promise_log 'dropped' by
+    the dashboard) or on its to-do (rejected by the owner), when it is the same task in other words. Matched on the
+    message and the task, so a re-read in other words never reopens what the owner closed, and another task from the
+    same message still counts."""
+    for row in db.execute('SELECT id,status,what,suggestion_id FROM promises WHERE event_id=? AND direction=?', (event_id, direction)).fetchall():
+        if not same_task(row['what'], what):
+            continue
+        if row['status'] == 'dropped' and db.execute(
+                "SELECT 1 FROM promise_log WHERE promise_id=? AND kind='dropped' AND detail='dashboard'", (row['id'],)).fetchone():
+            return row
+        card = promise_card(db, row['suggestion_id']) if row['status'] == 'carded' else None
+        if card and card['status'] == 'rejected' and db.execute(
+                "SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='reject' AND source IN ('dashboard','telegram')", (card['id'],)).fetchone():
+            return {'id': row['id'], 'status': 'dropped'}
+    return None
 
 
 def promise_state(row):
@@ -487,7 +502,7 @@ class PromisesStore:
             if row:
                 place_promise(db, row['id'], area)
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
-            row = owner_dropped(db, event['id'], direction, who)
+            row = owner_dropped(db, event['id'], direction, what)
             if row:  # the owner said Not needed to this one: read again in other words, it stays dropped
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
             # A plan made together ("let's do it Sunday" and the yes to it) reads as a promise from both
