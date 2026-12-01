@@ -504,6 +504,37 @@ test('the offline page tries the Machine again by itself once online or in front
   } finally { Date.now = realNow; }
 });
 
+test('the start page never asks the phone about notifications: not at sign-in, not opening a Machine of their own', async () => {
+  // The phone asks about once, so its question waits for a Turn on in the dashboard (its own short dialog first).
+  // Already allowed (a reinstall): the token is still handed over.
+  for (const allowed of [false, true]) {
+    const el = () => ({hidden: false, dataset: {}, textContent: '', value: '', focus() {}, querySelector: () => null, onclick: null, onsubmit: null});
+    const els = {signin: el(), own: el(), 'own-back': el(), 'own-connect': el(), address: el(), 'own-error': el(),
+      'busy-text': el(), 'signin-error': el(), 'confirm-host': el(), 'confirm-yes': el(), 'confirm-no': el()};
+    const doc = {hidden: false, documentElement: {}, body: {dataset: {}}, getElementById: id => els[id] || null,
+      querySelectorAll: () => [], querySelector: () => null, addEventListener() {}};
+    const calls = [], replaced = [];
+    const push = {checkPermissions: async () => (calls.push('check'), {receive: allowed ? 'granted' : 'prompt'}),
+      requestPermissions: async () => (calls.push('request'), {receive: 'granted'}),
+      addListener: (k, f) => { if (k === 'registration') setTimeout(() => f({value: 'a'.repeat(64)}), 0); }, register: () => calls.push('register')};
+    const shell = {get: async () => ({connect: 'https://machine.example.ts.net/'}), info: async () => ({pushReady: true, platform: 'android'}),
+      check: async () => ({machine: true}), setMachine: async () => {}, signIn: async () => calls.push('signIn'),
+      pushToken: async () => calls.push('token'), clearConnect() {}};
+    const ctx = {document: doc, navigator: {languages: ['en'], onLine: true}, URL, Promise, Date, setTimeout, clearTimeout,
+      setInterval() {}, location: {replace: u => replaced.push(u)}};
+    ctx.window = Object.assign(ctx, {Capacitor: {Plugins: {MachineShell: shell, PushNotifications: push}}, addEventListener() {}});
+    for (const f of ['strings.js', 'machine-url.js', 'app.js']) vm.runInNewContext(fs.readFileSync(path.join(www, f), 'utf8'), ctx);
+    const settle = () => new Promise(r => setTimeout(r, 20));
+    await settle();
+    await els.signin.onclick();
+    await els['confirm-yes'].onclick();
+    await settle();
+    assert.ok(!calls.includes('request'), 'never the phone\'s question: ' + calls);
+    assert.ok(calls.includes('signIn') && replaced.length === 1, String(calls));
+    assert.equal(calls.includes('token'), allowed, String(calls));
+  }
+});
+
 test('Android keeps the keyboard\'s own suggestions and autocorrect', () => {
   // captureInput swaps the WebView's input for a bare one, which turns off the keyboard's suggestions in every field
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'capacitor.config.json'), 'utf8'));

@@ -114,8 +114,10 @@ async function statusGet(){const since=statusRaw?._token,got=statusMerge(await r
 // What's new (state.whats_new, machine/store/whats_new.py): one small notice, tried once per opening of the dashboard, a
 // moment after a live status. Never over a dialog, an open to-do, Talk or the hello, or while typing: then it waits for
 // the next opening. The dialog is a lazy part (shell-whats-new.js), loaded only when there is something to tell.
+// quietNow: the same calm moment for any notice that comes by itself (also the phone app's pushAskMaybe).
 let wnTried=false;
-const wnQuiet=()=>!document.hidden&&!!state?.whats_new&&!document.querySelector('dialog[open]')&&!chatId&&!talk&&!talkViewOn()&&!state.greeting&&!document.activeElement?.closest?.('input,textarea,select,[contenteditable]');
+const quietNow=()=>!document.hidden&&!!state&&!document.querySelector('dialog[open]')&&!chatId&&!talk&&!talkViewOn()&&!state.greeting&&!document.activeElement?.closest?.('input,textarea,select,[contenteditable]');
+const wnQuiet=()=>!!state?.whats_new&&quietNow();
 function whatsNewMaybe(){if(wnTried||document.hidden||!state?.whats_new?.entries?.length)return;wnTried=true;setTimeout(()=>{if(wnQuiet())lazyRun('whatsnew',()=>{if(wnQuiet())whatsNewOpen(state.whats_new)})},600)}
 // The device's copy of the status (localCache.put): copying and sealing it is a pass over the whole status, so until the
 // page's first drawing is whole it waits for just after the next paint, like the rest of that drawing (render, first)

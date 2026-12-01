@@ -1,0 +1,13 @@
+/*@lazy*/
+/* The phone app's question before the phone's own about notifications (settings-push-ask.js): small and centered. */
+#push-ask{width:min(340px,calc(100vw - 32px));text-align:center;outline:0}
+#push-ask .sticker{display:block;width:72px;height:72px;margin:0 auto 8px}
+#push-ask h2{margin:0 0 8px}
+#push-ask p{margin:0 0 20px;line-height:1.5;color:var(--muted)}
+#push-ask:not(#_):not(#_):not(#_):not(#_)>.pa-acts{display:flex;flex-direction:column;gap:8px;margin:0}
+#push-ask .pa-acts button{width:100%;justify-content:center}
+/* not the whole screen, like the other dialogs on a phone: a small card in the middle */
+@media(max-width:560px){
+  #push-ask:not(#_):not(#_){inset:0;width:min(340px,calc(100% - 32px));max-width:calc(100% - 32px);height:fit-content;margin:auto;padding:24px 20px 20px;border-radius:16px}
+  #push-ask:not(#_):not(#_)::backdrop{background:color-mix(in srgb,var(--c-bg) 55%,transparent)}
+}

@@ -24,7 +24,11 @@ dashboard release reaches the app at once, with no store update. The app itself 
 - **The phone's own questions**: the microphone (Talk, dictation) and notifications are asked by the phone itself when
   the owner taps the mic or Turn on. Only once the phone won't ask again does the dashboard show one line with
   Open settings, the app's page in the phone's settings (`machinePhone` in `www/inject.js`).
-  While notifications are off, the home screen has one line with Turn on and an X (7 days); a first sign-in asks once.
+  While notifications are off, the home screen has one line with Turn on and an X (7 days). The phone's question never
+  comes by itself (neither the start page nor the dashboard asks on a first load): once setup is done and a to-do is
+  there, the dashboard's own short dialog says what notifications are for, with Turn on (then the phone asks) and Not
+  now; after Not now it comes back 1, 3, 7 and 7 days later, 5 times at most (`pushAskMaybe` in
+  `dashboard/settings-device.js`). Any answer but yes counts as a No for good: Open settings from then on.
   On Android, the dashboard's offline bar can open the Tailscale app itself (Open Tailscale, `machinePhone.tailscale`).
 - **Notifications** (Android): the phone's notifications to the owner's Machine, once they allow it. See below.
 - **The Machine's browser**: the dashboard's Browser pane, closed with its X or Back. Opened on its own (an older
