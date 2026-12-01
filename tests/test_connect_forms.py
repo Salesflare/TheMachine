@@ -407,9 +407,10 @@ class FormTest(unittest.TestCase):
         self.assertEqual((tile()['connected'], tile()['phones']), (1, ['Moto G']))
         post(moto_token)  # nothing said: what it said last stays
         self.assertEqual(tile()['connected'], 1)
-        # quiet past SILENT_HOURS (its token or its permission went before it could say off, or an app that never
-        # says it): Phone disconnected, as Needs you says, never Connected; heard from again, Connected again
-        quiet = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=phone_app.SILENT_HOURS, minutes=1)).isoformat()
+        # quiet past its rhythm, here a new phone's day (its token or its permission went before it could say off, or
+        # an app that never says it): Phone disconnected, as Needs you says, never Connected; heard again, Connected
+        from machine.sources import connectors
+        quiet = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=connectors.NEW_PHONE_DAYS, minutes=1)).isoformat()
         with self.app.store.connect() as db:
             db.execute('UPDATE phone_devices SET last_seen=? WHERE id=?', (quiet, moto))
         self.assertEqual((tile()['connected'], tile().get('phones'), tile().get('via'), tile()['away']), (0, None, None, ['Moto G']))

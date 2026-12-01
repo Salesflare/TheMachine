@@ -1084,7 +1084,7 @@ class ViewsStore(ConversationStore):
                 channel_health = {'transport':account.get('transport'), 'feed_health':dict(feed) if feed else None}
                 if account.get('transport') == 'app-feed':  # The Machine app's phones, each with Remove (phone_app.phones)
                     from machine.sources import phone_app, phone_calls
-                    live, calls = phone_app.phones(db), phone_calls.received(db, account['id'])
+                    live, calls = phone_app.phones(db, account['id']), phone_calls.received(db, account['id'])
                     # its calls (phone_calls.py) on this same card, counted apart from its notifications
                     channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls')}
                                                                                             for p in live],

@@ -527,6 +527,19 @@ SILENT_MIN_WEEKLY = 21
 NEW_PHONE_DAYS = 1  # an app phone with no rhythm yet: a whole day without a check-in, so one night never counts
 
 
+def phone_out_of_rhythm(db, account_id, since, stamp):
+    """Whether The Machine app's phone on this account, silent since `since` (its last word), is away at `stamp`: quiet
+    past the longer of SILENT_HOURS and its usual rhythm (its longest gap in the week before), a day while it has none.
+    The one test for Needs you's "Phone disconnected" (silent_failure) and the Android calls tile (phone_app.phones)."""
+    week = (dt.datetime.fromisoformat(since) - dt.timedelta(days=7)).isoformat()
+    usual = db.execute('SELECT count(*) n,max(gap) gap FROM (SELECT julianday(occurred_at)-julianday(lag(occurred_at) '
+                       'OVER (ORDER BY occurred_at)) gap FROM events WHERE account_id=? AND occurred_at>=? AND occurred_at<=?)',
+                       (account_id, week, since)).fetchone()
+    gap = (usual['gap'] or 0) if usual['n'] >= SILENT_MIN_WEEKLY else NEW_PHONE_DAYS
+    quiet = (stamp - dt.datetime.fromisoformat(since)).total_seconds() / 86400
+    return quiet > max(gap, SILENT_HOURS / 24)
+
+
 def silent_failure(db, account, checkpoint, at=None):
     """The error a connected but silent source shows (its latest failed read) and since when it's quiet, or None."""
     if not checkpoint or checkpoint['error'] or account.get('signals') is False or read_window(account, at):
@@ -545,15 +558,7 @@ def silent_failure(db, account, checkpoint, at=None):
     # check-ins count only past the phone's usual rhythm (its longest quiet in the week before), a day while it has none
     if phone_away and state.get('transport') == 'machine_app':
         since = state.get('phone_silent_since')
-        if not since:
-            return None
-        week = (dt.datetime.fromisoformat(since) - dt.timedelta(days=7)).isoformat()
-        usual = db.execute('SELECT count(*) n,max(gap) gap FROM (SELECT julianday(occurred_at)-julianday(lag(occurred_at) '
-                           'OVER (ORDER BY occurred_at)) gap FROM events WHERE account_id=? AND occurred_at>=? AND occurred_at<=?)',
-                           (account['id'], week, since)).fetchone()
-        gap = (usual['gap'] or 0) if usual['n'] >= SILENT_MIN_WEEKLY else NEW_PHONE_DAYS
-        quiet = (stamp - dt.datetime.fromisoformat(since)).total_seconds() / 86400
-        return {'error': 'android_offline', 'silent_since': since} if quiet > max(gap, SILENT_HOURS / 24) else None
+        return {'error': 'android_offline', 'silent_since': since} if since and phone_out_of_rhythm(db, account['id'], since, stamp) else None
     # Keeps failing: several failed reads in the window, the latest within the last hour.
     if phone_away:
         error = 'android_offline'

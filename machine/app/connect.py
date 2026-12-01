@@ -96,7 +96,7 @@ class ConnectApp:
             notes, calls, away, app = None, [], [], phone_app.app_account(self.config)
             if app:
                 with self.store.connect() as db:
-                    live = phone_app.phones(db)
+                    live = phone_app.phones(db, app['id'])
                 notes, calls, away = phone_app.notes_on(live), phone_calls.sending(live), phone_calls.away(live)
             for source in found['sources']:
                 if source['service'] == 'android':

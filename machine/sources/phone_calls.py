@@ -102,7 +102,7 @@ def state(batch):
 
 
 def away(phone_rows):
-    """The live phones that said they send their calls but went quiet past SILENT_HOURS (phone_app.phones): the calls
+    """The live phones that said they send their calls but went quiet past their rhythm, as Needs you's Phone disconnected (phone_app.phones, connectors.phone_out_of_rhythm): the calls
     tile says Phone disconnected for them, as Needs you does, never Connected."""
     return [p for p in phone_rows if p['calls_state'] == 'on' and not p['calls']]
 

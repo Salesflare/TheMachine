@@ -185,8 +185,8 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    yes (Needs you asks), plus `"notes": "declined"` with no yes to them (a phone that only sends its calls, on its
    calls' batches too: off on the card, never asked, still heard from; a Machine from before reads plain off). Every batch
    also says `"call_log": "on"` or `"off"`, whether the phone sends its calls now (`PhoneCalls.said`): the Machine's
-   Android calls tile goes by it, while the phone was heard from in the last 4 hours (else Phone disconnected, as
-   Needs you says). Saying yes with access already allowed sends at once. One
+   Android calls tile goes by it, unless the phone went quiet past its usual rhythm (the same test as Needs you's
+   Phone disconnected, `connectors.phone_out_of_rhythm`). Saying yes with access already allowed sends at once. One
    run at a time (`PhoneNotes.Single`), and sent lines leave the queue by content, never by count. Offline or signed
    out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
    can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on

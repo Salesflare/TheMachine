@@ -26,7 +26,7 @@ const called={...heard,total:110,calls:30,phones:[{...heard.phones[0],calls:true
 // calls kept from before, but call log access taken back since: the count stays, the phone sends none now
 const revoked={...called,phones:[{...heard.phones[0],calls:false}]};
 // two phones, only one of them sending its calls
-// said its calls are on, then went quiet past SILENT_HOURS (its permission or token gone before it said off): the
+// said its calls are on, then went quiet past its rhythm (its permission or token gone before it said off): the
 // tile says Phone disconnected, as Needs you does, never Connected (phone_calls.away)
 const quiet={...called,phones:[{...heard.phones[0],calls:false,away:true}]};
 const twoCalls={...two,total:110,calls:30,phones:[two.phones[0],{...two.phones[1],calls:true}]};
