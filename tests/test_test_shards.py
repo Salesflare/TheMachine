@@ -63,6 +63,12 @@ class Shards(unittest.TestCase):
         self.assertEqual(re.findall(r'^ +SHARDS: (.*vars.*)$', workflow, re.M), ["${{ vars.CI_SHARDS || '4' }}"])
         self.assertIn('        shard: ${{ fromJSON(needs.plan.outputs.shards) }}\n', workflow)
         self.assertIn('          FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}\n', workflow)
+        # macOS and Windows too: as one job, a slow macOS runner got through under a third of the files in 45 minutes
+        portable = workflow[workflow.index('\n  portable:\n'):]
+        self.assertIn('    needs: plan\n', portable)
+        self.assertIn('        shard: ${{ fromJSON(needs.plan.outputs.shards) }}\n', portable)
+        self.assertIn('          FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}\n', portable)
+        self.assertIn('run: python scripts/test.py --in-order $FILES\n', portable)
         with tempfile.TemporaryDirectory() as folder:
             picked = Path(folder, 'picked')
             picked.write_text('ALL\n')

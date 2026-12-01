@@ -406,13 +406,19 @@ jobs:
   portable:
     # macOS runs natively under launchd; Windows runs The Machine inside WSL2 (Linux), so this checks the portable core.
     # Weekly and on demand only: these runners cost 2x (Windows) and 10x (macOS) a Linux minute, so not on each push to main.
-    if: github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner
+    # In the plan's shards, like the tests job: as one job, macOS ran out of its 45 minutes with 314 of 1075 files done
+    # on a 3-core runner (the week before, a 5-core one finished in 34). Split, each shard takes a quarter of the time
+    # whichever runner GitHub hands out, for the same minutes plus about one of setup a shard.
+    needs: plan
+    if: needs.plan.outputs.shards != '[]' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
+    name: portable (${{ matrix.os }}, shard ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     defaults:
       run:
         shell: bash
@@ -447,10 +453,13 @@ jobs:
           # test_discovery.py takes ~10x its Linux time there. The default limit (600 s), not a tighter one.
           # Native Windows fixtures derive message keys repeatedly; avoid four competing crypto-heavy suites.
           THE_MACHINE_TEST_JOBS: ${{ runner.os == 'Windows' && '2' || '' }}
-        run: python scripts/test.py
+          # this shard's files, longest first (the plan job)
+          FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}
+        run: python scripts/test.py --in-order $FILES
       - name: Installer dry run
+        if: matrix.shard == '1'
         run: python installer.py --dry-run
       - name: Windows installer dry run
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && matrix.shard == '1'
         shell: pwsh
         run: ./install.ps1 -DryRun
