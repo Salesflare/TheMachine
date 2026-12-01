@@ -1,8 +1,9 @@
 """The sign-in service: credentials from memory over a local socket, refreshed ahead of time by one refresher.
 
 Serving: a caller connects to the broker's Unix socket (in a 0700 folder of the service user's private runtime folder,
-the socket itself 0600), and the broker checks the peer is the same account (SO_PEERCRED). Each request carries the
-caller's own token; the broker keeps only its hash, and each caller may read only the credentials named in its scopes.
+the socket itself 0600), and the broker checks the peer is the same account (SO_PEERCRED on Linux, LOCAL_PEERCRED on
+macOS). Each request carries the caller's own token; the broker keeps only its hash, and each caller may read only the
+credentials named in its scopes.
 Answers come from memory: no disk read, no CLI start and no refresh on the caller's path. A connection stays open for
 more requests, so a runner pays the connect once. Every read is in the audit log (vault.audit): who, what, when, served
 or refused. Never the value.
@@ -584,9 +585,21 @@ class Broker:
 
 
 # --------------------------------------------------------------------- the socket
+SOL_LOCAL = 0  # macOS's level for LOCAL_PEERCRED (sys/un.h); Python names the option, not the level
+XUCRED = 'IIh16I'  # macOS's struct xucred: cr_version, cr_uid, cr_ngroups, cr_groups[16]
+
+
 def peer_uid(sock):
-    creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
-    return struct.unpack('3i', creds)[1]
+    """The account on the other end of the socket: Linux's SO_PEERCRED (struct ucred: pid, uid, gid), macOS's
+    LOCAL_PEERCRED (struct xucred, version 0). None where the system gives neither, and the caller is turned away."""
+    if hasattr(socket, 'SO_PEERCRED'):
+        creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
+        return struct.unpack('3i', creds)[1]
+    if hasattr(socket, 'LOCAL_PEERCRED'):
+        creds = sock.getsockopt(SOL_LOCAL, socket.LOCAL_PEERCRED, struct.calcsize(XUCRED))
+        version, uid = struct.unpack_from('II', creds)
+        return uid if version == 0 else None
+    return None
 
 
 class Handler(socketserver.StreamRequestHandler):

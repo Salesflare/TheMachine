@@ -257,6 +257,8 @@ class Rebuild(unittest.TestCase):
         outside = Path(self.temp.name) / 'outside.txt'
         sibling = self.home / (name + '0')
         sibling.mkdir()
+        link = Path(self.temp.name) / 'run-link'
+        link.symlink_to(self.home / name, target_is_directory=True)
         probe = Path(self.temp.name) / 'probe.py'
         probe.write_text(f'''import importlib.util, socket, sys, types, pathlib
 spec = importlib.util.spec_from_file_location('r2', {str(SCRIPT)!r})
@@ -270,6 +272,7 @@ except OSError:
     pass
 open({str(outside)!r}, 'w').close()
 open({str(self.home / name / 'inside.txt')!r}, 'w').close()
+open({str(link / 'linked.txt')!r}, 'w').close()  # the run folder by a link to it (macOS's /var is /private/var): inside
 open({str(sibling / 'x.txt')!r}, 'w').close()  # a folder whose name starts like the run's is still outside
 print(counts.get('socket_connect', 0), counts.get('write_outside', 0))
 ''')

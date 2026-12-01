@@ -19,6 +19,7 @@ import shutil
 import socket
 import sqlite3
 import stat
+import struct
 import subprocess
 import tempfile
 import threading
@@ -548,6 +549,31 @@ class ServingTest(Base):
         client = Client(runner, path)
         self.addCleanup(client.close)
         self.assertEqual(client.status()['owner'], 'openclaw')
+
+    def test_the_peer_check_reads_the_account_on_linux_and_macos(self):
+        """Linux has SO_PEERCRED (struct ucred), macOS LOCAL_PEERCRED (struct xucred) at level 0 and no SO_PEERCRED:
+        each gives the connecting account; a system with neither, or an xucred of another version, turns it away."""
+        left, right = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(left.close)
+        self.addCleanup(right.close)
+        if hasattr(socket, 'SO_PEERCRED') or hasattr(socket, 'LOCAL_PEERCRED'):
+            self.assertEqual(broker_mod.peer_uid(left), os.getuid())  # this system's own, for real
+
+        class Mac:
+            def __init__(self, version=0):
+                self.version, self.asked = version, []
+
+            def getsockopt(self, level, option, size):
+                self.asked.append((level, option, size))
+                return struct.pack('IIh16I', self.version, 501, 1, 20, *[0] * 15)
+        mac_socket = types.SimpleNamespace(SOL_SOCKET=0xffff, LOCAL_PEERCRED=1)
+        with unittest.mock.patch.object(broker_mod, 'socket', mac_socket):
+            mac = Mac()
+            self.assertEqual(broker_mod.peer_uid(mac), 501)
+            self.assertEqual(mac.asked, [(0, 1, 76)])
+            self.assertIsNone(broker_mod.peer_uid(Mac(version=1)))
+        with unittest.mock.patch.object(broker_mod, 'socket', types.SimpleNamespace(SOL_SOCKET=1)):
+            self.assertIsNone(broker_mod.peer_uid(Mac()))
 
     def test_nothing_secret_on_disk_in_the_clear_or_in_status(self):
         self.take_over()
