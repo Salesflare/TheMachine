@@ -583,10 +583,11 @@ def rebuild(run_id, route, model, fake=False, sandbox='unshare'):
 
 
 def _audit(run, route, counts):
-    allowed_dir = str(run.dir.resolve())
+    allowed_dir = os.path.realpath(run.dir)
 
     def inside_dir(path):
-        path = os.path.abspath(path)
+        # both through their links: on macOS the temp folder is /var/..., really /private/var/...
+        path = os.path.realpath(path)
         return path == allowed_dir or path.startswith(allowed_dir + os.sep)  # run1 is not inside run10
     sock = sock_name(route)
 
