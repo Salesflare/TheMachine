@@ -26,17 +26,29 @@ class SameItem(unittest.TestCase):
     def test_one_small_model_call_and_no_answer_holds_nothing_back(self):
         config = {'x': 1}
         check = same_item.checker(lambda: config)
-        with mock.patch.object(same_item, 'small_model', return_value=('openai/small', 'low')), \
+        with mock.patch.object(same_item, 'small_model', return_value=('openai/gpt-6-luna', 'low')), \
                 mock.patch.object(same_item.model_service, 'run', return_value='1') as run:
             self.assertEqual(check('fact', ['Avery moved to Lisbon in May.'], 'Avery lives in Lisbon now.'), 0)
-        self.assertEqual(run.call_args.args[2:4], ('openai/small', 'low'))
+        self.assertEqual(run.call_args.args[2:4], ('openai/gpt-6-luna', 'low'))
         self.assertIn('NEW. Avery lives in Lisbon now.', run.call_args.args[1])
-        with mock.patch.object(same_item, 'small_model', return_value=('openai/small', 'low')), \
+        with mock.patch.object(same_item, 'small_model', return_value=('openai/gpt-6-luna', 'low')), \
                 mock.patch.object(same_item.model_service, 'run', side_effect=TimeoutError):
             self.assertIsNone(check('fact', ['a'], 'b'))
         with mock.patch.object(same_item, 'small_model', return_value=None), mock.patch.object(same_item.model_service, 'run') as run:
             self.assertIsNone(check('fact', ['a'], 'b'))
             run.assert_not_called()
+
+    def test_an_uncalibrated_small_model_is_never_asked(self):
+        # Claude Code's haiku held back different items in calibration: on that route only the same words stay out
+        check = same_item.checker(lambda: {})
+        with mock.patch.object(same_item, 'small_model', return_value=('claude-cli/haiku', 'off')), \
+                mock.patch.object(same_item.model_service, 'run', return_value='1') as run:
+            self.assertIsNone(check('knowledge', ['Ann is vegetarian.'], 'Ann does not eat meat.'))
+        run.assert_not_called()
+        with mock.patch.object(same_item, 'small_model', return_value=('openai/gpt-6-luna', 'low')), \
+                mock.patch.object(same_item.model_service, 'run', side_effect=lambda *a, **k: k['usage'].append({'input': 5, 'output': 1}) or '0') as run:
+            self.assertIsNone(check('knowledge', ['Ann is vegetarian.'], 'Ann is allergic to nuts.'))
+        self.assertIsInstance(run.call_args.kwargs['usage'], list)  # what the turn used is asked for
 
     def test_the_app_gives_its_store_the_check(self):
         self.assertIn('self.store.same_item = same_item.checker(lambda: self.config)', (ROOT / 'machine' / 'main.py').read_text())

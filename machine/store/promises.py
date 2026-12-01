@@ -15,6 +15,7 @@ import graph
 import i18n
 import locale_prefs
 import mail_senders
+from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
 from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
 from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
@@ -22,6 +23,10 @@ from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT
 from machine.store.facts import SAME_ITEM_MAX
 from machine.store.voices import OWN_KINDS
 from machine.mail_quotes import PREFIX
+
+# What a save the owner's Not needed holds back tells the agent: a task that also asked for more keeps that part
+SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
+              'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 import memory_use
 import run_stamp
@@ -95,7 +100,8 @@ def owner_dropped(db, event_id, direction):
             continue
         card = promise_card(db, row['suggestion_id']) if row['status'] == 'carded' else None
         if card and card['status'] == 'rejected' and db.execute(
-                "SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='reject' AND source IN ('dashboard','telegram')", (card['id'],)).fetchone():
+                f"SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='reject' AND source IN ({','.join('?' * len(OWNER_SOURCES))})",
+                (card['id'], *OWNER_SOURCES)).fetchone():
             out.append({'id': row['id'], 'status': 'dropped', 'what': row['what']})
     return out
 
@@ -508,7 +514,8 @@ class PromisesStore:
                 place_promise(db, row['id'], area)
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
             if again:  # the owner said Not needed to this one: read again, in other words too, it stays dropped
-                return {'id': again['id'], 'status': again['status'], 'duplicate': True}
+                return {'id': again['id'], 'status': again['status'], 'duplicate': True,
+                        'note': SAID_AGAIN}
             # A plan made together ("let's do it Sunday" and the yes to it) reads as a promise from both
             # sides, in two messages: one open promise with that person for the same thing is enough
             same = lambda r: ' '.join(r['what'].split()).casefold() == what.casefold()

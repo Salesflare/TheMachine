@@ -1075,6 +1075,14 @@ names you needs a to-do"). It costs no turn of its own.
   area, so it gets no area's rules; it gets a channel's for the channels its drafts go out on and a person's when its
   words name them: their whole name as words, in any case ("Era" is not in "general"). `get_learnings` never gives a person's or organization's rule, and says the channel or area of one
   scoped to it.
+- **Forget and Not needed hold in other words.** When a note or message the owner removed a fact, rule or promise
+  from is read again (a later review, a rebuild by another model), the sign-in's small model is asked once whether
+  the new one says a removed one again: reworded, inside a longer one, in part, or a fact said again as a rule
+  (`machine/app/same_item.py`, prompt in `machine/prompts/same_item.py`). It sees only that note's or message's
+  removed items (at most 12, facts and rules together, the same people), marked as data. Yes: it is not saved, and the
+  agent is told to save any other part on its own. No small model, no answer, a small model the prompt is not
+  calibrated on (Claude Code's `haiku` held back different items), or a connected AI's facts (one id for all of them):
+  only the same words stay out. Calibrated on made-up pairs (`evals/regeneration/same_item_pairs.py`).
 
 ## What a prompt reads
 

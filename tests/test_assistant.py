@@ -418,7 +418,9 @@ class Invariants(unittest.TestCase):
             self.assertTrue(self.store.remember_fact(text,'one-note',quote=quote).get('suppressed'),text)
         self.assertNotIn('suppressed',self.store.remember_fact('Keep replies short.','one-note','draft',quote='Keep replies short'))
         # the owner removed what it says, not its kind: a forgotten fact said again as a rule stays out
-        self.assertTrue(self.store.remember_fact('Offer Ann only vegetarian options.','one-note','draft',quote='Ann is vegetarian').get('suppressed'))
+        rule=self.store.remember_fact('Offer Ann only vegetarian options.','one-note','draft',quote='Ann is vegetarian')
+        self.assertTrue(rule.get('suppressed'))
+        self.assertIn('save only that other part, on its own',rule['note'])  # a "plus more" item keeps its extra part
         self.assertEqual({a[0] for a in asked},{'knowledge'})  # facts and rules together
         self.assertEqual(next(a[1] for a in asked if a[2]=='Ann is allergic to nuts.'),('Ann is vegetarian.','Avery moved to Lisbon in May.'))
         self.assertEqual(sorted(self.store.facts_text().splitlines()),['- Ann is allergic to nuts.'])

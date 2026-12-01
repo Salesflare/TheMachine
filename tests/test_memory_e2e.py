@@ -271,6 +271,20 @@ class MemoryEndToEnd(unittest.TestCase):
         other = self.store.remember_fact('Ann Example books Lufthansa for the whole team now.', 'ai:c1', about=[ANN], source='ai:Helper', side='work')
         self.assertNotIn('suppressed', other)
 
+    def test_a_connected_ai_fact_that_overlaps_a_forgotten_one_is_saved_even_with_the_small_model(self):
+        """Lasting knowledge (R2b review): a connected AI's facts share one id (ai:<connection>) for as long as it is
+        connected, so the small model's same-item check would compare a new fact with every fact ever forgotten from
+        it. Only the same words stay out there: a later fact that overlaps a forgotten one is saved, and the model is
+        never asked, even when it would say "the same"."""
+        asked = []
+        self.store.same_item = lambda kind, removed, new: asked.append(new) or 0  # a model that calls everything the same
+        self.app.action('forget_fact', {'id': self.ai_fact()}, owner_dashboard=True)
+        self.assertTrue(self.store.remember_fact(AI_FACT, 'ai:c1', about=[ANN], source='ai:Helper', side='work').get('suppressed'))
+        later = self.store.remember_fact(AI_FACT.rstrip('.') + ', and now also for the whole team.', 'ai:c1', about=[ANN],
+                                         source='ai:Helper', side='work')
+        self.assertNotIn('suppressed', later)
+        self.assertEqual(asked, [])
+
     def test_a_personal_fact_stays_out_of_work_and_the_team_and_an_ais_fact_is_not_the_owners(self):
         mia = self.private_chat(MIA_SAID, 901, MIA_FACT, about=[MIA])
         self.assertEqual(mia['about'], [MIA])

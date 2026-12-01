@@ -446,6 +446,9 @@ def replaced_facts(db, replaces):
 SAME_ITEM_MAX = 12  # the removed facts of one note one check reads, newest first
 
 
+# What a save a Forget holds back tells the agent: a fact that also said more keeps that part, saved on its own
+FORGOTTEN_AGAIN = ('Not saved: the owner forgot this from that note. Leave it out, also of a voice or a condensed fact. '
+                   'If it also says something else, save only that other part, on its own.')
 KNOWLEDGE = ('fact', 'draft')  # a fact and a rule: the owner removed what it says, not its kind
 
 
@@ -644,6 +647,9 @@ class FactsStore:
                                                        (str(decision_id),)) if ' '.join(r['text'].casefold().split()) == text.casefold()), None)
             if exact:
                 return exact
+            if str(decision_id).startswith('ai:'):
+                # a connected AI's facts share one id (ai:<connection>) across months: only the same words stay out
+                return None
             try:  # who, as node ids (the names and addresses a caller gives resolve as the save will)
                 people = self.fact_subjects(db, about, self.own_config()) if about and storage == 'fact' else []
             except (ValueError, OwnerError):
@@ -723,8 +729,7 @@ class FactsStore:
                 quote = None
             if not originals:
                 if again:
-                    return {'id': again['id'], 'suppressed': True, 'note': 'Not saved: the owner forgot this from that note. Leave it out, '
-                                                                          'also of a voice or a condensed fact.'}
+                    return {'id': again['id'], 'suppressed': True, 'note': FORGOTTEN_AGAIN}
                 if contact and not by_ai and not notes:  # on the person's record when certain who (contact_facts.py)
                     moved = self.contact_move(db, text, decision_id, note['suggestion_id'], about)
                     if moved:

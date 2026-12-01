@@ -189,3 +189,24 @@ HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('knowledge', 'Use "Hi" not "Dear" in emails.', 'The owner signs emails with Best.'),
     ('knowledge', 'Rui is the main contact at Umbrella.', 'Keep Umbrella updates under five lines.'),
 )]
+
+# The other removed items of a note or message, around a pair's removed one (same_item_calibrate.listed): made up,
+# about no one and nothing in the pairs, so none is said again by a pair's new item.
+FILLERS = {
+    'knowledge': [
+        'Zora Quill collects vintage typewriters.', 'Pellworth Ltd renews its lease in October.',
+        'Quentin Fairbanks studied in Leuven.', 'The Brixley account is billed in pounds.',
+        'Ysolde has a sailing boat in Nieuwpoort.', 'Torvald Imports closes for two weeks in August.',
+        'Fennimore runs the Oslo warehouse.', 'The Kestrel project uses Jira.',
+        'Always attach the Pellworth price list as a PDF.', 'Write to Zora Quill in German.',
+        'Never book Quentin Fairbanks before 10 am.', 'Sign Brixley mails with the full company name.',
+        'Keep Torvald Imports updates to one paragraph.', 'Put the Kestrel ticket number in the subject.',
+    ],
+    'promise': [
+        'send Zora the signed lease', 'book the Pellworth site visit', 'ask Quentin for the audit report',
+        'renew the Brixley domain', 'call Ysolde about the boat insurance', 'order the Torvald samples',
+        'share the Oslo floor plan with Fennimore', 'close the Kestrel sprint', 'pay the Pellworth deposit',
+        'update the Brixley contact sheet', 'print the Torvald catalog', 'archive the Kestrel tickets',
+        'translate the Zora brochure', 'return the Quentin loan laptop',
+    ],
+}

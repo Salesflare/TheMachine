@@ -419,6 +419,7 @@ class Promises(unittest.TestCase):
         self.app().action('promise_close', {'id': promise, 'status': 'dropped'}, owner_dashboard=True)
         again = self.record(what='get the signed contract over by Friday')
         self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
+        self.assertIn('save only that other task, on its own', again['note'])  # a task that asks for more keeps the rest
         self.assertEqual(self.record(what='send the signed contract and the invoice')['status'], 'open')  # the model: another task
         mine = self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner', 'what': 'send the deck'})
         self.app().action('promise', {'id': mine['id'], 'status': 'dropped', 'reason': 'They called it off'})
