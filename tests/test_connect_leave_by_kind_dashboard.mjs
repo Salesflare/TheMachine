@@ -8,11 +8,15 @@ const {chromium}=await import('./browser.mjs');
 // Connections, a setup open (a source's form, a sign-in, a run): another kind in the side list opens that kind and
 // leaves the setup, as its Back does. The setup's form used to keep its kind on screen, so a click in the side list did
 // nothing until Back. A run under way stops (connect_cancel), as ‹ Connections stops it. On a phone the side list is
-// hidden while a setup is open; ‹ Connections leaves it. SHOTS=<folder> saves each width.
+// hidden while a setup is open; ‹ Connections leaves it. A way in from elsewhere to a kind (To-dos' Details, a
+// #connections=<kind> link) leaves it too; + Add shows it. SHOTS=<folder> saves each width.
 const dashboard=await dashboardPage();
 const S=(name,label,group,extra={})=>({name,service:name,label,group,what:'What '+label+' brings in.',connected:0,broker:false,...extra});
 const sources=[S('gmail','Gmail','mail',{signin:true}),S('imap','Other email','mail',{form:{ask:[['email','Email address']],secret:'Password',scope:true},last:1}),
  S('linkedin','LinkedIn','chat',{form:{scope:true,company:'Acme'}}),S('zoom','Zoom','meetings'),S('rss','RSS feeds','other')];
+// one feed connected and checked, so To-dos shows its all-clear with Details
+const checked=new Date(Date.now()-5*60000).toISOString(),connectors=[{id:'f1',service:'rss',group:'other',card_title:'Example feed',display_name:'Example feed',boundary:'personal',
+ last_success:checked,last_sync_signals:1,sync_activity:[],failures_24h:0,read_window:{},total:4,signals_24h:1,pending:0}];
 const actions=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -20,7 +24,8 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  const logo=/^\/brand\/(logos\/[a-z_]+\.(svg|png)|avatar\.png)$/.exec(url.pathname);
  if(logo){const file=logo[1]==='avatar.png'?'../brand/app-icon-192.png':'../dashboard/'+logo[1];res.setHeader('Content-Type',file.endsWith('.svg')?'image/svg+xml':'image/png');
   try{res.end(await readFile(new URL(file,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{total:12,pending:0,last_completed:checked},review_runs:[],
+  check:{reviewed:checked,waiting:0,reviewing:false,reading:false,phase:null}}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);actions.push(call);
   if(call.action==='connect_sources'){res.end(JSON.stringify({saveable:true,sources,suggested:[],codex:{status:'signed_out'}}));return}
   if(call.action==='connect_start'||call.action==='connect_poll'){res.end(JSON.stringify({session:'s1',state:'running',label:'Zoom',source:'zoom',lines:['Checking the account']}));return}
@@ -84,6 +89,18 @@ try{
   v=await kind('meetings');
   assert.deepEqual([v.title,v.view,v.tiles],['Meetings','grid',['Zoom']],`${tag}: back in Meetings, no run`);
   assert.ok(v.scroll<=v.width,`${tag}: no sideways scroll`);
+  // from elsewhere, with a form left open: To-dos' Details opens Checks, a link opens its kind (+ Add keeps the setup)
+  await kind('chat');await page.locator('#connect-add [data-connect="linkedin"]').click();await quiet(page);
+  await page.locator('nav [data-tab="inbox"]').click();await page.locator('#suggestions .all-clear [data-clear-more]').click();
+  await page.locator('#suggestions .all-clear [data-check-details]').click();await page.locator('#health').waitFor();await quiet(page);v=await look(page);
+  assert.deepEqual([v.title,v.on,v.view],['Checks','reviews','grid'],`${tag}: Details opens Checks and leaves the form`);
+  await shot('details');
+  await kind('chat');await page.locator('#connect-add [data-connect="linkedin"]').click();await quiet(page);
+  await page.evaluate(()=>{location.hash='#connections=mail'});await page.locator('#conn-title',{hasText:'Email'}).waitFor();await quiet(page);v=await look(page);
+  assert.deepEqual([v.title,v.view,v.tiles],['Email','grid',['Gmail','Other email']],`${tag}: #connections=mail opens Email and leaves the form`);
+  await kind('chat');await page.locator('#connect-add [data-connect="linkedin"]').click();await quiet(page);
+  await page.evaluate(()=>showTab('health','add'));await quiet(page);v=await look(page);
+  assert.deepEqual([v.title,v.view],['Chat','form'],`${tag}: + Add shows the setup under way`);
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
