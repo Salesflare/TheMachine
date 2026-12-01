@@ -390,7 +390,7 @@ test('inject: notification access asks the Machine for the phone\'s token with t
   assert.equal((await p.win.machinePhone.notificationAccess()).state, 'on');
   const post = p.calls.find(c => c.method === 'POST');
   assert.equal(post.headers['X-CSRF-Token'], 'c1');
-  assert.deepEqual(post.body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa'}});
+  assert.deepEqual(post.body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa', notes: true}});
   const handed = sent.find(q => q.ask === 'notesToken');
   assert.deepEqual([handed.token, handed.device], ['tmph1_' + 'a'.repeat(43), 'ph_00000000000000bb']);
   assert.equal(sent.find(q => q.ask === 'notes' && q.show).show, true);
@@ -421,10 +421,13 @@ test('inject: calls are their own connection: their own ask, the same token path
     : real(url, opts);
   await p.run({base, device});
   assert.equal(await p.win.machinePhone.callState(), 'off');
+  assert.equal(await p.win.machinePhone.noteState(), 'off');  // from the phone: no yes to notifications here
   assert.equal(p.calls.length, 0);
   assert.equal((await p.win.machinePhone.callAccess()).state, 'on');
-  assert.deepEqual(p.calls.find(c => c.method === 'POST').body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa'}});
+  // registered for its calls alone: the Machine shows its notifications as off from the start
+  assert.deepEqual(p.calls.find(c => c.method === 'POST').body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa', notes: false}});
   assert.ok(sent.find(q => q.ask === 'notesToken'));
+  assert.equal(await p.win.machinePhone.noteState(), 'off');  // calls on never makes notifications on
   // asking for calls never asks for notification access, nor the other way round
   assert.deepEqual(sent.filter(q => q.show).map(q => q.ask), ['calls']);
 

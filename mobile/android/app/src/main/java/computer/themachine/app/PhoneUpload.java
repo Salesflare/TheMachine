@@ -262,10 +262,10 @@ public class PhoneUpload extends JobService {
         return false;
     }
 
-    /** Notification access off while the owner said yes to notifications (the card says so). A phone that only
-     *  sends its calls never says it is off: it never asked for that access. */
+    /** Notifications not on for this phone: no yes to them yet (a phone that only sends its calls), or Android's access
+     *  off since. The Machine's card, tile and Needs you say so (phone_app.access_off_items). */
     static boolean accessOff(Context c) {
-        return consented(c) && !NotificationReader.allowed(c);
+        return !consented(c) || !NotificationReader.allowed(c);
     }
 
     /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). */

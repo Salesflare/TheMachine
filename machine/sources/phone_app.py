@@ -81,12 +81,14 @@ def new_account(config):
     return {'id': name, 'service': 'android', 'transport': TRANSPORT, 'boundary': 'personal:phone', 'poll_seconds': 15}
 
 
-def register(store, label, replaces=None):
+def register(store, label, replaces=None, notes=True):
     """A new phone: (device id, token). The token is shown once, to the app that asked; only its hash stays
     (Store.phone_register). replaces: the same phone's earlier device id (the app set up again), which ends. More than
-    PHONES_MAX: the oldest ends."""
+    PHONES_MAX: the oldest ends. notes False: set up for its calls alone, its notifications off from the start (the
+    card, the tile and Needs you say so until the phone says they are on)."""
     device, token = 'ph_' + secrets.token_hex(8), TOKEN_PREFIX + secrets.token_urlsafe(32)
-    store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX)
+    store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX,
+                         access_off=not notes)
     return device, token
 
 

@@ -330,15 +330,16 @@ class EventsStore:
                            'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
             return {'observations_before':len(originals), 'signals_after':len(events), 'removed':len(originals)-len(events)}
 
-    def phone_register(self, device, token_hash, label, replaces=None, keep=10):
+    def phone_register(self, device, token_hash, label, replaces=None, keep=10, access_off=False):
         """A phone of The Machine app (machine/sources/phone_app.py): only its token's hash is kept. replaces: the same
         phone's earlier device id, which ends; what it sent that wasn't read yet stays (the same phone's). Beyond `keep`
-        live phones the oldest ends."""
+        live phones the oldest ends. access_off: its notifications are off from the start (set up for its calls)."""
         with self.connect() as db:
             if replaces:
                 self.phone_revoke(replaces, 'replaced', db, drop_unread=False)
-            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why) '
-                       'VALUES(?,?,?,?,NULL,0,NULL,NULL)', (device, token_hash, label, now()))
+            at = now()
+            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why,access_off_at) '
+                       'VALUES(?,?,?,?,NULL,0,NULL,NULL,?)', (device, token_hash, label, at, at if access_off else None))
             for row in db.execute('SELECT id FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at DESC,rowid DESC').fetchall()[keep:]:
                 self.phone_revoke(row['id'], 'too_many', db)
 

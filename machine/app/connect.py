@@ -90,9 +90,17 @@ class ConnectApp:
                 found['codex'] = {'status': codex_signin.status(self.config)}
             # Android: a new phone connects from The Machine's own app (machine/sources/phone_app.py); pairing the
             # OpenClaw app with a setup code stays the other way (its hosted_signin), and phones paired so keep working
+            # The app's phones count as connected for notifications only while one says they are on (a phone set up for
+            # its calls alone, or with Android's access turned off since, doesn't): as on its card and in Needs you
+            notes = None
+            if phone_app.app_account(self.config):
+                with self.store.connect() as db:
+                    notes = any(not p['access_off'] for p in phone_app.phones(db))
             for source in found['sources']:
                 if source['service'] == 'android':
                     source['phone_app'] = True
+                    if notes is False:
+                        source['connected'] = max(0, source['connected'] - 1)
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first
             failed = [v['source'] for v in sessions.values() if v['state'] == 'failed']
             found['suggested'] = self.connect_suggested([x for x in found['sources'] if hosted or not x.get('broker')], failed)

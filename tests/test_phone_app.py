@@ -328,22 +328,25 @@ class Actions(unittest.TestCase):
         folder = Path(temp.name)
         self.config_path = folder / 'config.json'
         self.config_path.write_text(json.dumps({'accounts': [{'id': 'phone', 'service': 'gmail'}]}))
-        self.followed, self.adopted = [], []
-        running = {'accounts': [{'id': 'phone', 'service': 'gmail'}]}
+        # the real running app (App.accounts_follow_action, follow_config, adopt_accounts), not started: no collectors
+        self.app = object.__new__(machine_main.App)
+        self.app.config, self.app.config_path = {'accounts': [{'id': 'phone', 'service': 'gmail'}]}, self.config_path
+        self.app.config_stamp = self.config_path.stat().st_mtime_ns
+        self.app.store = machine_main.Store(folder / 'events.sqlite3')
+        self.adopted = []
+        real = self.app.adopt_accounts
+        self.app.adopt_accounts = lambda accounts, keys, inside: (self.adopted.extend(a['id'] for a in accounts), real(accounts, keys, inside))
+        self.act = lambda name, args, dashboard=True: self.app.phone_notifications_action(name, args, dashboard)
 
-        def follow(name, args):  # as follow_config: the file's new accounts taken while nothing else in it differs
-            self.followed.append(name)
-            saved = json.loads(self.config_path.read_text())
-            if self.takes:
-                running['accounts'] += [a for a in saved['accounts'] if a['id'] not in {b['id'] for b in running['accounts']}]
+    def running(self):
+        return [a['id'] for a in self.app.config['accounts']]
 
-        def adopt(accounts, keys, inside):
-            self.adopted += [a['id'] for a in accounts]
-            running['accounts'] += accounts
-        self.takes = True
-        self.app = types.SimpleNamespace(store=machine_main.Store(folder / 'events.sqlite3'), config_path=self.config_path,
-                                         config=running, accounts_follow_action=follow, adopt_accounts=adopt)
-        self.act = lambda name, args, dashboard=True: PhoneNotificationsApp.phone_notifications_action(self.app, name, args, dashboard)
+    def saved(self):
+        return [a['id'] for a in json.loads(self.config_path.read_text())['accounts']]
+
+    def phones(self):
+        with self.app.store.connect() as db:
+            return phone_app.phones(db)
 
     def test_register_makes_the_account_once_and_answers_the_apps_contract(self):
         with self.assertRaises(OwnerError):
@@ -355,8 +358,8 @@ class Actions(unittest.TestCase):
         self.assertEqual(again['account'], 'phone-2')
         accounts = json.loads(self.config_path.read_text())['accounts']
         self.assertEqual([a['transport'] for a in accounts if a.get('service') == 'android'], [phone_app.TRANSPORT])
-        self.assertEqual(self.followed, ['accounts_follow', 'accounts_follow'])
-        self.assertEqual(self.adopted, [])  # taken by accounts_follow itself
+        self.assertEqual(self.adopted, ['phone-2'])  # taken once; accounts_follow never takes an Android account (LIVE_SKIP)
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
         with self.app.store.connect() as db:
             self.assertEqual([p['label'] for p in phone_app.phones(db)], ['Galaxy'])
         self.act('phone_notifications_remove', {'id': again['id']})
@@ -366,31 +369,46 @@ class Actions(unittest.TestCase):
             self.act('phone_notifications_remove', {'id': '../x'})
 
     def test_the_running_app_reads_the_account_before_a_token_goes_out(self):
-        # accounts_follow takes nothing while something else in config.json differs from the running config: the
-        # account is taken on its own, so the phone's uploads aren't answered 410 turned_off (the app would forget its
-        # token and the Connections page would never see the phone)
-        self.takes = False
+        # uploads are checked against the running config: a token for an account only in config.json gets 410
+        # turned_off, the app forgets it, and the Connections page never sees the phone. Also while something else in
+        # the file differs from the running config (accounts_follow then takes nothing at all).
+        self.config_path.write_text(json.dumps({'accounts': [{'id': 'phone', 'service': 'gmail'}], 'language': 'nl'}))
         first = self.act('phone_notifications_register', {'label': 'Moto G'})
-        self.assertEqual(self.adopted, ['phone-2'])
-        self.assertIn('phone-2', [a['id'] for a in self.app.config['accounts']])
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
         self.assertIsNotNone(phone_app.app_account(self.app.config))
-        # saved before but never taken (an earlier Machine's register): the next register takes it, once
+        self.assertEqual(phone_app.accept(self.app.store, self.app.config, first['token'], b'{"notifications": []}')['accepted'], 0)  # not 410
+        # saved before but never taken (an earlier Machine's register, then never restarted): the next register takes it
         self.app.config['accounts'] = [a for a in self.app.config['accounts'] if a['id'] != 'phone-2']
         self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': first['id']})
-        self.assertEqual(self.adopted, ['phone-2', 'phone-2'])
+        self.assertEqual(self.running(), ['phone', 'phone-2'])
         self.act('phone_notifications_register', {'label': 'Moto G'})
-        self.assertEqual(self.adopted, ['phone-2', 'phone-2'])
-        self.assertEqual([a['id'] for a in json.loads(self.config_path.read_text())['accounts']], ['phone', 'phone-2'])
+        self.assertEqual(self.adopted, ['phone-2', 'phone-2'])  # once each time it was missing, never twice
+        self.assertEqual(self.saved(), ['phone', 'phone-2'])
 
     def test_register_fails_visibly_when_the_running_app_cant_take_the_account(self):
-        def fails(name, args):
+        def fails(accounts, keys, inside):
             raise RuntimeError('busy')
-        self.app.accounts_follow_action = fails
+        self.app.adopt_accounts = fails
+        # made just now: no token, and the account goes again
         with self.assertRaises(OwnerError):
             self.act('phone_notifications_register', {'label': 'Moto G'})
-        self.assertEqual(json.loads(self.config_path.read_text())['accounts'], [{'id': 'phone', 'service': 'gmail'}])
-        with self.app.store.connect() as db:
-            self.assertEqual(phone_app.phones(db), [])  # no token that would only ever get 410
+        self.assertEqual(self.saved(), ['phone'])
+        self.assertEqual(self.phones(), [])  # no token that would only ever get 410
+        # saved before but not running: also no token (it would get 410 the same way), and the saved account stays
+        saved = json.loads(self.config_path.read_text())
+        saved['accounts'].append(phone_app.new_account(saved))
+        self.config_path.write_text(json.dumps(saved))
+        with self.assertRaises(OwnerError):
+            self.act('phone_notifications_register', {'label': 'Moto G'})
+        self.assertEqual(self.saved(), ['phone', 'phone-2'])
+        self.assertEqual((self.running(), self.phones()), (['phone'], []))
+
+    def test_a_phone_set_up_for_its_calls_shows_its_notifications_off_until_it_says_otherwise(self):
+        calls = self.act('phone_notifications_register', {'label': 'Moto G', 'notes': False})
+        self.assertEqual([p['access_off'] for p in self.phones()], [True])
+        self.assertEqual(len(phone_app.access_off_items([{'transport': 'app-feed', 'phones': self.phones()}])), 1)
+        self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': calls['id']})  # an older app: no notes
+        self.assertEqual([p['access_off'] for p in self.phones()], [False])
 
 
 class Disconnect(unittest.TestCase):

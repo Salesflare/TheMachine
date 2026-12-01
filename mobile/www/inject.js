@@ -134,20 +134,23 @@
     // quietly when access is allowed but the phone has no token yet; a phone removed on the Machine waits for a tap.
     // The phone's calls are their own connection, from their own page (the app's CallLogReader): the app's own screen,
     // then Android's call log question, then the same token as notifications. {state: 'on'|'off'|'blocked'}: blocked
-    // once Android won't ask again (only its settings change it). callState: 'on' or 'off', asking nothing.
+    // once Android won't ask again (only its settings change it). callState and noteState: 'on' or 'off', each from the
+    // phone itself and asking nothing. A phone set up for its calls alone registers with notes false, so the Machine
+    // shows its notifications as off from the start.
     if (android) {
-      const token = async r => {
+      const token = async (r, notes = true) => {
         if (!r || r.state !== 'token') return {state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'};
         try {
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
-            replaces: typeof r.replaces === 'string' ? r.replaces : null});
+            replaces: typeof r.replaces === 'string' ? r.replaces : null, notes});
           if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
-          return token(await ask('notesToken', {token: got.token, device: got.id}));
+          return token(await ask('notesToken', {token: got.token, device: got.id}), notes);
         } catch (e) { return {state: 'off'}; }
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
-      window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}));
+      window.machinePhone.callAccess = async () => token(await ask('calls', {show: true}), false);
       window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
+      window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it

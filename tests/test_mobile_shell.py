@@ -119,11 +119,12 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('callsOn(reply, callsId)', answered)
         self.assertIn('again ? "off" : "blocked"', answered)
         self.assertIn('answer(reply, id, "token", null, PhoneUpload.device(c));', method('callsOn'))
-        # the token kept for either yes; calls-only never says notification access is off
+        # the token kept for either yes; a calls-only phone says its notifications are off (card, tile, Needs you),
+        # on every post, calls' too
         self.assertIn('machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls"))', upload)
         self.assertIn('if (!linked(c, machine)) return false;', upload)
-        self.assertIn('return consented(c) && !NotificationReader.allowed(c);', upload)
-        self.assertNotIn('!NotificationReader.allowed(c))', upload.replace('return consented(c) && !NotificationReader.allowed(c);', ''))
+        self.assertIn('return !consented(c) || !NotificationReader.allowed(c);', upload)
+        self.assertEqual(upload.count(', accessOff(c)));'), 2)
 
     def test_ios_build_only_by_hand(self):
         flow = (ROOT / '.github/workflows/ios.yml').read_text()

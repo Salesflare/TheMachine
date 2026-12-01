@@ -16,6 +16,10 @@ const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ // the robot and the services' logos, as the Machine serves them (machine/config.py), so screenshots show them
+ const logo=url.pathname==='/brand/avatar.png'?'brand/app-icon-192.png':url.pathname.match(/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/)?.[1];
+ if(logo){try{const file=await readFile(new URL('../'+(logo.startsWith('logos/')?'dashboard/':'')+logo,import.meta.url));
+  res.setHeader('Content-Type',logo.endsWith('.svg')?'image/svg+xml':'image/png');res.end(file)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
@@ -33,7 +37,7 @@ const server=createServer(async(req,res)=>{
    {name:'stripe',service:'stripe',group:'customers',label:'Stripe',what:'Payments.',connected:0,broker:false,hosted_signin:'stripe'},
    {name:'intercom',service:'intercom',group:'customers',label:'Intercom',connected:0,broker:false,account_page:'source-intercom',hosted_signin:'intercom'},
    {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp'},
-   {name:'android',service:'android',group:'other',label:'Android phone',connected:0,broker:false,hosted_signin:'android',phone_app:true},
+   {name:'android',service:'android',group:'other',label:'Android notifications',connected:0,broker:false,hosted_signin:'android',phone_app:true},
    {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:0,broker:false,phone_app:true},
    {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'}]}));return}
   res.end('{}');return}
@@ -138,15 +142,18 @@ try{
   await box(page).getByRole('button',{name:'Get a code'}).click();
   await box(page).getByText('WXYZ-1234').waitFor({timeout:10000});
   assert.deepEqual([posted.at(-1).way,posted.at(-1).phone],['code','+32 470 12 34 56']);
-  // The phone: The Machine app on it reads its notifications; no setup code, no sign-in away from here
+  // The phone: The Machine app on it reads its notifications; no setup code, no sign-in away from here. A phone set up
+  // for its calls alone (its notifications off) doesn't make this page Connected.
+  connectors=[{id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phones:[{id:'ph_00000000000000bb',label:'Pixel 9',last_seen:null,access_off:true}]}];
   await page.goto('about:blank');await page.goto(base+'/#connections=other');const sent=posted.length;
   await box(page).locator('[data-connect-signin="android"]').click();
   await box(page).getByText('Open The Machine app on your phone and allow notification access.').waitFor();
   assert.equal(await box(page).locator('input[name="signin-scope"], img.connect-qr, [data-signin-go]').count(),0,'no Work or Personal, code or sign-in for a phone');
   assert.equal(posted.length,sent);
-  assert.equal(await box(page).locator('h3').innerText(),'Android phone');
+  assert.equal(await box(page).locator('h3').innerText(),'Android notifications');
   assert.equal(await box(page).getByRole('link',{name:'Google Play'}).getAttribute('href'),PLAY);
   await shot(page,`android-phone-${tag}`);
+  connectors=[];
   // The phone's calls: their own page beside it, The Machine app's only (no OpenClaw way)
   await box(page).getByRole('button',{name:'Back'}).click();
   await box(page).locator('[data-connect-signin="android_calls"]').click();
@@ -197,41 +204,66 @@ try{
   if(first)await shot(page,`add-list-${tag}`);
   await context.close();
  }
- // In The Machine app on the phone: each page asks only for its own access. Back from Android's settings the page
- // shows Connected once the Machine (notifications) or the phone (calls) says so; still off, it says what to do next.
+ // In The Machine app on the phone: each page asks only for its own access, and is Connected by its own state from the
+ // phone. Back from Android's settings it shows Connected, or says what to do next; back in front it asks again.
+ const callsOnly={id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phones:[{id:'ph_00000000000000bb',label:'Pixel 9',last_seen:null,access_off:true}]};
  for(const [width,height] of shots?[[390,844],[1440,900]]:[[390,844]]){
   const context=await browser.newContext({viewport:{width,height},userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile TheMachineApp/15',isMobile:true,hasTouch:true}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
-  await context.addInitScript(()=>{window.asks=[];const said={notes:'off',calls:'off'};window.answer=(k,v)=>said[k]=v;
+  await context.addInitScript(()=>{if(location.protocol!=='http:')return;  // not about:blank
+   window.asks=[];const said={notes:'off',calls:'off',...JSON.parse(sessionStorage.said||'{}')};  // the phone's, across loads
+   window.answer=(k,v)=>{said[k]=v;sessionStorage.said=JSON.stringify(said)};
    window.machinePhone={settings:async()=>{window.asks.push('settings');return {state:'ok'}},callState:async()=>said.calls==='on'?'on':'off',
+    noteState:async()=>said.notes==='on'?'on':'off',
     notificationAccess:async()=>{window.asks.push('notes');return {state:said.notes}},callAccess:async()=>{window.asks.push('calls');return {state:said.calls}}}});
+  // gone, and done fading out (its transition), before a screenshot
+  const toastShown=async()=>{const shown=await page.evaluate(()=>document.querySelector('#toast')?.classList.contains('show'));
+   if(!shown)await page.waitForFunction(()=>getComputedStyle(document.querySelector('#toast')).visibility==='hidden');return shown};
   connectors=[];
   await page.goto(base+'/#connections=other');
+  await box(page).locator('[data-connect-signin="android_calls"] img[src="brand/logos/mono/phone.svg"]').waitFor();
   await box(page).locator('[data-connect-signin="android_calls"]').click();
   await box(page).getByText('Reads the calls on this phone.').waitFor();
   await page.evaluate(()=>window.answer('calls','blocked'));
   await box(page).getByRole('button',{name:'Allow call log access'}).click();
   await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not on yet'));
   assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings'],'blocked: the app\'s settings page');
+  // allowed: the phone registers for its calls alone, so the Machine has it with its notifications off
+  connectors=[callsOnly];
   await page.evaluate(()=>window.answer('calls','on'));
   await box(page).getByRole('button',{name:'Allow call log access'}).click();
-  await box(page).getByText('Connected: Android calls').waitFor();
+  await box(page).getByText('Connected: Pixel 9').waitFor({timeout:10000});
+  await box(page).getByRole('button',{name:'Open its card'}).waitFor();
+  assert.equal(await toastShown(),false,'no "Not on yet" left beside Connected');
   await shot(page,`android-calls-on-${width}x${height}`);
   assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings','calls'],'never notification access from the calls page');
-  await box(page).getByRole('button',{name:'Back'}).click();
+  // back in front after its access went off in Android's settings: the page asks the phone again
+  await page.evaluate(()=>{window.answer('calls','off');dispatchEvent(new Event('focus'))});
+  await box(page).getByRole('button',{name:'Allow call log access'}).waitFor();
+  await page.evaluate(()=>window.answer('calls','on'));
+  // after a reload, calls on: the notifications page is still not connected (the phone says they are off)
+  await page.goto('about:blank');await page.goto(base+'/#connections=other');
   await box(page).locator('[data-connect-signin="android"]').click();
   await box(page).getByText('Reads the notifications on this phone.').waitFor();
+  await box(page).getByRole('button',{name:'Allow notification access'}).waitFor();
+  assert.equal(await box(page).getByText(/^Connected/).count(),0);
+  await shot(page,`android-notes-after-calls-${width}x${height}`);
   await box(page).getByRole('button',{name:'Allow notification access'}).click();
   await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not on yet'));
-  // allowed: the Machine's card for the phone shows once it reads the account
-  connectors=[{id:'phone',service:'android',transport:'app-feed',display_name:'Android notifications',phones:[{id:'ph_00000000000000bb',label:'Pixel 9',last_seen:null,access_off:false}]}];
+  // allowed: Connected once the Machine's card has the phone with its notifications on
+  connectors=[{...callsOnly,phones:[{...callsOnly.phones[0],access_off:false}]}];
   await page.evaluate(()=>window.answer('notes','on'));
   await box(page).getByRole('button',{name:'Allow notification access'}).click();
   await box(page).getByText('Connected: Pixel 9').waitFor({timeout:10000});
   await box(page).getByRole('button',{name:'Open its card'}).waitFor();
+  assert.equal(await toastShown(),false,'no "Not on yet" left beside Connected');
   await shot(page,`android-notes-on-${width}x${height}`);
-  assert.deepEqual(await page.evaluate(()=>window.asks),['calls','settings','calls','notes','notes'],'never the call log from the notifications page');
+  assert.deepEqual(await page.evaluate(()=>window.asks),['notes','notes'],'never the call log from the notifications page');
+  // and the calls page, still on
+  await box(page).getByRole('button',{name:'Back'}).click();
+  await box(page).locator('[data-connect-signin="android_calls"]').click();
+  await box(page).getByText('Connected: Pixel 9').waitFor();
   connectors=[];await context.close();
  }
  assert.deepEqual(errors,[]);
