@@ -16,7 +16,7 @@ Ouvrez les **Paramètres** avec la roue dentée en haut. Voici les onglets :
 - **Notifications** : où vous recevez les notifications, et vos heures de travail. Consultez [Notifications](notifications.md) et [Heures de travail](work-hours.md).
 - **Rédaction** : vos signatures et votre façon d’écrire. Consultez [Rédaction](writing.md).
 - **Compétences** : les guides que suit votre Machine. Consultez [Compétences](skills.md).
-- **Applis** : les applis de The Machine pour votre téléphone et votre ordinateur, puis Claude, ChatGPT et les autres IA que vous avez connectées, ainsi que ce que chacune peut faire. Sur un ordinateur, la liste comprend l’appli de bureau pour Windows, Mac et Linux, avec **Télécharger** pour chacune, et indique celle pour **Cet ordinateur**. Consultez [L’application mobile](mobile-app.md), [L’application de bureau](desktop-app.md) et [Connecter d’autres IA](ai-connections.md).
+- **Applis** : les applis de The Machine pour votre téléphone et votre ordinateur, puis Claude, ChatGPT et les autres IA que vous avez connectées, ainsi que ce que chacune peut faire. Sur un ordinateur, la liste comprend l’appli de bureau pour Windows, Mac et Linux, avec **Télécharger** pour chacune, et indique celle pour **Cet ordinateur**. Consultez [L’app mobile](mobile-app.md), [L’application de bureau](desktop-app.md) et [Connecter d’autres IA](ai-connections.md).
 - **Modèle** : l’IA qui lit et rédige pour vous, et ses limites. Consultez [Modèle](model.md). Vous trouverez aussi **Codex et Claude Code** : consultez [Transférer à Claude Code ou Codex](hand-to-agent.md). Et **Recherche par le sens**, plus bas.
 
 Un onglet sans contenu est masqué.
