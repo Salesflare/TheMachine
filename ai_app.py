@@ -43,6 +43,7 @@ from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
+from machine.store import row_sides
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -439,6 +440,11 @@ class AiApp:
         want = area or (None if allowed == 'both' else allowed)
         return {a['id'] for a in self.config.get('accounts', []) if want is None or graph.account_side(a) == want}, want
 
+    def ai_promise_ok(self, promise, want):
+        """Whether a promise is in the area a call sees (want None: both): the review's word on it, else its mailbox's
+        (row_sides.promise_side), as a to-do's People lines judge it."""
+        return want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want
+
     def ai_card_area(self, account_ids, pinned=None):
         if pinned == 'personal':  # the owner's own life on a work mailbox (todo_areas.py)
             return 'personal'
@@ -597,7 +603,7 @@ class AiApp:
         return ai_experience.Rules(db, ids, want, connection.get('messages'), CHANNEL_KINDS, mark, ai_access.SECURITY_CODE)
 
     def ai_tool_list_promises(self, connection, args):
-        ids, want = self.ai_accounts(connection, args.get('area'))
+        want = self.ai_accounts(connection, args.get('area'))[1]
         direction = args.get('direction')
         if direction not in (None, '', 'mine', 'theirs'):
             raise ValueError('direction is mine or theirs')
@@ -606,7 +612,7 @@ class AiApp:
         for p in self.store.promises():
             if p['state'] not in ('open', 'card') or (direction and p['direction'] != direction):
                 continue
-            if want is not None and p['account_id'] not in ids:
+            if not self.ai_promise_ok(p, want):
                 continue
             out.append({'id': p['id'], 'direction': p['direction'], 'together': bool(p.get('together')), 'who': p['who'], 'what': mark(p['what'], 'messages'),
                         'due': p['due'], 'made_at': p['made_at'], 'todo_id': p['suggestion_id']})
@@ -745,7 +751,7 @@ class AiApp:
         self.ai_first(item, 'todos', 'list_todos')
         wanted = {p['id'] for p in promises}
         item['promises'] = [{'id': p['id'], 'direction': p['direction'], 'who': p['who'], 'what': mark(p['what'], 'messages'), 'due': p['due']}
-                            for p in self.store.promises() if p['id'] in wanted and (want is None or p['account_id'] in ids)]
+                            for p in self.store.promises() if p['id'] in wanted and self.ai_promise_ok(p, want)]
         self.ai_first(item, 'promises', 'list_promises')
         return item, i18n.t('“{}”', view['name'][:80])
 
@@ -832,7 +838,7 @@ class AiApp:
         (ai_access.FLAGGED); the owner's own paths call it directly."""
         ids, want = self.ai_accounts(connection, None)
         keep = None if want is None else (lambda kind, row: row.get('account') in ids if kind == 'meeting'
-                                          else row.get('account_id') in ids if kind == 'promise'
+                                          else self.ai_promise_ok(row, want) if kind == 'promise'
                                           else self.ai_visible(row.get('account_ids'), ids, want, row.get('area')))
         current = timeutil.clock()
         parts = self.digest_parts(current, keep)
@@ -914,7 +920,7 @@ class AiApp:
         title = lambda t: mark(ai_learnings.clip(t['title'], 80), self.ai_todo_source(t)) if self.ai_todo_source(t) else ai_learnings.clip(t['title'], 80)
         edge = (timeutil.clock().date() + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
         due = [p for p in self.store.promises() if p['state'] in ('open', 'card') and p['due'] and p['due'] <= edge
-               and (want is None or p['account_id'] in ids)]
+               and self.ai_promise_ok(p, want)]
         changes = {'todos': (len(todos), [title(t) for t in todos[:ai_learnings.BRIEF_TODOS]]),
                    'promises': (len(due), [mark(ai_learnings.clip(p['what'], 80), 'messages') + f" (due {p['due']})" for p in due[:ai_learnings.BRIEF_PROMISES]]),
                    'people': (people, [mark(', '.join(names), 'messages')] if names else []),  # names their senders chose

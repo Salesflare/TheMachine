@@ -472,7 +472,14 @@ the organization's role.
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).
 - **Open between you.** Open promises both ways (Done and Drop) and open to-dos on their signals (for a project also
-  to-dos with its name). Preparation context adds one "open:" part per person and project.
+  to-dos with its name). Preparation context adds one "open:" part per person and project, with only what is in the
+  to-do's area by the summary lines' rule (`graph.open_in_sides`): a Work to-do never carries a Personal promise,
+  to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
+  is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
+  review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
+  Fleet). A fact goes where the people it is about are when they are all on one side (a family member's birthday
+  mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
+  facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
   (`person_summary.py`). See [Summaries](#summaries).
 - **Known about them.** The page is where facts about them live: all of them, apart from what is open, each with

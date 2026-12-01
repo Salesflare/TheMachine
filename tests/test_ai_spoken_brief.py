@@ -87,6 +87,14 @@ class Spoken(Base):
         for other in ('Renewal', 'contract', 'deck'):
             self.assertNotIn(other, home)
 
+    def test_a_promise_is_said_in_the_area_the_review_placed_it(self):
+        """The review's word on a promise's area wins over its mailbox (App.ai_promise_ok, row_sides.promise_side)."""
+        rows = self.store.promises()
+        rows[1] = {**rows[1], 'account_id': 'w', 'area': 'personal'}  # the wine, on the work mailbox, placed Personal
+        self.store.promises = lambda: rows
+        self.assertNotIn('wine', self.spoken('work')['plain'])
+        self.assertIn('Bring the wine for Kim.', self.spoken('personal')['plain'])
+
     def test_without_notification_text_only_counts_and_the_first_time(self):
         with self.db() as db:
             security_levels.set_pref(db, 'notify_text', 'off')

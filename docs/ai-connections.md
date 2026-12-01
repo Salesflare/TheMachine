@@ -82,7 +82,8 @@ Each AI that connects is one connection, with:
 - **Access**: Off, Read, or Read & edit (stored as `draft`, its old name). Changed in Settings at any time: the next
   call uses it, nothing reconnects.
 - **Area**: Work, Personal or both (the choice shows only when the Machine has both). As on to-dos
-  (`suggestion_scope`): to-dos and promises by their accounts, people by their side in the Graph, organizations,
+  (`suggestion_scope`): to-dos by their accounts, promises in the area the review placed them, else by their account
+  (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
   projects and team briefs only with Work.
 - **Messages**: off until the owner turns it on ([Messages](#messages)).
 - **Expires**: after 1 day, 7 days, 30 days or 1 year. An expired connection is refused (and logged) until the owner

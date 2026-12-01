@@ -32,7 +32,8 @@ import graph
 import memory_use
 import person_summary
 from machine.app import retained_facts
-from machine.store.facts import COMMON, ai_fact_by, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
+from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
+from machine.store import row_sides
 from machine.store.promises import promise_card, promise_state, who_named
 from machine.text import shown_body
 from timeutil import now
@@ -188,12 +189,14 @@ def promises(app, about, room):
     if not accounts or not (nodes or hits):
         return _block([], [])
     since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=CLOSED_DAYS)).isoformat()
-    with app.store.connect() as db:
+    area, configured = about['area'], app.config.get('accounts', [])
+    with app.store.connect() as db:  # an area: the review's word on a promise, else its mailbox's (row_sides.promise_side)
         rows = [dict(r) for r in db.execute(
-            'SELECT p.id,p.direction,p.who,p.what,p.due,p.status,p.event_id,p.updated_at,p.together,p.suggestion_id,e.occurred_at made_at,e.kind,e.metadata,'
-            's.status card_status FROM promises p JOIN events e ON e.id=p.event_id LEFT JOIN suggestions s ON s.id=p.suggestion_id '
-            f"WHERE e.deleted=0 AND p.account_id IN ({_marks(accounts)}) AND (p.status IN ('open','carded') OR p.updated_at>=?) "
-            'ORDER BY e.occurred_at DESC,p.id DESC', (*accounts, since))]
+            'SELECT p.id,p.direction,p.who,p.what,p.due,p.status,p.event_id,p.updated_at,p.together,p.suggestion_id,p.account_id,p.area,'
+            'e.occurred_at made_at,e.kind,e.metadata,s.status card_status FROM promises p JOIN events e ON e.id=p.event_id '
+            "LEFT JOIN suggestions s ON s.id=p.suggestion_id WHERE e.deleted=0 AND (p.status IN ('open','carded') OR p.updated_at>=?) "
+            'ORDER BY e.occurred_at DESC,p.id DESC', (since,))
+            if (row_sides.promise_side(r, configured) == area if area else r['account_id'] in accounts)]
         on = set()
         if nodes and rows:
             nodes = _on(db, nodes)
@@ -253,11 +256,10 @@ def facts(app, about, room):
     known = [f for f in app.store.facts() if f['kind'] == 'fact' and (area is None or f.get('side') in (None, area)) and fact_weight(f, at) > 0]
     if not about['accounts'] or not (known or about.get('past')):
         return _block([], [])
-    if area:  # a fact about people all on the other side stays out, as from a preparation (Store.facts_for)
+    if area:  # a fact of the other area stays out, as from a preparation (facts.in_area)
         with app.store.connect() as db:
             with_about(db, known)
-            who = fact_links.records(db, {n for f in known for n in f['about']})
-        known = [f for f in known if fact_links.on_side(f['about'], who, area)]
+            known = area_facts(db, known, area, app.config.get('accounts', []))
     tied = {}
     if nodes:
         with app.store.connect() as db:
@@ -321,9 +323,7 @@ def _past(app, about, nodes):
         if not found:
             return []
         with_about(db, found)
-        if about['area']:
-            who = fact_links.records(db, {n for f in found for n in f['about']})
-            found = [f for f in found if f.get('side') in (None, about['area']) and fact_links.on_side(f['about'], who, about['area'])]
+        found = area_facts(db, found, about['area'] or None, app.config.get('accounts', []))
         picked = retained_facts.matches(db, found, nodes, names, asked, close)
     if about['days']:  # of several that match, those The Machine knew in the days asked about, then the nearest to them
         picked.sort(key=lambda m: _gap(m[2], about['days']))

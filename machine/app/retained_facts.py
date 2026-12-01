@@ -51,7 +51,7 @@ import fact_links
 import memory_use
 from machine.app.review_facts import waiting
 from machine.config import LOG
-from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, fact_line, fact_words, key_words as words, suggestion_scope, word_match
+from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, area_facts, fact_line, fact_words, key_words as words, suggestion_scope, word_match
 
 CHARS = 600           # about 150 tokens, only when something matches
 CHAT_CHARS = 400      # a chat turn's message stays short
@@ -312,9 +312,7 @@ def for_todo(app, suggestion_id, limit=None):
             for f in found:
                 f['about'] = tuple(about.get(f['id'], ()))
             accounts = app.config.get('accounts', [])
-            area = suggestion_scope(card['account_ids'] or '[]', accounts, card['area'])
-            who = fact_links.records(db, {n for f in found for n in f['about']})
-            found = [f for f in found if f.get('side') in (None, area) and fact_links.on_side(f['about'], who, area)]
+            found = area_facts(db, found, suggestion_scope(card['account_ids'] or '[]', accounts, card['area']), accounts)
             found = matches(db, found, nodes, names, asked, close)
     except Exception as error:  # a busy database never costs the prompt the rest of its memory
         LOG.error('retained facts error=%s', type(error).__name__)
@@ -382,9 +380,8 @@ def since_session(app, suggestion_id, session, limit=None):
                 about.setdefault(r['fact_id'], []).append(r['node_id'])
             for f in current:
                 f['about'] = tuple(about.get(f['id'], ()))
-            area = suggestion_scope(card['account_ids'] or '[]', app.config.get('accounts', []), card['area'])
-            who = fact_links.records(db, {n for f in current for n in f['about']})
-            current = [f for f in current if f.get('side') in (None, area) and fact_links.on_side(f['about'], who, area)]
+            accounts = app.config.get('accounts', [])
+            current = area_facts(db, current, suggestion_scope(card['account_ids'] or '[]', accounts, card['area']), accounts)
             short = {kind for kind in ('fact', 'draft') if sum(len(fact_line(f)) + 1 for f in current if f['kind'] == kind) <= FACTS_ALL_UNDER}
             new = [f for f in current if f['id'] in changed and f['suggestion_id'] != suggestion_id
                    and given.get((_kind(f), str(f['id'])), '') < changed[f['id']]]

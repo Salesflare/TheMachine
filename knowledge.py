@@ -26,6 +26,7 @@ import sqlite3
 import graph
 import shared_graph
 import timeutil
+from machine.store import row_sides
 
 KINDS = ('person', 'org', 'project')
 NAMED = ('person', 'org')  # what has messages "with" it by name
@@ -277,9 +278,14 @@ def open_with(store, config, node_id, caller=OWNER, limit=10):
         if caller.accounts is not None:
             allowed = caller.accounts
             ids = [p['id'] for p in out['you_promised'] + out['they_promised']]
-            on = {r[0]: r[1] for r in db.execute(f"SELECT id,account_id FROM promises WHERE id IN ({','.join('?' * len(ids)) or 'NULL'})", ids)}
+            on = {r['id']: r for r in db.execute(f"SELECT id,account_id,area FROM promises WHERE id IN ({','.join('?' * len(ids)) or 'NULL'})", ids)}
+            accounts = (config or {}).get('accounts', [])
+
+            def shown(p):  # an area: the review's word on it, else its mailbox's (row_sides.promise_side)
+                row = on.get(p['id'])
+                return row is not None and (row_sides.promise_side(row, accounts) == caller.area if caller.area else row['account_id'] in allowed)
             for key in ('you_promised', 'they_promised'):
-                out[key] = [p for p in out[key] if on.get(p['id']) in allowed]
+                out[key] = [p for p in out[key] if shown(p)]
             cards = [t['id'] for t in out['todos']]
             areas = {r[0]: (r[1], r[2]) for r in db.execute(f"SELECT id,account_ids,area FROM suggestions WHERE id IN ({','.join('?' * len(cards)) or 'NULL'})", cards)}
             out['todos'] = [t for t in out['todos'] if _card_visible(config, *areas.get(t['id'], (None, None)), caller)]

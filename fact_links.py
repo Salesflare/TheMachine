@@ -184,8 +184,15 @@ def records(db, node_ids):
 def on_side(about, who, area):
     """Whether a fact may go in a prompt of this area (work or personal): one about people who are all on the other
     side stays out. A fact about no person, or about someone whose side isn't known, goes anywhere."""
+    one = people_side(about, who)
+    return one is None or one == area
+
+
+def people_side(about, who):
+    """'work' or 'personal' when the people a fact is about are all on that side; None when it is about no person, about
+    people on both sides, or about someone whose side isn't known."""
     sides = {who[n]['side'] for n in about if n in who and who[n]['kind'] == 'person'} & {'work', 'personal'}
-    return not sides or area in sides
+    return next(iter(sides)) if len(sides) == 1 else None
 
 
 def unnamed(text, about, who):

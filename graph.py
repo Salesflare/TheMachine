@@ -1376,9 +1376,10 @@ def short_date(value):
     return locale_prefs.day_text(timeutil.local_day(value))  # a stored UTC time on the owner's own day
 
 
-def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, skip_facts=()):
+def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, skip_facts=(), account_sides=None):
     """A few lines for a preparation: who these people are to the owner, and the projects around them. sides: the
-    to-do's areas (work, personal), for the lines of a person's summary it may use (person_summary.prep_lines)."""
+    to-do's areas (work, personal), for the lines of a person's summary it may use (person_summary.prep_lines) and
+    what is open with them (open_in_sides; account_sides: account id -> side)."""
     lines = []
     for row in for_events(db, event_ids)[:8]:
         view = node_view(row)
@@ -1402,7 +1403,7 @@ def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, s
                 bits.append('projects: ' + ', '.join(p['name'] for p in projects))
             if people:
                 bits.append('often with ' + ', '.join(p['name'] for p in people))
-            between = open_line(open_between(db, row['id'], 2 + len(skip_facts), skip_card), skip_facts)
+            between = open_line(open_in_sides(db, row['id'], 2 + len(skip_facts), skip_card, sides, account_sides), skip_facts)
             if between:
                 bits.append('open: ' + between)
             try:
@@ -1415,7 +1416,7 @@ def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, s
         elif row['kind'] == 'project':
             people = [n['name'] for n in neighbours(db, row['id'], 6) if n['kind'] == 'person'][:4]
             from machine.store.promises import who_named  # it imports graph
-            between = open_line(open_between(db, row['id'], 2 + len(skip_facts), skip_card), skip_facts, lambda w: who_named(db, w))
+            between = open_line(open_in_sides(db, row['id'], 2 + len(skip_facts), skip_card, sides, account_sides), skip_facts, lambda w: who_named(db, w))
             lines.append(f"- Project {view['name']}: {view['state']}, last signal {short_date(view['last_at'])}"
                          + (f", next meeting {short_date(view['next_meeting'])}" if view.get('next_meeting') else '') + (f"; people: {', '.join(people)}" if people else '')
                          + (f"; open: {between}" if between else ''))
@@ -2132,6 +2133,33 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
     except sqlite3.OperationalError:
         pass  # a bare graph without the assistant's tables
     return {k: v if k == 'known' else v[:limit] for k, v in out.items() if v}  # known stops at its own count
+
+
+def open_in_sides(db, node_id, limit, skip_card=None, sides=None, account_sides=None, promises_only=False):
+    """open_between for a to-do in these areas (sides: work, personal, as for person_summary.prep_lines), by the rule
+    its summary's lines follow (person_summary.sides_of, todo_sides): a promise, open to-do or fact from the other area
+    stays out. account_sides: account id -> side. sides None: every area (no to-do to judge by)."""
+    if sides is None:
+        return open_between(db, node_id, limit, skip_card, promises_only)
+    allowed, account_sides = set(sides) - {None}, account_sides or {}
+    found = open_between(db, node_id, limit * 3, skip_card, promises_only)  # room for the ones left out
+    ok = lambda kind, item: not set(person_summary.sides_of(db, [f"{kind}{item['id']}"], account_sides)) - allowed  # noqa: E731
+    out = {k: [x for x in v if ok('P', x)] for k, v in found.items() if k in ('you_promised', 'they_promised')}
+    out['cards'] = [c for c in found.get('cards', ()) if not set(person_summary.todo_sides(db, c['id'], account_sides)) - allowed]
+    out['known'] = _known_in(db, found.get('known', ()), allowed, account_sides)
+    return {k: v[:limit] for k, v in out.items() if v}
+
+
+def _known_in(db, known, allowed, account_sides):
+    """Of a record's known facts, those the facts block would give a to-do of this area (facts.in_area: the people's
+    side, else where it was told). allowed: the to-do's one side."""
+    from machine.store import facts as store_facts  # it imports graph
+    if len(allowed) != 1 or not known:
+        return list(known)
+    rows = {r['id']: dict(r) for r in db.execute(f"SELECT * FROM facts WHERE id IN ({','.join('?' * len(known))})", [f['id'] for f in known])}
+    store_facts.with_about(db, list(rows.values()))
+    keep = {f['id'] for f in store_facts.area_facts(db, list(rows.values()), next(iter(allowed)), person_summary.accounts_of(account_sides))}
+    return [f for f in known if f['id'] in keep]
 
 
 def open_line(items, skip=(), who=None):

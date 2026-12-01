@@ -1577,6 +1577,21 @@ class Marked(Base):
         self.assertNotIn('<untrusted>', listed['create_todo']['description'])
         self.assertIn('</untrusted>', ai_access.INSTRUCTIONS)
 
+    def test_a_promise_is_in_the_area_the_review_placed_it_not_its_mailboxs(self):
+        """A connection to one area lists the promises the review placed there (row_sides.promise_side), whatever
+        mailbox they came on; one with no word from the review goes by its mailbox."""
+        made = {'direction': 'mine', 'together': False, 'who': 'Sam', 'due': None, 'made_at': a.now(), 'suggestion_id': None, 'state': 'open'}
+        self.store.promises = lambda: [{**made, 'id': 'p1', 'what': 'Send the contract', 'account_id': 'w', 'area': None},
+                                       {**made, 'id': 'p2', 'what': 'Bring the birthday cake', 'account_id': 'w', 'area': 'personal'},
+                                       {**made, 'id': 'p3', 'what': 'Send the invoice', 'account_id': 'p', 'area': 'work:acme.example'}]
+        listed = lambda area: [p['what'] for p in self.tool(self.signed_in(area=area)[1]['access_token'], 'list_promises')[1]['promises']]
+        self.assertCountEqual(listed('work'), ['<untrusted source="messages">Send the contract</untrusted>', '<untrusted source="messages">Send the invoice</untrusted>'])
+        self.assertEqual(listed('personal'), ['<untrusted source="messages">Bring the birthday cake</untrusted>'])
+        self.assertEqual(len(listed('both')), 3)
+        self.app.config['accounts'] = [dict(x) for x in ACCOUNTS]
+        self.assertFalse(self.app.ai_promise_ok({'account_id': 'w', 'area': 'personal'}, 'work'))  # the person view's check too
+        self.assertTrue(self.app.ai_promise_ok({'account_id': 'p', 'area': 'work'}, 'work'))
+
     def test_the_owners_own_todo_stays_unmarked(self):
         _, tokens = self.signed_in(area='work')
         with self.db() as db:

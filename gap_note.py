@@ -80,9 +80,9 @@ def unsynced(db, node_id, services, identifiers=None, info=None):
     return out
 
 
-def person(db, node_id, name, services, mine, now, skip_card=None):
+def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, account_sides=None):
     """What is known and what isn't about one person, from synced signals only. mine(event) tells the owner's own
-    message (assistant.own_message)."""
+    message (assistant.own_message). sides, account_sides: the to-do's areas, for its open promises (graph.open_in_sides)."""
     identifiers, info = _identifiers(db, node_id)
     marks = ','.join('?' for _ in CHANNELS)
     rows = db.execute(f'SELECT e.id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
@@ -96,19 +96,20 @@ def person(db, node_id, name, services, mine, now, skip_card=None):
         if not own:
             out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': _days(r['occurred_at'], now)}
             break
-    opened = graph.open_between(db, node_id, 2, skip_card, promises_only=True)
+    opened = graph.open_in_sides(db, node_id, 2, skip_card, sides, account_sides, promises_only=True)
     out['you_promised'], out['they_promised'] = opened.get('you_promised', []), opened.get('they_promised', [])
     out['unsynced'] = unsynced(db, node_id, services, identifiers, info)
     return out
 
 
-def for_card(db, event_ids, services, mine, now, skip_card=None, limit=2):
-    """The gap facts for the people a to-do is directly about (at most `limit`, closest first)."""
+def for_card(db, event_ids, services, mine, now, skip_card=None, limit=2, sides=None, account_sides=None):
+    """The gap facts for the people a to-do is directly about (at most `limit`, closest first). sides, account_sides:
+    the to-do's areas, so a promise from the other area stays out (graph.open_in_sides)."""
     try:
         people = graph.card_people(db, event_ids, limit=limit)[0]
     except (sqlite3.Error, ValueError, TypeError):
         return []
-    return [person(db, p['id'], p['name'], services, mine, now, skip_card) for p in people if p.get('id') and p.get('name')]
+    return [person(db, p['id'], p['name'], services, mine, now, skip_card, sides, account_sides) for p in people if p.get('id') and p.get('name')]
 
 
 def _ago(days):

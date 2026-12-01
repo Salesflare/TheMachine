@@ -351,6 +351,19 @@ class AskMemory(unittest.TestCase):
         self.reply = 'It is in [P4] and [F1].'  # a tag its prompt never had is no source
         self.assertNotIn('memory', self.ask('what did kim say about the pilot?', 'work'))
 
+    def test_a_promise_the_review_placed_in_personal_stays_out_of_a_work_question(self):
+        """A promise's area is the review's word on it, else its mailbox's (row_sides.promise_side): one placed in
+        Personal on a work message is not in a Work question's memory."""
+        made = self.store.promise({'direction': 'theirs', 'event_id': self.event('Pilot timing'), 'who': 'Kim Vale', 'what': 'send the new pilot plan',
+                                   'due': '2026-10-20'})
+        self.reply = 'Kim moved the pilot to March [1].'
+        self.ask('what did kim say about the pilot?', 'work')
+        self.assertIn('send the new pilot plan', self.memory())
+        with self.store.connect() as db:
+            db.execute("UPDATE promises SET area='personal' WHERE id=?", (made['id'],))
+        self.ask('what did kim say about the pilot?', 'work')
+        self.assertNotIn('send the new pilot plan', self.memory())
+
     def test_a_question_about_a_person_gets_their_promises_and_summary(self):
         self.add(work_mail(40, 'Kim Vale <kim@initech.example>', 'Old contract', 'I will send the signed contract.'),
                  work_mail(50, 'Kim Vale <kim@initech.example>', 'Older still', 'I will send the logo.'),

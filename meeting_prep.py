@@ -84,7 +84,7 @@ import mail_senders
 import timeutil
 from machine import kinds, model_reply, todo_states
 from machine.sources.calendar import event_files
-from machine.store import graph_history, graph_promises, message_view
+from machine.store import graph_history, graph_promises, message_view, row_sides
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import conversation_of
 
@@ -469,12 +469,22 @@ def _sent(meta, owner_emails):
     return bool(found) and found[0] in owner_emails
 
 
+def _same_side(side, sides):
+    """Whether an account id, or a promise row, is on the meeting's side (side None: any). A promise is where the
+    review placed it, else on its mailbox's side (row_sides.promise_side), as a to-do's People lines judge it."""
+    accounts = row_sides.accounts_of(sides)
+
+    def same(x):
+        return side is None or (sides.get(x) if isinstance(x, str) else row_sides.promise_side(x, accounts)) in (None, side)
+    return same
+
+
 def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, open_states, owned, resolve, prep_lines, excerpt):
     """What the turn reads about a meeting: its guests from outside, each with what the Graph knows, their latest
     messages (on accounts of the meeting's area), open promises and open to-dos; and the notes of earlier meetings with
     them, with what happened since. Ids: E<n> a message, P<n> a promise, N<n> an earlier meeting's notes.
     owned is calendar_owned; resolve(db, node_id) is graph.resolve; prep_lines person_summary.prep_lines; excerpt graph.excerpt."""
-    same_side = lambda account_id: side is None or sides.get(account_id) in (None, side)
+    same_side = _same_side(side, sides)
     if 'team' in meeting:
         return _internal(db, meeting, same_side, sides, owner_emails, owned, owner_domains, current, resolve)
     apart = [account_id for account_id in sides if not same_side(account_id)]
@@ -511,13 +521,13 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
                 person['first_meeting'] = True
             talk.append((person, {table: _rows(db, table, node['id'], since, apart) for table in MESSAGE_TABLES}))
             elses = graph_promises.of_others(db, node['id']) if _has(db, 'promises') else ()
-            ps = db.execute("SELECT p.id,p.direction,p.what,p.due,p.account_id FROM promises p WHERE (p.status='open' OR (p.status='carded' AND NOT EXISTS "
+            ps = db.execute("SELECT p.id,p.direction,p.what,p.due,p.account_id,p.area FROM promises p WHERE (p.status='open' OR (p.status='carded' AND NOT EXISTS "
                             f"(SELECT 1 FROM suggestions s WHERE s.id=p.suggestion_id AND s.status IN {todo_states.sql(todo_states.CLOSED)}))) "
                             'AND p.event_id IN (SELECT event_id FROM graph_events WHERE node_id=?) ORDER BY coalesce(p.due,p.check_at) LIMIT ?',
                             (node['id'], 6 + len(elses))).fetchall() if _has(db, 'promises') else []
             listed = []
             for p in [p for p in ps if p['id'] not in elses][:6]:
-                if same_side(p['account_id']) and p['id'] not in promises:
+                if same_side(p) and p['id'] not in promises:
                     promises[p['id']] = p
                     listed.append({'id': f"P{p['id']}", 'promised_by': 'the owner' if p['direction'] == 'mine' else person['name'],
                                    'what': str(p['what'])[:160], **({'due': p['due']} if p['due'] else {})})
