@@ -16,7 +16,7 @@ Apri **Impostazioni** con l’icona a forma di ingranaggio in alto. Le schede:
 - **Notifiche**: quali notifiche ricevi e dove, e il tuo orario di lavoro. Vedi [Notifiche](notifications.md) e [Orario di lavoro](work-hours.md).
 - **Scrittura**: firme e stile di scrittura. Vedi [Scrittura](writing.md).
 - **Skill**: le guide che la tua Machine segue. Vedi [Skill](skills.md).
-- **App**: le app di The Machine per telefono e computer, poi Claude, ChatGPT e le altre IA che hai collegato, e le relative autorizzazioni. Sul computer trovi l’app desktop per Windows, Mac e Linux, con **Scarica** per ciascuna, e l’indicazione di quella per **Questo computer**. Vedi [L’app mobile](mobile-app.md), [L’app desktop](desktop-app.md) e [Collega altre IA](ai-connections.md).
+- **App**: le app di The Machine per telefono e computer, poi Claude, ChatGPT e le altre IA che hai collegato, e le relative autorizzazioni. Sul computer trovi l’app desktop per Windows, Mac e Linux, con **Scarica** per ciascuna, e l’indicazione di quella per **Questo computer**. Vedi [L’app per dispositivi mobili](mobile-app.md), [L’app desktop](desktop-app.md) e [Collega altre IA](ai-connections.md).
 - **Modello**: l’IA che legge e prepara bozze per te, e i suoi limiti. Vedi [Modello](model.md). Qui trovi anche **Codex e Claude Code**: vedi [Passa a Claude Code o Codex](hand-to-agent.md). E **Ricerca per significato**, più sotto.
 
 Le schede senza contenuti non vengono mostrate.
@@ -26,7 +26,7 @@ Le schede senza contenuti non vengono mostrate.
 - **Lingua e area geografica**: **Area geografica** determina il formato di date, orari e numeri (24 ott o 24 ott). **Formato dell’ora** imposta il formato a 12 ore (2:05 PM) o a 24 ore (14:05). Le attività, Telegram, il riepilogo e i messaggi Fleet seguono entrambe le impostazioni. Una Machine ospitata usa il fuso orario scelto al momento della registrazione.
 - **Lingua**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 o Русский. Inizialmente usa la lingua del browser. La dashboard, la Guida, le notifiche, Telegram, il riepilogo settimanale e le attività scritte dalla tua Machine cambiano lingua non appena ne scegli una. I testi precedenti restano invariati. I colleghi ricevono le domande di Fleet e Family nella propria lingua, mentre le bozze per altre persone restano nella lingua della conversazione.
 - **Questo dispositivo**: **Installa l’app**, **Notifiche** con **Invia una prova** e **Modalità chiara**, solo per questo browser o telefono. Vedi [Installa l’app e attiva le notifiche](phone-app.md). Su [Omarchy](omarchy.md) trovi anche **Tema Omarchy**.
-- **Input vocale**: come le parole che pronunci diventano testo e quale voce usa Talk live. Vedi [Input vocale](voice-input.md) e [Conversazione dal vivo](talk-live.md).
+- **Input vocale**: come le parole che pronunci diventano testo e quale voce usa Talk live. Vedi [Input vocale](voice-input.md) e [Parla dal vivo](talk-live.md).
 - **Apri il browser della Machine ↗**: il browser che la tua Machine usa per siti come LinkedIn.
 - **Regole Fleet**: vedi [Regole di condivisione](sharing-rules.md).
 - **Esporta**:
