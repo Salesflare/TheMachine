@@ -69,15 +69,24 @@ const deviceRun=id=>DEVICE_ACTIONS.find(a=>a.id===id)?.run();
 // Still setting up: no state yet, no source yet, or the first look running. The setup to-do waits for it.
 const settingUp=()=>!state?.suggestions||!(state.connectors||[]).length||!!firstLookInfo(state.review_live||{});
 // The phone app with its notifications off (never asked, said no, or off in the phone's settings): one short line at
-// the top, Turn on (the phone's question, or Open settings once it won't ask) and an X that keeps it away 7 days. On a
-// first sign-in the phone asks once by itself, right after the dashboard loads, with nothing before it.
-const APP_PUSH_REST=7*864e5;
+// the top, Turn on (the phone's question, or Open settings once it won't ask) and an X that keeps it away 7 days.
+// The phone asks its own question about once, so it never comes by itself: only after Turn on, on that line or in our
+// short dialog before it (settings-push-ask.js, lazy 'pushask') that says what it's for. Any answer but
+// yes counts as a No for good on this phone ('app-push-asked', phonePushCheck): Open settings from then on, never
+// the question again. The dialog comes at a calm moment (quietNow) once setup is done and a to-do is there, once
+// per opening of the app; after Not now again 1, 3, 7 and 7 days later (PUSH_ASK_DAYS), so 5 times at most
+// ('app-push-ask': how many times it showed and when last).
+const APP_PUSH_REST=7*864e5,PUSH_ASK_DAYS=[0,1,3,7,7];
 function appPushOff(){const phone=phoneAppPush(),n=state?.notify;if(!phone||!window.machinePhone||!n?.app_push_ready||!['granted','prompt','blocked'].includes(phonePush))return false;
  return phonePush!=='granted'||!(n.app_devices||[]).some(p=>p.id===phone.id)}
-let appPushAsking=false;
-async function appPushOn(){appPushAsking=true;try{const r=await window.machinePhone.pushOn();phonePush=r==='on'?'granted':r==='blocked'?'blocked':'prompt';if(r==='on'){toast(t('Push is on here.'));await refresh()}}
- catch(err){errCaught(err)}finally{appPushAsking=false;deviceRender()}}
-function appPushFirst(){if(appPushAsking||phonePush!=='prompt'||!appPushOff()||devStore.get('app-push-asked'))return;devStore.set('app-push-asked','1');appPushOn()}
+let appPushAsking=false,pushAskTried=false;
+async function appPushOn(){appPushAsking=true;try{if(await window.machinePhone.pushOn()==='on'){toast(t('Push is on here.'));await refresh()}else devStore.set('app-push-asked','1')}
+ catch(err){errCaught(err)}finally{appPushAsking=false;phonePush='';await phonePushCheck()}}
+// Due: never shown, or the wait after the last Not now is over, and fewer than 5 showings
+const pushAskDue=(a,now)=>!a?.n||a.n<PUSH_ASK_DAYS.length&&now-a.at>=PUSH_ASK_DAYS[a.n]*864e5;
+function pushAskMaybe(){if(pushAskTried||appPushAsking||document.hidden||phonePush!=='prompt'||!appPushOff()||settingUp()||!state.suggestions.length)return;
+ let a=null;try{a=JSON.parse(devStore.get('app-push-ask'))}catch{}if(!pushAskDue(a,Date.now()))return;pushAskTried=true;
+ setTimeout(()=>{if(quietNow())lazyRun('pushask',()=>{if(quietNow()&&phonePush==='prompt')pushAskOpen(a)})},600)}
 // Only the phone app's own notification line here; every other step is a row of the setup to-do (setup-card.js).
 function nudgeKind(){return !DEV.framed&&appPushOff()&&!appPushAsking&&!(+devStore.get('nudge-app-push')>Date.now())?'app-push':null}
 const SHARE_ICON='<svg class="ios-share" viewBox="0 0 24 24" role="img" aria-label="Share"><path d="M12 14V3.5M8.2 7.2 12 3.4l3.8 3.8"/><path d="M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5"/></svg>';
@@ -110,22 +119,22 @@ function deviceSettings(){const {app}=deviceRows,small=app.querySelector('small'
  $('#push-test').hidden=!on;
  const text=!pushOK?(iosTab?'On iPhone and iPad, add it to your Home Screen first: Share, then Add to Home Screen.':'This browser can’t show notifications.'):blocked?t('Blocked in this browser.')+' '+blockedHint():on?'On for this device. One per to-do, even without Telegram.':'One per to-do, even without Telegram.';
  set(note,html`${text}${DEVICE_HELP}`);note.classList.toggle('device-blocked',blocked)}
-function deviceRender(){appPushFirst();const k=nudgeKind()||'',el=nudgeBox,h=k&&k+phonePush;if(el.dataset.h!==h){el.dataset.h=h;el.dataset.kind=k;setHTML(el,k?nudgeHTML():html``);el.hidden=!k}deviceSettings();if(lazyIn('settings'))renderNotify();phoneAppRender();setupRender();if(lazyIn('settings'))appsRender()}
+function deviceRender(){pushAskMaybe();const k=nudgeKind()||'',el=nudgeBox,h=k&&k+phonePush;if(el.dataset.h!==h){el.dataset.h=h;el.dataset.kind=k;setHTML(el,k?nudgeHTML():html``);el.hidden=!k}deviceSettings();if(lazyIn('settings'))renderNotify();phoneAppRender();setupRender();if(lazyIn('settings'))appsRender()}
 // The mobile app's push on this phone: {id} once the app handed the Machine its token (www/inject.js), {id:null}
 // before that, null outside the app
 // In the app: whether the phone will still ask about notifications (machinePhone, mobile/www/inject.js); checked again
-// when the owner comes back (from the phone's settings)
+// when the owner comes back (from the phone's settings). Asked once and not on: blocked for us (appPushOn).
 let phonePush='';
-async function phonePushCheck(){const p=window.machinePhone;if(!p)return;let s='';try{s=await p.state('push')}catch{}if(s!==phonePush){phonePush=s;deviceRender()}}
+async function phonePushCheck(){const p=window.machinePhone;if(!p)return;let s='';try{s=await p.state('push')}catch{}if(s==='prompt'&&devStore.get('app-push-asked'))s='blocked';if(s!==phonePush){phonePush=s;deviceRender()}}
 function phoneAppPush(){if(!document.documentElement.classList.contains('in-app'))return null;
  try{const k=JSON.parse(localStorage.getItem('machine-app-push')||'null');return {id:typeof k?.id==='string'?k.id:null}}catch{return {id:null}}}
 // In the mobile app: says once when its notifications can't work (off The Machine Network). How the app finds this
 // Machine (sign-in, or a code off the Network) is in Settings, Apps (appsSignIn in settings-apps.js).
-function phoneAppRender(){if(!document.documentElement.classList.contains('in-app'))return;
+function phoneAppRender(){if(!document.documentElement.classList.contains('in-app'))return;if(!phonePush)phonePushCheck();
  if(state?.notify&&!state.notify.app_push_ready&&!devStore.get('app-push-network')){devStore.set('app-push-network',1);toast(t('Notifications in the app need The Machine Network. The app works without them.'))}}
 deviceRows.app.onclick=e=>{const b=e.target.closest('[data-device]');if(b)deviceRun(b.dataset.device)};
 $('#push-toggle').onclick=async()=>{const b=$('#push-toggle');if(!pushOK){toast(iosHint);return}b.disabled=true;try{if(pushOn()){await lazyPart('settings');await pushDisable()}else await pushEnable()}finally{b.disabled=false}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pushCheck();phonePushCheck()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushAskTried=false;else{pushCheck();phonePushCheck()}});  // back in front: a new opening
 addEventListener('machinephone',()=>{phonePush='';if(lazyIn('settings'))renderNotify()});  // the app's part came in after this page drew
 pushCheck(true);
 if(desktopApp)addEventListener('machinedesktop',({detail:d})=>d?.saved?toast(t('Saved to Downloads')):d?.failed&&toast(t('Couldn’t save it.'),true));

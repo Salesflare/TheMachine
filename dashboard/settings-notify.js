@@ -36,7 +36,6 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  const on=phone?!!mine:pushOn(),can=!phone&&pushOK&&devicePush.perm!=='denied';
  // The app: Turn on asks the phone; once it won't ask again, Open settings (the app's page there). An app from before: a line
  const app=phone&&n.app_push_ready?(!window.machinePhone?(mine?'':'old'):phonePush==='blocked'?'blocked':mine&&phonePush!=='prompt'?'':'off'):'';
- if(phone&&window.machinePhone&&!phonePush)phonePushCheck();
  const device=phone?(app==='blocked'?'Notifications are off for The Machine.':app==='off'?'Push is off here.':mine?'Push is on here.':!n.app_push_ready?'Notifications in the app need The Machine Network. The app works without them.':app==='off'?'Push is off here.':'To get notifications, allow them for The Machine in the phone’s settings.')
   :desktopApp?'Choose in the app’s Settings: the robot or notifications.':on?'Push is on here.':!can?'This browser can’t show push here.':n.push_devices?t(['Push is off here, on for {} other device.','Push is off here, on for {} other devices.'],n.push_devices):'Push is off here.';
  // Phones with the mobile app (notify.py, app_push): each with Remove, which stops its notifications
@@ -51,8 +50,7 @@ $('#settings-notify').addEventListener('click',async e=>{const rs=e.target.close
  const test=e.target.closest('[data-app-test]');if(test){test.disabled=true;
   try{await notifyPost('push_test',{app_device:test.dataset.appTest});toast('Test sent. It shows up in a moment.')}catch(err){errCaught(err);toast(err.message,true)}finally{test.disabled=false}return}
  if(e.target.closest('[data-app-settings]')){window.machinePhone?.settings().catch(()=>{});return}
- const ask=e.target.closest('[data-app-on]');if(ask){ask.disabled=true;
-  try{const r=await window.machinePhone.pushOn();if(r==='on'){phonePush='granted';toast('Push is on here.');await refresh();deviceRender()}else if(r==='blocked'){phonePush='blocked';deviceRender()}}catch(err){errCaught(err);toast(err.message,true)}finally{ask.disabled=false}return}
+ const ask=e.target.closest('[data-app-on]');if(ask){ask.disabled=true;try{await appPushOn()}finally{ask.disabled=false}return}  // the phone's question, once (settings-device.js)
  const rm=e.target.closest('[data-app-remove]');if(rm){rm.disabled=true;
   try{await notifyPost('app_push_unregister',{id:rm.dataset.appRemove});state.notify.app_devices=(state.notify.app_devices||[]).filter(p=>p.id!==rm.dataset.appRemove);state.notify.push_devices=Math.max(0,(state.notify.push_devices||1)-1);toast('Removed');renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{rm.disabled=false}return}
  const d=e.target.closest('[data-device]');if(d){d.disabled=true;try{await deviceRun(d.dataset.device)}finally{d.disabled=false;renderNotify()}return}

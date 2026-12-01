@@ -14,6 +14,8 @@ The **Get more out of The Machine** to-do at the top of To-dos has a row for eac
 
 In the phone app, **Get a ping when something needs you.** shows while notifications are off. **Turn on** asks the phone, or opens its settings. **×** hides it for 7 days.
 
+The phone app never asks the phone by itself. Once your first to-dos are there, a short **Never miss what needs you** note offers **Turn on** and **Not now**. After **Not now** it comes back after 1 day, then 3 days, then a week, 5 times at most. If the phone said no once, the app only offers **Open settings**.
+
 ## On a computer (Chrome or Edge)
 
 1. Open your dashboard and click **Install app** in Settings, **General**, **This device**, or **Install** on its row in that to-do on a Chromebook.

@@ -19,16 +19,15 @@
     if (focus) focus.focus({preventScroll: true});
   }
 
-  // The push token, when this phone allows notifications. Asked for once, right after the first connect, so the
-  // system question comes when it makes sense. Never blocks opening the Machine for long.
-  async function pushToken(ask) {
+  // The push token, when this phone already allows notifications. The phone's own question is never asked here: it
+  // comes only after the owner taps Turn on in the dashboard, which first says what notifications are for
+  // (dashboard/settings-device.js pushAskMaybe). Never blocks opening the Machine for long.
+  async function pushToken() {
     if (!push || !shell) return;
     try {
       const info = await shell.info();
       if (!info.pushReady) return;
-      let state = (await push.checkPermissions()).receive;
-      if (state === 'prompt' && ask) state = (await push.requestPermissions()).receive;
-      if (state !== 'granted') return;
+      if ((await push.checkPermissions()).receive !== 'granted') return;
       await new Promise(resolve => {
         const done = setTimeout(resolve, 2500);
         push.addListener('registration', async t => { clearTimeout(done); await shell.pushToken({token: t.value}); resolve(); });
@@ -47,7 +46,7 @@
     } catch (e) { return 'unreachable'; }
   }
 
-  async function open(url, first) {
+  async function open(url) {
     show('busy');
     $('busy-text').textContent = '';
     if (MachineUrl.parse(url).kind === 'own') {
@@ -60,7 +59,7 @@
         return;
       }
     }
-    await pushToken(first);
+    await pushToken();
     await shell.setMachine({url});
     location.replace(url);
   }
@@ -85,7 +84,7 @@
       const parsed = MachineUrl.parse(state.connect);
       if (parsed.kind === 'own') {
         $('confirm-host').textContent = new URL(parsed.url).host;
-        $('confirm-yes').onclick = () => open(parsed.url, true);
+        $('confirm-yes').onclick = () => open(parsed.url);
         $('confirm-no').onclick = () => { shell.clearConnect(); show('welcome'); };
         show('confirm');
         return;
@@ -97,7 +96,7 @@
     }
     if (document.body.dataset.page === 'offline') return;
     if (state.machine && MachineUrl.valid(state.machine) && state.signin !== 'stopped') {
-      await pushToken(false);
+      await pushToken();
       location.replace(state.machine);
       return;
     }
@@ -108,7 +107,7 @@
     $('signin-error').hidden = true;
     show('busy');
     $('busy-text').textContent = T.signingIn;
-    await pushToken(true);
+    await pushToken();
     try { await shell.signIn(); }  // the account's sign-in, in the system browser; it comes back to the Machine
     catch (e) {
       $('signin-error').textContent = T.signinStopped;
@@ -131,7 +130,7 @@
         $('address').focus();
         return;
       }
-      open(parsed.url, true);
+      open(parsed.url);
     };
   }
   if ($('retry')) {
