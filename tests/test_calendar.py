@@ -123,6 +123,36 @@ class Calendar(unittest.TestCase):
         self.assertNotIn('declined', json.dumps(board))
         self.assertEqual(board['rooms'], ['Falcon Meeting Room', 'Desk 4'])  # shown under Where, by the name the Graph kept
 
+    def test_teammates_on_a_project_together_never_make_it_the_team_meetings(self):
+        """A team meeting of teammates only, two of them on the owner's home project (they replied in a chat thread filed
+        under it): its projects are the ones filed with it, not that one. A client with a teammate on a deal still ties it
+        in, with another client there too."""
+        people = [{'email': 'owner@example.com', 'self': True, 'responseStatus': 'accepted'},
+                  {'email': 'lee@example.com', 'responseStatus': 'accepted'}, {'email': 'kai@example.com', 'responseStatus': 'accepted'}]
+        clients = [{'email': 'ann@client.example'}, {'email': 'bob@client.example'}]
+        self.store.commit_page('cal', {}, [
+            meeting('team', {'dateTime': '2026-10-28T14:00:00+01:00'}, {'dateTime': '2026-10-28T15:00:00+01:00'}, 'Team meeting', attendees=people),
+            meeting('deal', {'dateTime': '2026-10-28T16:00:00+01:00'}, {'dateTime': '2026-10-28T17:00:00+01:00'}, 'Deal call', attendees=people[:2] + clients)])
+        with self.store.connect() as db:
+            ids = {r['title']: r['id'] for r in db.execute("SELECT id,title FROM events WHERE title IN ('Team meeting','Deal call')")}
+            colleague = json.dumps({'colleague': True})
+            db.executemany('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,0,?)', [
+                ('email:lee@example.com', 'person', 'Lee Teammate', colleague), ('email:kai@example.com', 'person', 'Kai Teammate', colleague),
+                ('email:ann@client.example', 'person', 'Ann Client', '{}'), ('email:bob@client.example', 'person', 'Bob Client', '{}'),
+                ('project:5', 'project', 'Dashboard', '{}'), ('project:8', 'project', 'Home painting', '{}'), ('project:9', 'project', 'Client deal', '{}')])
+            db.executemany('INSERT INTO projects(id,name,created_at,closed_at) VALUES(?,?,?,NULL)',
+                           [(5, 'Dashboard', '2026-10-01'), (8, 'Home painting', '2026-10-01'), (9, 'Client deal', '2026-10-01')])
+            db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,?,'project',1)",
+                           [('email:lee@example.com', 'project:8'), ('email:kai@example.com', 'project:8'),
+                            ('email:lee@example.com', 'project:9'), ('email:ann@client.example', 'project:9')])
+            db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,5,'card','2026-10-28')", (ids['Team meeting'],))
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
+                           [(n, ids['Team meeting'], '2026-10-28') for n in ('email:lee@example.com', 'email:kai@example.com')]
+                           + [(n, ids['Deal call'], '2026-10-28') for n in ('email:lee@example.com', 'email:ann@client.example', 'email:bob@client.example')])
+        week = {m['title']: m for m in self.store.calendar(['cal'], *self.week, owner={'owner@example.com'})}
+        self.assertEqual(week['Team meeting']['projects'], [{'node_id': 'project:5', 'name': 'Dashboard'}])  # filed with it; not the home project
+        self.assertEqual(week['Deal call']['projects'], [{'node_id': 'project:9', 'name': 'Client deal'}])  # a client and a teammate on it
+
     def test_a_room_by_its_address_or_name_is_where_not_who(self):
         """A room an outside organization booked comes as a plain guest without a flag. Its address or name says it is a
         room: it shows under Where (after the location, once), never as a person; one the owner said is a person stays."""

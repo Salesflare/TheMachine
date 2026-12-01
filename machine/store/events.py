@@ -976,10 +976,12 @@ class EventsStore:
                     orgs.setdefault(r['id'], r['name'])
                 else:
                     projects.setdefault(r['id'], r['name'])
-            # A project of its people is what the meeting is about when several of them are on it together, or when it is
-            # one outside guest's and they are the only one: a teammate on every project doesn't make each one this meeting's.
+            # A project of its people is what the meeting is about when an outside guest is on it with others of them, or
+            # when it is the only outside guest's. Teammates alone never make it so: they share many projects, the owner's
+            # own too (two teammates on a home project don't make it the team meeting's). The meeting's own projects
+            # (filed with it) always are.
             for node, (name, many, outsider) in sorted(theirs.items(), key=lambda kv: -kv[1][1]):
-                if many >= 2 or (outsider and outside == 1):
+                if outsider and (many >= 2 or outside == 1):
                     projects.setdefault(node, name)
             out, nodes = [], {}
             for w in row['with']:
