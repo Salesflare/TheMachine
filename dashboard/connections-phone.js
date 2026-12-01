@@ -8,8 +8,8 @@ function phoneBody(s,back){const h=[];
  const p=s.phone;if(p)h.push(html`<p class="note">${!p.connected?t('{} is paired but not connected. Open the OpenClaw app on it.',p.name):!p.notifications?t('{} is connected. Now allow notification access for OpenClaw on the phone.',p.name):t('{} is connected. Adding its notifications…',p.name)}</p>`);
  if(!h.length)h.push(html`<p class="muted">Making a setup code…</p>`);
  return html`${h}<p class="muted">Waiting for your phone. This updates by itself.</p><div class="actions">${back}</div>`}
-// The Android card's phones (app-feed), each with Remove; none: where to turn it on
-const phoneRows=c=>c.phones?.length?html`<ul class="crm-sync-list">${c.phones.map(p=>html`<li><b>${p.label}</b><span class="muted">${p.access_off?t('Notification access is off on this phone'):p.last_seen?htmlT('Last heard {}',time(p.last_seen,true)):t('Not heard from yet')} · <button type="button" class="browser-link" data-phone-remove="${p.id}">${t('Remove')}</button></span></li>`)}</ul>`:html`<p class="note">${t('Open The Machine app on your phone and allow notification access.')}</p>`;
+// The Android card's phones (app-feed), each with Remove; none: where to turn it on. One phone the card is named after: no name again
+const phoneRows=c=>c.phones?.length?html`<ul class="crm-sync-list">${c.phones.map(p=>html`<li>${c.phones.length<2&&p.label===connTitle(c)?'':html`<b>${p.label}</b>`}<span class="muted">${p.access_off?t('Notification access is off on this phone'):p.last_seen?htmlT('Last heard {}',time(p.last_seen,true)):t('Not heard from yet')} · <button type="button" class="browser-link" data-phone-remove="${p.id}">${t('Remove')}</button></span></li>`)}</ul>`:html`<p class="note">${t('Open The Machine app on your phone and allow notification access.')}</p>`;
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-phone-approve],[data-phone-remove]');if(!b)return;
  // the pairing request, shown while the OpenClaw app's setup code waits: Approve, a POST from this page to the account
  if(b.dataset.phoneApprove){b.disabled=true;

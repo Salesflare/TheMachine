@@ -19,13 +19,14 @@ Machine. Apart from the OpenClaw phone (machine/sources/android.py, transport op
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 import secrets
 import threading
 import time
 
 from machine.sources import phone_calls
-from machine.sources.android import ONE_TIME_CODE
+from machine.sources.android import ONE_TIME_CODE, settle_left
 from machine.sources.phone_words import TRANSPORT
 from timeutil import now
 
@@ -330,4 +331,13 @@ def sync_android_app(store, config, account):
     # No phone yet (or every one removed): a read that worked; the card says to open the app on the phone. A read that
     # found nothing is no sync on the card's Recent syncs (empty_receipt): the phones push, so most reads find nothing
     store.commit_page(account['id'], state, events, android_inbox_ids=consumed, empty_receipt=False)
-    return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed)}
+    # Rows a read held back to settle (android.settle_left) come in no upload of their own: the next read is when the
+    # first of them settles (App.collector), never READ_SECONDS later
+    held, gone = {}, set(consumed)
+    for r in rows:
+        if r['id'] not in gone:
+            held.setdefault(json.loads(r['payload'])['notification_key_hash'], []).append(r['received_at'])
+    current = dt.datetime.fromisoformat(now())
+    settles = min((settle_left(at, current) for at in held.values()), default=None)
+    return {'mode': 'incremental', 'events': len(events), 'more': (len(rows) >= 100 or len(calls) >= phone_calls.CALLS_MAX) and bool(consumed),
+            **({'settles_in': max(1, math.ceil(settles))} if settles is not None else {})}

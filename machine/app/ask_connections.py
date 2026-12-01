@@ -193,7 +193,8 @@ def health(view, account, t, tz):
         return t('Needs your help'), fix
     if not abilities.signals_on(account):
         return t('Connected'), f'“{t("Brings in signals")}” is off for it, so it is not read, {UNREAD}'
-    if view.get('phone_waiting'):  # The Machine app's phones: none heard from yet (phone_app.waiting)
+    if view.get('phone_waiting'):  # The Machine app's phones: none heard from yet (phone_app.waiting); kept in step with
+        # connectorHealth, though Ask reads no Android connection today (MESSAGE_SERVICES)
         return t('Waiting for the phone'), 'no phone has sent anything yet; it comes in once The Machine app on the phone sends'
     if not view.get('last_success'):
         return t('Waiting for first sync'), 'it was not read yet'

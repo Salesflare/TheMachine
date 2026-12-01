@@ -16,7 +16,7 @@ import uuid
 import error_feed
 import graph
 from machine.config import LOG
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -402,12 +402,8 @@ class EventsStore:
         current = dt.datetime.fromisoformat(now())
         with self.connect() as db:
             for key, entries in groups.items():
-                # Short quiet period absorbs progress updates; a five-minute cap
-                # keeps continuously updating notifications from starving review.
-                newest = max(dt.datetime.fromisoformat(row['received_at']) for row, _ in entries)
-                oldest = min(dt.datetime.fromisoformat(row['received_at']) for row, _ in entries)
                 if (settle and entries[-1][1]['change'] != 'removed' and
-                        (current-newest).total_seconds() < 60 and (current-oldest).total_seconds() < 300):
+                        settle_left([row['received_at'] for row, _ in entries], current) > 0):
                     continue
                 old = db.execute("SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.notification_key_hash')=? ORDER BY occurred_at DESC,id DESC LIMIT 1",
                                  (account['id'],key)).fetchone() if read_existing else None

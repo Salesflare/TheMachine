@@ -258,6 +258,8 @@ try{
   await box(page).getByRole('button',{name:'Allow notification access'}).click();
   await box(page).getByText('Waiting for the phone').waitFor({timeout:10000});
   assert.equal(await box(page).getByText(/^Connected/).count(),0,'not Connected before the phone sent anything');
+  // the earlier "Not on yet" fades by itself: the picture waits for that
+  if(shots)await page.waitForFunction(()=>getComputedStyle(document.querySelector('#toast')).visibility==='hidden',null,{timeout:15000});
   await shot(page,`android-notes-waiting-${width}x${height}`);
   connectors=[{...callsOnly,phones:[{...callsOnly.phones[0],access_off:false,last_seen:new Date().toISOString()}]}];
   await box(page).getByText('Connected: Pixel 9').waitFor({timeout:25000});  // the page reads the Machine again (connectionsSettle)

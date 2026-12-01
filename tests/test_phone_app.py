@@ -2,10 +2,13 @@
 ends on Remove; an upload needs it, stays within its limits, is sealed like the Gateway plugin's and comes in once;
 one-time codes, the app's own and ongoing notifications never come in; the sync makes them events, and the OpenClaw
 sync leaves them alone."""
+import datetime as dt
 import io
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 import types
 import unittest
 
@@ -372,11 +375,9 @@ class PhoneApp(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("UPDATE phone_devices SET ended_at=?", (NOW,))
         self.assertIs(self.card().get('phone_waiting'), True)
-        # the page and chat read the same flag
+        # the page reads the same flag
         shared = (Path(__file__).resolve().parent.parent / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
         self.assertIn("if(c.phone_waiting)return {tone:'muted',text:t('Waiting for the phone')}", shared)
-        from machine.app import ask_connections
-        self.assertIn("view.get('phone_waiting')", Path(ask_connections.__file__).read_text(encoding='utf-8'))
 
     def test_a_read_that_finds_nothing_is_no_sync_on_the_card(self):
         """The phones push, so most reads find nothing: those are no Recent syncs row (the owner's card listed
@@ -386,6 +387,8 @@ class PhoneApp(unittest.TestCase):
             for n in range(20):
                 db.execute("INSERT INTO sync_activity VALUES(?,?,?,'success',0,NULL,NULL)", (f'old{n}', ACCOUNT['id'], f'2026-11-30T11:{n:02d}:00+00:00'))
             db.execute("INSERT INTO sync_activity VALUES('fail',?,?,'failed',NULL,'busy',NULL)", (ACCOUNT['id'], '2026-11-30T11:30:00+00:00'))
+            # another source's empty read, there before the cleanup: it stays
+            db.execute("INSERT INTO sync_activity VALUES('mail0','mail','2026-11-30T11:40:00+00:00','success',0,NULL,NULL)")
         self.assertEqual(len(self.card()['sync_activity']), 1)  # shown: only the failed one, before any read
         with pinned(NOW):
             self.accept(batch(note()))
@@ -397,29 +400,38 @@ class PhoneApp(unittest.TestCase):
         self.assertEqual([(a['status'], a['signals']) for a in card['sync_activity']], [('success', 1), ('failed', None)])
         self.assertEqual((card['last_success'], card['last_sync_signals']), ('2026-11-30T12:50:00+00:00', 1))
         with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE signals=0").fetchone()[0], 0)
-        # every other source keeps its empty reads, as before
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id=? AND signals=0", (ACCOUNT['id'],)).fetchone()[0], 0)
+        # every other source keeps its empty reads, as before: the one from before the cleanup, and a new one
         other = {'id': 'mail', 'service': 'gmail', 'boundary': 'work'}
         self.store.commit_page(other['id'], {'mode': 'incremental'}, [])
         with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id='mail' AND signals=0").fetchone()[0], 1)
+            self.assertEqual([r[0] for r in db.execute("SELECT id FROM sync_activity WHERE account_id='mail' AND signals=0 ORDER BY at")][0], 'mail0')
+            self.assertEqual(db.execute("SELECT count(*) FROM sync_activity WHERE account_id='mail' AND signals=0").fetchone()[0], 2)
 
-    def test_an_upload_wakes_the_read_and_the_machine_reads_on_its_own_only_every_ten_minutes(self):
-        sync_py = (Path(__file__).resolve().parent.parent / 'machine' / 'app' / 'sync.py').read_text(encoding='utf-8')
-        self.assertIn("if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake)\n"
-                      "                    delay = max(delay, phone_app.READ_SECONDS)", sync_py)
-        self.assertEqual(phone_app.READ_SECONDS, 600)
-        self.assertLess(phone_app.READ_SECONDS, phone_app.SILENT_HOURS * 3600)  # the quiet check still runs in time
-        from machine.app.check_now import CheckNowApp
-        app = object.__new__(CheckNowApp)
-        import threading
-        app.collector_wakes, app.collector_resting = {'phone': threading.Event(), 'mail': threading.Event()}, {'phone', 'mail'}
-        app.collector_wake('phone')
-        self.assertEqual((app.collector_wakes['phone'].is_set(), app.collector_wakes['mail'].is_set()), (True, False))
-        app.collector_resting = set()  # reading already: not woken again
-        app.collector_wakes['phone'].clear()
-        app.collector_wake('phone')
-        self.assertFalse(app.collector_wakes['phone'].is_set())
+    def test_a_read_says_when_the_notifications_it_held_back_settle(self):
+        """A notification is held 60 s after its last update (at most 5 minutes) to absorb progress updates: the read
+        says when the first held one settles, so the collector reads then, not READ_SECONDS later."""
+        with pinned('2026-11-30T11:59:50+00:00'):
+            self.accept(batch(note('k1')))
+        with pinned('2026-11-30T11:59:30+00:00'):
+            self.accept(batch(note('k2', at=AT_MS + 1000)))
+        with pinned(NOW):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (0, 30))  # k2 first: 30 s left
+        with pinned('2026-11-30T12:00:31+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (1, 19))
+        with pinned('2026-11-30T12:00:51+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual(result['events'], 1)
+        self.assertNotIn('settles_in', result)  # nothing held: the next read is READ_SECONDS away
+        # one that keeps updating is read 5 minutes after its first row, however recent its last
+        for second in range(0, 300, 30):
+            with pinned(f'2026-11-30T12:0{2 + second // 60}:{second % 60:02d}+00:00'):
+                self.accept(batch(note('k3', at=AT_MS + 10_000 + second * 1000)))
+        with pinned('2026-11-30T12:06:50+00:00'):
+            result = phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        self.assertEqual((result['events'], result['settles_in']), (0, 10))
 
     def test_access_off_shows_on_the_card_through_the_snapshot_and_in_needs_you(self):
         with pinned(NOW):
@@ -661,6 +673,104 @@ class Upload(unittest.TestCase):
         self.assertTrue(self.closed)
         self.assertIsNone(self.post(batch(note()), length=len(batch(note())) + 5))  # ends early: no answer, closed
         self.assertTrue(self.closed)
+
+
+class Collector(unittest.TestCase):
+    """The app phone's read in App.collector on the real clock: an upload wakes it (also one that lands mid-read, or
+    while a failed read waits to retry), a notification held to settle is read when it settles, and on its own it reads
+    only every READ_SECONDS."""
+    POLLED = {**ACCOUNT, 'poll_seconds': 15}
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        self.device, self.token = phone_app.register(self.store, 'Moto G')
+        self.limits = phone_app.Limits()
+        app = self.app = object.__new__(machine_main.App)
+        app.config, app.store, app.stop = {'accounts': [self.POLLED]}, self.store, threading.Event()
+        app.check, app.collector_wakes, app.collector_reads, app.collector_resting = None, {}, {}, set()
+        self.addCleanup(app.stop.set)
+        self.rests, real_rest = [], app.collector_rest
+        app.collector_rest = lambda a, s: (self.rests.append(s), real_rest(a, s))
+        self.thread = threading.Thread(target=app.collector, args=(self.POLLED,), daemon=True)
+
+    def upload(self, key):
+        phone_app.accept(self.store, self.app.config, self.token, batch(note(key, at=int(time.time() * 1000))), self.limits)
+        self.app.collector_wake(self.POLLED['id'])  # what the upload route does (handler.py)
+
+    def until(self, check, seconds):
+        end = time.monotonic() + seconds
+        while not check():
+            if time.monotonic() > end:
+                return False
+            self.app.stop.wait(0.05)
+        return True
+
+    def events(self):
+        with self.store.connect() as db:
+            return db.execute('SELECT count(*) FROM events').fetchone()[0]
+
+    def test_on_its_own_it_reads_every_ten_minutes_and_an_upload_wakes_it(self):
+        self.assertEqual(phone_app.READ_SECONDS, 600)
+        self.assertLess(phone_app.READ_SECONDS, phone_app.SILENT_HOURS * 3600)  # the quiet check still runs in time
+        self.thread.start()
+        self.assertTrue(self.until(lambda: 'phone' in self.app.collector_resting, 5))
+        self.assertEqual(self.rests, [600])  # not the account's 15 s poll
+        self.upload('k1')
+        self.assertTrue(self.until(lambda: len(self.rests) == 2, 5))  # woken: read now, the row held 60 s to settle
+        self.assertTrue(55 <= self.rests[1] <= 60, self.rests)
+
+    def test_a_held_notification_is_read_when_it_settles(self):
+        with pinned((dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=57)).isoformat()):
+            phone_app.accept(self.store, self.app.config, self.token, batch(note('k1', at=int(time.time() * 1000))), self.limits)
+        self.thread.start()
+        self.assertTrue(self.until(lambda: self.events() == 1, 15))  # before: 600 s later
+        self.assertLessEqual(self.rests[0], 4)
+
+    def test_an_upload_that_lands_mid_read_is_read_right_after(self):
+        real, uploads = self.store.android_feed_batch, []
+
+        def feed(*a, **k):
+            out = real(*a, **k)
+            if not uploads:  # the second upload lands after the read's SELECT
+                uploads.append(1)
+                self.upload('k2')
+            return out
+        self.store.android_feed_batch = feed
+        self.thread.start()
+        self.assertTrue(self.until(lambda: len(self.rests) >= 2, 5), self.rests)  # read again at once, not in 600 s
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM android_inbox').fetchone()[0], 1)  # k2, now settling
+        self.assertTrue(55 <= self.rests[-1] <= 60, self.rests)
+
+    def test_a_failed_read_retries_soon_and_an_upload_wakes_it(self):
+        from sources import SourceError
+        real, failing = self.app.read_account, [True]
+
+        def read(account, source):
+            if failing[0]:
+                raise SourceError('HTTP_503')
+            return real(account, source)
+        self.app.read_account = read
+        waiting, real_wait = threading.Event(), self.app.wait_for_retry
+        self.app.wait_for_retry = lambda *a: (waiting.set(), real_wait(*a))[1]
+        self.thread.start()
+        self.assertTrue(self.until(lambda: 'phone' in self.app.collector_resting, 5))
+        with self.store.connect() as db:
+            row = db.execute('SELECT retry_at,error FROM checkpoints WHERE account_id=?', ('phone',)).fetchone()
+        left = (dt.datetime.fromisoformat(row['retry_at']) - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        self.assertLess(left, 60)  # the short poll's backoff, not READ_SECONDS
+        self.assertLess(self.rests[0], 60)
+        self.app.collector_wakes['phone'].set()  # through the rest: the next round now waits out retry_at
+        self.assertTrue(waiting.wait(5))
+        self.assertFalse(self.until(lambda: len(self.rests) >= 2, 0.5))  # it waits there
+        failing[0] = False
+        self.upload('k1')  # wakes the retry wait at once, not at its next look
+        self.assertTrue(self.until(lambda: len(self.rests) >= 2, 2), self.rests)
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT error FROM checkpoints WHERE account_id=?', ('phone',)).fetchone()[0])
+
 
 if __name__ == '__main__':
     unittest.main()

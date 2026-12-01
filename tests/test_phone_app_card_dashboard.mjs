@@ -19,6 +19,8 @@ const waiting={...base,id:'phone',transport:'app-feed',app:'The Machine',display
  sync_activity:[],total:0,signals_24h:0,phones:[phone],phone_waiting:true,state:'{}'};
 const heard={...waiting,phone_waiting:undefined,phones:[{...phone,last_seen:ago(2)}],last_sync_signals:80,total:80,signals_24h:80,
  sync_activity:[{at:ago(2),status:'success',signals:80}]};
+// two phones: the card names both, so each row names its own
+const two={...heard,card_title:'Pixel 11 Pro XL and Moto G',phones:[heard.phones[0],{...phone,id:'ph_00000000000000ab',label:'Moto G',last_seen:ago(9)}]};
 let connectors=[openclaw,waiting];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -38,12 +40,17 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  for(const [name,app] of [['waiting',waiting],['heard',heard]]){
+  for(const [name,app] of [['waiting',waiting],['heard',heard],['two',two]]){
    connectors=[openclaw,app];
    await page.goto('about:blank');await page.goto(url+'/#connections=other');
    const card=page.locator('#connectors article[data-conn="phone"]');await card.locator('.conn-name').filter({hasText:'Pixel 11 Pro XL'}).waitFor();
    await card.locator('[data-conn-open]').click();await page.locator('#sync-recent-phone').evaluate(d=>{d.open=true});
-   assert.equal(await card.locator('.conn-name').innerText(),'Pixel 11 Pro XL');
+   assert.equal(await card.locator('.conn-name').innerText(),app.card_title);
+   // the phones' rows: one the card is named after isn't named again; two each say which
+   await card.locator('.crm-sync-list li').first().waitFor();
+   assert.deepEqual(await card.locator('.crm-sync-list li b').allInnerTexts(),name==='two'?['Pixel 11 Pro XL','Moto G']:[]);
+   // Last sync is the Machine's own read: before a phone sent anything it says nothing of the phone
+   assert.equal(/Last sync/.test(await card.locator('.conn-foot').innerText()),name!=='waiting');
    assert.equal(await page.locator('#connectors article[data-conn="android"] .conn-name').innerText(),'Pixel 10 Pro XL');
    assert.doesNotMatch(await page.locator('#connectors').innerText(),/Android \d/);
    const row=await card.locator('.conn-row small').innerText();

@@ -134,6 +134,13 @@ class Android:
         return data
 
 
+def settle_left(received, current):
+    """Seconds until a notification's rows (their received_at times) are read (Store.android_feed_batch): a short quiet
+    period absorbs progress updates, and a five-minute cap keeps one that keeps updating from starving review."""
+    times = [dt.datetime.fromisoformat(at) for at in received]
+    return min((max(times) - current).total_seconds() + 60, (min(times) - current).total_seconds() + 300)
+
+
 def android_event(account, raw):
     if (not isinstance(raw.get('key'), str) or not isinstance(raw.get('packageName'), str)
             or not isinstance(raw.get('postTimeMs'), int)):
