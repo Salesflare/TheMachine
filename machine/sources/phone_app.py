@@ -96,11 +96,18 @@ def register(store, label, replaces=None, notes=True):
     return device, token
 
 
-def phones(db):
+def phones(db, account_id=None):
     """The phones with a live token, for the Android card: id, name, when it was last heard from, whether its
-    notifications are off (access_off), and whether its owner never said yes to them (declined: calls only)."""
-    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined'])} for r in db.execute(
-        'SELECT id,label,created_at,last_seen,access_off_at,notes_declined FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+    notifications are off (access_off), whether its owner never said yes to them (declined: calls only), and whether it
+    sends its calls now (calls: what it said last, phone_calls.state, and not away by the same test as Needs you's
+    "Phone disconnected", connectors.phone_out_of_rhythm on account_id's rhythm, a new phone's day without one: a phone that lost its token or its call log
+    permission before it could say "off", or an app from before that never says it, isn't Connected for days)."""
+    from machine.sources.connectors import phone_out_of_rhythm
+    stamp = dt.datetime.fromisoformat(now())
+    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined']),
+             'calls': r['calls_state'] == 'on' and bool(r['last_seen']) and not phone_out_of_rhythm(db, account_id, r['last_seen'], stamp)}
+            for r in db.execute('SELECT id,label,created_at,last_seen,access_off_at,notes_declined,calls_state FROM phone_devices '
+                                'WHERE ended_at IS NULL ORDER BY created_at')]
 
 
 def waiting(phone_rows):
@@ -258,7 +265,8 @@ def envelope(device, item, clock=time.time):
 def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
     with "access": "off" when Android's notification access went off on it, and "notes": "declined" beside it when its
-    owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'). Returns {'accepted': n,
+    owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'); "call_log": "on" or "off",
+    whether it sends its calls now (phone_calls.state). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
     token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
     already counted)."""
@@ -286,10 +294,11 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         access = 'none' if access == 'off' and batch.get('notes') == 'declined' else access
         entries = [e for e in (envelope(device['id'], item) for item in items) if e]
         entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
+        call_log = phone_calls.state(batch)
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
     limits.take(device['id'], len(items) + len(calls), request=not admitted)
-    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access)
+    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access, calls=call_log)
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
     return {'accepted': accepted, 'duplicates': len(entries) - accepted}
@@ -307,7 +316,7 @@ def sync_android_app(store, config, account):
         calls = db.execute("SELECT rowid AS arrival_order,* FROM android_inbox WHERE json_extract(payload,'$.call') IS NOT NULL "
                            "ORDER BY rowid LIMIT ?", (phone_calls.CALLS_MAX,)).fetchall()
         acked = {r['id'] for r in (*rows, *calls) if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?', (r['id'], account['id'])).fetchone()}
-        live = phones(db)
+        live = phones(db, account['id'])
     events, consumed = store.android_feed_batch(account, [r for r in rows if r['id'] not in acked], transport='machine_app')
     called, taken = phone_calls.events(store, config, account, [r for r in calls if r['id'] not in acked])
     events, consumed = [*events, *called], [*consumed, *taken, *acked]

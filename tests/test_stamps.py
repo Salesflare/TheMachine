@@ -120,6 +120,18 @@ class PageQueries(unittest.TestCase):
         week = self.plan("SELECT id FROM events WHERE kind='calendar.event' AND deleted=0 AND +account_id IN (?,?) AND occurred_at<? "
                          "AND coalesce(json_extract(metadata,'$.end_at'),occurred_at)>? ORDER BY occurred_at,id LIMIT 300", ('a', 'b', 'x', 'y'))
         self.assertIn('events_kind_calendar_event', week)
+        # the phone's calls on its card and the Android calls tile (phone_calls.received): the calls alone
+        from machine.sources import phone_calls
+        with self.store.connect() as db:
+            seen = []
+            real = db.execute
+
+            class Calls:
+                def execute(self, sql, args=()):
+                    seen.append(sql)
+                    return real(sql, args)
+            phone_calls.received(Calls(), 'phone')
+        self.assertIn('events_kind_android_call', self.plan(seen[0], ('android.call', 'phone')))
         self.assertNotIn('events_account_time', week)
         self.assertIn('decisions_suggestion', self.plan(
             "SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=? AND d.choice IN ('complete','reject')", ('x',)))

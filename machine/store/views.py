@@ -1083,11 +1083,12 @@ class ViewsStore(ConversationStore):
                 feed = db.execute('SELECT last_checked,last_recorded,error FROM android_feed_health WHERE id=1').fetchone()
                 channel_health = {'transport':account.get('transport'), 'feed_health':dict(feed) if feed else None}
                 if account.get('transport') == 'app-feed':  # The Machine app's phones, each with Remove (phone_app.phones)
-                    from machine.sources import phone_app
-                    live = phone_app.phones(db)
-                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined')}
+                    from machine.sources import phone_app, phone_calls
+                    live, calls = phone_app.phones(db, account['id']), phone_calls.received(db, account['id'])
+                    # its calls (phone_calls.py) on this same card, counted apart from its notifications
+                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls')}
                                                                                             for p in live],
-                                      **({'phone_waiting': True} if phone_app.waiting(live) else {})}
+                                      **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':

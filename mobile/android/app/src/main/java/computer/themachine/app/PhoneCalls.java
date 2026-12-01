@@ -87,6 +87,13 @@ final class PhoneCalls {
         return PhoneNotes.access(out, access);
     }
 
+    /** Every upload (notifications, calls, the hourly one) says whether this phone sends its calls now (CallLogReader.on):
+     *  the Machine's Android calls tile goes by it, so a permission taken back in Android's settings shows there too
+     *  (machine/sources/phone_calls.py state). A Machine from before reads past it. */
+    static String said(String body, boolean on) {
+        return body.substring(0, body.length() - 1) + ",\"call_log\":\"" + (on ? "on" : "off") + "\"}";
+    }
+
     /** Where the first read starts: BACKFILL_MS before the owner's yes. */
     static long since(long yesAt) {
         return Math.max(0, yesAt - BACKFILL_MS);

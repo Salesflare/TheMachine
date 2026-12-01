@@ -1,6 +1,7 @@
 """Connections, + Add as the account's setup page: one form per source (onboarding.web_form), Work or Personal as two
 choices, LinkedIn and X signed in right there while their connect waits, and GitHub's and WhatsApp's codes shown on the
 dashboard, so nothing asks for work:<Company> or a command in a terminal."""
+import datetime as dt
 import json
 import os
 import signal
@@ -362,6 +363,64 @@ class FormTest(unittest.TestCase):
         self.assertEqual(android(), 0)  # nothing from the phone yet: its card waits for the phone, so the tile does too
         phone_app.accept(self.app.store, self.app.config, token, b'{"notifications": []}', phone_app.Limits())  # its heartbeat
         self.assertEqual(android(), 1)
+
+    def test_every_tile_says_what_it_brings_in(self):
+        # + Add's contract: every tile, on a self-hosted and a hosted Machine and with the phone app's account (its
+        # Android calls tile), has a line under its name of what it brings in, in the house style
+        from machine.sources import phone_app
+        self.app.store = assistant.Store(Path(self.temp.name) / 'events.sqlite')
+        self.app.config['accounts'] = [*ACCOUNTS, phone_app.new_account(self.app.config)]
+        for hosted in (False, True):
+            if hosted:
+                self.app.config['manage_url'] = 'https://cp.example.org/setup'
+            found = self.act('connect_sources', {})
+            self.assertIn('android_calls', [s['name'] for s in found['sources']])
+            for source in found['sources']:
+                with self.subTest(hosted=hosted, source=source['name']):
+                    what = source.get('what')
+                    self.assertTrue(isinstance(what, str) and what.strip() and what.endswith('.') and len(what) <= 120, what)
+                    self.assertNotIn('—', what)
+
+    def test_the_phones_calls_are_connected_by_each_phone_that_sends_them_now(self):
+        # the app sends calls once the phone holds a yes and Android's permission, also when it held both before an
+        # update and no page was opened: the Android calls tile goes by what each live phone said last (call_log, or a
+        # batch with calls from an app before it), names only those phones, and points at their card (via), never at
+        # the OpenClaw phone's. Access taken back, or the phone removed: not connected any more.
+        from machine.sources import phone_app
+        self.app.store = assistant.Store(Path(self.temp.name) / 'events.sqlite')
+        account = phone_app.new_account(self.app.config)
+        self.app.config['accounts'] = [*ACCOUNTS, account]
+        tile = lambda: next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android_calls')
+        post = lambda token, **batch: phone_app.accept(self.app.store, self.app.config, token, json.dumps({'notifications': [], **batch}).encode(),
+                                                       phone_app.Limits())
+        pixel, pixel_token = phone_app.register(self.app.store, 'Pixel 9')
+        moto, moto_token = phone_app.register(self.app.store, 'Moto G')
+        post(pixel_token)
+        post(moto_token)
+        self.assertEqual((tile()['connected'], tile().get('via'), tile().get('phones')), (0, None, None))  # heard from, no calls
+        call = {'id': 7, 'at_ms': 1_796_040_000_000, 'direction': 'missed', 'duration_s': 0, 'number': '(555) 010-0199', 'presentation': 'allowed'}
+        post(moto_token, calls=[call])  # an app from before call_log: a batch with calls says they are on
+        self.assertEqual((tile()['connected'], tile()['via'], tile()['phones']), (1, [account['id']], ['Moto G']))
+        post(pixel_token, call_log='on')
+        self.assertEqual(tile()['phones'], ['Pixel 9', 'Moto G'])
+        post(pixel_token, call_log='off')  # call log access taken back in Android's settings
+        self.assertEqual((tile()['connected'], tile()['phones']), (1, ['Moto G']))
+        post(moto_token)  # nothing said: what it said last stays
+        self.assertEqual(tile()['connected'], 1)
+        # quiet past its rhythm, here a new phone's day (its token or its permission went before it could say off, or
+        # an app that never says it): Phone disconnected, as Needs you says, never Connected; heard again, Connected
+        from machine.sources import connectors
+        quiet = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=connectors.NEW_PHONE_DAYS, minutes=1)).isoformat()
+        with self.app.store.connect() as db:
+            db.execute('UPDATE phone_devices SET last_seen=? WHERE id=?', (quiet, moto))
+        self.assertEqual((tile()['connected'], tile().get('phones'), tile().get('via'), tile()['away']), (0, None, None, ['Moto G']))
+        post(moto_token)
+        self.assertEqual((tile()['connected'], tile()['phones'], tile().get('away')), (1, ['Moto G'], None))
+        self.app.store.phone_revoke(moto)  # Remove on its card
+        self.assertEqual((tile()['connected'], tile().get('phones')), (0, None))
+        self.assertEqual(next(s for s in self.act('connect_sources', {})['sources'] if s['name'] == 'android')['connected'], 1)
+        with self.assertRaises(phone_app.Refused):
+            post(pixel_token, call_log='maybe')
 
     def test_a_rerun_fix_reads_as_try_again(self):
         def connect(path, name, ui, account_id=None, restart=True):

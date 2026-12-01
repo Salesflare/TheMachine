@@ -53,9 +53,12 @@ public class PhoneUpload extends JobService {
         return PhoneNotes.TOKEN.matcher(token).matches() ? token : null;
     }
 
-    /** Whether the owner said yes to this Machine on the notifications screen or on the calls screen. */
+    /** Whether the owner said yes to this Machine on the notifications screen or on the calls screen, or said yes to
+     *  calls before Android's permission went (calls_off, CallLogReader.check): the token stays so the hourly upload
+     *  keeps saying "call_log": "off", until the phone is removed there, another Machine is saved or the app signs out. */
     static boolean linked(Context c, String machine) {
-        return machine != null && (machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls")));
+        return machine != null && (machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls"))
+            || machine.equals(PhoneLink.get(c, "calls_off")));
     }
 
     /** Notifications go to the Machine: the phone has its token and the owner said yes to notifications for it. */
@@ -100,12 +103,13 @@ public class PhoneUpload extends JobService {
         if (from.equals(PhoneLink.get(c, "consent"))) PhoneLink.put(c, "consent", to);
         if (from.equals(PhoneLink.get(c, "calls"))) PhoneLink.put(c, "calls", to);
         if (from.equals(PhoneLink.get(c, "calls_machine"))) PhoneLink.put(c, "calls_machine", to);
+        if (from.equals(PhoneLink.get(c, "calls_off"))) PhoneLink.put(c, "calls_off", to);
     }
 
     /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there), and
      *  then the yes to calls and where reading them stood too: the calls screen asks again. */
     static void forget(Context c, boolean ended) {
-        PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null);
+        PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null, "calls_off", null);
         PhoneQueue.clear(c);
         if (ended) CallLogReader.unlink(c);
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
@@ -203,7 +207,7 @@ public class PhoneUpload extends JobService {
             List<String> lines = PhoneQueue.peek(c);
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(lines.subList(0, n));
-            String[] answer = post(url, token, PhoneNotes.batch(sent, n, access(c)));
+            String[] answer = post(url, token, PhoneCalls.said(PhoneNotes.batch(sent, n, access(c)), CallLogReader.on(c)));
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
@@ -251,7 +255,7 @@ public class PhoneUpload extends JobService {
                 continue;
             }
             int n = read.lines.size();
-            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, access(c)));
+            String[] answer = post(url, token, PhoneCalls.said(PhoneCalls.batch(read.lines, n, access(c)), CallLogReader.on(c)));
             PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
             if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
             switch (next) {

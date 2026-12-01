@@ -22,6 +22,8 @@ Calls are their own connection, apart from notifications: in the app, open **Con
 
 The last 30 days come first, then new calls in the background. Calls show in the timeline and link to people by their number. They go only to your Machine, never to the Network.
 
+Calls come in on your phone's card in **Connections**, counted apart from its notifications. Android calls says Connected, with the phone's name, while that phone sends its calls. **Open its card** opens that card. If you turn off call log access, it stops saying Connected once the phone next checks in.
+
 To stop, turn off access to call logs for The Machine app in Android's settings, or remove the phone. Calls already in stay.
 
 ## What it can do

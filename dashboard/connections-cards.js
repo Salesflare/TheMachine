@@ -125,18 +125,21 @@ const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs
 // teammate shares), matched by service as connect_sources counts them, or the sign-ins it rests on (`via`: Google Docs
 // on a Google sign-in). Named as its card is (connTitle), never "Zoom".
 const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by):[],connectHaveName=c=>c.card_title||c.display_name||c.email||c.id;
-function connectHaveLine(x){const have=connectHave(x);return !have.length?'':have.length===1?t('Connected: {}',connectHaveName(have[0])):t(['Connected: {} and {} more','Connected: {} and {} more'],connectHaveName(have[0]),have.length-1)}
+// the phone's calls: the phones that send them now (connect_sources phones), not every phone on the card
+function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connectHaveName);return !have.length?x.away?t('Phone disconnected'):'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
 function connectHaveNote(x){const have=connectHave(x);if(!have.length)return '';
  return html`<p class="fine connect-note connect-have"><span>${connectHaveLine(x)}</span> <button type="button" class="browser-link" data-connect-card="${have[0].id}">${t('Open its card')}</button><br><span>${t('This adds a new connection. Existing ones stay.')}</span></p>`}
 function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.connected?html`<span class="cs-on" title="${t('{} connected',x.connected)}" aria-label="${t('{} connected',x.connected)}">✓</span>`:'';
  const line=why?html`<small class="why">${why}</small>`:x.what?html`<small class="what">${x.what}</small>`:'';
  return html`<span class="cs-icon">${connectLogo(x)}${on}</span><span class="cs-text"><span class="cs-head"><b>${x.label}</b>${tag?html`<span class="cs-tag">${t('Suggested')}</span>`:''}</span>${line}${note?html`<small class="count">${note}</small>`:''}</span><span class="cs-go" aria-hidden="true">${ext?'↗':'›'}</span>`}
 function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefined,tag);
- // opens the card it rests on
+ // opens the card it rests on; the phone's calls their own page first (on the phone, what the phone says now)
+ const signin=()=>html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.phone_app)return signin();
  if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
- if(x.phone_app||x.hosted_signin&&connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.hosted_signin&&connectList.manage_url)return signin();
  if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
- if(x.signin&&!connectList.manage_url)return html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
+ if(x.signin&&!connectList.manage_url)return signin();
  return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
 // a setup ended before the list came: leave it
 function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!connectList?.sources)return connectDraw(box,'grid',html``);
@@ -628,6 +631,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
 // A CRM counts the accounts it read this week and the emails and meetings it brought in.
 const connFigures=(c,unit)=>CALENDAR_SERVICES.includes(c.service)?[[c.total,'events'],[c.upcoming_7d,'next 7 days'],[c.signals_24h,'last 24h']]
  :c.service==='salesflare'?[[c.salesflare?.accounts_read,'accounts read'],[c.total,'emails and meetings'],[c.signals_24h,'last 24h']]
+ // The Machine app's phone with its calls on (phone_calls.received): its calls apart from its notifications
+ :c.calls?[[c.total-c.calls,unit],[c.calls,'calls'],[c.signals_24h,'last 24h'],[c.pending,'not checked']]
  :[[c.total,unit],[c.signals_24h,'last 24h'],[c.pending,'not checked']];
 // Recent syncs, newest first, in the dashboard's own time style (Today 08:18, the year only when it isn't this one).
 // A failed sync that a later one made up for reads calm, without its old Retry time; only a failure that is still

@@ -349,6 +349,28 @@ class PhoneApp(unittest.TestCase):
         self.assertIsNone(needs('2026-11-29T07:30:00+00:00'))  # 8.5 hours in airplane mode: a usual night
         self.assertEqual(needs('2026-11-29T10:00:00+00:00'), {'error': 'android_offline', 'silent_since': '2026-11-28T23:00:00+00:00'})
 
+    def test_the_calls_tile_calls_a_phone_away_only_when_needs_you_does(self):
+        """A phone in deep Doze every night (a 6-hour gap each day for a week) that sends its calls: 5 hours quiet is a
+        usual night, Connected on the calls tile with Needs you calm; past its rhythm both say it is away (one test,
+        connectors.phone_out_of_rhythm), never the tile alone at a flat 4 hours."""
+        days = [f'2026-11-{d}T{h:02d}:00:00+00:00' for d in range(21, 29) for h in (0, 6, 12, 18)]
+        for n, at in enumerate(days):
+            self.limits = phone_app.Limits()
+            with pinned(at):
+                self.accept(json.dumps({'notifications': [note(key=f'k{n}', at=int(phone_app.dt.datetime.fromisoformat(at).timestamp() * 1000))],
+                                        'call_log': 'on'}).encode())
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+
+        def both(at):
+            with pinned(at):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+                with self.store.connect() as db:
+                    checkpoint = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (ACCOUNT['id'],)).fetchone()
+                    [phone] = phone_app.phones(db, ACCOUNT['id'])
+                    return phone['calls'], connectors.silent_failure(db, ACCOUNT, checkpoint, at=at) is not None
+        self.assertEqual(both('2026-11-28T23:00:00+00:00'), (True, False))  # 5 hours: a usual night
+        self.assertEqual(both('2026-11-29T01:00:00+00:00'), (False, True))  # 7 hours: past its rhythm
+
     def card(self):
         self.store.config = CONFIG
         return next(c for c in self.store.snapshot([ACCOUNT])['connectors'] if c['id'] == ACCOUNT['id'])

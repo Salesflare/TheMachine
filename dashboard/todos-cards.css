@@ -119,6 +119,9 @@ blockquote{margin:10px 0 0;white-space:pre-wrap}
 .figures{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 4px}
 .figures div{padding:8px 10px}
 .figures b{display:block}
+/* four (the phone's card with its calls): one row where it fits, two by two on a phone */
+.figures:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}
+@media (max-width:719px){.figures:has(>:nth-child(4)){grid-template-columns:repeat(2,1fr)}}
 .figures span{font-size:.74rem;color:var(--muted);display:block;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .spark{display:flex;align-items:flex-end;gap:3px;height:30px;margin:12px 0 6px}
 .spark i{flex:1;max-width:16px;min-height:3px;border-radius:2px 2px 1px 1px;background:#bccba866}

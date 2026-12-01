@@ -22,7 +22,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
-from machine.sources import phone_app
+from machine.sources import phone_app, phone_calls
 from sources import MICROSOFT_SERVICES
 from machine.owner_error import OwnerError
 
@@ -93,10 +93,11 @@ class ConnectApp:
             # The app's phones count as connected for notifications only while one says they are on (a phone set up for
             # its calls alone, or with Android's access turned off since, doesn't), and once one was heard from: until
             # then its card waits for the phone (phone_app.notes_on, waiting)
-            notes = None
-            if phone_app.app_account(self.config):
+            notes, calls, away, app = None, [], [], phone_app.app_account(self.config)
+            if app:
                 with self.store.connect() as db:
-                    notes = phone_app.notes_on(phone_app.phones(db))
+                    live = phone_app.phones(db, app['id'])
+                notes, calls, away = phone_app.notes_on(live), phone_calls.sending(live), phone_calls.away(live)
             for source in found['sources']:
                 if source['service'] == 'android':
                     source['phone_app'] = True
@@ -106,12 +107,18 @@ class ConnectApp:
             failed = [v['source'] for v in sessions.values() if v['state'] == 'failed']
             found['suggested'] = self.connect_suggested([x for x in found['sources'] if hosted or not x.get('broker')], failed)
             # The phone's calls: their own connection beside the notifications, with their own page, yes and Android
-            # permission, from The Machine's app only (phone_calls.py). They come in on the same phone account.
+            # permission, from The Machine's app only (phone_calls.py). They come in on the same phone account, so its
+            # card is that account's: Connected by the phones that say they send their calls now (phone_calls.sending),
+            # however they said yes (the page, or a yes and a permission held from before an update), each by its name.
+            # One that went quiet (phone_calls.away): Phone disconnected, as Needs you says, never Connected
             at = next((i for i, x in enumerate(found['sources']) if x['service'] == 'android'), None)
             if at is not None:
+                import onboarding
                 android = {k: v for k, v in found['sources'][at].items() if k not in ('hosted_signin', 'signin', 'signin_off', 'account_page')}
-                found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': None, 'note': None,
-                                                 'connected': 0, 'broker': False, 'phone_app': True})
+                found['sources'].insert(at + 1, {**android, 'name': PHONE_CALLS, 'label': 'Android calls', 'what': onboarding.WHAT[PHONE_CALLS], 'note': None,
+                                                 'connected': len(calls), 'broker': False, 'phone_app': True,
+                                                 **({'via': [app['id']], 'phones': [p['label'] for p in calls]} if calls else {}),
+                                                 **({'away': [p['label'] for p in away]} if away and not calls else {})})
             return found
         if name in ('codex_signin', 'codex_signin_state'):
             # Self-hosted: Codex's device sign-in on this computer. A hosted Machine's runs on its server, started by

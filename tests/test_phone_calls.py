@@ -184,6 +184,54 @@ class PhoneCalls(unittest.TestCase):
         self.sync(config)
         self.assertEqual(sorted(e['metadata']['call_id'] for e in self.store.events(['phone'])), [1, 2])
 
+    def test_the_phones_card_counts_its_calls_apart(self):
+        # the calls come in on the phone's own account, so its card is theirs too: it counts them apart from the
+        # notifications (the card's figures, the Android calls tile), and says nothing of calls before any came in
+        def card():
+            with self.store.connect() as db:
+                return next(c for c in self.store.connector_views(db, [ACCOUNT]) if c['id'] == ACCOUNT['id'])
+        with pinned(NOW):
+            self.accept(batch(notes=[]))
+            self.assertNotIn('calls', card())
+            self.accept(batch(call(), call(id=2, direction='missed', duration=0)))
+        self.sync()
+        view = card()
+        self.assertEqual((view['calls'], view['total']), (2, 2))
+        with self.store.connect() as db:
+            self.assertEqual(phone_calls.received(db, ACCOUNT['id']), 2)
+            self.assertEqual(phone_calls.received(db, 'other-phone'), 0)
+        with pinned(NOW):  # read when it was heard from: a phone quiet past SILENT_HOURS isn't sending
+            self.assertEqual([p['calls'] for p in card()['phones']], [True])  # a batch with calls: on
+        self.assertEqual([p['calls'] for p in view['phones']], [False])
+
+    def test_what_a_phone_says_of_its_calls(self):
+        self.assertEqual([phone_calls.state(b) for b in ({'notifications': []}, {'calls': [{}]}, {'call_log': 'off', 'calls': [{}]},
+                                                          {'call_log': 'on'})], [None, 'on', 'off', 'on'])
+        for bad in ('yes', 1, ''):
+            with self.assertRaises(ValueError):
+                phone_calls.state({'call_log': bad})
+
+    def test_a_machine_with_calls_from_before_knows_its_one_phone_sends_them(self):
+        # calls_state is new: calls kept before it came from the one live phone when it was set up before they came
+        # in; with two live phones nobody can tell which, so neither says Connected until it says so itself
+        with pinned(NOW):
+            self.accept(batch(call()))
+        self.sync()
+        path = self.store.path
+        # set up the day before the calls came in (the sync's clock is pinned); one set up after them, the day after,
+        # never sent them (another phone's, since removed): no saying it does
+        for phones, made, said in ((1, '2026-12-01T12:00:00+00:00', [None]), (1, '2026-11-29T12:00:00+00:00', ['on']),
+                                   (2, '2026-11-29T12:00:00+00:00', [None, None])):
+            with self.subTest(phones=phones, made=made):
+                with self.store.connect() as db:
+                    db.execute('UPDATE phone_devices SET created_at=? WHERE id=?', (made, self.device))
+                    if phones == 2:
+                        db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at) VALUES('ph_00000000000000ff','h','Moto E','2026-01-01')")
+                    db.execute('ALTER TABLE phone_devices DROP COLUMN calls_state')
+                store = machine_main.Store(path, protect=True)
+                with store.connect() as db:
+                    self.assertEqual([p['calls_state'] for p in phone_app.phones(db)], said)
+
     def test_no_service_brings_in_calls_today(self):
         self.assertEqual({k: v['calls'] for k, v in SERVICES.items() if v.get('calls')}, {})
 
