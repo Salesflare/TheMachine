@@ -1,9 +1,10 @@
 """A restore stops safely (backup.restore): deleted data and revoked access never come back. A journal that is
-incomplete, older than the snapshot, another Machine's or made with a key this snapshot doesn't have stops the restore
-before anything is put in place, with the reason; one that fails half way takes back everything it had put in place.
-What a journal names that the snapshot doesn't hold is skipped. Made-up data only, in a temporary folder (test_backup's
-Machine)."""
+incomplete, older than the snapshot or another Machine's stops the restore before anything is put in place, with the
+reason; lists made with another key are only left out; one that fails or is stopped half way takes back everything it
+had put in place, and one a crash cut off is taken back by the next. What a journal names that the snapshot doesn't
+hold is skipped. Made-up data only, in a temporary folder (test_backup's Machine)."""
 import json
+import shutil
 import unittest
 from unittest import mock
 
@@ -60,9 +61,30 @@ class Stops(Machine):
             path.write_text(json.dumps({**json.loads(path.read_text()), 'salt': 'ab' * 32}))
         self.assert_stopped('another Machine')
 
-    def test_lists_made_with_another_key_stop(self):
+    def test_lists_made_with_another_key_are_only_left_out(self):
         self.sent(lambda j: j['lists'].update(check='0' * 32))
-        self.assert_stopped('another message key')
+        done = self.restore(self.key)
+        self.assertEqual((done['applied']['people'], done['applied']['facts'], done['applied']['events']), (1, 1, 1))
+        self.assertGreaterEqual(done['applied']['revoked'], 1)
+        self.assertEqual(done['applied']['not_applied'], ['connections'])
+        self.assert_lee_gone()
+
+    def test_a_snapshot_from_before_an_earlier_restore(self):
+        first = self.repository().snapshots('nightly')[0]['id']
+        self.restore(self.key)  # the restored install has a message key of its own, which keys its journals' lists
+        self.assertTrue(backup.nightly(self.new_config, NOW, workspace=self.new / 'workspace', openclaw_home=self.new / 'openclaw')['ok'])
+        third = self.tmp / 'third'
+        done = backup.restore(self.key, self.repo, third / 'data/config.json', snapshot=first[:8], workspace=third / 'workspace',
+                              openclaw_home=third / 'openclaw', now=NOW)
+        self.assertEqual((done['applied']['people'], done['applied']['facts'], done['applied']['events']), (1, 1, 1))
+        self.assertGreaterEqual(done['applied']['revoked'], 1)
+        self.assertEqual(done['restricted'], [])
+        self.assertNotIn('connections', done['applied']['not_applied'])  # the newest snapshot's key opens its lists
+        self.new_config = third / 'data/config.json'
+        self.assert_lee_gone()
+
+    def repository(self):
+        return backup.Restic(str(self.repo), backup.folder(self.db) / backup.PASSWORD_NAME)
 
     def test_a_journal_older_than_its_snapshot_stops(self):
         for path in (self.repo / 'snaps').rglob('journal.json'):
@@ -73,7 +95,9 @@ class Stops(Machine):
         self.sent(lambda j: j.pop('salt'))
         done = self.restore(self.key, restricted=True)
         self.assertTrue(done['restricted'])
-        self.assertEqual(done['applied']['people'], 0)
+        self.assertEqual(done['applied']['people'], 0)  # digests without their key can't be matched
+        self.assertEqual(done['applied']['facts'], 1)  # what can be trusted still applies
+        self.assertGreaterEqual(done['applied']['revoked'], 1)
 
     def test_what_the_snapshot_does_not_hold_is_skipped(self):
         extra = {'target_kind': 'ai_connection', 'target_id': 'ai_gone', 'setting': 'level', 'change': 'changed', 'now': 'off', 'at': '', 'until': None}
@@ -83,10 +107,7 @@ class Stops(Machine):
         self.assertEqual(done['restricted'], [])
         self.assert_lee_gone()
 
-    def test_a_restore_that_fails_half_way_takes_back_all_it_put_in_place(self):
-        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=OSError('disk full')):
-            with self.assertRaisesRegex(backup.BackupError, 'taken out again'):
-                self.restore(self.key)
+    def assert_taken_back(self):
         self.assertFalse(self.new_config.exists())
         self.assertFalse((self.new / 'workspace' / 'memory' / 'people.md').exists())  # Lee's line never stays behind
         self.assertEqual([p.name for p in (self.new / 'data').rglob('*') if p.is_file()] if (self.new / 'data').exists() else [], [])
@@ -94,6 +115,46 @@ class Stops(Machine):
         done = self.restore(self.key)  # the next try starts clean and applies everything
         self.assertEqual(done['applied']['people'], 1)
         self.assert_lee_gone()
+
+    def test_a_restore_that_fails_half_way_takes_back_all_it_put_in_place(self):
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=OSError('disk full')):
+            with self.assertRaisesRegex(backup.BackupError, 'taken out again'):
+                self.restore(self.key)
+        self.assertFalse((self.new / 'workspace').exists())  # folders it made go too
+        self.assertFalse((self.new / 'openclaw').exists())
+        self.assert_taken_back()
+
+    def test_ctrl_c_half_way_takes_back_all_it_put_in_place(self):
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.restore(self.key)
+        self.assert_taken_back()
+
+    def test_the_next_restore_takes_back_one_a_crash_cut_off(self):
+        kept = self.tmp / 'note'
+
+        def crash(*_args):  # the process dies here: nothing of it gets to take itself back
+            shutil.copyfile(backup._unfinished(self.new / 'data'), kept)
+            raise KeyboardInterrupt
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=crash), \
+                mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
+            self.restore(self.key)
+        shutil.copyfile(kept, backup._unfinished(self.new / 'data'))
+        self.assertTrue(self.new_config.exists())  # half restored
+        done = self.restore(self.key)
+        self.assertEqual(done['applied']['people'], 1)
+        self.assertFalse(backup._unfinished(self.new / 'data').exists())
+        self.assert_lee_gone()
+
+    def test_a_file_of_its_own_it_writes_over_comes_back(self):
+        (self.new / 'workspace').mkdir(parents=True)
+        (self.new / 'workspace' / 'USER.md').write_text('mine\n')
+        (self.new / 'workspace' / 'USER.md.from-export').write_text('also mine\n')
+        with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=OSError('disk full')):
+            with self.assertRaises(backup.BackupError):
+                self.restore(self.key)
+        self.assertEqual((self.new / 'workspace' / 'USER.md.from-export').read_text(), 'also mine\n')
+        self.assertEqual(sorted(p.name for p in (self.new / 'workspace').iterdir()), ['USER.md', 'USER.md.from-export'])
 
 
 if __name__ == '__main__':

@@ -291,15 +291,20 @@ message key is never in it, only its copy sealed with the recovery key. Copies o
 go in as snapshots of their own, and only the newest of each kind stays on the disk.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
-version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot, is
-another Machine's (another key for the people deleted), or its lists were made with a message key the snapshot
-doesn't have, the restore stops before anything is put in place and says which. Deleted data and permissions taken
-back never come back by themselves. A restore that fails after it began putting things in place takes it all out
-again: the data folder is as it was, files it added elsewhere go, and OpenClaw databases it replaced get their earlier
-copy back (`backup._take_back`). Ids or digests in a journal the snapshot doesn't hold are skipped.
+version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
+or is another Machine's (another key for the people deleted), the restore stops before anything is put in place and
+says which. Deleted data and permissions taken back never come back by themselves. Lists of connections made with
+another message key (a journal sent after an earlier restore, which gave that install a key of its own) open with the
+newest snapshot's key; if that fails only they are left out, and the result says `not_applied: connections`.
+A restore that fails or is stopped with Ctrl+C after it began putting things in place takes it all out again: the
+data folder is as it was, files and folders it added elsewhere go, and files it wrote over get their earlier copy
+back (`backup._take_back`). A crash or power cut can't do that: it leaves a note next to the data folder
+(`.<folder>.unfinished-restore`), and the next `assistant backup restore` takes the half restore out first, then
+starts again. Ids or digests in a journal the snapshot doesn't hold are skipped.
 
-**`--restricted`:** the owner can still restore without such a journal. It can't know what was taken away since,
-so what was deleted after the snapshot may be back, and the Machine starts restricted: connected AIs are Off, follow-ups and learnings
+**`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied
+(an incomplete journal's whole lists, an older one's deletions and permissions taken back), but the rest of what was
+deleted after the snapshot may be back, and the Machine starts restricted: connected AIs are Off, follow-ups and learnings
 wait for you instead of going out by themselves, and a Fleet's Always rules ask first. One that follows the Team Graph
 is held at Ask me first until you pick Always or Never (`security_levels.hold_for_restore`); brief facts, which have no
 Ask me first, go to Never. Shares to the Team Graph (per connection), Finds people on the Network, Can be found on the

@@ -575,15 +575,15 @@ def _atomic_copy(source, target, mode=0o600):
         temporary.unlink(missing_ok=True)
 
 
-def _place(source, target, notes, mode=0o600, created=None):
+def _place(source, target, notes, mode=0o600, placed=None):
     """Copy one file into place. A different file already there is kept, and the imported one sits next to it.
-    created: a list the path written is added to when no file was there before (a failed restore takes it out)."""
-    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    placed: _import's record, so a failed restore takes back what this wrote (home.note_new)."""
     if target.exists() and target.read_bytes() != source.read_bytes():
         target = target.with_name(target.name + '.from-export')
         notes.append(f'kept your {target.name[:-len(".from-export")]}; the exported one is {target}')
-    if created is not None and not target.exists():
-        created.append(str(target))
+    if placed is not None and not (target.exists() and target.read_bytes() == source.read_bytes()):
+        elsewhere.note_new(target, placed)
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     _atomic_copy(source, target, mode)
 
 
@@ -862,18 +862,18 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if path.is_file():
                     target = space / path.relative_to(unpacked / folder)
-                    _place(path, target, notes, created=placed['created'])
+                    _place(path, target, notes, placed=placed)
                     restored.append(str(target))
         for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
             if path.is_file():
                 target = APP / path.relative_to(unpacked / 'connectors')
-                _place(path, target, notes, mode=0o644, created=placed['created'])
+                _place(path, target, notes, mode=0o644, placed=placed)
                 restored.append(str(target))
         home = _openclaw_home(openclaw_home)
         for path in sorted((unpacked / 'secrets/openclaw').rglob('*')) if (unpacked / 'secrets/openclaw').is_dir() else []:
             if path.is_file():
                 target = home / path.relative_to(unpacked / 'secrets/openclaw')
-                _place(path, target, notes, created=placed['created'])
+                _place(path, target, notes, placed=placed)
                 restored.append(str(target))
         stamp = f'{now:%Y%m%d-%H%M%S}'
         for folder in ('openclaw', 'home', 'agents-home'):
@@ -887,7 +887,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 if folder == 'openclaw' and path.suffix == '.sqlite':
                     restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
                 else:
-                    _place(path, target, notes, created=placed['created'])
+                    _place(path, target, notes, placed=placed)
                     restored.append(str(target))
         held = _hold(config, manifest, data, now)
         return {'restored': restored, 'reconnect': manifest.get('reconnect') or [], 'notes': notes,

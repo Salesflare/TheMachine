@@ -129,6 +129,25 @@ def _busy(path):
     return any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal'))
 
 
+ASIDE = '.before-restore'  # a file a restore writes over, kept until it ends (backup.restore)
+
+
+def note_new(path, placed):
+    """Before a file is written at `path` (moving._import's `placed`, so a failed restore takes it back): the first
+    folder of its path that isn't there yet, with all that goes in it, or the file itself; a file already there is
+    copied aside first (ASIDE) and listed as replaced."""
+    path = Path(path)
+    top = next((p for p in reversed([path.parent, *path.parent.parents]) if not p.exists()), None)
+    if top is not None:
+        placed['created'].append(str(top))
+    elif path.exists():
+        keep = path.with_name(path.name + ASIDE)
+        shutil.copy2(path, keep)
+        placed['replaced'].append([str(path), str(keep)])
+    else:
+        placed['created'].append(str(path))
+
+
 def restore_db(source, target, notes, stamp, placed=None):
     """Put an exported OpenClaw database in place. The new install's own sign-ins stay: each sign-in table that has
     rows here keeps them. A database that is open (OpenClaw runs) is left for `assistant import --finish`.
@@ -137,13 +156,14 @@ def restore_db(source, target, notes, stamp, placed=None):
     placed = placed if placed is not None else {'created': [], 'replaced': []}
     if _busy(target):
         pending = target.parent / f'{target.name}.from-export'
-        if not pending.exists():
-            placed['created'].append(str(pending))
+        note_new(pending, placed)
         shutil.copyfile(source, pending)
         os.chmod(pending, 0o600)
         notes.append(f'OpenClaw is running, so its conversations wait in {pending}. Stop the OpenClaw Gateway, then run: '
                      'assistant import --finish')
         return pending
+    if not target.exists():
+        note_new(target, placed)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     work = target.parent / f'.{target.name}.import'
     shutil.copyfile(source, work)
@@ -153,8 +173,6 @@ def restore_db(source, target, notes, stamp, placed=None):
             shutil.copyfile(target, keep)
             _keep_signins(work, target)
             placed['replaced'].append([str(target), str(keep)])
-        else:
-            placed['created'].append(str(target))
         os.chmod(work, 0o600)
         os.replace(work, target)
     finally:
