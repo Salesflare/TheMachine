@@ -33,7 +33,9 @@ try{
   assert.equal(r.on,r.first,`${width}: the keyboard lands on the first to-do`);assert.equal(r.active,r.first);
   // Scrolled, the keeper reads again: a redraw keeps the row in view where it was
   // (its scroll event comes with the next frame, later on a busy computer: waited for, not a fixed time)
-  if(width===1440){assert.ok(await page.evaluate(()=>new Promise(ok=>{const s=document.querySelector('.app-side');s.addEventListener('scroll',()=>ok(s.scrollTop>0),{once:true});s.scrollTop=s.scrollHeight})),'the sidebar scrolled');
+  // (no scroll event within 10 s says so here, not as the file's 600 s limit)
+  if(width===1440){assert.ok(await page.evaluate(()=>Promise.race([new Promise(ok=>{const s=document.querySelector('.app-side');s.addEventListener('scroll',()=>ok(s.scrollTop>0),{once:true});s.scrollTop=s.scrollHeight}),
+   new Promise(ok=>setTimeout(()=>ok(false),10000))])),'the sidebar scrolled (its scroll event came, within 10 s)');
    await page.evaluate(()=>{window.__reads.side=0;sideHTML='';sideCards()});
    assert.ok(await page.evaluate(()=>window.__reads.side)>0,'a scrolled sidebar is read again')}
   await context.close()}

@@ -576,9 +576,11 @@ class ServingTest(Base):
 
         def spied(sock):
             try:
-                return real(Seen(sock))
+                got.append(real(Seen(sock)))
+                return got[-1]
             finally:
                 done.set()
+        got = []
         with unittest.mock.patch.object(broker_mod, 'peer_uid', spied):
             child = subprocess.run([sys.executable, '-I', '-c', 'import socket,sys,os;s=socket.socket(socket.AF_UNIX);'
                                     's.connect(sys.argv[1]);print(os.getpid())', str(path)],
@@ -589,6 +591,7 @@ class ServingTest(Base):
         self.assertEqual(pid, int(child.stdout))
         self.assertNotEqual(pid, os.getpid())
         self.assertEqual(uid, os.getuid())
+        self.assertEqual(got, [os.getuid()], 'the account field of that ucred, not its process id')
 
     def test_the_peer_check_reads_the_account_on_linux_and_macos(self):
         """Linux has SO_PEERCRED (struct ucred), macOS LOCAL_PEERCRED (struct xucred) at level 0 and no SO_PEERCRED:
