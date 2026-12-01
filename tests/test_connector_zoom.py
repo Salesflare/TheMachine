@@ -195,7 +195,7 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(onboarding.missing({'credentials': {}}, ACCOUNT), 'zoom_broker url is not set')
 
 
-class ZoomThroughMaton(unittest.TestCase):
+class MatonFake:
     """A Maton Zoom connection: GET only, and the Maton key only ever goes to api.maton.ai. Maton does not grant the
     summaries list or past-meeting instances: the latest instance of each past meeting stands in."""
     def setUp(self):
@@ -231,6 +231,8 @@ class ZoomThroughMaton(unittest.TestCase):
             return Response(json.dumps(SUMMARY).encode())
         raise AssertionError('unexpected request ' + request.full_url)
 
+
+class ZoomThroughMaton(MatonFake, unittest.TestCase):
     def test_the_latest_instance_gives_the_summary_and_no_transcript_is_fetched(self):
         result = zoom.sync(self.store, self.config, self.account, self.helpers)
         self.assertEqual(result['events'], 1)
@@ -250,6 +252,76 @@ class ZoomThroughMaton(unittest.TestCase):
     def test_check_reads_who_is_signed_in_without_a_broker(self):
         self.assertIsNone(zoom.check(self.config, self.account, self.helpers))
         self.assertIn('/zoom/v2/users/me', self.calls)
+
+
+class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
+    """Zoom's previous meetings list holds scheduled one-offs only: a weekly team meeting (recurring, no fixed time) and
+    a call in the owner's personal room never show in it. Their latest instances are read too, and the first run that
+    lists them looks back as far as a first run, so a summary from before the update still comes in."""
+    WEEKLY, ROOM = 82222222222, 3333333333
+    LATEST = {WEEKLY: ('weekly-uuid==', '2026-10-20T13:00:00Z'), ROOM: ('room-uuid==', '2026-10-21T09:00:00Z')}
+
+    def setUp(self):
+        super().setUp()
+        self.pmi, self.scheduled_status = self.ROOM, 200
+
+    def respond(self, request, timeout):
+        url = urllib.parse.urlsplit(request.full_url)
+        path, query = url.path.removeprefix('/zoom/v2'), urllib.parse.parse_qs(url.query)
+        if path == '/users/me/meetings' and query.get('type') == ['scheduled']:
+            self.calls.append(url.path + '?scheduled')
+            if self.scheduled_status != 200:
+                raise urllib.error.HTTPError(request.full_url, self.scheduled_status, 'scope', {}, None)
+            return Response(json.dumps({'meetings': [
+                {'id': self.WEEKLY, 'type': 3, 'topic': 'Team meeting'},  # recurring, no fixed time: no start_time at all
+                {'id': 84444444444, 'type': 8, 'start_time': '2026-10-30T09:00:00Z'},  # recurring, next one still to come
+                {'id': 85555555555, 'type': 2, 'start_time': '2026-10-30T09:00:00Z'}]}).encode())  # a one-off to come: not read
+        if path == '/users/me':
+            self.calls.append(url.path)
+            return Response(json.dumps({'id': 'h1', 'email': 'owner@acme.example', **({'pmi': self.pmi} if self.pmi else {})}).encode())
+        if path.startswith('/past_meetings/') and path.split('/')[2] in {str(self.WEEKLY), str(self.ROOM)}:
+            self.calls.append(url.path)
+            if path.endswith('/instances'):
+                raise urllib.error.HTTPError(request.full_url, 400, 'scope', {}, None)
+            uuid, at = self.LATEST[int(path.split('/')[2])]
+            return Response(json.dumps({'uuid': uuid, 'start_time': at}).encode())
+        if path == '/past_meetings/84444444444' or path == '/past_meetings/84444444444/instances':
+            self.calls.append(url.path)
+            raise urllib.error.HTTPError(request.full_url, 404, 'none yet', {}, None)
+        for uuid, at in self.LATEST.values():
+            if path == f'/meetings/{zoom.meeting_path(uuid)}/meeting_summary':
+                self.calls.append(url.path)
+                return Response(json.dumps({**SUMMARY, 'meeting_uuid': uuid, 'meeting_id': 1, 'meeting_topic': uuid.split('-')[0],
+                                            'meeting_start_time': at, 'meeting_end_time': at.replace(':00:00Z', ':45:00Z')}).encode())
+        return super().respond(request, timeout)
+
+    def stored(self):
+        with self.store.connect() as db:
+            return sorted(r[0] for r in db.execute("SELECT title FROM events WHERE kind='zoom.summary'"))
+
+    def test_a_recurring_meeting_and_the_personal_room_bring_their_summaries(self):
+        result = zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertEqual(result['events'], 3)
+        self.assertEqual(self.stored(), ['Sprint prep week 1: issues', 'room', 'weekly'])
+        self.assertNotIn('/zoom/v2/past_meetings/85555555555', self.calls)  # a one-off still to come
+        self.assertTrue(self.store.checkpoint(self.account['id'])['rooms_listed'])
+
+    def test_the_first_run_that_lists_them_looks_back_once(self):
+        # A Machine that synced before this change: its window starts a day before its last run, after both meetings
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertEqual(self.stored(), ['Sprint prep week 1: issues', 'room', 'weekly'])
+        # Next run: the normal window again, so the latest instance of a meeting from before it is not read again
+        with self.store.connect() as db:
+            db.execute("DELETE FROM events WHERE kind='zoom.summary'")
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'since': NOW, 'seen': {}}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertEqual(self.stored(), ['Sprint prep week 1: issues'])
+
+    def test_without_the_scheduled_list_or_a_personal_room_the_past_meetings_still_come(self):
+        self.scheduled_status, self.pmi = 403, None
+        self.assertEqual(zoom.sync(self.store, self.config, self.account, self.helpers)['events'], 1)
+        self.assertEqual(self.stored(), ['Sprint prep week 1: issues'])
 
 
 if __name__ == '__main__':

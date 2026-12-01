@@ -26,7 +26,8 @@ meeting:read:list_meetings, meeting:read:list_past_instances, cloud_recording:re
 
 Each run lists the summaries made since the last one (an overlap window; the first run reads bootstrap_days back) and
 reads each new or edited one. When the summaries list is not open to this sign-in, past meetings and their instances
-are listed instead. Summaries exist only for meetings with AI Companion on, on a paid plan, not end-to-end encrypted.
+are listed instead: Zoom's previous meetings, plus the recurring meetings and the personal meeting room, which that
+list leaves out. Summaries exist only for meetings with AI Companion on, on a paid plan, not end-to-end encrypted.
 """
 import datetime as dt
 import hashlib
@@ -59,6 +60,8 @@ MATON_API = 'https://api.maton.ai/zoom/v2'
 PAGE = 300
 OVERLAP_HOURS = 24  # a summary is made, or edited, a while after its meeting: reread a day back each time
 MAX_MEETINGS = 60  # per run, at most this many summaries are read (the rest next run)
+ONE_OFF, RECURRING, PERSONAL_ROOM = (1, 2), (3, 8), 4  # Zoom's meeting types: instant and scheduled; recurring; the personal room
+MAX_ROOMS = 40  # recurring meetings and the personal room the fallback looks at per run: one or two GETs each
 TRANSCRIPT_BYTES = 2_000_000
 TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
 SEEN_KEEP = 500
@@ -197,18 +200,40 @@ class Source:
                 break
         return found
 
+    def _listing(self, path, params=None):
+        """One list the fallback reads, or None when this sign-in may not read it."""
+        try:
+            return self.get(path, params)
+        except self.helpers.SourceError as error:
+            if error.status in (400, 403, 404):
+                return None
+            raise
+
+    def meetings(self):
+        """The owner's meetings whose past instances the fallback reads: Zoom's previous meetings, then the recurring
+        ones and the owner's personal meeting room, which that list leaves out (a weekly team meeting, a call in the
+        owner's own room), at most MAX_ROOMS of those."""
+        found = [m for m in (self.get('/users/me/meetings', {'type': 'previous_meetings', 'page_size': PAGE}).get('meetings') or [])
+                 if isinstance(m, dict) and m.get('id')]
+        ids = {str(m['id']) for m in found}
+        rooms = []
+        for m in ((self._listing('/users/me/meetings', {'type': 'scheduled', 'page_size': PAGE}) or {}).get('meetings') or []):
+            if isinstance(m, dict) and m.get('id') and m.get('type') in RECURRING and str(m['id']) not in ids:
+                rooms.append(m)
+                ids.add(str(m['id']))
+        pmi = (self._listing('/users/me') or {}).get('pmi')
+        if pmi and str(pmi) not in ids:
+            rooms.append({'id': pmi, 'type': PERSONAL_ROOM})
+        return found + rooms[:MAX_ROOMS]
+
     def past(self, start, end):
         """The fallback: instances of the owner's past meetings in the window, each a (uuid, '') to try."""
         found = []
-        page = self.get('/users/me/meetings', {'type': 'previous_meetings', 'page_size': PAGE})
-        for meeting in page.get('meetings') or []:
-            if not isinstance(meeting, dict) or not meeting.get('id'):
-                continue
+        for meeting in self.meetings():
             begun = stamp(meeting.get('start_time'))
-            if begun and begun > end:
-                continue
-            if begun and meeting.get('type') in (1, 2) and begun < start - dt.timedelta(days=1):
-                continue  # a one-off meeting from before the window: nothing new there
+            # A one-off's start is its only one; a recurring meeting's is its first or next, so it says nothing here
+            if begun and meeting.get('type') in ONE_OFF and (begun > end or begun < start - dt.timedelta(days=1)):
+                continue  # a one-off meeting from before the window, or still to come: nothing new there
             try:
                 instances = self.get(f"/past_meetings/{int(meeting['id'])}/instances")
             except (ValueError, TypeError):
@@ -350,11 +375,15 @@ def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
     since = stamp(state.get('since'))
-    start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
+    first = now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
+    start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else first
     listed = source.listed(start, now)
     listed_by = 'summaries'
     if listed is None:
-        listed, listed_by = source.past(start, now), 'past_meetings'
+        # Recurring meetings and the personal room were left out before: the first run that lists them looks as far
+        # back as a first run does, once
+        listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now), 'past_meetings'
+        state['rooms_listed'] = True
     seen = dict(state.get('seen') or {})
     count = read = 0
     skipped = helpers.Skips('zoom_invalid_summary')
