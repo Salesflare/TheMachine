@@ -780,15 +780,19 @@ def _untrusted(found, meta, salt):
 
 def _sealed_with(restic, source, work, recovery_key, earlier_key):
     """The message key sealed with the recovery key next to a journal in the repository (source: its snapshot and
-    the journal's path in it), else None. A restore gives the new install a key of its own, which keys the lists of
-    the journals it sends: each carries that key sealed, the way a snapshot does."""
+    the journal's path in it), and why not when there is none. A restore gives the new install a key of its own, which
+    keys the lists of the journals it sends: each carries that key sealed, the way a snapshot does."""
     try:
         snap, name = source
         sealed = restic.dump(snap['id'], snap['paths'][0] + name.replace('journal.json', message_seal.RECOVERY_NAME))
+    except (BackupError, OSError, KeyError, IndexError, TypeError):
+        return None, ('it was sent by an older version of The Machine, without the key its list of the connections '
+                      'removed since needs')
+    try:
         _write_private(work / 'journal.recovery', sealed)
-        return _open_key(work / 'journal.recovery', recovery_key, earlier_key)
-    except (BackupError, message_seal.SealError, OSError, KeyError, IndexError, TypeError):
-        return None
+        return _open_key(work / 'journal.recovery', recovery_key, earlier_key), None
+    except (BackupError, message_seal.SealError, OSError):
+        return None, "its list of the connections removed since can't be opened with this recovery key"
 
 
 class JournalError(BackupError):
@@ -1258,6 +1262,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
     data = config_path.parent
     if moving.occupied(config_path):
+        moving.discard_staged(config_path)  # an opened export a stopped restore left: never imported without its journal
         raise BackupError(f'{data} already has connected sources, maybe from a restore a crash or power cut stopped half '
                           'way. A restore only goes onto a clean install: with the service stopped, move that folder '
                           'aside (keep it until the restore works), then restore again.')
@@ -1292,10 +1297,10 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
             why = why or untrusted
         lists_key = key
         if found is not None and found.get('lists') and _lists(found, {}, key or b'')[0] is None:
-            lists_key = source and _sealed_with(restic, source, work, recovery_key, earlier_key)
+            lists_key, no_key = _sealed_with(restic, source, work, recovery_key, earlier_key) if source else (None, None)
             if not lists_key or _lists(found, {}, lists_key)[0] is None:  # the connections removed since can't be told
                 found, lists_key = {k: v for k, v in found.items() if k != 'lists'}, key
-                why = why or 'its list of the connections removed since can\'t be opened with this recovery key'
+                why = why or no_key or "its list of the connections removed since can't be opened with this recovery key"
         if why and not restricted:  # before anything is put in place: deleted data and revoked access never come back
             raise JournalError(f"The restore stopped and changed nothing. Its journal of what was deleted and taken back after "
                                f"this snapshot can't be fully used: {why}. Without it, those could come back. To restore "
@@ -1318,19 +1323,19 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                     'workspace_dir': meta.get('workspace_dir'), 'includes_keys': True, 'telegram': meta.get('telegram'),
                     'reconnect': meta.get('reconnect') or [], 'left_out': {}, 'files': files, 'parts': {}, 'not_exported': []}
         (export / 'manifest.json').write_text(json.dumps(manifest))
-        staged = moving._staged_dir(config_path)
-        moving.discard_staged(config_path)
-        staged.mkdir(mode=0o700, parents=True)
-        os.replace(export, staged / 'export')
-        (staged / 'staged.json').write_text(json.dumps({'created_at': meta.get('created_at'), 'source': 'backup', 'parts': {},
-                                                        'not_exported': [], 'includes_keys': True,
-                                                        'staged_at': now.isoformat(timespec='seconds')}))
         before, placed = work / 'before', {'aside': str(work / 'aside')}
-        if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
-            shutil.copytree(data, before / 'data', symlinks=True)
         place = None if folder(data / 'events.sqlite').exists() else folder(data / 'events.sqlite')
         stage = 'import'
-        try:
+        try:  # from staging on: the opened export never stays behind
+            staged = moving._staged_dir(config_path)
+            moving.discard_staged(config_path)
+            staged.mkdir(mode=0o700, parents=True)
+            os.replace(export, staged / 'export')
+            (staged / 'staged.json').write_text(json.dumps({'created_at': meta.get('created_at'), 'source': 'backup', 'parts': {},
+                                                            'not_exported': [], 'includes_keys': True,
+                                                            'staged_at': now.isoformat(timespec='seconds')}))
+            if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
+                shutil.copytree(data, before / 'data', symlinks=True)
             done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed)
             stage = 'journal'
             config = json.loads(config_path.read_text())
@@ -1349,7 +1354,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
             except BaseException:
                 keep_work = True  # what was there before stays, for the owner to put back
                 raise BackupError(f'The restore stopped half way and could not take back all it had put in place. What was '
-                                  f'there before is kept in {work}: put it back from there before you try again.') from None
+                                  f'there before is kept in {work}: put it back from there before you try again. That folder '
+                                  'also holds the backup repository\'s password: delete it once you are done.') from None
             if isinstance(error, BackupError) or not isinstance(error, Exception):
                 raise
             if stage == 'journal' and not isinstance(error, (OSError, sqlite3.OperationalError)):  # not the disk: an entry

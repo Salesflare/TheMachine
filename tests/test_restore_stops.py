@@ -4,11 +4,14 @@ anything is put in place, with the reason; a journal sent after an earlier resto
 that fails or is stopped half way takes back everything it had put in place; an install a crash left half restored is
 refused, not deleted. What a journal names that the snapshot doesn't hold is skipped. Made-up data only, in a
 temporary folder (test_backup's Machine)."""
+import base64
 import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import backup
+import message_seal
 import moving
 import onboarding
 from machine.app import graph_actions
@@ -86,6 +89,33 @@ class Stops(Machine):
         self.assertIn('^Out of office', config['excluded_email_subjects'])
         self.assertEqual((done['restricted'], done['applied']['not_applied']), ([], []))
 
+    def test_a_plain_key_planted_next_to_a_journal_stops(self):
+        self.restore(self.key)
+        config = json.loads(self.new_config.read_text())
+        config['accounts'] = []
+        onboarding.save(self.new_config, config)
+        self.assertTrue(backup.push_journal(self.new_config, NOW.replace(minute=9))['ok'])
+        # what a repository writer could do: the install's key (here the real one) in plain, with the public id
+        plain = base64.b64encode(message_seal.load_key(Path(config['database']))).decode()
+        for path in (self.repo / 'snaps').rglob(message_seal.RECOVERY_NAME):
+            if path.parent.name == 'journal':
+                path.write_text(json.dumps({**json.loads(path.read_text()), 'sealed': plain}))
+        third = self.tmp / 'third'
+        with self.assertRaisesRegex(backup.JournalError, "can't be opened"):
+            backup.restore(self.key, self.repo, third / 'data/config.json', workspace=third / 'workspace',
+                           openclaw_home=third / 'openclaw', now=NOW)
+
+    def test_a_journal_an_older_version_sent_after_a_restore_says_so(self):
+        self.restore(self.key)
+        self.assertTrue(backup.push_journal(self.new_config, NOW.replace(minute=9))['ok'])
+        for path in (self.repo / 'snaps').rglob(message_seal.RECOVERY_NAME):
+            if path.parent.name == 'journal':
+                path.unlink()
+        third = self.tmp / 'third'
+        with self.assertRaisesRegex(backup.JournalError, 'older version'):
+            backup.restore(self.key, self.repo, third / 'data/config.json', workspace=third / 'workspace',
+                           openclaw_home=third / 'openclaw', now=NOW)
+
     def test_a_malformed_entry_makes_the_journal_incomplete(self):
         self.sent(lambda j: j['facts'].append({'id': 1}))
         self.assert_stopped('incomplete')
@@ -155,9 +185,25 @@ class Stops(Machine):
         with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=KeyboardInterrupt), \
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
             self.restore(self.key)  # as if the power went: nothing taken back
+        moving._staged_dir(self.new_config).mkdir(parents=True, exist_ok=True)  # as if its opened export stayed
+        (moving._staged_dir(self.new_config) / 'staged.json').write_text('{}')
         with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):
             self.restore(self.key)
         self.assertTrue(self.new_config.exists())
+        self.assertFalse(moving._staged_dir(self.new_config).exists())
+
+    def test_a_full_disk_before_the_import_leaves_no_opened_export(self):
+        (self.new / 'data').mkdir(parents=True)
+        real = backup.shutil.copytree
+
+        def full(source, target, *args, **kw):  # only the copy of the clean install's data folder
+            if Path(target).parts[-2:] == ('before', 'data'):
+                raise OSError('disk full')
+            return real(source, target, *args, **kw)
+        with mock.patch.object(backup.shutil, 'copytree', side_effect=full), self.assertRaises(OSError):
+            self.restore(self.key)
+        self.assertFalse(moving._staged_dir(self.new_config).exists())
+        self.assertFalse(self.new_config.exists())
 
     def test_a_failed_import_takes_its_opened_export_out_too(self):
         with mock.patch.object(moving, 'offline_target', side_effect=moving.MoveError('The service is running')), \

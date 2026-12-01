@@ -445,6 +445,8 @@ def open_with_recovery(path, text):
         raise RecoveryError('The backup holds no readable copy of the message key') from None
     if not hmac.compare_digest(str(found.get('id', '')), recovery_id(text)):
         raise RecoveryError('This recovery key is not the one this snapshot was made with; a snapshot from before a key change needs the earlier key')
+    if not is_sealed_bytes(sealed):  # open_bytes passes plain bytes as they are: a key anyone could have written
+        raise RecoveryError('The backup holds no sealed copy of the message key')
     try:
         key = Sealer(_recovery_secret(text, b'wrap')).open_bytes(sealed)
     except SealError:
