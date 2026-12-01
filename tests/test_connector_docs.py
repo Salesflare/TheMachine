@@ -145,6 +145,25 @@ class Google(unittest.TestCase):
         self.assertIn('1 new suggested edit on “Q4 plan”, by Robin Reviewer', suggestion[0]['body'])
         self.assertIn('Add: and week 4', suggestion[0]['body'])
 
+    def test_a_comment_edited_since_moves_to_the_newest_end_so_the_trim_keeps_it(self):
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
+        self.fake.comments['doc1'] = [comment('c1', ROBIN, 'Can we move this to week 4?', when='2026-10-27T10:10:00.000Z')]
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
+        seen = self.store.checkpoint(ACCOUNT['id'])['seen']
+        self.assertEqual(list(seen)[-1], docs.short_id('doc1', 'c1', ''))
+
+    def test_an_active_doc_first_marked_long_ago_keeps_its_suggestions_past_200_docs(self):
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
+        state = self.store.checkpoint(ACCOUNT['id'])
+        state['suggested'] = {'doc1': state['suggested']['doc1'], **{f'other{i}': [] for i in range(200)}}  # doc1 oldest
+        self.store.commit_page(ACCOUNT['id'], state, [])
+        self.fake.suggestions['s2'] = 'and week 4'
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:30:00+00:00'))
+        suggestions = [e for e in self.events() if e['kind'] == 'docs.suggestion']
+        self.assertEqual(len(suggestions), 1)  # s2 once; the old s1 never again as new
+        self.assertNotIn('week 3', suggestions[0]['body'])
+
     def test_google_pages_beyond_40_are_not_skipped(self):
         original = self.fake.respond
         def pages(request, data=None, timeout=None):
@@ -385,6 +404,20 @@ class Microsoft(unittest.TestCase):
         # the same file again: nothing twice
         docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:30:00+00:00'))
         self.assertEqual(len(self.events()), 3)
+
+    def test_an_active_word_file_first_marked_long_ago_keeps_its_tracked_changes_past_200_files(self):
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for())
+        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:15:00+00:00'))
+        state = self.store.checkpoint(ACCOUNT['id'])
+        (file_id, marks), = state['suggested'].items()
+        state['suggested'] = {file_id: marks, **{f'other{i}': [] for i in range(200)}}  # the file oldest
+        self.store.commit_page(ACCOUNT['id'], state, [])
+        self.changes = [{'id': 'i1', 'name': 'SOW.docx', 'parentReference': {'driveId': 'd1'}}]
+        docs.sync(self.store, self.config, ACCOUNT, helpers_for('2026-10-27T10:30:00+00:00'))  # read again
+        kept = self.store.checkpoint(ACCOUNT['id'])['suggested']
+        self.assertEqual((list(kept)[-1], len(kept)), (file_id, 200))  # its marks kept, the oldest other one gone
+        self.assertEqual(len([e for e in self.events() if e['kind'] == 'docs.suggestion']), 1)
 
     def asks(self):
         return len([p for k, p in self.requests if p == '/v1.0/me/drive/sharedWithMe'])

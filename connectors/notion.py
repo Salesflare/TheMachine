@@ -649,6 +649,7 @@ def comment_events(account, store, source, owner, page, comments, start, seen, p
             in_it = any(plain_id((p.get('created_by') or {}).get('id')) == owner for p in thread[:i])
             if not (mention or owned or in_it):
                 continue
+            seen.pop(key, None)  # edited since: the newest end, so the trim keeps it
             seen[key] = edited
             name, email = source.person(author, people)
             matched = '' if email else graph_email(store, name)

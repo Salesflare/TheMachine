@@ -113,6 +113,13 @@ class GranolaTests(unittest.TestCase):
         self.assertEqual(self.sync()['read'], 0)
         self.assertEqual(self.requests, [('/v1/notes', {'updated_after': '2026-11-16T10:00:00Z', 'page_size': '30'})])
 
+    def test_a_note_read_again_moves_to_the_newest_end_so_the_trim_keeps_it(self):
+        self.store.commit_page(ACCOUNT['id'], {'mode': 'incremental', 'since': '2026-11-14T00:00:00+00:00',
+                                               'seen': {ID: '2026-11-14T10:00:00Z', 'not_other-1': 'read', 'not_other-2': 'read'}}, [])
+        with patch.object(granola, 'SEEN_KEEP', 2):  # edited since: read again
+            self.sync()
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), ['not_other-2', ID])
+
     def test_a_note_from_a_meeting_the_owner_was_not_in_is_skipped(self):
         self.notes[ID] = note(owner={'name': 'Someone', 'email': 'someone@client.example'},
                               attendees=[{'email': 'someone@client.example'}],

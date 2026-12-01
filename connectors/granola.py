@@ -352,6 +352,7 @@ def sync(store, config, account, helpers):
                         and now - made < dt.timedelta(hours=SETTLE_HOURS):
                     waiting += 1  # Granola is still writing it: read it again next run
                     continue
+        seen.pop(note_id, None)  # read again (edited): it moves to the newest end, so the trim keeps it
         seen[note_id] = edited or 'read'
         if len(seen) > SEEN_KEEP:
             seen = dict(list(seen.items())[-SEEN_KEEP:])

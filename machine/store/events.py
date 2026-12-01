@@ -36,7 +36,7 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, row_sides
 from machine import kinds as event_kinds
-from machine.text import encoded, same_text
+from machine.text import encoded, in_order, same_text
 import meeting_notes
 import message_seal
 from sources import NOT_SET_UP, transient
@@ -616,11 +616,11 @@ class EventsStore:
                     self.record_sync_activity(db, account, 'success', signals=len(changed))
                 self.note_first_import(db, account, state)
                 db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=COALESCE(excluded.last_sync_signals,last_sync_signals),error=NULL,failures=0,retry_at=NULL',
-                           (account, encoded(state), now(), None if quiet else len(changed)))
+                           (account, in_order(state), now(), None if quiet else len(changed)))
             else:
                 # Internal cursor/retry transitions are not successful source reads.
                 db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state',
-                           (account, encoded(state)))
+                           (account, in_order(state)))
             db.executemany('DELETE FROM android_inbox WHERE id=?', [(value,) for value in android_inbox_ids])
             db.executemany('INSERT OR IGNORE INTO android_receipts VALUES(?,?,?)',[(value,account,now()) for value in android_inbox_ids])
             db.execute('DELETE FROM android_receipts WHERE processed_at<?',((dt.datetime.fromisoformat(now())-dt.timedelta(days=30)).isoformat(),))

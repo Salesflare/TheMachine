@@ -153,7 +153,9 @@ def logged(db, item, now):
 
 def remember(written, item):
     for change in item['changes']:
-        written[f"{item['contact_id']}:{change['field']}"] = change['new']
+        key = f"{item['contact_id']}:{change['field']}"
+        written.pop(key, None)  # written again: the newest end, so the trim drops the oldest writes, never this one
+        written[key] = change['new']
     while len(written) > WRITTEN_KEEP:
         written.pop(next(iter(written)))
     return written
