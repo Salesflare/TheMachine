@@ -13,8 +13,10 @@ When the main model fails its check, or the first look's last pass failed, anoth
 fallback in OpenClaw's config, or a model of another provider the Gateway lists) is checked the same way; the first
 look then runs on the first one that answers (App.first_look_model).
 
-The check is stored as the milestone `model_check`: {model, ok, at, error, stamp, failed (failures in a row), fallback,
-fallback_at}. Read by the hosted agent for the setup page (health `model.check`).
+The check is stored as the milestone `model_check`: {model, ok, at, error, limit ('quota' or 'limit' when the provider
+said so: limit), stamp, failed (failures in a row), fallback, fallback_at}. A check stopped at a usage limit is the
+owner's state, not a bug: it stays out of the error reports and says it lifts by itself (an account out of credits:
+add credits); it is checked again on the same rounds, so the first look starts within minutes of the reset. Read by the hosted agent for the setup page (health `model.check`).
 
 Once a check passed and before any review ran, the Gateway's agent runtime is readied for the first look (warm_up):
 Gateway RPCs only, no model call."""
@@ -46,6 +48,15 @@ ERROR_CHARS = 300
 FALLBACKS = 3  # at most this many other models checked per round
 # A check that never reached the AI, in our own words (the cloud's ai_plan.py knows them too)
 NOT_REACHED = (f'No answer within {TIMEOUT} seconds.', 'OpenClaw could not be started.')
+
+# A check that stopped at a limit (limit), from the provider's words. A run's failure is read by the same words
+# (preparation-run.mjs USAGE_LIMIT and its rate_limited line; tests/test_model_check.py holds them to it). Out of credits
+# first (an API key's insufficient_quota, a billing error): waiting won't help, credits will.
+QUOTA = re.compile(r'insufficient_quota|exceeded your current quota|out of credits|credit balance|insufficient balance|'
+                   r'payment required|\b402\b|billing error', re.I)
+USAGE_LIMIT = re.compile(r'usage limit|(?:reached|hit) (?:your|the) [a-z0-9 -]*limit|limit (?:reached|exceeded)|insufficient_quota|'
+                         r'quota exceeded|in cooldown|out of (?:credits|usage)', re.I)
+RATE_LIMIT = re.compile(r'rate.?limit|\b429\b|needs a short break|asking us to slow down|usage-limit error', re.I)
 
 # What never shows from a provider's error: anything like a key or token, an address
 SECRET = re.compile(r'(?i)\b(?:sk|rk|pk|key)-[A-Za-z0-9_-]{6,}|\bBearer\s+\S+|\b[A-Za-z0-9_\-]{32,}\b|[\w.+-]+@[\w-]+\.[\w.-]+')
@@ -106,6 +117,23 @@ def probe(config, model=None, run=openclaw_cli.run):
     return False, _error(data, stderr) or 'The model gave an empty answer.'
 
 
+def limit(error):
+    """'quota' when the provider's error says the account is out of credits, 'limit' for a usage or rate limit that
+    lifts by itself, else None."""
+    text = str(error or '')
+    if QUOTA.search(text):
+        return 'quota'
+    return 'limit' if USAGE_LIMIT.search(text) or RATE_LIMIT.search(text) else None
+
+
+def limit_note(found, status):
+    """{'limit': 'quota' or 'limit'} for the line under a failed check, else {}: the provider's words (limit), or the
+    plan's own windows read full for this model (`status`, model_usage.model_status), whatever the words."""
+    status = status or {}
+    kind = limit(found.get('error')) or ('limit' if status.get('limit_reached') and status.get('model') == found.get('model') else None)
+    return {'limit': kind} if kind else {}
+
+
 def plan_note(found, status):
     """{'plan': 'chatgpt' or 'claude', 'plan_free': True when its provider says the account is free} for the line about
     the plan under a failed check, else {}. Claude needs a paid plan: also when its plan is unknown. Codex comes with
@@ -113,7 +141,7 @@ def plan_note(found, status):
     (model_usage.model_status): nothing is read for this. Not for a check that never reached the AI, a limit reached, an
     API key or another provider, nor a plan its provider says is paid."""
     status = status or {}
-    if found.get('error') in NOT_REACHED or status.get('limit_reached') or status.get('model') != found.get('model'):
+    if found.get('error') in NOT_REACHED or limit_note(found, status) or status.get('model') != found.get('model'):
         return {}
     plan = 'chatgpt' if status.get('chatgpt') else 'claude' if status.get('claude_plan') else None
     kind = ai_training.plan_kind(status.get('plan'))
@@ -263,6 +291,8 @@ def check(found, config, model, now_text, run=None):
     out = {'model': model, 'ok': ok, 'at': now_text, 'stamp': sign_in_stamp(config), 'failed': failed}
     if error:
         out['error'] = error
+    if not ok and limit(error):
+        out['limit'] = limit(error)  # for the setup page too (health first_cards.model_check)
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once
     elif ok and found and found.get('model') == model and found.get('recovered_at'):

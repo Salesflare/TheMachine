@@ -34,7 +34,10 @@ Don't copy a model name from an old screenshot, or assume a model on one compute
 **The short test.** Before the first look starts, and again when the main model changes, The Machine sends one fixed
 prompt ("Reply with OK.") to check that the AI answers (`model_check.py`). A test that passed is repeated only once after a check of new
 messages failed with a generic error (a sign-in that lapsed since shows as a failed test, with the provider's words in
-the error reports); a failed one is retried after 1, 2, then every 5 minutes, and at once after a new sign-in. While
+the error reports); a failed one is retried after 1, 2, then every 5 minutes, and at once after a new sign-in. A test
+stopped by a usage or rate limit (the provider's words, or the plan's windows read full) says so on the dashboard, with
+no sign-in to redo, and stays out of the error reports; one stopped because the account is out of credits
+(`insufficient_quota`, a billing error) says to add credits. Either way the first look starts by itself once a retry passes. While
 Claude Code says its sign-in can't be used, it is retried hourly instead, and checks of new messages wait (no fallback
 billed apart is set): each would fail the same way. So does The Machine's own background work (profile and learning
 passes, routines, prepared drafts: `background_pause`'s `signin` window). The owner's **Check now** and what they ask
@@ -177,7 +180,8 @@ when it resets.
   main model.
 - When a review run stops on the limit, Connections says so next to the run, with when it lifts. That is a pause, not
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
-  it gives one), and nothing goes to the error reports.
+  it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its
+  own, while the plan's usage reads full counts as that limit too: it waits for the reset and keeps its automatic retry.
 
 **Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to

@@ -6,6 +6,7 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -44,6 +45,30 @@ def mail(source_id, days_ago=1):
     when = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days_ago)).isoformat()
     return {'account_id': 'work', 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': when, 'title': 'Pricing question',
             'body': 'Can you confirm?', 'metadata': {'from': 'Sam Example <sam@example.com>'}, 'deleted': False}
+
+
+class Limit(unittest.TestCase):
+    def test_a_limit_and_no_credits_are_told_apart_from_the_providers_words(self):
+        cases = {
+            'You have hit your ChatGPT usage limit (plus plan). Try again in ~87 min.': 'limit',
+            'Claude AI usage limit reached|1795975200': 'limit',
+            'Rate limit reached for gpt-6 in organization org-x on tokens per min. Please try again in 20s.': 'limit',
+            '429 Too Many Requests': 'limit',
+            'You exceeded your current quota, please check your plan and billing details.': 'quota',
+            '429 {"error":{"code":"insufficient_quota"}}': 'quota',
+            'Your credit balance is too low to access the Anthropic API.': 'quota',
+            '⚠️ OpenAI returned a billing error — check your account\'s balance and usage limits before trying again.': 'quota',
+            '401 Unauthorized: OAuth token has expired.': None, 'No answer within 90 seconds.': None, '': None, None: None,
+        }
+        for words, kind in cases.items():
+            self.assertEqual(mc.limit(words), kind, words)
+
+    def test_the_limit_words_are_the_ones_a_runs_failure_is_read_by(self):
+        """One list: preparation-run.mjs reads a review's or preparation's failure by the same words."""
+        source = Path(__file__).parent.parent.joinpath('preparation-run.mjs').read_text()
+        usage = re.search(r'^const USAGE_LIMIT=/(.+)/i;$', source, re.M).group(1)
+        rate = re.search(r"else if\(/(.+)/i\.test\(text\)\)\{error='rate_limited'", source).group(1)
+        self.assertEqual((mc.USAGE_LIMIT.pattern, mc.RATE_LIMIT.pattern), (usage, rate))
 
 
 class Probe(unittest.TestCase):
@@ -280,6 +305,47 @@ class Check(unittest.TestCase):
             with self.assertLogs(a.LOG, 'INFO'):
                 self.checked(StandIn(main=(True, None)), 1.1)
             self.assertTrue(claude_signin.read(self.app.config, wait=False)['signed_in'])  # it answers again
+
+    def test_a_usage_limit_says_it_lifts_by_itself_stays_out_of_the_error_reports_and_the_first_look_goes_on(self):
+        """A new owner's plan hit its usage limit right after the quick look: the check failed with the provider's words,
+        went to the error reports as a bug, and the dashboard said to sign in again, which never helps."""
+        import error_feed
+        words = 'You have hit your ChatGPT usage limit (plus plan). Try again in ~87 min.'
+        with self.assertLogs(a.LOG, 'INFO') as logs:
+            self.checked(StandIn(main=(False, words)))
+        self.assertIn('model check usage limit', '\n'.join(logs.output))
+        look = self.look()
+        self.assertEqual((look['why'], look['error'], look['limit']), ('model_check', words, 'limit'))
+        self.assertNotIn('plan', look)
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+            self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['model_check']['limit'], 'limit')
+        self.assertTrue(self.due(1.1))  # checked again on its own rounds, nothing for the owner to do
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(True, None)), 1.1)
+        self.assertEqual(self.look(1.1)['state'], 'due')
+        with self.store.connect() as db:
+            self.assertNotIn('limit', a.first_cards_report(db, self.app.config['accounts'])['model_check'])
+
+    def test_out_of_credits_is_told_apart_from_a_limit_and_still_reported(self):
+        import error_feed
+        words = 'You exceeded your current quota, please check your plan and billing details. (insufficient_quota)'
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, words)))
+        self.assertEqual(self.look()['limit'], 'quota')
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT kind FROM error_feed').fetchall()[0][0], 'ModelCheckFailed')
+
+    def test_a_plan_whose_windows_read_full_is_a_limit_whatever_the_words(self):
+        with self.assertLogs(a.LOG, 'INFO'):
+            self.checked(StandIn(main=(False, 'LLM request failed.')))
+        self.assertNotIn('limit', self.look())
+        self.app.model_status = {'model': MAIN, 'limit_reached': True}
+        self.assertEqual(self.look()['limit'], 'limit')
+        self.app.model_status = {'model': OTHER, 'limit_reached': True}  # another model's windows: not this check's
+        self.assertNotIn('limit', self.look())
 
     def test_a_failed_first_look_comes_back_within_minutes(self):
         self.checked(StandIn(main=(True, None)))

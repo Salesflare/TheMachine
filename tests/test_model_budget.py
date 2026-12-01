@@ -22,6 +22,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 
 NOW = 1_800_000_000
 HOUR, DAY = 3600, 86400
+VAGUE = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'unclassified'}  # no reason of its own
 
 
 def usage(short=None, week=None, short_reset=NOW + 2 * HOUR, week_reset=NOW + 5 * DAY):
@@ -192,7 +193,7 @@ class Checks(unittest.TestCase):
         self.assertEqual((row['status'], row['error'], row['auto_retries']), ('queued', 'usage_limited', 0))
         self.assertGreater(row['retry_at'], a.now())
 
-    def rate_limited_run(self, status):
+    def rate_limited_run(self, status, failure=None):
         """A to-do's run that ends rate limited right after a start (no usage read yet), with `status` as the Gateway's
         usage reading: its preparation row, and how often the usage was read."""
         path = Path(self.temp.name) / 'openclaw.json'
@@ -202,7 +203,7 @@ class Checks(unittest.TestCase):
         self.store.decide(sid, 'accept', '', 'click', 'dashboard')
         read = []
         def gateway(command, input=None, **_):
-            receipt = {'status': 'admitted'} if json.loads(input)['action'] == 'start' else {'status': 'error', 'error': 'rate_limited', 'error_phase': 'model'}
+            receipt = {'status': 'admitted'} if json.loads(input)['action'] == 'start' else dict(failure or {'status': 'error', 'error': 'rate_limited', 'error_phase': 'model'})
             return type('R', (), {'returncode': 0, 'stdout': json.dumps(receipt)})()
         with patch.object(model_pacing, 'usage_status', lambda config: read.append(1) or status), patch.object(a.subprocess, 'run', side_effect=gateway):
             self.app.preparation_step(self.app.preparation_gateway)
@@ -224,6 +225,22 @@ class Checks(unittest.TestCase):
         self.assertEqual(row['retry_at'], dt.datetime.fromtimestamp(reset, dt.timezone.utc).isoformat())
         self.assertEqual((read, row['reported']), (1, []))
         self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': reset, 'name': 'ChatGPT'})
+
+    def test_a_generic_failure_with_the_plan_full_waits_for_its_reset_and_keeps_its_retry(self):
+        """A new owner's first preparations failed with no reason of their own while the plan read full: each spent its
+        one automatic retry, and a run cut off minutes later left a to-do stuck on Try again."""
+        row, _ = self.rate_limited_run(self.usage_reply(100, int(time.time()) + 2 * DAY), VAGUE)
+        self.assertEqual((row['status'], row['error'], row['auto_retries'], row['reported']), ('queued', 'usage_limited', 0, []))
+
+    def test_a_generic_failure_with_room_in_the_plan_is_tried_again_as_before(self):
+        row, _ = self.rate_limited_run(self.usage_reply(60, int(time.time()) + 2 * DAY), VAGUE)
+        self.assertEqual((row['status'], row['error'], row['auto_retries']), ('queued', 'ai_run_failed', 1))
+        self.assertEqual(row['reported'], [('runtime_error.unclassified', 'runtime retry')])
+
+    def test_a_failure_with_its_own_reason_is_never_taken_for_the_limit(self):
+        row, _ = self.rate_limited_run(self.usage_reply(100, int(time.time()) + 2 * DAY),
+                                       {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'auth_failed'})
+        self.assertEqual((row['status'], row['error'], row['auto_retries']), ('queued', 'ai_run_failed', 1))
 
     def retried(self, status):
         row, _ = self.rate_limited_run(status)
