@@ -622,9 +622,12 @@ def fix_labels(en, tr, labels):
             return t
         bare_en = [w.strip().rstrip('.:') for w in want]
         bare_tr = [TAIL.sub('', g[1].strip()) for g in got]
-        todo = [i for i, b in enumerate(bare_en) if b in labels and labels[b] not in bare_tr]
-        shown = {labels[b] for b in bare_en if b in labels}
-        anchors = [(i, j) for i, b in enumerate(bare_en) if b in labels for j, x in enumerate(bare_tr) if x == labels[b]]
+        # the app's text without a closing stop, the way bare_tr reads the article: a label whose translation ends in one
+        # ("Use o app OpenClaw no lugar.") would never read as written, and every run would add the stop again
+        app = {b: TAIL.sub('', labels[b].strip()) for b in bare_en if b in labels and TAIL.sub('', labels[b].strip())}
+        todo = [i for i, b in enumerate(bare_en) if b in app and app[b] not in bare_tr]
+        shown = set(app.values())
+        anchors = [(i, j) for i, b in enumerate(bare_en) if b in app for j, x in enumerate(bare_tr) if x == app[b]]
         if not todo or any(bare_tr[i] in shown for i in todo):
             return t
         if not (anchors and all(i == j for i, j in anchors) or not anchors and len(todo) == 1):
@@ -632,7 +635,7 @@ def fix_labels(en, tr, labels):
         for i in reversed(todo):
             g = got[i]
             tail = TAIL.search(g[1])[0]  # "Qui :", "誰：" keep their colon as the language writes it
-            t = t[:g.start()] + f'**{labels[bare_en[i]]}{tail}**' + t[g.end():]
+            t = t[:g.start()] + f'**{app[bare_en[i]]}{tail}**' + t[g.end():]
         return t
     return fix_units(en, tr, fix) if labels else tr
 

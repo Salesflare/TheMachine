@@ -421,6 +421,19 @@ class Wording(unittest.TestCase):
         self.assertEqual(T.fix_labels('**Who:** their name.', '**Wer :** ihr Name.', {'Who': '誰'}), '**誰 :** ihr Name.',
                          'the colon as the language writes it')
 
+    def test_a_label_whose_translation_ends_in_a_stop_is_written_once(self):
+        # a translated label with a closing stop the English hasn't: each run added another one ("no lugar....")
+        en = '2. Press **Use the OpenClaw app instead**, then **Show a setup code**.'
+        tr = '2. Toque em **Usar o OpenClaw** e depois em **Mostrar um código**.'
+        labels = {'Use the OpenClaw app instead': 'Use o app OpenClaw no lugar.', 'Show a setup code': 'Mostrar um código'}
+        once = T.fix_labels(en, tr, labels)
+        self.assertEqual(once, '2. Toque em **Use o app OpenClaw no lugar** e depois em **Mostrar um código**.')
+        self.assertEqual(T.fix_labels(en, once, labels), once)
+        for written in ('**Use o app OpenClaw no lugar.**', '**Use o app OpenClaw no lugar...**'):
+            with self.subTest(written):
+                tr = f'2. Toque em {written} e depois em **Mostrar um código**.'
+                self.assertEqual(T.fix_labels(en, tr, labels), tr, 'already reads as the app shows it')
+
     def test_a_link_in_running_text_keeps_the_sentences_grammar(self):
         en = 'See your [history](history.md) or [History](history.md).'
         tr = 'Смотрите в вашей [истории](history.md) или [История](history.md).'
