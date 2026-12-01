@@ -17,6 +17,8 @@ def same_item_prompt(kind, removed, new):
             'that item would see NEW as that item coming back: the same claim, rule or task about the same matter, '
             'also when NEW puts it another way (moved to a city / lives there now; prefers email over Slack / reach '
             'by email), states what plainly follows from it, or adds or drops a small detail such as a day or a reason. '
+            'It is also the same when NEW includes a removed item together with something more (the owner\'s removal '
+            'wins, even if the rest is lost), or says part of a removed item. '
             'It is NOT the same when NEW says something else about the same person or topic (another attribute, '
             'preference, value, date, place, task or step), or the opposite.\n'
             'Answer with the number of that removed item, or 0 when none is the same. Only the number.')

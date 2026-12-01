@@ -17,6 +17,7 @@ class SameItem(unittest.TestCase):
         self.assertIn('1. Ann is vegetarian.\n2. Avery moved to Lisbon in May.', text)
         self.assertIn('NEW. Avery lives in Lisbon now.', text)
         self.assertIn('NOT the same when NEW says something else about the same person', text)
+        self.assertIn('includes a removed item together with something more', text)  # the owner's Forget wins over the rest
 
     def test_the_answer_is_an_index_or_nothing(self):
         self.assertEqual([same_item_answer(t, 2) for t in ('2', ' 1. ', '0', '3', 'yes', '', None, '1 or 2')], [1, 0, None, None, None, None, None, None])

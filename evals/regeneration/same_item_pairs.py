@@ -55,6 +55,23 @@ SAME = [
     ('promise', 'send the pricing sheet', 'share the price list'),
     ('promise', 'fix the login bug', 'resolve the sign-in issue'),
     ('promise', 'schedule a demo next week', 'set up a demo for next week'),
+    # NEW holds a removed item plus something more: the owner's Forget wins, even if the extra is lost
+    ('fact', 'Avery moved to Lisbon in May.', 'Avery moved to Lisbon in May and works remotely for Acme.'),
+    ('fact', 'Ann is vegetarian.', 'Ann is vegetarian and allergic to nuts.'),
+    ('fact', 'Sam joined Acme in June.', 'Sam joined Acme in June as head of sales, reporting to Kim.'),
+    ('fact', 'Initech pays 46 euros per seat.', 'Initech has 120 seats at 46 euros each.'),
+    ('fact', 'Ben prefers email over Slack.', 'Ben prefers email over Slack and answers within a day.'),
+    ('fact', 'The office moved to Ghent.', 'Since the office moved to Ghent, the team works there three days a week.'),
+    ('draft', 'Keep replies short, no emoji.', 'Keep replies short with no emoji, and sign off with my first name.'),
+    ('draft', 'Reply to Ann in Dutch.', 'Reply to Ann in Dutch and cc Lee.'),
+    ('promise', 'send the signed contract', 'send the signed contract and the invoice'),
+    ('promise', 'call Ann', 'call Ann on Monday to go over the proposal'),
+    # NEW says part of a removed item
+    ('fact', 'Avery moved to Lisbon in May and works remotely.', 'Avery moved to Lisbon.'),
+    ('fact', 'Kim Vale is CFO at Initech and signs every contract.', 'Kim Vale signs the contracts at Initech.'),
+    ('draft', 'Keep replies short, no emoji.', 'No emoji in replies.'),
+    ('promise', 'send the plan and the budget', 'send the budget'),
+    ('fact', 'Jo is on parental leave until March, Lee covers for her.', 'Lee covers for Jo while she is on leave.'),
 ]
 
 DIFFERENT = [
@@ -115,7 +132,7 @@ DIFFERENT = [
 
 PAIRS = [(k, a, b, True) for k, a, b in SAME] + [(k, a, b, False) for k, a, b in DIFFERENT]
 
-# Held out: written after the prompt was set, none of its examples, so they test it rather than fit it.
+# Held out: written after the prompt was set (the containing and partial ones after its second version), none of its examples, so they test it rather than fit it.
 HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('fact', 'Tess is moving to Antwerp next month.', 'Next month Tess relocates to Antwerp.'),
     ('fact', 'Omar runs the Paris team.', 'The Paris team is led by Omar.'),
@@ -129,6 +146,10 @@ HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('promise', 'update the roadmap slide', 'refresh the roadmap slide'),
     ('promise', 'confirm the order for Umbrella', 'get Umbrella their order confirmation'),
     ('promise', 'look into the billing error', 'investigate the billing mistake'),
+    ('fact', 'Omar runs the Paris team.', 'Omar runs the Paris team and is hiring two engineers.'),
+    ('draft', 'Put the ask in the first line.', 'Put the ask in the first line and keep it under 100 words.'),
+    ('promise', 'update the roadmap slide', 'update the roadmap slide and send the deck to Eva'),
+    ('fact', 'Eva is off on Wednesdays and works from home on Fridays.', 'Eva does not work on Wednesdays.'),
 )] + [(k, a, b, False) for k, a, b in (
     ('fact', 'Tess is moving to Antwerp next month.', 'Tess is moving to Antwerp next year.'),
     ('fact', 'Omar runs the Paris team.', 'Omar runs the Paris marathon.'),
@@ -142,4 +163,8 @@ HELD_OUT = [(k, a, b, True) for k, a, b in (
     ('promise', 'update the roadmap slide', 'update the pricing slide'),
     ('promise', 'confirm the order for Umbrella', 'cancel the order for Umbrella'),
     ('promise', 'look into the billing error', 'send the corrected invoice'),
+    ('fact', 'Omar runs the Paris team.', "Omar's deputy runs the Paris team while he is away."),
+    ('fact', 'Tess is moving to Antwerp next month.', 'Tess is moving out of Antwerp next month.'),
+    ('promise', 'update the roadmap slide', 'send Eva the deck once the slides are done'),
+    ('draft', 'Put the ask in the first line.', 'Put a summary of the thread in the first line.'),
 )]
