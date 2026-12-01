@@ -20,6 +20,13 @@ on:
         description: Like a push to main (our runner, the pinned versions, no macOS or Windows)
         type: boolean
         default: false
+      portable_only:
+        # the weekly macOS or Windows job alone, in the plan's shards, to prove a fix there: no Linux tests, and the run
+        # counts as no full run (tested-portable)
+        description: Only the macOS or Windows tests (every file), nothing else
+        type: choice
+        options: [none, macos, windows, both]
+        default: none
   schedule:
     - cron: '17 5 * * 1'  # weekly, so a new OpenClaw release that breaks something shows up here
     - cron: '23 1 * * *'  # nightly: every test on main, on our runner (the expressions below name this cron)
@@ -84,6 +91,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           SHARDS: ${{ vars.CI_SHARDS || '4' }}
+          PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}
         run: |
           changed="$RUNNER_TEMP/changed" picked="$RUNNER_TEMP/picked" map="$RUNNER_TEMP/test-impact.json.gz" split="$RUNNER_TEMP/shards.json"
           python3 scripts/test_impact.py fetch "$map" || true
@@ -118,6 +126,8 @@ jobs:
             echo "$(wc -l < "$picked") test files for:" && { cat "$changed" 2>/dev/null || true; }
             echo "full=false" >> "$GITHUB_OUTPUT"
           fi
+          # a manual macOS or Windows run alone: every file, but no Linux tests, so it proves no commit of main
+          [ "$PORTABLE_ONLY" = none ] || marker=tested-portable
           echo "$marker" > "$RUNNER_TEMP/tested"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
           python3 scripts/test_shards.py --shards "$SHARDS" --target 900 --impact "$map" "$picked" > "$split"
@@ -149,7 +159,7 @@ jobs:
 
   tests:
     needs: plan
-    if: needs.plan.outputs.shards != '[]'
+    if: needs.plan.outputs.shards != '[]' && (inputs.portable_only || 'none') == 'none'
     name: tests (${{ matrix.versions.python }}, ${{ matrix.versions.node }}, ${{ matrix.versions.openclaw }}, shard ${{ matrix.shard }})
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
     # 45, not 30: with several PRs on our runner at once a full run takes 28 to 32 minutes (a pull request's that needs
@@ -307,20 +317,24 @@ jobs:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every
     # shard passed (scripts/ci_runs.py gate). No shards, as when the plan picked no tests, passes; a failed or canceled
     # plan doesn't. The name stays when the OpenClaw pin moves: the ruleset requires exactly this one.
+    # A manual macOS or Windows run alone (portable_only) has no Linux shards to judge. It still runs, under another
+    # name: skipped, this job would report the required check as passed on the commit, a pull request's head too.
     needs: [plan, tests]
     if: always()
-    name: tests (3.12, 24.22.1, 2026.11.2)
+    name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || 'portable only (no Linux tests)' }}
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *') && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: (inputs.portable_only || 'none') == 'none'
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci_runs.py
           sparse-checkout-cone-mode: false
       - name: Every shard passed
+        if: (inputs.portable_only || 'none') == 'none'
         env:
           PLAN: ${{ needs.plan.result }}
           TESTS: ${{ needs.tests.result }}
@@ -331,7 +345,7 @@ jobs:
     # The shards' parts in one test-impact map, the one the pull requests read (scripts/test_impact.py fetch). A map
     # that can't be made leaves the pull requests on the one before, so it never turns a run red.
     needs: [plan, tests]
-    if: always() && needs.plan.outputs.full == 'true' && github.event_name != 'merge_group'
+    if: always() && needs.plan.outputs.full == 'true' && github.event_name != 'merge_group' && (inputs.portable_only || 'none') == 'none'
     continue-on-error: true
     permissions:
       contents: read
@@ -410,14 +424,15 @@ jobs:
     # on a 3-core runner (the week before, a 5-core one finished in 34). Split, each shard takes a quarter of the time
     # whichever runner GitHub hands out, for the same minutes plus about one of setup a shard.
     needs: plan
-    if: needs.plan.outputs.shards != '[]' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
+    # A manual run with portable_only runs only these (and the plan), for the OS it names, even with own_runner.
+    if: needs.plan.outputs.shards != '[]' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none'))
     name: portable (${{ matrix.os }}, shard ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.portable_only == 'macos' && '["macos-latest"]' || inputs.portable_only == 'windows' && '["windows-latest"]' || '["macos-latest","windows-latest"]') }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     defaults:
       run:

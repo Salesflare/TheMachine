@@ -581,7 +581,11 @@ class Releases(unittest.TestCase):
                 ([run_of('push', 'in_progress', None)], f'tested-since-{base}', True, 'no full test run passed'),
                 ([run_of('push', 'in_progress', None)], None, False, 'no full test run passed'),
                 ([run_of('push', 'completed', 'failure')], None, False, 'failure'),
-                ([run_of('push', 'completed', 'cancelled')], None, False, 'no full test run passed')):
+                ([run_of('push', 'completed', 'cancelled')], None, False, 'no full test run passed'),
+                # a manual macOS or Windows run alone (portable_only) proves nothing, passed, failed or going
+                ([run_of('workflow_dispatch', 'completed', 'success')], 'tested-portable', False, 'no full test run passed'),
+                ([run_of('workflow_dispatch', 'completed', 'failure')], 'tested-portable', False, 'no full test run passed'),
+                ([run_of('workflow_dispatch', 'in_progress', None)], 'tested-portable', False, 'no full test run passed')):
             self.marker = marker
             with self.subTest(found=found, marker=marker, full_on_base=full_on_base), runs(*found), gh(full_on_base):
                 if error is None:

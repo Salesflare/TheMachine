@@ -8,6 +8,8 @@ everything run every test. The plan job of each such run names an artifact after
   tested-full          every test file
   tested-since-<sha>   the files scripts/test_select.py picks for everything changed since <sha>, a commit whose
                        full run passed
+  tested-portable      a manual run of the macOS or Windows tests alone (portable_only): no Linux tests, so it proves
+                       no commit, whatever it ran
 
 A passed tested-since-<sha> run is main's green or red signal: every test passed on <sha>, and every test the
 selection says the changes since then can break passed on this one. A release needs more (scripts/release.py): a
@@ -31,6 +33,7 @@ REPO = 'Salesflare/TheMachine'
 # The runs that test main's commits (a pull request's run tests its merge commit, never main's).
 MAIN_RUN = ('push', 'schedule', 'workflow_dispatch')
 FULL = 'tested-full'
+PORTABLE = 'tested-portable'
 SINCE = re.compile(r'tested-since-([0-9a-f]{40})')
 
 
@@ -43,25 +46,31 @@ def _default_api(path):
 
 
 def marker(run, api=_default_api):
-    """'full', the base commit's sha, or None: what a run names in its artifacts that it tests. A run still going has
-    none until its plan job is done."""
+    """'full', 'portable', the base commit's sha, or None: what a run names in its artifacts that it tests. A run
+    still going has none until its plan job is done."""
     names = [a.get('name', '') for a in api(f'repos/{REPO}/actions/runs/{run["id"]}/artifacts?per_page=100').get('artifacts', [])]
     for name in names:
         if found := SINCE.fullmatch(name):
             return found.group(1)
         if name == FULL:
             return 'full'
+        if name == PORTABLE:
+            return 'portable'
     return None
 
 
 def tested(run, api=_default_api):
-    """'full' or the base commit's sha: what a finished run tested, from its artifacts' names."""
+    """'full', 'portable' or the base commit's sha: what a finished run tested, from its artifacts' names."""
     return marker(run, api) or 'full'
 
 
 def testing_full(run, api=_default_api):
-    """Whether a run still going tests every file: the nightly and manual runs do, a push says so in its marker."""
-    return run['event'] in ('schedule', 'workflow_dispatch') or marker(run, api) == 'full'
+    """Whether a run still going tests every file: the nightly and manual runs do, a push says so in its marker. A
+    manual macOS or Windows run alone says it is none (portable)."""
+    found = marker(run, api)
+    if found is not None:
+        return found == 'full'
+    return run['event'] in ('schedule', 'workflow_dispatch')
 
 
 def passed_full(sha, api=_default_api):
