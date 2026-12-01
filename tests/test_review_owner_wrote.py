@@ -12,7 +12,7 @@ import machine.app.review as machine_app_review
 import machine.main as machine_main
 import machine.prompts.batch_review as batch_prompts
 import machine.prompts.review as review_prompts
-from machine.store.review import own_message, review_view
+from machine.store.review import OWNER_WROTE_KINDS, own_message, review_view
 
 AT = '2026-10-06T12:{:02}:00+00:00'
 
@@ -70,14 +70,40 @@ class OwnerWrote(unittest.TestCase):
             self.assertEqual({k: v.get('owner_wrote') for k, v in views.items()}, {'m1': True, 'm2': None, 'D1:1': True, 'D2:2': None})
 
     def test_the_events_tool_says_it_too(self):
+        # each way the review reads more (a plain read, a search by meaning, the mailboxes' own search), as the tool is called;
+        # a Slack message is the owner's only by their user id, so each path must pass it on
         self.store.commit_page('work', {}, [slack(1, 'I sent the deck', 'U_ME', 3), slack(2, 'Thanks, got it', 'U_OTHER', 4)])
-        rows = self.store.events(['work'], limit=10)
-        page = machine_app_review.event_page(rows, owner_ids={'U_ME'})
-        self.assertEqual({e['body']: e.get('owner_wrote') for e in page['events']}, {'I sent the deck': True, 'Thanks, got it': None})
-        self.assertEqual([e.get('owner_wrote') for e in machine_app_review.event_page(rows)['events']], [None, None])
+        self.store.owner_user_ids = {'U_ME'}
+        ids = {r['body']: r['id'] for r in self.store.events(['work'], limit=10)}
+        app = object.__new__(machine_main.App)
+        app.store, app.config = self.store, {'accounts': [{'id': 'work'}]}
+        app.related = lambda *args, **kwargs: ([(ids['I sent the deck'], 0.9), (ids['Thanks, got it'], 0.8)], True)
+        app.mailbox_lookup = lambda accounts, query, limit=5: (list(ids.values()), {})
+        want = {'I sent the deck': True, 'Thanks, got it': None}
+        for name, args in (('events', {'event_ids': list(ids.values())}), ('related', {'query': 'the deck'}),
+                           ('events', {'mailbox': True, 'query': 'deck'})):
+            found = app.action(name, {'account_ids': ['work'], **args})
+            self.assertEqual({e['body']: e.get('owner_wrote') for e in found['events']}, want, (name, args))
+
+    def test_a_meeting_record_or_a_notification_is_never_the_owners_words(self):
+        # stored as the Granola and GitHub connectors store them: from_me says whose note it is or who opened the PR,
+        # while the words in it are others' (a transcript, someone else's review on the owner's PR)
+        transcript = {'account_id': 'g', 'source_id': 'transcript:1', 'kind': 'granola.transcript', 'occurred_at': AT.format(1),
+                      'title': 'Print run', 'body': 'Dana: Could you send the revised quote by Wednesday?\nKim: Sure.', 'deleted': False,
+                      'metadata': {'note_id': 'not_1', 'owner_email': 'kim@example.com', 'from_me': True,
+                                   'attendees': [{'email': 'dana@example.org'}]}}
+        review = {'account_id': 'gh', 'source_id': 'n:1', 'kind': 'github.notification', 'occurred_at': AT.format(2),
+                  'title': '[repo] Fix the export', 'body': 'Changes requested on the pull request.', 'deleted': False,
+                  'metadata': {'repo': 'org/repo', 'reason': 'author', 'type': 'PullRequest', 'author': 'owner', 'from': 'owner', 'from_me': True}}
+        self.store.commit_page('g', {}, [transcript])
+        self.store.commit_page('gh', {}, [review])
+        for views in self.claimed(['g', 'gh']):
+            self.assertEqual({k: v.get('owner_wrote') for k, v in views.items()}, {'transcript:1': None, 'n:1': None})
 
     def test_the_view_follows_own_message(self):
-        # one decision, one place: owner_wrote is own_message's answer, for every kind
+        # one decision, one place: on a mail or chat message, owner_wrote is own_message's answer
+        self.assertTrue({'whatsapp.message', 'gmail.message', 'slack.message'} <= OWNER_WROTE_KINDS)
+        self.assertFalse({'granola.transcript', 'github.notification', 'android.notification'} & OWNER_WROTE_KINDS)
         rows = [{**chat(1, 'x', True, 1), 'id': 1}, {**chat(2, 'x', False, 2), 'id': 2},
                 {**mail(3, ['SENT'], 3), 'id': 3}, {**mail(4, ['INBOX'], 4), 'id': 4},
                 {**slack(5, 'x', 'U_ME', 5), 'id': 5}, {**slack(6, 'x', 'U_OTHER', 6), 'id': 6}]
@@ -86,7 +112,9 @@ class OwnerWrote(unittest.TestCase):
 
     def test_both_review_prompts_say_what_it_means(self):
         rule = review_prompts.OWNER_WROTE
-        for needed in ('owner_wrote', 'the owner sent', 'chat_name', 'Reply to <name>', 'earlier_in_conversation'):
+        for needed in ('owner_wrote', 'the owner sent', 'chat_name', 'Reply to <name>', 'earlier_in_conversation',
+                       # only a to-do to answer it is out: the owner's own message still makes their promise or a wait
+                       'no to-do to answer it.', 'It can hold a promise of theirs', 'a question that now waits on the other side'):
             self.assertIn(needed, rule)
         agent = review_prompts.instructions()
         self.assertIn(rule, agent)

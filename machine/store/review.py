@@ -34,7 +34,7 @@ from machine.store import proposals
 import project_success
 import shared_graph
 from timeutil import in_hours, is_work_day, local_tz, now
-from machine import todo_states
+from machine import kinds, todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -327,6 +327,11 @@ def local_when(value):
         return None
 
 
+# What owner_wrote is said on: one mail or chat message, with one sender. Not a meeting's notes or transcript (the
+# owner owns the note, others speak in it) nor a notification (GitHub's from_me is who opened the PR, not who acted).
+OWNER_WROTE_KINDS = frozenset(kinds.of(family=kinds.MAIL) + kinds.of(family=kinds.CHAT))
+
+
 def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief=False, owner_in_thread=False, team_inbox=None, assigned=None,
                 passage=None, owner_ids=()):
     """What a reviewer needs from a signal, without sync bookkeeping. brief: bulk mail as a title line (bulk_kind).
@@ -345,7 +350,7 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     offset = passage if matched else offset
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'], 'occurred_at': row['occurred_at'],
             'title': clamp(row['title']), 'body': text[offset:offset + preview]}
-    if own_message({**row, 'metadata': metadata}, owner_ids):
+    if row['kind'] in OWNER_WROTE_KINDS and own_message({**row, 'metadata': metadata}, owner_ids):
         view['owner_wrote'] = True
     if matched:
         view['body_matched'] = True
