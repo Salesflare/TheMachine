@@ -25,7 +25,8 @@ class TodoKind:
     close_only: its Telegram card offers only Mark done, Snooze and Not needed: its picks are on the to-do (cards.py).
     refused: the line shown for Do it, Answer or Try again, which it has none of (card_actions.py), or None.
     chat: its chat runs like any to-do's (a message, and Try again on that run): the owner can ask there for what the
-      picks don't do, like canceling on the merchant's site, and what commits still waits for their confirm. Do it stays
+      picks don't do, like canceling on the merchant's site. As in any chat, asking is their OK for what they asked, and
+      anything beyond it waits for their confirm (PREPARATION.md). Do it stays
       refused: on its own it says nothing about which item or what to do.
     reads: SQL reading its items for a list of to-dos at once (json_each of their ids), and read_as: the keyword its
       view takes them by; read_dict: each row as a dict (else the row)."""
@@ -59,7 +60,7 @@ KINDS = (
     # Subscriptions and trials (subscriptions.py): Keep or Cancel per subscription. Cancel only drafts; the owner sends it.
     # Keep and Cancel live on the dashboard's rows, so its Telegram card has only Mark done, Snooze and Not needed. Unlike
     # the other two, an area's digest keeps it (reading no): a trial about to charge needs the owner. Its chat works: a
-    # plan to drop or a cancel the merchant only takes on their site is asked for there, and its last step waits for Confirm.
+    # plan to drop or a cancel the merchant only takes on their site is asked for there, as in any to-do's chat.
     TodoKind('subs', 'subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True, chat=True,
              refused=lambda: i18n.t('Pick Keep or Cancel it for each one on the to-do.')),
     # The Daily digest (reading_digest.py): why each one matters, More or Less like this. Reading, never urgent.

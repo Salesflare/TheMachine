@@ -63,7 +63,7 @@ Friends nobody in your Graph has are counted, with a few names. **Add … as per
 
 Pick **Keep** or **Cancel it** for each. A kept one isn’t asked about again unless its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Between runs it checks each day and makes a to-do when a trial or renewal charges within 7 days.
 
-To have it done on their site, like moving to a free plan, ask in the to-do's chat. The Machine works on it in its browser, and the final click waits for your OK, as on any to-do (see [Do it](do-it.md)).
+To have it done on their site, like moving to a free plan, ask in the to-do's chat. Asking there is your OK: The Machine does it in its browser, and anything beyond what you asked waits for your confirm (see [Do it](do-it.md)).
 
 **Stay in touch** nudges you now and then to reach out to someone close, only when there is a real reason. On its card, pick who is in it from a short list of people you write with yourself, both ways, over months. Remove someone with ×.
 

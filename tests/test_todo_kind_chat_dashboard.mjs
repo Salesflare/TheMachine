@@ -21,7 +21,11 @@ const reset=()=>{posts.length=0;cards=[
  {id:'b2b2b2b2b2b2b2b2',title:'2 newsletters: keep or unsubscribe?',status:'pending',scope:'work',created_at:now,event_ids:[2],
   body:'Pick Keep or Unsubscribe for each one, then confirm. Nothing changes before that.',
   cleanup:{kind:'newsletters',items:[{n:1,from:'Brightpath Weekly',address:'news@brightpath.example',title:'This week in gardening',count:3,state:'open',plan:'one_click'},
-   {n:2,from:'Parcelly Deals',address:'deals@parcelly.example',title:'48 hours only',count:1,state:'open',plan:'page'}]}}]};
+   {n:2,from:'Parcelly Deals',address:'deals@parcelly.example',title:'48 hours only',count:1,state:'open',plan:'page'}]}},
+ {id:'c3c3c3c3c3c3c3c3',title:'Time to reorder coffee beans',status:'pending',scope:'personal',created_at:now,event_ids:[3],body:'Bought every 3 weeks.',
+  reorder:{title:'Espresso beans 1 kg',variant:'Whole bean',store:'beans.example',store_name:'Beans Co',price:'24.50',currency:'EUR',last_on:'2030-11-01',usual:21,way:{kind:'open',url:'https://beans.example/p/espresso'}}}]};
+// The facts' rows, by their top: the grid's columns as laid out
+const factRows=scope=>scope.locator('.ro-facts>div').evaluateAll(ds=>new Set(ds.map(d=>Math.round(d.getBoundingClientRect().top))).size);
 const items=[];  // nothing said yet: the chat opens with the to-do's own message
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  const asset={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
@@ -78,6 +82,14 @@ try{
   assert.ok(await clean.getByText('Parcelly Deals').isVisible());
   await noSideScroll(page,width);
   if(shots)await page.screenshot({path:`${shots}/cleanup-chat-${width}-${scheme}.png`});
+  // A reorder's facts keep the card's grid in the chat (a box as wide as the column, not shrunk to its words)
+  await page.goto(`http://127.0.0.1:${server.address().port}/#chat=c3c3c3c3c3c3c3c3`);
+  const ro=page.locator('#chat-log .chat-card');await ro.locator('.ro-facts').waitFor();
+  const col=await page.locator('#chat-log .chat-card').first().evaluate(e=>e.getBoundingClientRect().width);
+  assert.equal(await ro.locator('.ro-facts').evaluate(e=>Math.round(e.getBoundingClientRect().width)),Math.round(col),'the facts span the column');
+  assert.equal(await factRows(ro),width>=1000?1:2,'the facts in a grid, as on the card');
+  await noSideScroll(page,width);
+  if(shots)await page.screenshot({path:`${shots}/reorder-chat-${width}-${scheme}.png`});
   await context.close();
  }
  assert.deepEqual(errors,[]);
