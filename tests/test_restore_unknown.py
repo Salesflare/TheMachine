@@ -1,6 +1,6 @@
 """A restore whose journal can't be read (backup.restore, backup.restrict): with no journal, a journal from a newer
-version, or a newer journal that can't be read, what the owner took away after the snapshot is unknown, so the
-restored Machine starts restricted (connected AIs Off, learnings sent only when asked, a Fleet's Always asked first)
+version, or a newer journal that can't be read, what the owner took away after the snapshot is unknown, so the restore
+stops (tests/test_restore_stops.py) unless the owner chooses --restricted; then the restored Machine starts restricted (connected AIs Off, learnings sent only when asked, a Fleet's Always asked first)
 and lists each one in Settings with its value before, to keep or put back, while Do it and what it may do stay as the
 owner set them. Made-up data only, in a temporary folder (test_backup's Machine)."""
 import json
@@ -52,15 +52,22 @@ class UnknownJournal(Machine):
             backup_review.settle(config['database'], store, self.new_config, item['id'], 'keep')
         self.assertEqual(backup_review.shown(config['database'], store, config), [])
 
+    def restore_chosen(self, why):
+        """Without the owner's choice the restore stops and puts nothing back; with --restricted it starts restricted."""
+        with self.assertRaisesRegex(backup.JournalError, why):
+            self.restore(self.key)
+        self.assertFalse(self.new_config.exists())
+        return self.restore(self.key, restricted=True)
+
     def test_a_snapshot_without_its_journal_restores_restricted(self):
         for path in self.journals('journal.json'):
             path.unlink()
-        self.assert_restricted(self.restore(self.key))
+        self.assert_restricted(self.restore_chosen('could not be read'))
 
     def test_a_journal_from_a_newer_version_restores_restricted(self):
         for path in self.journals('journal.json'):
             path.write_text(json.dumps({**json.loads(path.read_text()), 'format': backup.FORMAT + 1}))
-        self.assert_restricted(self.restore(self.key))
+        self.assert_restricted(self.restore_chosen('newer version of The Machine'))
 
     def test_a_newer_journal_that_cannot_be_read_restores_restricted(self):
         with self.store.connect() as db:
@@ -70,7 +77,7 @@ class UnknownJournal(Machine):
         self.assertTrue(sent)
         for path in sent:
             path.write_text('{not json')
-        self.assert_restricted(self.restore(self.key))
+        self.assert_restricted(self.restore_chosen('could not be read'))
 
     def fleet(self):
         return fleet.Fleet(self.store.connect, json.loads(self.config_path.read_text()), '', relay=backup._NoRelay())

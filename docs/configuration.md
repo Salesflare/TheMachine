@@ -290,8 +290,23 @@ messages still sealed, settings, keys and tokens, the workspace and OpenClaw's s
 message key is never in it, only its copy sealed with the recovery key. Copies of a database made before a change
 go in as snapshots of their own, and only the newest of each kind stays on the disk.
 
-**No journal to read:** when a restore finds no journal, one from a newer version, or a newer one it can't read, it
-can't know what was taken away since, so the Machine starts restricted: connected AIs are Off, follow-ups and learnings
+**A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
+version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
+is another Machine's (another key for the people deleted), or has lists of connections and exclusions that can't be
+opened, the restore stops before anything is put in place and says which. Deleted data and permissions taken back
+never come back by themselves. A restore gives the new install a message key of its own, which keys the lists of the
+journals it sends; each journal carries that key sealed with the recovery key, the way a snapshot does, so a later
+restore opens them. A restore that fails or is stopped with Ctrl+C after it began putting things in place takes it
+all out again: the data folder is as it was, the opened export goes, files and folders it added elsewhere go, and
+files it wrote over get their earlier copy back (`backup._take_back`). If that take-back fails too, what was there
+before stays in the restore's own folder next to the data folder, and the error says where. A crash or power cut
+can't take anything back: the install then has connected sources, and the next restore refuses it. Stop the service,
+move the data folder aside (keep it until the restore works), then restore again. Ids or digests in a journal the
+snapshot doesn't hold are skipped.
+
+**`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied
+(an incomplete journal's whole lists, an older one's deletions and permissions taken back), but the rest of what was
+deleted after the snapshot may be back, and the Machine starts restricted: connected AIs are Off, follow-ups and learnings
 wait for you instead of going out by themselves, and a Fleet's Always rules ask first. One that follows the Team Graph
 is held at Ask me first until you pick Always or Never (`security_levels.hold_for_restore`); brief facts, which have no
 Ask me first, go to Never. Shares to the Team Graph (per connection), Finds people on the Network, Can be found on the
@@ -324,7 +339,7 @@ which no journal or snapshot holds in the clear (`backup._journal_key`), so a jo
 read a rule; a restore opens it with the recovery key. A connection removed after the snapshot goes again on a
 restore. A Work Fleet goes only when the journal says it was left (`backup.note_left`), never because its rows are
 missing; what it brought in goes too, with its own sign-in. Exclusion rules added since are added back; one taken out
-since stays. Lists made with another key remove nothing, and the restore says so.
+since stays. Lists made with another key stop the restore (see above).
 
 **A hosted Machine** is backed up by its server every night (the cloud repository's `cloud/backups.py`), with a
 password the control plane keeps. Its owner can hold a recovery key of their own (Make a recovery key in Settings,
@@ -340,7 +355,7 @@ before it; the control plane keeps only the newest owner key when it thins the b
 | `assistant backup setup --repository <where>` | Make the repository and the recovery key, and turn it on |
 | `assistant backup now` / `check` | A snapshot or a restore check right away |
 | `assistant backup key` | A new recovery key in place of the current one |
-| `assistant backup restore --repository <where>` | With the service stopped on a clean install: the newest snapshot back (`--snapshot <id>` for another) |
+| `assistant backup restore --repository <where>` | With the service stopped on a clean install: the newest snapshot back (`--snapshot <id>` for another; `--restricted` to go on without a journal it can use) |
 
 Next to the data folder, `.<data folder>.backup/` holds the repository's password (owner-only, derived from the
 key), `restic.env` and `state.json` (times, snapshot ids and sizes of the last runs). Nothing in it goes into an
