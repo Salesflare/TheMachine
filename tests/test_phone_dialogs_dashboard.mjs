@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Dialogs on a phone fill the screen: the title and × on top, the buttons at the bottom in sight without scrolling,
@@ -51,8 +52,10 @@ async function run(scheme,shots){
  assert.equal(await page.evaluate(()=>scrollY),m.pageScrollY);
  // the note under the email is one short line
  assert.equal(await page.locator('#send-fine').innerText(),'Leaves your inbox for 3 days after sending, or until a reply.');
- // typing, with the keyboard up: the page gets shorter (interactive-widget=resizes-content) and the buttons stay in sight
- await page.locator('#send-rich-body').focus();await page.setViewportSize({width:390,height:470});await page.waitForTimeout(250);
+ // typing, with the keyboard up: the page gets shorter (interactive-widget=resizes-content) and the buttons stay in sight.
+ // The sheet follows --vv-h, which the page's resize handler sets in the next frame (dashboard.html vvVars): measured
+ // once frames have come and the page is still, not after a fixed time (macOS runners can go 250 ms without a frame)
+ await page.locator('#send-rich-body').focus();await page.setViewportSize({width:390,height:470});await quiet(page);
  if(shots)await page.screenshot({path:`${shots}/phone-send-keyboard-${scheme}.png`});
  m=await measure(page,'#send-dialog');
  assert.deepEqual(m.dialog,[0,470,390]);

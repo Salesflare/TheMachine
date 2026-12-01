@@ -153,7 +153,7 @@ WAITS = {
     'tests/test_peek_steady_dashboard.mjs': 2,
     'tests/test_person_page_dashboard.mjs': 1,
     'tests/test_person_wrap_dashboard.mjs': 2,
-    'tests/test_phone_dialogs_dashboard.mjs': 4,
+    'tests/test_phone_dialogs_dashboard.mjs': 3,
     'tests/test_place_hold_dashboard.mjs': 7,
     'tests/test_preparing_in_place_dashboard.mjs': 1,
     'tests/test_project_picker_fit_dashboard.mjs': 1,
