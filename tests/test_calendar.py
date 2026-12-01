@@ -140,7 +140,7 @@ class Calendar(unittest.TestCase):
         self.store.commit_page('home-cal', {}, [meeting('paint', *at(18), 'Painting plan', home, attendees=[me, ben, eve]),
                                                 meeting('drinks', *at(20), 'Drinks', home, attendees=[me, lee, kai])])
         self.store.commit_page('home', {}, [{'account_id': 'home', 'source_id': f'h{n}', 'kind': 'gmail.message', 'occurred_at': '2026-10-20T10:00:00+00:00',
-                                             'title': 'Paint quote', 'body': 'The quote for the hallway.', 'metadata': {}, 'deleted': False} for n in range(2)])
+                                             'title': 'Paint quote', 'body': 'The quote for the hallway.', 'metadata': {}, 'deleted': False} for n in range(4)])
         self.store.commit_page('chat', {}, [{'account_id': 'chat', 'source_id': 'c1', 'kind': 'slack.message', 'occurred_at': '2026-10-21T10:00:00+00:00',
                                              'title': 'standup', 'body': 'The painter is here today.', 'metadata': {}, 'deleted': False}])
         with self.store.connect() as db:
@@ -155,7 +155,7 @@ class Calendar(unittest.TestCase):
             emails = {p['email'].split('@')[0]: p['email'] for p in (lee, kai, pat, ann, ben, eve)}
             db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,?,'project',1)", [(f'email:{emails[w]}', f'project:{n}') for w, n in links])
             db.executemany("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'review','2026-10-28')",
-                           [(ids['h0'], 8), (ids['h1'], 8), (ids['c1'], 8), (ids['team'], 5)])
+                           [(ids[f'h{n}'], 8) for n in range(4)] + [(ids['c1'], 8), (ids['team'], 5)])
             db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
                            [(f"email:{p['email']}", ids[m], '2026-10-28') for m, guests in (('team', (lee, kai)), ('prep', (lee, pat)), ('deal', (lee, kai, ann)),
                                                                                              ('paint', (ben, eve)), ('drinks', (lee, kai))) for p in guests])
@@ -170,6 +170,40 @@ class Calendar(unittest.TestCase):
             db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,8,'owner','2026-10-28')", (ids['team'],))
         week = {m['title']: [p['name'] for p in m.get('projects') or []] for m in self.store.calendar(['cal'], *self.week, owner={'owner@example.com'})}
         self.assertIn('Home painting', week['Team meeting'])
+
+    def test_a_project_is_surely_personal_only_from_enough_personal_messages_and_never_on_a_board(self):
+        """Only a project surely the owner's own stays off: three or more messages from Personal accounts, at least 80%
+        of the Work and Personal ones, and on no board. A client project with a mail or two to a personal address shows."""
+        self.store.config = {'accounts': [{'id': 'cal', 'boundary': 'work:Example'}, {'id': 'home', 'boundary': 'personal:Home'},
+                                          {'id': 'chat', 'boundary': 'work:Example'}]}
+        people = [{'email': 'owner@example.com', 'self': True}, {'email': 'lee@example.com'}, {'email': 'kai@example.com'}]
+        self.store.commit_page('cal', {}, [meeting('sync', {'dateTime': '2026-10-28T14:00:00+01:00'}, {'dateTime': '2026-10-28T15:00:00+01:00'},
+                                                   'Team sync', attendees=people)])
+        # project: (name, messages from the personal account, from a work one, on a board)
+        cases = {11: ('Cabin trip', 3, 0, False), 12: ('Client pilot', 2, 0, False), 13: ('Garden', 4, 1, False),
+                 14: ('Partner deal', 3, 1, False), 15: ('Listings', 5, 0, True)}
+        mail = lambda account, sid: {'account_id': account, 'source_id': sid, 'kind': 'gmail.message', 'occurred_at': '2026-10-20T10:00:00+00:00',
+                                     'title': 'Note', 'body': 'A note.', 'metadata': {}, 'deleted': False}
+        self.store.commit_page('home', {}, [mail('home', f'h{p}-{n}') for p, c in cases.items() for n in range(c[1])])
+        self.store.commit_page('chat', {}, [mail('chat', f'w{p}-{n}') for p, c in cases.items() for n in range(c[2])])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            db.execute("INSERT INTO boards(id,name,stages,source,created_at) VALUES(1,'Deals','[]','owner','2026-10-01')")
+            colleague = json.dumps({'colleague': True})
+            db.executemany('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,0,?)',
+                           [('email:lee@example.com', 'person', 'Lee', colleague), ('email:kai@example.com', 'person', 'Kai', colleague)]
+                           + [(f'project:{p}', 'project', c[0], '{}') for p, c in cases.items()])
+            db.executemany('INSERT INTO projects(id,name,created_at,closed_at,board_id) VALUES(?,?,?,NULL,?)',
+                           [(p, c[0], '2026-10-01', 1 if c[3] else None) for p, c in cases.items()])
+            db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,?,'project',1)",
+                           [(who, f'project:{p}') for p in cases for who in ('email:lee@example.com', 'email:kai@example.com')])
+            db.executemany("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'review','2026-10-28')",
+                           [(ids[f'{side}{p}-{n}'], p) for p, c in cases.items() for side, k in (('h', c[1]), ('w', c[2])) for n in range(k)])
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
+                           [(who, ids['sync'], '2026-10-28') for who in ('email:lee@example.com', 'email:kai@example.com')])
+            self.assertIn('event_projects_project', [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index'")])
+        week = {m['title']: m for m in self.store.calendar(['cal'], *self.week, owner={'owner@example.com'})}
+        self.assertEqual(sorted(p['name'] for p in week['Team sync']['projects']), ['Client pilot', 'Listings', 'Partner deal'])
 
     def test_a_room_by_its_address_or_name_is_where_not_who(self):
         """A room an outside organization booked comes as a plain guest without a flag. Its address or name says it is a

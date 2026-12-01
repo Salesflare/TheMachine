@@ -293,6 +293,9 @@ def add_ai_request(db, account, key, stamp, title, text, meta):
     return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
 
 
+PERSONAL_MIN, PERSONAL_SHARE = 3, 0.8  # a project is surely Personal from this many messages of Personal accounts, and this share
+
+
 class EventsStore:
     """Store methods for the events table and the sync checkpoints."""
 
@@ -923,19 +926,22 @@ class EventsStore:
         return sorted(result, key=lambda x: (x[1]['start'], x[1]['id']))
 
     def _personal_projects(self, db, nodes):
-        """Which of these project nodes are the owner's Personal ones: off any board, and most of the messages filed
-        under them came from Personal accounts. One with nothing filed, or as much Work, is not."""
-        if not nodes:
+        """Which of these project nodes are surely the owner's Personal ones: off any board, at least PERSONAL_MIN
+        messages filed under them came from Personal accounts, and at least PERSONAL_SHARE of those from a Work or
+        Personal account did. A client project with a mail or two to a personal address is not."""
+        pids = sorted({int(n.split(':', 1)[1]) for n in nodes if str(n).startswith('project:') and str(n).split(':', 1)[1].isdigit()})
+        if not pids:
             return set()
         sides = {a.get('id'): graph.account_side(a) for a in ((getattr(self, 'config', None) or {}).get('accounts') or [])
                  if isinstance(a, dict) and a.get('id')}
-        board = 'p.board_id IS NULL AND ' if 'board_id' in {r[1] for r in db.execute('PRAGMA table_info(projects)')} else ''
+        if 'board_id' in {r[1] for r in db.execute('PRAGMA table_info(projects)')}:
+            pids = [r[0] for r in db.execute('SELECT id FROM projects WHERE board_id IS NULL AND id IN (SELECT value FROM json_each(?))', (json.dumps(pids),))]
         count = collections.defaultdict(collections.Counter)
-        for node, account, n in db.execute(
-                "SELECT 'project:'||p.id,e.account_id,COUNT(*) FROM projects p JOIN event_projects ep ON ep.project_id=p.id JOIN events e ON e.id=ep.event_id "
-                f"WHERE {board}'project:'||p.id IN (SELECT value FROM json_each(?)) GROUP BY 1,2", (json.dumps(sorted(nodes)),)):
-            count[node][sides.get(account)] += n
-        return {node for node, c in count.items() if c['personal'] > c['work']}
+        for pid, account, n in db.execute('SELECT ep.project_id,e.account_id,COUNT(*) FROM event_projects ep JOIN events e ON e.id=ep.event_id '
+                                          'WHERE ep.project_id IN (SELECT value FROM json_each(?)) GROUP BY 1,2', (json.dumps(pids),)):
+            count[pid][sides.get(account)] += n
+        return {f'project:{pid}' for pid, c in count.items()
+                if c['personal'] >= PERSONAL_MIN and c['personal'] >= PERSONAL_SHARE * (c['personal'] + c['work'])}
 
     def _calendar_links(self, rows):
         """The Graph behind each meeting, for links in its details: each guest the Graph knows gets their node
@@ -959,7 +965,6 @@ class EventsStore:
                                        (json.dumps(people),)).fetchall() if people else []
                 filed = db.execute("SELECT e.event_id,'project:'||p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id "
                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
-                personal = self._personal_projects(db, {node for _, node, _ in on_people})
                 rooms = graph.resources(db)
         except sqlite3.OperationalError:
             return  # no Graph yet
@@ -969,6 +974,7 @@ class EventsStore:
             per[r['event_id']].append(r)
         for who, node, name in on_people:
             projects_of[who].append((node, name))
+        pending, doubtful = [], {}  # each meeting's projects; per meeting, the ones only its guests brought that may be Personal
         for row in rows:
             emails, orgs, projects, theirs, outside = {}, {}, {}, {}, 0
             for event_id, node, name in filed:
@@ -1000,10 +1006,10 @@ class EventsStore:
             # meeting, it shows all the same.
             work = graph.account_side(accounts.get(row.get('account_id')) or {}) == 'work'
             for node, (name, many, outsider) in sorted(theirs.items(), key=lambda kv: -kv[1][1]):
-                if node in personal and (work or not outsider):
-                    continue
-                if many >= 2 or (outsider and outside == 1):
-                    projects.setdefault(node, name)
+                if (many >= 2 or (outsider and outside == 1)) and node not in projects:
+                    projects[node] = name
+                    if work or not outsider:
+                        doubtful.setdefault(row['id'], set()).add(node)
             out, nodes = [], {}
             for w in row['with']:
                 if 'email:' + w['email'].lower() in rooms:
@@ -1027,7 +1033,19 @@ class EventsStore:
             if orgs:
                 row['orgs'] = [{'node_id': k, 'name': str(v)[:80]} for k, v in orgs.items()][:6]
             if projects:
-                row['projects'] = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items()][:6]
+                pending.append((row, projects))
+        # Only the projects that came through the guests alone onto a Work or teammates-only meeting are checked
+        personal = set()
+        if doubtful:
+            try:
+                with self.connect() as db:
+                    personal = self._personal_projects(db, set().union(*doubtful.values()))
+            except sqlite3.OperationalError:
+                personal = set()
+        for row, projects in pending:
+            shown = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items() if k not in (personal & doubtful.get(row['id'], set()))][:6]
+            if shown:
+                row['projects'] = shown
 
     def name_slack_titles(self, account_id, ids=None):
         """Writes stored Slack titles again with people's names in place of member ids ("#DM U02AB3CD4: hi" becomes
