@@ -189,7 +189,7 @@ public class PhoneUpload extends JobService {
             List<String> lines = PhoneQueue.peek(c);
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(lines.subList(0, n));
-            String[] answer = post(url, token, PhoneNotes.batch(sent, n, accessOff(c)));
+            String[] answer = post(url, token, PhoneNotes.batch(sent, n, access(c)));
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
@@ -237,7 +237,7 @@ public class PhoneUpload extends JobService {
                 continue;
             }
             int n = read.lines.size();
-            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, accessOff(c)));
+            String[] answer = post(url, token, PhoneCalls.batch(read.lines, n, access(c)));
             PhoneNotes.Next next = PhoneNotes.next(Integer.parseInt(answer[0]), answer[1]);
             if (PhoneCalls.moves(next, n)) CallLogReader.taken(c, read.last); // only once the Machine answered for them
             switch (next) {
@@ -262,10 +262,11 @@ public class PhoneUpload extends JobService {
         return false;
     }
 
-    /** Notifications not on for this phone: no yes to them yet (a phone that only sends its calls), or Android's access
-     *  off since. The Machine's card, tile and Needs you say so (phone_app.access_off_items). */
-    static boolean accessOff(Context c) {
-        return !consented(c) || !NotificationReader.allowed(c);
+    /** This phone's notifications for the Machine: "none" with no yes to them (a phone that only sends its calls),
+     *  "off" when Android's access went off after the yes, else "on". The card and tile show both as off; only "off"
+     *  asks in Needs you (phone_app.access_off_items), so a phone whose owner said no is never nagged. */
+    static String access(Context c) {
+        return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";
     }
 
     /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). */

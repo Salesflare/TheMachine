@@ -123,8 +123,12 @@ class MobileShellTest(unittest.TestCase):
         # on every post, calls' too
         self.assertIn('machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls"))', upload)
         self.assertIn('if (!linked(c, machine)) return false;', upload)
-        self.assertIn('return !consented(c) || !NotificationReader.allowed(c);', upload)
-        self.assertEqual(upload.count(', accessOff(c)));'), 2)
+        # "none" (never said yes: shown off, never asked) apart from "off" (went off after the yes: asked in Needs you)
+        self.assertIn('return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";', upload)
+        self.assertEqual(upload.count(', access(c)));'), 2)
+        # notifications said yes to with access already allowed (no new listener connect): the Machine hears it now
+        self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
+        self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))
 
     def test_ios_build_only_by_hand(self):
         flow = (ROOT / '.github/workflows/ios.yml').read_text()

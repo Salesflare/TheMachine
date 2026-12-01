@@ -84,27 +84,28 @@ def new_account(config):
 def register(store, label, replaces=None, notes=True):
     """A new phone: (device id, token). The token is shown once, to the app that asked; only its hash stays
     (Store.phone_register). replaces: the same phone's earlier device id (the app set up again), which ends. More than
-    PHONES_MAX: the oldest ends. notes False: set up for its calls alone, its notifications off from the start (the
-    card, the tile and Needs you say so until the phone says they are on)."""
+    PHONES_MAX: the oldest ends. notes False: set up for its calls alone, its notifications off and declined from
+    the start (the card and the tile say off until the phone says they are on; Needs you never asks)."""
     device, token = 'ph_' + secrets.token_hex(8), TOKEN_PREFIX + secrets.token_urlsafe(32)
     store.phone_register(device, token_hash(token), label_of(label), replaces if DEVICE_ID.fullmatch(str(replaces or '')) else None, PHONES_MAX,
-                         access_off=not notes)
+                         notes=notes)
     return device, token
 
 
 def phones(db):
-    """The phones with a live token, for the Android card: id, name, when it was last heard from, and whether it says
-    notification access is off."""
-    return [{**dict(r), 'access_off': bool(r['access_off_at'])} for r in db.execute(
-        'SELECT id,label,created_at,last_seen,access_off_at FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
+    """The phones with a live token, for the Android card: id, name, when it was last heard from, whether its
+    notifications are off (access_off), and whether its owner never said yes to them (declined: calls only)."""
+    return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined'])} for r in db.execute(
+        'SELECT id,label,created_at,last_seen,access_off_at,notes_declined FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at')]
 
 
 def access_off_items(connectors):
     """Needs you (machine/app/status.py status_fresh): each phone on an app-feed card (the store's snapshot,
-    Store.connector_views) that says Android's notification access is off on it, so nothing comes in from it."""
+    Store.connector_views) whose notification access went off after its owner said yes, so nothing comes in from it.
+    A phone whose owner never said yes (declined: it sends only its calls) is never asked about."""
     return [{'id': 'phone-access-' + p['id'], 'text': f"Notification access is off on {p['label']}. Turn it on in The Machine app.",
              'url': None, 'action': None}
-            for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off')]
+            for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off') and not p.get('declined')]
 
 
 def gate_passed(config, client, headers):
@@ -241,7 +242,8 @@ def envelope(device, item, clock=time.time):
 
 def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
-    with "access": "off" when Android's notification access is off on it (the card says so). Returns {'accepted': n,
+    with "access": "off" when Android's notification access went off on it, and "notes": "declined" beside it when its
+    owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
     token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
     already counted)."""
@@ -264,12 +266,15 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         if (not isinstance(items, list) or len(items) > BATCH_MAX or access not in ('on', 'off') or not isinstance(calls, list)
                 or len(calls) > phone_calls.CALLS_MAX):
             raise ValueError('batch')
+        # off with "notes": "declined": its owner never said yes to its notifications (calls only), sent so that a
+        # Machine from before reads plain off
+        access = 'none' if access == 'off' and batch.get('notes') == 'declined' else access
         entries = [e for e in (envelope(device['id'], item) for item in items) if e]
         entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
     limits.take(device['id'], len(items) + len(calls), request=not admitted)
-    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access_off=access == 'off')
+    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access)
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
     return {'accepted': accepted, 'duplicates': len(entries) - accepted}
@@ -295,9 +300,10 @@ def sync_android_app(store, config, account):
     heard = max((p['last_seen'] for p in live if p['last_seen']), default=None)
     # A phone that went quiet is no failed read (connectors.silent_failure reads it as "Phone disconnected"): any live
     # one past SILENT_HOURS since its last word (or its token, never heard from). One that says its notification access
-    # is off has its own line on the card instead, never both.
+    # went off has its own line on the card instead, never both; one that sends only its calls is still heard from.
     cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=SILENT_HOURS)).isoformat()
-    silent = sorted(p['last_seen'] or p['created_at'] for p in live if not p['access_off'] and (p['last_seen'] or p['created_at']) < cutoff)
+    silent = sorted(p['last_seen'] or p['created_at'] for p in live if (p['declined'] or not p['access_off'])
+                    and (p['last_seen'] or p['created_at']) < cutoff)
     if silent:
         state['reconciliation_error'] = 'android_offline'
     else:

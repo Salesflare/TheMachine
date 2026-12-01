@@ -235,11 +235,29 @@ class PhoneApp(unittest.TestCase):
             [phone] = phone_app.phones(db)
             self.assertEqual((phone['access_off'], phone['last_seen']), (True, NOW))
         self.assertEqual(self.refused(json.dumps({'notifications': [], 'access': 'maybe'}).encode()), (400, 'invalid_batch'))
+        self.assertEqual(self.refused(json.dumps({'notifications': [], 'access': 'none'}).encode()), (400, 'invalid_batch'))
         with pinned('2026-11-30T14:00:00+00:00'):
             self.accept(batch())
         with self.store.connect() as db:
             [phone] = phone_app.phones(db)
             self.assertEqual((phone['access_off'], phone['last_seen']), (False, '2026-11-30T14:00:00+00:00'))
+
+    def test_a_calls_only_phone_is_heard_from_and_off_but_asked_only_once_its_notifications_were_on_and_went_off(self):
+        needs = lambda db: phone_app.access_off_items([{'transport': 'app-feed', 'phones': phone_app.phones(db)}])
+        with pinned(NOW):  # its calls' batch: no yes to its notifications on the phone
+            self.accept(json.dumps({'notifications': [], 'calls': [], 'access': 'off', 'notes': 'declined'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined'], phone['last_seen']), (True, True, NOW))
+            self.assertEqual(needs(db), [])
+        with pinned('2026-11-30T14:00:00+00:00'):  # notifications said yes to: on
+            self.accept(batch())
+        with pinned('2026-11-30T15:00:00+00:00'):  # then Android's access turned off: now Needs you asks
+            self.accept(json.dumps({'notifications': [], 'access': 'off'}).encode())
+        with self.store.connect() as db:
+            [phone] = phone_app.phones(db)
+            self.assertEqual((phone['access_off'], phone['declined']), (True, False))
+            self.assertEqual([i['id'] for i in needs(db)], ['phone-access-' + phone['id']])
 
     def test_the_account_line_is_tidied_capped_and_sealed(self):
         with pinned(NOW):
@@ -403,12 +421,13 @@ class Actions(unittest.TestCase):
         self.assertEqual(self.saved(), ['phone', 'phone-2'])
         self.assertEqual((self.running(), self.phones()), (['phone'], []))
 
-    def test_a_phone_set_up_for_its_calls_shows_its_notifications_off_until_it_says_otherwise(self):
+    def test_a_phone_set_up_for_its_calls_shows_its_notifications_off_but_never_asks_for_them(self):
+        needs = lambda: phone_app.access_off_items([{'transport': 'app-feed', 'phones': self.phones()}])
         calls = self.act('phone_notifications_register', {'label': 'Moto G', 'notes': False})
-        self.assertEqual([p['access_off'] for p in self.phones()], [True])
-        self.assertEqual(len(phone_app.access_off_items([{'transport': 'app-feed', 'phones': self.phones()}])), 1)
+        self.assertEqual([(p['access_off'], p['declined']) for p in self.phones()], [(True, True)])  # off on its card and tile
+        self.assertEqual(needs(), [])  # its owner said no to notifications: Needs you never asks
         self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': calls['id']})  # an older app: no notes
-        self.assertEqual([p['access_off'] for p in self.phones()], [False])
+        self.assertEqual([(p['access_off'], p['declined']) for p in self.phones()], [(False, False)])
 
 
 class Disconnect(unittest.TestCase):

@@ -308,6 +308,7 @@ public class MachineShellPlugin extends Plugin {
     private void notesAllow(JavaScriptReplyProxy reply, String id) {
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, id);
+            notesOnNow();
             notesBattery();
         } else notesSettings(reply, id);
     }
@@ -462,8 +463,18 @@ public class MachineShellPlugin extends Plugin {
         if (reply == null) return;
         if (NotificationReader.allowed(getContext())) {
             answerNotes(reply, notesId);
+            notesOnNow();
             notesBattery();
         } else answer(reply, notesId, "off", null);
+    }
+
+    /** Notifications just said yes to: the Machine hears it now, not at the next hourly call. Access allowed before the
+     *  yes (or a phone already sending its calls) never reconnects the listener, which would do the same. */
+    private void notesOnNow() {
+        Context c = getContext();
+        if (!PhoneUpload.notesOn(c)) return; // no token yet: the page registers, and notesToken starts it
+        PhoneUpload.heartbeat(c);
+        PhoneUpload.soon(c);
     }
 
     /** granted, prompt (the phone asks) or blocked (only the phone's settings change it). */

@@ -438,6 +438,27 @@ test('inject: calls are their own connection: their own ask, the same token path
   assert.equal(q.calls.length, 0);
 });
 
+test('inject: the load\'s register and the page\'s arriving together make one phone, not two', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const p = page(base);
+  let linked = false;
+  p.win.MachinePhone = {postMessage: m => {
+    const q = JSON.parse(m);
+    if (q.ask === 'notesToken') linked = true;
+    const answer = q.ask === 'notes' ? (linked ? {state: 'on'} : {state: 'token', replaces: null}) : {state: 'on'};
+    setTimeout(() => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...answer})}), 0);
+  }};
+  const real = p.win.fetch;
+  p.win.fetch = async (url, opts = {}) => url.includes('/api/action')
+    ? (p.calls.push({url, method: 'POST', body: JSON.parse(opts.body)}), await new Promise(r => setTimeout(r, 20)),
+       {ok: true, status: 200, json: async () => ({id: 'ph_00000000000000bb', token: 'tmph1_' + 'a'.repeat(43)})})
+    : real(url, opts);
+  await p.run({base, device});  // its own quiet ask on load starts a register
+  assert.equal(await p.win.machinePhone.noteState(), 'on');  // the page's, meanwhile
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(p.calls.filter(c => c.method === 'POST').length, 1);
+});
+
 test('the offline page tries the Machine again by itself once online or in front again, never in a loop', async () => {
   const listeners = {}, docListeners = {}, replaced = [];
   const el = () => ({hidden: false, dataset: {}, textContent: '', querySelector: () => null, onclick: null});

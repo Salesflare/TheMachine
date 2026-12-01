@@ -181,8 +181,9 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    itself). When Android lets go of the listener, the app asks for it back (`requestRebind`), also each time it starts.
 4. `PhoneUpload`, a job that needs a network (so Doze only delays it), sends them in batches of at most 100 over
    https to `api/phone/notifications` with the dashboard's sign-in and the token (`X-Phone-Token`), and once an hour an
-   empty batch to say the phone is still there, with `"access": "off"` while its notifications aren't on (access
-   turned off, or no yes to them: a phone that only sends its calls, on its calls' batches too). One
+   empty batch to say the phone is still there, with `"access": "off"` when notification access went off after the
+   yes (Needs you asks), plus `"notes": "declined"` with no yes to them (a phone that only sends its calls, on its
+   calls' batches too: off on the card, never asked, still heard from; a Machine from before reads plain off). Saying yes with access already allowed sends at once. One
    run at a time (`PhoneNotes.Single`), and sent lines leave the queue by content, never by count. Offline or signed
    out: kept and tried again with backoff. Too many or the Machine busy: after its Retry-After. A batch the Machine
    can't read is halved until the one notification is found; only that one goes. Removed, or Android disconnected on
@@ -207,8 +208,8 @@ owner says yes on the app's own screen and then to Android's question.
    background. **Agree** is once per Machine; then Android's own call log question. Allowed without a token yet (calls
    before notifications), the page gets one as for notifications: the token is the phone's, kept for either yes
    (`PhoneUpload.linked`), while notifications go only with their own (`PhoneUpload.notesOn`). That register says
-   `notes: false`, so the Machine shows the phone's notifications as off (card, tile, Needs you) until the phone says
-   otherwise. Each page is Connected by the phone's own state (`machinePhone.callState`, `noteState`), asked again
+   `notes: false`, so the Machine shows the phone's notifications as off on its card and tile, never asked about in
+   Needs you, until the phone says otherwise. Registers that arrive together (the load's own and the page's) share one. Each page is Connected by the phone's own state (`machinePhone.callState`, `noteState`), asked again
    when the app comes back to the front. Android refusing for good answers `blocked`, and the page opens the app's
    settings page.
 2. `PhoneUpload`'s job (never Android's main thread) first reads the calls after the last one the Machine took

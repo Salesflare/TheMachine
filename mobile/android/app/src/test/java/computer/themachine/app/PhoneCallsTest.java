@@ -50,7 +50,11 @@ public class PhoneCallsTest {
     @Test
     public void aBatchCarriesCallsAndNoNotifications() {
         assertEquals("{\"notifications\":[],\"calls\":[{\"id\":1},{\"id\":2}],\"access\":\"off\"}",
-            PhoneCalls.batch(Arrays.asList("{\"id\":1}", "{\"id\":2}", "{\"id\":3}"), 2, true));
+            PhoneCalls.batch(Arrays.asList("{\"id\":1}", "{\"id\":2}", "{\"id\":3}"), 2, "off"));
+        // a phone that only sends its calls: its notifications were never said yes to
+        assertEquals("{\"notifications\":[],\"calls\":[{\"id\":1}],\"access\":\"off\",\"notes\":\"declined\"}",
+            PhoneCalls.batch(Arrays.asList("{\"id\":1}"), 1, "none"));
+        assertEquals("{\"notifications\":[],\"calls\":[{\"id\":1}]}", PhoneCalls.batch(Arrays.asList("{\"id\":1}"), 1, "on"));
     }
 
     @Test

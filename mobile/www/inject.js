@@ -138,13 +138,20 @@
     // phone itself and asking nothing. A phone set up for its calls alone registers with notes false, so the Machine
     // shows its notifications as off from the start.
     if (android) {
-      const token = async (r, notes = true) => {
-        if (!r || r.state !== 'token') return {state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'};
+      // One register at a time: the load's own ask and the page's (noteState, a tap) arriving together share it, so no
+      // second phone row is left behind
+      let registering = null;
+      const state = r => ({state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'});
+      const token = (r, notes = true) => {
+        if (!r || r.state !== 'token') return Promise.resolve(state(r));
+        return registering || (registering = register(r, notes).finally(() => { registering = null; }));
+      };
+      const register = async (r, notes) => {
         try {
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
             replaces: typeof r.replaces === 'string' ? r.replaces : null, notes});
           if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
-          return token(await ask('notesToken', {token: got.token, device: got.id}), notes);
+          return state(await ask('notesToken', {token: got.token, device: got.id}));
         } catch (e) { return {state: 'off'}; }
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));

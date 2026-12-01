@@ -330,16 +330,17 @@ class EventsStore:
                            'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',values)
             return {'observations_before':len(originals), 'signals_after':len(events), 'removed':len(originals)-len(events)}
 
-    def phone_register(self, device, token_hash, label, replaces=None, keep=10, access_off=False):
+    def phone_register(self, device, token_hash, label, replaces=None, keep=10, notes=True):
         """A phone of The Machine app (machine/sources/phone_app.py): only its token's hash is kept. replaces: the same
         phone's earlier device id, which ends; what it sent that wasn't read yet stays (the same phone's). Beyond `keep`
-        live phones the oldest ends. access_off: its notifications are off from the start (set up for its calls)."""
+        live phones the oldest ends. notes False: set up for its calls alone, its notifications off and declined from
+        the start (off on its card, never asked in Needs you)."""
         with self.connect() as db:
             if replaces:
                 self.phone_revoke(replaces, 'replaced', db, drop_unread=False)
             at = now()
-            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why,access_off_at) '
-                       'VALUES(?,?,?,?,NULL,0,NULL,NULL,?)', (device, token_hash, label, at, at if access_off else None))
+            db.execute('INSERT INTO phone_devices(id,token_hash,label,created_at,last_seen,received,ended_at,ended_why,access_off_at,'
+                       'notes_declined) VALUES(?,?,?,?,NULL,0,NULL,NULL,?,?)', (device, token_hash, label, at, None if notes else at, int(not notes)))
             for row in db.execute('SELECT id FROM phone_devices WHERE ended_at IS NULL ORDER BY created_at DESC,rowid DESC').fetchall()[keep:]:
                 self.phone_revoke(row['id'], 'too_many', db)
 
@@ -357,11 +358,12 @@ class EventsStore:
         return db.execute(f"UPDATE phone_devices SET token_hash='',ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
                           (now(), why, *args)).rowcount
 
-    def phone_inbox_add(self, account_id, device, entries, inbox_max, access_off=False):
+    def phone_inbox_add(self, account_id, device, entries, inbox_max, access='on'):
         """A phone's batch into android_inbox, sealed as the Gateway's (message_seal INBOX): rows already there or already
         taken (android_receipts) count as duplicates. None, writing nothing, when the inbox would pass inbox_max.
-        access_off: the app says Android's notification access is off on it (its hourly call): kept as access_off_at, and
-        the phone counts as not heard from (last_seen stays); any other upload clears it."""
+        access 'off': the app says Android's notification access went off on it (its hourly call): kept as access_off_at,
+        and the phone counts as not heard from (last_seen stays). 'none': its owner never said yes to its notifications
+        (calls only): off too, but heard from, and declined (never asked in Needs you). 'on' clears both."""
         stamp, accepted = now(), 0
         with self.connect() as db:
             if entries and db.execute('SELECT count(*) FROM android_inbox').fetchone()[0] + len(entries) > inbox_max:
@@ -373,11 +375,14 @@ class EventsStore:
                 accepted += db.execute('INSERT OR IGNORE INTO android_inbox(id,payload,received_at) SELECT ?,?,? '
                                        'WHERE NOT EXISTS (SELECT 1 FROM android_receipts WHERE id=? AND account_id=?)',
                                        (entry['id'], json.dumps(sealed), stamp, entry['id'], account_id)).rowcount
-            if access_off:
+            if access == 'off':
                 db.execute('UPDATE phone_devices SET received=received+?,access_off_at=coalesce(access_off_at,?) WHERE id=?',
                            (accepted, stamp, device))
+            elif access == 'none':
+                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=coalesce(access_off_at,?),'
+                           'notes_declined=1 WHERE id=?', (stamp, accepted, stamp, device))
             else:
-                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL WHERE id=?',
+                db.execute('UPDATE phone_devices SET last_seen=?,received=received+?,access_off_at=NULL,notes_declined=0 WHERE id=?',
                            (stamp, accepted, device))
         return accepted
 

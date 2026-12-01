@@ -18,7 +18,7 @@ Notifications from other apps always come in, including WhatsApp, Teams, LinkedI
 
 The Machine app can also bring in your calls: incoming, outgoing, missed and declined, with the number and its country, whether the caller hid it, the contact name your phone shows, the time, how long, and the calling app if it isn't the phone's own.
 
-Calls are their own connection, apart from notifications: in the app, open **Connections**, then **Other**, pick Android calls and press **Allow call log access**. The app says what goes where, then Android asks for access to call logs. A phone that only sends its calls shows its notifications as off until you allow them too.
+Calls are their own connection, apart from notifications: in the app, open **Connections**, then **Other**, pick Android calls and press **Allow call log access**. The app says what goes where, then Android asks for access to call logs. A phone that only sends its calls shows its notifications as off, and your Machine doesn't ask you to turn them on.
 
 The last 30 days come first, then new calls in the background. Calls show in the timeline and link to people by their number. They go only to your Machine, never to the Network.
 
