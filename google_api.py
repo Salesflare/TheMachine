@@ -184,11 +184,12 @@ def token(config, credential, account, scope, fresh=False, provider='google'):
     return answer['access_token']
 
 
-def forget_tokens(email):
-    """Drop the access tokens kept for this address, every scope and sign-in (a Disconnect, App.forget_device_grant)."""
+def forget_tokens(provider, email):
+    """Drop the access tokens kept for this sign-in (provider and address), every scope (a Disconnect,
+    App.forget_device_grant). The same address's other Google sign-ins (Gmail's next to Meet's) keep theirs."""
     email = str(email or '').strip().lower()
     with _lock:
-        for key in [k for k in _tokens if k[1] == email]:
+        for key in [k for k in _tokens if k[0] == provider and k[1] == email]:
             _tokens.pop(key, None)
 
 

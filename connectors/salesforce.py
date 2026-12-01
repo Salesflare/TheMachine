@@ -70,8 +70,10 @@ _lock = threading.Lock()
 
 
 def forget_token(email):
-    """Drop the access token kept for this address (a Disconnect). Not under _lock, which a refresh holds while it asks."""
-    _tokens.pop(str(email or '').strip().lower(), None)
+    """Drop the access token kept for this address (a Disconnect). Under _lock, so a refresh already asking (it holds
+    the lock until it keeps its answer) finishes first and its token goes too, never kept after this."""
+    with _lock:
+        _tokens.pop(str(email or '').strip().lower(), None)
 
 
 def broker_token(config, account, helpers, fresh=False):
