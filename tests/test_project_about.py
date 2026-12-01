@@ -171,6 +171,23 @@ class ProjectAbout(unittest.TestCase):
             project_about.auto(db, NODE)
             self.assertIsNone(project_about.shared(db, row, {self.events[1]: 'team', self.events[2]: 'team'}), 'also after Keep it updated, until a pass rewrites it')
 
+    def test_a_cited_fact_about_a_family_member_keeps_it_here(self):
+        """A cited fact goes only when it is Work by the one rule for a fact's side (facts.in_area): one about the project
+        and a family member, told on a Work to-do whose mail went, is Personal and keeps the description here."""
+        self.run_pass()
+        row, went = {'pid': 1}, {self.events[1]: 'team', self.events[2]: 'team'}
+        with self.store.connect() as db:
+            at = self.ago(1)
+            fact = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The rollout waits for the kids school break.','d1','s1',?,'fact')",
+                              (at,)).lastrowid
+            db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (fact, NODE, at))
+            db.execute("UPDATE projects SET about_sources=? WHERE id=1", (json.dumps([f'E{self.events[1]}', f'F{fact}']),))
+            self.assertEqual(project_about.shared(db, row, went), DESC)  # about the project alone: Work, told on Work
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES('email:kid@home.example','person','Robin Kid',1.0,?,1,?)",
+                       (at, json.dumps({'side': 'personal'})))
+            db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,'email:kid@home.example','review',?)", (fact, at))
+            self.assertIsNone(project_about.shared(db, row, went))
+
     def test_a_failed_turn_saves_nothing_and_waits(self):
         self.answer = lambda prompt: 'not json'
         self.assertEqual(self.run_pass(), 1)

@@ -510,6 +510,19 @@ def _owner_facts(db):
     return ("AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') " if has else '') + personal
 
 
+def _personal_facts(db, rows, accounts):
+    """Whether any of these facts is in the Personal area by the one rule for a fact's side (facts.in_area): its own
+    side (the learning loop's, with no to-do), else its people's, else the to-do it was told on."""
+    from machine.store import facts as store_facts  # it imports the store's modules
+    if not rows:
+        return False
+    try:
+        store_facts.with_about(db, rows)
+        return len(store_facts.area_facts(db, rows, 'work', accounts or [])) < len(rows)
+    except sqlite3.Error:
+        return True  # unreadable: it waits for the owner's OK
+
+
 def personal_cards(db, ids, accounts):
     """Which of these to-dos are in the Personal area, the way their label says (machine.store.facts.suggestion_scope:
     pinned Personal, or no Work account among their accounts). One the owner added without an area that nothing placed
@@ -551,12 +564,12 @@ def evidence(db, quality=None, current=None, accounts=None):
                       "AND coalesce(d.feedback,'')!='' AND d.created_at>=? ORDER BY d.created_at DESC LIMIT 80", (start,))
     for n in notes:
         n['note'] = str(n['note'])[:400]
-    fact_rows = _rows(db, f"SELECT text,suggestion_id card FROM facts WHERE removed_at IS NULL AND created_at>=? {_owner_facts(db)} ORDER BY created_at DESC LIMIT 40", (start,))
+    fact_rows = _rows(db, f"SELECT * FROM facts WHERE removed_at IS NULL AND created_at>=? {_owner_facts(db)} ORDER BY created_at DESC LIMIT 40", (start,))
     facts = [r['text'][:300] for r in fact_rows]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
-    cards = [n.pop('card') for n in notes] + [r['card'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts))
+    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
+    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts)
     voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
     edits = _rows(db, 'SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? GROUP BY kind', (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '

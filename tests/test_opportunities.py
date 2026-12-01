@@ -108,6 +108,19 @@ class Opportunities(unittest.TestCase):
         self.assertCountEqual(work, ['Send the quote', 'Send the invoice'])
         self.assertEqual(home, ['Bring the cake'])
 
+    def test_a_promise_on_an_account_with_no_scope_is_personal_as_its_to_dos_are(self):
+        """An account with no scope and no Work boundary labels its to-dos Personal (suggestion_scope): its promises
+        with no word from the review are in the Personal judging turn too."""
+        accounts = [*ACCOUNTS, {'id': 'x', 'service': 'whatsapp'}]
+        with self.store.connect() as db:
+            at = timeutil.now()
+            db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) "
+                       "VALUES('mine','Kim','Return the ladder',?,1,'x','open',?,?)", (at, at, at))
+            home = [p['what'] for p in opportunities.context(db, accounts, 'personal', timeutil.clock())[1]]
+            work = [p['what'] for p in opportunities.context(db, accounts, 'work', timeutil.clock())[1]]
+        self.assertEqual(home, ['Return the ladder'])
+        self.assertEqual(work, [])
+
     def test_off_by_default(self):
         self.app.config['review_worker'] = {'enabled': True}
         self.assertIsNone(self.app.opportunity_step())

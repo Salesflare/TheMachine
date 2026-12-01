@@ -456,6 +456,15 @@ class TeamLearnings(unittest.TestCase):
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
         self.assertEqual(len(self.sends()), 1)
 
+    def test_a_fact_the_learning_loop_placed_in_personal_counts_as_personal(self):
+        """A fact with no to-do that the learning loop placed in Personal (facts.side) makes its run Personal, by the one
+        rule for a fact's side (facts.in_area): learnings from it wait for the owner's OK."""
+        with self.store.connect() as db:
+            self.assertFalse(tl.evidence(db, None, None, self.store.accounts)['personal'])
+            db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind,side) VALUES('You water the plants on Sundays','tune:r1',NULL,?,'fact','personal')",
+                       (a.now(),))
+            self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
+
     def from_before(self, auto=None):
         """A Machine from before Personal to-dos asked first: its own 'auto' choice (None: it never chose), then the update."""
         with self.store.connect() as db:
