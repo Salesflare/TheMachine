@@ -472,6 +472,7 @@ def sync(store, config, account, helpers):
         transcript = source.transcript(uuid) if config.get('zoom_transcripts', True) and not source.maton else None
         events = skipped.take(events_for, account, found, transcript, helpers)  # one it can't take is counted and passed
         events = [] if events is skipped.SKIPPED else events
+        seen.pop(key, None)  # read again (edited): it moves to the newest end, so the trim keeps it
         seen[key] = found_edit or 'read'
         if len(seen) > SEEN_KEEP:
             seen = dict(list(seen.items())[-SEEN_KEEP:])

@@ -1,5 +1,5 @@
 """Message text: a mail's own words without the quoted history under them, its body from the plain and HTML parts
-(plain_html), its attachments and inline images, invisible characters, the compact JSON the app stores (encoded), a
+(plain_html), its attachments and inline images, invisible characters, the compact JSON the app stores (encoded; in_order for a checkpoint), a
 value cut to size (clamp), the address in a header (_address), and an encrypted copy of a database (seal_copy,
 open_copy). Moved out of assistant.py as is. Also whether a quote is in a message (quoted_in)."""
 import base64
@@ -25,6 +25,12 @@ LAYER = 0  # message parsing
 
 def encoded(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+
+
+def in_order(value):
+    """Compact JSON that keeps each mapping's order: a connector's checkpoint, whose lists of what it read (seen) are
+    trimmed to their newest entries by that order. Sorted keys (encoded) would make the trim drop entries by name."""
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
 
 def clamp(value, chars=300, items=10):

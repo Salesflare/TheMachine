@@ -94,6 +94,23 @@ class ZoomTests(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT kind,source_id,title,body,metadata,occurred_at,version FROM events ORDER BY kind')]
 
+    def test_a_checkpoint_keeps_its_order_so_the_trim_drops_the_oldest_reads(self):
+        keys = sorted((zoom.source_id('summary', f'old-{i}') for i in range(3)), reverse=True)  # oldest first, names falling
+        self.store.commit_page(ACCOUNT['id'], {'since': NOW, 'mode': 'incremental', 'seen': dict.fromkeys(keys, 'read')}, [])
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), keys)  # saved as it was, not by name
+        with patch.object(zoom, 'SEEN_KEEP', 3):
+            self.sync()
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), keys[1:] + [zoom.source_id('summary', UUID)])
+
+    def test_a_summary_read_again_moves_to_the_newest_end(self):
+        key = zoom.source_id('summary', UUID)
+        others = [zoom.source_id('summary', f'old-{i}') for i in range(2)]
+        self.store.commit_page(ACCOUNT['id'], {'since': NOW, 'mode': 'incremental',
+                                              'seen': {key: '2026-10-23T08:00:00Z', **dict.fromkeys(others, 'read')}}, [])
+        with patch.object(zoom, 'SEEN_KEEP', 2):  # edited since: read again, and kept by the trim
+            self.sync()
+        self.assertEqual(list(self.store.checkpoint(ACCOUNT['id'])['seen']), [others[1], key])
+
     def test_a_summary_it_cannot_take_is_skipped_and_counted(self):
         self.summary = {k: v for k, v in SUMMARY.items() if k not in ('meeting_start_time', 'summary_start_time')}  # no start
         result = self.sync()
