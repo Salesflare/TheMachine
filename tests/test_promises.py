@@ -404,6 +404,21 @@ class Promises(unittest.TestCase):
         self.assertEqual(self.row(promise)['status'], 'dropped')
         self.assertIn('promise_close', machine_actions.OWNER_ACTIONS)
 
+    def test_the_owners_not_needed_stands_when_the_message_is_read_again_in_other_words(self):
+        """Lasting knowledge (R2b): a review or a rebuild that reads the same message again, in other words or with
+        another model, never reopens a promise the owner marked not needed. A dropped one that was not the owner's
+        (a review's) does not hold it back."""
+        promise = self.record()['id']
+        self.app().action('promise_close', {'id': promise, 'status': 'dropped'}, owner_dashboard=True)
+        again = self.record(what='get the signed contract over by Friday')
+        self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM promises WHERE status IN ('open','carded')").fetchone()[0], 0)
+        mine = self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner', 'what': 'send the deck'})
+        self.app().action('promise', {'id': mine['id'], 'status': 'dropped', 'reason': 'They called it off'})
+        self.assertEqual(self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner',
+                                                       'what': 'share the deck'})['status'], 'open')
+
     def asked(self, card):
         """A to-do's status, and the owner's Do it on it with its note."""
         with self.store.connect() as db:

@@ -83,6 +83,19 @@ def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
         action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
 
 
+def owner_dropped(db, event_id, direction, who):
+    """A promise from this message and direction the owner marked not needed (promise_log 'dropped' by the dashboard),
+    with this person, or the only kind this message and direction gave: nothing else from it is still current. Matched
+    on the message, not the wording, so a re-read in other words never reopens what the owner closed."""
+    rows = db.execute('SELECT id,status,who FROM promises WHERE event_id=? AND direction=?', (event_id, direction)).fetchall()
+    dropped = [r for r in rows if r['status'] == 'dropped' and db.execute(
+        "SELECT 1 FROM promise_log WHERE promise_id=? AND kind='dropped' AND detail='dashboard'", (r['id'],)).fetchone()]
+    if not dropped:
+        return None
+    same = next((r for r in dropped if ' '.join(str(r['who']).split()).casefold() == who.casefold()), None)
+    return same or (dropped[0] if all(r['status'] == 'dropped' for r in rows) else None)
+
+
 def promise_state(row):
     """open, card (its card is out), kept, dropped or answered; a card closes the promise with it. A promise whose
     to-do is gone reads open again, so it never says "a to-do now" without one to open."""
@@ -473,6 +486,9 @@ class PromisesStore:
                                               (event['id'], direction, who)) if r['what'] == what), None)
             if row:
                 place_promise(db, row['id'], area)
+                return {'id': row['id'], 'status': row['status'], 'duplicate': True}
+            row = owner_dropped(db, event['id'], direction, who)
+            if row:  # the owner said Not needed to this one: read again in other words, it stays dropped
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
             # A plan made together ("let's do it Sunday" and the yes to it) reads as a promise from both
             # sides, in two messages: one open promise with that person for the same thing is enough

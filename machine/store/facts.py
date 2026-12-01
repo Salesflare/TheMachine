@@ -441,6 +441,19 @@ def replaced_facts(db, replaces):
     return rows
 
 
+def forgotten_again(row, text, storage, quote):
+    """Whether a new fact from a note says again what the owner forgot from that same note (row: a forgotten fact of
+    it). Matched on the evidence, not only the wording, so a re-read in other words (another model, a regeneration)
+    never brings it back: the same text; the same owner's words (one quote inside the other); or, for a forgotten one
+    kept without its quote (older facts), anything of its kind from that note, since which words it rested on is
+    unknown and the owner's removal wins."""
+    if ' '.join(row['text'].casefold().split()) == text.casefold():
+        return True
+    if row['quote'] and quote:
+        return bool(quoted_in(quote, row['quote']) or quoted_in(row['quote'], quote))
+    return not row['quote'] and row['kind'] == storage
+
+
 def said_before(db, kind, text):
     """(the current fact or rule about no one, of this kind, that text says again, rewords' answer), or (None, None);
     one that says less is preferred over one text says more than."""
@@ -676,8 +689,8 @@ class FactsStore:
             else:
                 quote = None
             if not originals:
-                removed = db.execute('SELECT id,text FROM facts WHERE decision_id=? AND removed_at IS NOT NULL AND merged_into IS NULL',(decision_id,)).fetchall()
-                tombstone = next((r for r in removed if ' '.join(r['text'].casefold().split()) == text.casefold()),None)
+                removed = db.execute('SELECT id,text,kind,quote FROM facts WHERE decision_id=? AND removed_at IS NOT NULL AND merged_into IS NULL',(decision_id,)).fetchall()
+                tombstone = next((r for r in removed if forgotten_again(r, text, storage, quote)), None)
                 if tombstone:
                     return {'id':tombstone['id'],'suppressed':True}
                 if contact and not by_ai and not notes:  # on the person's record when certain who (contact_facts.py)

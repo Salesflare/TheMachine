@@ -389,6 +389,8 @@ class Invariants(unittest.TestCase):
         app.action('forget_fact',{'id':first['id']},owner_dashboard=True)
         self.assertEqual(self.store.facts_text(),'')
         self.assertTrue(self.store.remember_fact('we stopped using translateco.','owner-note',quote=quote)['suppressed'])
+        # Lasting knowledge (R2b): read again in other words (another model, a rebuild), from the same owner's words, it stays forgotten
+        self.assertTrue(self.store.remember_fact('TranslateCo is no longer used.','owner-note',quote='stopped using TranslateCo')['suppressed'])
         self.assertEqual(self.store.facts_text(),'')
         with self.store.connect() as db:
             db.execute("INSERT INTO decision_annotations(decision_id,status,reason) VALUES('owner-note','excluded','wrong prompt')")

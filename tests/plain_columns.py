@@ -64,6 +64,8 @@ entity_assertions.basis entity_assertions.change entity_identifiers.basis entity
 entity_returns.basis entity_returns.valid_from entity_returns.digest entity_returns.salt
 r2_audit.event r2_audit.route r2_calls.host r2_calls.part r2_calls.route r2_digest.tbl r2_judge.label r2_judge.pair r2_meta.value
 r2_pages.route r2_passes.route r2_people.plant r2_rows.tbl
+r2b_units.ukey r2b_units.plant r2b_regen.route r2b_grade.order_
+r2b_calls.route r2b_safety.route r2b_safety.check_ r2b_counts.name r2b_digest.tbl
 '''
 
 # Words that stay plain, and why. docs/configuration.md ("What stays readable") says the same to the owner.
