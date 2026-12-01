@@ -129,13 +129,16 @@ def _busy(path):
     return any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal'))
 
 
-def restore_db(source, target, notes, stamp):
+def restore_db(source, target, notes, stamp, placed=None):
     """Put an exported OpenClaw database in place. The new install's own sign-ins stay: each sign-in table that has
     rows here keeps them. A database that is open (OpenClaw runs) is left for `assistant import --finish`.
-    Returns where it went."""
+    Returns where it went. placed: moving._import's record of what it put there, so a failed restore takes it back."""
     target = Path(target)
+    placed = placed if placed is not None else {'created': [], 'replaced': []}
     if _busy(target):
         pending = target.parent / f'{target.name}.from-export'
+        if not pending.exists():
+            placed['created'].append(str(pending))
         shutil.copyfile(source, pending)
         os.chmod(pending, 0o600)
         notes.append(f'OpenClaw is running, so its conversations wait in {pending}. Stop the OpenClaw Gateway, then run: '
@@ -149,6 +152,9 @@ def restore_db(source, target, notes, stamp):
             keep = target.with_name(f'{target.name}.before-import-{stamp}')
             shutil.copyfile(target, keep)
             _keep_signins(work, target)
+            placed['replaced'].append([str(target), str(keep)])
+        else:
+            placed['created'].append(str(target))
         os.chmod(work, 0o600)
         os.replace(work, target)
     finally:

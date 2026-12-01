@@ -37,7 +37,7 @@ For anything else, use **Ask anything** in your Work Fleet's pane. Each teammate
 
 In a Standard Work Fleet, your Machine answers three kinds of teammate questions by itself: **who knows someone**, **meeting context** ("who's this guest?") and **who handles shared emails**. It uses only what the [Team Graph](team-graph.md) already shares with your team, never private, personal or sensitive threads. Each answer shows in the Fleet tab, under **Activity**.
 
-To stop one, set it to **Never** under **Sharing**. A rule saved as **Ask me first** works as **Always**, except after a restore with no journal the Machine can trust: then it stays **Ask me first** until you **Keep** or **Put back** it under **Backup**. While Team Graph sharing is off, who knows someone and meeting context ask you first.
+To stop one, set it to **Never** under **Sharing**. A rule saved as **Ask me first** works as **Always**, except after a restore you chose to run without a journal the Machine can trust: then it stays **Ask me first** until you **Keep** or **Put back** it under **Backup**. While Team Graph sharing is off, who knows someone and meeting context ask you first.
 
 Careful Work Fleets, Friends and Family still ask you first. Warm intros, handoffs and free questions keep their own rules.
 

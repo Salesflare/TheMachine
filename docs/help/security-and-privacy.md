@@ -31,7 +31,9 @@ They are a safety net, so keep your own copy of what you can't lose: **Everythin
 
 On your own computer, turn on **Backup** in **Settings** › **General** › **Export**. Every night an encrypted copy goes to another disk or a server you pick, and we have no copy. You see a recovery key once: print it or save it away from this computer. Without it the backup can't be opened.
 
-A restore never turns back on what was turned off after the backup. When it can't tell what changed after the backup, connected AIs are off, follow-ups and learnings wait for you, and a Fleet's **Always** asks you first (brief facts go to **Never**).
+A restore never brings back what you deleted or turned off after the backup. When it can't tell what changed after the backup, it stops, says why and changes nothing. If it fails half way, it takes back all it put in place.
+
+To restore anyway, add `--restricted`. What you deleted since may then come back, so connected AIs are off, follow-ups and learnings wait for you, and a Fleet's **Always** asks you first (brief facts go to **Never**).
 
 What shares for you is off too: Team Graph sharing, the Network, Work in the second brain, what other Machines may ask, looking up work contacts and sharing what Help is asked. Nothing is deleted, and Do it stays as you set it. What it kept or turned off is listed under **Backup**, by name: **Keep** or **Put back** each one.
 

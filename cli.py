@@ -902,7 +902,7 @@ def cmd_backup(config, args):
                 raise CliError('give where the backups are: assistant backup restore --repository /media/disk/machine-backup')
             import getpass  # noqa: PLC0415
             found = backup.restore(getpass.getpass('Recovery key: '), args.repository, args.config, snapshot=args.snapshot,
-                                   binary=args.restic or 'restic', env_file=args.env_file,
+                                   binary=args.restic or 'restic', env_file=args.env_file, restricted=args.restricted,
                                    earlier_key=getpass.getpass('Earlier recovery key: ') if args.earlier_key else None)
             if args.json:
                 return out_json(found)
@@ -913,7 +913,7 @@ def cmd_backup(config, args):
             if applied['not_applied']:
                 print(f'{len(applied["not_applied"])} kinds of settings kept as the snapshot had them. Keep or put back each one in Settings, General, Export, Backup.')
             if found.get('restricted'):
-                print(f'No journal could be read, so what changed after the snapshot is unknown. {len(found["restricted"])} settings are '
+                print(f'Restored without its journal, so what changed after the snapshot is unknown. {len(found["restricted"])} settings are '
                       'restricted until you keep or put back each one in Settings, General, Export, Backup.')
             for line in found['reconnect']:
                 print('  - ' + line)
@@ -1360,6 +1360,8 @@ def parser():
     c.add_argument('--snapshot', help='with restore: this snapshot instead of the newest')
     c.add_argument('--earlier-key', action='store_true', help='with restore: also ask for the key a snapshot from before a key change was made with')
     c.add_argument('--env-file', help="with restore: a file of KEY=value lines a cloud repository needs (its access keys)")
+    c.add_argument('--restricted', action='store_true', help='with restore: go on when its journal of deletions and permissions '
+                   'taken back can not be used; the Machine starts restricted and what went after the snapshot may be back')
     c.add_argument('--restic', help='the restic program, when it is not on the PATH')
     c = add('fleet-pair', 'Pair this Machine with your account for a Fleet, with a code from that account', cmd_fleet_pair)
     c.add_argument('code', help='the pairing code, like ABCD-EFGH')

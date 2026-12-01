@@ -575,12 +575,15 @@ def _atomic_copy(source, target, mode=0o600):
         temporary.unlink(missing_ok=True)
 
 
-def _place(source, target, notes, mode=0o600):
-    """Copy one file into place. A different file already there is kept, and the imported one sits next to it."""
+def _place(source, target, notes, mode=0o600, created=None):
+    """Copy one file into place. A different file already there is kept, and the imported one sits next to it.
+    created: a list the path written is added to when no file was there before (a failed restore takes it out)."""
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if target.exists() and target.read_bytes() != source.read_bytes():
         target = target.with_name(target.name + '.from-export')
         notes.append(f'kept your {target.name[:-len(".from-export")]}; the exported one is {target}')
+    if created is not None and not target.exists():
+        created.append(str(target))
     _atomic_copy(source, target, mode)
 
 
@@ -666,13 +669,14 @@ def discard_staged(config_path):
     portable.shred_tree(_staged_dir(config_path))
 
 
-def apply_staged(config_path, workspace=None, openclaw_home=None, force=False, now=None, home=None, keep_hosted=False):
-    """Put the staged export in place, with the service stopped. The staged folder is shredded afterwards."""
+def apply_staged(config_path, workspace=None, openclaw_home=None, force=False, now=None, home=None, keep_hosted=False, placed=None):
+    """Put the staged export in place, with the service stopped. The staged folder is shredded afterwards. placed: see
+    _import."""
     folder = _staged_dir(config_path)
     if not staged(config_path, now):
         raise MoveError('There is no export waiting to be imported; upload it again')
     with offline_target(config_path):
-        return _import(None, config_path, None, workspace, openclaw_home, force, now, home, keep_hosted, staged=folder)
+        return _import(None, config_path, None, workspace, openclaw_home, force, now, home, keep_hosted, staged=folder, placed=placed)
 
 
 def _unpack_staged(folder):
@@ -756,20 +760,28 @@ def _unpack(archive_path, temp, passphrase):
     return unpacked, manifest, original_config
 
 
+def occupied(config_path):
+    """Whether this install already has connected sources: an import or a restore goes only into a fresh one."""
+    try:
+        return bool(json.loads(Path(config_path).expanduser().read_text()).get('accounts'))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw_home=None, force=False, now=None, home=None,
-            keep_hosted=False, staged=None):
+            keep_hosted=False, staged=None, placed=None):
     """Put an export back on this computer. Returns {'restored', 'reconnect', 'notes', 'telegram', 'held', 'parts',
-    'not_exported'}. keep_hosted: a hosted Machine takes an export of a computer, keeping its own hosted settings."""
+    'not_exported'}. keep_hosted: a hosted Machine takes an export of a computer, keeping its own hosted settings.
+    placed: filled as it goes, also when it fails half way, with what outside the data folder it put there (`created`:
+    files that were not there) or replaced (`replaced`: [file, its copy from before]), so a restore can take it back."""
     config_path = Path(config_path).expanduser()
     now, home_dir = now or timeutil.clock(), home
-    if config_path.exists() and not force:
-        try:
-            existing = json.loads(config_path.read_text())
-        except ValueError:
-            existing = {}
-        if existing.get('accounts'):
-            raise MoveError(f'{config_path} already has connected sources; import into a fresh install, '
-                            'or pass --force to replace it (the current data folder is kept as a copy first)')
+    if occupied(config_path) and not force:
+        raise MoveError(f'{config_path} already has connected sources; import into a fresh install, '
+                        'or pass --force to replace it (the current data folder is kept as a copy first)')
+    placed = placed if placed is not None else {}
+    placed.setdefault('created', [])
+    placed.setdefault('replaced', [])
     data = config_path.parent
     temp = staged or Path(portable.private_dir(data.parent, f'.{data.name}.import-'))  # what it unpacks: private, overwritten after
     try:
@@ -850,18 +862,18 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if path.is_file():
                     target = space / path.relative_to(unpacked / folder)
-                    _place(path, target, notes)
+                    _place(path, target, notes, created=placed['created'])
                     restored.append(str(target))
         for path in sorted((unpacked / 'connectors').rglob('*')) if (unpacked / 'connectors').is_dir() else []:
             if path.is_file():
                 target = APP / path.relative_to(unpacked / 'connectors')
-                _place(path, target, notes, mode=0o644)
+                _place(path, target, notes, mode=0o644, created=placed['created'])
                 restored.append(str(target))
         home = _openclaw_home(openclaw_home)
         for path in sorted((unpacked / 'secrets/openclaw').rglob('*')) if (unpacked / 'secrets/openclaw').is_dir() else []:
             if path.is_file():
                 target = home / path.relative_to(unpacked / 'secrets/openclaw')
-                _place(path, target, notes)
+                _place(path, target, notes, created=placed['created'])
                 restored.append(str(target))
         stamp = f'{now:%Y%m%d-%H%M%S}'
         for folder in ('openclaw', 'home', 'agents-home'):
@@ -873,9 +885,9 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 if target is None:
                     continue
                 if folder == 'openclaw' and path.suffix == '.sqlite':
-                    restored.append(str(elsewhere.restore_db(path, target, notes, stamp)))
+                    restored.append(str(elsewhere.restore_db(path, target, notes, stamp, placed)))
                 else:
-                    _place(path, target, notes)
+                    _place(path, target, notes, created=placed['created'])
                     restored.append(str(target))
         held = _hold(config, manifest, data, now)
         return {'restored': restored, 'reconnect': manifest.get('reconnect') or [], 'notes': notes,
