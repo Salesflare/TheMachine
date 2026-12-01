@@ -47,7 +47,11 @@ const said=(p,text)=>p.waitForFunction(x=>document.querySelector('#toast').textC
 const sends=()=>posts.filter(x=>/^(confirm_action|compose_email|revise_draft)$/.test(x[0]));
 const smart=async p=>{await p.evaluate(x=>openSend(x,taskActions(state.suggestions.find(s=>s.id===x))[0].revision),E);await p.locator('#send-dialog[open]').waitFor()};
 const type=async(p,text)=>{await p.locator('#send-rich-body').click();await p.keyboard.press('Control+End');await p.keyboard.type(text)};
-const compose=async p=>{await p.goto(base+'#card='+T);await p.locator('a[href="mailto:robin@venue.example"]').first().click();await p.locator('#send-dialog[open]').waitFor();await p.fill('#send-subject','The room');await type(p,'Is the room free on Friday?')};
+// The composer not open in time: where the page is, what it asked the Machine and what it shows, to say why
+const opened=p=>p.locator('#send-dialog[open]').waitFor().catch(async e=>{const seen=await p.evaluate(()=>({url:location.href,busy:composeBusy,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),
+ toast:document.querySelector('#toast')?.textContent.trim().slice(0,80),links:document.querySelectorAll('a[href^="mailto:robin"]').length})).catch(x=>x.message);
+ throw Error(`${e.message.split('\n')[0]} ${JSON.stringify(seen)}; asked ${posts.map(x=>x[0]).join(' ')||'nothing'}`)});
+const compose=async p=>{await p.goto(base+'#card='+T);await p.locator('a[href="mailto:robin@venue.example"]').first().click();await opened(p);await p.fill('#send-subject','The room');await type(p,'Is the room free on Friday?')};
 const pick=async p=>{await p.locator('#send-later').click();await p.locator('#snooze-dialog[open] [data-snooze]').first().waitFor()};
 const later=async p=>{await pick(p);await p.locator('#snooze-dialog [data-snooze]').first().click()};
 const shot=async(p,name)=>{if(shots)await p.screenshot({path:`${shots}/${name}-${p.viewportSize().width}.png`,animations:'disabled'})};

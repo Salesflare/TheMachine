@@ -32,7 +32,8 @@ try{
   assert.equal(r.focus.inFrame,false,`${width}: the first focus ran inside a frame, before its paint`);
   assert.equal(r.on,r.first,`${width}: the keyboard lands on the first to-do`);assert.equal(r.active,r.first);
   // Scrolled, the keeper reads again: a redraw keeps the row in view where it was
-  if(width===1440){await page.evaluate(()=>{const s=document.querySelector('.app-side');s.scrollTop=s.scrollHeight});await page.waitForTimeout(200);
+  // (its scroll event comes with the next frame, later on a busy computer: waited for, not a fixed time)
+  if(width===1440){assert.ok(await page.evaluate(()=>new Promise(ok=>{const s=document.querySelector('.app-side');s.addEventListener('scroll',()=>ok(s.scrollTop>0),{once:true});s.scrollTop=s.scrollHeight})),'the sidebar scrolled');
    await page.evaluate(()=>{window.__reads.side=0;sideHTML='';sideCards()});
    assert.ok(await page.evaluate(()=>window.__reads.side)>0,'a scrolled sidebar is read again')}
   await context.close()}

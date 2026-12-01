@@ -21,6 +21,7 @@ import sqlite3
 import stat
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -553,6 +554,41 @@ class ServingTest(Base):
         client = Client(runner, path)
         self.addCleanup(client.close)
         self.assertEqual(client.status()['owner'], 'openclaw')
+
+    @unittest.skipUnless(hasattr(socket, 'SO_PEERCRED'), "Linux's ucred carries the peer's process; macOS's xucred has none")
+    def test_the_peer_check_reads_the_process_that_connected_not_its_own(self):
+        """The account the check compares is the connecting process's own: the same ucred it reads carries that
+        process's id, another than the broker's. No second account needed to see it reads the other end."""
+        self.broker.add_caller('runner', [CHATGPT])
+        path = self.tmp / 'run' / 'broker.sock'
+        server, _ = serve(self.broker, path)
+        self.addCleanup(lambda: (self.broker.stop.set(), self.broker.wake.set(), server.shutdown(), server.server_close()))
+        real, read, done = broker_mod.peer_uid, [], threading.Event()
+
+        class Seen:  # the connection the handler checks, recording what the kernel answered
+            def __init__(self, sock):
+                self.sock = sock
+
+            def getsockopt(self, *args):
+                answer = self.sock.getsockopt(*args)
+                read.append((args[:2], answer))
+                return answer
+
+        def spied(sock):
+            try:
+                return real(Seen(sock))
+            finally:
+                done.set()
+        with unittest.mock.patch.object(broker_mod, 'peer_uid', spied):
+            child = subprocess.run([sys.executable, '-I', '-c', 'import socket,sys,os;s=socket.socket(socket.AF_UNIX);'
+                                    's.connect(sys.argv[1]);print(os.getpid())', str(path)],
+                                   capture_output=True, text=True, timeout=30, check=True)
+            self.assertTrue(done.wait(10))
+        self.assertEqual([r[0] for r in read], [(socket.SOL_SOCKET, socket.SO_PEERCRED)])
+        pid, uid, _ = struct.unpack('3i', read[0][1])
+        self.assertEqual(pid, int(child.stdout))
+        self.assertNotEqual(pid, os.getpid())
+        self.assertEqual(uid, os.getuid())
 
     def test_the_peer_check_reads_the_account_on_linux_and_macos(self):
         """Linux has SO_PEERCRED (struct ucred), macOS LOCAL_PEERCRED (struct xucred) at level 0 and no SO_PEERCRED:
