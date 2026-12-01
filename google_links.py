@@ -36,6 +36,9 @@ def _tail(text, at):
     if tail[:1] == '_':  # Proofpoint's urldefense v2: "/" as "_", any other sign as "-" and its code
         tail = urllib.parse.unquote(tail.split('&')[0].replace('%', '').replace('-', '%').replace('_', '/'))
     elif tail[:1] == '%':
+        # a path starts with "/": encoded once or twice, else decoding (up to 600 characters, twice) gives no link
+        if not tail[:5].upper().startswith(('%2F', '%252F')):
+            return tail
         tail = tail.split('&')[0]
         for _ in range(2):  # a link checker around a click counter
             if tail[:1] == '%':

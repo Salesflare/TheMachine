@@ -35,8 +35,10 @@ for(let parent=c.parentElement;parent;parent=parent.parentElement)if(parent.tagN
 history.replaceState(null,'',location.pathname+location.search);cardLanding={id:target.id,status:target.status,at:Date.now()};if(shownCached||Date.now()-shownAt>5e3)refresh();
 // a tall card (a draft in full) from its top, under the header, so its title shows too. A glide to where it was a moment
 // ago (a landing on a list from before) stops first: a smooth scroll that starts where the page already is does
-// nothing in Chrome, and the old glide would carry on past it
-if(Date.now()<place.glide)scrollTo({top:scrollY,behavior:'instant'});
+// nothing in Chrome, and the old glide would carry on past it; and on a Mac a smooth scroll asked during a glide moves
+// that glide's end by the distance asked, from where the page is then, so it stopped far from the to-do. A glide can
+// outlast its 1.2 s (place.glide) on a slower computer: it always stops first (nothing to stop: nothing happens)
+scrollTo({top:scrollY,behavior:'instant'});
 const tall=c.offsetHeight>innerHeight*.7;c.style.scrollMarginTop=tall?'72px':'';c.scrollIntoView({block:tall?'start':'center',behavior:'smooth'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');kbFocus(c,false)}
 // A link opened on a list read before the to-do moved (a page back from the background, or its kept copy on a start):
 // a notification's "Done: …" found the to-do where it waited, and the next read folded it away into Done. The first

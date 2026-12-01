@@ -73,6 +73,12 @@ try{
   await page.evaluate(()=>refresh());  // the read and its redraw are done when it returns
   assert.equal(new URL(page.url()).hash,'',`${label} unchanged: no link again`);
   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<2,`${label} unchanged: not pulled back to it`);
+  // a glide still going after its 1.2 s (a slower computer) stops before the landing's own: on a Mac a smooth scroll
+  // asked during one moves that one's end instead, and a to-do now in Just done ended up above the screen
+  await page.evaluate(id=>{scrollTo(0,0);scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'});place.glide=0;const f=window.scrollTo;window.__stops=0;
+   window.scrollTo=function(o,...r){if(o?.behavior==='instant')window.__stops++;return f.call(this,o,...r)};location.hash='card='+id},ID);
+  await page.waitForFunction(()=>!location.hash);
+  assert.equal(await page.evaluate(()=>window.__stops),1,`${label}: a glide in flight stops before the landing`);
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
