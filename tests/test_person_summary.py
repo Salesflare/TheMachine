@@ -225,10 +225,43 @@ class PersonSummary(unittest.TestCase):
         self.assertNotIn('bring the cake', gap_work)
         self.assertIn('bring the cake', gap_home)
         self.assertNotIn('send the contract', gap_home)
-        with self.store.connect() as db:  # with no to-do to judge by, everything open, as before
+        with self.store.connect() as db:  # a Work to-do that took in a personal message is still Work, as its label says
+            db.execute(add, ('mixed', 'mixed', 'Reply to Ann on both', json.dumps([e[2], e[3]]), '["work","home"]', at, None))
+        mixed = self.app.graph_lines('mixed')
+        self.assertIn('send the contract', mixed)
+        for other in ('bring the cake', 'Pick a party gift'):
+            self.assertNotIn(other, mixed)
+            self.assertNotIn(other, self.app.gap_lines('mixed'))
+        with self.store.connect() as db:  # no to-do to judge by: everything open, as before
             everything = graph.context_lines(db, [e[2]])
         self.assertIn('send the contract', everything)
         self.assertIn('bring the cake', everything)
+
+    def test_a_fact_told_in_the_other_area_stays_out_of_a_to_dos_facts(self):
+        """A fact about a Work person told on a Personal to-do stays out of a Work to-do's facts block and its People
+        line, by the one rule for a fact's side (row_sides.fact_side)."""
+        e = self.events
+        with self.store.connect() as db:
+            at = timeutil.now()
+            add = "INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,area) VALUES(?,?,?,'',?,?,'pending',?,?)"
+            db.execute(add, ('home', 'home', 'Reply to Ann on the party', json.dumps([e[3]]), '["home"]', at, None))
+            db.execute(add, ('work', 'work', 'Reply to Ann on legal', json.dumps([e[2]]), '["work"]', at, None))
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d2','home','other','','dashboard',?)", (at,))
+            told = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('Ann is expecting a baby in May.','d2','home',?,'fact')", (at,)).lastrowid
+            db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (told, ANN, at))
+        work = self.store.facts_for('work', accounts=self.accounts)
+        home = self.store.facts_for('home', accounts=self.accounts)
+        self.assertIn('prefers calls before 10', work)
+        self.assertNotIn('expecting a baby', work)
+        self.assertNotIn('expecting a baby', home)  # Ann is on the Work side (fact_links.on_side), as before
+        self.app.gbrain_lines = lambda db, ids: ''
+        self.assertNotIn('expecting a baby', self.app.graph_lines('work'))
+        with self.store.connect() as db:  # on both sides (no side of her own): the Personal to-do gets it, the Work one doesn't
+            db.execute("UPDATE graph_nodes SET info=json_remove(info,'$.side') WHERE id=?", (ANN,))
+        self.assertNotIn('expecting a baby', self.store.facts_for('work', accounts=self.accounts))
+        self.assertIn('expecting a baby', self.store.facts_for('home', accounts=self.accounts))
+        self.assertNotIn('expecting a baby', self.app.graph_lines('work'))
+        self.assertIn('expecting a baby', self.app.graph_lines('home'))
 
     def test_a_promise_is_in_the_area_the_review_placed_it_whatever_mailbox_it_came_on(self):
         sides = {'work': 'work', 'home': 'personal'}

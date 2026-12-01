@@ -268,6 +268,13 @@ def fact_outdated(fact):
     return bool(marked) and str(marked) > max(str(fact.get('created_at') or ''), str(fact.get('confirmed_at') or ''))
 
 
+def in_area(fact, area, who, told=None):
+    """Whether a fact may go in a prompt of this area (work or personal): not a connected AI's fact of the other area,
+    not one about people all on the other side (fact_links.on_side), not one about someone told in the other area
+    (told: its row_sides.fact_side, as the People lines and summary lines judge it). Store.in_scope, retained_facts."""
+    return fact.get('side') in (None, area) and told in (None, area) and fact_links.on_side(fact['about'], who, area)
+
+
 def suggestion_scope(account_ids, accounts, area=None):
     """Work when any source account counts as work, else personal.
 
@@ -1116,7 +1123,7 @@ class FactsStore:
             note = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
             channels = [voice_channel(EVENT_CHANNELS[k]) for k in card_channels(db, suggestion_id)[0] if k in EVENT_CHANNELS]
         area = None if accounts is None else suggestion_scope(card['account_ids'] if card else '[]', accounts, card['area'] if card else None)
-        asked = {'todo': suggestion_id, 'area': area, 'channels': channels, 'title': card['title'] if card else '',
+        asked = {'todo': suggestion_id, 'area': area, 'accounts': accounts, 'channels': channels, 'title': card['title'] if card else '',
                  'text': ' '.join(filter(None, (card['body'], note['feedback'] if note else ''))) if card else ''}
         return self.facts_picked(asked, kind, settings, limit, all_under, top, floor)
 
@@ -1140,7 +1147,9 @@ class FactsStore:
             with_about(db, facts)
             near = fact_links.todo_records(db, todo) if todo and any(f['about'] for f in facts) else set()
             who = fact_links.records(db, {n for f in facts for n in f['about']})
-        facts = self.in_scope(facts, asked, who, near)
+            told = {f['id']: row_sides.fact_side(db, f, asked['accounts']) for f in facts if f['about']} \
+                if asked.get('area') and asked.get('accounts') is not None else {}
+        facts = self.in_scope(facts, asked, who, near, told)
         for f in facts:  # a line says who it is about when its own words don't
             f['who'] = fact_links.unnamed(f['text'], f['about'], who)
         own = [f for f in facts if todo and f['suggestion_id'] == todo]
@@ -1185,10 +1194,11 @@ class FactsStore:
         return self.facts_block(out)
 
     @staticmethod
-    def in_scope(facts, asked, who, near=frozenset()):
+    def in_scope(facts, asked, who, near=frozenset(), told=None):
         """The facts that may go in a prompt for this work at all, before any ranking. With an area (asked['area']), a
         connected AI's fact of the other area stays out, and so does a fact about a person on the other side only
-        (fact_links.on_side). A rule or fact the learning loop scoped (scope, learning_loop.scope_of) goes only where it
+        (fact_links.on_side), and one about someone that was told in the other area (told: fact id -> its side,
+        row_sides.fact_side, as the People lines and summary lines judge it). A rule or fact the learning loop scoped (scope, learning_loop.scope_of) goes only where it
         holds: one for an area only in that area's work (never in work of no known area, like a routine), one for a
         channel only where the work goes out on it (asked['channels']), one for a person or organization only on
         their to-dos (near: the records on its messages) or in a routine whose words name them. NULL and 'global':
@@ -1216,7 +1226,7 @@ class FactsStore:
         facts = [f for f in facts if holds(f)]
         if area is None:
             return facts
-        return [f for f in facts if f.get('side') in (None, area) and fact_links.on_side(f['about'], who, area)]
+        return [f for f in facts if in_area(f, area, who, (told or {}).get(f['id']))]
 
     def facts_ranked(self, asked, facts, settings, timeout=15):
         """[(similarity, fact)] best first, between each fact and the text asked (as it is embedded): one embedding

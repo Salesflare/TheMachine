@@ -317,7 +317,10 @@ class FactLinks(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (self.todo,))
         self.assertNotIn('Ann Example', side('work'))
-        self.assertIn('Ann Example wants', side('personal'))
+        self.assertNotIn('Ann Example', side('personal'))       # told on a Work to-do: a Work fact (row_sides.fact_side)
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (self.other,))
+        self.assertIn('Ann Example wants', side('personal'))    # told on a Personal one: a friend's fact goes in
 
     def test_the_review_says_which_records_its_facts_are_about(self):
         ann = self.store.remember_fact('Ann Example wants invoices as a PDF.', 'owner-note', quote='we stopped using them')['id']

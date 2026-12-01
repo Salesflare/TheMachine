@@ -100,6 +100,27 @@ class Fleet(unittest.TestCase):
         self.assertNotIn('40k', json.dumps(self.relay.calls))  # never content
         self.assertNotIn('role', json.dumps(self.answered()))
 
+    def test_a_meeting_answer_counts_only_work_promises(self):
+        """Without the Team Graph gate (the owner's Always rule), a meeting answer still counts only the Work promises:
+        one the review placed in Personal, or one from a personal mailbox, never reaches a teammate."""
+        self.store.commit_page('home', {}, [mail('home', 1, 'Sam Lee <sam@client.example>', 'owner@gmail.com')])
+        with self.store.connect() as db:
+            node = db.execute("SELECT id FROM graph_nodes WHERE id LIKE '%sam@client.example'").fetchone()[0]
+            work_event = db.execute("SELECT event_id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.account_id='work' LIMIT 1", (node,)).fetchone()[0]
+            home_event = db.execute("SELECT id FROM events WHERE account_id='home' AND body LIKE '%' ORDER BY id DESC LIMIT 1").fetchone()[0]
+            db.execute('INSERT OR IGNORE INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', (node, home_event, NOW.isoformat()))
+            add = ("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at,area) "
+                   "VALUES('mine','Sam',?,NULL,?,?,?,'open',?,?,?)")
+            at = NOW.isoformat()
+            db.execute(add, ('send the pricing', at, work_event, 'work', at, at, None))
+            db.execute(add, ('return the borrowed ladder', at, work_event, 'work', at, at, 'personal'))  # the review: Personal
+            db.execute(add, ('bring the birthday cake', at, home_event, 'home', at, at, None))
+        self.fleet.set_rule('work', 'pat1', 'meeting', 'always', details=True)
+        self.assertEqual(self.ask('meeting', {'emails': ['sam@client.example']}), 'answered')
+        answer = self.answered()['answer']
+        self.assertEqual([p['what'] for p in answer['people'][0]['promises']['you']], ['send the pricing'])
+        self.assertEqual(answer['people'][0]['you_promised'], 1)
+
     def test_only_work_accounts_and_never_free_mail_people(self):
         self.fleet.set_rule('work', 'pat1', 'relationships', 'always', details=True)
         self.ask('relationships', {'about': 'family.example'})

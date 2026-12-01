@@ -51,7 +51,8 @@ import fact_links
 import memory_use
 from machine.app.review_facts import waiting
 from machine.config import LOG
-from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, fact_line, fact_words, key_words as words, suggestion_scope, word_match
+from machine.store import row_sides
+from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, fact_line, fact_words, in_area, key_words as words, suggestion_scope, word_match
 
 CHARS = 600           # about 150 tokens, only when something matches
 CHAT_CHARS = 400      # a chat turn's message stays short
@@ -314,7 +315,7 @@ def for_todo(app, suggestion_id, limit=None):
             accounts = app.config.get('accounts', [])
             area = suggestion_scope(card['account_ids'] or '[]', accounts, card['area'])
             who = fact_links.records(db, {n for f in found for n in f['about']})
-            found = [f for f in found if f.get('side') in (None, area) and fact_links.on_side(f['about'], who, area)]
+            found = [f for f in found if in_area(f, area, who, row_sides.fact_side(db, f, accounts) if f['about'] else None)]
             found = matches(db, found, nodes, names, asked, close)
     except Exception as error:  # a busy database never costs the prompt the rest of its memory
         LOG.error('retained facts error=%s', type(error).__name__)

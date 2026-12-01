@@ -81,17 +81,35 @@ def event(db, account_id):
     return (account_side(accounts, account_id), WRITTEN) if accounts else (None, None)
 
 
+def promise_side(row, accounts):
+    """A promise's side: the area the review placed it in (promises.area: Personal, or a company's Work), whatever
+    mailbox it came on; else its account's. row: its area and account_id. The one rule for a person's summary lines
+    (person_summary.sides_of), a preparation's People lines and a Work Fleet's meeting answer (fleet.meeting)."""
+    if row['area']:
+        return 'personal' if row['area'] == 'personal' else 'work'
+    return account_side(accounts or [], row['account_id'])
+
+
+def fact_side(db, row, accounts):
+    """A fact's side: its own area when it has one (facts.side: a connected AI's, an older email note's, the learning
+    loop's), else that of the to-do it was told on (todo_side), else None. row: its side and suggestion_id. The one
+    rule for the stamp, a person's summary lines (person_summary.sides_of) and what a preparation may carry
+    (Store.facts_picked, graph.open_in_sides)."""
+    side = row['side'] if row['side'] in AREAS else None
+    if side is None and row['suggestion_id']:
+        side = todo_side(db, row['suggestion_id'], accounts)
+    return side
+
+
 def fact(db, fact_id):
     """Stamps a fact just written (in the writer's transaction): its own area when it has one, else its to-do's."""
     row = db.execute('SELECT side,suggestion_id FROM facts WHERE id=?', (fact_id,)).fetchone()
     if not row:
         return
-    side, accounts = row['side'] if row['side'] in AREAS else None, known(db)
-    if side is None and accounts is None:
+    accounts = known(db)
+    if row['side'] not in AREAS and accounts is None:
         return  # where it was written isn't known here: the backfill says inferred
-    if side is None and row['suggestion_id']:
-        side = todo_side(db, row['suggestion_id'], accounts)
-    db.execute('UPDATE facts SET written_side=?,side_by=? WHERE id=? AND side_by IS NULL', (side, WRITTEN, fact_id))
+    db.execute('UPDATE facts SET written_side=?,side_by=? WHERE id=? AND side_by IS NULL', (fact_side(db, row, accounts), WRITTEN, fact_id))
 
 
 # The backfill ----------------------------------------------------------------------------------------------------
@@ -113,7 +131,7 @@ def backfill_facts(db, accounts, limit=BATCH):
     """One batch of facts with no stamp, the same way: their own area, else their to-do's as it reads today."""
     rows = db.execute('SELECT id,side,suggestion_id FROM facts WHERE side_by IS NULL ORDER BY id LIMIT ?', (limit,)).fetchall()
     db.executemany('UPDATE facts SET written_side=?,side_by=? WHERE id=? AND side_by IS NULL',
-                   [(r['side'] if r['side'] in AREAS else todo_side(db, r['suggestion_id'], accounts), INFERRED, r['id']) for r in rows])
+                   [(fact_side(db, r, accounts), INFERRED, r['id']) for r in rows])
     return len(rows)
 
 

@@ -474,7 +474,10 @@ the organization's role.
 - **Open between you.** Open promises both ways (Done and Drop) and open to-dos on their signals (for a project also
   to-dos with its name). Preparation context adds one "open:" part per person and project, with only what is in the
   to-do's area by the summary lines' rule (`graph.open_in_sides`): a Work to-do never carries a Personal promise,
-  to-do or fact, and the other way round. Its gap note's open promises follow the same rule.
+  to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
+  is Work, or pinned Personal); a promise's is the review's word, else its mailbox's (`row_sides.promise_side`); a
+  fact's is its own, else that of the to-do it was told on (`row_sides.fact_side`). The gap note's open promises, the
+  facts block and retained facts use the same fact rule: a fact about someone told in the other area stays out.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
   (`person_summary.py`). See [Summaries](#summaries).
 - **Known about them.** The page is where facts about them live: all of them, apart from what is open, each with

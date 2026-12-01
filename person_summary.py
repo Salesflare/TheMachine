@@ -44,10 +44,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import sqlite3
 
 import change_log
 import locale_prefs
-from machine.store import graph_promises
+from machine.store import graph_promises, row_sides
 from machine.store.graph_history import live
 import run_stamp
 import timeutil
@@ -517,31 +518,33 @@ def sides_of(db, sources, account_sides):
             account = row and row['account_id']
         elif kind == 'P' and _table(db, 'promises'):  # the review's word on what it is about wins over its mailbox (promises.area)
             row = db.execute('SELECT account_id,area FROM promises WHERE id=?', (number,)).fetchone()
-            if row and row['area']:
-                out.add('personal' if row['area'] == 'personal' else 'work')
-            else:
-                account = row and row['account_id']
-        elif kind == 'F' and _table(db, 'facts') and _table(db, 'suggestions'):  # a fact: the area of the to-do it was told on
-            row = db.execute('SELECT suggestion_id FROM facts WHERE id=?', (number,)).fetchone()
-            out.update(todo_sides(db, row['suggestion_id'], account_sides) if row and row['suggestion_id'] else ())
-            if any(c[1] == 'side' for c in db.execute('PRAGMA table_info(facts)')):  # a connected AI's fact: its own area
-                row = db.execute('SELECT side FROM facts WHERE id=?', (number,)).fetchone()
-                out.add(row and row['side'])
+            out.add(row and row_sides.promise_side(row, _accounts(account_sides)))
+        elif kind == 'F' and _table(db, 'facts') and _table(db, 'suggestions'):  # a fact: its own area, else its to-do's
+            row = db.execute('SELECT * FROM facts WHERE id=?', (number,)).fetchone()
+            out.add(row and _placed(lambda: row_sides.fact_side(db, {'side': None, **dict(row)}, _accounts(account_sides))))
         if account:
             out.add(account_sides.get(account))
     return sorted(s for s in out if s)
 
 
+def _accounts(account_sides):
+    """account id -> side as the accounts list the label reads (facts.suggestion_scope reads an account's scope)."""
+    return [{'id': a, 'scope': s} for a, s in (account_sides or {}).items() if s]
+
+
+def _placed(side):
+    try:
+        return side()
+    except sqlite3.OperationalError:  # a bare graph from before the area columns: placed nowhere
+        return None
+
+
 def todo_sides(db, todo_id, account_sides):
-    """The areas (work, personal) of a to-do: its accounts' areas, or Personal when it is pinned Personal (its area
-    column, todo_areas.py: the owner's own life on a work mailbox), as its label has it (facts.suggestion_scope).
+    """[the one side of a to-do], exactly as its label has it (row_sides.todo_side, facts.suggestion_scope): Work
+    when any of its accounts is Work, else Personal; Personal when pinned Personal. [] for no such to-do.
     account_sides: account id -> side."""
-    row = db.execute('SELECT * FROM suggestions WHERE id=?', (todo_id,)).fetchone() if _table(db, 'suggestions') else None
-    if not row:
-        return []
-    if 'area' in row.keys() and row['area'] == 'personal':
-        return ['personal']
-    return sorted({account_sides.get(a) for a in json.loads(row['account_ids'] or '[]')} - {None})
+    side = _table(db, 'suggestions') and _placed(lambda: row_sides.todo_side(db, todo_id, _accounts(account_sides)))
+    return [side] if side else []
 
 
 def save(db, node_id, lines, evidence_at, account_sides, current=None, cleared=False, run=(None, None)):

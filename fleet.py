@@ -86,7 +86,7 @@ import fleet_learnings
 import embeddings
 from machine import services, todo_states
 from machine.owner_error import OwnerError
-from machine.store import graph_promises
+from machine.store import graph_promises, row_sides
 from machine.dashboard_link import dashboard_address, dashboard_link
 import timeutil
 
@@ -889,33 +889,31 @@ def relationships(db, about, accounts, details, keep=None, ok=None):
     return out
 
 
-def _shared_promises(db, node_id, accounts, ok, limit=3):
-    """Open promises with someone, as graph.open_between has them, but only from events the Team Graph shares (ok)."""
+def _shared_promises(db, node_id, accounts, ok, limit=3, area=None):
+    """Open promises with someone on these accounts, from events the Team Graph shares (ok); area: (configured accounts, a side), only that side's (row_sides.promise_side)."""
     out = {'you_promised': [], 'they_promised': []}
     if not accounts:
         return out
     elses = graph_promises.of_others(db, node_id)
-    for r in db.execute("SELECT p.id AS promise,p.direction,p.what,p.due,e.id,e.account_id,e.kind,e.metadata FROM promises p JOIN events e ON e.id=p.event_id "
+    for r in db.execute("SELECT p.id AS promise,p.direction,p.what,p.due,p.area,e.id,e.account_id,e.kind,e.metadata FROM promises p JOIN events e ON e.id=p.event_id "
                         "LEFT JOIN suggestions s ON s.id=p.suggestion_id WHERE (p.status='open' OR (p.status='carded' AND s.status IN "
                         f"{todo_states.sql(todo_states.OPEN)})) AND p.event_id IN (SELECT event_id FROM graph_events WHERE node_id=?) "
                         f"AND e.deleted=0 AND e.account_id IN ({','.join('?' * len(accounts))}) ORDER BY coalesce(p.due,p.check_at) LIMIT ?",
                         (node_id, *accounts, limit * 4 + len(elses))):
-        if r['promise'] in elses:
-            continue
         side = out['you_promised' if r['direction'] == 'mine' else 'they_promised']
-        if len(side) < limit and ok(r):
+        if r['promise'] not in elses and len(side) < limit and (ok is None or ok(r)) and not (area and row_sides.promise_side(r, area[0]) not in (None, area[1])):
             side.append({'what': r['what'], 'due': r['due']})
     return out
 
 
-def meeting(db, emails, accounts, details, keep=None, ok=None):
-    found = []
+def meeting(db, emails, accounts, details, keep=None, ok=None, area=None):
+    found = []  # area: (the configured accounts, the Fleet's side) for the open promises an answer may count
     for address in emails[:20]:
         row = _person(db, address)
         view = row and _view(db, row, accounts, details, keep, ok)
         if not view:
             continue
-        opened = graph.open_between(db, row['id'], limit=3) if ok is None else _shared_promises(db, row['id'], accounts, ok)
+        opened = graph.open_between(db, row['id'], limit=3) if ok is None and area is None else _shared_promises(db, row['id'], accounts, ok, area=area)
         item = {'email': address, 'closeness': view['closeness'], 'last_contact': view['last_contact'],
                 'you_promised': len(opened.get('you_promised', [])), 'they_promised': len(opened.get('they_promised', []))}
         if details:
@@ -2006,10 +2004,11 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return friends.sendable(question, friends.free_busy(db, self.config, question))
         if kind == 'relationships':
             return relationships(db, question['about'], accounts, details, keep, ok)
+        area = (self.config.get('accounts', []), 'work')  # a Work Fleet: Work promises only
         if self.kind_of(fleet or 'work') == friends.KIND:  # a friend's meeting: never about the owner themselves
             mine = {e.lower() for e in account_emails(self.config)} | {str(a.get('email') or '').lower() for a in self.config.get('accounts', [])}
-            question = {**question, 'emails': [e for e in question['emails'] if e not in mine]}
-        return meeting(db, question['emails'], accounts, details, keep, ok)
+            question, area = {**question, 'emails': [e for e in question['emails'] if e not in mine]}, None
+        return meeting(db, question['emails'], accounts, details, keep, ok, area)
 
     def brief_shares(self, db, fleet):
         """Whether one event goes into this Machine's brief facts for a Work Fleet: only what the Team Graph shares with
