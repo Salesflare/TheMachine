@@ -374,7 +374,7 @@ def first_cards_report(db, accounts=(), current=None):
     except ValueError:
         check = None
     if isinstance(check, dict):
-        out['model_check'] = {k: check.get(k) for k in ('model', 'ok', 'at', 'error', 'failed', 'fallback') if check.get(k) is not None}
+        out['model_check'] = {k: check.get(k) for k in ('model', 'ok', 'at', 'error', 'limit', 'failed', 'fallback') if check.get(k) is not None}
     # Where the first look is now, and about when the first cards come
     try:
         state = json.loads((marks.get('first_look_state') or (None, 'null'))[1] or 'null')

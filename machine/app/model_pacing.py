@@ -29,11 +29,15 @@ class ModelPacingApp:
         """A run ended on the sign-in's usage limit: everything the service starts waits until it resets (the time the
         provider named, else the window's), instead of trying again every few minutes. One that ended rate limited while
         the plan's usage reads full hit that limit too (2026-11-25, after a start: OpenClaw's message said neither which
-        limit nor when, and a to-do stopped instead of waiting): its receipt says so from here on."""
+        limit nor when, and a to-do stopped instead of waiting): its receipt says so from here on. So did a generic
+        failure with no reason of its own (runtime_error, unclassified) while the plan read full (2026-12-01: a new owner's
+        first preparations spent their one automatic retry on it, and a run cut off minutes later left a to-do stuck)."""
         if not isinstance(receipt, dict):
             return None
-        if receipt.get('error') == 'rate_limited' and self.plan_full():
+        vague = receipt.get('error') == 'rate_limited' or (receipt.get('error') == 'runtime_error' and receipt.get('reason') == 'unclassified')
+        if vague and self.plan_full():
             receipt['error'] = 'usage_limited'
+            receipt.pop('reason', None)
         if receipt.get('error') != 'usage_limited':
             return None
         model = openclaw_model(self.config)

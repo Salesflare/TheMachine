@@ -183,12 +183,14 @@ class FirstLookApp:
             return {**out, 'state': 'waiting', 'why': 'model'}
         if not has_model(self.config, wait=wait, answered=db):
             # Signed in, but the AI hasn't answered its real check yet (model_check.py): still checking, or it failed,
-            # with the provider's own error for Details
+            # with the provider's own error for Details, and a usage limit or no credits said as such (model_check.limit_note,
+            # kept with the check: the health report says the same to the setup page)
             found = model_check.last(db) or {}
             failed = found.get('model') == main_model() and found.get('ok') is False
+            status = getattr(self, 'model_status', None)
             return {**out, 'state': 'waiting', 'why': 'model_check',
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
-                        **model_check.plan_note(found, getattr(self, 'model_status', None))} if failed else {})}
+                        **({'limit': found['limit']} if found.get('limit') else {}), **model_check.plan_note(found, status)} if failed else {})}
         if not quick_done and sources:
             recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND account_id IN ({marks})',
                                 (SET_ASIDE_AFTER, (current - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat(), *sources)).fetchone()[0]
@@ -288,7 +290,7 @@ class FirstLookApp:
             with self.store.connect() as db:
                 found = model_check.last(db)
             if main:
-                found = model_check.check(found, self.config, model, now(), run)
+                found = model_check.check(found, self.config, model, now(), run, getattr(self, 'model_status', None))
                 with self.store.connect() as db:
                     note_model_check(db, found)
                 LOG.info('model check ok=%s failed=%s', found['ok'], found['failed'])
@@ -298,6 +300,10 @@ class FirstLookApp:
                     # also when `claude auth status` still says signed in (claude_signin.refused).
                     claude_signin.refused()
                     LOG.info('model check signed out')
+                elif not found['ok'] and model_check.limit(found.get('error')) == 'limit':
+                    # the owner's plan resting, not a bug: it lifts by itself. Only for a limit in the provider's own words:
+                    # one read from a full plan alone (model_check.plan_full) still reaches the error reports
+                    LOG.info('model check usage limit')
                 elif not found['ok']:
                     # In the error reports too (a signature, the provider's words normalized): a log line alone never
                     # reached them, and a check that failed on every Machine on a Claude sign-in went unseen (2026-11-16)
