@@ -118,6 +118,26 @@ class MeetingMail(unittest.TestCase):
         self.assertEqual(json.loads(card['event_ids'])[0], self.ids['zoom-mail'])  # newest first, as always
         self.assertTrue(card['source_line'].startswith('Source: notes from Board meeting Q4 · '), card['source_line'])  # the meeting leads
 
+    def test_led_by_the_meetings_event_its_notes_still_name_the_line(self):
+        # The review led with the meeting's event, then the notes mail, as MAIL_RULE asks: the line is the meeting's notes,
+        # not "Calendar"
+        by_mail = self.suggest('board:budget', [self.ids['board'], self.ids['zoom-mail']])
+        self.assertTrue(self.card(by_mail['id'])['source_line'].startswith('Source: notes from Board meeting Q4 · '), self.card(by_mail['id'])['source_line'])
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT id,kind,occurred_at FROM events WHERE id IN (?,?,?) ORDER BY id=? DESC,id=? DESC',
+                                                (self.ids['board'], self.ids['zoom-mail'], self.ids['summary:1'], self.ids['board'], self.ids['zoom-mail']))]
+            led, meeting = meeting_mail.lead(db, rows, at=AFTER)
+            self.assertEqual((led[0]['id'], meeting), (self.ids['summary:1'], 'Board meeting Q4'))  # its own record (Zoom's notes) leads
+            # the event with a person's mail, or alone: no notes, so it stays the calendar event
+            other = [dict(r) for r in db.execute('SELECT id,kind,occurred_at FROM events WHERE id IN (?,?) ORDER BY id=? DESC',
+                                                 (self.ids['board'], self.ids['dana-mail'], self.ids['board']))]
+            self.assertEqual(meeting_mail.lead(db, other, at=AFTER), (other, None))
+            self.assertEqual(meeting_mail.lead(db, other[:1], at=AFTER), (other[:1], None))
+            # another meeting's notes mail never names this one
+            standup = [dict(r) for r in db.execute('SELECT id,kind,occurred_at FROM events WHERE id IN (?,?) ORDER BY id=? DESC',
+                                                   (self.ids['standup'], self.ids['zoom-mail'], self.ids['standup']))]
+            self.assertEqual(meeting_mail.lead(db, standup, at=AFTER), (standup, None))
+
     def test_a_persons_mail_keeps_leading_its_own_to_do(self):
         first = self.suggest('board:deck', [self.ids['dana-mail'], self.ids['summary:1']])
         self.assertTrue(self.card(first['id'])['source_line'].startswith('Source: email from Dana Board'), self.card(first['id'])['source_line'])

@@ -232,6 +232,17 @@ def lead(db, rows, at=None):
         found, _ = meeting_of(db, first['id'], at)
         if found:
             return rows, ' '.join(str(found['title'] or '').split()) or None
+    if first['kind'] == 'calendar.event':
+        # The meeting's event leads (as MAIL_RULE asks) with no notes in it: its notes that came with it, its own record or
+        # its notes mail, make the line the meeting's notes, its own record leading (Zoom's notes)
+        notes = [(0 if how == 'record' else 1, n, r) for n, r in enumerate(rows[1:])
+                 if r['kind'] in RECORDS or r['kind'] in MAIL_KINDS
+                 for found, how in [meeting_of(db, r['id'], at)] if found and found['id'] == first['id']]
+        if notes:
+            rank, _, chosen = min(notes, key=lambda x: x[:2])
+            if rank == 0:
+                rows = [chosen, *[r for r in rows if r['id'] != chosen['id']]]
+            return rows, ' '.join(str((_full(db, first['id']) or {}).get('title') or '').split()) or None
     return rows, None
 
 
