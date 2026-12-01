@@ -50,7 +50,9 @@ try{
   pushAskDue({n:3,at:t-7*D+1},t),pushAskDue({n:3,at:t-7*D},t),pushAskDue({n:4,at:t-7*D+1},t),pushAskDue({n:4,at:t-7*D},t),
   pushAskDue({n:5,at:t-365*D},t),pushAskDue({n:9,at:0},t)]},DAY),
   [true,true,false,true,false,true,false,true,false,true,false,false]);
- await page.evaluate(()=>localStorage.clear());
+ // This first opening is set up with a to-do, so our dialog comes and counts itself a moment later: wait for it, or
+ // under load its count lands after the clear and the next opening rightly waits a day
+ await ask.waitFor();await page.evaluate(()=>localStorage.clear());
 
  // Still setting up (no source yet): the line, never the dialog, never the phone's question
  connectors=[];await page.reload();await nudge.waitFor();await settle();
