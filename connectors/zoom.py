@@ -66,6 +66,8 @@ SCHEDULED_PAGES = 5  # pages of scheduled meetings the fallback reads for the re
 # A meeting Zoom answered with an error (5xx) on FAIL_LIMIT tries in a row, at least FAIL_SPACING_MINUTES apart, is left
 # alone FAIL_REST_HOURS, then tried again from where its own reading stopped
 FAIL_LIMIT, FAIL_SPACING_MINUTES, FAIL_REST_HOURS = 3, 10, 24
+FAIL_RESTS_HOLD = 3  # from its third rest on, a meeting that keeps failing no longer holds up the one-time look-back
+FAIL_LOOKBACK_DAYS = 30  # how far back a meeting back from failing is read, at most (or bootstrap_days, when longer)
 FAILING_KEEP = 100
 TRANSCRIPT_BYTES = 2_000_000
 TRANSCRIPT_CHARS = 400_000  # a long meeting's whole transcript: the meeting's Transcript (meeting_notes.py)
@@ -246,14 +248,16 @@ class Source:
         rooms += (recurring[cursor:] + recurring[:cursor])[:max(0, MAX_ROOMS - len(rooms))]
         return found, rooms, len(recurring)
 
-    def past(self, start, end, cursor=0, seen=(), failing=None):
+    def past(self, start, end, cursor=0, seen=(), failing=None, oldest=None):
         """The fallback: instances of the owner's past meetings in the window not read yet (`seen`), each a (uuid, '')
         to try, the personal room and this run's recurring meetings first. Sets self.rooms_next: (where the next run's
         turn of recurring meetings starts, whether every one has had a turn and been read), and self.cut when it
         stopped before the last meeting: at MAX_MEETINGS, or at a rate limit (self.limited, for sync to back off on;
         it counts against no meeting). A meeting Zoom answers with an error is passed and goes last on the next runs
         (self.failing: meeting id -> [errors in a row, when, where its window started]); after FAIL_LIMIT in a row it
-        rests FAIL_REST_HOURS. Once it answers, its window reaches back to where it started, so nothing is lost."""
+        rests FAIL_REST_HOURS. Once it answers, its window reaches back to where it started, so nothing is lost: at most
+        FAIL_LOOKBACK_DAYS, or to `oldest` (a first run's look-back) when that is further. From its FAIL_RESTS_HOLD-th
+        rest on it no longer holds up the turn, so a meeting broken for good doesn't keep the look-back on forever."""
         previous, rooms, total = self.meetings(cursor)
         found, self.cut, self.limited = [], False, None
         self.failing = {k: (v + [None])[:3] for k, v in (failing or {}).items() if isinstance(v, list) and len(v) in (2, 3)}
@@ -262,15 +266,18 @@ class Source:
         visited, held = 0, False
         resting = {k for k, (n, at, _) in self.failing.items()
                    if n >= FAIL_LIMIT and stamp(at) and end - stamp(at) < dt.timedelta(hours=FAIL_REST_HOURS)}
+        floor = min(oldest or end, end - dt.timedelta(days=FAIL_LOOKBACK_DAYS))
+        holds = lambda n: n < FAIL_LIMIT + FAIL_RESTS_HOLD - 1  # errors in a row at its third rest: FAIL_LIMIT + 2
         order = sorted(rooms + previous, key=lambda m: str(m['id']) in self.failing)  # stable: ones that failed before last
         for meeting in order:
             key = str(meeting['id'])
             if meeting.get('type') in RECURRING and meeting in turn:
                 visited += 1
             if key in resting:
-                held = True  # not read: its turn isn't done
+                held = held or holds(self.failing[key][0])  # not read: its turn isn't done
                 continue
-            begin = min(start, stamp(self.failing[key][2]) or start) if key in self.failing else start
+            # never short of this run's own window (a long gap): the cap only bounds how far before it a failing one reaches
+            begin = min(start, max(floor, stamp(self.failing[key][2]) or start)) if key in self.failing else start
             began = stamp(meeting.get('start_time'))
             # A one-off's start is its only one; a recurring meeting's is its first or next, so it says nothing here
             if began and meeting.get('type') in ONE_OFF and (began > end or began < begin - dt.timedelta(days=1)):
@@ -286,7 +293,7 @@ class Source:
                 n, at, since = self.failing.pop(key, [0, None, None])
                 spaced = not stamp(at) or end - stamp(at) >= dt.timedelta(minutes=FAIL_SPACING_MINUTES)
                 self.failing[key] = [n + 1, end.isoformat(), since or begin.isoformat()] if spaced else [n, at, since or begin.isoformat()]
-                held = True
+                held = held or holds(self.failing[key][0])
                 continue
             self.failing.pop(key, None)
             if instances is None:
@@ -453,7 +460,7 @@ def sync(store, config, account, helpers):
         # Recurring meetings and the personal room were left out before: until each has had its turn and been read,
         # runs look as far back as a first run does
         listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0),
-                                        state.get('seen') or {}, state.get('failing')), 'past_meetings'
+                                        state.get('seen') or {}, state.get('failing'), first), 'past_meetings'
         state['failing'] = source.failing
     seen = dict(state.get('seen') or {})
     count = read = 0

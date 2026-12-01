@@ -495,6 +495,50 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         self.assertEqual(kept[str(self.WEEKLY)][:2], [2, NOW])  # its newest failure keeps it in
         self.assertIn('10000000000', kept)  # the oldest go, whatever their order in the saved checkpoint
 
+    def test_a_meeting_back_from_failing_is_read_back_thirty_days_at_most(self):
+        for days, bootstrap, comes_in in ((20, None, True), (40, None, False), (40, 60, True)):
+            with self.subTest(days=days, bootstrap_days=bootstrap):
+                self.setUp()
+                if bootstrap:
+                    self.config['bootstrap_days'] = bootstrap  # a longer first look-back: that far, then
+                at = (dt.datetime.fromisoformat(NOW) - dt.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
+                self.LATEST = {**self.LATEST, self.WEEKLY: ('weekly-uuid==', at)}
+                failing = {str(self.WEEKLY): [3, '2026-10-21T12:00:00+00:00', '2026-07-01T00:00:00+00:00']}  # failing since July
+                self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {},
+                                                            'rooms_listed': True, 'failing': failing}, [])
+                zoom.sync(self.store, self.config, self.account, self.helpers)
+                self.assertEqual('weekly' in self.stored(), comes_in)
+                self.assertEqual(self.store.checkpoint(self.account['id'])['failing'], {})
+
+    def test_after_a_long_gap_a_meeting_back_from_failing_reads_as_far_back_as_the_others(self):
+        ago = lambda days: (dt.datetime.fromisoformat(NOW) - dt.timedelta(days=days))
+        at = ago(45).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.LATEST = {self.WEEKLY: ('weekly-uuid==', at), self.ROOM: ('room-uuid==', at)}
+        failing = {str(self.WEEKLY): [1, ago(50).isoformat(), ago(50).isoformat()]}
+        self.store.commit_page(self.account['id'], {'since': ago(50).isoformat(), 'mode': 'incremental', 'seen': {},
+                                                    'rooms_listed': True, 'failing': failing}, [])
+        zoom.sync(self.store, self.config, self.account, self.helpers)
+        self.assertIn('weekly', self.stored())
+        self.assertIn('room', self.stored())
+
+    def test_a_meeting_broken_for_good_stops_holding_up_the_look_back_from_its_third_rest(self):
+        for errors, done in ((3, False), (4, False), (5, True)):  # its first, second and third rest
+            with self.subTest(errors=errors):
+                self.setUp()
+                self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {},
+                                                            'failing': {str(self.WEEKLY): [errors, NOW, NOW]}}, [])
+                zoom.sync(self.store, self.config, self.account, self.helpers)
+                self.assertEqual(bool(self.store.checkpoint(self.account['id']).get('rooms_listed')), done)
+        with self.subTest('fails again into its third rest'):
+            self.setUp()
+            self.weekly_status = 500
+            self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {},
+                                                        'failing': {str(self.WEEKLY): [4, '2026-10-22T09:00:00+00:00', NOW]}}, [])
+            zoom.sync(self.store, self.config, self.account, self.helpers)
+            checkpoint = self.store.checkpoint(self.account['id'])
+            self.assertEqual(checkpoint['failing'][str(self.WEEKLY)][0], 5)
+            self.assertTrue(checkpoint['rooms_listed'])
+
     def test_a_run_cut_at_the_cap_before_only_resting_meetings_is_caught_up(self):
         self.one_offs = 2
         self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {},
