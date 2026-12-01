@@ -95,8 +95,10 @@ def _key(account):
 
 
 def forget_token(stripe_account):
-    """Drop the access token kept for this Stripe account (a Disconnect). Not under _lock, which a refresh holds."""
-    _tokens.pop(str(stripe_account or '').strip().lower(), None)
+    """Drop the access token kept for this Stripe account (a Disconnect). Under _lock, so a refresh already asking
+    (it holds the lock until it keeps its answer) finishes first and its token goes too, never kept after this."""
+    with _lock:
+        _tokens.pop(str(stripe_account or '').strip().lower(), None)
 
 
 def broker_token(config, account, helpers, fresh=False, min_left=0):

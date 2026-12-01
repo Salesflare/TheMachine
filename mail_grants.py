@@ -22,6 +22,7 @@ import base64
 import json
 import os
 from pathlib import Path
+import time
 
 import message_seal
 import portable
@@ -140,7 +141,8 @@ def put(config, provider, email, token, handoff=None):
     name = _name(provider, email)
     if not isinstance(token, str) or not token or len(token) > 4096:
         raise ValueError('not a refresh token')
-    sealed = base64.b64encode(_sealer(config).seal(json.dumps({'for': name, 'token': token, **({'handoff': handoff} if handoff else {})}))).decode()
+    sealed = base64.b64encode(_sealer(config).seal(json.dumps({'for': name, 'token': token, 'at': int(time.time()),
+                                                                **({'handoff': handoff} if handoff else {})}))).decode()
     with _Locked(config):
         data = _read(config)
         data[name] = sealed
@@ -181,14 +183,29 @@ def held(config):
     return [tuple(name.split(':', 1)) for name in sorted(_read(config)) if not name.startswith(PENDING)]
 
 
-def forget(config, provider, email, revoke=True):
+def _kept_since(config, provider, email):
+    """When this sign-in was kept here (put, in seconds since the epoch). One kept by an older version has no time:
+    the file's last change stands in, which is never earlier than it was kept."""
+    at = (_record(config, provider, email) or {}).get('at')
+    if isinstance(at, (int, float)):
+        return at
+    try:
+        return path(config).stat().st_mtime
+    except OSError:
+        return time.time()
+
+
+def forget(config, provider, email, revoke=True, older_than=None):
     """Forget a sign-in here. Nothing is revoked at Google or Microsoft (the module docstring says why). Returns
     'forgotten', or None when nothing was kept. revoke: a disconnect the owner sees, which leaves a receipt (False for
-    internal cleanup); the name stays for the callers from before."""
+    internal cleanup); the name stays for the callers from before. older_than: only one kept here at least that many
+    seconds, looked at under the same lock as a setup's put, so one kept just now is never forgotten."""
     name = _name(provider, email)
     outcome = None
     with _Locked(config):
         data = _read(config)
+        if older_than is not None and name in data and time.time() - _kept_since(config, provider, email) < older_than:
+            return None
         if name in data or PENDING + name in data:
             outcome = 'forgotten'
             data.pop(name, None)

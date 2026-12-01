@@ -46,6 +46,29 @@ import timeutil
 import journal_scrub
 
 
+# The sign-ins a connection signed in from this Machine's dashboard keeps here (onboarding.connect_grant), which a
+# Disconnect forgets (FleetApp.forget_device_grant) and the start's sweep forgets when no connection uses them
+# (FleetApp.grant_sweep). Google Docs' own sign-in (a hosted Machine's) is not one of them.
+SWEPT_SIGNINS = ('google', 'microsoft', 'zoom', 'stripe', 'slack', 'google_meet', 'salesforce')
+GRANT_SWEEP_GRACE = 3600  # seconds a sign-in kept here is left alone by the sweep: a setup in another process may still save its account
+GRANT_SWEEP_EVERY = 6 * 3600  # the sweep after the start's: one left alone for its grace goes at a later one
+
+
+def signin_key(account):
+    """(provider, key) of the sign-in this connection reads with, as mail_grants keeps it: Stripe's account id, Slack's
+    team and user, else the address; None for one that has no such sign-in. Its transport is not looked at: a
+    connection of that service and address keeps the sign-in, as it always did."""
+    import slack_api
+    provider = fleet.SIGNIN_OF.get(account.get('service'))
+    # Docs and Teams for a Microsoft address read with the same sign-in as its Outlook mail and calendar
+    provider = {'microsoft_docs': 'microsoft', 'microsoft_teams': 'microsoft'}.get(provider, provider)
+    if provider not in SWEPT_SIGNINS:
+        return None
+    key = slack_api.key(account) if provider == 'slack' else account.get('stripe_account' if provider == 'stripe' else 'email')
+    key = str(key or '').strip().lower()
+    return (provider, key) if key else None
+
+
 def fleet_served(config):
     """The tailnet address `tailscale serve` proxies to this dashboard (onboarding.dashboard_served), or None: which of
     its Tailscale names answers, for the phone app's address (fleet.app_address)."""
@@ -516,38 +539,84 @@ class FleetApp:
         no longer restarts the app, which dropped them), and with grant (not on a hosted Machine, whose control plane
         keeps the sign-in) its refresh token is forgotten here (Google's revoked) and the control plane forgets this
         Machine had it, so nothing refreshes it again."""
-        import mail_grants
-        provider = {'microsoft_docs': 'microsoft', 'microsoft_teams': 'microsoft'}.get(fleet.SIGNIN_OF.get(account.get('service')),
-                                                                                       fleet.SIGNIN_OF.get(account.get('service')))
-        if account.get('transport') != 'broker' or provider not in ('google', 'microsoft', 'zoom', 'stripe', 'slack', 'google_meet', 'salesforce'):
+        signin = signin_key(account)
+        if account.get('transport') != 'broker' or signin is None:
             return
-        import slack_api
-
-        def signin_of(a):  # what the sign-in is kept under: Stripe's account id, Slack's team and user, else the address
-            return slack_api.key(a) if provider == 'slack' else str(a.get('stripe_account' if provider == 'stripe' else 'email') or '').lower()
-        email = signin_of(account)
-        # Docs and Teams for a Microsoft address read with the same sign-in as its Outlook mail and calendar
-        services = {s for s, p in fleet.SIGNIN_OF.items() if p == provider} | ({'docs', 'teams'} if provider == 'microsoft' else set())
-        if any(a.get('id') != account['id'] and a.get('service') in services and signin_of(a) == email for a in self.config.get('accounts', [])):
+        provider, email = signin
+        if any(a.get('id') != account['id'] and signin_key(a) == signin for a in self.config.get('accounts', [])):
             return
         if provider == 'slack':
+            import slack_api
             slack_api.forget_token(account)
         elif provider in ('google', 'google_meet'):
             import google_api
-            google_api.forget_tokens(email)
+            google_api.forget_tokens(provider, email)
         elif provider in ('zoom', 'stripe', 'salesforce'):
             getattr(load_connector(provider), 'forget_token', lambda key: None)(email)
-        if not grant:
-            return
+        if grant:
+            self.forget_signin(provider, email)
+
+    def forget_signin(self, provider, email, older_than=None):
+        """A sign-in no account uses any more, forgotten here (mail_grants) and at the control plane. older_than: only
+        one kept here at least that many seconds (grant_sweep), checked under the sign-ins' own lock. True if forgotten."""
+        import mail_grants
         try:
-            mail_grants.forget(self.config, provider, email)
+            gone = mail_grants.forget(self.config, provider, email, older_than=older_than) if older_than is not None \
+                else (mail_grants.forget(self.config, provider, email) or True)
         except (mail_grants.GrantError, OSError) as error:
             LOG.warning('sign-in not forgotten provider=%s error=%s', provider, type(error).__name__)
-        if getattr(self, 'fleet', None) is not None:
+            gone = older_than is None  # a Disconnect still tells the control plane; the sweep tries at the next start
+        if gone and getattr(self, 'fleet', None) is not None:
             try:
                 self.fleet.relay.call('POST', '/grant-forget', {'provider': provider, 'email': email}, timeout=30)
             except Exception as error:  # noqa: BLE001 - its token is gone here: the control plane can refresh nothing
                 LOG.warning('grant forget not sent provider=%s error=%s', provider, type(error).__name__)
+        return bool(gone)
+
+    def grant_sweep(self):
+        """Once after a start, on a paired self-hosted Machine: a sign-in kept here that no connection uses any more is
+        forgotten, as Disconnect does (forget_device_grant). Disconnect saves config.json first and forgets after, so a
+        stop between the two left the sign-in kept for good. Never one a setup may still be adding: not while a setup
+        runs here (under connect_lock, which a setup's start and Disconnect take), never one kept in the last
+        GRANT_SWEEP_GRACE (a terminal's `assistant connect` keeps the sign-in before it saves the account), and an
+        account in either the running config or config.json keeps it. Not on a hosted Machine: its control plane keeps
+        its sign-ins. Returns how many it forgot."""
+        import mail_grants
+        manage = str(self.config.get('manage_url') or '')
+        if manage.startswith('https://') or not self.config.get('database'):
+            return 0
+        with self.__dict__.setdefault('connect_lock', threading.Lock()):
+            if any(v.get('state') == 'running' for v in self.__dict__.setdefault('connect_sessions', {}).values()):
+                return 0
+            accounts = list(self.config.get('accounts') or [])
+            try:
+                saved = json.loads(self.config_path.read_text()).get('accounts') if getattr(self, 'config_path', None) else []
+            except (OSError, ValueError, AttributeError):
+                return 0  # a file being written, or unreadable: nothing is known to be unused
+            accounts += [a for a in saved or [] if isinstance(a, dict)]
+            used = {signin_key(a) for a in accounts} - {None}
+            try:
+                held = mail_grants.held(self.config)
+            except mail_grants.GrantError:
+                return 0
+            forgot = 0
+            for provider, email in held:
+                if provider in SWEPT_SIGNINS and (provider, email) not in used:
+                    forgot += self.forget_signin(provider, email, older_than=GRANT_SWEEP_GRACE)
+        if forgot:
+            LOG.info('sign-ins no connection uses forgotten: %d', forgot)
+        return forgot
+
+    def grant_sweep_worker(self):
+        """grant_sweep a minute after the start (the start's own work first), then every GRANT_SWEEP_EVERY. Never stops
+        the service."""
+        wait = 60
+        while not self.stop.wait(wait):
+            wait = GRANT_SWEEP_EVERY
+            try:
+                self.grant_sweep()
+            except Exception as error:  # noqa: BLE001 - tried again at the next round
+                LOG.warning('sign-in sweep error=%s', type(error).__name__)
 
     def fleet_connect_delivered(self, body):
         """A sign-in sealed for this paired Machine (fleet.py connects_round): connected the way the dashboard's

@@ -128,6 +128,7 @@ class ServeApp:
         if getattr(self, 'fleet', None):
             threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
         threading.Thread(target=self.retention_worker, daemon=True).start()
+        threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
         threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
         threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (run_import.py)
         threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (result_files.py)

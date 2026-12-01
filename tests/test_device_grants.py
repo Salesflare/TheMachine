@@ -15,6 +15,7 @@ from unittest.mock import patch
 import assistant
 import fleet
 import google_api
+import machine.app.fleet as assistant_fleet
 import mail_grants
 import network_crypto as nc
 import onboarding
@@ -306,6 +307,83 @@ class Dashboard(unittest.TestCase):
             app.action('connect_remove', {'account': 'acme-calendar'}, owner_dashboard=True)
         self.assertIsNone(mail_grants.get(app.config, 'google', 'dee@acme.example'))  # forgotten here, never revoked at Google
         self.assertIn(('POST', '/grant-forget', {'provider': 'google', 'email': 'dee@acme.example'}), app.fleet.relay.calls)
+
+    def cached(self):
+        """Access tokens kept in memory for the fixture address: Gmail's and Calendar's sign-in, and Meet's own."""
+        self.addCleanup(google_api._tokens.clear)
+        google_api._tokens.clear()
+        google_api._tokens.update({('google', 'dee@acme.example', 'gmail'): ('mail', 9e9), ('google', 'dee@acme.example', 'calendar'): ('cal', 9e9),
+                                   ('google_meet', 'dee@acme.example', 'meet'): ('meet', 9e9)})
+
+    def test_disconnecting_gmail_keeps_the_access_token_calendar_reads_with(self):
+        gmail = {'id': 'acme-gmail', 'service': 'gmail', 'email': 'dee@acme.example', 'transport': 'broker', 'boundary': 'work:Acme'}
+        app = self.app([gmail, {**gmail, 'id': 'acme-calendar', 'service': 'calendar'}])
+        self.cached()
+        with patch_everywhere(assistant, 'restart_self', return_value=False):
+            app.action('connect_remove', {'account': 'acme-gmail'}, owner_dashboard=True)
+        self.assertEqual(len(google_api._tokens), 3)  # the same sign-in: Calendar still reads with it
+
+    def test_disconnecting_meet_keeps_gmails_access_tokens_for_the_same_address(self):
+        gmail = {'id': 'acme-gmail', 'service': 'gmail', 'email': 'dee@acme.example', 'transport': 'broker', 'boundary': 'work:Acme'}
+        app = self.app([gmail, {**gmail, 'id': 'acme-meet', 'service': 'google_meet'}])
+        self.cached()
+        with patch_everywhere(assistant, 'restart_self', return_value=False):
+            app.action('connect_remove', {'account': 'acme-meet'}, owner_dashboard=True)
+        self.assertEqual(sorted(k[0] for k in google_api._tokens), ['google', 'google'])  # only Meet's own went
+
+    def kept_long_ago(self, app, provider, email):
+        with patch.object(mail_grants.time, 'time', return_value=mail_grants.time.time() - 2 * assistant_fleet.GRANT_SWEEP_GRACE):
+            mail_grants.put(app.config, provider, email, REFRESH)
+
+    def test_a_sign_in_left_by_a_stop_mid_disconnect_is_forgotten_after_the_start(self):
+        # Disconnect saves config.json, then forgets the sign-in: a stop between the two kept it for good
+        gmail = {'id': 'acme-gmail', 'service': 'gmail', 'email': 'dee@acme.example', 'transport': 'broker', 'boundary': 'work:Acme'}
+        app = self.app([gmail])
+        self.kept_long_ago(app, 'google', 'dee@acme.example')  # Gmail's, still used
+        self.kept_long_ago(app, 'zoom', 'gone@acme.example')  # its Zoom was disconnected, the stop came before the forget
+        self.assertEqual(app.grant_sweep(), 1)
+        self.assertEqual(mail_grants.held(app.config), [('google', 'dee@acme.example')])
+        self.assertIn(('POST', '/grant-forget', {'provider': 'zoom', 'email': 'gone@acme.example'}), app.fleet.relay.calls)
+        self.assertEqual(app.grant_sweep(), 0)  # a second run finds nothing
+
+    def test_the_sweep_never_forgets_a_sign_in_a_setup_may_still_be_adding(self):
+        app = self.app([])
+        mail_grants.put(app.config, 'google', 'new@acme.example', REFRESH)  # a terminal's setup kept it, its account not saved yet
+        self.kept_long_ago(app, 'microsoft', 'saved@acme.example')
+        # saved in config.json, not yet taken by the running app
+        app.config_path.write_text(json.dumps({**app.config, 'accounts': [{'id': 'o', 'service': 'outlook', 'email': 'saved@acme.example'}]}))
+        self.kept_long_ago(app, 'zoom', 'gone@acme.example')
+        app.connect_sessions = {'k': {'state': 'running'}}  # a setup on the dashboard
+        self.assertEqual(app.grant_sweep(), 0)
+        app.connect_sessions = {}
+        self.assertEqual(app.grant_sweep(), 1)
+        self.assertEqual(mail_grants.held(app.config), [('google', 'new@acme.example'), ('microsoft', 'saved@acme.example')])
+
+    def test_the_sweep_leaves_a_hosted_machines_sign_ins_to_its_control_plane(self):
+        app = self.app([])
+        app.config['manage_url'] = 'https://app.example/manage'
+        self.kept_long_ago(app, 'google', 'gone@acme.example')
+        self.assertEqual(app.grant_sweep(), 0)
+        self.assertEqual(mail_grants.held(app.config), [('google', 'gone@acme.example')])
+
+
+class TokenForget(unittest.TestCase):
+    def test_a_refresh_already_asking_never_keeps_its_token_after_a_disconnect(self):
+        # the refresh holds the connector's lock while it asks and keeps its answer: a forget that didn't wait for it
+        # ran first, and the token came back after the Disconnect
+        import threading
+        from machine.sources.connectors import load_connector
+        for name, key in (('zoom', 'owner@acme.example'), ('stripe', 'acct_1abc'), ('salesforce', 'owner@acme.example')):
+            with self.subTest(name):
+                module = load_connector(name)
+                module._lock.acquire()  # the refresh, asking
+                forgetting = threading.Thread(target=module.forget_token, args=(key,), daemon=True)
+                forgetting.start()
+                forgetting.join(0.2)
+                module._tokens[key] = ('fresh', 9e9)  # its answer, kept
+                module._lock.release()
+                forgetting.join(5)
+                self.assertNotIn(key, module._tokens)
 
 
 if __name__ == '__main__':
