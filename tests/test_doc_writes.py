@@ -318,16 +318,35 @@ class GoogleRequests(unittest.TestCase):
             return [(t.rstrip('\n'), what.get('spaceBelow', {}).get('magnitude'), 'spaceBelow' in what) for kind, t, what in made
                     if kind == 'updateParagraphStyle']
 
-        self.assertEqual(space({'after': 'Intro', 'insert': '- x\n- y\n- z'}),
-                         [('I', 10, True), ('x', 0, True), ('y', 0, True), ('z', 10, True)])
+        # the paragraph it follows keeps its own spacing
+        self.assertEqual(space({'after': 'Intro', 'insert': '- x\n- y\n- z'}), [('x', 0, True), ('y', 0, True), ('z', 10, True)])
         # the item it goes on from closes up, the new last item is spaced
         self.assertEqual(space({'after': 'two', 'insert': '- three'}), [('t', 0, True), ('three', 10, True)])
+        self.assertEqual(space({'after': 'two', 'insert': 'Para'}), [('Para', 10, True)])  # its list still ends there
         # put inside the list, it stays closed up
         self.assertEqual(space({'after': 'one', 'insert': '- half'}), [('o', 0, True), ('half', 0, True)])
+        # text that splits the list: the item above now ends its list
+        self.assertEqual(space({'after': 'one', 'insert': 'Between'}), [('o', 10, True), ('Between', 10, True)])
         # a heading gets its own style's spacing back, not the 10 pt it would inherit
-        self.assertEqual(space({'append': '## Next\nMore'}), [('A', 10, True), ('Next', None, False), ('More', 10, True)])
+        self.assertEqual(space({'append': '## Next\nMore'}), [('Next', None, False), ('More', 10, True)])
         made = w.google_requests(doc, w.resolve(snap, [{'append': '## Next'}]))
         self.assertIn('namedStyleType,spaceBelow', [r['updateParagraphStyle']['fields'] for r in made if 'updateParagraphStyle' in r])
+
+    def test_new_text_takes_the_docs_own_spacing_and_leaves_the_rest_alone(self):
+        """2026-12-01 review: in a doc spaced its own way (6 pt, from an import), an insert set its neighbor and itself to
+        10 pt: a paragraph the owner never asked to change, and mixed spacing."""
+        doc = gdoc(['Title', 'Alpha', 'Beta'])
+        for i, (named, below) in enumerate((('HEADING_1', 24), ('NORMAL_TEXT', 6), ('NORMAL_TEXT', 6)), 1):
+            doc['body']['content'][i]['paragraph']['paragraphStyle'] = {'namedStyleType': named, 'spaceBelow': {'magnitude': below, 'unit': 'PT'}}
+        snap = w.google_snapshot(doc, 'd')
+        for change, want in (({'after': 'Alpha', 'insert': 'New para\n- a\n- b'}, [('New para', 6), ('a', 0), ('b', 6)]),
+                             ({'after': 'Title', 'insert': 'Sub'}, [('Sub', 6)])):  # a heading's spacing isn't the doc's gap
+            made = w.google_requests(doc, w.resolve(snap, [change]))
+            self.assertEqual([(t.rstrip('\n'), what['spaceBelow']['magnitude']) for kind, t, what in looks(doc, made)
+                              if kind == 'updateParagraphStyle' and 'spaceBelow' in what], want)
+            # nothing but the new paragraphs is styled
+            self.assertFalse([r for r in made if 'updateParagraphStyle' in r and r['updateParagraphStyle']['range']['startIndex'] < doc['body']['content'][2]['endIndex']
+                              and change['after'] == 'Alpha'])
 
     def test_formatting_that_cant_be_done_well_is_refused_with_what_to_do(self):
         snap = w.google_snapshot(gdoc(['Plan', 'Launch in week 2.', '\tTabbed', 'End']), 'doc1')

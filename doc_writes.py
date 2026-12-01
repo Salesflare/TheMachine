@@ -750,19 +750,20 @@ def formatted_shape(paras, formats):
     return shape
 
 
-def styled(start, new, listed=False, space=False, then=(None, None)):
+def styled(start, new, listed=False, space=None, then=(None, None)):
     """The requests that give new paragraphs (google_lines), their text from document index `start` on, their own look:
     each one's heading or normal style, its list, plain text but for its marks. Inserted text takes the look of the text
     it follows (a list item's bullet, a bold end), so the rest is set back: bullets go only after a list item (listed).
-    `space` (a new doc, or text next to a spaced paragraph, followed by `then`): its normal paragraphs and each list's
-    last item get SPACE after them, the rest none, and headings their own style's (not the spacing they would inherit)."""
+    `space`, a gap (SPACE for a new doc; next to a spaced paragraph, the doc's own, followed by `then`): its normal
+    paragraphs and each list's last item get it after them, the rest none, and headings their own style's (not the
+    spacing they would inherit)."""
     ops, marks, runs, at = [], [], [], start
     shape = [(style, kind) for style, kind, _, _ in new] + [then]
     for i, (style, kind, text, found) in enumerate(new):
         end = at + utf16(text) + 1
         look, fields = {'namedStyleType': STYLE[style]}, 'namedStyleType'
         if space and style == 'p':
-            look, fields = {**look, 'spaceBelow': SPACE if spaced(shape, i) else NO_SPACE}, fields + ',spaceBelow'
+            look, fields = {**look, 'spaceBelow': space if spaced(shape, i) else NO_SPACE}, fields + ',spaceBelow'
         elif space:
             fields += ',spaceBelow'  # left out of look: back to the heading style's own
         ops.append({'updateParagraphStyle': {'range': _span(at, end), 'paragraphStyle': look, 'fields': fields}})
@@ -846,13 +847,16 @@ def google_requests(doc, changes):
             then = shape[k + 1] if k + 1 < len(shape) else (None, None)
             if then[1] and listed[k] and new[-1][1]:  # put in the middle of a list: its last new item goes on with it
                 then = (then[0], new[-1][1])
-            # new paragraphs take the spacing of the one they split from: next to a spaced paragraph, they get their own,
-            # and so does that paragraph, now followed by them (a list item that a new item goes on from, none)
-            space = bool(para.get('space') or (k + 1 < len(paras) and paras[k + 1].get('space')))
-            if space and shape[k][0] == 'p':
-                goes_on = bool(shape[k][1] and new[0][0] == 'p' and new[0][1])
-                ops.append({'updateParagraphStyle': {'range': _span(para['at'][0], para['at'][0] + 1),
-                                                     'paragraphStyle': {'spaceBelow': NO_SPACE if goes_on else SPACE}, 'fields': 'spaceBelow'}})
+            # new paragraphs take the spacing of the one they split from: next to a spaced normal paragraph, they get the
+            # doc's own gap (that paragraph's, else the next one's) by their place in it. The paragraph they follow keeps
+            # its spacing, but for its list: none when a new item goes on from it, the gap when it now ends its list
+            gap = next((paras[i]['space'] for i in (k, k + 1) if i < len(paras) and shape[i][0] == 'p' and paras[i].get('space')), 0)
+            space = {'magnitude': gap, 'unit': 'PT'} if gap else None
+            if space and shape[k][0] == 'p' and shape[k][1]:
+                goes_on = bool(new[0][0] == 'p' and new[0][1])
+                if goes_on or not para.get('space'):
+                    ops.append({'updateParagraphStyle': {'range': _span(para['at'][0], para['at'][0] + 1),
+                                                         'paragraphStyle': {'spaceBelow': NO_SPACE if goes_on else space}, 'fields': 'spaceBelow'}})
             steps.append(((at, 2 if 'append' in change else 1, order), ops + styled(at + 1, new, listed[k], space, then)))
     return looks + [op for _, ops in sorted(steps, key=lambda step: step[0], reverse=True) for op in ops]
 
@@ -890,7 +894,7 @@ def google_fill(body):
     """The batchUpdate requests that write a new doc's text into an empty Google Doc: its paragraphs, then their look
     (styled: headings, lists, marks)."""
     found = google_lines(body)
-    return [{'insertText': {'location': {'index': 1}, 'text': '\n'.join(text for _, _, text, _ in found)}}] + styled(1, found, space=True)
+    return [{'insertText': {'location': {'index': 1}, 'text': '\n'.join(text for _, _, text, _ in found)}}] + styled(1, found, space=SPACE)
 
 
 def google_upload(token, title, body, boundary='tm-doc-write-boundary'):
