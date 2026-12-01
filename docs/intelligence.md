@@ -472,7 +472,9 @@ the organization's role.
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).
 - **Open between you.** Open promises both ways (Done and Drop) and open to-dos on their signals (for a project also
-  to-dos with its name). Preparation context adds one "open:" part per person and project.
+  to-dos with its name). Preparation context adds one "open:" part per person and project, with only what is in the
+  to-do's area by the summary lines' rule (`graph.open_in_sides`): a Work to-do never carries a Personal promise,
+  to-do or fact, and the other way round. Its gap note's open promises follow the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
   (`person_summary.py`). See [Summaries](#summaries).
 - **Known about them.** The page is where facts about them live: all of them, apart from what is open, each with

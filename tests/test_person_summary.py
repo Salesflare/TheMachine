@@ -194,6 +194,42 @@ class PersonSummary(unittest.TestCase):
         self.assertIn('Legal reviews the contract next week.', prep)
         self.assertNotIn('birthday', prep)
 
+    def test_a_preparation_gets_only_what_is_open_with_them_in_its_area(self):
+        """The People lines and the gap note say what is open with a person by the summary lines' rule (sides_of,
+        todo_sides): a Work to-do never carries a Personal promise or to-do, nor a Personal one a Work promise or fact."""
+        e = self.events
+        with self.store.connect() as db:
+            at = timeutil.now()
+            db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) "
+                       "VALUES('theirs','Ann','bring the cake',NULL,?,?,'home','open',?,?)", (at, e[3], at, at))
+            add = "INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,area) VALUES(?,?,?,'',?,?,'pending',?,?)"
+            db.execute(add, ('h1', 'h1', 'Pick a party gift', json.dumps([e[3]]), '["home"]', at, None))
+            db.execute(add, ('h2', 'h2', 'Book the party venue', json.dumps([e[2]]), '["work"]', at, 'personal'))  # pinned Personal on the work mailbox
+            db.execute(add, ('w1', 'w1', 'Chase the signed contract', json.dumps([e[1]]), '["work"]', at, None))
+            db.execute(add, ('work', 'work', 'Reply to Ann on legal', json.dumps([e[2]]), '["work"]', at, None))
+            db.execute(add, ('home', 'home', 'Reply to Ann on the party', json.dumps([e[3]]), '["home"]', at, None))
+        self.app.gbrain_lines = lambda db, ids: ''
+        work, home = self.app.graph_lines('work'), self.app.graph_lines('home')
+        self.assertIn('you promised to send the contract', work)
+        self.assertIn('Chase the signed contract', work)
+        self.assertIn('known: Ann prefers calls before 10.', work)  # told on a Work to-do
+        for other in ('bring the cake', 'Pick a party gift', 'Book the party venue'):
+            self.assertNotIn(other, work)
+        self.assertIn('they promised to bring the cake', home)
+        self.assertIn('Pick a party gift', home)
+        for other in ('send the contract', 'Chase the signed contract', 'prefers calls'):
+            self.assertNotIn(other, home)
+        self.store.owner_user_ids = set()
+        gap_work, gap_home = self.app.gap_lines('work'), self.app.gap_lines('home')
+        self.assertIn('send the contract', gap_work)
+        self.assertNotIn('bring the cake', gap_work)
+        self.assertIn('bring the cake', gap_home)
+        self.assertNotIn('send the contract', gap_home)
+        with self.store.connect() as db:  # with no to-do to judge by, everything open, as before
+            everything = graph.context_lines(db, [e[2]])
+        self.assertIn('send the contract', everything)
+        self.assertIn('bring the cake', everything)
+
     def test_a_promise_is_in_the_area_the_review_placed_it_whatever_mailbox_it_came_on(self):
         sides = {'work': 'work', 'home': 'personal'}
         with self.store.connect() as db:

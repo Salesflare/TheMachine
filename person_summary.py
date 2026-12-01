@@ -522,15 +522,26 @@ def sides_of(db, sources, account_sides):
             else:
                 account = row and row['account_id']
         elif kind == 'F' and _table(db, 'facts') and _table(db, 'suggestions'):  # a fact: the area of the to-do it was told on
-            row = db.execute('SELECT s.account_ids FROM facts f JOIN suggestions s ON s.id=f.suggestion_id WHERE f.id=?', (number,)).fetchone()
-            for a in json.loads(row['account_ids'] or '[]') if row else ():
-                out.add(account_sides.get(a))
+            row = db.execute('SELECT suggestion_id FROM facts WHERE id=?', (number,)).fetchone()
+            out.update(todo_sides(db, row['suggestion_id'], account_sides) if row and row['suggestion_id'] else ())
             if any(c[1] == 'side' for c in db.execute('PRAGMA table_info(facts)')):  # a connected AI's fact: its own area
                 row = db.execute('SELECT side FROM facts WHERE id=?', (number,)).fetchone()
                 out.add(row and row['side'])
         if account:
             out.add(account_sides.get(account))
     return sorted(s for s in out if s)
+
+
+def todo_sides(db, todo_id, account_sides):
+    """The areas (work, personal) of a to-do: its accounts' areas, or Personal when it is pinned Personal (its area
+    column, todo_areas.py: the owner's own life on a work mailbox), as its label has it (facts.suggestion_scope).
+    account_sides: account id -> side."""
+    row = db.execute('SELECT * FROM suggestions WHERE id=?', (todo_id,)).fetchone() if _table(db, 'suggestions') else None
+    if not row:
+        return []
+    if 'area' in row.keys() and row['area'] == 'personal':
+        return ['personal']
+    return sorted({account_sides.get(a) for a in json.loads(row['account_ids'] or '[]')} - {None})
 
 
 def save(db, node_id, lines, evidence_at, account_sides, current=None, cleared=False, run=(None, None)):
