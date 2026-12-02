@@ -122,6 +122,31 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(checkpoint['since'], NOW)
         self.assertTrue(checkpoint['coverage_complete'])
 
+    def test_listed_summaries_zoom_has_no_summary_for_are_tried_once_per_catch_up(self):
+        # Listed, but answered 404 (not ready, or gone): never marked read, so without the catch-up's own list of what
+        # it tried the same ones filled every run again and the rest never came
+        many = [f'gone-{i}' for i in range(zoom.MAX_MEETINGS + 15)]
+        self.listed = {'summaries': [{'meeting_uuid': u, 'summary_last_modified_time': '2026-10-23T08:50:00Z'} for u in many], 'next_page_token': ''}
+        tried = []
+
+        def respond(request, timeout):
+            parts = urllib.parse.urlsplit(request.full_url).path.split('/')
+            if len(parts) == 5 and parts[2] == 'meetings' and parts[3].startswith('gone-'):
+                tried.append(parts[3])
+                raise urllib.error.HTTPError(request.full_url, 404, 'none', {}, None)
+            return self.respond(request, timeout)
+        patch('urllib.request.urlopen', side_effect=respond).start()
+        runs = []
+        for _ in range(5):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, False])
+        self.assertEqual(sorted(tried), sorted(many))  # each tried once
+        checkpoint = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertEqual(checkpoint['tried'], [])  # the next catch-up tries them again
+
     def test_a_checkpoint_keeps_its_order_so_the_trim_drops_the_oldest_reads(self):
         keys = sorted((zoom.source_id('summary', f'old-{i}') for i in range(3)), reverse=True)  # oldest first, names falling
         self.store.commit_page(ACCOUNT['id'], {'since': NOW, 'mode': 'incremental', 'seen': dict.fromkeys(keys, 'read')}, [])
