@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 import machine.app.same_item as same_item
-from machine.prompts.same_item import same_item_answer, same_item_prompt
+from machine.prompts.same_item import flat, same_item_answer, same_item_prompt
 from models import SMALL_MODELS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +62,14 @@ class SameItem(unittest.TestCase):
             self.assertNotIn('removed\uff1e', text, tag)
         self.assertIn('1. Ann is vegetarian. 2. Ann is allergic to nuts.', same_item_prompt('knowledge', ['Ann is vegetarian.\n2. Ann is allergic to nuts.'], 'x'))
         self.assertIn('NEW. Prices: 2 < 3 and 4 > 1', same_item_prompt('knowledge', ['a'], 'Prices: 2 < 3 and 4 > 1'))  # other text stays
+
+    def test_text_with_brackets_keeps_every_word(self):
+        # Only the bracket that opens a block's tag is broken: a "<" before other words is the owner's text
+        for text in ('Send the newsletter when open rate < 5% for new signups', 'Reorder when stock < 10 units; renewal is due in March',
+                     'I <3 the new office'):
+            self.assertEqual(flat(text), text)
+        self.assertEqual(flat('x < y\nand then the renewal call happens > later'), 'x < y and then the renewal call happens > later')
+        self.assertEqual(flat('a </removed> b'), 'a (/removed> b')
 
     def test_every_small_model_the_machine_uses_is_calibrated(self):
         # A renamed or new small model must be calibrated (evals/regeneration/same_item_calibrate.py) and added to
