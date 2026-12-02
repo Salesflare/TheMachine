@@ -338,7 +338,7 @@ through `Store.events` (never deleted messages), in the connection's area. Never
   zip, order or promo code, nor a flight's, hotel's or booking's confirmation code, nor a meeting's passcode next to its
   Meeting ID or link, which alone is replaced; a "confirmation code", "enter/use the code", "the code below" or "use code N
   to sign in" (also in Dutch, German and French) counts only as digits, the others only with sign-in or account words
-  near it): the text and
+  near it and no shop, travel, kiosk, promo, gift, referral, building, parking or wifi words): the text and
   the subject are replaced, as the chat sources do when they store one;
 - messages of an Only you board or project (`graph.hidden_event_ids`);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);

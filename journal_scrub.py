@@ -293,17 +293,21 @@ def _one_time(between):
 # invoice" are not sign-in codes. Enter and Use need a sign-in word near them (_SIGN_IN, 80 characters either side).
 _DIGITS = r'(?<![\w-])(?:\d{3}[ -]\d{3}|\d{4,8})(?![\w-]|[ .,/:]\d)'
 _ENTER = re.compile(r'(?<!\w)((?:enter|type|input|use)\s+(?:this|the|your)?\s*(?:following\s+)?(?:one[ -]time\s+)?code\s*'
-                    r'(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+                    r'(?:to\s+(?:sign[ -]?in|log[ -]?in|verify)\s*)?(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
 _USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _DIGITS + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify))', re.I)
 _CONFIRM = re.compile(r'(?<![\w-])(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
 # "Enter the code below to sign in:\n482913", Slack's "Your confirmation code is below ... signed in. 482-913"
-_BELOW = re.compile(r'(?<!\w)(code\s+(?:is\s+)?below(?!\w)[^\d]{0,120}?)(' + _DIGITS + r')', re.I)
+# (never a gift card's, promo's, referral's, building's, parking's or wifi's code: _NOT_BELOW in the words before it)
+_BELOW = re.compile(r'(?<![\w-])((?:[\w-]+\s+){0,3})(code\s+(?:is\s+)?below(?!\w)[^\d]{0,120}?)(' + _DIGITS + r')', re.I)
+_NOT_BELOW = (_NOT_ONE_TIME - {'confirmation'}) | {'building', 'parking', 'wifi', 'wi-fi', 'gate', 'entry', 'locker'}
 # "Use code 482913 to sign in", "Gebruik code N om in te loggen", "Geben Sie den Code N ein, um sich anzumelden",
-# "Saisissez le code N pour vous connecter": a sign-in word right after it (_SIGN_IN)
+# "Saisissez le code N pour vous connecter": a sign-in word right after it; never near shop or travel words (_SHOP)
 _VERB_CODE = re.compile(r'(?<!\w)((?:use|enter|type|gebruik|voer|geef|geben\s+sie|gib|verwende|verwenden\s+sie|nutze|nutzen\s+sie|'
                         r'saisissez|saisis|entrez|entre|utilisez|utilise|tapez)\s+(?:the|this|de|het|deze|den|diesen|le|ce)?\s*'
                         r'code\s+)(' + _DIGITS + r')(?=[^\d]{0,60}?(?:sign[ -]?in|log[ -]?in|verif|in te loggen|aan te melden|'
-                        r'anzumelden|einzuloggen|anmelden|connecter|connexion|identifier|vérifi))', re.I)
+                        r'um\s+(?:[\w-]+\s+){0,3}?(?:anzumelden|einzuloggen)|zum\s+anmelden|connecter|connexion|identifier|vérifi))', re.I)
+_SHOP = re.compile(r'(?i)(?<!\w)(?:checkout|check-out|discount|off|korting|bestelling|rabatt|warenkorb|kiosk|coupon|voucher|'
+                   r'promo|gift|cart|basket|winkelmand|panier|réduction)(?!\w)|\d\s?%')
 _SIGN_IN = re.compile(r'(?i)sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat|'
                       r'in te loggen|aan te melden|anzumelden|einzuloggen|connecter|connexion')
 _TRAVEL = re.compile(r'(?i)(?<!\w)(?:booking|booked|order|reservation|flight|hotel|trip|itinerary|airline|check-in|stay|ticket)s?(?!\w)')
@@ -399,12 +403,20 @@ def _codes(part):
     part = _CODE_AFTER.sub(lambda m: m.group(1) + m.group(2) + mark(CODE), part)
     part = _CODE_BEFORE.sub(lambda m: mark(CODE) + m.group(2) if _one_time(m.group(3)) else m.group(0), part)
     part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
-    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end()) else m.group(0), part)
+    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
+                      and not _shop(m) else m.group(0), part)
     part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)  # its own words say what it is for
-    part = _VERB_CODE.sub(lambda m: m.group(1) + mark(CODE), part)
-    part = _BELOW.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
+    part = _VERB_CODE.sub(lambda m: m.group(0) if _shop(m) else m.group(1) + mark(CODE), part)
+    part = _BELOW.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
+                      and not {w.casefold().strip('.,') for w in m.group(1).split()} & _NOT_BELOW
                       and not _TRAVEL.search(m.string[max(m.start() - 80, 0):m.end()]) else m.group(0), part)
     return _CONFIRM.sub(lambda m: m.group(0) if _TRAVEL.search(m.string[max(m.start() - 80, 0):m.start()]) else m.group(1) + mark(CODE), part)
+
+
+def _shop(match, reach=80):
+    """Shop or travel words near a code (checkout, 10% off, a kiosk, a booking): a discount's or a door's code"""
+    around = match.string[max(match.start() - reach, 0):match.end() + reach]
+    return _SHOP.search(around) is not None or _TRAVEL.search(around) is not None
 
 
 def _near(text, words, before, after, step):

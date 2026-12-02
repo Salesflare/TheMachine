@@ -1743,7 +1743,8 @@ class Codes(unittest.TestCase):
                      'Your Apple ID Code is: 482913', 'To verify your identity, use the following code: 482913',
                      'Enter the code below to sign in:\n482913', 'Use code 482913 to sign in',
                      'Gebruik code 482913 om in te loggen', 'Geben Sie den Code 482913 ein, um sich anzumelden',
-                     'Saisissez le code 482913 pour vous connecter',
+                     'Saisissez le code 482913 pour vous connecter', 'Use this code to log in: 482913',
+                     'Verwenden Sie den Code 482913 zum Anmelden',
                      "Your confirmation code is below. Enter it in your open browser window and we'll help you get signed in.\n482-913"):
             self.assertTrue(ai_access.has_code(text), text)
             self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
@@ -1753,6 +1754,22 @@ class Codes(unittest.TestCase):
                      'Your discount code is below. Use it at checkout.\n4711',
                      'Your flight check-in code is below, sign in to the app.\n4711'):
             self.assertFalse(ai_access.has_code(text), text)
+
+    def test_shop_promo_and_door_codes_stay_readable(self):
+        # a sign-in word nearby ("Log in to your account") never makes a shop's, a promo's or a kiosk's code a sign-in code
+        for text in ('Use code 2025 at checkout for 25% off. Not you? Log in to your account',
+                     'Use the code 4711 to get 10% off. Manage your account settings.',
+                     'Gebruik code 4711 bij je volgende bestelling. Log in op je account.',
+                     'Verwenden Sie den Code 2025 im Warenkorb. Zum Konto anmelden',
+                     'Your gift card code is below. Sign in to your account to redeem it.\n4711',
+                     'Your promo code is below. Log in to your account to use it.\n2025',
+                     'Your referral code is below. Sign in to share it.\n4711',
+                     'Your building code is below. Sign in to the tenant portal.\n4711',
+                     'Your wifi code is below, log in to the guest network.\n4711',
+                     'Use the code 4711 at the self check-in kiosk',
+                     'use code 4711 when you log in to the visitor kiosk'):
+            self.assertFalse(ai_access.has_code(text), text)
+            self.assertIn('4711' if '4711' in text else '2025', ai_access.journal_scrub.text(text), 'the run journal keeps it too')
 
     def test_travel_confirmations_stay_readable(self):
         for title, body, code in (('Your flight to Lisbon', 'Your confirmation code is QX7Z29. Check in online.', 'QX7Z29'),
