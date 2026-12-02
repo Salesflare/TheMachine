@@ -310,7 +310,8 @@ class FollowUpsApp:
                 draft = drafts[0] if len(drafts) == 1 else None
                 attempt = db.execute('SELECT 1 FROM action_jobs WHERE suggestion_id=?', (f['suggestion_id'],)).fetchone()
                 repeated = bool(draft) and follow_ups.repeats(draft.get('body'), follow_ups.earlier_texts(db, f['project_id']))
-                if follow_ups.may_send_alone(settings, is_careful, draft, f['channel'], attempt, repeated):
+                known = follow_ups.participants(db, f['project_id']) if draft and f['channel'] == 'email' else None
+                if follow_ups.may_send_alone(settings, is_careful, draft, f['channel'], attempt, repeated, known):
                     todo.append((f['suggestion_id'], draft['revision']))
         for sid, revision in todo:
             try:

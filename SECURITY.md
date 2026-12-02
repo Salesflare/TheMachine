@@ -100,7 +100,15 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 ### Sends
 
 - Messages go out through exact owner-approved Send actions. A complete Telegram draft can be sent directly from its
-  to-do. Explicit owner requests use `send_now` where supported.
+  to-do. Explicit owner requests use `send_now` where supported: from the to-do's own run, which the service ties to
+  the owner's message that started it, or from the owner's own chat within 30 minutes of their last message there. A
+  signal review, a heartbeat, a profile or routine turn, or another to-do's run never sends with it.
+- A to-do prepared ahead (nobody asked yet) never sends: the service refuses its OpenClaw `message` calls and the command
+  lines of the programs that send for The Machine (gog's Gmail send, reply and forward, the LinkedIn and X readers'
+  send, wacli, signal-cli, `openclaw message`), and the run saves a draft instead. Clicks and typing in the browser are
+  not checked: there, only the run's instructions keep it from pressing Send.
+- Send without asking for follow-ups sends an email only to people already in that project's emails; a draft to anyone
+  else waits for the owner's Send.
 - WhatsApp, Telegram chats and Signal chats keep a confirmation on the to-do. Telegram and Signal sends go through their
   mirror's outbox, keyed by the approved action, and the mirror refuses a row without one.
 - A send with an unknown outcome is reconciled, never blindly repeated.

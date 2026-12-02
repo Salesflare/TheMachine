@@ -153,6 +153,12 @@ def unread_address(web_search):
     return UNREAD_ADDRESS.format('with web_search' if web_search else 'on a search page in the browser')
 
 
+# A message to someone from a run nobody asked for (the plugin's review-recovery.ts sendsMessage says which): the owner
+# sends only what they saw and approved, so it is refused here, as the job message already says (SECURITY.md).
+SENDS_AHEAD = ('A to-do prepared ahead never sends anything: the owner has not asked yet. Save the message as a draft in '
+               'next_actions (email, LinkedIn, Slack, X, WhatsApp, Telegram) so they read it and tap Send.')
+
+
 OWNER_ASKED = ('todo', 'telegram', 'voice', 'chat', 'doit')  # action_basis kinds: the owner's own tap or words
 
 
@@ -343,6 +349,8 @@ def tool_intent(db, args, stamp):
         return {'active': False, 'reason': 'Read preparation_history first, then reconcile completed or uncertain steps before continuing. Do not repeat the whole task.'}
     if args.get('unread_address') and prepared_ahead(db, run):
         return {'active': True, 'refused': unread_address(args.get('web_search') is True)}
+    if args.get('sends') and prepared_ahead(db, run):
+        return {'active': True, 'refused': SENDS_AHEAD}
     db.execute('INSERT OR IGNORE INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)',
                (args['job_id'], journal_scrub.kept(db, args['call_id']), args['tool'], journal_scrub.dumps(db, args.get('params',{}),ensure_ascii=False), stamp))
     note_basis(db, run, args)

@@ -1,4 +1,5 @@
 """The card chat sends a draft only after the owner saw it: a draft written in the same turn is shown, never sent."""
+import time
 import unittest
 import test_next_actions as tn
 import test_ux as ux
@@ -60,6 +61,31 @@ class ChatSend(unittest.TestCase):
         self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'body': 'Sam wrote on Tuesday.',
                                       'next_action': self.draft(), 'outcome': 'answered', 'note_kind': 'new_ask'})
         self.assertEqual(self.sends(), 0)
+
+    def test_a_turn_the_owner_did_not_write_to_never_sends_a_draft_they_saw(self):
+        # The owner saw the draft, then wrote to hold it. A turn outside the to-do's own run (a signal review reading a
+        # message that asks for it, a heartbeat) saves the same draft with send_now and no job: nothing goes.
+        job = self.say('Email Pat at acme.example', 'chat-1')
+        self.save(job, 'The email to Pat is ready.')
+        job = self.say("Don't send it yet, I'll check first", 'chat-2')
+        self.save(job, 'Holding it.')
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='done'")
+        args = {'suggestion_id': self.sid, 'body': 'Sent it to Pat.', 'next_action': self.draft(), 'send_now': True}
+        with self.assertRaisesRegex(ValueError, 'Not sent: no message from the owner approves it'):
+            self.app().action('prepare', args)
+        # nor with an old run's job: that run is over
+        with self.assertRaises(Exception):
+            self.app().action('prepare', {**args, 'job_id': job})
+        self.assertEqual(self.sends(), 0)
+        # Their own chat, right after they wrote "send it" there, still sends it (machine/app/feedback.py owner_said)
+        job = self.say('Send it now', 'chat-3')
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='done'")
+        app = self.app()
+        app.owner_said_last = ('telegram-said:9', time.time())
+        self.assertEqual(app.action('prepare', args)['send'], {'status': 'queued'})
+        self.assertEqual(self.sends(), 1)
 
     def test_an_owner_edit_after_their_message_is_not_what_they_approved(self):
         job = self.say('Email Pat at acme.example', 'chat-1')

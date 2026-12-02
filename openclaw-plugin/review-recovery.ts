@@ -190,6 +190,42 @@ export function preparationReadOnly(event: any) {
   return name==='web_search' || name==='web_fetch';
 }
 
+// A step that sends a message to someone through the owner's accounts: the OpenClaw message tool (anything but a read),
+// or a command line of the programs that send for The Machine's own Send (gog's Gmail send, reply or forward, the
+// LinkedIn and X readers' send, wacli, signal-cli, openclaw message). The service refuses it in a to-do prepared ahead
+// (nobody asked yet: preparation_state.tool_intent); Do it and the owner's chats are not checked. Pages the browser
+// changes are not covered here (SECURITY.md).
+const MESSAGE_READS = new Set(['read', 'search', 'reactions', 'list-pins', 'permissions', 'channel-info', 'channel-list',
+  'member-info', 'role-info', 'emoji-list', 'sticker-search', 'event-list', 'thread-list']);
+const SENDING_PROGRAMS = /^(?:linkedin[-_]inbox|x[-_]inbox)(?:\.py)?$/;
+const base = (token: string) => token.replace(/^.*\//, '');
+function stageSends(stage: string[]) {
+  let at = 0;
+  while (at < stage.length && (/^\w+=/.test(stage[at]) || ['env', 'sudo', 'nohup', 'exec', 'command'].includes(base(stage[at])))) at++;
+  if (base(stage[at] || '') === 'timeout') at += 2;
+  let program = base(stage[at] || '');
+  let rest = stage.slice(at + 1);
+  if (/^(?:python[\d.]*|node)$/.test(program)) {
+    const script = rest.findIndex(token => !token.startsWith('-'));
+    program = base(rest[script] || '');
+    rest = rest.slice(script + 1);
+  }
+  const words = rest.filter(token => !token.startsWith('-'));
+  if (program === 'gog') return words.slice(0, 6).some(word => /^(?:send|reply|forward)$|\.send$/.test(word));
+  if (SENDING_PROGRAMS.test(program) || program === 'wacli' || program === 'signal-cli') return words.includes('send');
+  if (program === 'openclaw') {
+    const at = words.indexOf('message');
+    return at >= 0 && at < 2 && !MESSAGE_READS.has(words[at + 1] || 'read');
+  }
+  return false;
+}
+export function sendsMessage(event: any) {
+  const name = plainToolName(event.toolName), params = event.params || {};
+  if (name === 'message') return !MESSAGE_READS.has(String(params.action || 'send'));
+  if (!SHELL_TOOLS.has(name)) return false;
+  return commandStages(commandText(params)).some(stageSends);
+}
+
 // Keep HTTP journal records below the service's 64 KB envelope. Full oversized
 // outputs remain in the retained agent transcript; a missing suffix is never
 // treated as a negative receipt or permission to replay an operation.
@@ -543,12 +579,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
     if (preparationSession(ctx.sessionKey) && !codeModeRunner(event,ctx) && !toolSearchRunner(event)) {
       const job_id=ctx.runId || event.runId || sessionRuns.get(ctx.sessionKey);
       if (job_id) {
-        // An address this run didn't read and that could carry what it read: the service refuses it in a to-do prepared
-        // ahead (nobody asked yet), never in Do it or the owner's chat (preparation_state.tool_intent).
+        // An address this run didn't read and that could carry what it read, or a message sent to someone (sendsMessage):
+        // the service refuses it in a to-do prepared ahead (nobody asked yet), never in Do it or the owner's chat
+        // (preparation_state.tool_intent).
         const unread=outboundCheck(ctx.sessionKey,plainToolName(event.toolName),event.params,ownerDomains());
         const admitted=await call('preparation_tool_intent',{job_id,call_id:ctx.toolCallId || event.toolCallId || `${event.toolName}:${JSON.stringify(event.params)}`,
           tool:plainToolName(event.toolName),tool_action:typeof event.params?.action==='string' ? event.params.action : null,
-          params:journalValue(event.params),read_only:preparationReadOnly(event),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
+          params:journalValue(event.params),read_only:preparationReadOnly(event),...(sendsMessage(event) ? {sends:true} : {}),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
         if (!admitted.active) return {block:true,blockReason:admitted.reason || 'This task is no longer running. End this turn.'};
         if (admitted.refused) return {block:true,blockReason:String(admitted.refused)};
         ahead=admitted.ahead===true;
