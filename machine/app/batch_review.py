@@ -10,11 +10,10 @@ suggest, looks_handled, promise (a refund too), remember_fact, handoff_on_it, gr
 finish_analysis, each under the run's stamp (run_stamp.bound), so dedupe, the newer-message and automated-mail checks,
 Work or Personal, Work Fleet sharing, the proposal log and the run record stay the one place they are. What a check
 told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. An answer entry
-in the wrong shape is told back too, never a reason to fail the run; a team verdict shared_graph.judge can't take is
-left out (the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
-messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. A refused
-finish is told back once, about messages of the claim the model was shown; refused again, it finishes without the moves
-and project labels, whose messages wait for a later review. Signals the
+in the wrong shape is told back too, never a reason to fail the run, apart from moves and team entries (MalformedAnswer:
+the finish would mark their messages reviewed without them); a team verdict shared_graph.judge can't take is left out
+(the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
+messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. Signals the
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
@@ -64,9 +63,6 @@ CALL_TIMEOUT = 300
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
 FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
-MAX_MOVES = 60       # moves a run keeps, at most; one past it waits for a later review
-REFUSAL_CHARS = 1500  # a refused finish as it is told back, at most
-ECHO_CHARS = 20000   # a follow-up repeats the answer it is about only up to this size
 clock = time.monotonic
 
 
@@ -79,9 +75,9 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
+# A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
+STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund')
-# Keys of a move the answer may give (stages), passed to finish_analysis as they are
-STAGE_KEYS = ('project', 'board', 'stage', 'stages', 'reason', 'event_id', 'next', 'org', 'done', 'condition', 'proof', 'url')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 
@@ -104,19 +100,9 @@ def chunks(views, size=BATCH_SIGNALS, chars=BATCH_CHARS):
     return out + ([current] if current else [])
 
 
-def message_id(value):
-    """A message id as an answer gives it (a number, or ASCII digits as text), else None. The one parser for the
-    answer's ids: str.isdigit() also passes "\u00b9", which int() refuses."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value if value >= 0 else None
-    return int(value) if isinstance(value, str) and re.fullmatch(r'[0-9]{1,18}', value) else None
-
-
 def ids_in(value):
-    """The message ids in an answer's list (message_id)."""
-    return [i for i in map(message_id, value) if i is not None] if isinstance(value, list) else []
+    """The message ids in an answer's list (numbers, or digits as text)."""
+    return [int(i) for i in value if str(i).isdigit()] if isinstance(value, list) else []
 
 
 def picked(item, keys):
@@ -143,13 +129,12 @@ def message_ids(item):
     """The message ids an answer entry names (event_ids, event_id), whatever its shape."""
     if not isinstance(item, dict):
         return set()
-    return set(ids_in(item.get('event_ids'))) | ({message_id(item.get('event_id'))} - {None})
+    return set(ids_in(item.get('event_ids'))) | ({int(item['event_id'])} if str(item.get('event_id') or '').isdigit() else set())
 
 
 def explained(answer):
     """The message ids the answer gives a no_todo with a why for (as Answers.add keeps them)."""
-    return {message_id(e.get('event_id')) for e in entries(answer, 'no_todo') if message_id(e.get('event_id')) is not None
-            and str(e.get('why') or '').strip()}
+    return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
 
 
 def batched_run(db, run_id):
@@ -195,45 +180,39 @@ def place(frame):
     return f"{frame['file']}:{frame['line']}:{frame['function']}" if frame else '-'
 
 
+class MalformedAnswer(ValueError):
+    """An answer whose moves (stages) or team entries are in a shape finish_analysis can't be trusted with: the run
+    fails (batch_failed) and the next run, an agent turn, reviews its claim, instead of a finish that would mark those
+    messages reviewed without them."""
+
+
 class Answers:
-    """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones, never
-    change them. Only messages of the run's claim count (claimed): a newer message a follow-up showed as context is
-    evidence for a to-do, never an entry the finish would refuse."""
+    """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
 
     def __init__(self, used=None):
         self.used = [] if used is None else used  # what each answered call used (model_service.counted)
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
-        self.claimed = None  # the claim's message ids (batch_review_claim); None: every message a call showed
 
     def add(self, answer, batch):
-        batch = set(batch) if self.claimed is None else set(batch) & self.claimed
+        for key, text in (('stages', STAGE_TEXT), ('team', ('line', 'group'))):
+            got, other = shaped(answer, key)
+            if other or any(e.get(k) is not None and not isinstance(e[k], str) for e in got for k in text):
+                raise MalformedAnswer(key)  # the key only: never the answer's text
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
             for entry in entries(answer, key):
-                event = message_id(entry.get('event_id'))
-                if event in batch and str(entry.get('why') or '').strip():
-                    into[event] = {'event_id': event, 'why': str(entry['why'])}
+                if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
+                    into[int(entry['event_id'])] = {'event_id': int(entry['event_id']), 'why': str(entry['why'])}
         for entry in entries(answer, 'team'):
             # a verdict shared_graph.judge can't take is no verdict: that thread stays the owner's until a review judges it
-            event = message_id(entry.get('event_id'))
-            if event in batch and entry.get('share') in shared_graph.VERDICTS:
-                self.team[event] = {**entry, 'event_id': event}
-        for entry in entries(answer, 'stages'):
-            move = {**picked(entry, STAGE_KEYS), 'event_id': message_id(entry.get('event_id'))}
-            if move['event_id'] not in batch or move in self.stages:  # the same move again is made once
-                continue
-            if len(self.stages) >= MAX_MOVES:  # past the cap: its message waits for a later review
-                self.defer.add(move['event_id'])
-                continue
-            self.stages.append(move)
+            if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and entry.get('share') in shared_graph.VERDICTS:
+                self.team[int(entry['event_id'])] = {**entry, 'event_id': int(entry['event_id'])}
+        self.stages += [s for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
         if isinstance(answer.get('projects'), dict):
             for name, ids in answer['projects'].items():
-                kept, label = [i for i in ids_in(ids) if i in batch], graph.project_name(name)
-                if label:
-                    self.projects.setdefault(label, []).extend(kept)
-                elif isinstance(name, str) and name.strip():  # a name finish_analysis would refuse: they wait for a later review
-                    self.defer.update(kept)
+                if isinstance(name, str) and name.strip():
+                    self.projects.setdefault(name.strip(), []).extend(i for i in ids_in(ids) if i in batch)
         if isinstance(answer.get('read'), dict):
             for group, ids in answer['read'].items():
                 if isinstance(group, str):
@@ -242,18 +221,14 @@ class Answers:
         if isinstance(answer.get('summary'), str) and answer['summary'].strip():
             self.summary.append(' '.join(answer['summary'].split())[:300])
 
-    def finish(self, analysis_id, ids, host, bare=False):
-        """finish_analysis's args. bare: without the moves and project labels, whose messages then wait for a later
-        review (unreviewed), for a finish refused again after its one retry (batch_review_claim)."""
+    def finish(self, analysis_id, ids, host):
         projects = {n: sorted(set(v)) for n, v in self.projects.items() if v}
-        defer = self.defer | ({m['event_id'] for m in self.stages} | {i for v in projects.values() for i in v} if bare else set())
-        stages, projects = ([], {}) if bare else (self.stages, projects)
-        released = sorted(set(ids) & self.released - defer)
+        released = sorted(set(ids) & self.released - self.defer)
         return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.',
-                'reviewed_ids': [i for i in ids if i not in defer and i not in self.released],
+                'reviewed_ids': [i for i in ids if i not in self.defer and i not in self.released],
                 **({'_released_ids': released} if released else {}),
                 'no_todo': list(self.no_todo.values()), **({'replies': list(self.replies.values())} if self.replies else {}),
-                **({'projects': projects} if projects else {}), **({'stages': stages} if stages else {}),
+                **({'projects': projects} if projects else {}), **({'stages': self.stages} if self.stages else {}),
                 **({'team': list(self.team.values())} if self.team else {}), **({'read': self.read} if self.read else {}), **host}
 
 
@@ -360,7 +335,6 @@ class BatchReviewApp:
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look)
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
-        answers.claimed = set(ids)
         for n, part in enumerate(chunks(views)):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
@@ -368,29 +342,18 @@ class BatchReviewApp:
                 continue
             prompt = batch_prompt(accounts, part, status, claim, **context)
             self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
-        bare = False
+        args = answers.finish(claim['analysis_id'], ids, host)
         try:
-            done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
-        except ValueError as refusal:  # a board reply, a waiting to-do or a move left as it was: told back once
+            done = self.action('finish_analysis', args)
+        except ValueError as refusal:  # a board reply or a waiting to-do left as it was: told back once
             if clock() >= deadline:
                 raise
-            # only what the model was shown of the claim: a message the run released (its cap or deadline) is never answered here
-            shown = set(ids) - answers.released
-            named = {int(i) for i in re.findall(r'\b([0-9]+)\b', str(refusal)) if int(i) in shown}
-            part = [v for v in views if v.get('id') in named] or [v for v in views if v.get('id') in shown][:BATCH_SIGNALS]
+            named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
+            part = [v for v in views if v.get('id') in named] or views[:BATCH_SIGNALS]
             prompt = batch_prompt(accounts, part, status, claim, **context)
-            self.batch_round(prompt, model, shown, answers, run_id, session, accounts, told=[str(refusal)[:REFUSAL_CHARS]], deadline=deadline)
-            try:
-                done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
-            except ValueError:
-                if not (answers.stages or answers.projects):
-                    raise
-                # refused again: the moves and labels can't be told apart from the rest safely, so the finish goes without
-                # them and their messages wait for a later review (the next run, an agent turn when this one fails too)
-                bare = True
-                done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host, bare=True))
-        LOG.info('batch review signals=%s deferred=%s not_saved=%s moves=%s without_moves=%s', len(ids), len(answers.defer),
-                 len(done.get('not_saved') or ()), len(answers.stages), int(bare))
+            self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
+            done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
+        LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
 
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
@@ -413,8 +376,7 @@ class BatchReviewApp:
             rounds += 1
             shown = self.batch_events(accounts, newer) if newer else []
             batch |= {v['id'] for v in shown if isinstance(v.get('id'), int)} & set(newer)
-            echo = encoded(answer)  # repeated only when short: a long one is the call's own last output anyway
-            again = prompt + ('\n\nYour answer: ' + echo if len(echo) <= ECHO_CHARS else '') + follow_up(told) + (
+            again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
                 '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
             try:
                 answer = self.batch_ask(again, model, deadline, answers.used)
@@ -478,13 +440,12 @@ class BatchReviewApp:
         for entry in entries(answer, 'handoffs_taken'):
             call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id')}")
         for entry in entries(answer, 'roles'):  # who someone is to the owner, as a message of the batch shows it
-            event = message_id(entry.get('event_id'))
-            if event not in batch:
+            if not str(entry.get('event_id') or '').isdigit() or int(entry['event_id']) not in batch:
                 continue
-            node = self.batch_role_node(event, entry.get('who'))
+            node = self.batch_role_node(int(entry['event_id']), entry.get('who'))
             if node and str(entry.get('role') or '').strip():
-                call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': event,
-                               'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or event}")
+                call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
+                               'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
 
     def batch_role_node(self, event_id, who=None):

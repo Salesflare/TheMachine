@@ -707,15 +707,27 @@ class ReviewApp:
         result = receipt.get('status', 'unavailable')
         if result == 'admitted' and request.get('_memory'):  # what the admitted start read of what was learned
             memory_use.record(self.store, 'review', request['_memory'], run['run_id'])
-        notes = []  # the log lines and error reports of a run's end: after its state is saved, so none can keep the run open
+        # The run's record, log lines and error reports of its end (notes): after its state is saved and its claim given
+        # back, so none of them can leave the run starting or the claim running. One that fails is reported by its
+        # type and place only.
+        notes = []
         try:
             return self.review_end(run, result, receipt, batch, offered_edits, expired, action, stamp, notes)
         finally:
             for note in notes:
                 try:
                     note()
-                except Exception:  # noqa: BLE001 (best effort: the run's end is saved already)
-                    pass
+                except Exception as error:  # noqa: BLE001 (best effort: the run's end is saved already)
+                    self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
+
+    def review_stamp(self, run_id, error):
+        with self.store.connect() as db:
+            run_stamp.models(db, run_id, REVIEW_SESSION_PREFIX + run_id, self.config.get('agent_db') or AGENT_DB, now())
+            run_stamp.failed(db, run_id, error)
+
+    def review_recheck(self):
+        with self.store.connect() as db:
+            model_check.ask_recheck(db)
 
     def review_end(self, run, result, receipt, batch, offered_edits, expired, action, stamp, notes):
         """review_step's end: the run's state as the receipt says, saved in one transaction; what to log and report
@@ -756,9 +768,9 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one failed
-                run_stamp.models(db, run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'], self.config.get('agent_db') or AGENT_DB, now())
-                run_stamp.failed(db, run['run_id'], error)
+                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # failed; after the run's end is saved, like the reports below
+                notes.append(lambda: self.review_stamp(run['run_id'], error))
                 # Terminal runtime proof makes its unfinished claim immediately
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).
@@ -788,7 +800,7 @@ class ReviewApp:
                     # limit or a dropped connection says what it is already. A failure on the batch itself is checked too:
                     # only an AI that answers lets review_split set a signal aside.
                     if error == 'runtime_error' or on_batch:
-                        model_check.ask_recheck(db)
+                        notes.append(self.review_recheck)
                     saved = db.execute("SELECT count(*) FROM analyses WHERE owner_run=? AND owner_session=? AND status='complete'",
                                        (run['run_id'],REVIEW_SESSION_PREFIX+run['run_id'])).fetchone()[0]
                     line = ('review runtime outcome=%s error=%s phase=%s saved_claims=%s' + (' reason=%s' if reason else '') + (' counted=ok' if status == 'ok' else ''),

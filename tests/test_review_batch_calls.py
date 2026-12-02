@@ -3,6 +3,7 @@ still happens when it goes as batched calls, through the same actions. The model
 import datetime as dt
 import importlib.util
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -466,7 +467,7 @@ class BatchedReview(unittest.TestCase):
         model = Model({'todos': sign, 'handoffs_taken': 'x', 'facts': [None], 'roles': ['x'],  # one object, text, no objects
                        'no_todo': [{'event_id': str(ids['two']), 'why': 'Nothing'}, {'event_id': 999999, 'why': 'Not ours'}, 'junk'],
                        'defer': ['x', 999999, ids['three']], 'team': [{'event_id': 999999, 'share': 'client', 'line': 'Not ours'}],
-                       'projects': {'P': 'not a list', 'Q': [999999]}, 'stages': 'none', 'summary': ['not text']},
+                       'projects': {'P': 'not a list', 'Q': [999999]}, 'summary': ['not text']},  # stages: test_moves_or_team_lines_in_another_shape_...
                       {'todos': [sign]})
         result, runner = self.review(model)
         self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
@@ -583,27 +584,6 @@ class BatchedReview(unittest.TestCase):
     def moves(self):
         return self.rows('SELECT p.name,m.stage,m.event_id FROM project_moves m JOIN projects p ON p.id=m.project_id ORDER BY m.id')
 
-    def test_a_finish_refused_after_its_one_retry_goes_without_moves_and_their_messages_wait(self):
-        # a move the store refuses (a board the owner has none of) fails the finish; told back once, without the answer;
-        # refused again, the finish goes without the moves and labels, and the messages they cited wait for a later review
-        self.board()
-        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Trial', 'Trial started'),
-                          message('three', 'Lunch', 'Lunch on Friday?'))
-        good = {'project': 'Order', 'board': 'Deals', 'stage': 'Lead', 'reason': 'They ordered', 'event_id': ids['one']}
-        bad = {'project': 'Trial', 'board': 'Nope', 'stage': 'Lead', 'reason': 'Trial started', 'event_id': ids['two']}
-        quiet = [{'event_id': i, 'why': 'Noted ' + 'x' * 30000} for i in ids.values()]
-        model = Model({'no_todo': quiet, 'stages': [good, bad], 'projects': {'Order': [ids['one']]}}, {})
-        result, runner = self.review(model)
-        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))  # exactly one retry
-        self.assertIn('No board named', model.prompts[1])
-        self.assertNotIn('xxxxxxxxxx', model.prompts[1])  # the answer is not echoed back
-        self.assertTrue(self.app.batch_review_on())
-        self.assertEqual(self.moves(), [])
-        self.assertEqual(self.rows('SELECT count(*) n FROM event_projects')[0]['n'], 0)
-        left = self.rows('SELECT source_id FROM events WHERE analyzed_version<version ORDER BY source_id')
-        self.assertEqual([r['source_id'] for r in left], ['one', 'two'])  # pending; the third one is reviewed
-        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
-
     def test_a_refused_finish_leaves_no_move_made_and_the_retry_makes_it_once(self):
         # finish_analysis made the moves, then refused for a board reply (the move made the message one): with team
         # entries the Shared Graph's table setup (executescript) had committed them before the refusal
@@ -614,7 +594,7 @@ class BatchedReview(unittest.TestCase):
 
         def retry(prompt):
             seen.append((self.moves(), self.rows('SELECT count(*) n FROM projects')[0]['n']))
-            return {'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}], 'stages': [move]}  # replayed: made once
+            return {'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}]}
         model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Terms'}], 'stages': [move],
                        'team': [{'event_id': ids['one'], 'share': 'client', 'line': 'Sam asked for terms'}]}, retry)
         result, runner = self.review(model)
@@ -623,61 +603,24 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(seen, [([], 0)])  # nothing of the refused finish stayed: no project, no move
         self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
 
-    def test_answers_count_only_the_claims_messages_and_names_the_finish_takes(self):
-        answers = batch_review.Answers()
-        answers.claimed = {1, 2}  # 3: a newer message a follow-up showed as context
-        move = {'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': '1', 'note': 'not a key'}
-        answers.add({'stages': [move, move, {**move, 'event_id': 3}, {**move, 'event_id': '\u00b9'}],
-                     'projects': {'Order': [1, 3], 'x' * 61: [2], '  ': [1]},
-                     'team': [{'event_id': 3, 'share': 'client', 'line': 'Sam signed'}],
-                     'replies': [{'event_id': 3, 'why': 'Asked'}], 'no_todo': [{'event_id': 3, 'why': 'Noted'}]}, {1, 2, 3})
-        self.assertEqual(answers.stages, [{'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': 1}])
-        self.assertEqual(answers.projects, {'Order': [1]})
-        self.assertEqual((answers.team, answers.replies, answers.no_todo), ({}, {}, {}))
-        self.assertEqual(answers.defer, {2})  # its label was too long for a project: it waits for a later review
-        answers.add({'stages': [{**move, 'stage': 'Lead'}]}, {1, 2})
-        self.assertEqual([m['stage'] for m in answers.stages], ['Won', 'Lead'])  # an answer adds, never changes one
-        finish = answers.finish(9, [1, 2], {})
-        self.assertEqual((finish['reviewed_ids'], len(finish['stages'])), ([1], 2))
-        bare = answers.finish(9, [1, 2], {}, bare=True)
-        self.assertEqual((bare['reviewed_ids'], 'stages' in bare, 'projects' in bare), ([], False, False))
-        self.assertEqual(batch_review.ids_in([1, '2', '\u00b9', True, -1, 2.0]), [1, 2])
-
-    def test_moves_past_the_cap_leave_their_messages_waiting(self):
-        answers = batch_review.Answers()
-        moves = [{'project': f'P{i}', 'stage': 'Lead', 'event_id': i} for i in range(1, batch_review.MAX_MOVES + 2)]
-        answers.add({'stages': moves}, set(range(1, batch_review.MAX_MOVES + 2)))
-        self.assertEqual(len(answers.stages), batch_review.MAX_MOVES)
-        self.assertEqual(answers.defer, {batch_review.MAX_MOVES + 1})
-
-    def test_a_long_project_label_leaves_its_message_waiting_and_the_run_finishes(self):
-        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Lunch', 'Lunch on Friday?'))
-        quiet = [{'event_id': i, 'why': 'Noted'} for i in ids.values()]
-        model = Model({'no_todo': quiet, 'projects': {'An order ' * 10: [ids['one']]}})
-        result, runner = self.review(model)
-        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
-        left = self.rows('SELECT source_id FROM events WHERE analyzed_version<version')
-        self.assertEqual([r['source_id'] for r in left], ['one'])
-
-    def test_a_runs_end_is_saved_before_its_log_and_report(self):
-        # a log line or error report that fails at the end of a run (review_step) never leaves the run open nor its
-        # claim running: both are saved first
-        ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
-        original = self.app.action
-
-        def apply(name, args, owner_dashboard=False):
-            if name == 'finish_analysis':
-                raise ValueError('refused')
-            return original(name, args, owner_dashboard)
-        self.app.action = apply
-        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {})
-        with unittest.mock.patch.object(batch_review.LOG, 'warning', side_effect=RuntimeError('log down')), \
-                unittest.mock.patch.object(self.store, 'record_error', side_effect=RuntimeError('feed down')):
-            result, _ = self.review(model)
-        self.assertEqual(result, 'error')
-        self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
-        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
-        self.assertFalse(self.app.batch_review_on())
+    def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
+        # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
+        for answer in ({'stages': {'project': 'Order', 'stage': 'Won'}},
+                       {'stages': [{'project': ['Order'], 'stage': 'Won', 'event_id': 0}]},
+                       {'stages': ['Order to Won']},
+                       {'team': [{'event_id': 0, 'share': 'client', 'line': {'text': 'Sam signed'}}]}):
+            with self.subTest(answer=answer):
+                self.setUp()
+                ids = self.commit(message('one', 'Order', 'Order signed'))
+                answer = json.loads(json.dumps(answer).replace(': 0', f": {ids['one']}"))
+                result, _ = self.review(Model({**answer, 'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}))
+                self.assertEqual(result, 'error')
+                self.assertFalse(self.app.batch_review_on())
+                self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+                self.assertEqual(len(self.rows('SELECT id FROM events WHERE analyzed_version<version')), 1)
+                feed = self.rows("SELECT kind,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
+                self.assertEqual([r['kind'] for r in feed], ['BatchReview.MalformedAnswer'])
+                self.assertNotIn('Sam', json.dumps(feed))
 
     def test_a_failed_run_reports_where_it_was_raised_never_what_it_said(self):
         ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
@@ -703,8 +646,8 @@ class BatchedReview(unittest.TestCase):
         feed = self.rows("SELECT kind,location,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
         self.assertEqual([(r['kind'], r['location'].rsplit(':', 1)[0]) for r in feed],
                          [('BatchReview.ValueError', 'tests/test_review_batch_calls.py:refuse_with_text')])
-        for text in [line, *feed[0].values()]:
-            self.assertNotIn('Secret', text)  # the error's message: never logged or reported
+        everything = json.dumps([logs.output, self.rows('SELECT * FROM error_feed')])
+        self.assertNotIn('Secret', everything)  # the error's message: never logged or reported
 
     def test_a_failed_run_hands_over_even_when_its_report_fails(self):
         with unittest.mock.patch.object(batch_review.LOG, 'warning', side_effect=RuntimeError('log down')), \
@@ -712,6 +655,29 @@ class BatchedReview(unittest.TestCase):
             receipt = self.app.batch_failed(ValueError('x'))
         self.assertEqual(receipt['status'], 'error')
         self.assertFalse(self.app.batch_review_on())
+
+    def test_a_runs_end_is_saved_before_its_record_log_and_report(self):
+        # the run's record (run_stamp.failed), a log line or an error report that fails at the end of a run (review_step)
+        # never leaves the run starting nor its claim running: both are saved first
+        ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'finish_analysis':
+                raise ValueError('refused')
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {})
+        with unittest.mock.patch.object(batch_review.LOG, 'warning', side_effect=RuntimeError('log down')), \
+                unittest.mock.patch.object(run_stamp, 'failed', side_effect=sqlite3.OperationalError('Secret stamp words')):
+            result, _ = self.review(model)
+        self.assertEqual(result, 'error')
+        self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+        self.assertFalse(self.app.batch_review_on())
+        feed = self.rows("SELECT kind,message,location FROM error_feed WHERE message='review end note failed'")
+        self.assertEqual(sorted(r['kind'] for r in feed), ['OperationalError', 'RuntimeError'])  # by type only: the stamp, the log
+        self.assertNotIn('Secret', json.dumps(self.rows('SELECT * FROM error_feed')))
 
     def test_a_failed_run_keeps_what_it_saved_and_hands_its_claim_to_an_agent_turn(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))

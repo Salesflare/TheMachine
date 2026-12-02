@@ -104,13 +104,10 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
     return instructions() + slow + batch
 
 
-TOLD_CHARS = 6000  # what the service told back, at most, in a follow-up
-
-
 def follow_up(told):
     """A short second call after the service told some of the answer back (a to-do it refused, a finish it refused):
-    what it said, within TOLD_CHARS, for an answer with only what changes."""
-    return ('\n\nYour answer was applied. The service told these back:\n' + '\n'.join(f'- {line}' for line in told)[:TOLD_CHARS]
+    what it said, for an answer with only what changes."""
+    return ('\n\nYour answer was applied. The service told these back:\n' + '\n'.join(f'- {line}' for line in told)
             + '\nAnswer again with ONE JSON object in the same shape, with only what to add or redo for these (todos with '
               'newer_checked or mail_asks when that is what it asks, handled, replies, no_todo or defer). Leave out everything '
               'that was already saved.')

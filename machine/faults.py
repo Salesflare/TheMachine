@@ -218,8 +218,9 @@ class FaultLog(logging.Handler):
             kind = type(error).__name__
             fingerprint = hashlib.sha256(json.dumps([kind] + [[f['file'], f['function']] for f in frames[-3:]]).encode()).hexdigest()[:16]
             self.store.record_fault(fingerprint, kind, frames, location[:120], self.version, fault_message(error), fault_origin(error))
-            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py)
-                self.store.record_error('service', kind, str(error), frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
+            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py): the log
+                # call's own words without its values, never the error's text (it can carry a message's or an answer's)
+                self.store.record_error('service', kind, location[:120], frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
         except Exception:
             pass  # recording an error must never cause one
 
