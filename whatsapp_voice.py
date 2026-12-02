@@ -4,8 +4,8 @@ The switches are the photos' (whatsapp_images.py): per WhatsApp connection, Read
 personal chats, and the same work or personal rule per chat (whatsapp_images.wanted, chat_side). Only voice notes that
 arrive after the switch went on (whatsapp_images.voice_since): turning it on never goes back through older ones.
 
-A sync (machine/sources/whatsapp.py sync_whatsapp) notes each new voice note of a chat that qualifies (`note`): an audio message in
-WhatsApp's voice note format (Ogg with Opus). The worker (whatsapp_images_app.whatsapp_voice_step) downloads it
+A sync (machine/sources/whatsapp.py sync_whatsapp) stores its page, then notes each new voice note of a chat that
+qualifies whose message it kept (`note`): an audio message in WhatsApp's voice note format (Ogg with Opus). The worker (whatsapp_images_app.whatsapp_voice_step) downloads it
 read-only with wacli (`wacli --read-only media download`, as for a photo) into a fresh private folder
 (mail_attachments.open_root, mode 700), checks it (Ogg Opus by its first bytes, at most VOICE_BYTES and MAX_SECONDS),
 has it written down, and deletes the folder right after, whatever happened. Only the text is kept.
@@ -35,6 +35,7 @@ from pathlib import Path
 import file_text
 import mail_attachments
 import run_stamp
+import timeutil
 import voice_input
 import whatsapp_images
 from machine import openclaw_cli
@@ -79,26 +80,40 @@ def is_voice(raw):
             and not raw.get('Revoked') and not raw.get('DeletedForMe'))
 
 
-def note(db, account, events, raws, stamp):
-    """A sync's events, with what their voice notes said joined in; each new voice note of a chat that qualifies, sent
-    after the switch went on, is noted for the worker. raws: the wacli rows by source_id. The owner's own connections only."""
+def joined(db, account, events):
+    """A sync's events, with what their voice notes said joined in, before the page is stored. The owner's own
+    connections only."""
     if account.get('shared'):
         return events
-    chosen, since = whatsapp_images.prefs(db, account['id']), whatsapp_images.voice_since(db, account['id'])
     rows = {r['source_id']: r for r in db.execute('SELECT * FROM whatsapp_voice_notes WHERE account_id=?', (account['id'],))}
-    sides, out = {}, []
+    return [with_voice(event, rows[event['source_id']]) if event['source_id'] in rows else event for event in events]
+
+
+def note(db, account, events, raws, stamp, rules=None):
+    """After a sync stored its page: each new voice note of a chat that qualifies, sent after the switch went on, whose
+    message was kept (whatsapp_images.message_of) and not left out once what it said was joined in
+    (whatsapp_images.suppressed, under rules), is noted for the worker. raws: the wacli rows by source_id. The owner's
+    own connections only. Returns how many it noted."""
+    if account.get('shared'):
+        return 0
+    chosen, since = whatsapp_images.prefs(db, account['id']), whatsapp_images.voice_since(db, account['id'])
+    if not chosen['read'] or not since:
+        return 0
+    have = {r[0] for r in db.execute('SELECT source_id FROM whatsapp_voice_notes WHERE account_id=?', (account['id'],))}
+    have |= whatsapp_images.suppressed(db, account['id'], rules)
+    sides, noted = {}, 0
     for event in events:
-        raw, row = raws.get(event['source_id']), rows.get(event['source_id'])
-        if row is None and chosen['read'] and since and is_voice(raw) and not event['deleted'] and event['occurred_at'] >= since:
-            chat = event['metadata']['chat_id']
-            if chat not in sides:
-                sides[chat] = whatsapp_images.wanted(db, account, chat, chosen)
-            if sides[chat]:
-                db.execute("INSERT OR IGNORE INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
-                           "VALUES(?,?,?,?,?,'waiting',?,?)", ('wv_' + secrets.token_hex(10), account['id'], event['source_id'], chat,
-                                                              event['metadata']['message_id'], stamp, stamp))
-        out.append(with_voice(event, row) if row else event)
-    return out
+        if (event['source_id'] in have or event['deleted'] or event['occurred_at'] < since or not is_voice(raws.get(event['source_id']))
+                or not whatsapp_images.message_of(db, account['id'], event['source_id'])):
+            continue
+        chat = event['metadata']['chat_id']
+        if chat not in sides:
+            sides[chat] = whatsapp_images.wanted(db, account, chat, chosen)
+        if sides[chat]:
+            noted += db.execute("INSERT OR IGNORE INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                                "VALUES(?,?,?,?,?,'waiting',?,?)", ('wv_' + secrets.token_hex(10), account['id'], event['source_id'], chat,
+                                                                   event['metadata']['message_id'], stamp, stamp)).rowcount
+    return noted
 
 
 # --- what was said, in its message ----------------------------------------------------------------------------------
@@ -206,8 +221,16 @@ def still_wanted(db, account, row):
 
 
 def forget(db, row):
-    """A waiting voice note the switches no longer take: it goes, and its message stays as it was."""
-    db.execute("DELETE FROM whatsapp_voice_notes WHERE id=? AND status='waiting'", (row['id'],))
+    """A waiting voice note the switches no longer take: never written down, and its message stays as it was. Its row
+    stays, 'dropped', so turning the switch on again never queues it again; it goes with its message (sweep)."""
+    db.execute("UPDATE whatsapp_voice_notes SET status='dropped',updated_at=? WHERE id=? AND status='waiting'", (timeutil.now(), row['id']))
+
+
+def media_gone(db, account_id, source_ids):
+    """Messages taken out (the owner's exclusions, a forgotten person): their voice notes' text goes now (the audio
+    was never kept)."""
+    for source_id in set(source_ids):
+        db.execute('DELETE FROM whatsapp_voice_notes WHERE account_id=? AND source_id=?', (account_id, source_id))
 
 
 def drop_unwanted(db, account):
@@ -219,8 +242,7 @@ def drop_unwanted(db, account):
 
 def message_of(db, row):
     """The id of the voice note's message while it is there (not deleted), else None."""
-    found = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=? AND deleted=0', (row['account_id'], row['source_id'])).fetchone()
-    return found[0] if found else None
+    return whatsapp_images.message_of(db, row['account_id'], row['source_id'])
 
 
 def private_dir(config):
@@ -258,7 +280,7 @@ def check(data, size_said=None):
 
 def gone(db, row, stamp):
     """A voice note that can't be written down at all (not one, too big or too long): it stays as it was."""
-    db.execute("UPDATE whatsapp_voice_notes SET status='failed',tries=?,updated_at=? WHERE id=?", (TRIES, stamp, row['id']))
+    db.execute("UPDATE whatsapp_voice_notes SET status='failed',tries=?,updated_at=? WHERE id=? AND status='waiting'", (TRIES, stamp, row['id']))
 
 
 def missed(db, row, stamp):
@@ -273,7 +295,7 @@ def missed(db, row, stamp):
     misses = row.get('misses', 0) + 1
     wait = dt.timedelta(seconds=BACKOFF[min(misses, len(BACKOFF)) - 1])
     db.execute('UPDATE whatsapp_voice_notes SET status=?,tries=?,misses=?,missed_at=?,ok_seen=?,bad_seen=?,retry_at=?,updated_at=? '
-               'WHERE id=?', ('failed' if tries >= TRIES else 'waiting', tries, misses, stamp, ok, bad + 1,
+               "WHERE id=? AND status='waiting'", ('failed' if tries >= TRIES else 'waiting', tries, misses, stamp, ok, bad + 1,
                               (dt.datetime.fromisoformat(stamp) + wait).isoformat(), stamp, row['id']))
     voice_input.tally(db, BAD_KEY, add=1)
 
@@ -282,7 +304,7 @@ def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
     """A voice note written down: its text, the message it belongs to, and run, the (run id, attempt) of the call. It
     counts as a clip that went through (missed)."""
     db.execute("UPDATE whatsapp_voice_notes SET status='heard',event_id=?,size=?,seconds=?,text=?,tries=0,misses=0,missed_at=NULL,"
-               'ok_seen=NULL,bad_seen=NULL,retry_at=NULL,updated_at=?,run_id=?,run_attempt=? WHERE id=?',
+               "ok_seen=NULL,bad_seen=NULL,retry_at=NULL,updated_at=?,run_id=?,run_attempt=? WHERE id=? AND status='waiting'",
                (event_id, size, length, text, stamp, *run, row['id']))
     voice_input.tally(db, OK_KEY, add=1)
 

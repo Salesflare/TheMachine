@@ -91,6 +91,7 @@ LEFT_OUT = {
     'photos and logos (images, not knowledge)': {
         'contact_photo_links', 'contact_photo_runs', 'org_logo_retries', 'org_logo_tries', 'person_photo_tries', 'person_photos',
         'ms_photo_asks', 'photo_asks', 'telegram_photo_asks', 'whatsapp_photo_asks', 'whatsapp_photos',
+        'whatsapp_media_left_out',  # which messages' photos or voice notes the owner's rules left out: ids only
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
     'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {

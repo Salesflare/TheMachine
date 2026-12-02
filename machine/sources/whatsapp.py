@@ -306,14 +306,37 @@ def sync_whatsapp(store, config, account, source=None):
     pairs = skipped.every(rows, lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}))
     skipped.check()
     events = list({e['source_id']: e for e, _ in pairs}.values())
-    with store.connect() as db:  # photos the owner has read (whatsapp_images.py): noted, and joined to their message once read
-        raws = {e['source_id']: raw for e, raw in pairs}
-        events = whatsapp_images.note(db, account, events, raws, now())
-        events = whatsapp_voice.note(db, account, events, raws, now())  # and voice notes, written down (whatsapp_voice.py)
+    raws = {e['source_id']: raw for e, raw in pairs}
     state = store.checkpoint(account['id']) or {}
     state.update(mode='incremental', after=after, before=before, retained_days=config.get('bootstrap_days', 7),
                  available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())), source_latest_message=max((e['occurred_at'] for e in events), default=None),
                  upstream_live_sync='Not established by a successful local read',
                  coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
-    store.commit_page(account['id'], state, events)
+    events = store_page(store, config, account, state, events, raws)
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
+
+
+def store_page(store, config, account, state, events, raws):
+    """One page of a WhatsApp sync stored: what read photos and written-down voice notes said joined to their messages,
+    the page committed (commit_page), then its new photos and voice notes noted (whatsapp_images.note,
+    whatsapp_voice.note). Returns the events as joined. state None: no cursor moves (a test's page)."""
+    with store.connect() as db:  # what read photos and written-down voice notes said, joined to their messages
+        events = whatsapp_voice.joined(db, account, whatsapp_images.joined(db, account, events))
+    joined = {e['source_id'] for e in events if 'photo' in e['metadata'] or 'voice' in e['metadata']}
+
+    def left_with_media(db, rules, left):
+        # a message left out with its photo or voice note joined in (a text rule matching what it said, say): its photo
+        # and voice note go, marked left out under the rules the page was judged by, in the page's own transaction
+        out = sorted(left & joined)
+        if out:
+            whatsapp_images.media_gone(db, config, account['id'], out)
+            whatsapp_voice.media_gone(db, account['id'], out)
+            for source_id in out:
+                whatsapp_images.suppress(db, account['id'], source_id, rules, now())
+
+    store.commit_page(account['id'], state, events, after=left_with_media)
+    rules = (getattr(store, 'exclusions', None) or {}).get(account['id'])
+    with store.connect() as db:  # new photos and voice notes, only of the messages the page kept (whatsapp_images.note)
+        whatsapp_images.note(db, account, events, raws, now(), rules)
+        whatsapp_voice.note(db, account, events, raws, now(), rules)
+    return events

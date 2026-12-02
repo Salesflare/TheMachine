@@ -247,6 +247,45 @@ def direct(db, config, kind, at, code_version, asked=None, reported=None):
         return None, None
 
 
+def opened(db, config, kind, at, code_version):
+    """The run of direct model calls that make their tries themselves (a photo's routes, one after another): opened
+    before the first try, so a crash mid-call still shows. Its run id, or None with own_transcript off. Never raises."""
+    if not run_record.on(config):
+        return None
+    run_id = f'{kind}-{uuid.uuid4().hex}'
+    try:
+        run_record.open_run(db, run_id, kind, at, '', code_version)
+        return run_id
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=opened', type(error).__name__)
+        return None
+
+
+def tried(db, run_id, at, asked=None):
+    """One try of an opened run, before it is made: what was asked ({'provider', 'model'}; None: the runner's own
+    pick). Its number, or None. Never raises."""
+    if not run_id:
+        return None
+    try:
+        return run_record.open_attempt(db, run_id, at, asked)
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=tried', type(error).__name__)
+        return None
+
+
+def try_ended(db, run_id, attempt, status, at, code='', reported=None):
+    """A try made (tried): ok or failed with a fixed code, what the runner said ran and what it used (reported:
+    provider, model, tokens_in, tokens_out). Never raises."""
+    if not run_id or not attempt:
+        return False
+    reported = reported or {}
+    try:
+        return run_record.end_attempt(db, run_id, attempt, status, at, code, reported, reported.get('tokens_in'), reported.get('tokens_out'))
+    except sqlite3.Error as error:
+        LOG.error('run stamp error=%s at=try_ended', type(error).__name__)
+        return False
+
+
 def ended(db, run_id, status, at, code=''):
     """A direct run ended (direct): ok, or failed with a code. Never raises."""
     if not run_id:

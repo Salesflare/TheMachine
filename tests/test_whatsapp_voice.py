@@ -142,16 +142,14 @@ class VoiceTests(unittest.TestCase):
         return sum('transcribe' in c for c in self.openclaw.calls)
 
     def sync(self, account, *rows):
-        events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
-        with self.store.connect() as db:
-            raws = {e['source_id']: r for e, r in zip(events, rows)}
-            events = v.note(db, account, whatsapp_images.note(db, account, events, raws, timeutil.now()), raws, timeutil.now())
-        self.store.commit_page(account['id'], None, events, record_sync=False)
-        return events
+        events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]  # as sync_whatsapp stores a page
+        return machine_sources_whatsapp.store_page(self.store, self.config, account, None, events,
+                                                   {e['source_id']: r for e, r in zip(events, rows)})
 
-    def notes(self):
+    def notes(self, dropped=False):
+        """The voice notes noted; dropped ones (turned off before they were written down) only when asked."""
         with self.store.connect() as db:
-            return [dict(r) for r in db.execute('SELECT * FROM whatsapp_voice_notes ORDER BY created_at')]
+            return [dict(r) for r in db.execute('SELECT * FROM whatsapp_voice_notes ORDER BY created_at') if dropped or r['status'] != 'dropped']
 
     def body(self, account=WORK, mid=None):
         with self.store.connect() as db:
@@ -355,6 +353,7 @@ class VoiceTests(unittest.TestCase):
         self.turn_on(HOME, personal=False)  # Also in personal chats off
         self.assertEqual(self.step(), 0)
         self.assertEqual((self.source.calls, self.notes()), ([], []))
+        self.assertEqual([(n['status'], n['text']) for n in self.notes(dropped=True)], [('dropped', None)] * 2)  # remembered, nothing kept
         self.assertFalse(any('transcribe' in c for c in self.openclaw.calls))
         self.assertEqual((self.body()[0], self.body(HOME, 'VOICE-2')[0]), ('Sent audio', 'Sent audio'))
 
@@ -368,13 +367,14 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(self.notes(), [])  # gone as the switches went off, not at the next step
         self.turn_on()
         self.turn_on(HOME, personal=True)
+        self.sync(WORK, raw())  # the next sync's reread: a dropped one is remembered, never noted again
+        self.sync(HOME, raw('VOICE-2'))
         self.assertEqual(self.step(), 0)
         self.assertEqual(self.source.calls, [])
         # one that somehow still waits from before the switch went on again is dropped before its download
         with self.store.connect() as db:
-            db.execute("INSERT INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
-                       "SELECT 'wv_from_before',account_id,source_id,?,'VOICE-1','waiting',?,? FROM events WHERE account_id=?",
-                       (CHAT, (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=50)).isoformat(), timeutil.now(), WORK['id']))
+            db.execute("UPDATE whatsapp_voice_notes SET status='waiting',created_at=? WHERE account_id=?",
+                       ((dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=50)).isoformat(), WORK['id']))
         self.assertEqual(self.step(), 0)
         self.assertEqual((self.source.calls, self.notes()), ([], []))
         self.assertEqual((self.body()[0], self.body(HOME, 'VOICE-2')[0]), ('Sent audio', 'Sent audio'))
@@ -528,6 +528,91 @@ class VoiceTests(unittest.TestCase):
         with self.store.connect() as db:
             self.store.exclude_sources(db, WORK['id'], [source_id], reason='owner_exclude_rule')
         self.assertGone()
+
+    def test_a_chat_left_out_after_its_voice_note_was_queued_is_never_downloaded(self):
+        self.turn_on()
+        self.sync(WORK, raw())
+        self.store.exclusions = {WORK['id']: [{'chats': [CHAT]}]}
+        self.assertEqual(self.step(), 0)
+        self.assertEqual((self.source.calls, self.transcribed()), ([], 0))
+        self.assertGone()
+        self.assertEqual(self.body(), (None, None))  # the message went too
+
+    def test_a_chat_left_out_while_its_voice_note_downloads_is_never_written_down(self):
+        self.turn_on()
+        self.sync(WORK, raw())
+        download = self.source.download
+
+        def revoked(chat, mid, target):
+            self.store.exclusions = {WORK['id']: [{'chats': [CHAT]}]}
+            return download(chat, mid, target)
+        self.source.download = revoked
+        self.assertEqual(self.step(), 0)
+        self.assertEqual(self.transcribed(), 0)
+        self.assertGone()
+        with self.store.connect() as db:
+            self.assertEqual(v.asked_today(db, timeutil.now()), 0)  # never asked, never counted
+
+    def test_a_chat_left_out_while_it_is_written_down_throws_the_text_away(self):
+        self.turn_on()
+        self.sync(WORK, raw())
+        answer = self.openclaw.__call__
+
+        def revoked(command, **kw):
+            if 'transcribe' in command:
+                self.store.exclusions = {WORK['id']: [{'chats': [CHAT]}]}
+            return answer(command, **kw)
+        self.openclaw = revoked
+        self.assertEqual(self.step(), 0)
+        self.assertGone()
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute("SELECT r.status,a.status,a.fail_reason FROM runs r JOIN run_attempts a ON a.run_id=r.id "
+                                                           "WHERE r.kind='voice'")], [('failed', 'ok', 'stopped')])  # it answered; the text was thrown away
+
+    def test_a_message_revoked_right_before_the_text_is_kept_stays_revoked(self):
+        """The text and its message are written in one transaction, checked there: a revocation right before wins."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        commit = self.store.commit_page
+
+        def revoked_first(account, state, events, *args, **kw):
+            if kw.get('guard'):
+                self.store.commit_page = commit
+                self.sync(WORK, raw(Revoked=True))
+            return commit(account, state, events, *args, **kw)
+        self.store.commit_page = revoked_first
+        self.assertEqual(self.step(), 0)
+        with self.store.connect() as db:
+            event = dict(db.execute('SELECT deleted,body FROM events').fetchone())
+            self.assertEqual([r[0] for r in db.execute('SELECT status FROM whatsapp_voice_notes')], ['waiting'])
+        self.assertEqual(event, {'deleted': 1, 'body': ''})
+
+    def test_a_late_failure_never_undoes_the_owners_switch(self):
+        """Turned off while it is written down, then the call fails: the voice note stays dropped."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        self.openclaw.ok = False
+        answer = self.openclaw.__call__
+
+        def off_then_fails(command, **kw):
+            if 'transcribe' in command:
+                self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+            return answer(command, **kw)
+        self.openclaw = off_then_fails
+        self.assertEqual(self.step(), 0)
+        self.assertEqual([(n['status'], n['tries'], n['misses']) for n in self.notes(dropped=True)], [('dropped', 0, 0)])
+
+    def test_a_text_rule_that_matches_what_was_said_leaves_it_out_for_good(self):
+        rules = [{'text': ['boiler is fixed']}]
+        self.store.exclusions = {WORK['id']: rules}
+        self.turn_on()
+        for _ in range(3):
+            self.sync(WORK, raw())
+            self.step()
+        self.assertEqual((len(self.source.calls), self.transcribed()), (1, 1))
+        self.assertGone()
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT rules FROM whatsapp_media_left_out')], [whatsapp_images.rules_key(rules)])
 
     def test_delete_permanently(self):
         self.heard()

@@ -1091,30 +1091,51 @@ class SyncApp:
         """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""
         return WhatsApp(self.config, account)
 
-    def whatsapp_photo_event(self, account_id, source_id):
-        """A message whose photo was kept or read, with the photo joined in (whatsapp_images.with_photo), the way its next
-        sync builds it: a new version, so the review reads what the photo says."""
+    def whatsapp_media_event(self, account, row, kind, media, write=None):
+        """A message whose photo (kind 'photo') was kept or read, or whose voice note ('voice') was written down, stored
+        with it joined in (whatsapp_images.with_photo, whatsapp_voice.with_voice), the way its next sync builds it: a
+        new version, so the review reads what it says. row: the photo's or voice note's row as the worker had it (its
+        status then, and the message's version it was checked on); media: the row as it is to be joined. In the page's
+        own write transaction (commit_page guard), the message must still be stored, not deleted, on that version, and
+        not left out, with the row still as the worker had it (whatsapp_media_live); only then write(db) keeps what the
+        worker got (read_done, heard) and the message is stored. Else nothing is kept: a revocation or a sync in
+        between always wins. Left out by what it says now (a text rule of the owner's that matches the description or
+        what was said): the message goes, its photo and voice note with it, marked left out under the rules it was
+        judged by (whatsapp_media_left), in that same transaction. Returns 'stored', 'left' (stored, then left out by
+        what it says), or None (nothing kept)."""
+        account_id, source_id, version = row['account_id'], row['source_id'], row.get('version')
         with self.store.connect() as db:
-            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted FROM events WHERE account_id=? AND source_id=?',
-                             (account_id, source_id)).fetchone()
-            photo = db.execute('SELECT * FROM whatsapp_photos WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-        if not row or not photo or row['kind'] != 'whatsapp.message':
-            return False
-        event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
-                 'body': whatsapp_images.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': bool(row['deleted'])}
-        self.store.commit_page(account_id, None, [whatsapp_images.with_photo(event, dict(photo))], record_sync=False)
-        return True
+            stored = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted,version FROM events WHERE account_id=? AND source_id=?',
+                                (account_id, source_id)).fetchone()
+        if not stored or stored['kind'] != 'whatsapp.message' or stored['deleted'] or version is None or stored['version'] != version:
+            return None
+        base, join = (whatsapp_images.base_body, whatsapp_images.with_photo) if kind == 'photo' else (whatsapp_voice.base_body, whatsapp_voice.with_voice)
+        event = {'account_id': account_id, 'source_id': source_id, 'kind': stored['kind'], 'occurred_at': stored['occurred_at'],
+                 'title': stored['title'], 'body': base(stored['body']), 'metadata': json.loads(stored['metadata']), 'deleted': False}
+        passed, gone = [], []
 
-    def whatsapp_voice_event(self, account_id, source_id):
-        """A message whose voice note was written down, with what was said joined in (whatsapp_voice.with_voice), the
-        way its next sync builds it: a new version, so the review reads what was said."""
-        with self.store.connect() as db:
-            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted FROM events WHERE account_id=? AND source_id=?',
-                             (account_id, source_id)).fetchone()
-            note = db.execute('SELECT * FROM whatsapp_voice_notes WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-        if not row or not note or row['kind'] != 'whatsapp.message' or row['deleted']:
-            return False
-        event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
-                 'body': whatsapp_voice.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': False}
-        self.store.commit_page(account_id, None, [whatsapp_voice.with_voice(event, dict(note))], record_sync=False)
-        return True
+        def guard(db):
+            if not self.whatsapp_media_live(db, account, row, kind, version):
+                return False
+            if write is not None:
+                write(db)
+            passed.append(True)
+            return True
+
+        def after(db, rules, left):
+            if source_id in left:
+                self.whatsapp_media_left(db, account_id, [source_id], rules)
+                gone.append(source_id)
+
+        self.store.commit_page(account_id, None, [join(event, media)], record_sync=False, guard=guard, after=after)
+        return ('left' if gone else 'stored') if passed else None
+
+    def whatsapp_media_left(self, db, account_id, source_ids, rules):
+        """Messages left out once what their photo or voice note says was joined in (a text rule of the owner's that
+        matches the description or what was said), in the transaction that left them out: their photo and voice note go,
+        and each is marked left out under rules, the exclusions that left it out (whatsapp_images.suppress): no sync
+        queues it again until they change."""
+        whatsapp_images.media_gone(db, self.config, account_id, source_ids)
+        whatsapp_voice.media_gone(db, account_id, source_ids)
+        for source_id in set(source_ids):
+            whatsapp_images.suppress(db, account_id, source_id, rules, now())
