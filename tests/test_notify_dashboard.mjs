@@ -15,7 +15,7 @@ const dashboard=await dashboardPage();
 const row=(tg)=>({phone:true,desktop:true,telegram:tg,email:true});
 const prefs={todo:row(true),result:row(true),reminder:row(true),digest:row(false),evening:row(false)};
 let telegram=true,kinds={phone:0,desktop:1},phones=[];const posts=[],beats=[];
-const view=()=>({prefs,telegram,email:true,push_devices:kinds.phone+kinds.desktop,device_kinds:kinds,app_devices:phones,app_push_ready:true,push_ready:true,digest_at:'08:30'});
+const view=()=>({prefs,telegram,email:true,push_devices:kinds.phone+kinds.desktop,device_kinds:kinds,app_devices:phones,app_push_ready:true,push_ready:true,digest_at:'08:30',weekly_recap:{on:true,weekday:5,at:'16:00',saveable:true}});
 const ANDROID='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -49,6 +49,14 @@ try{
   assert.deepEqual(cols,[phone?'Phone':'Phone None yet','Desktop',...(telegram?['Telegram']:[]),'Email']);
   // No phone yet: its switches are dimmed and can't be flipped; Desktop's can, each on its own
   assert.equal(await page.locator('#notify-grid [data-notify-channel="phone"]:disabled').count(),phone?0:5);
+  // ...and read off while there is none, though the saved choice (on) stays as it was
+  assert.equal(await page.locator('#notify-grid [data-notify-channel="phone"][aria-checked="true"]').count(),phone?5:0);
+  assert.equal(prefs.todo.phone,true);
+  // The Weekly recap keeps its row: one switch, under Email; Phone, Desktop and Telegram stay empty
+  const recap=page.locator('#notify-grid .notify-row',{hasText:'Weekly recap'});
+  assert.equal(await recap.locator('.lookup-switch').count(),1);
+  assert.equal(await recap.locator('.notify-cell').count(),telegram?4:3);
+  assert.equal(await recap.locator('.notify-cell').last().locator('[data-recap-switch]').count(),1);
   assert.equal(await page.locator('#notify-grid [data-notify-channel="desktop"]:disabled').count(),0);
   const desk=page.locator('[data-notify-kind="result"][data-notify-channel="desktop"]');
   await desk.click();await page.locator('[data-notify-kind="result"][data-notify-channel="desktop"][aria-checked="false"]').waitFor();
@@ -102,7 +110,9 @@ try{
   const gap=await page.evaluate(()=>{const f=document.querySelector('#settings-notify .notify-fine'),l=document.querySelector('#notify-more'),h=document.querySelector('#hours');
    return {fine:f.getBoundingClientRect().top-l.getBoundingClientRect().bottom,below:h.getBoundingClientRect().top>f.getBoundingClientRect().bottom}});
   assert.ok(gap.fine>=16,'footnote spacing '+gap.fine);assert.ok(gap.below,'hours below the grid');
-  if(process.env.SHOTS)await page.setViewportSize({width,height:1600}),await page.locator('#settings-notify').screenshot({path:`${process.env.SHOTS}/notify-${width}-${colorScheme}.png`});
+  // The whole screen's width (the page's own margins show), from the section's top to its end
+  if(process.env.SHOTS){await page.setViewportSize({width,height:1800});const b=await page.locator('#settings-notify').boundingBox();
+   await page.screenshot({path:`${process.env.SHOTS}/notify-${width}-${colorScheme}.png`,clip:{x:0,y:Math.max(0,b.y-12),width,height:b.height+24}})}
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'fits '+width);
   await context.close();
  }
