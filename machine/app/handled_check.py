@@ -125,19 +125,31 @@ def group_handles(name):
 
 def shared_conversations(db, people, channels, days=DAYS, limit=CONVERSATIONS):
     """Recent Slack conversations with these people, all of them first: [(account id, channel id, how many of them)].
-    A direct message with one of them, a group DM named after them, and any conversation one of them wrote in lately
-    (their member id on a message: a group DM's messages tie nobody to them in the graph). channels: {account id:
-    the conversations its Slack checkpoint lists}. Plain lookups, no model."""
+    A direct message with one of them, a group DM named after them that they are a member of (a message there with
+    their member id: a first name in its name alone is anyone's, "mpdm-alex--jo-1" is not every Alex's), and any
+    conversation one of them wrote in lately (their member id on a message: a group DM's messages tie nobody to them in
+    the graph). A group whose members can't be told is left out. channels: {account id: the conversations its Slack
+    checkpoint lists}. Plain lookups, no model."""
     members = slack_members(db, people)
     firsts = {}
-    if people:
+    if people and members:
         firsts = {r['id']: (graph.name_words(r['name']) or [''])[0] for r in db.execute(
             f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(people))})", people)}
+    ids_of = {}
+    for member, person in members.items():
+        ids_of.setdefault(person, []).append(member)
+
+    def member_of(account_id, channel_id, person):  # their own member id on a message there
+        ids = ids_of.get(person) or []
+        return bool(ids) and bool(db.execute("SELECT 1 FROM events WHERE account_id=? AND kind='slack.message' AND json_extract(metadata,'$.channel_id')=? "
+                                             f"AND json_extract(metadata,'$.user_id') IN ({','.join('?' * len(ids))}) LIMIT 1",
+                                             (account_id, channel_id, *ids)).fetchone())
     found = {}
     for account_id, listed in channels.items():
         for c in listed or ():
             dm = graph.slack_dm_user({'channel_name': c.get('name')})
-            who = {members[dm]} if dm in members else {p for p, first in firsts.items() if first and first in group_handles(c.get('name'))}
+            who = {members[dm]} if dm in members else {p for p, first in firsts.items() if first and first in group_handles(c.get('name'))
+                                                       and member_of(account_id, c['id'], p)}
             if who:
                 found.setdefault((account_id, c['id']), set()).update(who)
     if members:
@@ -289,9 +301,14 @@ class HandledCheckApp:
         for account_id, channel_id, _ in shared_conversations(db, people, channels):
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
             latest = max(moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id), after)
-            for e in db.execute("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.account_id=? AND e.kind='slack.message' "
-                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {narrow[0]} "
-                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *narrow[1], limit if keep is None else WINDOW_ROWS)):
+            # in a channel only their messages are read: the channel's others crowd nothing out
+            theirs = f"AND json_extract(e.metadata,'$.user_id') IN ({','.join('?' * len(members))}) " if channel else ''
+            if channel and not members:
+                continue
+            for e in db.execute("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE e.account_id=? AND e.kind='slack.message' "
+                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{narrow[0]} "
+                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *narrow[1],
+                                                                        limit if keep is None else WINDOW_ROWS)):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
                     continue

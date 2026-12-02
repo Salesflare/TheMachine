@@ -10,14 +10,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import graph
+import onboarding
 import machine.main as machine_main
 import model_service
 import shared_graph
 import timeutil
 from machine.export import knowledge
 from machine.sources import slack as slack_source
-from machine.app import done_elsewhere
-from machine.store import action_outcomes
+from machine.app import done_elsewhere, follow_ups, handled_check, promise_checks
+from machine.store import action_outcomes, events as store_events
+from machine import model_reply
 from pinned import pinned
 
 SLACK = {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'user_id': 'U0RILEY001', 'slack_host': 'studio.slack.com',
@@ -270,10 +272,10 @@ class DoneElsewhere(unittest.TestCase):
         app = self.app(pick='revenue up 4%')
         with self.store.connect() as db:
             row = action_outcomes.marked_done(db)[0]
-            prompt, shown = app.done_elsewhere_page(db, row)
+            prompt, shown, _ = app.done_elsewhere_page(db, row, ACCOUNTS)
             db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.event(text='revenue up 4%'),))
         self.assertIn('revenue up 4%', prompt)  # read in one snapshot, then it went: the link needs it still there
-        app.done_elsewhere_run((row, prompt, shown, 1))
+        app.done_elsewhere_run((row, prompt, shown, 1, app.done_elsewhere_grant()[1]))
         self.assertIsNone(self.outcome()[0])
 
     def test_a_message_edited_after_the_judge_read_it_is_not_linked_as_a_version_it_never_read(self):
@@ -320,8 +322,8 @@ class DoneElsewhere(unittest.TestCase):
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=25), 'Here are the Q3 numbers: revenue up 4%.')])
         self.app(pick='revenue up 4%').done_elsewhere_step()
         self.assertEqual((self.calls, self.outcome()[0]), ([], None))
-        self.clock.move(hours=2)
-        with self.store.connect() as db:  # past the window and its late hours, the tap isn't looked at any more
+        self.clock.move(hours=4)
+        with self.store.connect() as db:  # past the window, its grace and its final hours, the tap isn't looked at any more
             self.assertEqual(action_outcomes.marked_done(db), [])
 
     def test_a_message_written_just_before_the_window_ends_and_synced_after_it_is_linked(self):
@@ -330,7 +332,11 @@ class DoneElsewhere(unittest.TestCase):
         self.clock.move(hours=24, minutes=10)  # both come in 24 h 10 min after the tap
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=23, minutes=50), 'Q3 numbers: revenue up 4%, costs flat.'),
                                    slack('U0RILEY001', at(DONE, hours=24, minutes=5), 'And the Q4 plan follows next week.')])
-        self.app(pick='revenue up 4%').done_elsewhere_step()
+        app = self.app(pick='revenue up 4%')
+        app.done_elsewhere_step()
+        self.assertEqual(self.calls, [])  # the final turn waits for the grace to end: later syncs may still come
+        self.clock.move(hours=2)
+        app.done_elsewhere_step()
         self.assertNotIn('Q4 plan', self.calls[0])  # written past the day
         self.assertEqual(self.linked(), [('event', str(self.event(text='revenue up 4%')))])
 
@@ -397,7 +403,7 @@ class DoneElsewhere(unittest.TestCase):
         app = self.app(pick='revenue up 4%')  # a restart: what was judged and the turns are kept
         app.done_elsewhere_step()
         self.assertEqual(len(self.calls), 3)  # no room left in its window, also for a late sync
-        self.clock.move(hours=23)  # its day is over: the final turn, kept aside, for what is left
+        self.clock.move(hours=25)  # its day and its grace are over: the final turn, kept aside, for what is left
         app.done_elsewhere_step()
         self.assertEqual(len(self.calls), 4)
         self.assertIn('Q3 deck', self.calls[-1])
@@ -418,8 +424,14 @@ class DoneElsewhere(unittest.TestCase):
         self.clock.move(hours=24)
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=23), 'Q3 numbers: revenue up 4%, costs flat.')])
         app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 3)  # in its grace: no turn yet
+        self.clock.move(hours=1, minutes=30)  # a sync at the end of the grace, of a message from inside the day
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=23, minutes=58), 'And the Q3 deck for the board, as promised.')])
+        self.clock.move(minutes=20)
+        app.done_elsewhere_step()
         app.done_elsewhere_step()
         self.assertEqual(len(self.calls), 4)  # one final turn, then none
+        self.assertIn('Q3 deck for the board', self.calls[-1])
         self.assertIn('Coffee plan number 3', self.calls[-1])
         self.assertIn('revenue up 4%', self.calls[-1])
         with self.store.connect() as db:
@@ -667,6 +679,187 @@ class DoneElsewhere(unittest.TestCase):
         bundle = knowledge.collect(knowledge.StoreReader(self.store, config))
         self.assertEqual([o for o in bundle['outcomes'] if o['id'].startswith('outcome-done_elsewhere:')], [])
         self.assertEqual(bundle['left_out'].get('private_outcomes'), 1)
+
+
+    # round 3: accounts that change under a turn, group DMs, crowd-out, turns, notes, attendance, the retry
+
+    def config_file(self, accounts):
+        path = Path(self.tmp.name) / 'config.json'
+        onboarding.save(path, {'accounts': accounts})
+        return path
+
+    def test_a_disconnect_saved_while_a_turn_waits_drops_it_before_the_model(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app(pick='revenue up 4%')
+        app.config_path = self.config_file(ACCOUNTS)
+        page = app.done_elsewhere_page
+
+        def disconnected_meanwhile(db, row, accounts):
+            built = page(db, row, accounts)
+            onboarding.disconnect(app.config_path, 'work-slack')  # a source that leaves only with a restart: still running
+            return built
+        app.done_elsewhere_page = disconnected_meanwhile
+        self.assertEqual(app.done_elsewhere_step(), 0)
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))  # never asked
+        with self.store.connect() as db:
+            self.assertEqual(action_outcomes.done_judged(db, 'done-1'), (0, False))  # nothing spent on it
+        app.done_elsewhere_page = page
+        self.clock.move(minutes=5)
+        app.done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))  # its account left the running list at once
+
+    def test_an_area_change_during_the_model_call_saves_nothing(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app(pick='revenue up 4%')
+        app.config_path = self.config_file(ACCOUNTS)
+        judge = app.done_elsewhere_model
+
+        def moved_meanwhile(config, text):
+            onboarding.save(app.config_path, {'accounts': [{**SLACK, 'boundary': 'personal:Home'}, MAIL, HOME]})
+            return judge(config, text)
+        app.done_elsewhere_model = moved_meanwhile
+        app.done_elsewhere_step()
+        self.assertEqual((len(self.calls), self.outcome()[0]), (1, None))
+
+    def test_any_change_of_the_accounts_during_the_model_call_drops_the_turn(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app(pick='revenue up 4%')
+        app.config_path = self.config_file(ACCOUNTS)
+        judge = app.done_elsewhere_model
+
+        def disconnected_meanwhile(config, text):
+            onboarding.disconnect(app.config_path, 'home-mail')  # what the turn read was granted by other accounts than now
+            return judge(config, text)
+        app.done_elsewhere_model = disconnected_meanwhile
+        app.done_elsewhere_step()
+        self.assertEqual((len(self.calls), self.outcome()[0]), (1, None))
+
+    def test_a_retry_after_a_disconnect_is_never_sent(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app()
+        app.config_path = self.config_file(ACCOUNTS)
+
+        def unreadable_then_disconnected(config, text):
+            self.calls.append(text)
+            onboarding.disconnect(app.config_path, 'work-slack')
+            return 'not json'
+        app.done_elsewhere_model = unreadable_then_disconnected
+        app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 1)  # the retry was dropped before it went out
+
+    def group_dm(self, writer):
+        group = {'id': 'G0ALEX0001', 'name': 'mpdm-ana--jo-1', 'type': 'mpdm'}
+        self.store.commit_page('work-slack', {'channels': [DM, group]},
+                               [slack(writer, at(DONE, minutes=-90), 'Team lunch on Friday?', channel=group)])
+        self.build()
+        app = self.app()
+        app.config['accounts'] = [SLACK]
+        with self.store.connect() as db:
+            ana = db.execute("SELECT node_id FROM graph_identifiers WHERE identifier='slack:U0ANA00001'").fetchone()[0]
+            return [c for _, c, _ in handled_check.shared_conversations(db, [ana], app.slack_channels())]
+
+    def test_a_group_dm_named_after_another_ana_is_no_conversation_with_this_one(self):
+        self.assertNotIn('G0ALEX0001', self.group_dm('U0ANALEE01'))  # another Ana's group: her first name alone ties nothing
+
+    def test_a_group_dm_she_wrote_in_is_a_conversation_with_her(self):
+        self.assertIn('G0ALEX0001', self.group_dm('U0ANA00001'))
+
+    def test_many_messages_of_others_crowd_out_no_answer_past_the_rows_read(self):
+        self.done_then(minutes=60)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')]
+                    + [slack('U0ANA00001', at(DONE, minutes=n), f'Chat line {n} about the offsite') for n in range(1, 21)])
+        app = self.app(pick='revenue up 4%')
+        with patch.object(follow_ups, 'WINDOW_ROWS', 4), patch.object(handled_check, 'WINDOW_ROWS', 4), patch.object(promise_checks, 'WINDOW_ROWS', 4):
+            for _ in range(8):
+                app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 1)  # the passes before read past what was ruled out, no turn spent
+        self.assertEqual(self.linked(), [('event', str(self.event(text='revenue up 4%')))])
+
+    def test_a_turn_is_spent_before_the_model_and_a_crash_buys_no_more(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app()
+
+        def crashing(config, text):
+            self.calls.append(text)
+            raise OSError('the model went away')
+        app.done_elsewhere_model = crashing
+        with patch.object(done_elsewhere, 'RELOOK_SECONDS', 0):
+            for _ in range(6):
+                app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), done_elsewhere.TURNS)
+        with self.store.connect() as db:
+            self.assertEqual(action_outcomes.done_judged(db, 'done-1'), (done_elsewhere.TURNS, False))
+
+    def test_a_deleted_message_gives_no_turn_back(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), 'Lunch on Thursday?')])
+        self.app(pick=None).done_elsewhere_step()
+        with self.store.connect() as db:
+            action_outcomes.forget_events(db, [self.event(text='Lunch on Thursday')])
+            self.assertEqual(action_outcomes.done_judged(db, 'done-1'), (1, False))
+
+    def notes(self, source_id, end):
+        return {'account_id': 'work-mail', 'source_id': source_id, 'kind': 'google_meet.notes', 'occurred_at': at(DONE, minutes=5),
+                'title': 'Q3 review with Ana', 'body': f'Notes {source_id}: Riley walked Ana through the Q3 numbers.', 'deleted': False,
+                'metadata': {'start_at': at(DONE, minutes=5), 'end_at': end}}
+
+    def test_removing_the_notes_takes_their_outcome_and_a_gone_proof_is_never_shown(self):
+        self.done_then(minutes=60)
+        self.commit('work-mail', [self.notes('n1', at(DONE, minutes=35))])
+        notes = self.event('n1')
+        self.assertTrue(self.link(notes))
+        with self.store.connect() as db:
+            store_events.save_meeting_notes(db, ('remove', notes))
+        self.assertIsNone(self.outcome()[0])  # in the same transaction as the removal
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.assertTrue(self.link(self.event(text='revenue up 4%')))
+        with self.store.connect() as db:  # gone some other way, before any cleanup: no reader shows it
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.event(text='revenue up 4%'),))
+            self.assertEqual(action_outcomes.of(db, 'todo', self.sid), [])
+        config = {'database': str(Path(self.tmp.name) / 'events.sqlite'), 'accounts': ACCOUNTS}
+        bundle = knowledge.collect(knowledge.StoreReader(self.store, config))
+        self.assertEqual([o for o in bundle['outcomes'] if o['id'].startswith('outcome-done_elsewhere:')], [])
+
+    def test_an_invite_never_answered_shows_nothing_and_notes_wait_for_their_end(self):
+        self.done_then(minutes=50)
+        self.commit('work-mail', [self.meeting('unanswered', at(DONE, minutes=-20), response='needsAction'),
+                                  self.notes('n-later', at(DONE, minutes=90)), self.notes('n-done', at(DONE, minutes=35))])
+        self.link_to(self.event('ask'), ['unanswered', 'n-later', 'n-done'], at(DONE, minutes=5))
+        self.app(pick='Notes n-done').done_elsewhere_step()
+        self.assertNotIn('Call unanswered', self.calls[0])
+        self.assertNotIn('Notes n-later', self.calls[0])  # the call it took notes of is still going
+        self.assertEqual(self.linked(), [('event', str(self.event('n-done')))])
+        self.assertFalse(self.link(self.event('unanswered')))
+        self.assertFalse(self.link(self.event('n-later')))
+        organized = self.meeting('organized', at(DONE, minutes=-40), response='needsAction')
+        organized['metadata']['organizer'] = {'email': 'riley@studio.example', 'self': True}
+        self.assertTrue(action_outcomes.done_meeting_held(organized))
+
+    def test_the_retry_stays_within_the_prompt_size_too(self):
+        self.done_then(minutes=60)
+        long = ' '.join(['Q3 numbers line with revenue and costs and the plan for the next quarter.'] * 18)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=n), f'Part {n}: {long}') for n in range(1, 9)])
+        app = self.app()
+
+        with self.store.connect() as db, patch.object(done_elsewhere, 'PROMPT_CHARS', 10 ** 6):
+            whole = len(app.done_elsewhere_page(db, action_outcomes.marked_done(db)[0], ACCOUNTS)[0])
+        cap = whole + len(model_reply.AGAIN) - 1  # everything fits once, not with the retry's words
+
+        def unreadable(config, text):
+            self.calls.append(text)
+            return 'not json'
+        app.done_elsewhere_model = unreadable
+        with patch.object(done_elsewhere, 'PROMPT_CHARS', cap):
+            app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(self.calls[1].endswith(model_reply.AGAIN))
+        for prompt in self.calls:
+            self.assertLessEqual(len(prompt), cap)
 
 
 if __name__ == '__main__':

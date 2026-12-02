@@ -51,7 +51,8 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
     what is stored; no model call and no message text. Newest last, at most `limit`, shared between
     the conversations (a busy one doesn't hide the answer in another), each {'id', 'at', 'channel', 'who'}.
     after: nothing up to this moment in any of them (a follow-up's: it is about the whole exchange). until: nothing
-    after it. keep(event, who): only what it keeps counts, before the limit (done_elsewhere.py: the owner's own). narrow:
+    after it. keep(event, who): only what it keeps counts, before the limit (done_elsewhere.py: the owner's own, and it
+    keeps what it ruled out, so the next read goes past it). narrow:
     an SQL condition on e (the events read) and its parameters, applied with the window (done_elsewhere.py: the
     accounts it may read, and what it judged already)."""
     ids = [i for i in event_ids or [] if isinstance(i, int)]
@@ -68,7 +69,7 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
             continue  # a channel message outside a thread: the channel holds many other matters
         field = 'thread_id' if row['kind'] == 'gmail.message' else 'channel_id' if row['kind'] == 'slack.message' else 'chat_id' if m.get('chat_id') else 'conversation_id'
         latest, found_here = max(moments.of(row['account_id'], row['kind'], m), after), []
-        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
+        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
                             f"AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.{field}')=? {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
                             (row['account_id'], row['kind'], latest, until, key, *narrow[1], 50 if keep is None else WINDOW_ROWS)):
             if e['id'] in seen:

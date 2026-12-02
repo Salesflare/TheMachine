@@ -268,6 +268,8 @@ def save_meeting_notes(db, write, keep=True):
         # not a version: notes the owner removed keep no earlier reading (cleared below)
         db.execute(f'UPDATE events SET deleted=1,version=version+1,ingested_at=?,{event_versions.FIRST_SEEN_KEPT} WHERE id=?', (now(), write[1]))
         event_versions.clear(db, write[1])
+        from machine.store import action_outcomes  # what the owner did elsewhere that rested on them goes with them
+        action_outcomes.drop_unproven(db, [write[1]])
         return {}
     r = write[-1]
     if write[0] == 'update':

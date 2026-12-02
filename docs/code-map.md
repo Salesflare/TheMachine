@@ -144,7 +144,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     (`machine/store/action_outcomes.py`): for a day after Mark done, what the owner did elsewhere (their own message to
     the to-do's people on the connected accounts of its area, a meeting that was held) is linked to the to-do as its
     outcome, by one small background turn per to-do. Outcomes only, never a draft lesson. Undo, Reopen or deleting the
-    message drops it. What each turn judged is kept in `done_elsewhere_judged` until the window is past.
+    message drops it. What each turn judged is kept in `done_elsewhere_judged`, and the turns it spent in
+    `done_elsewhere_turns`, until the window and its grace are past.
   - `machine/store/result_checks.py` with `machine/app/result_checks.py` (`ResultChecksApp`) and
     `machine/prompts/result_check.py`: what came for a waiting to-do (its page, a message, `outcomes.result_seen`)
     read against what was agreed in its thread in one small background turn (`suggestions.result_check`, sealed).

@@ -15,21 +15,25 @@ X) with the to-do's people (the one who asked, the one it goes to, the ones it n
 meetings with them that ended (not canceled or declined, action_outcomes.done_meeting_held), with their notes (not
 transcripts: too long for a short turn), that fall within a day of the tap and after the to-do's own newest message.
 Only on the accounts connected now in the to-do's one area (action_outcomes.done_accounts): a Personal message is never
-proof for a Work to-do, and a to-do in no one area, or with an account outside it, reads nothing. The window, those
-accounts and what was judged already are SQL conditions on the read; who wrote it is read from at most WINDOW_ROWS rows
-per conversation. Not what The Machine sent or may have sent (authorship.MachineSent.around: sent, sending or uncertain;
-with a send under way that nothing tells apart, the owner's messages wait), not a deleted message, and not one of a
-word or two. At most CANDIDATES, the nearest to the tap, and the whole prompt within PROMPT_CHARS. Eligibility, version
-and text are read in one snapshot; the link needs that same version, and who wrote it is checked again under the write
-lock.
+proof for a Work to-do, and a to-do in no one area, or with an account outside it, reads nothing. Connected now means
+running and still in config.json as it was read (done_elsewhere_grant): a Disconnect or a Work or Personal change counts
+the moment it is saved, before any restart, and a turn whose accounts changed is dropped before the model is asked and
+again before its link is saved. The window, those accounts and what was read already are SQL conditions on the read; who
+wrote it is read from at most WINDOW_ROWS rows per conversation, and what was ruled out there (someone else's) is kept
+as read (action_outcomes.SKIPPED), so the next pass reads past it. Not what The Machine sent or may have sent
+(authorship.MachineSent.around: sent, sending or uncertain; with a send under way that nothing tells apart, the owner's
+messages wait), not a deleted message, and not one of a word or two. At most CANDIDATES, the nearest to the tap, and
+the whole prompt within PROMPT_CHARS. Eligibility, version and text are read in one snapshot; the link needs that same
+version, and who wrote it is checked again under the write lock.
 
 One short background turn judges one to-do's candidates, so no message of one to-do is read with another's. What a
 turn judged is kept per Mark done at its version (action_outcomes.DONE_JUDGED), so a restart bills nothing twice. A
-Mark done gets TURNS turns in its window, and one more after it (FINAL_TURN, in its DONE_LATE_HOURS, for late syncs)
-that nothing in the window can use up; those come first in a pass. The link's note is a fixed line for the channel
-("Answered in Slack"), never the judge's words. Undo or Reopen drops the link, and a to-do reopened stops being matched
-(marked_done); a linked message that is deleted takes the link with it, and a later one may take its place. Nothing
-runs when outcomes aren't kept. A mixin of assistant.App (APP_MIXINS)."""
+Mark done gets TURNS turns in its window, and one more once its grace for late syncs is over (FINAL_TURN, after
+DONE_LATE_HOURS), that nothing in the window can use up; those come first in a pass. A turn is spent before the model
+is asked (action_outcomes.take_turn) and never given back, so a crash or an unreadable reply can't buy more. The
+link's note is a fixed line for the channel ("Answered in Slack"), never the judge's words. Undo or Reopen drops the
+link, and a to-do reopened stops being matched (marked_done); a linked message that is deleted takes the link with it,
+and a later one may take its place. Nothing runs when outcomes aren't kept. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 import sqlite3
@@ -38,6 +42,7 @@ import time
 
 import authorship
 import next_actions
+import todo_areas
 from machine.app.follow_ups import OWNER_WHO
 from machine.app.handled_check import REACHES
 from machine.app.promise_checks import MEETING_WHO, NOTES_WHO
@@ -68,6 +73,10 @@ INSTRUCTIONS = ('The owner marked this to-do done in The Machine: they did it el
 ANSWER = '\n\nAnswer with JSON only: [{"todo": id, "event_id": the event that shows what they did, or null}]'
 
 
+class Revoked(Exception):
+    """The turn's accounts changed (a Disconnect, a Work or Personal change) before the model was asked."""
+
+
 class DoneElsewhereApp:
     ACTIONS = {}
 
@@ -87,6 +96,8 @@ class DoneElsewhereApp:
         looked = self.__dict__.setdefault('_done_elsewhere', {})  # Mark done -> (what was new, when) it was last looked at
         stamp, today = time.time(), dt.datetime.fromisoformat(now())
         window = dt.timedelta(hours=action_outcomes.DONE_WINDOW_HOURS)
+        grace = window + dt.timedelta(hours=action_outcomes.DONE_LATE_HOURS)
+        grant, key = self.done_elsewhere_grant()
         page = None
         with self.store.connect() as db:
             if not action_outcomes.on(db):
@@ -97,22 +108,27 @@ class DoneElsewhereApp:
                     (db.execute("SELECT built_at FROM graph_state WHERE id=1").fetchone() or [None])[0]
                     if db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_state'").fetchone() else None)
 
-            def turn_of(row):  # its next turn: 1.. in its window, FINAL_TURN after it, None when it has none left
+            def turn_of(row):  # its next turn: 1.. in its window, FINAL_TURN once its grace is over, None when none is due
                 turns, final = action_outcomes.done_judged(db, row['done_id'])
-                if today >= dt.datetime.fromisoformat(row['done_at']) + window:
-                    return None if final else action_outcomes.FINAL_TURN
-                return turns + 1 if turns < TURNS else None
+                tap = dt.datetime.fromisoformat(row['done_at'])
+                if today < tap + window:
+                    return turns + 1 if turns < TURNS else None
+                return None if final or today < tap + grace else action_outcomes.FINAL_TURN
 
             def skip(row):  # no turn left, or nothing new since it was looked at
                 seen = looked.get(row['done_id'])
                 return wait.spent(row['done_id']) or turn_of(row) is None or bool(seen) and seen[0] == news and stamp - seen[1] < RELOOK_SECONDS
             rows = action_outcomes.marked_done(db, skip=skip)
             for row in sorted(rows, key=lambda r: turn_of(r) != action_outcomes.FINAL_TURN):  # a final turn first: its hours are few
-                looked[row['done_id']] = (news, stamp)
                 turn = turn_of(row)
-                prompt, shown = self.done_elsewhere_page(db, row)
+                prompt, shown, ruled = self.done_elsewhere_page(db, row, grant)
+                if ruled:  # read and ruled out: the next pass reads past them, and this to-do gets it soon
+                    action_outcomes.judge_done(db, row, ruled, action_outcomes.SKIPPED)
+                    db.commit()
+                else:
+                    looked[row['done_id']] = (news, stamp)
                 if shown:
-                    page = (row, prompt, shown, turn)
+                    page = (row, prompt, shown, turn, key)
                     break
         for key in [k for k, v in looked.items() if stamp - v[1] > 3600 * (action_outcomes.DONE_WINDOW_HOURS + action_outcomes.DONE_LATE_HOURS)]:
             looked.pop(key)
@@ -126,35 +142,56 @@ class DoneElsewhereApp:
         self._done_elsewhere_thread.start()
         return 0
 
-    def done_elsewhere_page(self, db, row):
-        """A to-do's turn, read in one snapshot: (the prompt, the candidates on it), each {'id', 'version', 'at',
-        'channel', 'who', 'where'}; ('', []) when there is nothing to judge."""
+    def done_elsewhere_grant(self):
+        """The accounts it may read now, and a key that changes with them: the running ones still in config.json as
+        saved, in the same Work or Personal area there. A Disconnect or an area change counts the moment the file has
+        it, also for an account that leaves only with a restart. Nothing when the file can't be read."""
+        import onboarding
+        running = list(self.store.accounts or ())
+        path = getattr(self, 'config_path', None)
+        if path:
+            try:
+                saved = {a.get('id'): todo_areas.area_of_account(a) for a in onboarding.load(path).get('accounts') or () if isinstance(a, dict)}
+            except (onboarding.SetupError, AttributeError, KeyError, TypeError):
+                saved = {}
+            running = [a for a in running if a.get('id') in saved and saved[a.get('id')] == todo_areas.area_of_account(a)]
+        return running, tuple(sorted((str(a.get('id')), str(todo_areas.area_of_account(a))) for a in running))
+
+    def done_elsewhere_page(self, db, row, accounts):
+        """A to-do's turn, read in one snapshot: (the prompt, the candidates on it, what was read and ruled out), each
+        candidate {'id', 'version', 'at', 'channel', 'who', 'where'}; ('', [], ruled) when there is nothing to judge."""
         db.execute('BEGIN')  # what may be judged, its version and its words: one read
         try:
-            found = self.done_elsewhere_found(db, row)
-            return self.done_elsewhere_text(db, row, found) if found else ('', [])
+            found, ruled = self.done_elsewhere_found(db, row, accounts)
+            return (*self.done_elsewhere_text(db, row, found), ruled) if found else ('', [], ruled)
         finally:
             db.execute('COMMIT')
 
-    def done_elsewhere_found(self, db, row):
-        """A to-do's candidates not judged yet at their version (the module's docstring), oldest first."""
+    def done_elsewhere_found(self, db, row, accounts):
+        """A to-do's candidates not read yet at their version (the module's docstring), oldest first, and the messages
+        read and ruled out for good (each {'id', 'version'}): someone else's, a word or two, The Machine's."""
         try:
             actions = next_actions.actions(row['next_action']) if row['next_action'] else []
         except (ValueError, TypeError, AttributeError):
-            return []
+            return [], []
         ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
-        mine = sorted(action_outcomes.done_accounts(row, self.store.accounts))
+        mine = sorted(action_outcomes.done_accounts(row, accounts))
         if not mine:
-            return []
+            return [], []
         narrow = (f" AND e.account_id IN ({','.join('?' * len(mine))}) AND NOT EXISTS(SELECT 1 FROM {action_outcomes.DONE_JUDGED} j "
                   'WHERE j.decision_id=? AND j.event_id=e.id AND j.version=e.version)', (*mine, row['done_id']))
 
+        ruled = {}
+
         def keep(e, who):
-            return who in COUNTS and not e['kind'].endswith('.transcript')
+            if who in COUNTS and not e['kind'].endswith('.transcript'):
+                return True
+            ruled[e['id']] = {'id': e['id'], 'version': e['version']}
+            return False
         found = self.handled_since(db, ids, self.handled_people(db, ids, row['title'], actions), limit=EVERYTHING,
                                    after=row['start'], until=row['until'], keep=keep, narrow=narrow)
         if not found:
-            return []
+            return [], list(ruled.values())
         events = {e['id']: e for e in db.execute('SELECT id,account_id,source_id,kind,body,metadata,version FROM events WHERE deleted=0 '
                                                  f"AND id IN ({','.join('?' * len(found))})", [x['id'] for x in found])}
         sent = authorship.MachineSent.around(db, (dt.datetime.fromisoformat(row['start']) - SENDS_BEFORE).isoformat())
@@ -165,15 +202,19 @@ class DoneElsewhereApp:
                 continue
             if x['who'] == OWNER_WHO:
                 text = unquoted(e['body'])
-                if sent.blind or len(text.split()) < MIN_WORDS or PROFILE_SKIP.match(text) or sent.wrote(e, text):
+                if len(text.split()) < MIN_WORDS or PROFILE_SKIP.match(text) or sent.wrote(e, text):
+                    ruled[e['id']] = {'id': e['id'], 'version': e['version']}
+                    continue
+                if sent.blind:
                     continue  # a send under way that nothing tells apart: theirs waits until it settles
             out.append({**x, 'version': e['version']})
         tap = dt.datetime.fromisoformat(row['done_at'])
-        return sorted(sorted(out, key=lambda x: abs(dt.datetime.fromisoformat(x['at']) - tap))[:CANDIDATES], key=lambda x: x['at'])
+        return sorted(sorted(out, key=lambda x: abs(dt.datetime.fromisoformat(x['at']) - tap))[:CANDIDATES], key=lambda x: x['at']), list(ruled.values())
 
     def done_elsewhere_text(self, db, row, found):
         """The turn's prompt: the to-do, its step, when it was marked done, and the candidates, message text as data, the
-        whole of it within PROMPT_CHARS. Returns (prompt, the candidates on it)."""
+        whole of it within PROMPT_CHARS, the retry's added words (model_reply.AGAIN) included. Returns (prompt, the
+        candidates on it)."""
         steps = '; '.join(f"{a.get('kind')} to {a.get('to_name') or a.get('to') or a.get('to_email') or 'someone'}: "
                           f"<<<{' '.join(str(a.get('body') or '').split())[:240]}>>>"
                           for a in next_actions.actions(row['next_action']) if a.get('kind') in REACHES) if row['next_action'] else ''
@@ -182,7 +223,7 @@ class DoneElsewhereApp:
                  f"Its step: {steps or 'what the to-do says (nothing drafted)'}",
                  f"Marked done: {row['done_at'][:16].replace('T', ' ')} UTC", 'Around then:']
         said, shown = judged_words.judged(db, [x['id'] for x in found]), []
-        size = len(INSTRUCTIONS) + 2 + len(ANSWER) + sum(len(x) + 1 for x in lines)
+        size = len(INSTRUCTIONS) + 2 + len(ANSWER) + len(model_reply.AGAIN) + sum(len(x) + 1 for x in lines)
         for x in found:
             line = (f"- event {x['id']}: {x['channel']}, {x['at'][:16].replace('T', ' ')} UTC, {x['who']}"
                     + (', on another channel' if x['where'] == 'elsewhere' else '') + f": {said.get(x['id'], '<<<>>>')}")
@@ -194,17 +235,28 @@ class DoneElsewhereApp:
         return INSTRUCTIONS + '\n\n' + '\n'.join(lines) + ANSWER, shown
 
     def done_elsewhere_run(self, page):
-        """One turn for one to-do: every candidate on it counts as judged for its Mark done (kept: a restart judges
-        none again), and the turn as one of its turns. What it picks is linked at the version it read, under the write
-        lock, once the to-do is read again and the message is checked again: still not The Machine's (action_outcomes.
-        done_elsewhere). With a reply that can't be read (asked once more) nothing counts, and a later pass reads them
-        again. Returns how many were linked."""
+        """One turn for one to-do: spent before the model is asked (a crash or an unreadable reply gives it no other),
+        and dropped when its accounts changed (done_elsewhere_grant), checked before each call and again before the
+        save. Every candidate on it counts as judged for its Mark done (kept: a restart judges none again). What it
+        picks is linked at the version it read, under the write lock, once the to-do is read again and the message is
+        checked again: still not The Machine's (action_outcomes.done_elsewhere). With a reply that can't be read
+        (asked once more) nothing is judged, and a later turn may read them again. Returns how many were linked."""
         import help_chat
         import model_service
-        row, prompt, shown, turn_no = page
+        row, prompt, shown, turn_no, key = page
         stand_in = getattr(self, 'done_elsewhere_model', None)
+        if self.done_elsewhere_grant()[1] != key:
+            LOG.info('done elsewhere: accounts changed, turn dropped')
+            return 0
+        with self.store.connect() as db:
+            spent = not action_outcomes.take_turn(db, row, turn_no)
+            db.commit()
+        if spent:
+            return 0
 
         def turn(text):
+            if self.done_elsewhere_grant()[1] != key:
+                raise Revoked
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
@@ -213,6 +265,9 @@ class DoneElsewhereApp:
             answers = model_reply.ask(turn, prompt, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})
         except help_chat.Unavailable:
             LOG.info('done elsewhere: no model now')
+            return 0
+        except Revoked:
+            LOG.info('done elsewhere: accounts changed, turn dropped')
             return 0
         except model_reply.Unreadable:
             model_reply.waiting(self, 'done-elsewhere').missed([row['done_id']])
@@ -227,10 +282,14 @@ class DoneElsewhereApp:
         linked = 0
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            grant, now_key = self.done_elsewhere_grant()
+            if now_key != key:
+                LOG.info('done elsewhere: accounts changed, turn dropped')
+                return 0
             action_outcomes.judge_done(db, row, shown, turn_no)
             fresh = next((r for r in action_outcomes.marked_done(db, row['id']) if r['done_id'] == row['done_id']), None)
             if picked and fresh and self.done_elsewhere_theirs(db, fresh, picked):
-                linked = int(action_outcomes.done_elsewhere(db, fresh, event, picked['version'], self.store.accounts))
+                linked = int(action_outcomes.done_elsewhere(db, fresh, event, picked['version'], grant))
         LOG.info('done elsewhere candidates=%s linked=%s', len(shown), linked)
         return linked
 

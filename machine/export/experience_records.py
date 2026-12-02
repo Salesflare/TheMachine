@@ -77,7 +77,7 @@ def read(db, todo_ids):
         'proposals': {},
         'actions': jobs,
         'states': {}, 'effects': {},
-        'outcomes': _rows(db, 'SELECT * FROM outcomes ORDER BY at,rowid'),
+        'outcomes': _rows(db, f'SELECT * FROM outcomes o WHERE NOT {action_outcomes.UNPROVEN_SQL} ORDER BY at,rowid'),
         'links': {},
         'changes': _rows(db, 'SELECT id,at,tbl,node_id,other_id,field,old,new,actor,why,event_id,old_event_id,run_id,run_attempt FROM changes ORDER BY at,id'),
     }

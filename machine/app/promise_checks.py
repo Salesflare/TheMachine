@@ -144,7 +144,7 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
-    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
+    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
                       f"WHERE g.direct=1 AND g.node_id IN ({','.join('?' * len(people))}) AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? "
                       f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
                       (*people, latest, until or now(), *ELSEWHERE_KINDS, *narrow[1], limit * 3 if keep is None else WINDOW_ROWS)).fetchall()

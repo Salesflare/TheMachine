@@ -2169,23 +2169,30 @@ elsewhere after Mark done (below).
   linked as its `done` outcome, judged `model:done_elsewhere`, `likely`. Mark done stays instant: nothing is looked
   up at the tap. For `DONE_WINDOW_HOURS` (24) after it, and `DONE_LATE_HOURS` (2) more for late syncs, candidates are
   the owner's own email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X messages with the to-do's people or in
-  its conversations, and meetings with them that ended (not canceled, not declined), with their notes (not
-  transcripts), from within a day of the tap (either side) and after the to-do's own newest message. Only on the
-  accounts connected now in the to-do's one area (`done_accounts`): the account ids kept on the to-do grant nothing,
-  so a to-do with an account outside its area, or in no one area, reads nothing, and a Personal message is never proof
-  for a Work to-do. The window, those accounts and what was judged already are SQL conditions; who wrote it is read
-  from at most `WINDOW_ROWS` rows per conversation. What The Machine sent or may have sent (sent, sending, uncertain:
+  its conversations, and meetings with them that ended and that they went to (accepted or organized; never canceled,
+  declined or left unanswered), with their notes once the call ended (not transcripts), from within a day of the tap
+  (either side) and after the to-do's own newest message. A Slack group DM counts as a conversation with someone only
+  when their own member id is on a message there, never by a first name in its name. Only on the accounts connected
+  now in the to-do's one area (`done_accounts`): the account ids kept on the to-do grant nothing, so a to-do with an
+  account outside its area, or in no one area, reads nothing, and a Personal message is never proof for a Work to-do.
+  Connected now means running and still in `config.json` as saved (`done_elsewhere_grant`): a Disconnect or a Work or
+  Personal change counts at once, before any restart, and a turn whose accounts changed is dropped before the model is
+  asked (also its retry) and before its link is saved. The window, those accounts and what was read already are SQL
+  conditions; who wrote it is read from at most `WINDOW_ROWS` rows per conversation, and what was ruled out there is
+  kept as read, so the next pass reads past it. What The Machine sent or may have sent (sent, sending, uncertain:
   `authorship.MachineSent.around`, by the jobs' status and time) never counts, and while a send nothing tells apart
   is under way the owner's messages wait; it is checked again just before the link. A deleted message and one of a
   word or two never count. One to-do per turn, at most `CANDIDATES` (8), the nearest to the tap, and the whole prompt
-  within `PROMPT_CHARS`. What may be judged, its version and its text are read in one snapshot; what a turn judged is
-  kept per Mark done at that version (`done_elsewhere_judged`, gone after its window), so a restart bills nothing
-  twice, and only that version is linked and exported. A Mark done gets three turns in its window and one final turn
-  after it, kept aside, for what is left. The note is a fixed line for the channel ("Answered in Slack"), never the
+  within `PROMPT_CHARS`, room for the retry's words included. What may be judged, its version and its text are read in
+  one snapshot; what a turn judged is kept per Mark done at that version (`done_elsewhere_judged`), so a restart bills
+  nothing twice, and only that version is linked and exported. A Mark done gets three turns in its window and one
+  final turn once its grace for late syncs is over, kept aside, for what is left. Each turn is spent before the model
+  is asked (`done_elsewhere_turns`) and never given back: not by a crash, an unreadable reply or a deleted message. The note is a fixed line for the channel ("Answered in Slack"), never the
   judge's words. A to-do the owner marked done teaches the drafts nothing, by this or by their own answer in the
   draft's conversation (`learn_sent_elsewhere` leaves it out); an open one, or one that closed by itself, still does.
-  Undo or Reopen drops the link, and a reopened to-do is matched no more. Deleting the linked message drops it too,
-  and a later message may take its place.
+  Undo or Reopen drops the link, and a reopened to-do is matched no more. Deleting the linked message drops it too
+  (removed meeting notes in the same transaction), no reader shows one whose message is gone, and a later message may
+  take its place.
 - **What a send did** (`action_effects`, `machine/store/action_effects.py`): each job the provider confirmed keeps its
   receipt (the provider's id, the email's Message-ID, a link when one came back) and an effect key. The key is a hash
   of where the action landed and what it answered, never its words: for a message, the account, the recipients or
