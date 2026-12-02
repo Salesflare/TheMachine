@@ -26,7 +26,7 @@ translated: 012a9e1fdd9e1752
 - **语言和地区**：**地区**决定日期、时间和数字的显示方式（Oct 24或24 Oct）。**时间格式**可选择12小时制（2:05 PM）或24小时制（14:05）。待办、Telegram、摘要和Fleet消息都会采用这些设置。托管版Machine会使用你注册时选择的时区。
 - **语言**：English、Nederlands、Français、Deutsch、Español、Italiano、Português (Brasil)、简体中文、日本語、한국어或Русский。默认使用浏览器的语言。选择语言后，控制面板、帮助、通知、Telegram、每周回顾，以及你的Machine撰写的待办都会立即切换语言。之前的文字保持原样。队友会用自己的语言收到Fleet和Family问题，发给其他人的草稿则会使用对应对话的语言。
 - **此设备**：仅适用于当前浏览器或手机的**安装应用**、**通知**（含**发送测试**）和**浅色模式**。请参阅[安装应用并开启通知](phone-app.md)。使用[Omarchy](omarchy.md)时，还会显示**Omarchy主题**。
-- **语音输入**：设置说出的话如何转换成文字，以及实时交谈时使用的声音。请参阅[语音输入](voice-input.md)和[实时语音对话](talk-live.md)。
+- **语音输入**：设置说出的话如何转换成文字，以及实时交谈时使用的声音。请参阅[语音输入](voice-input.md)和[实时对话](talk-live.md)。
 - **打开Machine的浏览器 ↗**：你的Machine用于访问LinkedIn等网站的浏览器。
 - **Fleet规则**：请参阅[分享规则](sharing-rules.md)。
 - **导出**：

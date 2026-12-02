@@ -2888,6 +2888,7 @@
  "License:": "Licence :",
  "License: {}": "Licence : {}",
  "Light mode": "Mode clair",
+ "Lighter reviews": "Analyses plus légères",
  "Like its board (off)": "Comme son tableau (désactivé)",
  "Like its board (on)": "Comme son tableau (activé)",
  "Likely missed": "Sans doute oubliés",
@@ -3278,6 +3279,7 @@
   "other": "Bonjour {}, {} vous attendent, environ {} min pour tout traiter"
  },
  "Mornings": "Le matin",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "La plupart des analyses des nouveaux messages se font désormais en quelques étapes rapides plutôt qu’en une seule longue, ce qui consomme moins de votre forfait IA.",
  "Move": "Déplacer",
  "Move to": "Déplacer vers",
  "Move to Personal": "Déplacer vers Perso",

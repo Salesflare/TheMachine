@@ -2888,6 +2888,7 @@
  "License:": "Lizenz:",
  "License: {}": "Lizenz: {}",
  "Light mode": "Heller Modus",
+ "Lighter reviews": "Weniger aufwendige Prüfungen",
  "Like its board (off)": "Wie das Board (aus)",
  "Like its board (on)": "Wie das Board (an)",
  "Likely missed": "Wohl verpasst",
@@ -3278,6 +3279,7 @@
   "other": "Guten Morgen, {}! {} warten, etwa {} Min. zum Erledigen"
  },
  "Mornings": "Vormittags",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "Die meisten Prüfungen neuer Nachrichten laufen jetzt in mehreren kurzen Durchgängen statt in einem langen. Dadurch verbrauchen sie weniger von deinem KI-Kontingent.",
  "Move": "Verschieben",
  "Move to": "Verschieben nach",
  "Move to Personal": "Nach Privat verschieben",

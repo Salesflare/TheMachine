@@ -2888,6 +2888,7 @@
  "License:": "Licentie:",
  "License: {}": "Licentie: {}",
  "Light mode": "Lichte modus",
+ "Lighter reviews": "Minder intensieve controles",
  "Like its board (off)": "Zoals het bord (uit)",
  "Like its board (on)": "Zoals het bord (aan)",
  "Likely missed": "Waarschijnlijk gemist",
@@ -3278,6 +3279,7 @@
   "other": "Goedemorgen {}, {} wachten op je, ongeveer {} min werk"
  },
  "Mornings": "’s Ochtends",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "De meeste controles van nieuwe berichten verlopen nu in een paar korte stappen in plaats van één lange, zodat ze minder van je AI-abonnement gebruiken.",
  "Move": "Verplaatsen",
  "Move to": "Verplaatsen naar",
  "Move to Personal": "Naar Privé verplaatsen",
