@@ -43,6 +43,8 @@ const open=async(width,height,scheme='light',context)=>{const mobile=width<600;
 const fits=(page,where)=>page.evaluate(()=>({page:document.documentElement.scrollWidth,vw:innerWidth})).then(s=>assert.ok(s.page<=s.vw,`${where}: wider than the screen ${JSON.stringify(s)}`));
 // A move redraws the board before its post goes out, so the tile can be in its new lane before the fixture has the post
 const posted=async(n=1)=>{const until=Date.now()+15000;while(calls.length<n&&Date.now()<until)await new Promise(r=>setTimeout(r,20))};
+// Columns stand as tall as the longest one, so a drag aims at a column's top, where the tile still is on screen
+const top={targetPosition:{x:40,y:24}};
 const shot=async(page,name)=>{if(process.env.BOARDS_SHOT)await page.screenshot({path:`${process.env.BOARDS_SHOT}/${name}.png`,fullPage:true})};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -99,13 +101,13 @@ try{
   await transfer.dispose();await held.dispose();
   await page.evaluate(()=>window.lastBoardMove);  // the drop's own refresh lands before the next drag starts, as after the menu move
   // A drag moves it too
-  calls=[];await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Live"]'));
+  calls=[];await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Live"]'),top);
   await page.locator('.lane[data-lane="Live"] .tile[data-node="project:20"]').waitFor();await posted();
   assert.deepEqual(calls.map(c=>[c.action,c.args.stage]),[['graph_stage','Live']]);
   // The tile is in its new lane before the Machine answers: the board never waits for the move (a whole Graph build
   // there held a drag some 19 s), and the refresh after the answer keeps it there
   let release;stageHold=new Promise(r=>release=r);calls=[];
-  await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Partly live"]'));
+  await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Partly live"]'),top);
   await page.locator('.lane[data-lane="Partly live"] .tile[data-node="project:20"]').waitFor();await posted();
   assert.deepEqual(calls.map(c=>[c.action,c.args.stage]),[['graph_stage','Partly live']]);
   assert.equal(await page.locator('#toast',{hasText:'Moved to Partly live.'}).count(),0,'the move was not answered yet');
@@ -113,7 +115,7 @@ try{
   await page.evaluate(()=>window.lastBoardMove);await page.evaluate(()=>people('',true));
   assert.equal(await page.locator('.lane[data-lane="Partly live"] .tile[data-node="project:20"]').count(),1);
   stageHold=new Promise(r=>release=r);calls=[];
-  await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Live"]'));
+  await page.locator('.tile[data-node="project:20"]').dragTo(page.locator('.lane[data-lane="Live"]'),top);
   await page.locator('.lane[data-lane="Live"] .tile[data-node="project:20"]').waitFor();await posted();
   // Clicking a tile opens the project page, with its stage and moves; a move answered meanwhile keeps it open
   calls=[];await page.locator('.tile[data-node="project:1"] .tile-next').click();await page.locator('.graph-stage').waitFor();

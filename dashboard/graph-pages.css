@@ -247,7 +247,8 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .board-chips button:hover{color:var(--text);border-color:var(--c-line-strong)}
 .board-chips button[aria-pressed="true"]{background:color-mix(in srgb,var(--c-text) 8%,transparent);border-color:transparent;color:var(--text)}
 .proj-board{container-type:inline-size}
-.pboard{display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));gap:12px;align-items:start}
+/* Columns stand as tall as the longest, so a tile dropped deep down lands on a short or empty one (graph-boards.js) */
+.pboard{display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));gap:12px}.pboard:has(.dragging){scroll-snap-type:none}
 .lane{min-width:0;padding:10px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--c-sunken) 60%,transparent);transition:box-shadow var(--dur) var(--ease)}
 .lane.drop{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-accent) 60%,transparent)}
 .lane-h{display:flex;align-items:baseline;gap:8px;padding:4px 4px 0}
