@@ -169,25 +169,44 @@ class Moving(unittest.TestCase):
 
     # (name, what it says, whether it is a key): by name whatever it says, by what it says whatever its name
     PEM = '-----BEGIN {} ' + 'PRIVATE KEY-----'  # split so secret scanners skip the fake header
+    ENV_LINE = 'OPENAI_API_KEY' + '=' + 'abcdefghij' + '0123456789\n'  # split as PEM is
     FILLER = 'an ordinary line of a long log\n' * 90_000  # about 2.7 MB
     KEY_CASES = [
         ('.env', 'X=1\n', True), ('.env.local', 'X=1\n', True), ('.env.production', 'X=1\n', True),
         ('app.env.local', 'X=1\n', True), ('server.pem.old', 'X=1\n', True), ('tls.key.bak2', 'X=1\n', True),
         ('vault.sealed.prev', 'X=1\n', True), ('.pem', 'X=1\n', True), ('id_rsa', 'X=1\n', True), ('id_dsa', 'X=1\n', True),
         ('id_ecdsa', 'X=1\n', True), ('id_ed25519', 'X=1\n', True), ('.netrc', 'X=1\n', True), ('.pgpass', 'X=1\n', True),
-        ('.git-credentials', 'X=1\n', True), ('.aws/credentials', 'X=1\n', True),
+        ('.git-credentials', 'X=1\n', True), ('.aws/credentials', 'X=1\n', True), ('.docker/config.json', '{}', True),
+        ('.kube/config', 'X=1\n', True), ('me.pfx', 'X=1\n', True), ('me.ppk', 'X=1\n', True), ('store.jks', 'X=1\n', True),
+        ('vault.kdbx', 'X=1\n', True), ('office.ovpn', 'X=1\n', True), ('id.pem.1', 'X=1\n', True), ('cert.p12.orig', 'X=1\n', True),
         ('pem.txt', PEM.format('OPENSSH') + '\nb3BlbnNzaA\n', True),
         ('rsa.md', 'Saved:\n' + PEM.format('RSA') + '\nMIIE\n', True),
         ('service.json', '{"private_key": "abcdefghijklmnopqrstuvwxyz0123"}', True),
         ('aws.ini', '[default]\naws_secret_access_key = abcdefghijklmnopqrstuvwxyz0123\n', True),
         ('netrc.txt', 'machine example.test login me password hunter2\n', True),
         ('login.txt', 'password s3cr3t!x\n', True),
-        ('chat.jsonl', '{"text": "token: abcdefghijklmnopqrstuvwxyz0123"}\n', True),
-        ('big-end.log', FILLER + 'api_key=abcdefghijklmnopqrstuvwxyz0123\n', True),
-        ('big-start.log', 'api_key=abcdefghijklmnopqrstuvwxyz0123\n' + FILLER, True),
+        ('saved.txt', 'token: abcdefghijklmnopqrstuvwxyz0123\n', True),
+        # transcripts and logs: only the forms nothing else takes (fake keys, prefixes split so secret scanners skip them)
+        ('gh.jsonl', '{"text": "use ' + 'gh' + 'p_' + 'a1B2c3D4' * 4 + 'e5F6"}\n', True),
+        ('ant.jsonl', '{"text": "key ' + 'sk-' + 'ant-' + 'api03-abcdefghij0123456789"}\n', True),
+        ('slack.jsonl', '{"text": "' + 'xo' + 'xb-' + '1234567890-abcdefghij"}\n', True),
+        ('aws.jsonl', '{"text": "' + 'AK' + 'IA' + 'ABCDEFGH23456789"}\n', True),
+        ('notion.jsonl', '{"text": "' + 'nt' + 'n_' + 'abcdefghijklmnopqrstuvwxyz01"}\n', True),
+        ('gitlab.jsonl', '{"text": "' + 'gl' + 'pat-' + 'abcdefghij0123456789"}\n', True),
+        ('pem.jsonl', '{"text": "' + PEM.format('EC') + '\\nMHcC"}\n', True),
+        ('env.jsonl', '{"text": "cat .env\\nSTRIPE_API_KEY=abcdefgh01234567\\n"}\n', True),
+        ('json.jsonl', '{"text": "{\\"client_secret\\": \\"abcdefgh01234567\\"}"}\n', True),
+        ('auth.jsonl', '{"text": "Authorization: Bearer abcdefghij0123456789abcd"}\n', True),
+        ('big-end.log', FILLER + ENV_LINE, True), ('big-start.log', ENV_LINE + FILLER, True),
         ('README.md', '# Invoices\n\nRun it with make. It reads the inbox.\n', False),
         ('guide.md', 'Keep your private key safe and never share your password with anyone.\nPassword protected\n', False),
         ('environment.txt', 'X=1\n', False), ('big-plain.log', FILLER, False), ('chat-plain.jsonl', '{"text": "hello"}\n', False),
+        ('my.key.notes.md', 'X=1\n', False), ('report.env.pdf', 'X=1\n', False),
+        ('.env.example', 'API_KEY=\n', False), ('.env.sample', 'API_KEY=\n', False),
+        ('mail.md', 'Unsubscribe: https://news.example.test/unsubscribe?list=7&token=abcdefghijklmnopqrstuvwxyz0123\n', False),
+        ('unsubscribe.jsonl', '{"text": "https://news.example.test/u?token=abcdefghijklmnopqrstuvwxyz0123"}\n', False),
+        ('code.jsonl', '{"text": "token = get_access_token()\\napi_key = settings.api_key_for_the_account_owner\\n"}\n', False),
+        ('code.log', 'token: abcdefghijklmnopqrstuvwxyz0123 refreshed\n', False),
     ]
 
     def test_keys_by_name_and_by_what_they_say_in_every_folder(self):

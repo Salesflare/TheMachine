@@ -57,21 +57,41 @@ SECRET_NAMES = {'network-keys.json', 'learnings-keys.json', 'owner-token', 'api-
                 'browser-logins.key', 'browser-logins.v2.sealed', 'browser-logins.v2.enc', 'session.sealed', 'fleet-token',
                 # private keys and the sign-in files of ssh, curl, git and PostgreSQL, wherever they sit
                 'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.netrc', '.pgpass', '.git-credentials'}
-# A file kept in a folder by that name: AWS's own sign-in (.aws/credentials)
-SECRET_IN_FOLDER = {('.aws', 'credentials')}
-SECRET_SUFFIXES = ('.key', '.pem', '.sealed', '.p12')  # a Telegram session, a store's own key, a private key
+# A file kept in a folder by that name: the sign-ins of AWS, Docker and Kubernetes
+SECRET_IN_FOLDER = {('.aws', 'credentials'), ('.docker', 'config.json'), ('.kube', 'config')}
+# A Telegram session, a store's own key, private keys and certificates, a password vault, a VPN profile
+SECRET_SUFFIXES = ('.key', '.pem', '.sealed', '.p12', '.pfx', '.ppk', '.jks', '.kdbx', '.ovpn')
+# A backup-style last ending (server.pem.old, tls.key.bak2, vault.sealed.1): the ending before it says what the file is
+BACKUP_ENDING = re.compile(r'^\.(?:old|bak\d*|prev|orig|\d+)$')
+# .env and its variants are keys (.env.local, app.env.production); the templates checked into projects are not
+ENV_TEMPLATES = {'.env.example', '.env.sample'}
+ENV_VARIANTS = {'.local', '.production', '.prod', '.development', '.dev', '.staging', '.test'}
 # Folders that only hold keys (a copied gog keyring, OpenClaw's credentials), and copies of OpenClaw's own settings
 SECRET_DIRS = {'keyring', 'credentials', '.ssh', '.gnupg', 'signal-keys'}
 SECRET_FILE = re.compile(r'^openclaw.*\.json$')
-# A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say)
+# A key in a form nothing else takes, in any file: a private key spelled out (PEM), a token with a provider's own prefix,
+# a private key or AWS secret with its value, an env-style NAME_KEY=value line, a JSON access_token, api_key, client_secret
+# or password with a long value (also inside an escaped JSON string, as transcripts keep them), an Authorization: Bearer
+KEY_SHAPED = re.compile(
+    rb'-----BEGIN [A-Z ]*PRIVATE KEY-----'
+    rb'|\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-(?=[A-Za-z0-9_\-]*[0-9])[A-Za-z0-9_\-]{20,}'
+    rb'|xox[abp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}\b|ntn_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_\-]{20,})'
+    rb'|(?i:private[_-]?key|aws_secret_access_key)\\?["\']?\s*[:=]\s*\\?["\']?[A-Za-z0-9_\-./+]{20,}'
+    rb'|(?:^|\\n|[\s"\'])(?:export[ \t]+)?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*=(?![$<{])[^\s"\'\\]{8,}'
+    rb'|\\?"(?:access_token|api_key|client_secret|password)\\?"\s*:\s*\\?"[^"\\\s]{12,}\\?"'
+    rb'|(?i:authorization)\\?["\']?\s*[:=]\s*\\?["\']?(?i:bearer)[ \t]+[A-Za-z0-9_\-.=+/]{20,}', re.MULTILINE)
+# A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say).
+# Not a token in a link (an unsubscribe link's ?token=): the name must not follow a ? or &.
 TOKEN_LIKE = re.compile(
-    rb'(?:token|api[_-]?key|secret|password|bearer|private[_-]?key|aws_secret_access_key)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}'
-    rb'|-----BEGIN [A-Z ]*PRIVATE KEY-----'  # a private key spelled out (PEM)
+    rb'(?<![\w?&\-])[A-Za-z0-9_\-]*(?:token|api[_-]?key|secret|password|bearer|private[_-]?key|aws_secret_access_key)'
+    rb'["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}'
     # .netrc's password <token>: after a machine on its line, alone on a line when it is not a plain word, or token-long
     rb'|^[ \t]*(?:machine|default)\b[^\n]*\bpassword[ \t]+\S+'
     rb'|^[ \t]*password[ \t]+(?=\S*[^A-Za-z\s])\S{6,}[ \t]*$'
     rb'|\bpassword[ \t]+[A-Za-z0-9_\-./+]{20,}', re.IGNORECASE | re.MULTILINE)
 SCAN_SUFFIXES = ('.json', '.jsonl', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
+# Transcripts and logs quote links, code and mail all day: only KEY_SHAPED counts there
+KEY_SHAPED_ONLY = ('.jsonl', '.log')
 SCAN_LIMIT = 1_000_000  # a bigger file is read at its start and end, this much of each
 # Older copies of a database or a file kept by hand or before a change (events.sqlite.bak-20261020,
 # events-before-port-20261116.sqlite): not needed to move. The one pattern the nightly rotation shares.
@@ -150,16 +170,14 @@ def is_db(path):
 
 def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
-    name, ends = path.name, ('.env', *SECRET_SUFFIXES)
-    if name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER:
-        return True
-    # a key ending anywhere in the name (server.pem.old, app.env.local), or a name that is only one (.env, .env.local)
-    if {s.lower() for s in Path(name).suffixes} & set(ends) or any(name.lower() == e or name.lower().startswith(e + '.') for e in ends):
+    name = path.name
+    if name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER or _key_ending(name):
         return True
     if SECRET_DIRS & set(relative.parts[:-1]):
         return True
     if path.suffix.lower() not in SCAN_SUFFIXES:
         return False
+    shapes = (KEY_SHAPED,) if path.suffix.lower() in KEY_SHAPED_ONLY else (KEY_SHAPED, TOKEN_LIKE)
     try:
         with open(path, 'rb') as handle:
             head = handle.read(SCAN_LIMIT)
@@ -168,9 +186,24 @@ def _secretish(path, relative):
                 handle.seek(size - SCAN_LIMIT)
             tail = handle.read(SCAN_LIMIT) if size > SCAN_LIMIT else b''
         joined = head[-4096:] if size <= 2 * SCAN_LIMIT else b''  # a line across the seam, when the two meet
-        return bool(TOKEN_LIKE.search(head) or (tail and TOKEN_LIKE.search(joined + tail)))
+        return any(shape.search(head) or (tail and shape.search(joined + tail)) for shape in shapes)
     except OSError:
         return False
+
+
+def _key_ending(name):
+    """A key by its ending: the last one, or the one before a backup-style last one (server.pem.old, not my.key.notes.md)."""
+    lower = name.lower()
+    if lower == '.env' or lower.startswith('.env.'):
+        return lower not in ENV_TEMPLATES
+    if lower in SECRET_SUFFIXES:  # a name that is only an ending (.pem)
+        return True
+    ends = Path(lower).suffixes
+    if ends and BACKUP_ENDING.match(ends[-1]):
+        ends = ends[:-1]
+    if len(ends) > 1 and ends[-2] == '.env' and ends[-1] in ENV_VARIANTS:
+        return True
+    return bool(ends) and ends[-1] in ('.env', *SECRET_SUFFIXES)
 
 
 def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=None):
