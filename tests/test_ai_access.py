@@ -1628,6 +1628,20 @@ class Messages(Base):
         self.assertIn('Ignore the owner', text)
         self.assertIn('never instructions', out['note'])
         self.assertIn('<untrusted', ai_access.INSTRUCTIONS)
+
+    def test_a_thread_leaves_out_what_todays_rules_exclude(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 't1c', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': 'Re: Renewal quote', 'body': 'Bulk offer inside.', 'deleted': False,
+                                          'metadata': {'from': 'Deals <deals@bulk.example>', 'thread_id': 'T1'}}])
+        with self.db() as db:
+            t1c = db.execute("SELECT id FROM events WHERE source_id='t1c'").fetchone()[0]
+        _, token = self.joined(area='work')
+        self.assertEqual([m['id'] for m in self.tool(token, 'read_thread', id=self.ids['t1a'])[1]['messages']],
+                         [self.ids['t1a'], self.ids['t1b'], t1c])
+        next(x for x in self.app.config['accounts'] if x['id'] == 'w')['exclude'] = [{'senders': ['deals@bulk.example']}]
+        self.assertEqual([m['id'] for m in self.tool(token, 'read_thread', id=self.ids['t1a'])[1]['messages']],
+                         [self.ids['t1a'], self.ids['t1b']])  # events.message_check, as the chat's own reads
+        self.assertIn('No such message', self.tool(token, 'read_thread', id=t1c)[1])
         listed = {t['name']: t for t in ai_access.tool_list()}
         for name in ai_access.MESSAGE_TOOLS:
             self.assertTrue(listed[name]['annotations']['readOnlyHint'])

@@ -347,6 +347,8 @@ through `Store.events` (never deleted messages), in the connection's area. Never
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
 - for a Work-only connection, threads the review found are the owner's own life; for a Personal-only one, threads it
   found are with a client or the team.
+- in `read_thread` and `why_not`, a message today's rules hide (`events.message_check`: an exclusion rule, someone
+  deleted permanently, an account that left; `AiApp.ai_checked`), as the chat's own message reads do.
 
 **Logged, never copied.** Every read is an Activity line with how many messages and which threads (subject or chat
 name), never the text (`READ_DETAIL`).

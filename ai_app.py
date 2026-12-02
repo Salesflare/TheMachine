@@ -1043,14 +1043,20 @@ class AiApp:
         return {'thread': shared_graph.thread_of(first['kind'], first['metadata'], first['id']), 'messages': [self.ai_message(r, MESSAGE_CHARS) for r in rows],
                 **more, 'note': UNTRUSTED}, self.ai_read_line(rows)
 
+    def ai_checked(self, rows):
+        """rows less those today's rules hide (events.message_check: an exclusion, someone deleted permanently)."""
+        with self.store.connect() as db:  # the check loads what it needs on its first row: while this is open
+            check = event_store.message_check(db, self.config)
+            return [r for r in rows if not check(r)]
+
     def ai_thread(self, connection, given, whole=True):
-        """(the message, its thread's messages this connection may read oldest first, the last THREAD_MESSAGES, and
-        `more` when there are earlier ones). whole False: the message alone."""
+        """(the message, its thread's messages this connection may read under today's rules (events.message_check)
+        oldest first, the last THREAD_MESSAGES, and `more` when there are earlier ones). whole False: the message alone."""
         try:
             event = int(given)
         except (TypeError, ValueError):
             raise ValueError('id is a message id from search_messages') from None
-        found = self.ai_messages(connection, event_ids=[event])
+        found = self.ai_checked(self.ai_messages(connection, event_ids=[event]))
         if not found:
             raise ValueError('No such message here')
         first = found[0]
@@ -1068,18 +1074,17 @@ class AiApp:
                     (first['account_id'], first['kind'], str(meta[plain]), (at - days).isoformat(), (at + days).isoformat()))]
             if near:
                 rows = [r for r in self.ai_messages(connection, event_ids=near) if graph.thread_key(r['kind'], r['metadata'])[0] == key] or rows
+        rows = self.ai_checked(rows)
         more = {'more': f'The last {THREAD_MESSAGES}. The thread has earlier ones.'} if len(rows) > THREAD_MESSAGES else {}
         return first, sorted(rows, key=lambda r: (r['occurred_at'], r['id']))[-THREAD_MESSAGES:], more
 
     def ai_tool_why_not(self, connection, args):
         """Why no to-do came of a message, or of each message of its thread (ai_experience.why_not), for messages this
-        connection may read, under today's rules for each (events.message_check: an exclusion, someone deleted
-        permanently) on top of its own."""
+        connection may read, under today's rules for each (ai_thread checks events.message_check: an exclusion, someone
+        deleted permanently) on top of its own."""
         _, rows, more = self.ai_thread(connection, args.get('id'), whole=args.get('thread') is True)
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
-            check = event_store.message_check(db, self.config)
-            rows = [r for r in rows if not check(r)]
             found = ai_experience.why_not(db, self.config, rows, self.ai_rules(db, connection, ids, want),
                                           lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']), self.ai_todo_source,
                                           ai_access.stamp())
