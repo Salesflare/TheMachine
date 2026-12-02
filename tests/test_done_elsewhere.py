@@ -15,6 +15,7 @@ import shared_graph
 import timeutil
 from machine.export import knowledge
 from machine.sources import slack as slack_source
+from machine.store import voices
 from pinned import pinned
 import datetime as dt
 
@@ -139,6 +140,50 @@ class DoneElsewhere(unittest.TestCase):
         app.done_elsewhere_step()
         self.assertEqual(len(self.calls), 1)  # linked: no more turns
 
+    def test_a_message_the_owner_didnt_write_is_never_judged_even_by_a_judge_that_would_pick_it(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=20)
+        self.commit('work-slack', [slack('U0ANA00001', at(DONE, minutes=5), 'Here are the Q3 numbers: revenue up 4%, costs flat.'),
+                                   slack('U0RILEY001', at(DONE, minutes=6), 'ok')])  # Ana's own, and a word of theirs
+        for pick in ('revenue up 4%', 'ok'):
+            self.app(pick=pick).done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))  # the code's filter: no page at all
+
+    def test_a_teammates_message_is_no_sign_of_what_the_owner_did(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=20)
+        self.commit('work-mail', [mail('lee', at(DONE, minutes=5), 'Hi Ana, here are the Q3 numbers: revenue up 4%, costs flat.',
+                                       sender='Lee Park <lee@studio.example>')])
+        app = self.app(pick='revenue up 4%')
+        app.teammate_addresses = lambda: [{'email': 'lee@studio.example', 'name': 'Lee Park'}]
+        app.done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))
+
+    def test_a_deleted_message_is_not_judged_or_linked(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=20)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), 'Here are the Q3 numbers: revenue up 4%, costs flat.')])
+        answer = self.event(text='revenue up 4%')
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (answer,))
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))
+        self.assertFalse(self.store.link_done_elsewhere(self.sid, 'done-1', answer, 'Answered in Slack'))
+
+    def test_slack_disconnected_during_the_window_keeps_what_it_brought_in(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), 'Here are the Q3 numbers: revenue up 4%, costs flat.')])
+        self.clock.move(minutes=20)
+        self.store.accounts = [MAIL]  # Disconnect: it stops reading, what it already brought in stays
+        app = self.app(pick='revenue up 4%')
+        app.config['accounts'] = [MAIL]
+        app.done_elsewhere_step()
+        self.assertEqual(self.outcome()[1][1], ('event', str(self.event(text='revenue up 4%'))))
+
     def test_a_non_answer_links_nothing_and_each_message_is_judged_once(self):
         self.clock.move(minutes=10)
         self.mark_done()
@@ -158,8 +203,134 @@ class DoneElsewhere(unittest.TestCase):
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=25), 'Here are the Q3 numbers: revenue up 4%.')])
         self.app(pick='revenue up 4%').done_elsewhere_step()
         self.assertEqual((self.calls, self.outcome()[0]), ([], None))
-        with self.store.connect() as db:  # also not when asked directly
+        self.clock.move(hours=2)
+        with self.store.connect() as db:  # past the window and its late hours, the tap isn't looked at any more
             self.assertEqual(self.store.marked_done(db), [])
+
+    def test_a_message_written_just_before_the_window_ends_and_synced_after_it_is_linked(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(hours=24, minutes=10)  # both come in 24 h 10 min after the tap
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=23, minutes=50), 'Q3 numbers: revenue up 4%, costs flat.'),
+                                   slack('U0RILEY001', at(DONE, hours=24, minutes=5), 'And the Q4 plan follows next week.')])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertNotIn('Q4 plan', self.calls[0])  # written past the day
+        self.assertEqual(self.outcome()[1][1], ('event', str(self.event(text='revenue up 4%'))))
+
+    def test_the_window_opens_a_day_before_the_tap(self):
+        with self.store.connect() as db:  # an older ask: the day before the tap is the window's edge
+            db.execute('UPDATE events SET occurred_at=? WHERE id=?', (at(DONE, hours=-48), self.event('ask')))
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=30)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=-24, minutes=-5), 'Q3 numbers, first take: revenue up 3%.'),
+                                   slack('U0RILEY001', at(DONE, hours=-23, minutes=-55), 'Q3 numbers, final: revenue up 4%.')])
+        self.app(pick='revenue up 3%').done_elsewhere_step()
+        self.assertNotIn('revenue up 3%', self.calls[0])
+        self.assertIn('revenue up 4%', self.calls[0])
+        self.assertIsNone(self.outcome()[0])  # the pick wasn't on the page
+
+    def test_other_peoples_messages_synced_together_crowd_out_no_answer(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=40)  # one late read: the answer from before the tap, and a long chat after
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')]
+                    + [slack('U0ANA00001', at(DONE, minutes=n), f'Chat line {n} about the offsite') for n in range(1, 21)])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual(self.outcome()[1][1], ('event', str(self.event(text='revenue up 4%'))))
+
+    def test_small_talk_spends_no_turns_and_a_late_answer_from_before_the_tap_is_still_judged(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        app = self.app(pick=None)
+        for n, text in enumerate(['ok', 'thanks!', 'Lunch on Thursday?', 'Did you see the match?', 'Coffee at ten tomorrow?', 'Back at five.']):
+            self.clock.move(minutes=10)
+            self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=10 * n + 5), text)])
+            app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 3)  # the short ones aren't judged; three turns for the rest
+        self.assertFalse(any('Back at five' in c for c in self.calls))  # past its turns
+        self.clock.move(minutes=10)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')])
+        app.done_elsewhere_model = self.app(pick='revenue up 4%').done_elsewhere_model
+        app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 4)
+        self.assertNotIn('Back at five', self.calls[-1])  # only what was written before the tap, past the turns
+        self.assertEqual(self.outcome()[1][1], ('event', str(self.event(text='revenue up 4%'))))
+
+    def test_a_send_for_another_to_do_to_the_same_person_is_not_the_owners(self):
+        other = self.store.suggest('work:q4', 'Send Ana the Q4 plan', 'Ana asks for it.', [self.event('ask')])['id']
+        body = 'Hi Ana, here is the Q4 plan you asked for, with the dates.'
+        with self.store.connect() as db:
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,message_id) "
+                       "VALUES('job-q4',?,'r1',?,'sent',?,?,'x','dashboard','','')",
+                       (other, json.dumps({'kind': 'email', 'to': ['ana@studio.example'], 'body': body}), DONE, DONE))
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=20)
+        self.commit('work-mail', [mail('q4', at(DONE, minutes=5), body, thread='tm4', **OWN)])
+        self.app(pick='Q4 plan').done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))
+
+    def test_meeting_notes_are_judged_and_transcripts_are_not(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.clock.move(minutes=60)
+        events = [{'account_id': 'work-mail', 'source_id': f'{kind}-1', 'kind': f'google_meet.{kind}', 'occurred_at': at(DONE, minutes=30),
+                   'title': 'Q3 review with Ana', 'body': f'The {kind}: Riley walked Ana through the Q3 numbers.', 'deleted': False, 'metadata': {}}
+                  for kind in ('notes', 'transcript')]
+        self.commit('work-mail', events)
+        with self.store.connect() as db:
+            ana = db.execute('SELECT node_id FROM graph_events WHERE event_id=? AND direct=1', (self.event('ask'),)).fetchall()
+            db.executemany('INSERT OR IGNORE INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
+                           [(n[0], self.event(f'{kind}-1'), at(DONE, minutes=30)) for n in ana for kind in ('notes', 'transcript')])
+        self.app(pick=None).done_elsewhere_step()
+        self.assertIn('The notes:', self.calls[0])
+        self.assertNotIn('The transcript:', self.calls[0])
+
+    def test_a_spent_to_do_leaves_room_for_older_ones(self):
+        older = self.store.suggest('work:q2', 'Send Ana the Q2 numbers', 'Ana asked earlier.', [self.event('ask')])['id']
+        self.clock.move(minutes=5)
+        with patch.object(model_service, 'run', side_effect=AssertionError('no model at the tap')):
+            self.app().action('decide', {'suggestion_id': older, 'choice': 'complete', 'decision_id': 'done-0', 'feedback': ''}, owner_dashboard=True)
+        self.clock.move(minutes=5)
+        self.mark_done()
+        self.clock.move(minutes=20)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), 'Lunch on Thursday?')])
+        app = self.app(pick=None)
+        with patch.object(voices, 'DONE_ROWS', 1):
+            for _ in range(3):  # the newer tap, judged, has nothing new: it is skipped before the cap, and the older one gets its look
+                app.done_elsewhere_step()
+        self.assertEqual([c.count('To-do ') for c in self.calls], [1, 1])
+        self.assertIn(f'To-do {self.sid}:', self.calls[0])
+        self.assertIn(f'To-do {older}:', self.calls[1])
+
+    def test_with_outcomes_off_nothing_is_looked_up_linked_or_taught(self):
+        self.store.config = {'outcomes': False}
+        self.drafted()
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.commit('work-mail', [mail('own', at(DONE, minutes=8), 'hey ana, revenue up 4%, costs flat. cheers', **OWN)])
+        self.clock.move(minutes=10)
+        looks = []
+        real = voices.own_answer
+        with patch.object(voices, 'own_answer', side_effect=lambda *a, **k: looks.append(1) or real(*a, **k)):
+            self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual((looks, self.calls, self.outcome()[0], self.lessons()), ([], [], None, []))
+
+    def test_the_rule_looks_at_a_to_do_again_only_once_something_new_came_in(self):
+        self.drafted()
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.commit('work-mail', [mail('fw', at(DONE, minutes=5), 'lee, can you check these?', sender=OWN['sender'], to='Lee <lee@studio.example>', labels=('SENT',))])
+        looks = []
+        real = voices.own_answer
+        with patch.object(voices, 'own_answer', side_effect=lambda *a, **k: looks.append(1) or real(*a, **k)):
+            self.store.own_answers_after_done()
+            self.store.own_answers_after_done()
+            self.assertEqual(len(looks), 1)  # nothing new: not looked at again
+            self.commit('work-mail', [mail('own', at(DONE, minutes=8), 'hey ana, revenue up 4%, costs flat. cheers', **OWN)])
+            self.assertEqual(self.store.own_answers_after_done(), [self.sid])
+        self.assertEqual(len(looks), 2)
 
     def test_a_message_from_before_mark_done_that_syncs_late_is_linked(self):
         self.clock.move(minutes=10)
@@ -194,6 +365,17 @@ class DoneElsewhere(unittest.TestCase):
         self.assertEqual(self.store.learn_sent_elsewhere(), 0)
         self.app(pick=None).done_elsewhere_step()
         self.assertEqual((self.lessons(), self.outcome()[0]), ([], None))  # the answer was two days before the tap
+
+    def test_a_judges_pick_in_another_thread_is_linked_but_teaches_nothing(self):
+        self.drafted()
+        self.clock.move(minutes=10)
+        self.mark_done()
+        self.commit('work-mail', [mail('own2', at(DONE, minutes=8), 'hey ana, revenue up 4%, costs flat. cheers', thread='tm2', **OWN)])
+        self.clock.move(minutes=10)
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        row, links = self.outcome()
+        self.assertEqual((row['judged_by'], [k for k, _ in links]), ('model:done_elsewhere', ['decision', 'event']))
+        self.assertEqual(self.lessons(), [])
 
     def test_a_to_do_without_a_draft_gets_its_outcome_but_teaches_nothing(self):
         self.clock.move(minutes=10)

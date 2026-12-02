@@ -106,7 +106,7 @@ A to-do shows its next step, like **Do it** or **Review and send**, with **Snooz
 
 **Mark done** means it's handled. On a computer it sits with the other buttons when they fit on one line. On a phone it's in sight on a ready one without a draft or one that asks you something, otherwise at the top of **…**. It leaves the list at once, with **Undo** in the message. Swipe the message away, or drag it off with the mouse, to close it sooner. The change stays.
 
-Did it elsewhere, like a reply in Gmail or Slack or a call? For a day after **Mark done**, your Machine ties what you did to the to-do as it comes in, on any connected channel. Nothing waits at the tap. **Undo** or **Reopen** drops that link.
+Did it elsewhere, like a reply in Gmail or Slack or a call? For a day after **Mark done**, your Machine keeps what you did with the to-do as it comes in, from any connected channel. It doesn't show on the to-do: it's part of what your Machine learned, and of your [knowledge export](knowledge-export.md). Nothing waits at the tap. **Undo** or **Reopen** drops it.
 
 To have it done another way, say so in its **Chat**. Its answer names only what changed, like a snooze and until when. If it couldn't change something, like a due date, it says so.
 
