@@ -30,7 +30,7 @@ On a shared Work project your team sees the description only when everything it'
 
 ## Move a project
 
-Drag it to another stage, or on a phone use **⋯**, **Move to**. Your move stands until a newer message moves it.
+Drag it anywhere onto another stage's column, also far down a long one. Near the edge of a board that scrolls sideways, the board scrolls along. On a phone or with the keyboard, use **⋯**, **Move to**. Your move stands until a newer message moves it.
 
 **Stages**, at the top of a board, shows only the stages you pick, per board. **Clear** shows them all again.
 

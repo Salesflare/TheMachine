@@ -226,7 +226,11 @@ $('#people-view').addEventListener('click',async e=>{const t=e.target.closest('[
   else if(t.hasAttribute('data-suggest-save')){t.disabled=true;await boardSave({suggestion_id:s.id,name:s.name,stages:s.stages,side:true,about:s.about||'',projects:s.projects.map(p=>p.id),visibility:s.visibility||'team'})}
   else if(t.hasAttribute('data-suggest-dismiss')){await graphPost('board_dismiss',{suggestion_id:s.id});toast('Not now. It won’t be suggested again.');await people('',true)}}catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.tile-menu[open],.board-menu[open]'))if(!m.contains(e.target))m.open=false});
-{let dragged='';const view=$('#people-view'),laneOf=e=>e.target.closest?.('.proj-board .lane');
+// A column takes a drop over its whole height and in the gaps beside it (the lane under the pointer's x); near the edge
+// of a board that scrolls sideways, a held tile scrolls it (snapping is off while a tile is held, graph-pages.css)
+{let dragged='';const view=$('#people-view'),laneOf=e=>{const l=e.target.closest?.('.proj-board .lane');if(l||e.type==='dragleave')return l;
+ return [...(e.target.closest?.('.proj-board .pboard')?.children||[])].find(x=>{const r=x.getBoundingClientRect();return r.width&&e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top})};
+ view.addEventListener('dragover',e=>{const b=dragged&&e.target.closest?.('.pboard'),r=b?.getBoundingClientRect(),d=!r||b.scrollWidth<=b.clientWidth?0:e.clientX<r.left+48?-1:e.clientX>r.right-48?1:0;if(d)b.scrollLeft+=d*16});
  view.addEventListener('dragstart',e=>{const t=e.target.closest?.('.tile');if(!t)return;dragged=t.dataset.node;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragged);t.classList.add('dragging')});
  view.addEventListener('dragend',()=>{dragged='';view.querySelectorAll('.tile.dragging,.lane.drop').forEach(x=>x.classList.remove('dragging','drop'))});
  view.addEventListener('dragover',e=>{const l=laneOf(e);if(!l||!dragged)return;e.preventDefault();e.dataTransfer.dropEffect='move';view.querySelectorAll('.lane.drop').forEach(x=>x!==l&&x.classList.remove('drop'));l.classList.add('drop')});
