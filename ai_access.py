@@ -458,8 +458,8 @@ def _redirect_parts(uri):
     exactly host[:port]."""
     if not isinstance(uri, str) or not uri or len(uri) > 500 or not uri.isascii() or re.search(r'[\x00-\x20\x7f#\\<>"]', uri):
         return None
-    parts = urllib.parse.urlsplit(uri)
-    try:
+    try:  # an unclosed or non-IP bracketed host (http://[::1/cb, http://[evil.example]/cb) raises here
+        parts = urllib.parse.urlsplit(uri)
         port = parts.port
     except ValueError:
         return None
