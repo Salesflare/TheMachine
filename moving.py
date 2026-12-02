@@ -54,15 +54,25 @@ WORKSPACE_SKIP = {'tools'}
 SKIP_SUFFIXES = ('.bak', '.lock', '.tmp', '-wal', '-shm', '-journal')
 # Files in the data folder that are keys even when config.json does not point at them
 SECRET_NAMES = {'network-keys.json', 'learnings-keys.json', 'owner-token', 'api-token', 'vapid.json', 'gog-password', 'browser-logins.sealed', 'browser-logins.enc',
-                'browser-logins.key', 'browser-logins.v2.sealed', 'browser-logins.v2.enc', 'session.sealed', 'fleet-token'}
+                'browser-logins.key', 'browser-logins.v2.sealed', 'browser-logins.v2.enc', 'session.sealed', 'fleet-token',
+                # private keys and the sign-in files of ssh, curl, git and PostgreSQL, wherever they sit
+                'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.netrc', '.pgpass', '.git-credentials'}
+# A file kept in a folder by that name: AWS's own sign-in (.aws/credentials)
+SECRET_IN_FOLDER = {('.aws', 'credentials')}
 SECRET_SUFFIXES = ('.key', '.pem', '.sealed', '.p12')  # a Telegram session, a store's own key, a private key
 # Folders that only hold keys (a copied gog keyring, OpenClaw's credentials), and copies of OpenClaw's own settings
 SECRET_DIRS = {'keyring', 'credentials', '.ssh', '.gnupg', 'signal-keys'}
 SECRET_FILE = re.compile(r'^openclaw.*\.json$')
 # A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say)
-TOKEN_LIKE = re.compile(rb'(?i)(?:token|api[_-]?key|secret|password|bearer)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}')
-SCAN_SUFFIXES = ('.json', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
-SCAN_LIMIT = 1_000_000
+TOKEN_LIKE = re.compile(
+    rb'(?:token|api[_-]?key|secret|password|bearer|private[_-]?key|aws_secret_access_key)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}'
+    rb'|-----BEGIN [A-Z ]*PRIVATE KEY-----'  # a private key spelled out (PEM)
+    # .netrc's password <token>: after a machine on its line, alone on a line when it is not a plain word, or token-long
+    rb'|^[ \t]*(?:machine|default)\b[^\n]*\bpassword[ \t]+\S+'
+    rb'|^[ \t]*password[ \t]+(?=\S*[^A-Za-z\s])\S{6,}[ \t]*$'
+    rb'|\bpassword[ \t]+[A-Za-z0-9_\-./+]{20,}', re.IGNORECASE | re.MULTILINE)
+SCAN_SUFFIXES = ('.json', '.jsonl', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
+SCAN_LIMIT = 1_000_000  # a bigger file is read at its start and end, this much of each
 # Older copies of a database or a file kept by hand or before a change (events.sqlite.bak-20261020,
 # events-before-port-20261116.sqlite): not needed to move. The one pattern the nightly rotation shares.
 COPY_NAME = inventory.COPY_NAME
@@ -140,19 +150,25 @@ def is_db(path):
 
 def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
-    if path.name in SECRET_NAMES or path.suffix in ('.env', *SECRET_SUFFIXES) or SECRET_FILE.match(path.name):
+    name, ends = path.name, ('.env', *SECRET_SUFFIXES)
+    if name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER:
         return True
-    # a name that is only the ending, which Path.suffix does not see: .env, .env.local, .pem
-    if any(path.name == end or path.name.startswith(end + '.') for end in ('.env', *SECRET_SUFFIXES)):
+    # a key ending anywhere in the name (server.pem.old, app.env.local), or a name that is only one (.env, .env.local)
+    if {s.lower() for s in Path(name).suffixes} & set(ends) or any(name.lower() == e or name.lower().startswith(e + '.') for e in ends):
         return True
     if SECRET_DIRS & set(relative.parts[:-1]):
         return True
     if path.suffix.lower() not in SCAN_SUFFIXES:
         return False
     try:
-        if path.stat().st_size > SCAN_LIMIT:
-            return False
-        return bool(TOKEN_LIKE.search(path.read_bytes()))
+        with open(path, 'rb') as handle:
+            head = handle.read(SCAN_LIMIT)
+            size = os.fstat(handle.fileno()).st_size
+            if size > 2 * SCAN_LIMIT:  # a big one: its start and its end
+                handle.seek(size - SCAN_LIMIT)
+            tail = handle.read(SCAN_LIMIT) if size > SCAN_LIMIT else b''
+        joined = head[-4096:] if size <= 2 * SCAN_LIMIT else b''  # a line across the seam, when the two meet
+        return bool(TOKEN_LIKE.search(head) or (tail and TOKEN_LIKE.search(joined + tail)))
     except OSError:
         return False
 
@@ -349,8 +365,8 @@ def not_exported(config, keys, emptied, kept_back=()):
     out += [{'what': name, 'why': 'a key or token: it comes along only when you include keys', 'after': ''}
             for name in kept_back[:KEPT_BACK_LISTED]]
     if len(kept_back) > KEPT_BACK_LISTED:
-        out.append({'what': 'More keys and tokens',
-                    'why': 'they come along only when you include keys', 'after': ''})
+        out.append({'what': 'More keys and tokens', 'why': 'a key or token: it comes along only when you include keys', 'after': '',
+                    'count': len(kept_back) - KEPT_BACK_LISTED})  # the files this one line stands for
     return out
 
 

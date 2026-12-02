@@ -230,7 +230,7 @@ start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores,
 **Encryption:** the archive is always a `.tar.gz.enc`, encrypted as a whole (AES-256, stretched with PBKDF2 through `openssl`).
 
 - Without `--keys` it gets an export code, shown once (like `ABCD-EFGH-JKMN-PQRS-TUVW`). Save it: the import asks for it.
-- Keys and tokens only come along with `--keys`, encrypted with a passphrase you pick. Never by default: without them, OpenClaw's sign-in tables are emptied in the copy too. A key kept in a database (the Signal device's `signal-keys/`), or in a file next to OpenClaw's conversations or skills (a skill's `.env`), counts as a key.
+- Keys and tokens only come along with `--keys`, encrypted with a passphrase you pick. Never by default: without them, OpenClaw's sign-in tables are emptied in the copy too. A file counts as a key by its name (`.env`, `.env.local`, `id_rsa`, `.netrc`, `.aws/credentials`, anything ending in `.key`, `.pem`, `.sealed` or `.p12`, also `server.pem.old`), by its folder (`signal-keys/`, `keyring/`, `.ssh/`), or by what it says (a private key, or a token or password written out), wherever it sits: the data folder, the workspace, OpenClaw's skills and conversations. The export lists each one it left out.
 - No unencrypted archive is written. It is packed straight into `openssl`, and the database copies it needs on the way sit in a private folder next to it and are overwritten before they are removed.
 
 **On the other computer**, install The Machine first, then `assistant import the-machine-export-<date>.tar.gz.enc`. It asks the export code or passphrase; older `.zip` and `.tar.gz` exports import too.

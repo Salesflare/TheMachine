@@ -12,8 +12,7 @@ What goes:
   entries, search entries and sync state that came from them, their WhatsApp photos, the files added to those cards
   and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
   (agent-jobs/<id>) and Change prompt receipts (off the disk too, so no export takes them), and their own secrets
-  when no other account uses them. Claude Code's and Codex's own session transcripts in their home folders stay;
-
+  when no other account uses them (Claude Code's and Codex's own session transcripts in their home folders stay);
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;

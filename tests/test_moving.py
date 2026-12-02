@@ -167,17 +167,41 @@ class Moving(unittest.TestCase):
         with closing(sqlite3.connect(config_path.parent / 'signal/work/signal-keys/data/account.db')) as db:
             self.assertEqual(db.execute('SELECT key FROM identity').fetchall(), [('identity-key-example',)])
 
-    def test_a_name_that_is_only_a_key_ending_is_a_key(self):
-        skill = self.claw / 'agents/main/agent/workshop-skills/invoices'
-        skill.mkdir(parents=True)
-        for path in (self.data / '.env', self.data / '.env.local', self.data / 'tls/.pem', skill / '.env', skill / '.env.production'):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text('X=1\n')  # nothing in it says key or token
-        (self.data / 'environment.txt').write_text('X=1\n')
-        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw)}
-        for path in (self.data / '.env', self.data / '.env.local', self.data / 'tls/.pem', skill / '.env', skill / '.env.production'):
-            self.assertEqual(kinds[path], 'secret', path.name)
-        self.assertEqual(kinds[self.data / 'environment.txt'], 'file')
+    # (name, what it says, whether it is a key): by name whatever it says, by what it says whatever its name
+    PEM = '-----BEGIN {} ' + 'PRIVATE KEY-----'  # split so secret scanners skip the fake header
+    FILLER = 'an ordinary line of a long log\n' * 90_000  # about 2.7 MB
+    KEY_CASES = [
+        ('.env', 'X=1\n', True), ('.env.local', 'X=1\n', True), ('.env.production', 'X=1\n', True),
+        ('app.env.local', 'X=1\n', True), ('server.pem.old', 'X=1\n', True), ('tls.key.bak2', 'X=1\n', True),
+        ('vault.sealed.prev', 'X=1\n', True), ('.pem', 'X=1\n', True), ('id_rsa', 'X=1\n', True), ('id_dsa', 'X=1\n', True),
+        ('id_ecdsa', 'X=1\n', True), ('id_ed25519', 'X=1\n', True), ('.netrc', 'X=1\n', True), ('.pgpass', 'X=1\n', True),
+        ('.git-credentials', 'X=1\n', True), ('.aws/credentials', 'X=1\n', True),
+        ('pem.txt', PEM.format('OPENSSH') + '\nb3BlbnNzaA\n', True),
+        ('rsa.md', 'Saved:\n' + PEM.format('RSA') + '\nMIIE\n', True),
+        ('service.json', '{"private_key": "abcdefghijklmnopqrstuvwxyz0123"}', True),
+        ('aws.ini', '[default]\naws_secret_access_key = abcdefghijklmnopqrstuvwxyz0123\n', True),
+        ('netrc.txt', 'machine example.test login me password hunter2\n', True),
+        ('login.txt', 'password s3cr3t!x\n', True),
+        ('chat.jsonl', '{"text": "token: abcdefghijklmnopqrstuvwxyz0123"}\n', True),
+        ('big-end.log', FILLER + 'api_key=abcdefghijklmnopqrstuvwxyz0123\n', True),
+        ('big-start.log', 'api_key=abcdefghijklmnopqrstuvwxyz0123\n' + FILLER, True),
+        ('README.md', '# Invoices\n\nRun it with make. It reads the inbox.\n', False),
+        ('guide.md', 'Keep your private key safe and never share your password with anyone.\nPassword protected\n', False),
+        ('environment.txt', 'X=1\n', False), ('big-plain.log', FILLER, False), ('chat-plain.jsonl', '{"text": "hello"}\n', False),
+    ]
+
+    def test_keys_by_name_and_by_what_they_say_in_every_folder(self):
+        roots = {'data': self.data / 'cases', 'workspace': self.space / 'cases',
+                 'skill': self.claw / 'agents/main/agent/workshop-skills/invoices'}
+        for root in roots.values():
+            for name, text, _ in self.KEY_CASES:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw, home=self.tmp / 'home')}
+        for where, root in roots.items():
+            for name, _, secret in self.KEY_CASES:
+                with self.subTest(where=where, name=name):
+                    self.assertEqual(kinds.get(root / name), 'secret' if secret else 'file')
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_keyless_export_lists_each_key_it_leaves_out(self):
@@ -195,6 +219,9 @@ class Moving(unittest.TestCase):
         listed = [i['what'] for i in moving.not_exported({}, False, [], many) if i['what'].startswith(('data/', 'More keys'))]
         self.assertEqual(len(listed), moving.KEPT_BACK_LISTED + 1)
         self.assertEqual(listed[-1], 'More keys and tokens')
+        last = moving.not_exported({}, False, [], many)[-1]
+        self.assertEqual(last['count'], 5)  # the heading counts the files it stands for, not one line
+        self.assertEqual(last['why'], moving.not_exported({}, False, [], many[:1])[-1]['why'])  # one reason, said once
 
     def test_keys_in_openclaw_and_home_files_are_keys(self):
         home = self.tmp / 'home'
