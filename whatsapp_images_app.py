@@ -68,7 +68,7 @@ class WhatsAppImagesApp:
             db.execute('BEGIN IMMEDIATE')
             connected = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == 'whatsapp']  # removed ones' photos go
             whatsapp_images.sweep(db, self.config, connected, (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=1)).isoformat())
-            rows = whatsapp_images.waiting(db, accounts)
+            rows = whatsapp_images.waiting(db, accounts, now())
         if not rows:
             return 0
         paused = bool(self.background_pause(job='whatsapp_photos', signals=True))  # reads wait for the model's room; downloads don't
@@ -79,6 +79,8 @@ class WhatsAppImagesApp:
                 if not whatsapp_images.wanted(db, account, row['chat_id']):
                     whatsapp_images.forget(db, self.config, row)
                     continue
+                if not whatsapp_images.message_of(db, row['account_id'], row['source_id']):
+                    continue  # its message isn't kept (left out, deleted): never fetched or read, the sweep takes it
             if row['status'] == 'waiting':
                 row = self.whatsapp_photo_fetch(account, row)
             if row and row['status'] == 'kept' and not paused:
@@ -117,7 +119,7 @@ class WhatsAppImagesApp:
             return {**row, 'status': 'kept', 'mime': mime, 'size': len(data), 'tries': 0}
 
     def whatsapp_photo_read(self, row, run=openclaw_cli.try_run):
-        """Have the Machine's model read one kept photo: its own image routing first, then the main model. Raises
+        """Have the Machine's model read one kept photo (whatsapp_photo_models, the first that answers). Raises
         openclaw_cli.SlotBusy when another `openclaw` command runs (background work, whatsapp_images.describe)."""
         try:
             with self.store.connect() as db:
@@ -129,13 +131,12 @@ class WhatsAppImagesApp:
             path = folder / ('photo.' + mime.split('/')[1].replace('jpeg', 'jpg'))
             path.write_bytes(data)
             path.chmod(0o600)
-            swap = models.background_model(self.config)
-            fallback = '/'.join(swap) if swap else models.openclaw_model(self.config)
-            seen, asked = {}, None  # what answered, as OpenClaw says, and what was asked (None: its own image routing)
-            said = whatsapp_images.describe(self.config, path, None, run, seen)
-            if not said and fallback:
-                seen, asked = {}, fallback
-                said = whatsapp_images.describe(self.config, path, fallback, run, seen)
+            started, said = now(), None
+            for asked in self.whatsapp_photo_models():
+                seen = {}  # what answered, as OpenClaw says; asked None: its own image routing
+                said = whatsapp_images.describe(self.config, path, asked, run, seen)
+                if said and any(said):
+                    break
         except whatsapp_images.SignedOut:
             # Claude Code is signed out: no try counted, the photo waits, and the AI's check is asked again, so reads
             # hold (background_pause's `signin`) once it says so too, and go again once it answers
@@ -145,14 +146,24 @@ class WhatsAppImagesApp:
         finally:
             whatsapp_images.drop(folder)
         with self.store.connect() as db:
-            if not said or not any(said):
-                return {**row, 'status': whatsapp_images.failed(db, row, now())}
-            # the description names the call that read it, with the model that answered (run_stamp.py)
-            stamp = run_stamp.direct(db, self.config, 'photo', now(), self.store.code_version,
+            # the call that read it, or the last one tried, from when it started, with the model that answered (run_stamp.py)
+            stamp = run_stamp.direct(db, self.config, 'photo', started, self.store.code_version,
                                      dict(zip(('provider', 'model'), asked.partition('/')[::2])) if asked else None, seen)
+            if not said or not any(said):
+                run_stamp.ended(db, stamp[0], 'failed', now(), 'no_answer')
+                return {**row, 'status': whatsapp_images.failed(db, row, now())}
             run_stamp.ended(db, stamp[0], 'ok', now())
             whatsapp_images.read_done(db, row, said[0], said[1], now(), stamp)
         return {**row, 'status': 'read', 'description': said[0], 'text': said[1]}
+
+    def whatsapp_photo_models(self):
+        """The models a photo's read asks, in order: the main sign-in's small model (models.small_model, the one the first
+        pass sorts with: GPT-6 Luna on a ChatGPT sign-in, Claude Code's Haiku on its route), then OpenClaw's own image
+        routing (None), then the background model or the main one. Each at most once."""
+        small = models.small_model(self.config)
+        swap = models.background_model(self.config)
+        fallback = '/'.join(swap) if swap else models.openclaw_model(self.config)
+        return list(dict.fromkeys((small[0] if small else None, None, fallback)))  # a None one is OpenClaw's routing, once
 
     # --- voice notes (whatsapp_voice.py): the same switches, only the text kept ---------------------------------------
 

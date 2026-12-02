@@ -143,10 +143,13 @@ class VoiceTests(unittest.TestCase):
 
     def sync(self, account, *rows):
         events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
+        raws = {e['source_id']: r for e, r in zip(events, rows)}
         with self.store.connect() as db:
-            raws = {e['source_id']: r for e, r in zip(events, rows)}
-            events = v.note(db, account, whatsapp_images.note(db, account, events, raws, timeutil.now()), raws, timeutil.now())
+            events = v.joined(db, account, whatsapp_images.joined(db, account, events))
         self.store.commit_page(account['id'], None, events, record_sync=False)
+        with self.store.connect() as db:
+            whatsapp_images.note(db, account, events, raws, timeutil.now())
+            v.note(db, account, events, raws, timeutil.now())
         return events
 
     def notes(self):

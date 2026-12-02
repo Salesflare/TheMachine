@@ -197,9 +197,9 @@ class Workers(unittest.TestCase):
         raw = {'ChatJID': chat, 'MsgID': 'PHOTO-1', 'Timestamp': '2026-11-04T09:00:00Z', 'FromMe': False, 'SenderJID': chat,
                'ChatName': 'Made Up', 'SenderName': 'Made Up', 'Text': '', 'DisplayText': 'Sent image', 'MediaType': 'image'}
         events = [machine_sources_whatsapp.whatsapp_event(account, raw)]
-        with self.store.connect() as db:
-            events = whatsapp_images.note(db, account, events, {events[0]['source_id']: raw}, timeutil.now())
         self.store.commit_page('wa', None, events, record_sync=False)
+        with self.store.connect() as db:
+            whatsapp_images.note(db, account, events, {events[0]['source_id']: raw}, timeutil.now())
         claude_signin.reset(); self.addCleanup(claude_signin.reset)
         # OpenClaw's main model, as its openclaw.json here says (main_model reads the real one under HOME otherwise)
         patcher = patch_everywhere(models, 'main_model', return_value=CLAUDE); patcher.start(); self.addCleanup(patcher.stop)
@@ -208,19 +208,38 @@ class Workers(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute('SELECT status,tries,description FROM whatsapp_photos').fetchone()
 
-    def test_the_worker_tries_openclaws_routing_then_claude_code(self):
+    def test_the_worker_asks_the_small_model_on_claude_code_first(self):
+        """The first pass's small model (models.small_model): Haiku through Claude Code on this route."""
         self.app.background_pause = lambda **kw: None
         run = Runner(claude=streamed(READ))
         self.assertEqual(self.app.whatsapp_photo_step(run), 1)
-        self.assertEqual(run.who(), ['infer image describe', '/opt/claude'])
+        self.assertEqual(run.who(), ['/opt/claude'])
+        self.assertIn('haiku', run.calls[0][0])
         self.assertEqual(tuple(self.status()), ('read', 0, 'A receipt from a made-up cafe, total 7.40.'))
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-photo-*')), [])  # the readable copy went
 
-    def test_a_timeout_counts_as_a_try_and_stops_after_tries(self):
+    def test_a_timeout_counts_as_a_try_waits_and_stops_after_tries(self):
+        """Every model in order (the small one, OpenClaw's routing, the main one), one try counted per read, the next
+        read after its backoff, and none after TRIES: each read a failed `photo` run from when it started."""
+        from pinned import pinned
         self.app.background_pause = lambda **kw: None
-        for n in range(whatsapp_images.TRIES):
-            self.app.whatsapp_photo_step(Runner(claude=subprocess.TimeoutExpired('claude', 180)))
-        self.assertEqual(tuple(self.status())[:2], ('unread', whatsapp_images.TRIES))
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            for n in range(whatsapp_images.TRIES):
+                run = Runner(claude=subprocess.TimeoutExpired('claude', 180))
+                self.app.whatsapp_photo_step(run)
+                self.assertEqual(run.who(), ['/opt/claude', 'infer image describe', '/opt/claude'])
+                again = Runner(claude=subprocess.TimeoutExpired('claude', 180))
+                self.app.whatsapp_photo_step(again)
+                self.assertEqual(again.calls, [])  # waiting out its backoff
+                pin.move(seconds=whatsapp_images.BACKOFF[min(n, len(whatsapp_images.BACKOFF) - 1)])
+            self.assertEqual(tuple(self.status())[:2], ('unread', whatsapp_images.TRIES))
+            late = Runner(claude=streamed(READ))
+            pin.move(days=1)
+            self.app.whatsapp_photo_step(late)
+            self.assertEqual(late.calls, [])  # left as it was
+        with self.store.connect() as db:
+            runs = db.execute("SELECT r.status,a.fail_reason,r.started_at FROM runs r JOIN run_attempts a ON a.run_id=r.id WHERE r.kind='photo'").fetchall()
+        self.assertEqual([tuple(r)[:2] for r in runs], [('failed', 'no_answer')] * whatsapp_images.TRIES)
 
     # Claude Code signs out between two of the AI's checks: the last one passed, so #2253's hold (background_pause's
     # `signin` window) isn't on yet. Everything below is the real gate: no stand-in for background_pause, the hold or

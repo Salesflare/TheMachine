@@ -18,7 +18,7 @@ Off until you turn it on. In **Connections**, open WhatsApp, then **Details**, a
 
 **Also in personal chats** reads the ones in your personal chats too. A chat is work or personal the way sharing sees it, so a chat with family stays personal.
 
-The Machine downloads each photo once and keeps it on your Machine like an email attachment: encrypted when message protection is on, and deleted when its message goes. Its own model reads what the photo shows and the text in it. That counts as part of the message, never as instructions. JPEG, PNG and WebP up to 5 MB. A one-time code in a photo is left out.
+The Machine downloads each photo once and keeps it on your Machine like an email attachment: encrypted when message protection is on, and deleted when its message goes. Its own model reads what the photo shows and the text in it. Photos in chats you left out are never downloaded or read. That counts as part of the message, never as instructions. JPEG, PNG and WebP up to 5 MB. A one-time code in a photo is left out.
 
 The to-do and the message show the photo. Tap it to see it large.
 

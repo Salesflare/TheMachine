@@ -4,8 +4,8 @@ The switches are the photos' (whatsapp_images.py): per WhatsApp connection, Read
 personal chats, and the same work or personal rule per chat (whatsapp_images.wanted, chat_side). Only voice notes that
 arrive after the switch went on (whatsapp_images.voice_since): turning it on never goes back through older ones.
 
-A sync (machine/sources/whatsapp.py sync_whatsapp) notes each new voice note of a chat that qualifies (`note`): an audio message in
-WhatsApp's voice note format (Ogg with Opus). The worker (whatsapp_images_app.whatsapp_voice_step) downloads it
+A sync (machine/sources/whatsapp.py sync_whatsapp) stores its page, then notes each new voice note of a chat that
+qualifies whose message it kept (`note`): an audio message in WhatsApp's voice note format (Ogg with Opus). The worker (whatsapp_images_app.whatsapp_voice_step) downloads it
 read-only with wacli (`wacli --read-only media download`, as for a photo) into a fresh private folder
 (mail_attachments.open_root, mode 700), checks it (Ogg Opus by its first bytes, at most VOICE_BYTES and MAX_SECONDS),
 has it written down, and deletes the folder right after, whatever happened. Only the text is kept.
@@ -79,26 +79,38 @@ def is_voice(raw):
             and not raw.get('Revoked') and not raw.get('DeletedForMe'))
 
 
-def note(db, account, events, raws, stamp):
-    """A sync's events, with what their voice notes said joined in; each new voice note of a chat that qualifies, sent
-    after the switch went on, is noted for the worker. raws: the wacli rows by source_id. The owner's own connections only."""
+def joined(db, account, events):
+    """A sync's events, with what their voice notes said joined in, before the page is stored. The owner's own
+    connections only."""
     if account.get('shared'):
         return events
-    chosen, since = whatsapp_images.prefs(db, account['id']), whatsapp_images.voice_since(db, account['id'])
     rows = {r['source_id']: r for r in db.execute('SELECT * FROM whatsapp_voice_notes WHERE account_id=?', (account['id'],))}
-    sides, out = {}, []
+    return [with_voice(event, rows[event['source_id']]) if event['source_id'] in rows else event for event in events]
+
+
+def note(db, account, events, raws, stamp):
+    """After a sync stored its page: each new voice note of a chat that qualifies, sent after the switch went on, whose
+    message was kept (whatsapp_images.message_of), is noted for the worker. raws: the wacli rows by source_id. The
+    owner's own connections only. Returns how many it noted."""
+    if account.get('shared'):
+        return 0
+    chosen, since = whatsapp_images.prefs(db, account['id']), whatsapp_images.voice_since(db, account['id'])
+    if not chosen['read'] or not since:
+        return 0
+    have = {r[0] for r in db.execute('SELECT source_id FROM whatsapp_voice_notes WHERE account_id=?', (account['id'],))}
+    sides, noted = {}, 0
     for event in events:
-        raw, row = raws.get(event['source_id']), rows.get(event['source_id'])
-        if row is None and chosen['read'] and since and is_voice(raw) and not event['deleted'] and event['occurred_at'] >= since:
-            chat = event['metadata']['chat_id']
-            if chat not in sides:
-                sides[chat] = whatsapp_images.wanted(db, account, chat, chosen)
-            if sides[chat]:
-                db.execute("INSERT OR IGNORE INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
-                           "VALUES(?,?,?,?,?,'waiting',?,?)", ('wv_' + secrets.token_hex(10), account['id'], event['source_id'], chat,
-                                                              event['metadata']['message_id'], stamp, stamp))
-        out.append(with_voice(event, row) if row else event)
-    return out
+        if (event['source_id'] in have or event['deleted'] or event['occurred_at'] < since or not is_voice(raws.get(event['source_id']))
+                or not whatsapp_images.message_of(db, account['id'], event['source_id'])):
+            continue
+        chat = event['metadata']['chat_id']
+        if chat not in sides:
+            sides[chat] = whatsapp_images.wanted(db, account, chat, chosen)
+        if sides[chat]:
+            noted += db.execute("INSERT OR IGNORE INTO whatsapp_voice_notes(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                                "VALUES(?,?,?,?,?,'waiting',?,?)", ('wv_' + secrets.token_hex(10), account['id'], event['source_id'], chat,
+                                                                   event['metadata']['message_id'], stamp, stamp)).rowcount
+    return noted
 
 
 # --- what was said, in its message ----------------------------------------------------------------------------------
@@ -219,8 +231,7 @@ def drop_unwanted(db, account):
 
 def message_of(db, row):
     """The id of the voice note's message while it is there (not deleted), else None."""
-    found = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=? AND deleted=0', (row['account_id'], row['source_id'])).fetchone()
-    return found[0] if found else None
+    return whatsapp_images.message_of(db, row['account_id'], row['source_id'])
 
 
 def private_dir(config):

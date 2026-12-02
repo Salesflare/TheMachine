@@ -306,14 +306,16 @@ def sync_whatsapp(store, config, account, source=None):
     pairs = skipped.every(rows, lambda raw: whatsapp_event(account, raw if isinstance(raw, dict) else {}))
     skipped.check()
     events = list({e['source_id']: e for e, _ in pairs}.values())
-    with store.connect() as db:  # photos the owner has read (whatsapp_images.py): noted, and joined to their message once read
-        raws = {e['source_id']: raw for e, raw in pairs}
-        events = whatsapp_images.note(db, account, events, raws, now())
-        events = whatsapp_voice.note(db, account, events, raws, now())  # and voice notes, written down (whatsapp_voice.py)
+    raws = {e['source_id']: raw for e, raw in pairs}
+    with store.connect() as db:  # what read photos and written-down voice notes said, joined to their messages
+        events = whatsapp_voice.joined(db, account, whatsapp_images.joined(db, account, events))
     state = store.checkpoint(account['id']) or {}
     state.update(mode='incremental', after=after, before=before, retained_days=config.get('bootstrap_days', 7),
                  available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())), source_latest_message=max((e['occurred_at'] for e in events), default=None),
                  upstream_live_sync='Not established by a successful local read',
                  coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
     store.commit_page(account['id'], state, events)
+    with store.connect() as db:  # new photos and voice notes, only of the messages the page kept (whatsapp_images.note)
+        whatsapp_images.note(db, account, events, raws, now())
+        whatsapp_voice.note(db, account, events, raws, now())
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}

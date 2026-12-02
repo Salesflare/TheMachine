@@ -18,6 +18,7 @@ import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 import sources
 import timeutil
+from pinned import pinned
 
 
 # A made-up receipt: real PNG and JPEG headers, invented bytes after them
@@ -72,10 +73,13 @@ class PhotoTests(unittest.TestCase):
         return app
 
     def sync(self, account, *rows):
+        """One sync's page, the way sync_whatsapp takes it: joined, stored, then its new photos noted."""
         events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
         with self.store.connect() as db:
-            events = w.note(db, account, events, {e['source_id']: r for e, r in zip(events, rows)}, timeutil.now())
+            events = w.joined(db, account, events)
         self.store.commit_page(account['id'], None, events, record_sync=False)
+        with self.store.connect() as db:
+            w.note(db, account, events, {e['source_id']: r for e, r in zip(events, rows)}, timeutil.now())
         return events
 
     def photos(self):
@@ -202,17 +206,55 @@ class PhotoTests(unittest.TestCase):
         self.assertIn('[One-time security code omitted]', body)
         self.assertTrue(meta['security_code_omitted'])
 
-    def test_a_download_that_fails_is_tried_again_then_left_as_it_was(self):
+    def test_a_download_that_fails_is_tried_again_after_a_wait_then_left_as_it_was(self):
         self.turn_on(WORK)
-        self.sync(WORK, raw())
         self.source.fail = True
-        for _ in range(w.TRIES + 1):
-            self.app().whatsapp_photo_step(answered(READ))
-        self.assertEqual(len(self.source.calls), w.TRIES)
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            self.sync(WORK, raw())
+            for wait in (*w.BACKOFF, 86400):
+                for _ in range(5):  # every step while it waits: no download
+                    self.app().whatsapp_photo_step(answered(READ))
+                pin.move(seconds=wait - 1)
+                self.app().whatsapp_photo_step(answered(READ))
+                pin.move(seconds=1)
+            self.assertEqual(len(self.source.calls), w.TRIES)
         self.assertEqual(self.photos()[0]['status'], 'failed')
         body, meta = self.body()
         self.assertEqual(body, 'Sent image\nHere is the bill')
         self.assertFalse(meta['media_collected'])
+
+    def test_a_photo_in_a_chat_the_owner_left_out_is_never_fetched_or_read_sync_after_sync(self):
+        """A chat the owner's exclusions leave out never reaches the store, so its photo is never noted: before, it was
+        noted, fetched and read, then swept for having no message, and noted again by the next sync, a model call each
+        round. Now: no row, no download, no call and no run, however many syncs and steps; another chat's photo is read."""
+        self.turn_on(WORK)
+        self.store.exclusions = {WORK['id']: [{'chats': [CHAT]}]}
+        other = '32470000002@s.whatsapp.net'
+        calls = []
+
+        def model(command, **kw):
+            calls.append(command)
+            return answered(READ)(command, **kw)
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            for _ in range(5):
+                self.sync(WORK, raw(), raw('PHOTO-2'), raw('PHOTO-3', chat=other))
+                for _ in range(3):
+                    self.app().whatsapp_photo_step(model)
+                pin.move(hours=2)
+        self.assertEqual(self.source.calls, [(other, 'PHOTO-3')])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([(p['chat_id'], p['status']) for p in self.photos()], [(other, 'read')])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM runs WHERE kind='photo'").fetchone()[0], 1)
+
+    def test_a_photo_whose_message_is_not_kept_is_never_fetched(self):
+        """The worker checks the message again right before: one left out since it was noted waits for the sweep."""
+        self.turn_on(WORK)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO whatsapp_photos(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                       "VALUES('wp_00000000000000000001',?,'not-kept',?,'m','waiting',?,?)", (WORK['id'], CHAT, timeutil.now(), timeutil.now()))
+        self.assertEqual(self.app().whatsapp_photo_step(answered(READ)), 0)
+        self.assertEqual(self.source.calls, [])
 
     def test_not_an_image_or_too_big_is_never_kept(self):
         self.turn_on(WORK)
@@ -227,8 +269,10 @@ class PhotoTests(unittest.TestCase):
         self.turn_on(WORK)
         self.sync(WORK, raw())
         broken = lambda command, **kw: subprocess.CompletedProcess(command, 1, '', 'no model')
-        for _ in range(w.TRIES):
-            self.app().whatsapp_photo_step(broken)
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            for wait in (*w.BACKOFF, 0):
+                self.app().whatsapp_photo_step(broken)
+                pin.move(seconds=wait)
         self.assertEqual(self.photos()[0]['status'], 'unread')
         body, meta = self.body()
         self.assertEqual(body, 'Sent image\nHere is the bill')  # shown, nothing read into it

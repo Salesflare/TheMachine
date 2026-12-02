@@ -103,6 +103,11 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
+  A WhatsApp photo asks the main sign-in's small model first (`models.small_model`, the one the first pass sorts
+  with: GPT-6 Luna on a ChatGPT sign-in, Haiku on Claude Code), then OpenClaw's image routing, then the background
+  or main model. A photo whose read or download fails waits 10 minutes, then an hour, and after 3 tries it is left
+  as it was; each read, answered or not, is a `photo` run. A photo in a chat the owner's exclusions leave out is
+  never fetched or read.
   When one of these turns or the missed-work audit finds Claude Code signed out, it is noted as the AI's test notes it
   and the test runs again soon, so background work holds from then on: the photo waits without a try counted, and the
   audit stays due.
