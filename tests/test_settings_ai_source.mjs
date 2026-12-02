@@ -49,7 +49,7 @@ try{
   // Included: the choice, what runs where, the month's use with its reset, and the panel's own line says Included AI
   ai=view();calls.length=0;await open('hosted');await box.locator('input[value="included"]:checked').waitFor();
   assert.equal(await box.locator('strong').first().innerText(),'AI');
-  assert.ok((await box.innerText()).includes('No sign-in needed. Drafts use GPT-6.1 Terra, everything else GPT-6 Luna.'));
+  assert.ok((await box.innerText()).includes('Smaller models, fine for everyday use. No sign-in needed.'));
   assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used · resets in '));
   assert.equal(await box.locator('progress').getAttribute('value'),'42');
   assert.ok((await page.locator('#model-panel').innerText()).includes('Included AI'));
@@ -63,7 +63,7 @@ try{
   assert.equal(await box.locator('form button').innerText(),'Connect your own model');
   // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, and Change sign-in
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
-  assert.ok((await box.innerText()).includes('Your ChatGPT, Claude or other AI sign-in.'));
+  assert.ok((await box.innerText()).includes('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.'));
   assert.equal(await box.locator('.usage').count(),0);
   assert.equal(await box.locator('form button').innerText(),'Change sign-in');
   assert.ok((await page.locator('#model-panel').innerText()).includes('Signed in with ChatGPT'));

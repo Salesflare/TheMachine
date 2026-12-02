@@ -10,8 +10,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai,panel=$('#model-panel');if
  const inc=a.want==='included',moving=a.want!==a.source&&!a.error,cap=+a.cap||0,pct=cap?Math.min(100,Math.round(100*(+a.used||0)/cap)):0,full=inc&&cap&&a.used>=cap;
  const pick=(v,label)=>html`<label><input type="radio" name="ai-source" value="${v}"${a.want===v?raw(' checked'):''}${aiSrc.busy||!d.hop?raw(' disabled'):''}><span>${label}</span></label>`;
  const hop=(label,cls)=>d.hop?html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="ai"><button class="${cls}">${label}</button></form>`:'';
- const said=moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):inc?t('No sign-in needed. Drafts use {}, everything else {}.',modelName(a.models?.drafts),modelName(a.models?.main))
-  :t('Your ChatGPT, Claude or other AI sign-in.');
+ const said=moving?(inc?t('Switching to Included AI…'):t('Switching to your own AI…')):inc?t('Smaller models, fine for everyday use. No sign-in needed.'):t('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.');
  const bar=inc&&cap?html`<div class="usage${full?html` full`:''}"><span>${t('This month: {}% used',pct)}${a.resets_at?' · '+t('resets in {}',untilText(a.resets_at)):''}</span><progress max="100" value="${pct}">${pct}%</progress></div>`:'';
  const next=full?html`<p class="limit-note">${t('Included AI is used up for this month. Connect your own model to keep going.')}${hop(t('Connect your own model'),'primary')}</p>`
   :!inc&&!a.own?html`<p class="limit-note">${t('Nothing of your own is connected yet. Included AI keeps working until you connect one.')}${hop(t('Connect your own model'),'primary')}</p>`

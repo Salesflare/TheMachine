@@ -10,7 +10,7 @@ order: 5
 
 ## Included AI or your own
 
-Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. The bar shows how much of this month's included use is gone and when it resets.
+Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in and uses smaller models, fine for everyday use: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. Your own uses your plan's stronger models. The bar shows how much of this month's included use is gone and when it resets.
 
 **Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, Included keeps working. When the month's included use is gone, **Connect your own model** shows there too.
 
