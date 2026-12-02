@@ -49,24 +49,31 @@ CHECKS_PER_TURN = 6
 
 def named_people(db, text, limit=2):
     """Graph people a to-do's or a promise's words name by first name ("inform Sam about covering chat"): for each
-    capitalized word, the closest person whose first name it is. Plain lookups, no model."""
+    capitalized word, the one person whose first name it is. A first name two people share names neither (Ana Ortiz or
+    Ana Lee: the other one's messages would count as theirs). Plain lookups, no model."""
     found = []
     for word in dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or ''))):
-        folded = graph.name_words(word)
-        if not folded:
-            continue
-        for row in graph.find(db, word, limit=4, kinds=('person',)):
-            words = graph.name_words(row['name'])
-            if words and words[0] == folded[0] and row['id'] not in found:
-                found.append(row['id'])
-                break
+        person = only_person(db, word)
+        if person and person not in found:
+            found.append(person)
         if len(found) >= limit:
             break
     return found
 
 
+def only_person(db, name):
+    """The one graph person this name (a first name, or a full one) fits, its words leading theirs; None when none or
+    more than one does."""
+    folded = graph.name_words(name)
+    if not folded:
+        return None
+    fits = {row['id'] for row in graph.find(db, name, limit=8, kinds=('person',))
+            if graph.name_words(row['name'])[:len(folded)] == folded}
+    return next(iter(fits)) if len(fits) == 1 else None
+
+
 def recipient_people(db, actions):
-    """Graph people the steps go to: their address, else their name."""
+    """Graph people the steps go to: their address, else their name when it fits one person."""
     emails, names = [], []
     for action in actions or ():
         if action.get('kind') not in REACHES:
@@ -77,10 +84,10 @@ def recipient_people(db, actions):
         if isinstance(action.get('to_name'), str):
             names.append(action['to_name'])
     found = [node for node, _ in graph.people_by_email(db, emails)]
-    for name in names:
-        row = next(iter(graph.find(db, name, limit=1, kinds=('person',))), None)
-        if row is not None:
-            found.append(row['id'])
+    for name in names:  # a name alone: only when it fits one person
+        person = only_person(db, name)
+        if person is not None:
+            found.append(person)
     return found
 
 

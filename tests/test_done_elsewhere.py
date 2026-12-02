@@ -768,6 +768,15 @@ class DoneElsewhere(unittest.TestCase):
     def test_a_group_dm_she_wrote_in_is_a_conversation_with_her(self):
         self.assertIn('G0ALEX0001', self.group_dm('U0ANA00001'))
 
+    def test_a_first_name_two_people_share_brings_in_neither(self):
+        self.commit('work-mail', [mail('lee', at(DONE, minutes=-90), 'Morning! The offsite agenda is attached.',
+                                       sender='Ana Lee <ana.lee@studio.example>', thread='tl1')])
+        with self.store.connect() as db:
+            self.assertEqual(handled_check.named_people(db, 'Ana asked for the Q3 numbers'), [])  # Ana Ortiz or Ana Lee
+            lee = 'email:ana.lee@studio.example'
+            self.assertEqual(handled_check.named_people(db, 'Lee asked for the Q3 numbers'), [])  # a last name: no first name fits
+            self.assertEqual(handled_check.only_person(db, 'Ana Lee'), lee)  # the full name fits one
+
     def test_many_messages_of_others_crowd_out_no_answer_past_the_rows_read(self):
         self.done_then(minutes=60)
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')]
