@@ -12,10 +12,9 @@ Work or Personal, Work Fleet sharing, the proposal log and the run record stay t
 told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. An answer entry
 in the wrong shape is told back too, never a reason to fail the run; a team verdict shared_graph.judge can't take is
 left out (the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
-messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. A move (stages)
-gets an id and is tried as the finish would make it before the finish (batch_moves): one refused is told back by its
-id to be corrected or dropped, and one still refused is left out and defers its message. A refused finish is told back
-at most FINISH_RETRIES times, about messages the model was shown. Signals the
+messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. A refused
+finish is told back once, about messages of the claim the model was shown; refused again, it finishes without the moves
+and project labels, whose messages wait for a later review. Signals the
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
@@ -65,10 +64,9 @@ CALL_TIMEOUT = 300
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
 FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
-FINISH_RETRIES = 2   # a refused finish told back at most this often: answering one refusal can bring up the next
-RECAP_CHARS = 300    # a refused move as it is told back, at most
-MOVES_TOLD = 10      # refused moves told back per answer, at most
-MAX_MOVES = 60       # moves a run keeps, at most: each answer that changes them tries them all (Store.stage_refusals)
+MAX_MOVES = 60       # moves a run keeps, at most; one past it waits for a later review
+REFUSAL_CHARS = 1500  # a refused finish as it is told back, at most
+ECHO_CHARS = 20000   # a follow-up repeats the answer it is about only up to this size
 clock = time.monotonic
 
 
@@ -82,9 +80,8 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund')
-# Keys of a move the answer may give (stages), passed to finish_analysis as they are; the ones a refusal shows of it
+# Keys of a move the answer may give (stages), passed to finish_analysis as they are
 STAGE_KEYS = ('project', 'board', 'stage', 'stages', 'reason', 'event_id', 'next', 'org', 'done', 'condition', 'proof', 'url')
-RECAP_KEYS = ('project', 'board', 'stage', 'reason', 'event_id', 'next', 'condition')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 
@@ -198,24 +195,20 @@ def place(frame):
     return f"{frame['file']}:{frame['line']}:{frame['function']}" if frame else '-'
 
 
-def recap(move_id, move):
-    """A move as a refusal tells it back: its id and the keys that say what it is, each short, within RECAP_CHARS."""
-    shown = {k: str(move[k])[:60] for k in RECAP_KEYS if k in move}
-    return ('move ' + move_id + ' ' + encoded(shown))[:RECAP_CHARS]
-
-
 class Answers:
-    """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
+    """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones, never
+    change them. Only messages of the run's claim count (claimed): a newer message a follow-up showed as context is
+    evidence for a to-do, never an entry the finish would refuse."""
 
     def __init__(self, used=None):
         self.used = [] if used is None else used  # what each answered call used (model_service.counted)
-        self.no_todo, self.replies, self.team, self.defer, self.summary = {}, {}, {}, set(), []
+        self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
-        self.moves, self.refused_moves = {}, {}  # the moves by their own id (m1, m2...); the ones the store refuses, why
-        self.made = 0  # move ids given so far: a dropped move's id is never given again
+        self.claimed = None  # the claim's message ids (batch_review_claim); None: every message a call showed
 
     def add(self, answer, batch):
+        batch = set(batch) if self.claimed is None else set(batch) & self.claimed
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
             for entry in entries(answer, key):
                 event = message_id(entry.get('event_id'))
@@ -226,10 +219,21 @@ class Answers:
             event = message_id(entry.get('event_id'))
             if event in batch and entry.get('share') in shared_graph.VERDICTS:
                 self.team[event] = {**entry, 'event_id': event}
+        for entry in entries(answer, 'stages'):
+            move = {**picked(entry, STAGE_KEYS), 'event_id': message_id(entry.get('event_id'))}
+            if move['event_id'] not in batch or move in self.stages:  # the same move again is made once
+                continue
+            if len(self.stages) >= MAX_MOVES:  # past the cap: its message waits for a later review
+                self.defer.add(move['event_id'])
+                continue
+            self.stages.append(move)
         if isinstance(answer.get('projects'), dict):
             for name, ids in answer['projects'].items():
-                if isinstance(name, str) and name.strip():
-                    self.projects.setdefault(name.strip(), []).extend(i for i in ids_in(ids) if i in batch)
+                kept, label = [i for i in ids_in(ids) if i in batch], graph.project_name(name)
+                if label:
+                    self.projects.setdefault(label, []).extend(kept)
+                elif isinstance(name, str) and name.strip():  # a name finish_analysis would refuse: they wait for a later review
+                    self.defer.update(kept)
         if isinstance(answer.get('read'), dict):
             for group, ids in answer['read'].items():
                 if isinstance(group, str):
@@ -238,37 +242,12 @@ class Answers:
         if isinstance(answer.get('summary'), str) and answer['summary'].strip():
             self.summary.append(' '.join(answer['summary'].split())[:300])
 
-    def move(self, entry, batch):
-        """One stages entry applied to the moves: (its move id, None) when it changed them, (None, what to tell back)
-        when it did not. A new move gets the next id; {"move_id", ...} replaces that move, {"move_id", "drop": true}
-        drops it. Its message must be one this call showed (batch); an entry in another shape changes nothing."""
-        ref = entry.get('move_id')
-        if ref is not None and (not isinstance(ref, str) or ref not in self.moves):
-            return None, f'move {str(ref)[:20]}: no move has this move_id, nothing changed'
-        if ref is not None and entry.get('drop') is True:
-            del self.moves[ref]
-            self.refused_moves.pop(ref, None)
-            return ref, None
-        move = picked(entry, STAGE_KEYS)
-        event = message_id(move.get('event_id'))
-        if event is None or event not in batch:
-            return None, f'move {ref or "(new)"}: event_id is not a message of this batch, nothing changed'
-        move['event_id'] = event
-        if ref is None:
-            if move in self.moves.values():
-                return None, None  # the same move again
-            if len(self.moves) >= MAX_MOVES:
-                return None, f'move (new): a run makes at most {MAX_MOVES} moves, nothing changed'
-            self.made += 1
-            ref = f'm{self.made}'
-        self.moves[ref] = move
-        return ref, None
-
-    def finish(self, analysis_id, ids, host):
+    def finish(self, analysis_id, ids, host, bare=False):
+        """finish_analysis's args. bare: without the moves and project labels, whose messages then wait for a later
+        review (unreviewed), for a finish refused again after its one retry (batch_review_claim)."""
         projects = {n: sorted(set(v)) for n, v in self.projects.items() if v}
-        # a move the store still refuses is left out, and its message waits for a later review, as a refused to-do's
-        defer = self.defer | {m['event_id'] for k, m in self.moves.items() if k in self.refused_moves}
-        stages = [m for k, m in self.moves.items() if k not in self.refused_moves]
+        defer = self.defer | ({m['event_id'] for m in self.stages} | {i for v in projects.values() for i in v} if bare else set())
+        stages, projects = ([], {}) if bare else (self.stages, projects)
         released = sorted(set(ids) & self.released - defer)
         return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.',
                 'reviewed_ids': [i for i in ids if i not in defer and i not in self.released],
@@ -381,6 +360,7 @@ class BatchReviewApp:
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look)
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
+        answers.claimed = set(ids)
         for n, part in enumerate(chunks(views)):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
@@ -388,21 +368,29 @@ class BatchReviewApp:
                 continue
             prompt = batch_prompt(accounts, part, status, claim, **context)
             self.batch_round(prompt, model, batch, answers, run_id, session, accounts, deadline=deadline)
-        for tries in range(FINISH_RETRIES + 1):
+        bare = False
+        try:
+            done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
+        except ValueError as refusal:  # a board reply, a waiting to-do or a move left as it was: told back once
+            if clock() >= deadline:
+                raise
+            # only what the model was shown of the claim: a message the run released (its cap or deadline) is never answered here
+            shown = set(ids) - answers.released
+            named = {int(i) for i in re.findall(r'\b([0-9]+)\b', str(refusal)) if int(i) in shown}
+            part = [v for v in views if v.get('id') in named] or [v for v in views if v.get('id') in shown][:BATCH_SIGNALS]
+            prompt = batch_prompt(accounts, part, status, claim, **context)
+            self.batch_round(prompt, model, shown, answers, run_id, session, accounts, told=[str(refusal)[:REFUSAL_CHARS]], deadline=deadline)
             try:
                 done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
-                break
-            except ValueError as refusal:  # a board reply or a waiting to-do left as it was: told back, FINISH_RETRIES times
-                if tries >= FINISH_RETRIES or clock() >= deadline:
+            except ValueError:
+                if not (answers.stages or answers.projects):
                     raise
-                # only what the model was shown: a message the run released (its cap or deadline) is never answered here
-                shown = set(ids) - answers.released
-                named = {int(i) for i in re.findall(r'\b([0-9]+)\b', str(refusal)) if int(i) in shown}
-                part = [v for v in views if v.get('id') in named] or [v for v in views if v.get('id') in shown][:BATCH_SIGNALS]
-                prompt = batch_prompt(accounts, part, status, claim, **context)
-                self.batch_round(prompt, model, shown, answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
-        LOG.info('batch review signals=%s deferred=%s not_saved=%s moves=%s refused_moves=%s', len(ids), len(answers.defer),
-                 len(done.get('not_saved') or ()), len(answers.moves), len(answers.refused_moves))
+                # refused again: the moves and labels can't be told apart from the rest safely, so the finish goes without
+                # them and their messages wait for a later review (the next run, an agent turn when this one fails too)
+                bare = True
+                done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host, bare=True))
+        LOG.info('batch review signals=%s deferred=%s not_saved=%s moves=%s without_moves=%s', len(ids), len(answers.defer),
+                 len(done.get('not_saved') or ()), len(answers.stages), int(bare))
         return {'status': 'ok'}
 
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
@@ -419,14 +407,14 @@ class BatchReviewApp:
         while True:
             answers.add(answer, batch)
             told, newer, refused, saved = self.batch_apply(answer, batch, run_id, session)
-            told += self.batch_moves(answer, batch, answers)
             unsaved = (unsaved | refused) - saved - explained(answer)
             if not told or rounds >= FOLLOW_UPS:
                 break
             rounds += 1
             shown = self.batch_events(accounts, newer) if newer else []
             batch |= {v['id'] for v in shown if isinstance(v.get('id'), int)} & set(newer)
-            again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
+            echo = encoded(answer)  # repeated only when short: a long one is the call's own last output anyway
+            again = prompt + ('\n\nYour answer: ' + echo if len(echo) <= ECHO_CHARS else '') + follow_up(told) + (
                 '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
             try:
                 answer = self.batch_ask(again, model, deadline, answers.used)
@@ -498,28 +486,6 @@ class BatchReviewApp:
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': event,
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or event}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
-
-    def batch_moves(self, answer, batch, answers):
-        """An answer's stages applied to the run's moves (Answers.move), then every move tried as finish_analysis
-        would make it, in order and without making it (Store.stage_refusals): what to tell back. Each move the store
-        refuses is told back by its move id with a short recap, as long as it stays refused; finish leaves it out.
-        Nothing is tried when the answer changed no move."""
-        objects, other = shaped(answer, 'stages')
-        told = [f'stages: not applied, stages is a list of objects as in the shape above, and this was not one: {encoded(item)[:200]}'
-                for item in other]
-        changed = False
-        for entry in objects:
-            ref, why = answers.move(entry, batch)
-            changed |= ref is not None
-            if why:
-                told.append(why)
-        if changed:
-            moves = list(answers.moves.items())
-            refusals = self.store.stage_refusals([m for _, m in moves], {m['event_id'] for _, m in moves})
-            answers.refused_moves = {moves[n][0]: why for n, why in refusals.items()}
-            # at most MOVES_TOLD of them: the rest stay refused, and are left out at the finish
-            told +=[recap(ref, answers.moves[ref]) + ': ' + why[:RECAP_CHARS] for ref, why in list(answers.refused_moves.items())[:MOVES_TOLD]]
-        return told
 
     def batch_role_node(self, event_id, who=None):
         """The Graph node a role is for: who (an address or graph identifier the message names), else the message's

@@ -3028,9 +3028,15 @@ def edits_restore(db, state):
 
 # Writing labels and merges.
 
-def project_id(db, name, now):
+def project_name(name):
+    """A project's name as project_id keeps it, or None when it is no short label (up to 60 characters)."""
     name = re.sub(r'\s+', ' ', str(name or '')).strip()
-    if not name or len(name) > 60:
+    return name if name and len(name) <= 60 else None
+
+
+def project_id(db, name, now):
+    name = project_name(name)
+    if not name:
         raise OwnerError('A project name is a short label (up to 60 characters), like "Acme VAT" or "Q4 board deck"')
     row = db.execute('SELECT id,closed_at FROM projects WHERE name=? COLLATE NOCASE', (name,)).fetchone()
     if row:

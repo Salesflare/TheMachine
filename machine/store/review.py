@@ -477,23 +477,6 @@ SUGGESTED_BEFORE = 'Suggested before (don\'t suggest these again): '
 REPLY_KINDS = ('gmail.message', 'ms_graph.message', 'slack.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message')
 
 
-def apply_stage(db, m, batch, checked):
-    """One review move (a finish_analysis stages entry) made in this transaction: where the project stands after it.
-    Raises ValueError (OwnerError too) when the store refuses it. The one place a move is made: finish_analysis and
-    Store.stage_refusals both use it."""
-    if not re.fullmatch(r'[0-9]+', str(m.get('event_id') or '')) or int(m['event_id']) not in batch:
-        raise ValueError('A move\'s event_id must belong to this batch')
-    if project_success.off_board(db, m):  # a project on no board: its condition, or done with its proof
-        return project_success.done_off_board(db, m, checked, 'review', now())
-    m, verdict = project_success.gate(db, m, checked)  # the last stage only with its proof
-    moved = graph.set_stage(db, m.get('project'), m.get('stage'), 'review', now(), board=m.get('board'), stages=m.get('stages'),
-                            reason=m.get('reason'), event_id=m['event_id'], next_step=m.get('next'), org=m.get('org'))
-    project_success.after_move(db, m, moved, verdict, now())
-    if verdict and not verdict['proven']:
-        moved['not_proven'] = verdict['why']
-    return moved
-
-
 def board_replies_waiting(db, event_ids, owner_slack_ids=()):
     """Messages among event_ids from the other side (a person, not a system sender) that are the latest in their
     conversation, belong to an open project on a board, and are on no open to-do: [{'id', 'title', 'project'}]. Each
@@ -1454,7 +1437,17 @@ class ReviewStore:
                     raise ValueError('stages is [{"project", "board", "stage", "reason", "event_id", "next"}]')
                 batch = {i['id'] for i in items}
                 for m in stages:
-                    moved.append(apply_stage(db, m, batch, checked))
+                    if not str(m.get('event_id') or '').isdigit() or int(m['event_id']) not in batch:
+                        raise ValueError('A move\'s event_id must belong to this batch')
+                    if project_success.off_board(db, m):  # a project on no board: its condition, or done with its proof
+                        moved.append(project_success.done_off_board(db, m, checked, 'review', now()))
+                        continue
+                    m, verdict = project_success.gate(db, m, checked)  # the last stage only with its proof
+                    moved.append(graph.set_stage(db, m.get('project'), m.get('stage'), 'review', now(), board=m.get('board'), stages=m.get('stages'),
+                                                 reason=m.get('reason'), event_id=m['event_id'], next_step=m.get('next'), org=m.get('org')))
+                    project_success.after_move(db, m, moved[-1], verdict, now())
+                    if verdict and not verdict['proven']:
+                        moved[-1]['not_proven'] = verdict['why']
             if team is not None:
                 # The Shared Graph (shared_graph.py): each Work thread in this batch judged by meaning as client, sensitive,
                 # internal or personal, with one short line of what happened. The owner's own Team or Only you stays.
@@ -1536,26 +1529,6 @@ class ReviewStore:
         return {'status': 'complete', **({'stages': moved} if moved else {}),
                 **({'not_saved': sorted(not_saved), 'note': 'A to-do save failed for these messages: they stay unreviewed and come '
                     'back in a later review.'} if not_saved else {})}
-
-    def stage_refusals(self, stages, batch):
-        """What finish_analysis would say to each of these moves, in their order, without making any: {index: why} for
-        the ones it refuses (apply_stage). Each is tried after the ones before it, as the finish makes them, and the
-        whole try is rolled back. No page is opened: a proof a link must give is checked at the finish."""
-        out = {}
-        with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            try:
-                for n, m in enumerate(stages):
-                    db.execute('SAVEPOINT stage_try')
-                    try:
-                        apply_stage(db, m, set(batch), {})
-                    except (ValueError, TypeError, KeyError) as error:
-                        out[n] = ' '.join(str(error).split())[:300] or type(error).__name__
-                        db.execute('ROLLBACK TO stage_try')
-                    db.execute('RELEASE stage_try')
-            finally:
-                db.rollback()
-        return out
 
     def first_pass_due(self, limit=first_pass.BATCH, scan=first_pass.SCAN):
         """The next signals for the first pass's small model call (machine/store/first_pass.py): waiting for a review,

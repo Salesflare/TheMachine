@@ -104,17 +104,13 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
     return instructions() + slow + batch
 
 
-MOVES_HELP = ('\nEach move in stages has a move_id (m1, m2...), and the ones told back here were not made. To correct one, '
-              'give it again in stages with its move_id and all its keys; to drop it, {"move_id": "m2", "drop": true}. A move '
-              'without move_id is a new one. Moves you leave out stay as they are.')
+TOLD_CHARS = 6000  # what the service told back, at most, in a follow-up
 
 
 def follow_up(told):
-    """A short second call after the service told some of the answer back (a to-do it refused, a move it refused, a
-    finish it refused): what it said, for an answer with only what changes; how a move is corrected or dropped by its
-    id when one was told back (BatchReviewApp.batch_moves)."""
-    moves = any(str(line).startswith('move ') for line in told)
-    return ('\n\nYour answer was applied. The service told these back:\n' + '\n'.join(f'- {line}' for line in told)
+    """A short second call after the service told some of the answer back (a to-do it refused, a finish it refused):
+    what it said, within TOLD_CHARS, for an answer with only what changes."""
+    return ('\n\nYour answer was applied. The service told these back:\n' + '\n'.join(f'- {line}' for line in told)[:TOLD_CHARS]
             + '\nAnswer again with ONE JSON object in the same shape, with only what to add or redo for these (todos with '
-              'newer_checked or mail_asks when that is what it asks, handled, replies, no_todo, stages or defer). Leave out '
-              'everything that was already saved.' + (MOVES_HELP if moves else ''))
+              'newer_checked or mail_asks when that is what it asks, handled, replies, no_todo or defer). Leave out everything '
+              'that was already saved.')

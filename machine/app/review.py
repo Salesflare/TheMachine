@@ -13,7 +13,6 @@ from pathlib import Path
 
 import embeddings
 import enrichment
-import error_feed
 import fleet
 import fleet_reviews
 import graph
@@ -708,6 +707,19 @@ class ReviewApp:
         result = receipt.get('status', 'unavailable')
         if result == 'admitted' and request.get('_memory'):  # what the admitted start read of what was learned
             memory_use.record(self.store, 'review', request['_memory'], run['run_id'])
+        notes = []  # the log lines and error reports of a run's end: after its state is saved, so none can keep the run open
+        try:
+            return self.review_end(run, result, receipt, batch, offered_edits, expired, action, stamp, notes)
+        finally:
+            for note in notes:
+                try:
+                    note()
+                except Exception:  # noqa: BLE001 (best effort: the run's end is saved already)
+                    pass
+
+    def review_end(self, run, result, receipt, batch, offered_edits, expired, action, stamp, notes):
+        """review_step's end: the run's state as the receipt says, saved in one transaction; what to log and report
+        goes into notes, which review_step runs after it."""
         with self.store.connect() as db:
             if result == 'admitted':
                 self.background_started()
@@ -756,11 +768,11 @@ class ReviewApp:
                 db.execute("UPDATE analyses SET status='retryable',last_error=coalesce(last_error,'run_interrupted'),error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
                            (now(), int(on_batch), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if resumed:
-                    LOG.info('review runtime outcome=lost resumed=ok')
+                    notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':
                     # The plan's usage limit: an expected state, not an error. Its batch goes back (above) and the next
                     # review waits for the reset (note_usage_limit, background_pause), like the rest of the background work.
-                    LOG.info('review paused for the usage limit')
+                    notes.append(lambda: LOG.info('review paused for the usage limit'))
                 elif error:
                     # The error reports: its error code with its reason, and its phase with what follows, all from fixed
                     # lists (error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing
@@ -769,8 +781,8 @@ class ReviewApp:
                     after = 'retry chunk' if on_batch and review_split.splitting(db.execute(
                         'SELECT failures FROM analyses WHERE owner_run=? AND status=? LIMIT 1', (run['run_id'], 'retryable')).fetchone()) else 'retry'
                     if reason not in SIGNIN_REASONS:
-                        error_feed.record(db, 'review', error + ('.' + reason if reason else ''), f'{phase or "runtime"} {after}', 'assistant.py', 'review_step',
-                                          None, self.store.code_version)
+                        kind = error + ('.' + reason if reason else '')
+                        notes.append(lambda: self.store.record_error('review', kind, f'{phase or "runtime"} {after}', 'assistant.py', 'review_step'))
                     # A generic runtime error may be a sign-in that lapsed since the AI's last check passed: checked again,
                     # so it shows with the provider's words, and its comeback restarts the reviews (model_check.py). A
                     # limit or a dropped connection says what it is already. A failure on the batch itself is checked too:
@@ -779,8 +791,9 @@ class ReviewApp:
                         model_check.ask_recheck(db)
                     saved = db.execute("SELECT count(*) FROM analyses WHERE owner_run=? AND owner_session=? AND status='complete'",
                                        (run['run_id'],REVIEW_SESSION_PREFIX+run['run_id'])).fetchone()[0]
-                    LOG.warning('review runtime outcome=%s error=%s phase=%s saved_claims=%s' + (' reason=%s' if reason else '') + (' counted=ok' if status == 'ok' else ''),
-                                result, error, phase, saved, *([reason] if reason else []))
+                    line = ('review runtime outcome=%s error=%s phase=%s saved_claims=%s' + (' reason=%s' if reason else '') + (' counted=ok' if status == 'ok' else ''),
+                            result, error, phase, saved, *([reason] if reason else []))
+                    notes.append(lambda: LOG.warning(*line))
                 result = status
             elif result == 'absent':
                 # Its turn is gone from its session and nothing else runs there: a Gateway restart. OpenClaw's restart

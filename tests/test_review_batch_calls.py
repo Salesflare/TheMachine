@@ -583,38 +583,26 @@ class BatchedReview(unittest.TestCase):
     def moves(self):
         return self.rows('SELECT p.name,m.stage,m.event_id FROM project_moves m JOIN projects p ON p.id=m.project_id ORDER BY m.id')
 
-    def test_a_refused_move_is_corrected_by_its_id_and_the_other_moves_stay(self):
-        # a move the store refuses (a board the owner has none of) is told back by its id before the finish; an answer
-        # that corrects only that one keeps the other, and neither fails the finish
+    def test_a_finish_refused_after_its_one_retry_goes_without_moves_and_their_messages_wait(self):
+        # a move the store refuses (a board the owner has none of) fails the finish; told back once, without the answer;
+        # refused again, the finish goes without the moves and labels, and the messages they cited wait for a later review
         self.board()
-        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Other', 'Trial started'))
+        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Trial', 'Trial started'),
+                          message('three', 'Lunch', 'Lunch on Friday?'))
         good = {'project': 'Order', 'board': 'Deals', 'stage': 'Lead', 'reason': 'They ordered', 'event_id': ids['one']}
-        bad = {'project': 'Other', 'board': 'Nope', 'stage': 'Lead', 'reason': 'Trial started', 'event_id': ids['two']}
-        quiet = [{'event_id': i, 'why': 'Noted'} for i in ids.values()]
-        model = Model({'no_todo': quiet, 'stages': [good, bad]},
-                      {'stages': [{'move_id': 'm2', **bad, 'board': 'Deals'}], 'replies': [{'event_id': i, 'why': 'Noted'} for i in ids.values()]})
+        bad = {'project': 'Trial', 'board': 'Nope', 'stage': 'Lead', 'reason': 'Trial started', 'event_id': ids['two']}
+        quiet = [{'event_id': i, 'why': 'Noted ' + 'x' * 30000} for i in ids.values()]
+        model = Model({'no_todo': quiet, 'stages': [good, bad], 'projects': {'Order': [ids['one']]}}, {})
         result, runner = self.review(model)
-        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
-        told = model.prompts[1].split('The service told these back:')[1]
-        self.assertIn('move m2 ', told)
-        self.assertIn('No board named', told)
-        self.assertNotIn('move m1', told)  # only the refused move is shown again
-        self.assertIn('"move_id": "m2", "drop": true', told)
-        self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']},
-                                        {'name': 'Other', 'stage': 'Lead', 'event_id': ids['two']}])
-        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
-
-    def test_a_move_still_refused_is_left_out_and_its_message_waits(self):
-        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Lunch', 'Lunch on Friday?'))
-        bad = {'project': 'Order', 'board': 'Nope', 'stage': 'Won', 'reason': 'They ordered', 'event_id': ids['one']}
-        quiet = [{'event_id': i, 'why': 'Noted'} for i in ids.values()]
-        model = Model({'no_todo': quiet, 'stages': [bad]}, {})  # the follow-up leaves it as it was
-        result, runner = self.review(model)
-        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))  # exactly one retry
+        self.assertIn('No board named', model.prompts[1])
+        self.assertNotIn('xxxxxxxxxx', model.prompts[1])  # the answer is not echoed back
         self.assertTrue(self.app.batch_review_on())
         self.assertEqual(self.moves(), [])
-        left = self.rows('SELECT source_id FROM events WHERE analyzed_version<version')
-        self.assertEqual([r['source_id'] for r in left], ['one'])  # waits for a later review; the other one is reviewed
+        self.assertEqual(self.rows('SELECT count(*) n FROM event_projects')[0]['n'], 0)
+        left = self.rows('SELECT source_id FROM events WHERE analyzed_version<version ORDER BY source_id')
+        self.assertEqual([r['source_id'] for r in left], ['one', 'two'])  # pending; the third one is reviewed
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
 
     def test_a_refused_finish_leaves_no_move_made_and_the_retry_makes_it_once(self):
         # finish_analysis made the moves, then refused for a board reply (the move made the message one): with team
@@ -626,7 +614,7 @@ class BatchedReview(unittest.TestCase):
 
         def retry(prompt):
             seen.append((self.moves(), self.rows('SELECT count(*) n FROM projects')[0]['n']))
-            return {'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}]}
+            return {'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}], 'stages': [move]}  # replayed: made once
         model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Terms'}], 'stages': [move],
                        'team': [{'event_id': ids['one'], 'share': 'client', 'line': 'Sam asked for terms'}]}, retry)
         result, runner = self.review(model)
@@ -635,27 +623,61 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(seen, [([], 0)])  # nothing of the refused finish stayed: no project, no move
         self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
 
-    def test_moves_change_only_by_their_id_and_only_from_messages_shown(self):
+    def test_answers_count_only_the_claims_messages_and_names_the_finish_takes(self):
         answers = batch_review.Answers()
+        answers.claimed = {1, 2}  # 3: a newer message a follow-up showed as context
         move = {'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': '1', 'note': 'not a key'}
-        self.assertEqual(answers.move(move, {1, 2}), ('m1', None))
-        self.assertEqual(answers.moves, {'m1': {'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': 1}})
-        self.assertEqual(answers.move({**move, 'event_id': 3}, {1, 2})[0], None)  # released or never shown: told back
-        self.assertEqual(answers.move({**move, 'event_id': '\u00b9'}, {1, 2})[0], None)  # passes isdigit(), not int()
-        self.assertEqual(answers.move({'move_id': 'm9', 'drop': True}, {1, 2})[0], None)  # unknown id: nothing changed
-        self.assertEqual(answers.move({'move_id': 'm1', 'stage': 'Lead'}, {1, 2})[0], None)  # no message: nothing changed
-        self.assertEqual(answers.moves['m1']['stage'], 'Won')
-        self.assertEqual(answers.move({'move_id': 'm1', **move, 'stage': 'Lead'}, {1, 2}), ('m1', None))
-        self.assertEqual(answers.move(move, {1, 2}), ('m2', None))
-        self.assertEqual(answers.move({'move_id': 'm1', 'drop': True}, {1, 2}), ('m1', None))
-        self.assertEqual(answers.move(move, {1, 2})[0], None)  # the same move again: one is enough
-        self.assertEqual(list(answers.moves), ['m2'])
+        answers.add({'stages': [move, move, {**move, 'event_id': 3}, {**move, 'event_id': '\u00b9'}],
+                     'projects': {'Order': [1, 3], 'x' * 61: [2], '  ': [1]},
+                     'team': [{'event_id': 3, 'share': 'client', 'line': 'Sam signed'}],
+                     'replies': [{'event_id': 3, 'why': 'Asked'}], 'no_todo': [{'event_id': 3, 'why': 'Noted'}]}, {1, 2, 3})
+        self.assertEqual(answers.stages, [{'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': 1}])
+        self.assertEqual(answers.projects, {'Order': [1]})
+        self.assertEqual((answers.team, answers.replies, answers.no_todo), ({}, {}, {}))
+        self.assertEqual(answers.defer, {2})  # its label was too long for a project: it waits for a later review
+        answers.add({'stages': [{**move, 'stage': 'Lead'}]}, {1, 2})
+        self.assertEqual([m['stage'] for m in answers.stages], ['Won', 'Lead'])  # an answer adds, never changes one
+        finish = answers.finish(9, [1, 2], {})
+        self.assertEqual((finish['reviewed_ids'], len(finish['stages'])), ([1], 2))
+        bare = answers.finish(9, [1, 2], {}, bare=True)
+        self.assertEqual((bare['reviewed_ids'], 'stages' in bare, 'projects' in bare), ([], False, False))
         self.assertEqual(batch_review.ids_in([1, '2', '\u00b9', True, -1, 2.0]), [1, 2])
 
-    def test_a_refused_move_recap_is_short(self):
-        line = batch_review.recap('m1', {'project': 'x' * 500, 'url': 'https://example.com/' + 'y' * 500, 'event_id': 1})
-        self.assertLessEqual(len(line), batch_review.RECAP_CHARS)
-        self.assertNotIn('example.com', line)
+    def test_moves_past_the_cap_leave_their_messages_waiting(self):
+        answers = batch_review.Answers()
+        moves = [{'project': f'P{i}', 'stage': 'Lead', 'event_id': i} for i in range(1, batch_review.MAX_MOVES + 2)]
+        answers.add({'stages': moves}, set(range(1, batch_review.MAX_MOVES + 2)))
+        self.assertEqual(len(answers.stages), batch_review.MAX_MOVES)
+        self.assertEqual(answers.defer, {batch_review.MAX_MOVES + 1})
+
+    def test_a_long_project_label_leaves_its_message_waiting_and_the_run_finishes(self):
+        ids = self.commit(message('one', 'Order', 'Order placed'), message('two', 'Lunch', 'Lunch on Friday?'))
+        quiet = [{'event_id': i, 'why': 'Noted'} for i in ids.values()]
+        model = Model({'no_todo': quiet, 'projects': {'An order ' * 10: [ids['one']]}})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        left = self.rows('SELECT source_id FROM events WHERE analyzed_version<version')
+        self.assertEqual([r['source_id'] for r in left], ['one'])
+
+    def test_a_runs_end_is_saved_before_its_log_and_report(self):
+        # a log line or error report that fails at the end of a run (review_step) never leaves the run open nor its
+        # claim running: both are saved first
+        ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'finish_analysis':
+                raise ValueError('refused')
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {})
+        with unittest.mock.patch.object(batch_review.LOG, 'warning', side_effect=RuntimeError('log down')), \
+                unittest.mock.patch.object(self.store, 'record_error', side_effect=RuntimeError('feed down')):
+            result, _ = self.review(model)
+        self.assertEqual(result, 'error')
+        self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+        self.assertFalse(self.app.batch_review_on())
 
     def test_a_failed_run_reports_where_it_was_raised_never_what_it_said(self):
         ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
@@ -669,7 +691,7 @@ class BatchedReview(unittest.TestCase):
                 refuse_with_text()
             return original(name, args, owner_dashboard)
         self.app.action = apply
-        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {}, {})
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {})
         with self.assertLogs('personal-assistant', 'WARNING') as logs:
             result, _ = self.review(model)
         self.assertEqual(result, 'error')
@@ -701,7 +723,7 @@ class BatchedReview(unittest.TestCase):
             return original(name, args, owner_dashboard)
         self.app.action = apply
         todo = {'todos': [{'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks.'}]}
-        result, _ = self.review(Model(todo, {}, {}))
+        result, _ = self.review(Model(todo, {}))
         self.assertEqual(result, 'error')
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
         self.assertEqual(len(self.rows('SELECT id FROM suggestions')), 1)
