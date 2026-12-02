@@ -168,9 +168,37 @@ def background_model(config):
     return (provider, cheaper[-1]) if not allowed or f'{provider}/*' in allowed else None
 
 
+# Included AI (a hosted account's AI, no sign-in of the owner's: docs/models.md): the control plane gives the Machine
+# an OpenClaw provider of this name, metered per Machine on its own token. GPT-6 Luna is its main model, for reviews,
+# Do it and chats; drafts prepared ahead run on GPT-6.1 Terra (INCLUDED_JOBS).
+INCLUDED = 'included'
+INCLUDED_JOBS = {'drafts': 'gpt-6.1-terra'}
+JOBS = ('drafts',)  # the kinds of work that may run on a model of their own (job_model)
+
+
+def included(config):
+    """Whether the main model is Included AI's."""
+    return (openclaw_model(config) or '').partition('/')[0] == INCLUDED
+
+
+def job_model(config, job):
+    """(provider, model) for one kind of work in JOBS, or None: the model it ran on before (background_model, else the
+    main model). The owner's own choice first (`job_models` in config.json, e.g. {"drafts": "openai/gpt-6.1-sol"}),
+    when OpenClaw's model allowlist allows it; then Included AI's model for it while Included AI runs the main model
+    (and the allowlist has it: the control plane adds both of its models)."""
+    import chat_model  # chat_model is a leaf; imported here so models.py stays importable on its own
+    own = (config.get('job_models') or {}).get(job) if isinstance(config.get('job_models'), dict) else None
+    if isinstance(own, str) and '/' in own and chat_model.allowed(config, own.strip()):
+        return tuple(own.strip().split('/', 1))
+    name = INCLUDED_JOBS.get(job)
+    if name and included(config) and chat_model.allowed(config, f'{INCLUDED}/{name}'):
+        return INCLUDED, name
+    return None
+
+
 # The first pass's small model (machine/store/first_pass.py) per provider of the main model: GPT-6 Luna on a ChatGPT
-# sign-in. On the Claude CLI route Claude Code's smallest (`haiku`, its alias for the newest Haiku) instead.
-SMALL_MODELS = {'openai': 'gpt-6-luna', 'openai-codex': 'gpt-6-luna'}
+# sign-in and on Included AI. On the Claude CLI route Claude Code's smallest (`haiku`, its alias for the newest Haiku) instead.
+SMALL_MODELS = {'openai': 'gpt-6-luna', 'openai-codex': 'gpt-6-luna', INCLUDED: 'gpt-6-luna'}
 
 
 def small_model(config):

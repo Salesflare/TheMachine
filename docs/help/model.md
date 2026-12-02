@@ -3,10 +3,16 @@ title: Model
 area: settings
 summary: Which AI model answers for you, how hard it thinks, and how much of your plan's limits it has used.
 covers: settings:model, chat-model
-code: dashboard.html, docs/models.md, chat_model.py
+code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
 ---
 **Settings**, **Model** shows which AI model does your **Background work** and how you're signed in, like with ChatGPT.
+
+## Included AI or your own
+
+Where your hosted account offers it, **AI** lets you pick **Included** or **Your own**, and switch back any time. Included needs no sign-in: drafts use GPT-6.1 Terra, everything else GPT-6 Luna. The bar shows how much of this month's included use is gone and when it resets.
+
+**Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, Included keeps working. When the month's included use is gone, **Connect your own model** shows there too.
 
 On a hosted Machine with a ChatGPT sign-in, the main model is GPT-6.2 Sol: faster answers than GPT-6.1 Sol at the same price.
 
@@ -56,4 +62,4 @@ If your Machine has a fallback model on another plan or provider, it takes over 
 
 ## Change the main model
 
-The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+The main model is what the rest of The Machine uses. On a hosted Machine, change it on your setup page, under Your AI, or with **Change sign-in** under **AI**. On your own computer, see [ChatGPT](chatgpt.md), [Mistral](mistral.md) and the [models guide](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// Settings, Model, AI (dashboard/settings-ai-source.js): a hosted account that offers Included AI shows the choice,
+// Included or Your own, with the month's use in the weekly-limit bar's style; a switch is one POST to /_machine/ai; Your
+// own's sign-ins are the account's AI step (a hop, to=ai); a used-up month asks to connect one's own. Without the
+// account's `ai` view (a control plane that doesn't offer it, a self-hosted Machine) nothing new shows. At 1280x900 light
+// and 430x932 dark. Made-up data only. SHOTS=<dir> for screenshots.
+const dashboard=await dashboardPage();
+const hours={days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
+const summary={email:'alex@example.com',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{}};
+const month=Math.round(Date.now()/1000)+12*86400;
+let mode,ai;const calls=[];
+const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,cap:10,unit:'usd',resets_at:month,
+ models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
+const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
+ own:{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan:'plus',windows:[{label:'Weekly',used:31,reset:month}],checked_at:new Date().toISOString()}};
+const server=createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ res.setHeader('Content-Type','application/json');
+ const hosted=mode!=='selfhosted';
+ if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
+ if(url.pathname==='/_machine/ai'&&req.method==='POST'){const source=JSON.parse(body).source;calls.push(source);ai={...ai,want:source};res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
+  skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],
+  source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',meaning:{on:true},
+  ...(hosted?{manage_url:'https://account.example/setup',account_url:'https://account.example/account'}:{})}));return}
+ res.end('{}');
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port;
+const errors=[];let browser;
+const shot=async(page,name)=>{if(process.env.SHOTS)await page.locator('#settings-model').screenshot({path:`${process.env.SHOTS}/${name}.png`})};
+const fits=page=>page.evaluate(()=>{const box=document.querySelector('#settings-model').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&
+ [...document.querySelectorAll('#settings-model :is(button,a,label)')].every(b=>{const x=b.getBoundingClientRect();return!x.width||x.right<=Math.min(innerWidth,box.right)+1})});
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height,scheme] of [[1280,900,'light'],[430,932,'dark']]){
+  const tag=`${width}-${scheme}`;
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  const open=async m=>{mode=m;await page.goto('about:blank');await page.goto(base+'/#settings/model');await page.locator('#settings-tabs [data-settings-tab="model"][aria-selected="true"]').waitFor()};
+  const box=page.locator('#ai-source');
+  // Included: the choice, what runs where, the month's use with its reset, and the panel's own line says Included AI
+  ai=view();calls.length=0;await open('hosted');await box.locator('input[value="included"]:checked').waitFor();
+  assert.equal(await box.locator('strong').first().innerText(),'AI');
+  assert.ok((await box.innerText()).includes('No sign-in needed. Drafts use GPT-6.1 Terra, everything else GPT-6 Luna.'));
+  assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used · resets in '));
+  assert.equal(await box.locator('progress').getAttribute('value'),'42');
+  assert.ok((await page.locator('#model-panel').innerText()).includes('Included AI'));
+  assert.ok(!(await page.locator('#model-panel').innerText()).includes('No usage windows reported yet.'));
+  assert.ok(await fits(page),tag);await shot(page,`model-included-${tag}`);
+  // Your own, with nothing of one's own connected: one POST, then the way to the account's sign-ins (a hop to its AI step)
+  await box.locator('label',{hasText:'Your own'}).click();await box.locator('input[value="own"]:checked').waitFor();
+  assert.deepEqual(calls,['own']);
+  assert.ok((await box.innerText()).includes('Switching to your own AI…'));
+  assert.equal(await box.locator('form[action="/_machine/account-hop"] input[name="to"]').getAttribute('value'),'ai');
+  assert.equal(await box.locator('form button').innerText(),'Connect your own model');
+  // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, and Change sign-in
+  ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
+  assert.ok((await box.innerText()).includes('Your ChatGPT, Claude or other AI sign-in.'));
+  assert.equal(await box.locator('.usage').count(),0);
+  assert.equal(await box.locator('form button').innerText(),'Change sign-in');
+  assert.ok((await page.locator('#model-panel').innerText()).includes('Signed in with ChatGPT'));
+  assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
+  // And back to Included, any time
+  calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();
+  assert.deepEqual(calls,['included']);
+  // The month used up: the bar full and the way to one's own model
+  ai=view({used:10.003});await open('hosted');await box.locator('.usage.full').waitFor();
+  assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
+  assert.equal(await box.locator('form button.primary').innerText(),'Connect your own model');
+  assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
+  // The control plane's values are data: none becomes markup
+  ai=view({want:'"><img src=x onerror="window.__aiXss=1">',models:{main:'<img src=x onerror="window.__aiXss=1">',drafts:'x'}});await open('hosted');await box.locator('.seg').waitFor();
+  assert.equal(await box.locator('img').count(),0);assert.equal(await page.evaluate(()=>window.__aiXss),undefined);
+  // A control plane that doesn't offer it, and a self-hosted Machine: no choice, the panel as it was
+  ai=view();await open('hosted-old');await page.locator('#model-panel strong').first().waitFor();
+  assert.equal(await box.count(),0);
+  await open('selfhosted');await page.locator('#model-panel strong').first().waitFor();
+  assert.equal(await box.count(),0);
+  ai={offered:false};await open('hosted');await page.locator('#model-panel strong').first().waitFor();
+  assert.ok(await box.count()===0||await box.isHidden());
+  await context.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('settings ai source ok');
+}finally{await browser?.close();server.close()}

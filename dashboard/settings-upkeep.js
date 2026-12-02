@@ -16,7 +16,7 @@ function upkeepVersion(){const d=upkeepCloud();if(d?.version)return{...d.version
  const tag=/\/tree\/(release-\d{8}-\d{4})$/.exec(state.source_url||'')?.[1];return tag?{release:tag,state:'',local:true}:null}
 function upkeepMeaning(){const d=upkeepCloud();if(d&&'meaning' in d)return d.meaning?{...d.meaning,on:!!d.meaning.on,want:!!d.meaning.want,hop:!!d.hop}:null;if(state.manage_url||!state.meaning)return null;
  return{on:!!state.meaning.on,want:!!state.meaning.on,local:true}}
-function upkeepRender(){const v=upkeepVersion(),m=upkeepMeaning(),vb=$('#settings-version'),mb=$('#settings-meaning');if(!vb||!mb)return;
+function upkeepRender(){const v=upkeepVersion(),m=upkeepMeaning(),vb=$('#settings-version'),mb=$('#settings-meaning');if(!vb||!mb)return;if(upkeepCloud()?.ai||$('#ai-source'))lazyRun('aisource',()=>aiSourceDraw());
  upkeepHide(vb,!v);if(v){const what=v.release?t('Release {}',v.release.replace(/^release-/,'').slice(0,8)):v.commit||'';
   const now=v.state==='updating'?t('Updating, a few minutes. Your data stays.'):v.state==='behind'?t('A newer version is ready.'):v.state==='current'?t('Up to date'):'';
   const go=v.hop&&v.state==='updating'?html`<button type="button" class="head-link" disabled>${t('Updating…')}</button>`:v.hop&&v.state==='behind'?html`<button type="button" class="head-link" id="version-update"${upkeep.busy==='update'?raw(' disabled'):''}>${t('Update now')}</button>`:'';
