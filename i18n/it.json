@@ -2888,6 +2888,7 @@
  "License:": "Licenza:",
  "License: {}": "Licenza: {}",
  "Light mode": "Modalità chiara",
+ "Lighter reviews": "Verifiche più leggere",
  "Like its board (off)": "Come la sua bacheca (disattivo)",
  "Like its board (on)": "Come la sua bacheca (attivo)",
  "Likely missed": "Probabilmente sfuggiti",
@@ -3278,6 +3279,7 @@
   "other": "Buongiorno {}, {} in attesa, circa {} min per sbrigarle"
  },
  "Mornings": "Al mattino",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "La maggior parte delle verifiche dei nuovi messaggi ora avviene in pochi passaggi brevi anziché in un unico passaggio lungo, quindi consuma meno del tuo piano IA.",
  "Move": "Sposta",
  "Move to": "Sposta in",
  "Move to Personal": "Sposta in Personale",

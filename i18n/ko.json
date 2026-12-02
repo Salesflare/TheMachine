@@ -2846,6 +2846,7 @@
  "License:": "라이선스:",
  "License: {}": "라이선스: {}",
  "Light mode": "라이트 모드",
+ "Lighter reviews": "검토 부담 줄이기",
  "Like its board (off)": "보드 설정 따르기 (꺼짐)",
  "Like its board (on)": "보드 설정 따르기 (켜짐)",
  "Likely missed": "놓쳤을 가능성이 높음",
@@ -3227,6 +3228,7 @@
   "other": "좋은 아침이에요, {}님. {}개가 대기 중이에요. 처리하는 데 약 {}분 걸려요"
  },
  "Mornings": "아침",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "이제 새 메시지 대부분은 한 번 길게 검토하는 대신 짧게 몇 차례 검토하므로 AI 플랜을 덜 사용해요.",
  "Move": "이동",
  "Move to": "다음으로 이동",
  "Move to Personal": "개인으로 이동",

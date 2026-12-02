@@ -2846,6 +2846,7 @@
  "License:": "许可证：",
  "License: {}": "许可证：{}",
  "Light mode": "浅色模式",
+ "Lighter reviews": "审阅更轻量",
  "Like its board (off)": "与看板设置一致（关闭）",
  "Like its board (on)": "与看板设置一致（开启）",
  "Likely missed": "可能遗漏",
@@ -3227,6 +3228,7 @@
   "other": "早上好，{}，{}项正在等待，约{}分钟后处理完"
  },
  "Mornings": "早上",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "现在审阅新消息会分几轮简短处理，而不是一次长时间处理，因此消耗的AI套餐额度更少。",
  "Move": "移动",
  "Move to": "移至",
  "Move to Personal": "移至个人",

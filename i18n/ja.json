@@ -2846,6 +2846,7 @@
  "License:": "ライセンス：",
  "License: {}": "ライセンス：{}",
  "Light mode": "ライトモード",
+ "Lighter reviews": "レビューを軽量化",
  "Like its board (off)": "ボードに合わせる（オフ）",
  "Like its board (on)": "ボードに合わせる（オン）",
  "Likely missed": "見逃した可能性が高い",
@@ -3227,6 +3228,7 @@
   "other": "おはようございます、{}さん。{}件が処理待ちです。処理完了まで約{}分です"
  },
  "Mornings": "朝",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "新しいメッセージのレビューの多くは、1回の長い確認ではなく、短い確認を数回行うようになりました。そのため、AIプランの使用量が少なくなります。",
  "Move": "移動",
  "Move to": "移動先",
  "Move to Personal": "個人に移動",

@@ -2972,6 +2972,7 @@
  "License:": "Лицензия:",
  "License: {}": "Лицензия: {}",
  "Light mode": "Светлая тема",
+ "Lighter reviews": "Более лёгкая проверка",
  "Like its board (off)": "Как на доске (выкл.)",
  "Like its board (on)": "Как на доске (вкл.)",
  "Likely missed": "Возможно, пропущено",
@@ -3380,6 +3381,7 @@
   "other": "Доброе утро, {}! В ожидании {} задачи, разбор займёт около {} мин."
  },
  "Mornings": "Утром",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "Большинство новых сообщений теперь проверяются в несколько коротких этапов вместо одного длинного, поэтому расходуется меньше ресурсов вашего плана ИИ.",
  "Move": "Переместить",
  "Move to": "Переместить в",
  "Move to Personal": "Переместить в личное",
