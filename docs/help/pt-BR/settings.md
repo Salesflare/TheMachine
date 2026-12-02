@@ -26,7 +26,7 @@ Uma aba sem conteúdo fica oculta.
 - **Idioma e região**: **Região** define como datas, horários e números aparecem (24 de out. ou 24 out.). **Formato de hora** escolhe entre 12 horas (2:05 PM) e 24 horas (14:05). Tarefas, mensagens do Telegram, o resumo e as mensagens do Fleet seguem essas duas configurações. Em uma Machine hospedada, o fuso horário inicial é o que você escolheu ao se cadastrar.
 - **Idioma**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 ou Русский. O idioma inicial é o do seu navegador. O painel, a Ajuda, as notificações, o Telegram, o resumo semanal e as tarefas escritas pela sua Machine mudam assim que você escolhe um idioma. Os textos antigos continuam como estavam. Seus colegas recebem perguntas do Fleet e da Família no idioma deles, e os rascunhos para outras pessoas continuam no idioma da conversa.
 - **Este dispositivo**: **Instalar app**, **Notificações** com **Enviar um teste** e **Modo claro**, apenas neste navegador ou celular. Veja [Instalar o app e ativar notificações](phone-app.md). No [Omarchy](omarchy.md), também há **Tema do Omarchy**.
-- **Entrada por voz**: como sua fala vira texto e qual é a voz do Talk ao vivo. Veja [Entrada por voz](voice-input.md) e [Conversar ao vivo](talk-live.md).
+- **Entrada por voz**: como sua fala vira texto e qual é a voz do Talk ao vivo. Veja [Entrada por voz](voice-input.md) e [Converse ao vivo](talk-live.md).
 - **Abrir o navegador da Machine ↗**: o navegador que sua Machine usa em sites como o LinkedIn.
 - **Regras do Fleet**: veja [Regras de compartilhamento](sharing-rules.md).
 - **Exportar**:

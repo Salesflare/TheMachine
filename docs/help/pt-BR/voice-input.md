@@ -38,7 +38,7 @@ Até lá, **Automático** usa o reconhecimento de fala do próprio navegador, se
 - **Precisão** (somente na sua Machine): **Mais preciso** funciona melhor para a maioria dos idiomas. **Mais rápido** é mais veloz, mas comete mais erros, e é a opção padrão em uma Machine padrão.
 - **Idioma**: **Detectar** funciona em todos os idiomas do app. Selecionar o seu idioma é um pouco mais rápido.
 
-Para falar em voz alta com a The Machine, consulte [Conversar ao vivo](talk-live.md).
+Para falar em voz alta com a The Machine, consulte [Converse ao vivo](talk-live.md).
 
 ## Quando não funciona
 
