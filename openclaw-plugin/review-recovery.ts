@@ -190,6 +190,103 @@ export function preparationReadOnly(event: any) {
   return name==='web_search' || name==='web_fetch';
 }
 
+// A step that sends a message to someone through the owner's accounts: the OpenClaw message tool (anything but a read),
+// or a command line of the programs that send for The Machine's own Send (gog's Gmail send, reply or forward, the
+// LinkedIn and X readers' send, wacli, signal-cli, openclaw message). The service refuses it in a to-do prepared ahead
+// (nobody asked yet: preparation_state.tool_intent); Do it and the owner's chats are not checked. Pages the browser
+// changes are not covered here (SECURITY.md).
+const MESSAGE_READS = new Set(['read', 'search', 'reactions', 'list-pins', 'permissions', 'channel-info', 'channel-list',
+  'member-info', 'role-info', 'emoji-list', 'sticker-search', 'event-list', 'thread-list']);
+const SENDING_PROGRAMS = /^(?:linkedin[-_]inbox|x[-_]inbox)(?:\.py)?$/;
+// A program's name as the shell runs it: \gog, g''og and "gog" are gog; a path is its last part; a ( or { that opens a
+// group and a ) that closes one are not part of it.
+const bare = (token: string) => String(token || '').replace(/^(?:\$\(|[({`])+/, '').replace(/[)}`]+$/, '').replace(/['"\\]/g, '');
+const base = (token: string) => bare(token).replace(/^.*\//, '');
+// Programs that run the command after them, with the options of theirs that take a value (skipped with it).
+const RUNS_NEXT: Record<string, Set<string>> = {
+  env: new Set(['-u', '--unset', '-C', '--chdir']), sudo: new Set(['-u', '-g', '-C', '-D']), nohup: new Set(), exec: new Set(['-a']),
+  command: new Set(), nice: new Set(['-n', '--adjustment']), time: new Set(['-f', '--format', '-o', '--output']), setsid: new Set(),
+  stdbuf: new Set(['-i', '-o', '-e']), doas: new Set(['-u']), ionice: new Set(['-c', '-n']),
+  timeout: new Set(['-s', '--signal', '-k', '--kill-after']),
+  xargs: new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '--max-args', '--max-procs', '--delimiter', '--arg-file']),
+};
+const SHELLS = /^(?:ba|z|da|k|fi)?sh$/;
+const DEPTH = 4;  // a shell inside a shell inside …: deeper than this is read as sending (nothing ordinary nests so deep)
+// Newlines outside quotes end a command, as ; does (a heredoc's lines are commands of the shell it feeds).
+function lines(text: string) {
+  let out = '', quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) { if (c === quote) quote = ''; else if (c === '\\' && quote === '"') { out += c + (text[++i] ?? ''); continue; } }
+    else if (c === '\\') { out += c + (text[++i] ?? ''); continue; }
+    else if (c === '"' || c === "'") quote = c;
+    out += !quote && c === '\n' ? ';' : c;
+  }
+  return out;
+}
+function textSends(text: string, depth: number): boolean {
+  if (depth > DEPTH) return true;
+  // $( … ) and ` … ` run their own commands, also inside double quotes and an assignment (x=$(…))
+  const inner = [...text.matchAll(/\$\(((?:[^()]|\([^()]*\))*)\)|`([^`]*)`/g)].map(m => m[1] ?? m[2]);
+  return inner.some(script => textSends(script, depth + 1)) || commandStages(lines(text)).some(stage => stageSends(stage, depth));
+}
+// Code given inline to Python or Node (-c, -e): a send program named in it with its send word after it, the way
+// subprocess or child_process would run it.
+function codeSends(code: string, depth: number) {
+  const words = String(code).match(/[^\s'"`,()[\]{};=+]+/g) || [];
+  return words.some((word, i) => /^(?:gog|wacli|signal-cli|openclaw)$/.test(base(word)) || SENDING_PROGRAMS.test(base(word))
+    ? stageSends(words.slice(i), depth + 1) : false);
+}
+function stageSends(stage: string[], depth = 0): boolean {
+  if (depth > DEPTH) return true;
+  let at = 0;
+  for (;;) {
+    // assignments, an opening { ( or !, and the shell's words before a command (then, do, else …)
+    while (at < stage.length && (/^\w+=/.test(bare(stage[at])) || /^(?:[{(!]*|then|do|else|elif|if|while|until|time)$/.test(bare(stage[at])) && !stage[at].includes('$'))) at++;
+    const name = base(stage[at] || '');
+    if (name === 'eval') return textSends(stage.slice(at + 1).join(' '), depth + 1);
+    const takes = RUNS_NEXT[name];
+    if (!takes) break;
+    at++;
+    while (at < stage.length && (/^-/.test(stage[at]) || /^\w+=/.test(stage[at]))) {
+      if (name === 'env' && /^(?:-S|--split-string)$/.test(stage[at])) return textSends(stage.slice(at + 1).join(' '), depth + 1);
+      at += takes.has(stage[at]) ? 2 : 1;
+    }
+    if (name === 'timeout') at++;  // its duration
+  }
+  let program = base(stage[at] || '');
+  let rest = stage.slice(at + 1);
+  if (SHELLS.test(program)) {
+    // sh -c, bash -lc, zsh -ec …: the script after the option cluster with c in it
+    const flag = rest.findIndex(token => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(token));
+    return flag >= 0 && textSends(rest[flag + 1] || '', depth + 1);
+  }
+  if (/^(?:python[\d.]*|node|nodejs)$/.test(program)) {
+    const inline = rest.findIndex(token => /^(?:-c|-e|-p|--eval|--print)$/.test(token));
+    if (inline >= 0) return codeSends(rest[inline + 1] || '', depth);
+    const script = rest.findIndex(token => !token.startsWith('-'));
+    program = base(rest[script] || '');
+    rest = rest.slice(script + 1);
+  }
+  const words = rest.filter(token => !token.startsWith('-')).map(bare);
+  if (program === 'gog') return words.slice(0, 6).some(word => /^(?:send|reply|forward)$|\.send$/.test(word));
+  if (SENDING_PROGRAMS.test(program) || program === 'wacli' || program === 'signal-cli') return words.includes('send');
+  if (program === 'openclaw') {
+    const at = words.indexOf('message');
+    return at >= 0 && at < 2 && !MESSAGE_READS.has(words[at + 1] || 'read');
+  }
+  return false;
+}
+export function sendsMessage(event: any) {
+  const name = plainToolName(event.toolName), params = event.params || {};
+  if (name === 'message') return !MESSAGE_READS.has(String(params.action || 'send'));
+  if (!SHELL_TOOLS.has(name)) return false;
+  // The shell and local_shell tools take an argument list (["bash","-lc","…"]): read it as it runs, not joined.
+  const command = params.command ?? params.cmd ?? params.action?.command;
+  if (Array.isArray(command)) return stageSends(command.map(String));
+  return textSends(commandText(params), 0);
+}
+
 // Keep HTTP journal records below the service's 64 KB envelope. Full oversized
 // outputs remain in the retained agent transcript; a missing suffix is never
 // treated as a negative receipt or permission to replay an operation.
@@ -543,12 +640,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
     if (preparationSession(ctx.sessionKey) && !codeModeRunner(event,ctx) && !toolSearchRunner(event)) {
       const job_id=ctx.runId || event.runId || sessionRuns.get(ctx.sessionKey);
       if (job_id) {
-        // An address this run didn't read and that could carry what it read: the service refuses it in a to-do prepared
-        // ahead (nobody asked yet), never in Do it or the owner's chat (preparation_state.tool_intent).
+        // An address this run didn't read and that could carry what it read, or a message sent to someone (sendsMessage):
+        // the service refuses it in a to-do prepared ahead (nobody asked yet), never in Do it or the owner's chat
+        // (preparation_state.tool_intent).
         const unread=outboundCheck(ctx.sessionKey,plainToolName(event.toolName),event.params,ownerDomains());
         const admitted=await call('preparation_tool_intent',{job_id,call_id:ctx.toolCallId || event.toolCallId || `${event.toolName}:${JSON.stringify(event.params)}`,
           tool:plainToolName(event.toolName),tool_action:typeof event.params?.action==='string' ? event.params.action : null,
-          params:journalValue(event.params),read_only:preparationReadOnly(event),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
+          params:journalValue(event.params),read_only:preparationReadOnly(event),...(sendsMessage(event) ? {sends:true} : {}),...(unread ? {unread_address:true,web_search:await webSearchSetUp(api)} : {}),...(awaited ? {awaited:true} : {})});
         if (!admitted.active) return {block:true,blockReason:admitted.reason || 'This task is no longer running. End this turn.'};
         if (admitted.refused) return {block:true,blockReason:String(admitted.refused)};
         ahead=admitted.ahead===true;

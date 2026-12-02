@@ -227,6 +227,23 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
                          ['preparation_blocked',{suggestion_id:'s1',reason:'Waiting.'}],['prepare',{suggestion_id:'s1',body:'Ready.'}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
+// send_now goes only from the owner's own chat or a to-do's own run, with that run's job (never one the model gives). A
+// signal review, a profile or routine turn, or a to-do session with no run of its own is refused before the service.
+{
+ const saved=globalThis.fixtureCall,calls=[];const run='f'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
+ globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {};};
+ const send={action:'prepare',args:{suggestion_id:'s1',body:'Sent.',send_now:true,job_id:'spoof'}};
+ await toolFactory({agentId:'main',sessionKey:key}).execute('t',send);
+ await toolFactory({agentId:'main',sessionKey:'agent:main:main',messageChannel:'telegram',nativeChannelId:'1000001'}).execute('t',send);
+ await toolFactory({agentId:'main',sessionKey:'agent:main:assistant-review-signals-'+'1'.repeat(32)}).execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Ready.',send_now:false}});
+ assert.deepEqual(calls,[['prepare',{suggestion_id:'s1',body:'Sent.',send_now:true,job_id:run}],['prepare',{suggestion_id:'s1',body:'Sent.',send_now:true,job_id:'spoof'}],
+                         ['prepare',{suggestion_id:'s1',body:'Ready.',send_now:false}]]);
+ for(const sessionKey of ['agent:main:assistant-review-signals-'+'1'.repeat(32),'agent:main:assistant-review-profile-'+'2'.repeat(32),
+   'agent:main:assistant-review-routine-'+'3'.repeat(32),'agent:main:assistant-review-preparation-'+'4'.repeat(32)])
+  for(const send_now of [true,'true',1])
+   await assert.rejects(toolFactory({agentId:'main',sessionKey}).execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Sent.',send_now}}),/Only the owner sends/,sessionKey);
+ assert.equal(calls.length,3);globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
+}
 // A review's suggest names its session and run (run_stamp.py), never ones the model gives; the owner's chat names none.
 {
  const saved=globalThis.fixtureCall,calls=[];const run='e'.repeat(32),key='agent:main:assistant-review-signals-'+run;

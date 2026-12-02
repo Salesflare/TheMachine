@@ -258,6 +258,14 @@ export default definePluginEntry({
           if (!/^agent:main:assistant-review-preparation-/.test(key) || !run) throw new Error('Slack conversations are read for a to-do’s own run');
           args.job_id=run;  // host-bound: the run waits on its own reads (SyncApp.slack_blocker_check)
         }
+        if (params.action === 'prepare' && args.send_now !== undefined && args.send_now !== false && !privateMain) {
+          // send_now goes only on the owner's own word: their own chat (the service checks they just wrote there), or a
+          // to-do's own run, which the service ties to the message of theirs that started it. A signal review, a profile,
+          // skills or routine turn, or a run for another to-do never sends: it reads mail anyone can write.
+          const run=currentReviewRun(key);
+          if (!/^agent:main:assistant-review-preparation-/.test(key) || !run) throw new Error('Only the owner sends: save the draft without send_now, for them to read and tap Send');
+          args.job_id=run;  // host-bound, never a model-supplied job
+        }
         if (['save_profile', 'profile_evidence'].includes(params.action) && /^agent:main:assistant-review-profile-/.test(key)) args._profile_session = key;
         if (params.action === 'skills_found') {
           if (!/^agent:main:assistant-review-skills-[a-f0-9]{32}$/.test(key)) throw new Error('Only the Find my skills turn reports skills');

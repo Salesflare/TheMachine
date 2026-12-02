@@ -420,6 +420,10 @@ class CardActionsApp:
             ready=[a for a in next_actions.actions(action) if a['kind'] in SEND_NOW and not a.get('to_options')]
             with self.store.connect() as db:
                 why=unseen_draft(db,args['suggestion_id'],ready[0]['revision'],args.get('job_id')) if ready else None
+            # Outside a to-do's own run only the owner's own chat sends, right after they wrote there (owner_said): a turn
+            # nobody wrote to (a heartbeat, a review) never does.
+            if ready and not why and not args.get('job_id') and not (self.owner_said() if hasattr(self,'owner_said') else None):
+                why='no message from the owner approves it'
             if why:
                 raise ValueError('Not sent: '+why+'. The owner sends only a draft they have seen. Save it again without send_now, '
                                  "with outcome:'needs_you' and needs:'check the draft and send it', and a body that says it is ready for them "

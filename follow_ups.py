@@ -501,12 +501,29 @@ def careful(db):
         return True
 
 
-def may_send_alone(settings, is_careful, draft, channel, earlier_attempt, repeated):
+def may_send_alone(settings, is_careful, draft, channel, earlier_attempt, repeated, known=None):
     """Send without asking applies to this draft: chosen for its board or project, not Careful, exactly the channel
-    planned, a verified recipient, nothing tried on it before and not a repeat of an earlier follow-up. Anything else
-    waits for the owner."""
+    planned, a verified recipient, nothing tried on it before and not a repeat of an earlier follow-up. An email goes
+    only to people already in the project's emails (known: participants): Send without asking follows up a
+    conversation, it never reaches someone new. Anything else waits for the owner."""
     return bool(settings and settings.get('auto') and not is_careful and draft and draft.get('kind') == channel
-                and not draft.get('to_options') and not earlier_attempt and not repeated)
+                and not draft.get('to_options') and not earlier_attempt and not repeated
+                and (channel != 'email' or within(draft, known or set())))
+
+
+def participants(db, project_id):
+    """Every address in the project's collected emails (From, To, Cc, Reply-To), lower case."""
+    marks = ','.join('?' for k, c in CHANNEL_KINDS.items() if c == 'email')
+    rows = db.execute(f"SELECT e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) AND e.id IN (SELECT event_id FROM event_projects "
+                      "WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0)",
+                      (*[k for k, c in CHANNEL_KINDS.items() if c == 'email'], int(project_id), 'project:' + str(project_id))).fetchall()
+    return {address for r in rows for field in ('from', 'to', 'cc', 'reply-to') for _, address in mail_senders.addresses(_meta(r['metadata']).get(field))}
+
+
+def within(draft, known):
+    """Every To, Cc and Bcc of an email draft is one of `known`, and it has a To."""
+    got = [address for field in ('to', 'cc', 'bcc') for _, address in mail_senders.addresses(draft.get(field))]
+    return bool(mail_senders.addresses(draft.get('to'))) and all(address in known for address in got)
 
 
 def repeats(text, earlier):

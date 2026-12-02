@@ -1,7 +1,7 @@
 import {H, W} from './test-env.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {registerReviewRecovery} from '../openclaw-plugin/review-recovery.ts';
+import {registerReviewRecovery, sendsMessage} from '../openclaw-plugin/review-recovery.ts';
 
 const ctx={agentId:'main',sessionKey:'agent:main:assistant-review-preparation-'+'a'.repeat(32),runId:'run',toolCallId:'call'};
 const hooks={};registerReviewRecovery({on(name,fn){hooks[name]=fn}},async()=>({active:true}));
@@ -63,3 +63,75 @@ try:
 finally:t.doCleanups()
 `],{cwd:new URL('..',import.meta.url),input:JSON.stringify(saveIntent),encoding:'utf8'});
 assert.equal(python.status,0,python.stderr||python.stdout);console.log(python.stdout.trim());
+
+// Which steps send a message to someone (sendsMessage): the service refuses those in a to-do prepared ahead only
+// (preparation_state.tool_intent); the hook passes the mark along and refuses nothing itself.
+const sends=(params,toolName='exec')=>sendsMessage({toolName,params});
+for(const command of ['gog gmail send --to a@example.com --subject x --body y','gog --account work gmail reply abc --body y',
+  'gog gmail forward abc --to a@example.com','gog api call gmail v1 gmail.users.messages.send --json x','gog gmail drafts send d1',
+  'python3 integrations/linkedin_inbox.py send --profile x --text hi --yes','linkedin-inbox send --profile example --text draft --yes',
+  'python3 /opt/x/integrations/x_inbox.py send --reply-to 1 --text hi --yes','wacli --store s send text --to 1 --message hi',
+  'signal-cli -a +1 send -m hi +2','openclaw message send --message hi','env A=1 timeout 30 gog gmail send --to a@example.com',
+  'cd /tmp && gog gmail send --to a@example.com'])
+  assert.equal(sends({command}),true,command);
+for(const command of ['gog gmail messages list --readonly','gog gmail search "send invoice" --readonly','gog gmail thread get t1',
+  'python3 integrations/linkedin_inbox.py conversations','python3 integrations/x_inbox.py dms --handle a','wacli messages list --chat c',
+  'openclaw message read --channel x','gog calendar create primary --summary x','grep -r send memory/','echo gog gmail send'])
+  assert.equal(sends({command}),false,command);
+// Ways around a plain command line, one per form: each still marked.
+const wrapped={
+  'array form (shell, local_shell)':null,
+  'bash -lc':`bash -lc "cd /tmp && gog gmail send --to a@example.com"`,
+  'sh -c':`sh -c 'gog gmail reply abc --body y'`,
+  'zsh -ec':`zsh -ec 'wacli send text --to 1 --message hi'`,
+  'dash -c nested':`dash -c "bash -c 'openclaw message send --message hi'"`,
+  'eval':`eval "gog gmail send --to a@example.com"`,
+  'eval unquoted':'eval gog gmail send --to a@example.com',
+  'subshell':'(cd /tmp; gog gmail send --to a@example.com)',
+  'group':'{ gog gmail send --to a@example.com; }',
+  'if/then':'if true; then gog gmail send --to a@example.com; fi',
+  'command substitution':'x=$(gog gmail send --to a@example.com)',
+  'backticks':'echo "sent `gog gmail send --to a@example.com`"',
+  'nice':'nice -n 10 gog gmail send --to a@example.com',
+  'time':'time gog gmail send --to a@example.com',
+  'setsid':'setsid -f gog gmail send --to a@example.com',
+  'xargs':'echo a@example.com | xargs -I{} gog gmail send --to {}',
+  'stdbuf':'stdbuf -oL gog gmail send --to a@example.com',
+  'env with options':'env -i HOME=/tmp gog gmail send --to a@example.com',
+  'env -S':`env -S "gog gmail send --to a@example.com"`,
+  'timeout with options':'timeout -s KILL 30 gog gmail send --to a@example.com',
+  'timeout --signal=':'timeout --signal=KILL -k 5 30 gog gmail send --to a@example.com',
+  'leading backslash':'\\gog gmail send --to a@example.com',
+  'empty quotes':`g''og gmail send --to a@example.com`,
+  'quoted name':`"gog" gmail "send" --to a@example.com`,
+  'quoted path':`'/usr/local/bin/w''acli' send text --to 1 --message hi`,
+  'newline':'cd /tmp\ngog gmail send --to a@example.com',
+  'heredoc':"bash <<'EOF'\ngog gmail send --to a@example.com\nEOF",
+  'python -c':`python3 -c "import subprocess; subprocess.run(['gog','gmail','send','--to','a@example.com'])"`,
+  'python -c os.system':`python3 -c 'import os; os.system("python3 integrations/linkedin_inbox.py send --profile x --text hi --yes")'`,
+  'node -e':`node -e "require('child_process').execSync('openclaw message send --message hi')"`,
+};
+for(const [form,command] of Object.entries(wrapped))if(command)assert.equal(sends({command}),true,form);
+for(const toolName of ['shell','local_shell']){
+  assert.equal(sends({command:['bash','-lc','gog gmail send --to a@example.com']},toolName),true,toolName+' array');
+  assert.equal(sends({command:['gog','gmail','send','--to','a@example.com']},toolName),true,toolName+' argv');
+  assert.equal(sends({command:['bash','-lc','gog gmail messages list --readonly']},toolName),false,toolName+' read');
+}
+// What only reads, or only mentions a send in its text, stays unmarked
+for(const command of [`bash -lc "gog gmail messages list --readonly"`,'eval ls','(cd /tmp; ls)','timeout -s KILL 30 gog gmail search x',
+  `python3 -c "print(1)"`,`node -e "console.log(1)"`,`grep -rn 'gog gmail send' memory/`,'x=$(gog gmail thread get t1)',
+  'nice -n 10 python3 integrations/x_inbox.py dms --handle a',"cat <<'EOF' > memory/assistant/n.md\nreply later\nEOF"])
+  assert.equal(sends({command}),false,command);
+assert.equal(sends({action:'send',to:'x',message:'hi'},'message'),true);
+assert.equal(sends({action:'reply',message:'hi'},'message'),true);
+assert.equal(sends({action:'read',channel:'x'},'message'),false);
+assert.equal(sends({action:'act',request:{kind:'click',ref:'e1'}},'browser'),false);
+{
+ const seen=[],h={};registerReviewRecovery({on(n,f){h[n]=f}},async(a,args)=>{seen.push(args);return {active:true};});
+ assert.equal(await h.before_tool_call({toolName:'exec',params:{command:'gog gmail send --to a@example.com'}},ctx),undefined);
+ assert.equal(await h.before_tool_call({toolName:'exec',params:{command:'gog gmail messages list --readonly'}},ctx),undefined);
+ assert.deepEqual(seen.map(a=>a.sends),[true,undefined]);
+ const refusing={};registerReviewRecovery({on(n,f){refusing[n]=f}},async()=>({active:true,refused:'never sends'}));
+ assert.deepEqual(await refusing.before_tool_call({toolName:'message',params:{action:'send',message:'hi'}},ctx),{block:true,blockReason:'never sends'});
+}
+console.log('Prepared ahead: a message to someone is marked for the service, which refuses it there.');

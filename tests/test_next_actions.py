@@ -2,6 +2,7 @@ import datetime as dt
 import json
 import subprocess
 import threading
+import time
 import unittest
 from unittest.mock import patch
 import next_actions as n
@@ -70,7 +71,10 @@ class NextActions(unittest.TestCase):
             self.app().action('prepare',{'suggestion_id':self.sid,'body':'Sent the reply.','next_action':self.draft(),'send_now':True})
         self.app().action('prepare',{'suggestion_id':self.sid,'body':'The reply is ready.','next_action':self.draft()})
         self.decide('other','send-it','Send it')
-        saved=self.app().action('prepare',{'suggestion_id':self.sid,'body':'Sent the reply.','next_action':self.draft(),'send_now':True})
+        with self.assertRaisesRegex(ValueError,'no message from the owner'):  # a turn the owner didn't just write to (a heartbeat)
+            self.app().action('prepare',{'suggestion_id':self.sid,'body':'Sent the reply.','next_action':self.draft(),'send_now':True})
+        app=self.app();app.owner_said_last=('telegram-said:1',time.time())  # the owner just wrote in their own chat
+        saved=app.action('prepare',{'suggestion_id':self.sid,'body':'Sent the reply.','next_action':self.draft(),'send_now':True})
         self.assertEqual(saved['send'],{'status':'queued'})
         app=self.app();app.action_step(self.transport(send=lambda action,job:(sent.append(action),{'message_id':'sent'})[1]))
         app.action_step(self.transport(send=lambda *_:self.fail('Duplicate send')))

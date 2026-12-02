@@ -67,6 +67,21 @@ class Preparation(unittest.TestCase):
         calls.clear();self.app.preparation_step(lambda r:calls.append(r) or {'status':'admitted'})
         self.assertIn('the owner tapped Do it',next(c['message'] for c in calls if c.get('message')))
 
+    def test_a_run_prepared_ahead_never_sends_a_message_but_do_it_does(self):
+        # The plugin marks a step that sends a message (review-recovery.ts sendsMessage); nobody asked for work prepared
+        # ahead, so the service refuses it there and the run saves a draft. Do it and the owner's words are not checked.
+        def intent(job,call,**more):
+            return self.app.action('preparation_tool_intent',{'job_id':job,'call_id':call,'tool':'exec','params':{'command':'gog gmail send --to a@b.example'},'read_only':False,**more})
+        sid=self.ahead()['id'];self.app.preparation_step(lambda _: {'status':'admitted'})
+        job=self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']
+        refused=intent(job,'send',sends=True)
+        self.assertEqual(refused['active'],True);self.assertIn('never sends',refused['refused'])
+        self.assertEqual(intent(job,'draft'),{'active':True})  # any other step goes on as before
+        with self.store.connect() as db:  # a refused step is no step: nothing to reconcile later
+            self.assertEqual([r[0] for r in db.execute('SELECT call_id FROM preparation_calls WHERE job_id=?',(job,))],['draft'])
+        self.accept();self.app.preparation_step(lambda _: {'status':'admitted'})
+        self.assertEqual(intent(self.job()['job_id'],'send',sends=True),{'active':True})
+
     def paced(self,limited=False):
         """background_pause as the usage budget holds drafts prepared ahead (most of a day on a plan that saves usage),
         or, `limited`, as a usage limit holds every run."""

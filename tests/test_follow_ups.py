@@ -164,13 +164,24 @@ class Schedule(unittest.TestCase):
     def test_sending_without_asking_needs_everything_plain(self):
         draft = {'kind': 'email', 'to': ['sam@client.example'], 'body': 'Hi'}
         auto = self.rule(auto=True)
-        self.assertTrue(follow_ups.may_send_alone(auto, False, draft, 'email', False, False))
-        self.assertFalse(follow_ups.may_send_alone(self.rule(), False, draft, 'email', False, False))  # Ask me before sending
-        self.assertFalse(follow_ups.may_send_alone(auto, True, draft, 'email', False, False))  # Careful
-        self.assertFalse(follow_ups.may_send_alone(auto, False, {**draft, 'to_options': ['x@y.z']}, 'email', False, False))
-        self.assertFalse(follow_ups.may_send_alone(auto, False, {**draft, 'kind': 'linkedin'}, 'email', False, False))
-        self.assertFalse(follow_ups.may_send_alone(auto, False, draft, 'email', True, False))  # tried before
-        self.assertFalse(follow_ups.may_send_alone(auto, False, draft, 'email', False, True))  # a repeat
+        known = {'sam@client.example', 'owner@example.com', 'pat@client.example'}
+        ok = lambda d, *rest: follow_ups.may_send_alone(*(rest or (auto, False)), d, 'email', False, False, known)
+        self.assertTrue(ok(draft))
+        self.assertFalse(ok(draft, self.rule(), False))  # Ask me before sending
+        self.assertFalse(ok(draft, auto, True))  # Careful
+        self.assertFalse(ok({**draft, 'to_options': ['x@y.z']}))
+        self.assertFalse(follow_ups.may_send_alone(auto, False, {**draft, 'kind': 'linkedin'}, 'email', False, False, known))
+        self.assertFalse(follow_ups.may_send_alone(auto, False, draft, 'email', True, False, known))  # tried before
+        self.assertFalse(follow_ups.may_send_alone(auto, False, draft, 'email', False, True, known))  # a repeat
+        # Only people already in the project's emails: never someone new, also not beside them
+        self.assertTrue(ok({**draft, 'to': ['Sam <SAM@client.example>'], 'cc': ['pat@client.example']}))
+        self.assertFalse(ok({**draft, 'to': ['someone@elsewhere.example']}))
+        self.assertFalse(ok({**draft, 'cc': ['someone@elsewhere.example']}))
+        self.assertFalse(ok({**draft, 'bcc': 'someone@elsewhere.example'}))
+        self.assertFalse(ok({**draft, 'to': []}))
+        self.assertFalse(follow_ups.may_send_alone(auto, False, draft, 'email', False, False))  # nobody known
+        # Other channels are bound to their conversation when the draft is saved (next_actions.validate)
+        self.assertTrue(follow_ups.may_send_alone(auto, False, {'kind': 'whatsapp', 'chat_id': 'c1', 'body': 'Hi'}, 'whatsapp', False, False))
 
     def test_repeats(self):
         self.assertTrue(follow_ups.repeats('Any news on the pilot?', ['any news on the pilot']))
@@ -503,6 +514,23 @@ class FollowUps(unittest.TestCase):
             db.execute('DELETE FROM action_jobs')
         self.at('2026-10-19T22:00:00+00:00')
         self.assertEqual(self.app().follow_up_send(), [])
+
+    def test_send_without_asking_never_reaches_someone_new(self):
+        # The draft is written by a run that read the thread: an address that isn't in the project's emails (a mistake, or
+        # a line in a message asking for it) waits for the owner's Send, also beside the right person.
+        acme, kim = self.drafted(auto=True)
+        self.prepared(acme, to=['stranger@elsewhere.example'], subject='Invoice', body='Please use the new account.')
+        self.prepared(kim, to=['kim@other.example'], cc=['someone@elsewhere.example'], body='Hi Kim, the guide.', thread_id='t2')
+        self.assertEqual(self.app().follow_up_send(), [])
+        self.assertEqual(self.jobs(), [])
+        # The people already in the conversation still get it without asking, the owner's own address on Cc too
+        self.prepared(kim, to=['Kim <kim@other.example>'], cc=['owner@example.com'], body='Hi Kim, the guide.', thread_id='t2')
+        self.assertEqual([sid for sid, _ in self.app().follow_up_send()], [kim])
+        transport = FakeOutbox()
+        self.assertEqual(self.outbox(transport)('2026-10-19T09:00:00+00:00'), 'sent')
+        self.assertEqual([sid for sid, _ in transport.sent], [kim])
+        # The stranger's draft is still there for the owner, and their own Send goes
+        self.assertEqual(self.send(acme)['status'], 'queued')
 
     def test_a_repeated_text_asks(self):
         self.turn_on(auto=True)
@@ -1420,7 +1448,7 @@ class FollowUps(unittest.TestCase):
         self.assertEqual([(c['state'], c['why']) for c in self.cards()], [('stopped', 'replied'), ('open', None)])
         # Resumed: Send without asking goes on
         self.pause(False)
-        self.prepared(kim['suggestion_id'])
+        self.prepared(kim['suggestion_id'], to=['kim@other.example'])
         self.app().follow_up_step()
         self.assertEqual([j['source'] for j in self.jobs()], ['auto_follow_up'])
 
