@@ -108,7 +108,7 @@ CARDS = stamps.Kept(4)
 # ai_writes: Learning's waiting rules are read from it; not proposal_revisions: each to-do's `rev` is read from it). A
 # test checks a status build reads none of them; a table not listed is counted, so a new one never leaves it stale.
 STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts', 'ai_activity', 'ai_folded', 'ai_tokens',
-                'android_inbox', 'android_receipts', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
+                'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'fact_vectors', 'fleet_learn_vectors',
                 'gateway_starts', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
@@ -116,7 +116,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
                 'team_blobs', 'team_files', 'team_mail')
 # What only the connections' cards read (connector_views): a sync round writes these, and only the cards are made again.
-SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'phone_devices', 'sync_activity')
+SYNC_TABLES = ('android_feed_health', 'checkpoints', 'history_backfill', 'phone_devices', 'browser_devices', 'sync_activity')
 # Tables the status reads only a part of, kept by that part's own counter (stamps): activity_seen's opens of a to-do
 # (stamps.activity_opened). Its other rows come from the page's own load and poll, which made each next status build again.
 STATUS_NARROW = {'activity_seen': 'activity_opened'}
@@ -1089,6 +1089,10 @@ class ViewsStore(ConversationStore):
                     channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls')}
                                                                                             for p in live],
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
+            if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)
+                from machine.sources import browser_history
+                live = browser_history.browsers(db, account['id'])
+                channel_health = {'transport': 'extension', 'browsers': live, **({'browser_waiting': True} if browser_history.waiting(live) else {})}
             if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':
@@ -1119,7 +1123,7 @@ class ViewsStore(ConversationStore):
                     (json.loads(m or '{}').get('status') or '') != 'cancelled' for (m,) in db.execute(f'SELECT metadata {coming} {unseen}', week))}
             # a source that pushes (The Machine app's phones): only the reads that brought something or failed, also
             # the empty ones a Machine from before kept every 15 seconds (commit_page empty_receipt)
-            pushed = " AND NOT (status='success' AND signals=0)" if account.get('transport') == 'app-feed' else ''
+            pushed = " AND NOT (status='success' AND signals=0)" if account.get('transport') in ('app-feed', 'extension') else ''
             activity = [dict(r) for r in db.execute(f'SELECT at,status,signals,error,retry_at FROM sync_activity WHERE account_id=?{pushed} ORDER BY at DESC,rowid DESC LIMIT 12',(account['id'],))]
             last_failure = db.execute("SELECT at,error FROM sync_activity WHERE account_id=? AND status='failed' ORDER BY at DESC,rowid DESC LIMIT 1",(account['id'],)).fetchone()
             failures_24h = db.execute("SELECT count(*) FROM sync_activity WHERE account_id=? AND status='failed' AND at>=?",(account['id'],cutoff)).fetchone()[0]

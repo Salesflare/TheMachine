@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browser history</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="popup">
+<header>
+  <b>Browser history</b>
+  <span id="state" class="note"></span>
+</header>
+
+<section id="start" hidden>
+  <p id="start-text"></p>
+  <a id="start-link" class="button primary" href="#"></a>
+</section>
+
+<section id="main" hidden>
+  <label class="check"><input id="paused" type="checkbox"> Pause</label>
+  <h2>Recently sent to your Machine</h2>
+  <ul id="recent" class="list"></ul>
+  <p id="dropped" class="note" hidden></p>
+  <p id="empty" class="note" hidden>Nothing sent yet. New visits go within a few minutes.</p>
+</section>
+
+<footer><a id="settings" href="options.html" target="_blank">Settings</a></footer>
+<script src="sanitize.js"></script>
+<script src="sync.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

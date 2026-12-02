@@ -189,6 +189,53 @@ class SearchAsk(unittest.TestCase):
 LAST_WEEK = {'from': '2026-10-05', 'to': '2026-10-11'}
 
 
+class Browsing(unittest.TestCase):
+    """Browser history in Ask: at most search_ask.BROWSING pages and searches go in after the messages, with room kept
+    for them, each as a page or search the owner made, never from anyone; the answer cites them like a message."""
+    add, ask = tg.Graph.add, SearchAsk.ask
+    BROWSER = {'id': 'browser', 'service': 'browser', 'transport': 'extension', 'boundary': 'personal:browser', 'scope': 'personal'}
+
+    def setUp(self):
+        SearchAsk.setUp(self)
+        self.app.config = {'accounts': [*CONFIG['accounts'], self.BROWSER]}
+        long = 'The pilot moves again. ' * 30
+        self.add(*[work_mail(3, f'Kim Vale <kim{i}@initech.example>', f'Pilot note {i}', long) for i in range(12)])
+        self.add(*[{'account_id': 'browser', 'source_id': f'b{i}', 'kind': 'browser.visit', 'occurred_at': tg.at(1 + i % 2),
+                    'title': f'Pilot training guide {i}', 'body': f'https://www.example.com/pilot-guide-{i}',
+                    'metadata': {'from_me': True, 'host': 'www.example.com'}, 'deleted': False} for i in range(6)],
+                 {'account_id': 'browser', 'source_id': 's1', 'kind': 'browser.search', 'occurred_at': tg.at(9),
+                  'title': 'pilot license cost', 'body': '', 'metadata': {'from_me': True}, 'deleted': False})
+
+    def test_pages_go_in_labeled_with_room_kept_and_are_cited(self):
+        self.reply = 'You read a pilot training guide [9].'
+        found = self.ask('what did I read about the pilot?', 'all')
+        prompt = self.prompts[-1]
+        self.assertEqual(len(re.findall(r'^\[\d+\] web page they opened, ', prompt, re.M)), search_ask.BROWSING)  # room kept beside the long mails
+        self.assertNotIn('browser from', prompt)
+        self.assertNotIn('from You', prompt)
+        self.assertIn('from their own browser, not a message', prompt)
+        self.assertLessEqual(len(prompt), search_ask.PROMPT_CHARS + 400)
+        cited = found['sources'][0]
+        self.assertEqual((cited['kind'], cited['from']), ('browser.visit', ''))
+        self.assertTrue(cited['title'].startswith('Pilot training guide'))
+
+    def test_a_question_about_some_days_keeps_only_those_days_pages(self):
+        self.plan = {'question': True, 'person': None, 'said_by': 'both', 'from': '2026-10-15', 'to': '2026-10-15', 'about': 'pilot'}
+        self.reply = 'You looked at a pilot training guide [1].'
+        self.ask('what did I look up about the pilot yesterday?', 'all')
+        prompt = self.prompts[-1]
+        self.assertTrue(re.search(r'^\[\d+\] web page they opened, ', prompt, re.M))
+        self.assertNotIn('pilot license cost', prompt)  # nine days ago
+        for guide in re.findall(r'Pilot training guide (\d)', prompt):
+            self.assertEqual(int(guide) % 2, 0)  # the odd ones are from two days ago
+
+    def test_messages_only_without_browser_history(self):
+        self.app.config = CONFIG
+        self.ask('what did I read about the pilot?', 'all')
+        self.assertNotIn('web page they opened', self.prompts[-1])
+        self.assertNotIn('from their own browser', self.prompts[-1])
+
+
 class PersonAndDays(unittest.TestCase):
     """A question about someone and some days ("what did Andrea say last week?") reads that person's messages from those
     days, found through the Graph, never any text with the name in it or messages from another time."""

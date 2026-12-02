@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Machine: Browser history</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="page">
+<main>
+  <h1>Before anything is read</h1>
+  <p class="lead">This extension sends your browsing history to <b>your Machine</b>, so it can use it as context when it helps you: in search, Ask and Talk.</p>
+
+  <h2>What it reads and sends</h2>
+  <ul>
+    <li>The address of each page you visit in this browser, its title, and when. Only the site and the plain part of the address are sent.</li>
+    <li>The words of your Google searches.</li>
+    <li>Visits from your other devices that this browser syncs (your phone’s Chrome, for example). You can turn this off in the settings.</li>
+    <li>The last 7 days of history when you connect, then new visits as they happen.</li>
+  </ul>
+
+  <h2>What it leaves out</h2>
+  <ul>
+    <li>Incognito and private windows, and what is on the pages themselves.</li>
+    <li>Everything after a ? in an address, except Google search words and a few ids like a YouTube video’s.</li>
+    <li>Parts of an address that look like a key, a code or a long random id, and the rest of the address after them.</li>
+    <li>Addresses with a user name or password, sign-in, password, invite, reset, bank and payment pages, and local addresses. Billing, invoice and checkout pages send only the site.</li>
+    <li>Titles that carry a one-time code. Sites you exclude, and everything while you pause it.</li>
+    <li>These filters are best effort: they can miss something private. Exclude a site or remove a page when that happens.</li>
+  </ul>
+
+  <h2>Where it goes</h2>
+  <ul>
+    <li>It is sent to your Machine, over HTTPS. On hosted Machines it passes through our servers in the EU.</li>
+    <li>Your Machine keeps it sealed. It uses it only when you search, Ask or Talk, with the AI provider you chose for it, never in the background.</li>
+    <li>It isn’t shared with your team, your friends or AIs you connect to your Machine. It is never sold or used for ads.</li>
+    <li>Your Machine deletes visits after a year. Remove a page, exclude a site or pause at any time from the extension’s button. Disconnect removes this browser from your Machine.</li>
+  </ul>
+  <p><a href="https://themachine.computer/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+
+  <div class="buttons">
+    <button id="agree" class="primary">Agree and continue</button>
+    <button id="decline">No thanks</button>
+  </div>
+  <p id="note" class="note" role="status"></p>
+</main>
+<script src="consent.js"></script>
+</body>
+</html>

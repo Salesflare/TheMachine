@@ -459,7 +459,9 @@ class AiApp:
         if area and allowed not in ('both', area):
             raise ValueError(f'This connection can only see {allowed.capitalize()}')
         want = area or (None if allowed == 'both' else allowed)
-        return {a['id'] for a in self.config.get('accounts', []) if want is None or graph.account_side(a) == want}, want
+        # never Browser history (machine/sources/browser_history.py): a connected AI doesn't see the owner's browsing
+        return {a['id'] for a in self.config.get('accounts', []) if a.get('service') != 'browser'
+                and (want is None or graph.account_side(a) == want)}, want
 
     def ai_promise_ok(self, promise, want):
         """Whether a promise is in the area a call sees (want None: both): the review's word on it, else its mailbox's

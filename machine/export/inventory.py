@@ -60,7 +60,7 @@ def _names(text):
 # Every table The Machine creates (CREATE TABLE in the code), by part. An index (search, similarity) is exported too:
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
-    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox
+    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox photo_asks email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
@@ -105,7 +105,7 @@ _BY_PART = {
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
-        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices'''),
+        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
@@ -373,7 +373,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
 # Words that can name someone or quote a message, kept with no key that a deletion follows: Delete permanently
 # reaches them by what they say where its code reads them (graph.delete_person, experience.forget_mentions,
 # change_log, proposals); the rest are listed in docs/intelligence.md, "Deletion reach".
-TEXT = _names('''agent_relayed ai_folded android_inbox board_fits board_suggestions boards bring_in_items changes
+TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits board_suggestions boards bring_in_items changes
     family_invite_log fleet_briefs fleet_in fleet_log fleet_out fleet_questions fleet_requests fleet_reviews
     folder_overviews follow_up_pauses follow_up_rules graph_imports learned_fixes learning_changes meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
@@ -401,6 +401,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     board_offers: when a board was offered and the answer
     bring_in_lines: which line of an imported file was read
     bring_in_state: bookkeeping of the import
+    browser_devices: the owner's browsers with the extension: a name, hashed token and code, times and counts
+    browser_forgotten: hashes of addresses removed from Browser history and until when
     chat_fast_sessions: a job id and a time
     contact_photo_runs: when a photo source last ran
     crm_fields: the custom fields the owner made

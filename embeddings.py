@@ -364,6 +364,11 @@ def floats(blob):
     return array.array('f', blob) if sys.byteorder == 'little' and len(blob) % 4 == 0 else unpack(blob)
 
 
+# Browser history (machine/sources/browser_history.py) never goes to an embedding model: it is read by its words, and
+# only in Search, Ask and Talk
+NEVER_EMBEDDED = "e.kind NOT LIKE 'browser.%'"
+
+
 def pending(db, settings, limit, newest=True, history=False):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
@@ -372,7 +377,7 @@ def pending(db, settings, limit, newest=True, history=False):
     return [dict(r) for r in db.execute(
         'SELECT e.id,e.version,e.title,e.body FROM events e LEFT JOIN event_vectors v ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
-        f'WHERE e.deleted=0 AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
+        f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
         'ORDER BY ' + order + ' LIMIT ?',
         (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), limit))]
 
@@ -863,7 +868,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     with connect() as db:
         rows = [dict(r) for r in db.execute(
             'SELECT e.id,e.version,e.title,e.body,v.version vector_version,v.vector,v.model,v.dims FROM events e LEFT JOIN event_vectors v ON v.event_id=e.id '
-            'WHERE e.deleted=0 AND e.account_id IN (' + marks + ') AND e.id IN (' + ','.join('?' for _ in seeds) + ')', (*accounts, *seeds))] if seeds else []
+            f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.account_id IN (' + marks + ') AND e.id IN (' + ','.join('?' for _ in seeds) + ')', (*accounts, *seeds))] if seeds else []
     current = lambda r: r['vector'] and r['vector_version'] == r['version'] and r['model'] == model and r['dims'] == dims
     probes = [(r['id'], r['version'], unpack(r['vector'])) for r in rows if current(r)]
     missing = [r for r in rows if not current(r)]

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser history settings</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="page">
+<main>
+  <h1>Browser history</h1>
+
+  <section id="needs-consent" hidden>
+    <p>Nothing is read until you agree to what this extension sends.</p>
+    <p><a class="button primary" href="consent.html">Review and agree</a></p>
+  </section>
+
+  <section id="connect" hidden>
+    <h2>Connect to your Machine</h2>
+    <p>On your Machine, open Connections, add <b>Browser history</b> and copy the code it shows.</p>
+    <form id="pair-form">
+      <label>Your Machine’s address<input id="address" type="text" autocomplete="url" placeholder="name.app.themachine.computer" required></label>
+      <p id="destination" class="note" hidden></p>
+      <label>Code<input id="code" type="text" autocomplete="off" placeholder="ABCD-EFGH" maxlength="9" required></label>
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <p id="pair-note" class="note" role="status"></p>
+  </section>
+
+  <section id="connected" hidden>
+    <h2>Connected</h2>
+    <p>Sending to <b id="machine"></b>.</p>
+    <p id="last" class="note"></p>
+    <p id="dropped" class="note" hidden></p>
+    <p class="note">To send to another Machine, disconnect first. This ends this browser on that Machine.</p>
+    <button id="disconnect">Disconnect</button>
+  </section>
+
+  <p id="revoke-note" class="note" role="status" hidden></p>
+
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <label class="check"><input id="synced" type="checkbox"> Include visits from my other devices that this browser syncs</label>
+    <label class="check"><input id="paused" type="checkbox"> Pause: read and send nothing</label>
+  </section>
+
+  <section id="exclusions" hidden>
+    <h2>Excluded sites</h2>
+    <p class="note">Nothing from these sites, or their subdomains, leaves this browser. Sign-in, password, bank and payment pages are always left out.</p>
+    <ul id="excluded" class="list"></ul>
+    <form id="exclude-form" class="row">
+      <input id="domain" type="text" placeholder="example.com" aria-label="Site to exclude">
+      <button type="submit">Exclude</button>
+    </form>
+  </section>
+
+  <section id="withdraw-box" hidden>
+    <h2>Your agreement</h2>
+    <p class="note">Withdraw it to stop reading and disconnect this browser.</p>
+    <button id="withdraw">Withdraw</button>
+  </section>
+</main>
+<script src="sanitize.js"></script>
+<script src="sync.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

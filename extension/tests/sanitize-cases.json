@@ -1,0 +1,323 @@
+{
+ "_": "What of a visited address may leave the browser: extension/sanitize.js and machine/sources/browser_history.py both pass every case (extension/tests/sanitize.test.js, tests/test_browser_history.py). Made-up addresses only. titles: a page's title as it may leave, for the address it came with.",
+ "options": {
+  "exclusions": [
+   "example-excluded.org"
+  ],
+  "machineHosts": [
+   "desk.tail1234.ts.net"
+  ]
+ },
+ "cases": [
+  {
+   "url": "https://www.example.com/articles/42?utm_source=mail&ref=x#comments",
+   "clean": "https://www.example.com/articles/42",
+   "search": null
+  },
+  {
+   "url": "https://sam:secret@www.example.com/a/b",
+   "drop": "credentials"
+  },
+  {
+   "url": "http://blog.example.net/post",
+   "clean": "http://blog.example.net/post",
+   "search": null
+  },
+  {
+   "url": "https://Docs.Example.com:8443/d/abc",
+   "clean": "https://docs.example.com:8443/d/abc",
+   "search": null
+  },
+  {
+   "url": "https://user@www.example.com/a",
+   "drop": "credentials"
+  },
+  {
+   "url": "https://www.google.com/search?q=best+hiking+boots&sca_esv=1&ei=xyz&start=10",
+   "clean": "https://www.google.com/search?q=best+hiking+boots",
+   "search": {
+    "engine": "Google",
+    "q": "best hiking boots"
+   }
+  },
+  {
+   "url": "https://www.google.be/search?q=weer%20morgen&tbm=nws",
+   "clean": "https://www.google.be/search?q=weer+morgen&tbm=nws",
+   "search": {
+    "engine": "Google",
+    "q": "weer morgen"
+   }
+  },
+  {
+   "url": "https://www.google.co.uk/search?q=  trains   to  york ",
+   "clean": "https://www.google.co.uk/search?q=trains+to+york",
+   "search": {
+    "engine": "Google",
+    "q": "trains to york"
+   }
+  },
+  {
+   "url": "https://www.bing.com/search?q=quarterly+planning&form=QBLH",
+   "clean": "https://www.bing.com/search",
+   "search": null
+  },
+  {
+   "url": "https://duckduckgo.com/?q=open+source+crm&ia=web",
+   "clean": "https://duckduckgo.com/",
+   "search": null
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=abc123XYZ_-&t=42&list=PL1",
+   "clean": "https://www.youtube.com/watch?v=abc123XYZ_-",
+   "search": null
+  },
+  {
+   "url": "https://news.ycombinator.com/item?id=12345&p=2",
+   "clean": "https://news.ycombinator.com/item?id=12345",
+   "search": null
+  },
+  {
+   "url": "https://www.google.com/maps/place/Somewhere",
+   "clean": "https://www.google.com/maps/place/Somewhere",
+   "search": null
+  },
+  {
+   "url": "https://www.google.com/search?sca_esv=1",
+   "drop": "empty_search"
+  },
+  {
+   "url": "chrome://settings/",
+   "drop": "scheme"
+  },
+  {
+   "url": "file:///home/someone/notes.txt",
+   "drop": "scheme"
+  },
+  {
+   "url": "about:blank",
+   "drop": "scheme"
+  },
+  {
+   "url": "data:text/html,hello",
+   "drop": "scheme"
+  },
+  {
+   "url": "not a url",
+   "drop": "unreadable"
+  },
+  {
+   "url": "http://localhost:3000/app",
+   "drop": "private"
+  },
+  {
+   "url": "http://192.168.1.20/admin",
+   "drop": "private"
+  },
+  {
+   "url": "http://[::1]:8080/",
+   "drop": "private"
+  },
+  {
+   "url": "http://printer.local/",
+   "drop": "private"
+  },
+  {
+   "url": "http://intranet/",
+   "drop": "private"
+  },
+  {
+   "url": "https://sam.app.themachine.computer/",
+   "drop": "machine"
+  },
+  {
+   "url": "https://themachine.computer/demo",
+   "drop": "machine"
+  },
+  {
+   "url": "https://desk.tail1234.ts.net/assistant/",
+   "drop": "machine"
+  },
+  {
+   "url": "https://accounts.google.com/v3/signin/identifier",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://vault.bitwarden.com/#/vault",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://www.paypal.com/myaccount/summary",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://login.example.com/start",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://online.examplebank.com/overview",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://shop.example.com/account/reset-password",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://app.example.com/oauth/authorize?client_id=1",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://app.example.com/welcome?token=abcdef",
+   "drop": "token"
+  },
+  {
+   "url": "https://app.example.com/welcome?Code=1234",
+   "drop": "token"
+  },
+  {
+   "url": "https://app.example.com/welcome?reset_token=abcdef",
+   "drop": "token"
+  },
+  {
+   "url": "https://app.example.com/welcome?x_api_key=abcdef",
+   "drop": "token"
+  },
+  {
+   "url": "https://www.example-excluded.org/page",
+   "drop": "excluded"
+  },
+  {
+   "url": "https://example-excluded.org/",
+   "drop": "excluded"
+  },
+  {
+   "url": "https://docs.example.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEFG/edit?usp=sharing",
+   "clean": "https://docs.example.com/document/d",
+   "search": null
+  },
+  {
+   "url": "https://files.example.com/s/3f2a9b8c7d1e4f50/report",
+   "clean": "https://files.example.com/s",
+   "search": null
+  },
+  {
+   "url": "https://app.example.com/boards/123e4567-e89b-12d3-a456-426614174000/view",
+   "clean": "https://app.example.com/boards",
+   "search": null
+  },
+  {
+   "url": "https://x.example.com/sam/status/1234567890123456789",
+   "clean": "https://x.example.com/sam/status",
+   "search": null
+  },
+  {
+   "url": "https://app.example.com/v/eyJhbGciOiJIUzI1NiJ9",
+   "clean": "https://app.example.com/v",
+   "search": null
+  },
+  {
+   "url": "https://share.example.com/p/aGVsbG8gd29ybGQgdGhpcw==",
+   "clean": "https://share.example.com/p",
+   "search": null
+  },
+  {
+   "url": "https://app.example.com/invite/team-alpha",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://app.example.com/account/confirm/abc",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://blog.example.com/2026/12/how-to-plan-a-quarter-well",
+   "clean": "https://blog.example.com/2026/12/how-to-plan-a-quarter-well",
+   "search": null
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=not-a-video-id-at-all",
+   "clean": "https://www.youtube.com/watch",
+   "search": null
+  },
+  {
+   "url": "https://news.ycombinator.com/item?id=12a",
+   "clean": "https://news.ycombinator.com/item",
+   "search": null
+  },
+  {
+   "url": "https://www.google.com/search?q=hiking&tbm=NWS%21",
+   "clean": "https://www.google.com/search?q=hiking",
+   "search": {
+    "engine": "Google",
+    "q": "hiking"
+   }
+  },
+  {
+   "url": "https://www.google.com/search?q=what+is+a3f9c2d8e1b7a6f4c0d9",
+   "drop": "token"
+  },
+  {
+   "url": "https://app.example.com/%69nvite/team-alpha",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://app.example.com/%252569nvite/team-alpha",
+   "drop": "sensitive"
+  },
+  {
+   "url": "https://shop.example.com/checkout/pay?amount=129.99",
+   "clean": "https://shop.example.com/",
+   "search": null
+  },
+  {
+   "url": "https://www.example.com/account/billing-details",
+   "clean": "https://www.example.com/",
+   "search": null
+  },
+  {
+   "url": "https://shop.example.com/%69nvoices/2026",
+   "clean": "https://shop.example.com/",
+   "search": null
+  },
+  {
+   "url": "https://www.nytimes.com/2026/12/01/travel/the-long-walk-across-the-alps-in-winter-and-what-it-takes-to-finish.html",
+   "clean": "https://www.nytimes.com/2026/12/01/travel/the-long-walk-across-the-alps-in-winter-and-what-it-takes-to-finish.html",
+   "search": null
+  },
+  {
+   "url": "https://www.example.com/payroll-tips/2026",
+   "clean": "https://www.example.com/payroll-tips/2026",
+   "search": null
+  }
+ ],
+ "titles": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Hiking",
+   "title": "  Hiking -\n Wikipedia ",
+   "out": "Hiking - Wikipedia"
+  },
+  {
+   "url": "https://shop.example.com/",
+   "title": "Your verification code is 482913",
+   "out": ""
+  },
+  {
+   "url": "https://shop.example.com/checkout/pay",
+   "title": "Pay 129.99 for order 2026-00123",
+   "out": ""
+  },
+  {
+   "url": "https://www.google.com/search?q=best+hiking+boots",
+   "title": "best hiking boots - Google Search",
+   "out": ""
+  },
+  {
+   "url": "https://www.example.com/x",
+   "title": "Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail ",
+   "out": "Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail Trail "
+  },
+  {
+   "url": "https://www.example.com/x",
+   "title": "😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀ab",
+   "out": "😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀 😀a"
+  }
+ ]
+}

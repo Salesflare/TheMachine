@@ -50,6 +50,7 @@ from machine.app.model_pacing import ModelPacingApp
 from machine.app.new_cards import NewCardsApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
+from machine.app.browser_history import BrowserHistoryApp
 from machine.app.page_watch import PageWatchApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
@@ -170,6 +171,7 @@ APP_MIXINS += (LearnedSkillsApp,)
 APP_MIXINS += (BackupApp,)
 APP_MIXINS += (SiriApp,)
 APP_MIXINS += (PhoneNotificationsApp,)
+APP_MIXINS += (BrowserHistoryApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

@@ -531,6 +531,10 @@ class TalkApp:
                 rows = [r for r in rows if (r['kind'] == 'calendar.event') == (kind == 'meeting')][:8]
                 found = [{'id': 'event:%d' % r['id'], 'kind': kind, 'title': clamp(' '.join(str(r['title'] or '').split()), 160),
                           'what': source_text(r)} for r in rows]
+                if kind == 'message':  # a few pages and searches the owner's browser saw, by their words (search_ask_browsing)
+                    found += [{'id': 'event:%d' % r['id'], 'kind': 'web search' if r['kind'] == 'browser.search' else 'web page',
+                               'title': clamp(' '.join(str(r['title'] or '').split()), 160), 'what': 'Browser history'}
+                              for r in self.search_ask_browsing(words, accounts)]
                 return {'found': found} if found else {'found': [], 'searched': '%ss matching "%s", in every connected account' % (kind, words),
                                                        'note': talk_live.NOTHING_NOTE}
             if kind == 'promise':

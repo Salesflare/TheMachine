@@ -41,6 +41,7 @@ from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
 from machine.app.recall import recall
+from machine.sources import browser_history
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
 from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
 from machine.config import LOG, RULE_FILES, WORKSPACE
@@ -1104,11 +1105,14 @@ class ReviewApp:
         return result
 
     def events_action(self, name, args, owner_dashboard=False):
-        # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only
-        accounts = [a['id'] for a in self.config['accounts']]
+        # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
+        # Browser history's: browsing reaches a model only in Search, Ask and Talk (browser_history.readable)
+        accounts = browser_history.readable(self.config['accounts'])
         selected = args.get('account_ids', [])
         if name in ('events', 'related') and selected in ('all', ['all']):
             selected = accounts  # search everything, asked for explicitly
+        elif isinstance(selected, list):  # every account named, Browser history's left out (Talk and the CLI name them all)
+            selected = [a for a in selected if a in accounts or a not in {x['id'] for x in self.config['accounts']}]
         if name in ['events', 'begin_analysis', 'related'] and (not selected or not set(selected) <= set(accounts)):
             raise ValueError('Choose explicit configured account_ids (' + json.dumps(accounts) + ', or ["all"] to search every account with events '
                              'or related); cross-account reads must be intentional. A to-do\'s own accounts are its account_ids in status.')

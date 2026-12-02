@@ -792,6 +792,11 @@ def _set_search(db, sealed):
     db.execute("INSERT INTO event_search(event_search) VALUES('optimize')")
 
 
+def rebuild_search(db):
+    """The keyword index made anew from the events as they are (after rows went: its words go with them)."""
+    _set_search(db, is_protected(db))
+
+
 def ensure_triggers(db):
     """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table."""
     present = triggers(db)

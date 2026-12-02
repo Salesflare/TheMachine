@@ -245,7 +245,7 @@ class Restore(Machine):
             self.restore(message_seal.new_recovery_key())
         self.assertFalse(self.new_config.exists())
         done = self.restore(key)
-        self.assertEqual(done['applied'] | {'not_applied': []}, {'people': 1, 'facts': 1, 'events': 1, 'connections': 1, 'exclusions': 0, 'revoked': 2, 'not_applied': []})
+        self.assertEqual(done['applied'] | {'not_applied': []}, {'people': 1, 'facts': 1, 'events': 1, 'connections': 1, 'exclusions': 0, 'revoked': 2, 'browsers': 0, 'not_applied': []})
         self.assertEqual(done['applied']['not_applied'], [])
         config, store = self.restored()
         self.assertTrue(store.protected)

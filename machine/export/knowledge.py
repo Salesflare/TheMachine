@@ -390,8 +390,9 @@ class StoreReader:
 
     def events(self, event_ids):
         """The messages these ids are (Store.events), each as {id, kind, account_id, source_id, thread, occurred_at,
-        title, body, metadata}."""
-        accounts = list(self.accounts()) or ['']
+        title, body, metadata}. Never Browser history's (machine/sources/browser_history.py): the owner's browsing stays
+        out of the export, also where a note cites a visit."""
+        accounts = [i for i, a in self.accounts().items() if a['service'] != 'browser'] or ['']
         rows = self.store.events(accounts, event_ids=sorted(event_ids)) if event_ids else []
         return {r['id']: r for r in rows}
 

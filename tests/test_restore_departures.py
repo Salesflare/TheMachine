@@ -97,6 +97,16 @@ class Departures(unittest.TestCase):
     def leave(self):
         work_removal.remove(self.config_path, domains=['acme.example'], store=self.store, fleet_id=LEFT)
 
+    def test_a_restore_ends_every_browser_pairing_so_no_revoked_token_comes_back(self):
+        from machine.sources import browser_history  # noqa: PLC0415
+        with self.store.connect() as db:
+            browser_history.ensure(db)
+            db.execute("INSERT INTO browser_devices(id,account_id,token_hash,label,created_at,paired_at) VALUES('br_1','browser',?,'Chrome',?,?)",
+                       (browser_history.token_hash('tmbr1_' + 'A' * 43), NOW, NOW))
+        self.snapshot()
+        self.assertEqual(self.restore()['browsers'], 1)
+        self.assertEqual(self.count("SELECT count(*) FROM browser_devices WHERE ended_at IS NULL OR token_hash<>''"), 0)
+
     def test_a_work_fleet_left_after_the_backup_takes_its_company_data_again(self):
         self.snapshot()
         self.leave()

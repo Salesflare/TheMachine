@@ -692,7 +692,8 @@ Relay = NetworkClient  # its name before the rename, for code that still says Re
 def work_accounts(config):
     """The accounts whose people a Fleet may hear about: the work ones (boundary work:...). An install without
     boundaries counts everything but personal ones."""
-    accounts = config.get('accounts', [])
+    # Browser history (machine/sources/browser_history.py) never goes to a Fleet or the Shared Graph, Work or not
+    accounts = [a for a in config.get('accounts', []) if a.get('service') != 'browser']
     work = [a['id'] for a in accounts if str(a.get('boundary') or '').startswith('work:')]
     return work or [a['id'] for a in accounts if not str(a.get('boundary') or '').startswith('personal:')]
 

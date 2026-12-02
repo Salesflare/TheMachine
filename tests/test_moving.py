@@ -107,6 +107,47 @@ class Moving(unittest.TestCase):
         self.assertIn('assistant import', self.read(path, 'README.txt'))
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_browser_history_and_its_pairings_never_leave(self):
+        import machine.main as machine_main
+        from machine.sources import browser_history as bh
+        database = self.data / 'events.sqlite'
+        database.unlink()
+        store = machine_main.Store(database)
+        account = {'id': 'browser', 'service': 'browser', 'transport': 'extension', 'boundary': 'personal:browser'}
+        config = json.loads(self.config.read_text())
+        config['accounts'].append(account)
+        self.config.write_text(json.dumps(config))
+        device, token, _ = bh.pair(store, config, bh.new_code(store, 'browser'), 'Chrome')
+        visit = {'id': 'o1', 'op': 'visit', 'url': 'https://www.example.com/hiking-trails', 'title': 'Hiking trails', 'at_ms': 1_796_040_000_000,
+                 'transition': 'link'}
+        for body in ([visit], [{**visit, 'url': 'https://www.example.com/waiting-room', 'at_ms': visit['at_ms'] + 1000}]):
+            bh.accept(store, config, token, json.dumps({'ops': body + [{'id': 'o9', 'op': 'remove', 'url': 'https://www.example.com/gone', 'at_ms': 1}]}).encode(), bh.admit(store, config, token))
+            if body[0]['url'].endswith('trails'):
+                bh.sync(store, config, account)
+        store.commit_page('slack', {}, [{'account_id': 'slack', 'source_id': 'm1', 'kind': 'slack.message', 'occurred_at': '2026-11-30T10:00:00+00:00',
+                                         'title': 'Example subject', 'body': 'hello', 'metadata': {}, 'deleted': False}])
+
+        def copied():
+            path, manifest = moving.export(self.config, self.out, workspace=self.space, openclaw_home=self.claw, source='hosted')
+            self.code = manifest['code']
+            data = self.files(path)['data/events.sqlite']
+            (self.tmp / 'copy.sqlite').write_bytes(data)
+            with closing(sqlite3.connect(self.tmp / 'copy.sqlite')) as db:
+                kinds = sorted(r[0] for r in db.execute('SELECT kind FROM events'))
+                waiting = db.execute('SELECT (SELECT count(*) FROM browser_inbox)+(SELECT count(*) FROM browser_devices)'
+                                     '+(SELECT count(*) FROM browser_forgotten)').fetchone()[0]
+            return data, kinds, waiting, [x['what'] for x in manifest['not_exported']]
+
+        data, kinds, waiting, left = copied()
+        self.assertEqual((kinds, waiting), (['slack.message'], 0))
+        self.assertNotIn(b'hiking', data.lower())
+        self.assertNotIn(b'waiting-room', data)
+        self.assertIn(moving.BROWSING, left)
+        self.assertNotIn(token.encode(), data)
+        with self.assertRaises(TypeError):
+            moving.export(self.config, self.out, browsing=True)  # no way to take it along
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_a_sealed_email_attachment_is_exported_opened(self):
         key = os.urandom(32)
         (self.data / message_seal.KEY_NAME).write_bytes(base64.b64encode(key) + b'\n')

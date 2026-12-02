@@ -16,7 +16,7 @@ import imap_mail
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
-from machine.sources import phone_app
+from machine.sources import browser_history, phone_app
 from machine.sources.calendar import sync_calendar
 from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, sync_report_service
 from machine.sources.gateway import sync_gateway
@@ -50,6 +50,8 @@ def error_route(error):
 
 
 SALESFLARE_ROUND_SPREAD = 60  # seconds: and a fresh spread each round, so two whose starts landed close drift apart again
+# Sources that push (transport: how often the Machine reads on its own): each upload wakes the read (collector_wake)
+PUSHED = {phone_app.TRANSPORT: phone_app.READ_SECONDS, browser_history.TRANSPORT: browser_history.READ_SECONDS}
 
 
 SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
@@ -464,6 +466,8 @@ def sync_source(store, config, account):
         if account['transport'] == phone_app.TRANSPORT:  # The Machine's own app on the phone
             return phone_app.sync_android_app(store, config, account)
         return sync_android_preferred(store, config, account) if account['transport'] == 'openclaw-feed' else sync_android(store, config, account)
+    if service == browser_history.SERVICE:  # The Machine's browser extension
+        return browser_history.sync(store, config, account)
     plugin = load_connector(service)
     if plugin is None:
         raise SourceError('unsupported_service')
@@ -765,7 +769,7 @@ class SyncApp:
         is retried as soon as the owner signs in again, instead of after the full hour. A source that pushes (the phone
         app) retries at its next push too (collector_wake)."""
         expired = bool(re.search(SIGNIN_ERROR, row['error'] or ''))
-        pushed = account.get('transport') == phone_app.TRANSPORT and self.__dict__.get('collector_wakes') is not None
+        pushed = account.get('transport') in PUSHED and self.__dict__.get('collector_wakes') is not None
         while True:
             if self.collector_retired(account):
                 return True
@@ -896,9 +900,9 @@ class SyncApp:
                     result = self.read_account(account, source)
                     if result.get('retired'):  # disconnected before its read began (sync_retrying): nothing read
                         break
-                    if account.get('transport') == phone_app.TRANSPORT:  # the phones push and their uploads wake it (collector_wake);
+                    if account.get('transport') in PUSHED:  # the phones and browsers push and their uploads wake it (collector_wake);
                         # a failed read keeps the short poll. Rows held to settle are read as soon as the first settles
-                        delay = max(delay, phone_app.READ_SECONDS)
+                        delay = max(delay, PUSHED[account['transport']])
                         delay = min(delay, result.get('settles_in') or delay)
                     LOG.info('sync account=%s mode=%s read=%d filtered=%d skipped=%d', account['id'], result['mode'], result['events'], result.get('filtered', 0), result.get('skipped', 0))
                     if result.get('waiting'):  # Outlook messages Graph failed to serve: read again next round, never dropped

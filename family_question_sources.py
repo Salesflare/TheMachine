@@ -28,6 +28,7 @@ import family_done
 import graph
 import knowledge
 import shared_graph_private
+from machine.sources import browser_history
 import timeutil
 from machine import kinds, services
 
@@ -73,8 +74,10 @@ def _meta(row):
 
 def accounts(config):
     """The accounts an answer may be written from: personal by their boundary, and not labeled Work by the owner (nor a
-    work mailbox they labeled personal: its mail is still the company's)."""
-    return [a['id'] for a in config.get('accounts', []) if a.get('id') and str(a.get('boundary') or '').partition(':')[0] == 'personal'
+    work mailbox they labeled personal: its mail is still the company's), and never Browser history
+    (browser_history.readable)."""
+    readable = set(browser_history.readable(config.get('accounts', [])))
+    return [a['id'] for a in config.get('accounts', []) if a.get('id') in readable and str(a.get('boundary') or '').partition(':')[0] == 'personal'
             and a.get('scope') in (None, 'personal') and graph.account_side(a) == 'personal']
 
 

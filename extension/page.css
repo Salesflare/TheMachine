@@ -1,0 +1,30 @@
+:root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --bg: #fff; --accent: #1d1d1f; --accent-fg: #fff; }
+@media (prefers-color-scheme: dark) { :root { --fg: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c; --bg: #1c1c1e; --accent: #f5f5f7; --accent-fg: #1c1c1e; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+.page main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+h1 { font-size: 22px; margin: 0 0 12px; }
+h2 { font-size: 15px; margin: 22px 0 6px; }
+ul { padding-left: 20px; margin: 4px 0; }
+li { margin: 4px 0; }
+.lead { font-size: 15px; }
+.note { color: var(--muted); }
+a { color: inherit; }
+button, .button { font: inherit; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); cursor: pointer; text-decoration: none; display: inline-block; }
+.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.buttons { display: flex; gap: 10px; margin-top: 24px; }
+form { display: grid; gap: 10px; max-width: 380px; }
+form.row { display: flex; gap: 8px; max-width: none; }
+label { display: grid; gap: 4px; }
+label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+input[type=text] { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); }
+.list { list-style: none; padding: 0; }
+.list li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.list li > div, .list li > span { flex: 1; min-width: 0; }
+.list li span, .list li small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list li small { color: var(--muted); }
+.list button { padding: 3px 8px; font-size: 12px; }
+.popup { width: 360px; padding: 12px 14px; }
+.popup header { display: flex; justify-content: space-between; align-items: baseline; }
+.popup h2 { font-size: 13px; margin: 10px 0 2px; }
+.popup footer { margin-top: 10px; }

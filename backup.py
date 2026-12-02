@@ -659,7 +659,8 @@ def _exclusions(config, lists, key):
 def apply_journal(store, config_path, found, workspace=None, message_key=None):
     """A restored Machine, before its first start: what the journal says was deleted or revoked is deleted or
     revoked here too, through the same code as the owner's own Delete permanently, Forget, a deletion at the
-    source and Remove. Returns counts, and the revocations no code here can apply (`not_applied`: kinds only).
+    source and Remove. Browsers' pairings end (a token ended after the snapshot never comes back): they pair again.
+    Returns counts, and the revocations no code here can apply (`not_applied`: kinds only).
     message_key: the key the journal's lists were keyed with (_journal_key), when it isn't this database's own."""
     from machine.app import graph_actions  # noqa: PLC0415 - the app's own deletion
     from machine.store import core, events as event_store  # noqa: PLC0415
@@ -668,7 +669,7 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     config_path = Path(config_path)
     config = json.loads(config_path.read_text())
     before = copy.deepcopy(config)
-    done = {'people': 0, 'facts': 0, 'events': 0, 'connections': 0, 'exclusions': 0, 'revoked': 0, 'not_applied': []}
+    done = {'people': 0, 'facts': 0, 'events': 0, 'connections': 0, 'exclusions': 0, 'revoked': 0, 'browsers': 0, 'not_applied': []}
     salt = found.get('salt')
     with store.connect() as db:
         import forgotten_people  # noqa: PLC0415
@@ -701,6 +702,10 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
         if event:
             store.commit_page(account, state, [event], record_sync=False)
             done['events'] += 1
+    with store.connect() as db:
+        if _has(db, 'browser_devices'):
+            from machine.sources import browser_history  # noqa: PLC0415
+            done['browsers'] = browser_history.revoke(store, why='restored', db=db)
     lists, key = _lists(found, config, message_key)
     if found.get('lists') and not lists:
         done['not_applied'].append('connections')  # made with another key: what went after the snapshot can't be told
