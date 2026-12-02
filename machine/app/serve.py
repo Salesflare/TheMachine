@@ -8,6 +8,7 @@ import threading
 import abilities
 import agent_jobs
 import browser_login
+import dashboard_parts
 import embeddings
 import error_feed
 import grant_history
@@ -25,7 +26,10 @@ import shared_connectors
 import work_removal
 
 
-PACKED_KEEP = 56  # compressed pages and scripts kept (packed_page): about 0.8 MB for a coding's page and scripts
+# Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a
+# coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
+# was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
+PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
 
 
 class ServeApp:
