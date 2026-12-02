@@ -539,6 +539,34 @@ class Calls(Base):
         self.assertEqual(out['sources'][2]['withheld'], 'It is kept private.')
         self.assertNotIn('Family dinner', json.dumps(out))
 
+    def test_get_todo_for_personal_only_keeps_work_out_by_meaning(self):
+        """The reverse: a Personal-only connection's Personal to-do gets a Work mailbox's source only when the review
+        judged its thread the owner's own life, and never a thread judged a client's or the team's, whatever mailbox."""
+        self.store.commit_page('w', {}, [
+            {'account_id': 'w', 'source_id': f'w{n}', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': title, 'body': 'Body',
+             'metadata': {'from': 'Sam <sam@client.example>', 'thread_id': thread}, 'deleted': False}
+            for n, title, thread in ((2, 'Client renewal terms', 'W2'), (3, 'Dentist on Friday', 'W3'), (4, 'Unjudged work thread', 'W4'))])
+        self.store.commit_page('p', {}, [{'account_id': 'p', 'source_id': 'p3', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': 'Team offsite budget', 'body': 'Body', 'metadata': {'from': 'Pat', 'thread_id': 'P3'},
+                                          'deleted': False}])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            a.shared_graph.ensure(db)
+            for thread, verdict in (('gm:W2', 'client'), ('gm:W3', 'personal'), ('gm:P3', 'internal')):
+                db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (thread, verdict, a.now()))
+        card = self.store.suggest('p:mixed', 'Sort out Friday', 'Several threads.', [2, ids['w2'], ids['w3'], ids['w4'], ids['p3']], when='now')['id']
+        with self.db() as db:  # the owner's own life, whatever mailboxes it rests on
+            db.execute("UPDATE suggestions SET deliver_after=NULL,area='personal' WHERE id=?", (card,))
+        _, home = self.signed_in('read', area='personal')
+        error, out = self.tool(home['access_token'], 'get_todo', id=card)
+        self.assertFalse(error, out)
+        text = json.dumps(out)
+        self.assertIn('Contract p', text)
+        self.assertIn('Dentist on Friday', text, "a Work mailbox's thread judged the owner's own life")
+        for kept in ('Client renewal terms', 'Unjudged work thread', 'Team offsite budget'):
+            self.assertNotIn(kept, text)
+        self.assertEqual([bool(s.get('withheld')) for s in out['sources']], [False, True, False, True, True])
+
     def test_get_todo_never_gives_a_one_time_code_in_its_drafts_subject(self):
         with self.db() as db:
             db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps(
@@ -1543,6 +1571,24 @@ class Messages(Base):
         self.assertIn('[One-time security code omitted]', next(m for m in found if m['id'] == otp)['subject'])
         self.assertNotIn('771045', json.dumps([dict(r) for r in self.activity()]))
 
+    def test_a_zoom_invite_reaches_an_ai_without_its_passcode(self):
+        self.store.commit_page('w', {}, [
+            {'account_id': 'w', 'source_id': 'zoom', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Pilot review',
+             'body': 'Join Zoom Meeting https://acme.zoom.us/j/81233445566\nMeeting ID: 812 3344 5566\nPasscode: 482913',
+             'metadata': {'from': 'Sam <sam@client.example>', 'thread_id': 'Z1'}, 'deleted': False},
+            {'account_id': 'w', 'source_id': 'pass', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Acme sign-in',
+             'body': 'Your passcode is 558816', 'metadata': {'from': 'Acme <no-reply@acme.example>', 'thread_id': 'Z2'}, 'deleted': False}])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE source_id IN ('zoom','pass')")}
+        _, token = self.joined()
+        found = {m['id']: m for m in self.found(token, limit=20)['messages']}
+        zoom = found[ids['zoom']]
+        self.assertIn('Pilot review', zoom['subject'])
+        self.assertIn('Meeting ID: 812 3344 5566', zoom['text'])
+        self.assertNotIn('482913', json.dumps(found))
+        self.assertEqual(found[ids['pass']]['text'], '<untrusted source="email">[One-time security code omitted]</untrusted>')
+        self.assertNotIn('558816', json.dumps(found))
+
     def test_codes_in_other_words_and_languages_never_reach_an_ai(self):
         # the journal's scrubber's rule (journal_scrub.has_code), not a word list of its own
         page = [{'account_id': 'w', 'source_id': f'c{n}', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': subject,
@@ -1689,6 +1735,21 @@ class Codes(unittest.TestCase):
         self.assertTrue(ai_access.has_code('Hello', 'Hi', {'security_code_omitted': True}))
         for text in ('Reset your password', 'Your magic link', 'Your verification code'):
             self.assertTrue(ai_access.has_code(text), text)
+
+    def test_more_ways_a_sign_in_code_is_said(self):
+        for text in ('Use 482913 to sign in', 'Enter this code: 482913', 'Slack confirmation code: 482-913'):
+            self.assertTrue(ai_access.has_code(text), text)
+            self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
+        for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913'):
+            self.assertFalse(ai_access.has_code(text), text)
+
+    def test_a_meeting_passcode_is_not_a_sign_in_code(self):
+        invite = ('Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482913 '
+                  'One tap mobile +13126266799')
+        self.assertFalse(ai_access.has_code('Weekly sync', invite))
+        self.assertNotIn('482913', ai_access.readable(invite))
+        self.assertIn('Meeting ID: 812 3344 5566', ai_access.readable(invite))
+        self.assertTrue(ai_access.has_code('Your passcode is 482913', 'Use it to sign in to Acme.'), 'a sign-in passcode still is one')
 
 
 class Http(Base):

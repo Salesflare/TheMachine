@@ -87,6 +87,12 @@ def has_code(title, body='', meta=None):
     it. The one check for every message a connected AI or a family question reads."""
     text = f"{title or ''}\n{body or ''}"
     return bool((meta or {}).get('security_code_omitted')) or bool(SECURITY_CODE.search(text)) or journal_scrub.has_code(text)
+
+
+def readable(text):
+    """A message's subject or text as an AI may read it when it holds no one-time code (has_code): a meeting's
+    passcode next to its Meeting ID or link replaced, the invite otherwise as written."""
+    return journal_scrub.without_meeting_passcodes(text)
 AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),

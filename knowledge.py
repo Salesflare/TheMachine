@@ -168,8 +168,8 @@ def last_contact(db, node_id):
 
 def held(db, rows, area=None):
     """The event ids among rows a connected AI never reads: an Only you board's or project's (graph.hidden_event_ids),
-    threads the review judged sensitive or the owner kept private, and with Work only, threads about the owner's own
-    life (shared_graph's calls, share_threads)."""
+    threads the review judged sensitive or the owner kept private, with Work only, threads about the owner's own life,
+    and with Personal only, threads with a client or the team (shared_graph's calls, share_threads)."""
     is_held = held_check(db, area)
     return {r['id'] for r in rows if is_held(r)}
 
@@ -179,18 +179,25 @@ def held_check(db, area=None):
     and the thread calls are loaded once, on first use, so many rows cost one load."""
     loaded = {}
 
-    def check(r):
+    def call(r):
+        """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
             loaded['hidden'] = set(graph.hidden_event_ids(db))
             try:
                 loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
                 loaded['calls'] = {}  # no Shared Graph here
+        meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+        return loaded['calls'].get(shared_graph.thread_of(r['kind'], meta, r['id']), (None, None))
+
+    def check(r):
+        verdict, hand = call(r)
         if r['id'] in loaded['hidden']:
             return True
-        meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-        verdict, hand = loaded['calls'].get(shared_graph.thread_of(r['kind'], meta, r['id']), (None, None))
-        return verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
+        # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
+        return (verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
+                or (verdict in ('client', 'internal') and area == 'personal'))
+    check.verdict = lambda r: call(r)[0]
     return check
 
 

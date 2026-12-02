@@ -397,7 +397,7 @@ class Delivery(Events):
         self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()], [card])
         with self.db() as db:
             self.assertEqual(ai_events.watching(db, narrowed), [])
-        self.assertIn((narrowed, 'unsubscribe', 'ok', 'New to-dos'),
+        self.assertIn((narrowed, 'unsubscribe', 'ok', 'New to-dos: ended, this connection no longer sees Personal'),
                       [(r['connection_id'], r['tool'], r['outcome'], r['detail']) for r in self.activity()], 'its end is an Activity line')
 
     def test_one_failing_subscription_never_stops_the_others_and_says_so_once(self):
@@ -417,7 +417,7 @@ class Delivery(Events):
             self.assertEqual(self.round(), {'sent': 1})
         self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()][:1], [card])
         failed = [r for r in self.activity() if r['connection_id'] == broken and r['outcome'] == 'error']
-        self.assertEqual([(r['tool'], r['detail']) for r in failed], [('event', 'New to-dos: collect_failed')], 'once, not every round')
+        self.assertEqual([(r['tool'], r['detail']) for r in failed], [('event', 'New to-dos: could not look for new ones, trying again')], 'once, not every round')
 
     def test_an_area_check_that_cannot_run_leaves_the_event_waiting(self):
         self.ready(area='work')

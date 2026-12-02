@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+import journal_scrub
 import knowledge
 import missed_work
 from machine.export import experience_records
@@ -48,16 +49,23 @@ class Rules:
 
     def __init__(self, db, accounts, area, messages, channels, mark, codes):
         self.accounts, self.messages, self.channels, self.mark, self.codes = set(accounts), bool(messages), channels, mark, codes
-        self.held = knowledge.held_check(db, area)
+        self.held, self.area = knowledge.held_check(db, area), area
 
     def hidden(self, row, by_account=True):
         """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None.
-        by_account False: a source of a to-do this connection already sees, judged by meaning only (knowledge.held:
-        Only you, sensitive, kept private, the owner's own life for Work only), not by the mailbox it came on."""
+        by_account False: a source of a to-do this connection already sees, judged by meaning (knowledge.held: Only
+        you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only),
+        not by the mailbox it came on; for Personal only, a Work mailbox's message only when the review judged its
+        thread the owner's own life."""
         if by_account and row['account_id'] not in self.accounts:
             return 'It is outside what this connection may see.'
+        found = {'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}
         try:
-            return 'It is kept private.' if self.held({'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}) else None
+            if self.held(found):
+                return 'It is kept private.'
+            if self.area == 'personal' and row['account_id'] not in self.accounts and self.held.verdict(found) != 'personal':
+                return 'It is outside what this connection may see.'
+            return None
         except (sqlite3.Error, ValueError):
             return 'It is kept private.'  # a check that cannot run hides
 
@@ -66,8 +74,7 @@ class Rules:
 
     def text(self, value, source, chars=TEXT_CHARS):
         value = ' '.join(str(value or '').split()) if chars <= TITLE_CHARS else str(value or '').strip()
-        if self.codes(value):
-            value = CODE
+        value = CODE if self.codes(value) else journal_scrub.without_meeting_passcodes(value)  # ai_access.readable
         value = value[:chars] + ('…' if len(value) > chars else '')
         return self.mark(value, source) if source and value else value
 

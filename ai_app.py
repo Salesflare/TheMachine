@@ -292,10 +292,17 @@ class AiApp:
 
     @staticmethod
     def ai_event_line(db, connection_id, state, row, detail):
-        """A delivery's line in the connection's Activity: sent (linking to its to-do), given up, or the AI ended it (410)."""
+        """A delivery's line in the connection's Activity: sent (linking to its to-do), given up, or the AI ended it (410);
+        a subscription ended as the owner narrowed the connection (narrowed: detail, the area it no longer sees), or one
+        that could not look for new events (collect_failed)."""
         said = i18n.t(ai_events.EVENTS[row['name']][0]) if row['name'] in ai_events.EVENTS else row['name']
         if state == 'gone':
             ai_access.log(db, connection_id, 'unsubscribe', 'ok', said)
+        elif state == 'narrowed':
+            ai_access.log(db, connection_id, 'unsubscribe', 'ok', i18n.t('{}: ended, this connection no longer sees {}', said,
+                                                                         i18n.t('Personal' if detail == 'personal' else 'Work')))
+        elif state == 'collect_failed':
+            ai_access.log(db, connection_id, 'event', 'error', i18n.t('{}: could not look for new ones, trying again', said))
         else:
             ai_access.log(db, connection_id, 'event', 'ok' if state == 'sent' else 'error', said if state == 'sent' else f'{said}: {detail}',
                           todo=row['todo_id'])
@@ -576,8 +583,8 @@ class AiApp:
         except (KeyError, TypeError, ValueError):
             text = str(found.get('body') or '')
         subject = str(found.get('subject') or '')  # a reply's subject repeats the message's: a code in it stays out
-        subject = ai_experience.CODE if ai_access.has_code(subject) else subject
-        text = ai_experience.CODE if ai_access.has_code(text) else str(text or '')
+        subject = ai_experience.CODE if ai_access.has_code(subject) else ai_access.readable(subject)
+        text = ai_experience.CODE if ai_access.has_code(text) else ai_access.readable(text)
         return {'kind': found.get('kind'), 'to': [str(x) for x in to if x][:10], 'subject': mark(subject[:300], 'messages'),
                 'text': mark(text[:8000], 'messages'), 'sent': False}
 
@@ -978,6 +985,8 @@ class AiApp:
         title, body = str(r.get('title') or ''), str(r.get('body') or '')
         if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
+        else:  # an invite: as written, less its meeting passcode
+            title, body = ai_access.readable(title), ai_access.readable(body)
         sender = m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
         channel = CHANNEL_KINDS[r['kind']]
@@ -997,7 +1006,7 @@ class AiApp:
         for r in rows:
             key = shared_graph.thread_of(r['kind'], r['metadata'], r['id'])
             coded = ai_access.has_code(r.get('title'), r.get('body'), r['metadata'] if isinstance(r['metadata'], dict) else {})
-            threads.setdefault(key, ai_experience.CODE if coded else ' '.join(str(r.get('title') or '').split())[:60] or i18n.t('(no subject)'))
+            threads.setdefault(key, ai_experience.CODE if coded else ' '.join(ai_access.readable(r.get('title')).split())[:60] or i18n.t('(no subject)'))
         names = ', '.join(f'“{t}”' for t in threads.values())
         return i18n.t('{} messages read, from {}', len(rows), names)
 

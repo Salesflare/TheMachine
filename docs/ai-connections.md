@@ -155,7 +155,7 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project |
-| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or the owner's own life for Work only) shows only its kind and time, with `withheld`. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
+| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only) shows only its kind and time, with `withheld`; for Personal only, a Work mailbox's source shows only when the review judged its thread the owner's own life. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
@@ -335,10 +335,12 @@ through `Store.events` (never deleted messages), in the connection's area. Never
 
 - anything that is not a message (calendar, transcripts, notices);
 - one-time codes and sign-in links, in the words and languages the run journal's scrubber knows (`ai_access.has_code`; never a
-  zip, order or promo code): the text and the subject are replaced, as the chat sources do when they store one;
+  zip, order or promo code, nor a meeting's passcode next to its Meeting ID or link, which alone is replaced): the text and
+  the subject are replaced, as the chat sources do when they store one;
 - messages of an Only you board or project (`graph.hidden_event_ids`);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
-- for a Work-only connection, threads the review found are the owner's own life.
+- for a Work-only connection, threads the review found are the owner's own life; for a Personal-only one, threads it
+  found are with a client or the team.
 
 **Logged, never copied.** Every read is an Activity line with how many messages and which threads (subject or chat
 name), never the text (`READ_DETAIL`).

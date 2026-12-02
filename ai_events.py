@@ -538,7 +538,8 @@ def collect(app, db, connections, at=None):
             args = None
         if not isinstance(args, dict) or (args.get('area') and connection['area'] not in ('both', args['area'])):
             _drop(db, [sub['id']])  # narrowed since it subscribed: what it asked for is out of its sight now
-            app.ai_event_line(db, sub['connection_id'], 'gone', {'name': sub['name'], 'todo_id': None}, '')
+            app.ai_event_line(db, sub['connection_id'], 'narrowed' if isinstance(args, dict) else 'gone', {'name': sub['name'], 'todo_id': None},
+                              args.get('area') if isinstance(args, dict) else '')
             continue
         try:
             made += _collect_one(app, db, sub, connection, args, at)
@@ -546,7 +547,7 @@ def collect(app, db, connections, at=None):
             logging.getLogger('personal-assistant').error('ai events collect sub=%s error=%s', sub['id'], type(error).__name__)
             # its Activity line once, not every minute: the mark goes with the rest of ai_event_seen (prune, 2 days)
             if db.execute("INSERT OR IGNORE INTO ai_event_seen(sub_id,item,at) VALUES(?,'collect_failed',?)", (sub['id'], _stamp(at))).rowcount:
-                app.ai_event_line(db, sub['connection_id'], 'failed', {'name': sub['name'], 'todo_id': None}, 'collect_failed')
+                app.ai_event_line(db, sub['connection_id'], 'collect_failed', {'name': sub['name'], 'todo_id': None}, '')
     return made
 
 

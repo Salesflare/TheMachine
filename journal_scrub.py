@@ -288,13 +288,37 @@ def _one_time(between):
     return not {w.casefold().strip('.,') for w in between.split()} & _NOT_ONE_TIME
 
 
-_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod')  # a one-time code's name has one of them
+# "Enter this code: 482913", "Use 482913 to sign in", "Slack confirmation code: 482-913" (a booking's, an order's or a
+# reservation's confirmation code is not one: _one_time on the words before it)
+_ENTER = re.compile(r'(?<!\w)((?:enter|type|input)\s+(?:this|the|your|following)?\s*(?:one[ -]time\s+)?code\s*(?:is|:|-)?\s*)(' + _CODE + r')', re.I)
+_USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _CODE + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify|confirm|continue|finish signing))', re.I)
+_CONFIRM = re.compile(r'(?<![\w-])((?:[\w-]+\s+){0,3})(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _CODE + r')', re.I)
+_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif', 'to confirm', 'to continue',
+               'to finish')  # a one-time code's name or its use has one of them
+
+# A meeting's passcode ("Meeting ID: 812 3344 5566 Passcode: 482913", or next to a zoom.us link) is not a sign-in code:
+# a connected AI reads the invite without it (without_meeting_passcodes), the rest as written
+_MEETING = re.compile(r'(?i)meeting\s+(?:id|number)|zoom\.us/|teams\.microsoft\.com/|teams\.live\.com/|meet\.google\.com/|'
+                      r'webex\.com/|gotomeeting\.com/|whereby\.com/|join\.skype\.com/')
+_MEETING_PASSCODE = re.compile(r'(?i)(?<!\w)((?:meeting\s+)?pass[ -]?code|meeting\s+password)(\s*(?:is\s+|[:=#]\s*)?)([^\s,;()<>]{3,32})')
+
+
+def without_meeting_passcodes(value):
+    """This text with a meeting's passcode replaced: only near "Meeting ID" or a meeting link (_MEETING, 400
+    characters either side), so a sign-in passcode stays what it is."""
+    value = str(value or '')
+    if 'pass' not in value.lower() or not _MEETING.search(value):
+        return value
+    meetings = [m.start() for m in _MEETING.finditer(value)]
+    return _MEETING_PASSCODE.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if any(abs(m.start() - at) <= 400 for at in meetings)
+                                 else m.group(0), value)
 
 
 def has_code(value):
-    """Whether this text holds a one-time code, by the rule text() replaces them by (never a zip, order or promo code).
-    The one check for what a connected AI or a family question may read of a message (ai_access.has_code)."""
-    value = str(value or '')
+    """Whether this text holds a one-time code, by the rule text() replaces them by (never a zip, order or promo code,
+    nor a meeting's passcode: without_meeting_passcodes). The one check for what a connected AI or a family question
+    may read of a message (ai_access.has_code)."""
+    value = without_meeting_passcodes(value)
     lower = value.lower()
     return any(w in lower for w in _CODE_WORDS) and _near(value, _CODE_WORDS, 160, 160, _codes) != value
 
@@ -357,7 +381,10 @@ _STEPS = (
 def _codes(part):
     part = _CODE_AFTER.sub(lambda m: m.group(1) + m.group(2) + mark(CODE), part)
     part = _CODE_BEFORE.sub(lambda m: mark(CODE) + m.group(2) if _one_time(m.group(3)) else m.group(0), part)
-    return _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
+    part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
+    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE), part)
+    part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)
+    return _CONFIRM.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if _one_time(m.group(1)) else m.group(0), part)
 
 
 def _near(text, words, before, after, step):
