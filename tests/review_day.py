@@ -91,6 +91,7 @@ def replay(a, batch_wait_minutes=None, step_minutes=1):
     try:
         store = a.Store(Path(temp.name) / 'events.sqlite')
         app = object.__new__(a.App)
+        app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         app.store = store
         app.quick_first_review = lambda db: 0
         settings = {'enabled': True, 'min_signals': 40, 'max_wait_minutes': 15, 'gap_seconds': 600, 'timeout_seconds': 1500}

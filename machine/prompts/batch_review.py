@@ -1,4 +1,4 @@
-"""The batched signal review's prompt (machine/app/batch_review.py, review_worker batch): one model call reads a whole
+"""The batched signal review's prompt (machine/app/batch_review.py): one model call reads a whole
 batch with its context and answers in a fixed JSON shape, instead of an agent turn that pages through tools.
 
 The rules are the review's own (machine/prompts/review.py: what a promise is, whose work it is, who does a step, what a

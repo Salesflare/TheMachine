@@ -47,6 +47,7 @@ class ReviewPause(unittest.TestCase):
         self.store = a.Store(self.path)
         self.openclaw = Path(self.temp.name) / 'openclaw.json'
         self.app = object.__new__(a.App)
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.store = self.store
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail'}], 'review_worker': {'enabled': True},
                            'codex': False, 'openclaw_config': str(self.openclaw)}

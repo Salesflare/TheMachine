@@ -1,11 +1,11 @@
-"""Today's signal review (an agent turn) against the batched review (review_worker batch) on the frozen held-out set,
+"""The signal review as an agent turn against the batched review (always on since 2026-12) on the frozen held-out set,
 with the batched arm run twice as the control. Throwaway stores; nothing is sent. README.md has the set and the bar.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
 
 OPENAI_API_KEY is the whole Authorization value. Both arms run App.review_step on the same seeded store: the agent arm
 answers the run's prompt with AGENTS.md and the assistant_signals tool in a loop (each call through App.action, with the
-session and run the plugin adds); the batched arm with `batch` on, its calls to the same model."""
+session and run the plugin adds); the batched arm as review_step runs it, its calls to the same model."""
 import argparse
 import concurrent.futures
 import contextlib
@@ -122,7 +122,9 @@ def seed(A, machine, folder, batch):
     app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
                                for x in machine['accounts']],
                   'language': owner['language'], 'owner_name': owner['name'],
-                  'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1, 'batch': batch}}
+                  'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1}}
+    if not batch:  # the agent arm: an agent turn, as after a batched run that failed (batch_review_on)
+        app.batch_review_on = lambda: False
     for account in {m['account'] for m in machine['prior'] + machine['signals']}:
         store.commit_page(account, {}, [event(m, machine) for m in machine['prior'] if m['account'] == account])
     accounts = [x['id'] for x in machine['accounts']]

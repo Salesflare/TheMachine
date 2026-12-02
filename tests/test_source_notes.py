@@ -67,6 +67,7 @@ class PromptsCarryTheirNotes(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.store=a.Store(Path(self.temp.name)/'events.sqlite')
         self.app=object.__new__(a.App);self.app.store=self.store
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.quick_first_review=lambda db:0
         self.app.config={'accounts':[{'id':'work'},{'id':'help','service':'intercom'}],  # no service: Gmail
                          'review_worker':{'enabled':True,'gap_seconds':120,'timeout_seconds':1500,'min_signals':1}}
@@ -105,6 +106,7 @@ class OlderMailInEveryChat(unittest.TestCase):
 
     def test_a_chat_search_of_every_account_reaches_the_mailboxes(self):
         app=object.__new__(a.App)
+        app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         app.config={'accounts':[{'id':'work'},{'id':'home','service':'outlook'}]}
         calls=[]
         app.mailbox_lookup=lambda ids,query,limit=5:calls.append((list(ids),query,limit)) or ([],{})

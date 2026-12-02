@@ -146,7 +146,8 @@ dashboard in use, the kinds turned off, hidden text.
 ### How a review runs
 
 The service starts reviews itself (`review_worker.enabled`). When at least `min_signals` wait (40 by default), or the
-oldest signal from a person has waited `max_wait_minutes` (15), it starts one isolated turn of your main agent,
+oldest signal from a person has waited `max_wait_minutes` (15), it starts a review run: batched calls to the model
+(below), or, when the run has things to look up, one isolated turn of your main agent,
 `agent:main:assistant-review-signals-<run>`, with message delivery off.
 
 - **Automated signals wait for a batch.** Each review pays a large fixed start, so newsletters, notifications,
@@ -176,28 +177,37 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
-- **Batched calls instead of an agent turn (off by default).** With `review_worker.batch: true`, a review run with
-  nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
-  bodies, and the signals a long first page left out) and asks the model once per 40 messages or about 90,000
-  characters with a lean prompt (`machine/prompts/batch_review.py`) for one JSON answer. The answer goes through the
-  actions an agent turn calls (suggest with done_check, looks_handled, promise with a refund, remember_fact,
-  handoff_on_it, graph for a role a message shows, finish_analysis) under the run's stamp, so dedupe, the
-  newer-message and automated-mail checks, Work or Personal, Work Fleet sharing, the proposal log and the run record
-  stay where they are; a batch with a meeting's notes or transcript gets the meeting notes rule. What a check tells
-  back goes to the model in at most two short calls more, and so does an answer entry in the wrong shape; a to-do
-  still refused after them leaves its messages deferred for a later review (a save that failed is held back without
-  a deferral, as for an agent turn), and the batch's other messages finish without it. A Work Fleet verdict sharing
-  can't take is left out (that thread stays Only you until a review judges it), never a reason to fail the run. A
-  run makes at most 6 calls of messages and starts no call,
-  re-asks and follow-ups included, after its deadline (`timeout_seconds` less a minute), each call's timeout capped
-  by the time left: the messages past either go back unreviewed with no deferral counted, in their place for the next
-  run. A run with
-  boards to sort, a board's look through the history, organizations or people with no role to check, unnamed work,
-  possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before, and so does the run
-  after a batched one failed (its claim goes back unreviewed); once that agent turn ends, runs are batched again
-  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn. The run record has
-  what the calls used, as for an agent turn (the model that answered, tokens in without cache reads, tokens out), from
-  what the model helper or the sign-in service says each answered call used; a call through the CLI says nothing.
+- **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself
+  (begin_analysis, every page, the light status, the rest of clipped bodies, and the signals a long first page left
+  out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt
+  (`machine/prompts/batch_review.py`) for one JSON answer. The answer goes through the actions an agent turn calls
+  (suggest with done_check, looks_handled, promise with a refund, remember_fact, handoff_on_it, graph for a role a
+  message shows, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
+  or Personal, Work Fleet sharing, the proposal log and the run record stay where they are. A batch with a meeting's
+  notes or transcript gets the meeting notes rule.
+
+  What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
+  wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
+  is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A Work
+  Fleet sharing verdict that can't be applied is left out (that thread stays Only you until a review judges it); it
+  never fails the run.
+
+  A run makes at most 6 calls of messages. No call, re-asks and follow-ups included, starts after its deadline
+  (`timeout_seconds` less a minute), and each call's timeout is capped by the time left. The messages past either
+  limit go back unreviewed with no deferral counted, in their place for the next run.
+
+  A run with boards to sort, a board's look through the history, organizations or people with no role to check,
+  unnamed work, possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before. So does
+  the run after a batched one failed, whatever the error (its claim goes back unreviewed and the error type goes to
+  the error reports), or after a batched run was lost because the service stopped mid-run. Once that agent turn
+  ends, runs are batched again (`machine/app/batch_review.py`; the eval is `evals/review-batch`). That fallback is
+  per run, so a model that can't give the JSON answer (a weaker self-hosted one) still reviews everything: every
+  other run is an agent turn that takes the claim back. There is no setting: `review_worker.batch` in an older
+  config.json changes nothing. Do it stays an agent turn.
+
+  The run record has what the calls used, as for an agent turn (the model that answered, tokens in without cache
+  reads, tokens out), from what the model helper or the sign-in service says each answered call used. A call through
+  the CLI says nothing.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the

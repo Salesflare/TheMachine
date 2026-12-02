@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'batched-reviews', 'date': '2026-12-02', 'weight': 2, 'title': 'Lighter reviews',
+     'text': 'Most reviews of new messages now take a few short passes instead of one long one, so they use less of '
+             'your AI plan.',
+     'art': 'sol'},
     {'id': 'to-read-hint', 'date': '2026-12-01', 'weight': 1, 'title': 'Clearer what’s just to read',
      'text': 'Meeting briefings and the Daily digest now say there’s nothing to do. Done clears them once read.',
      'art': 'meeting'},

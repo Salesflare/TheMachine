@@ -25,7 +25,7 @@ import memory_use
 import model_check
 import run_stamp
 from machine.app import claim_reply
-from machine.app.batch_review import batch_fits
+from machine.app.batch_review import batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
@@ -689,7 +689,7 @@ class ReviewApp:
                         extra.append(block.strip())
                 except Exception as error:
                     LOG.error('fleet teammates error=%s', type(error).__name__)
-            # Batched calls instead of an agent turn (review_worker batch): only a run with nothing to look up (batch_fits)
+            # Batched calls instead of an agent turn: every run with nothing to look up (batch_fits)
             if self.batch_review_on() and batch_fits(parts, offered_edits):
                 batch = '\n\n'.join(extra)
         # Offering learning context is not delivery: a Gateway outage must leave it eligible on retry.
@@ -716,7 +716,9 @@ class ReviewApp:
                 db.execute("UPDATE review_runs SET status='running',updated_at=?,error=NULL,error_phase=NULL,retry_at=NULL,unavailable_since=NULL WHERE run_id=?", (now(), run['run_id']))
             elif result in REVIEW_TERMINAL:
                 getattr(self, 'model_usage_wake', threading.Event()).set()  # read the limits again after a run
-                if batch is None:  # an agent turn ended, as it went: the next run may be batched again (batch_review.py)
+                if batch is None and result != 'ok' and batched_run(db, run['run_id']):
+                    self._batch_agent_next = True  # a batched run lost mid-run (the service stopped): next, an agent turn
+                elif batch is None:  # an agent turn ended, as it went: the next run may be batched again (batch_review.py)
                     self.__dict__.pop('_batch_agent_next', None)
                 # A review that still ends with NO_REPLY (older instructions, or a model that says it anyway): on a CLI
                 # runtime (Claude Code) OpenClaw fails that silent ending as an empty response, after the work: a run

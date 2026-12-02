@@ -2888,6 +2888,7 @@
  "License:": "License:",
  "License: {}": "License: {}",
  "Light mode": "Light mode",
+ "Lighter reviews": "Lighter reviews",
  "Like its board (off)": "Like its board (off)",
  "Like its board (on)": "Like its board (on)",
  "Likely missed": "Likely missed",
@@ -3278,6 +3279,7 @@
   "other": "Morning {}, {} waiting, about {} min to clear"
  },
  "Mornings": "Mornings",
+ "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.": "Most reviews of new messages now take a few short passes instead of one long one, so they use less of your AI plan.",
  "Move": "Move",
  "Move to": "Move to",
  "Move to Personal": "Move to Personal",

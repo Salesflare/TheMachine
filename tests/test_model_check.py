@@ -200,6 +200,7 @@ class Check(unittest.TestCase):
         self.openclaw = Path(self.temp.name) / 'openclaw.json'
         self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': MAIN}}}))
         self.app = object.__new__(a.App); self.app.store = self.store
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'gateway', 'service': 'gateway'}, {'id': 'work', 'service': 'gmail'}],
                            'review_worker': {'enabled': False}, 'delivery_enabled': False, 'openclaw_config': str(self.openclaw)}
         self.ready = True  # a sign-in or key exists (OpenClaw's `models status`)

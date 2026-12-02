@@ -29,6 +29,7 @@ class FastFirstLook(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(a.App); self.app.store = self.store
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'gateway', 'service': 'gateway'}, {'id': 'work', 'service': 'gmail'}],
                            'review_worker': {'enabled': False}, 'delivery_enabled': False}
         model = patch_everywhere(a, 'has_model', return_value=True); model.start(); self.addCleanup(model.stop)
