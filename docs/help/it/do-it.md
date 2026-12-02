@@ -1,63 +1,65 @@
 ---
 title: Fallo e cosa viene inviato
 area: cards
-summary: Fallo prepara il lavoro. Non viene inviato nulla, non viene effettuato alcun pagamento e non viene modificato nulla finché non approvi quel passaggio.
+summary: Fallo prepara il lavoro. Non viene inviato, pagato o modificato nulla finché non approvi il passaggio.
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 4b4bf05b5035c218
+translated: 357837e9032c6123
 ---
 ## Cosa fa Fallo
 
 **Fallo** chiede alla tua Machine di preparare l’attività: scrivere una bozza di risposta, cercare informazioni o compilare un modulo. Usa i tuoi account e il suo browser, proprio come faresti tu.
 
-Mentre lavora nel suo browser, l’attività e la chat mostrano in tempo reale la pagina, anche tra un passaggio e l’altro, finché il lavoro non è terminato. Fai clic sull’immagine per aprire il browser. Nell’attività si apre più grande, con **Ferma**: basta premerlo una volta per interrompere subito l’esecuzione.
+Il pulsante indica cosa scrive: **Scrivi una risposta** per rispondere a un’email o a un messaggio in chat, **Scrivi un’email** o **Scrivi un messaggio** per scriverne uno nuovo e **Scrivi** per un documento. Per tutto il resto, come una prenotazione, un pagamento o un modulo, il pulsante dice **Fallo**. In ogni caso, prepara soltanto il lavoro: controllalo prima che venga inviato.
 
-Prima di proseguire o passare il lavoro a qualcun altro, controlla se ci sono nuove risposte, anche da parte di un collega. Se l’attività è già stata gestita, te lo dice. Se ha modificato un documento o una pagina, l’attività include un link.
+Mentre lavora nel suo browser, l’attività e la relativa chat mostrano la pagina in tempo reale, anche tra un passaggio e l’altro, finché il lavoro non è terminato. Fai clic sull’immagine per aprire il browser. Nell’attività si apre più grande, con **Ferma**: basta premere una volta per interrompere subito l’esecuzione.
 
-Quando riesce a completare un’attività complessa su un sito o in un flusso di lavoro, la tua Machine salva i passaggi come skill, senza i dati personali di nessuno. Le attività successive su quel sito li usano come guida, mai come autorizzazione: l’invio o il pagamento richiedono comunque la tua approvazione. Li trovi in **Impostazioni > Skill**, alla voce **Appreso da un compito**.
+Prima di una risposta successiva o di un passaggio, controlla se sono arrivate risposte più recenti, anche da un compagno di squadra. Se la questione è già stata risolta, l’attività te lo dice. Se ha modificato un documento o una pagina, l’attività include un link.
 
-Se i passaggi di una skill non funzionano per tre attività di fila, la tua Machine la disattiva. Rimane disattivata finché un’attività successiva non mostra cosa funziona oppure non la riattivi tu.
+Quando riesce a svolgere un’attività complessa su un sito o in un flusso di lavoro, la tua Machine salva i passaggi come skill, senza dati personali. In seguito, le attività su quel sito usano questi passaggi come guida, mai come autorizzazione: per inviare o pagare serve comunque il tuo consenso. Le trovi in **Impostazioni > Skills**, con l’etichetta **Appreso da un compito**.
 
-## Niente viene inviato senza la tua approvazione
+Se i passaggi di una skill smettono di funzionare per tre attività di seguito, la tua Machine la disattiva. Rimane disattivata finché un’attività successiva non mostra cosa funziona ora oppure finché non la riattivi tu.
 
-- Una risposta arriva come bozza. **Rivedi e invia** la apre, pronta per essere modificata; viene inviata solo quando premi **Invia ora**.
-- Se un’attività include almeno due email, nella chat trovi un unico pulsante per rivederle tutte. Vengono mostrate una alla volta con **Successivo**; l’ultimo passaggio le invia tutte. Ognuna risulta inviata solo dopo l’invio.
-- Un’email viene mostrata come apparirà, con grassetto, elenchi e link. Un messaggio Slack o una chat sono in testo semplice.
-- Con **Chiedi modifiche**, nella stessa finestra, puoi indicare cosa cambiare e la tua Machine prepara una nuova bozza.
-- Una risposta viene inviata in risposta all’email più recente della conversazione; la fonte dell’attività apre quell’email.
-- Un passaggio che conferma un’azione, come inviare un modulo, pagare o prenotare, aspetta la tua conferma oppure che tu chieda di procedere nella chat. Confermare un passaggio non sblocca gli altri: l’attività si chiude solo quando sono stati completati tutti.
-- L’attività e la chat mostrano cosa verrà inviato prima che tu confermi un passaggio del genere. Un invito di calendario mostra titolo, orario, ospiti e se include un link alla riunione.
-- Quando cerca un orario, tiene conto dei calendari collegati: prima di proporti degli orari, controlla le riunioni previste in quei giorni.
+## Non viene inviato nulla senza il tuo consenso
+
+- Una risposta viene preparata come bozza. **Rivedi e invia** la apre, pronta per essere modificata; viene inviata solo quando premi **Invia ora**.
+- Se un’attività contiene due o più email, nella relativa chat trovi un pulsante per controllarle tutte. Vengono mostrate una alla volta con **Successivo**; nell’ultimo passaggio le invii tutte. Ogni email risulta inviata solo dopo l’invio effettivo.
+- Un’email viene mostrata esattamente come apparirà, con grassetto, elenchi e link. Un messaggio su Slack o in chat è in testo semplice.
+- Seleziona **Chiedi modifiche** nella stessa finestra, indica cosa vuoi cambiare e la tua Machine prepara una nuova bozza.
+- Una risposta viene inviata nella stessa conversazione dell’email più recente. La fonte dell’attività apre quell’email.
+- Un passaggio che conferma un’azione, come inviare, pagare o prenotare, aspetta che tu lo confermi oppure che tu chieda di eseguirlo nella chat. Confermare un passaggio non conferma gli altri: l’attività si chiude solo quando tutti i passaggi sono completati.
+- L’attività e la relativa chat mostrano cosa verrà inviato prima che tu confermi il passaggio. Un invito del calendario mostra titolo, orario e ospiti, e indica se include un link per la riunione.
+- Quando cerca un orario, controlla anche i calendari collegati: prima di proporti degli orari, legge gli impegni di quei giorni.
 - Nella chat di un’attività, una bozza non viene mai inviata nello stesso messaggio in cui è stata scritta.
-- Finché non approvi, l’attività resta in **Per te** come **Preparata**. Nell’elenco è indicato una volta che non verrà inviato nulla finché non approvi. **Preparata** significa che una bozza o un risultato è pronto per essere approvato. Se il lavoro termina senza una bozza o un risultato perché ha bisogno di te (per una decisione, un’informazione mancante, l’accesso a un account o una scelta), l’attività mostra invece **Serve il tuo intervento** e indica cosa serve. Lo stesso vale se ha solo risposto o fornito una spiegazione ("Risposta fornita. Non è ancora stato fatto nulla."), con **Fallo** come prima azione. Lo stesso vale per la notifica e il riepilogo del mattino. L’attività indica che una bozza è stata inviata solo dopo l’invio.
-- Anche una bozza che non è ancora utilizzabile, per esempio una proposta senza prezzo, mostra **Serve il tuo intervento**: la domanda viene indicata e **Rispondi** ti permette di procedere. La bozza resta nell’attività; trovi **Invia** sotto **⋯** oppure **Copia bozza** sopra i pulsanti. Aggiungi tu le informazioni mancanti e tornerà a essere **Preparata**.
-- Una risposta interlocutoria, che si limita a promettere il lavoro ("Ti invierò il preventivo"), mostra **Serve il tuo intervento**: "Risposta interlocutoria pronta. Da fare: inviare il preventivo." **Invia** resta la prima azione e l’attività rimane aperta dopo l’invio.
-- Una bozza che può essere inviata così com’è resta **Preparata**. Se c’è un punto che potrebbe essere migliorato, viene indicato: "La bozza è pronta. Una domanda: …".
-- Una bozza lunga mostra le prime 3 righe. **Mostra altro** oppure un tocco sul testo apre il resto; **Rivedi e invia** mostra sempre il testo completo.
+- Finché non approvi, l’attività rimane in **Per te** con lo stato **Preparata**. L’elenco indica che nulla verrà inviato finché non lo approvi. **Preparata** significa che una bozza o un risultato è pronto per essere approvato. Se il lavoro termina senza una bozza o un risultato perché ha bisogno di te, per esempio per una decisione, un dato mancante, l’accesso a un account o una scelta, l’attività mostra **Serve il tuo intervento** e una riga spiega cosa serve. Lo stesso vale se ha solo risposto o dato una spiegazione ("Risposta fornita. Non è ancora stato fatto nulla."), con **Fallo** come prima azione. Vale anche per le notifiche e il riepilogo del mattino. L’attività indica che una bozza è stata inviata solo dopo l’invio effettivo.
+- Anche una bozza che non si può ancora usare, come una proposta senza prezzo, mostra **Serve il tuo intervento**: la domanda appare nella relativa riga e **Rispondi** ti permette di proseguire. La bozza rimane nell’attività, con **Invia** sotto **⋯** o **Copia bozza** sopra i pulsanti. Aggiungi tu le informazioni mancanti e lo stato tornerà **Preparata**.
+- Una risposta interlocutoria, che promette soltanto di completare il lavoro ("Ti invierò il preventivo"), mostra **Serve il tuo intervento**: "Risposta interlocutoria pronta. Da fare: inviare il preventivo." **Invia** rimane la prima azione e l’attività resta aperta dopo l’invio.
+- Una bozza che può essere inviata così com’è rimane **Preparata**. Se c’è un punto che potrebbe essere migliorato, la relativa riga lo indica: "La bozza è pronta. Una domanda: …".
+- Di una bozza lunga vengono mostrate le prime 3 righe. Seleziona **Mostra altro** o tocca il testo per aprire il resto. **Rivedi e invia** mostra sempre la bozza completa.
 
-A seconda della fonte, può inviare email, messaggi diretti su Slack o messaggi su WhatsApp, Telegram, LinkedIn o X. L’articolo dedicato a ogni connessione spiega cosa può inviare.
+A seconda della fonte, può inviare un’email, un messaggio diretto su Slack oppure un messaggio su WhatsApp, Telegram, LinkedIn o X. L’articolo di ogni connessione indica cosa può inviare.
 
 ## Modificare un’email
 
-- Usa i pulsanti sopra il testo oppure `Ctrl B` per il grassetto, `Ctrl I` per il corsivo e `Ctrl K` per un link (`⌘` su Mac). Ci sono anche pulsanti per creare elenchi puntati e numerati.
-- Un link deve avere un indirizzo che inizia con https://. Il testo incollato viene inserito senza formattazione, colori o immagini.
-- La formattazione non supportata dalle email viene rimossa prima dell’invio e il messaggio viene mostrato come apparirà. Premi di nuovo **Invia ora** per inviarlo.
-- L’email viene inviata esattamente come mostrata, con una copia in testo semplice per le app di posta che non supportano la formattazione.
+- Usa i pulsanti sopra il testo oppure `Ctrl B` per il grassetto, `Ctrl I` per il corsivo e `Ctrl K` per un link (`⌘` su Mac). Sono disponibili anche i pulsanti per gli elenchi puntati e numerati.
+- Un link deve iniziare con https://. Il testo incollato viene inserito senza formattazione, colori o immagini.
+- La formattazione non supportata dalle email viene rimossa prima dell’invio e il messaggio mostra come apparirà. Premi di nuovo **Invia ora** per inviarlo.
+- L’email viene inviata esattamente come appare, con una copia in testo semplice per le app di posta che non supportano la formattazione.
 
-## Quando non può completare l’attività
+## Quando non è possibile
 
-- "Non puoi inviarlo da qui." significa che devi copiare la bozza con **Copia bozza** e inviarla tu.
-- Se l’attività mostra **Serve il tuo intervento** e non c’è ancora nulla che possa essere inviato, aperto o letto, la prima azione è **Rispondi**: indica cosa serve e l’attività proseguirà. Se c’è un passaggio che puoi completare solo tu, come un pagamento tramite la tua banca, la prima azione è **Segna come fatto**.
-- **Serve il tuo aiuto** significa che c’è una domanda: **Rispondi**. **Bloccata** significa che si è fermata senza una domanda; l’attività spiega perché.
-- Hai ricevuto più di una domanda? Ognuna ha le proprie opzioni oppure un breve campo, a volte già compilato con la risposta dell’ultima volta. **Rispondi** le invia tutte insieme.
-- Qualcuno ti ha chiesto informazioni o file? La bozza di risposta include ciò che ha trovato e ti chiede solo il resto.
-- Manca qualcosa che hai solo tu? Te lo chiede e prepara solo ciò che può fare senza, per esempio una risposta che conferma una data. Non prepara una risposta che si limita a dire che arriverà.
-- **Riprova** esegue di nuovo l’attività. **Chiedi modifiche** chiede di fare qualcos’altro. Se un’attività è bloccata, la prima azione è **Riprova**; **Dettagli** mostra cosa ha provato a fare.
-- Se l’attività è bloccata perché l’esecuzione non è riuscita, dopo l’aggiornamento la tua Machine prova a eseguirla di nuovo una volta, da sola.
-- La tua Machine riprova automaticamente un’esecuzione non riuscita al massimo due volte. Poi aspetta qualcosa di nuovo, per esempio un nuovo messaggio o un tuo messaggio nella chat, oppure che tu prema **Riprova**.
-- Mentre prepara il lavoro, l’attività indica in modo semplice cosa sta facendo la tua Machine, per esempio "Sta leggendo la posta", "Sta leggendo il PDF" o "Sta scrivendo la bozza". I passaggi dettagliati restano nella chat dell’attività.
-- Un’attività contrassegnata **In preparazione…** inizia entro pochi secondi. Se deve aspettare, indica il motivo e all’incirca quando inizierà, per esempio "Inizia dopo l’attività in corso".
-- Un’attività preparata dalla tua Machine prima che tu la chieda può restare in attesa per risparmiare utilizzo. Mostra comunque **Fallo**: premilo per avviarla subito, prima delle altre. Non viene inviato nulla senza la tua approvazione. Se hai raggiunto il limite di utilizzo del tuo piano IA, Fallo te lo segnala e l’attività inizia quando il limite si azzera.
-- Un sito ti chiede di accedere: premi **Accedi** oppure **Apri il browser** e accedi da lì. Poi l’attività prosegue da sola. Se non lo fa, premi **Continua**: prima la tua Machine ricontrolla il browser e, se il sito mostra ancora la schermata di accesso, te lo dice invece di ricominciare da capo.
-- Un codice inviato al telefono o un’autorizzazione mancante interrompono l’attività. L’attività indica cosa serve, poi mostra **Continua** o **Riprova**. Se una fonte non è collegata, per esempio Slack, nell’attività trovi **Collega Slack**; una volta collegato Slack, l’attività prosegue da sola.
+- "Non è possibile inviarlo da qui." In questo caso, copia la bozza con **Copia bozza** e inviala tu.
+- Se l’attività mostra **Serve il tuo intervento** senza nulla che sia ancora possibile inviare, aprire o leggere, seleziona **Rispondi**: indica cosa serve e l’attività riprenderà. Se c’è un passaggio che puoi svolgere solo tu, come un pagamento dalla tua banca, seleziona **Segna come fatto**.
+- **Serve il tuo aiuto** indica che c’è una domanda: seleziona **Rispondi**. **Bloccata** indica che l’attività si è interrotta senza una domanda; l’attività spiega il motivo.
+- Se ti viene chiesto più di un dato, ogni domanda ha le proprie opzioni o un breve campo, a volte già compilato con la risposta data l’ultima volta. **Rispondi** invia tutte le risposte insieme.
+- Se qualcuno ti chiede informazioni o file, prepara una risposta con quello che ha trovato e ti chiede solo il resto.
+- Se manca un’informazione che hai solo tu, te la chiede e prepara solo ciò che può essere inviato senza, come una risposta per confermare una data. Non prepara una risposta che si limiti a dire che arriverà più avanti.
+- **Riprova** avvia una nuova esecuzione. **Chiedi modifiche** serve per chiedere qualcosa di diverso. Se un’attività è bloccata, **Riprova** è la prima azione e **Dettagli** mostra cosa ha provato a fare.
+- Se si è bloccata perché l’esecuzione non è riuscita, dopo l’aggiornamento della tua Machine l’attività viene riprovata automaticamente una volta.
+- La tua Machine riprova automaticamente un’esecuzione non riuscita al massimo due volte. Poi aspetta un nuovo evento, come un nuovo messaggio o un tuo messaggio nella chat, oppure che tu selezioni **Riprova**.
+- Mentre prepara il lavoro, l’attività indica in modo semplice cosa sta facendo la tua Machine, per esempio "Lettura della posta", "Lettura del PDF" o "Scrittura della bozza". I passaggi dettagliati si trovano nella chat dell’attività.
+- Un’attività con lo stato **In preparazione…** viene avviata entro pochi secondi. Se deve aspettare, indica il motivo e più o meno quando partirà, per esempio "Inizia dopo quella in corso".
+- Un’attività preparata dalla tua Machine prima che tu la chieda può rimanere in attesa mentre risparmia l’utilizzo. Mostra comunque **Fallo**: premilo per avviarla subito, prima delle altre. Non viene inviato nulla senza il tuo consenso. Se hai raggiunto il limite di utilizzo del tuo piano IA, **Fallo** te lo indica e l’attività viene avviata quando il limite si azzera.
+- Se un sito ti chiede di accedere, seleziona **Accedi** oppure **Apri il browser** e accedi da lì. Poi l’attività prosegue automaticamente. Se non succede, seleziona **Continua**: prima la tua Machine ricontrolla il browser e, se il sito mostra ancora la schermata di accesso, te lo dice senza ricominciare da capo.
+- Un codice inviato al telefono o un’autorizzazione mancante interrompe l’attività. L’attività indica cosa serve, poi mostra **Continua** o **Riprova**. Se una fonte non è collegata, per esempio Slack, nell’attività trovi **Connetti Slack**. L’attività prosegue automaticamente quando Slack è collegato.

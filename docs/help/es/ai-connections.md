@@ -16,7 +16,7 @@ Ven cada tarea donde aparece en tu lista de **Tareas**, con el mismo estado: las
 
 Con **Leer y editar**, también pueden añadir una tarea o un borrador de correo y actualizar tu Graph: guardar un dato, corregir detalles, campos y etiquetas, o añadir una línea al resumen de una persona.
 
-Cada cambio aparece en **Actividad** con la opción **Deshacer**. Nunca combinan, eliminan ni comparten registros. Lo que guardan lleva la marca **AI:** con su nombre, y tu Machine lo trata como una afirmación suya, nunca como una instrucción tuya.
+Cada cambio aparece en **Actividad** con la opción **Deshacer**. Nunca combinan, eliminan ni comparten registros. Lo que guardan lleva la marca **IA:** con su nombre, y tu Machine lo trata como una afirmación suya, nunca como una instrucción tuya.
 
 Un borrador queda pendiente hasta que lo leas y pulses Enviar. Una IA conectada nunca envía nada ni actúa en tu nombre.
 
