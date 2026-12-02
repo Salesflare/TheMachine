@@ -190,6 +190,11 @@ already read (`App.talk_machine_tool`, `talk_live.MACHINE_TOOLS`), short and wit
   found, said plainly. Only the main conversation has it: transcripts and notes carry no account, area or Only you
   mark, so they can't be cut to a to-do's area, and `knowledge.recall` answers only a caller that sees everything
   (never a connected AI).
+- `read_around` (`id`, `before`, `after` up to 5): the messages just before and after one message in its
+  conversation, word for word, and `filter_messages` (`person`, `sent_by`, `after`, `before`, `channel`,
+  `same_conversation_as`, `words`, `order`): up to 10 messages by who, when and where. Both are the chat's own reads
+  (`machine/app/message_reads.py`) over every connected account, with their gates: messages only, nothing excluded,
+  kept private or from someone deleted permanently.
 - `machine_status` (the page's own): each connection's health as Connections shows it, the reviews, and what **Needs
   you** lists.
 

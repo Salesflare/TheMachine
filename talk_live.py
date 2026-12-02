@@ -236,6 +236,28 @@ MAIN_TOOLS = [
      'parameters': {'type': 'object', 'properties': {
          'words': {'type': 'string', 'description': 'What to look for, in a few words: the topic, not the whole question.'}},
          'required': ['words'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'read_around',
+     'description': ('The messages just before and after one message (its event: id from search or open_record) in the same '
+                     'conversation, word for word, oldest first: the replies and later changes that don’t repeat the words '
+                     'you searched for. Check it before saying what was decided or what is current.'),
+     'parameters': {'type': 'object', 'properties': {
+         'id': {'type': 'string', 'description': 'The message’s id, event:…'},
+         'before': {'type': 'integer', 'description': 'How many before it, 0 to 5. 3 by default.'},
+         'after': {'type': 'integer', 'description': 'How many after it, 0 to 5. 3 by default.'}},
+         'required': ['id'], 'additionalProperties': False}},
+    {'type': 'function', 'name': 'filter_messages',
+     'description': ('List the owner’s messages by who, when and where, newest first (oldest with order oldest), up to 10: '
+                     '"what did Ann send me last week", "my first mail to Acme", "everything in that thread".'),
+     'parameters': {'type': 'object', 'properties': {
+         'person': {'type': 'string', 'description': 'Messages with this person or organization: their name or id from search.'},
+         'sent_by': {'type': 'string', 'enum': ['owner', 'others']},
+         'after': {'type': 'string', 'description': 'From this day on, YYYY-MM-DD.'},
+         'before': {'type': 'string', 'description': 'Before this day, YYYY-MM-DD.'},
+         'channel': {'type': 'string', 'description': 'Only this channel: email, slack, whatsapp, telegram, signal, linkedin, intercom or x.'},
+         'same_conversation_as': {'type': 'string', 'description': 'A message’s id, event:…: only its conversation.'},
+         'words': {'type': 'string', 'description': 'Words that must all be in them.'},
+         'order': {'type': 'string', 'enum': ['newest', 'oldest']}},
+         'additionalProperties': False}},
     {'type': 'function', 'name': 'machine_status',
      'description': ('How the Machine itself is doing, as Connections shows it: each connected source and whether it '
                      'needs the owner, the checks of new messages, and anything else that needs them.'),
@@ -292,7 +314,7 @@ NOTHING_NOTE = ('Nothing came back. Tell the owner plainly what you searched (se
                 'Don’t guess why (syncing, indexing, a display mismatch, a connection): offer to look another way instead.')
 # Talk's read tools the Machine answers itself (talk_tool, main conversation only); machine_status and ask_machine are
 # the dashboard's own. recall is only here: earlier conversations can't be cut to one to-do's area (knowledge.recall)
-MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall')
+MACHINE_TOOLS = ('search', 'open_record', 'calendar', 'recall', 'read_around', 'filter_messages')
 # What the tools answer the voice (in English, for the model; the owner never sees these)
 ASK_NOTE = ('The chat is on it. Say one short line, like "Looking that up", and go on with the conversation; don’t check '
             'on it or say you will. When the chat is done, its answer comes to you as a message. Nothing goes to anyone '

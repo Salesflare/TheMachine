@@ -560,7 +560,31 @@ class TalkApp:
             return self.talk_record(str(args.get('id') or ''), accounts)
         if name == 'recall':
             return self.talk_recall(' '.join(str(args.get('words') or '').split())[:200])
+        if name in ('read_around', 'filter_messages'):
+            return self.talk_message_reads(name, args, accounts)
         raise ValueError('Unknown tool')
+
+    def talk_message_reads(self, name, args, accounts):
+        """read_around and filter_messages for the voice: the same actions and gates as the chat's (MessageReadsApp),
+        fewer rows, each with its event: id for open_record."""
+        event = lambda v: int(str(v)[6:]) if str(v or '').startswith('event:') and str(v)[6:].isdigit() else str(v or '')
+        if name == 'read_around':
+            side = lambda k: 3 if not isinstance(args.get(k), int) else max(0, min(args[k], 5))
+            call = {'event_id': event(args.get('id')), 'before': side('before'), 'after': side('after')}
+        else:
+            call = {k: args[k] for k in ('person', 'sent_by', 'after', 'before', 'channel', 'words', 'order') if args.get(k)}
+            if args.get('same_conversation_as'):
+                call['same_conversation_as'] = event(args['same_conversation_as'])
+            call['limit'] = 10
+        try:
+            found = self.action(name, {'account_ids': accounts, **call})['messages'] if accounts else []
+        except ValueError as error:
+            return {'error': str(error)}
+        rows = [{'id': 'event:%d' % m['id'], 'from': m['from'], 'when': self.talk_when(m['at']), **({'subject': m['subject']} if m.get('subject') else {}),
+                 'text': m['text'], **({'owner_sent': True} if m.get('from_owner') else {}), **({'asked': True} if m.get('asked') else {})}
+                for m in found]
+        return {'found': rows} if rows else {'found': [], 'searched': 'messages ' + ', '.join(f'{k} {v}' for k, v in call.items() if k != 'limit'),
+                                             'note': talk_live.NOTHING_NOTE}
 
     def talk_recall(self, words):
         """recall: what the owner said or decided in earlier conversations and the notes (knowledge.recall, OpenClaw's

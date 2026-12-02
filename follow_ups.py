@@ -148,6 +148,7 @@ CHANNEL_KINDS = {'gmail.message': 'email', 'salesflare.email': 'email', 'ms_grap
                  'linkedin.message': 'linkedin', 'whatsapp.message': 'whatsapp', 'slack.message': 'slack', 'telegram.message': 'telegram', 'signal.message': 'signal',
                  'intercom.conversation': 'intercom'}
 MESSAGE_KINDS = tuple(CHANNEL_KINDS) + ('x.dm',)
+READ_CHANNELS = {**CHANNEL_KINDS, 'x.dm': 'x'}  # the messages an AI may read, with their channel (ai_app, machine/app/message_reads.py)
 DEFAULT_DAYS = 3
 DEFAULT_MAX_DAYS = 7
 DEFAULT_MIN = 1

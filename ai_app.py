@@ -57,9 +57,8 @@ REACH_FRESH = 60  # seconds the account's answer about this Machine's name is ke
 AI_DETAILS = {'person': ('title', 'location', 'linkedin_url', 'notes'), 'org': tuple(graph.ORG_FIELDS)}
 AI_SORTS = ('fact', 'preference', 'commitment', 'event')
 # Messages: the kinds an AI may read (follow_ups.MESSAGE_KINDS: mail, chats, DMs), how much, and what stays out
-CHANNEL_KINDS = {**follow_ups.CHANNEL_KINDS, 'x.dm': 'x'}
+CHANNEL_KINDS = follow_ups.READ_CHANNELS
 MESSAGE_KINDS = tuple(CHANNEL_KINDS)
-THREAD_KEYS = ('thread_id', 'channel_id', 'chat_id', 'conversation_id')  # message_seal.PLAIN_METADATA: matched in SQL
 GRAPH_COUNTED = 1000  # Graph matches counted for search_graph's total
 EVENT_DAYS, EVENTS_LISTED, TODOS_DUE = 14, 60, 20  # list_events: the most days in one call, events and due to-dos it lists
 THREAD_MESSAGES, MESSAGE_CHARS, SNIPPET_CHARS = 30, 4000, 300
@@ -1062,16 +1061,12 @@ class AiApp:
         first = found[0]
         meta = first['metadata']
         key, exact = graph.thread_key(first['kind'], meta)
-        plain = next((k for k in THREAD_KEYS if meta.get(k)), None)
         rows = [first]
-        if whole and key and plain:
+        if whole and key:
             at = dt.datetime.fromisoformat(str(first['occurred_at']).replace('Z', '+00:00'))
             days = dt.timedelta(days=60 if exact else 2)
             with self.store.connect() as db:
-                near = [r[0] for r in db.execute(
-                    f"SELECT id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.{plain}')=? "
-                    'AND occurred_at BETWEEN ? AND ? ORDER BY occurred_at DESC LIMIT 200',
-                    (first['account_id'], first['kind'], str(meta[plain]), (at - days).isoformat(), (at + days).isoformat()))]
+                near = event_store.conversation_ids(db, first, (at - days).isoformat(), (at + days).isoformat(), 200)
             if near:
                 rows = [r for r in self.ai_messages(connection, event_ids=near) if graph.thread_key(r['kind'], r['metadata'])[0] == key] or rows
         rows = self.ai_checked(rows)

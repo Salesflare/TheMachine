@@ -343,7 +343,8 @@ CHAT_STEP_LINES = {'exec': 'Ran a command', 'browser': 'Used the browser', 'read
                    'edit': 'Wrote notes', 'web_search': 'Searched the web', 'web_fetch': 'Read a web page',
                    'assistant_signals': 'Looked things up in The Machine', 'memory_search': 'Searched memory'}
 CHAT_STEP_SITES = {'browser': 'Used the browser on {}', 'web_fetch': 'Read a page on {}'}
-CHAT_STEP_ACTIONS = {'events': 'Searched messages', 'graph': 'Looked up people', 'status': 'Checked open to-dos',
+CHAT_STEP_ACTIONS = {'events': 'Searched messages', 'read_around': 'Searched messages', 'filter_messages': 'Searched messages',
+                     'graph': 'Looked up people', 'status': 'Checked open to-dos',
                      'preparation_history': 'Read earlier work on this to-do', 'related': 'Looked for related to-dos',
                      'promise': 'Noted a promise', 'remember_fact': 'Remembered something about you',
                      'prepare': 'Saved its work on this to-do'}
