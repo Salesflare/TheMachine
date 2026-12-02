@@ -66,6 +66,11 @@ final class CallLogReader {
      */
     static void unlink(Context c) {
         PhoneCalls.unlink(link(c));
+        stop(c);
+    }
+
+    /** The call log's watch ends (the pairing went: PhoneUpload.cleared, which let go of the yes with it). */
+    static void stop(Context c) {
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
         if (scheduler != null) scheduler.cancel(WATCH_JOB);
     }

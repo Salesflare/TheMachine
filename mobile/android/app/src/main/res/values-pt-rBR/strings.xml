@@ -18,4 +18,5 @@
     <string name="calls_agree">Concordo</string>
     <string name="sync_channel">Sincronização</string>
     <string name="sync_signin">Entre para continuar sincronizando</string>
+    <string name="sync_repair">Pareie este celular de novo</string>
 </resources>

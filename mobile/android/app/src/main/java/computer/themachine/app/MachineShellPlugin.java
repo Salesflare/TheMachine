@@ -781,9 +781,14 @@ public class MachineShellPlugin extends Plugin {
     }
 
     /** Saves the Machine the app opens. Another Machine than before: the phone's notification token, queue and the
-     *  owner's yes were for that one, so they go (PhoneUpload.unlink) before anything can reach the new one. */
+     *  owner's yes were for that one, so they go (PhoneUpload.unlink) before anything can reach the new one. Another
+     *  hosted name may be the same Machine renamed: the pairing and its queue stay, held until the cloud shows the
+     *  same slug there, and go only when it shows another (PhoneUpload.moved, Pairing.moved). */
     private void saveMachine(String url, boolean newConnect) {
-        if (!url.equals(machine())) PhoneUpload.unlink(getContext());
+        String before = machine();
+        if (before != null && !url.equals(before) && hostedHost(Uri.parse(before).getHost()) && hostedHost(Uri.parse(url).getHost())) {
+            PhoneUpload.moved(getContext(), before, url);
+        } else if (!url.equals(before)) PhoneUpload.unlink(getContext());
         SharedPreferences.Editor edit = prefs().edit().putString("machine", url);
         if (newConnect) edit.remove("connect");
         edit.apply();
@@ -1053,6 +1058,7 @@ public class MachineShellPlugin extends Plugin {
             return;
         }
         prefs().edit().putString("verifier", verifier).putLong("verifierAt", System.currentTimeMillis()).apply();
+        PhoneUpload.signingIn(getContext()); // nothing asked or sent until the dashboard loads with the new sign-in
         Uri start = Uri.parse("https://" + HOSTED + "/open").buildUpon().appendQueryParameter("to", "app")
             .appendQueryParameter("c", challenge).build();
         try {

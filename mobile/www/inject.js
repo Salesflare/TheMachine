@@ -91,10 +91,6 @@
     const id = done && done.registered && typeof done.id === 'string' ? done.id : null;
     try { localStorage.setItem(KEY, JSON.stringify({token, at: Date.now(), id, fetch})); } catch (e) { /* next time */ }
   };
-  if (payload.push && payload.push.token && !fresh) {
-    try { await register(payload.push, payload.push.token); out.push = 'registered'; } catch (e) { out.push = 'failed'; }
-  }
-
   // phone: the phone's own questions (the microphone, notifications). The phone asks them itself; once it won't ask
   // again, the dashboard shows Open settings, the app's own page in the phone's settings (window.machinePhone). The
   // app's MachinePhone (Android) or machinePhone (iOS) is only there on the Machine's own address.
@@ -160,13 +156,29 @@
       window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
       // Sign out on the dashboard: the phone's pairing goes with it (its token, upload host and the owner's yes), so
-      // whoever signs in next at this address sets the phone up afresh
+      // whoever signs in next at this address sets the phone up afresh. Set before this script waits on the network
+      // (the push register below), and the sign-out goes only once the app said its pairing is gone (or after 10 s,
+      // so Sign out never hangs on a stuck app; the app holds its uploads at the next sign-in anyway).
       if (typeof document !== 'undefined') document.addEventListener('submit', e => {
         const f = e.target;
-        if (f && f.matches && f.matches('form[action$="/_machine/logout"]')) android.postMessage(JSON.stringify({id: 'out', ask: 'signedOut'}));
+        if (!f || !f.matches || !f.matches('form[action$="/_machine/logout"]') || f.__machineOut) return;
+        e.preventDefault();
+        let gone = false;
+        const go = () => {
+          if (gone) return;
+          gone = true;
+          f.__machineOut = true;
+          (window.HTMLFormElement ? window.HTMLFormElement.prototype.submit : f.submit).call(f);
+        };
+        ask('signedOut').then(go, go);
+        setTimeout(go, 10000);
       }, true);
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it
+  }
+
+  if (payload.push && payload.push.token && !fresh) {
+    try { await register(payload.push, payload.push.token); out.push = 'registered'; } catch (e) { out.push = 'failed'; }
   }
 
   const native = window.MachineFiles || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.machineFiles);

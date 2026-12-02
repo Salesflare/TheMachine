@@ -200,14 +200,20 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    place of the old one, so setting up again after **Remove** never needs a reinstall, and a new token's first
    upload goes at once. On a hosted Machine the uploads go only to its slug host (`<slug>.app.themachine.computer`),
    never its name: a name can pass to another account, a slug never does. Each new token is a new pairing
-   (`Pairing`: token, address, a random id and the slug, read together once per run). Its first upload asks
-   `GET /_machine/upload-host` on the dashboard's address with the WebView's sign-in (`UploadHost`); only
-   `{"host": "<one label>.app.themachine.computer"}` is taken. Until the slug is known nothing goes and the queue stays:
-   asked again at most hourly, at once when the dashboard loads after a sign-in, and a 401 or redirect says "Sign in to
-   keep syncing" once (`SyncNotice`). After a sign-in, or once the dashboard shows at another hosted name, nothing goes
-   until the cloud shows the same slug there; another slug is another Machine, and the pairing ends. Sign out on the
-   dashboard ends it too. An answer counts only while the pairing is the one it went with. A phone paired by an earlier
-   version waits for its slug the same way. A Machine of the owner's own is never asked and uploads to its address.
+   (`Pairing`: token, address, a random id and the slug, read together once per run), and each queued notification
+   carries the id of the pairing it was queued for: a run sends, acknowledges and reads calls only for its own pairing.
+   A slug is taken only once the Machine there took the pairing's token: the dashboard names it
+   (`GET /_machine/upload-host` with the WebView's sign-in, `UploadHost`; only
+   `{"host": "<one label>.app.themachine.computer"}` counts), then an upload with nothing queued in it goes there with
+   the token. If that Machine doesn't know the token, everything is held, nothing is cleared, and the app says "Pair
+   this phone again" once. Until the slug is known nothing goes and the queue stays: asked again at most hourly, at once
+   when the dashboard loads after a sign-in, and a 401 or redirect says "Sign in to keep syncing" once (`SyncNotice`).
+   While a sign-in is under way nothing is asked or sent, and a lookup from before it counts for nothing. After a
+   sign-in, a sign-in at another hosted name or the dashboard showing at one, the pairing and its queue stay but nothing
+   goes until the cloud shows the same slug there; another slug is another Machine, and the pairing ends. A new pairing
+   takes the queue of the one before only when its slug is the same. Sign out on the dashboard waits until the app has
+   ended the pairing. An answer counts only while the pairing is the one it went with. A phone paired by an earlier
+   version finds its slug the same way. A Machine of the owner's own is never asked and uploads to its address.
 
 Each notification's app, account line, title and text reach the Machine as they are. There, one-time codes are
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on

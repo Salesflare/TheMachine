@@ -18,4 +18,5 @@
     <string name="calls_agree">同意</string>
     <string name="sync_channel">同步</string>
     <string name="sync_signin">登录以继续同步</string>
+    <string name="sync_repair">请重新配对这部手机</string>
 </resources>

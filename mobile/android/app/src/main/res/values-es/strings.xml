@@ -18,4 +18,5 @@
     <string name="calls_agree">Aceptar</string>
     <string name="sync_channel">Sincronización</string>
     <string name="sync_signin">Inicia sesión para seguir sincronizando</string>
+    <string name="sync_repair">Vuelve a vincular este teléfono</string>
 </resources>

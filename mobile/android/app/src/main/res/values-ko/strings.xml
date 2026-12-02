@@ -18,4 +18,5 @@
     <string name="calls_agree">동의</string>
     <string name="sync_channel">동기화</string>
     <string name="sync_signin">계속 동기화하려면 로그인하세요</string>
+    <string name="sync_repair">이 휴대폰을 다시 연결하세요</string>
 </resources>

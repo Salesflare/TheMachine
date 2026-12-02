@@ -11,10 +11,11 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 /**
- * "Sign in to keep syncing": the phone's notifications and calls wait on the phone because the cloud no longer knows
- * the owner's sign-in on it, so the app can't learn or confirm where its uploads go (Pairing, SIGNED_OUT). Said once
- * per wait, quietly; a tap opens the app, whose dashboard asks for the sign-in. It goes once the slug host is known, or
- * with the pairing.
+ * Why the phone's notifications and calls wait on the phone, said once per wait, quietly; a tap opens the app. "Sign in
+ * to keep syncing": the cloud no longer knows the owner's sign-in on it, so the app can't learn or confirm where its
+ * uploads go (Pairing, SIGNED_OUT). "Pair this phone again": the Machine the dashboard names doesn't know this phone's
+ * token (Pairing, REPAIR), so nothing goes until it is set up again. Either goes once the slug host is known, or with
+ * the pairing.
  */
 final class SyncNotice {
 
@@ -23,6 +24,14 @@ final class SyncNotice {
     private static final String CHANNEL = "sync", TAG = "sync-signin";
 
     static void show(Context c) {
+        show(c, R.string.sync_signin);
+    }
+
+    static void repair(Context c) {
+        show(c, R.string.sync_repair);
+    }
+
+    private static void show(Context c, int title) {
         NotificationManager manager = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? c.getSystemService(NotificationManager.class) : null;
         if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW));
@@ -32,7 +41,7 @@ final class SyncNotice {
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setColor(ContextCompat.getColor(c, R.color.colorPrimary))
-            .setContentTitle(c.getString(R.string.sync_signin))
+            .setContentTitle(c.getString(title))
             .setContentText(c.getString(R.string.push_open))
             .setContentIntent(pending)
             .setAutoCancel(true)

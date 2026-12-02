@@ -407,13 +407,32 @@ test('inject: Sign out on the dashboard tells the app, which drops the phone\'s 
   const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
   const p = page(base), submits = [];
   p.win.document = {addEventListener: (type, f, capture) => { if (type === 'submit' && capture) submits.push(f); }};
-  const asked = phone(p, {notes: {state: 'off'}, signedOut: {state: 'ok'}});
-  await p.run({base, device});
-  const form = sel => ({matches: s => s === sel});
-  submits.forEach(f => f({target: form('form[action$="/_machine/search"]')}));
-  assert.deepEqual(asked, ['notes']);
-  submits.forEach(f => f({target: form('form[action$="/_machine/logout"]')}));
-  assert.deepEqual(asked, ['notes', 'signedOut']);
+  const answers = {notes: {state: 'off'}};
+  const asked = [], held = [];
+  p.win.MachinePhone = {postMessage: m => {
+    const q = JSON.parse(m);
+    asked.push(q.ask);
+    const reply = () => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...(answers[q.ask] || {state: 'ok'})})});
+    if (q.ask === 'signedOut') held.push(reply); else setTimeout(reply, 0);
+  }};
+  // the push register never answers: the hook is there before this script waits on the network
+  p.win.fetch = () => new Promise(() => {});
+  p.run({base, device, push: {platform: 'fcm', token: 'f'.repeat(40), label: 'Moto G'}});
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(submits.length, 1);
+  const form = sel => ({matches: s => s === sel, sent: 0, submit() { this.sent++; }});
+  const other = form('form[action$="/_machine/search"]');
+  let stopped = 0;
+  submits.forEach(f => f({target: other, preventDefault: () => stopped++}));
+  assert.deepEqual([asked, stopped], [['notes'], 0]);
+  const out = form('form[action$="/_machine/logout"]');
+  submits.forEach(f => f({target: out, preventDefault: () => stopped++}));
+  assert.deepEqual([asked, stopped, out.sent], [['notes', 'signedOut'], 1, 0]);  // held until the app answers
+  held.forEach(reply => reply());
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(out.sent, 1);  // the app dropped the pairing: now the sign-out goes, once
+  submits.forEach(f => f({target: out, preventDefault: () => stopped++}));
+  assert.deepEqual([asked.length, stopped], [2, 1]);
 });
 
 test('inject: calls are their own connection: their own ask, the same token path, and blocked passed on', async () => {

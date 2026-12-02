@@ -18,4 +18,5 @@
     <string name="calls_agree">Akkoord</string>
     <string name="sync_channel">Synchroniseren</string>
     <string name="sync_signin">Log in om te blijven synchroniseren</string>
+    <string name="sync_repair">Koppel deze telefoon opnieuw</string>
 </resources>
