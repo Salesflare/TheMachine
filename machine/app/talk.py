@@ -51,6 +51,7 @@ def known_addresses(db, addresses):
     The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
     own name, so readback wants their address with its domain."""
     import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    import mail_senders
     out = {}
     for address in sorted({str(x).strip().lower() for x in addresses if x}):
         identifier = 'email:' + address
@@ -68,7 +69,7 @@ def known_addresses(db, addresses):
                     m = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
                     # a starter answers nothing: In-Reply-To kept and empty (a source that doesn't keep it never counts)
                     if 'in-reply-to' not in m or str(m['in-reply-to'] or '').strip() or not row['thread'] \
-                            or address not in {_address(x) for x in re.split(r'[,;]', str(m.get('to') or ''))}:
+                            or address not in {x for _, x in mail_senders.addresses(m.get('to'))}:
                         continue
                     if not db.execute("SELECT 1 FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? AND occurred_at<? LIMIT 1",
                                       (row['account_id'], row['thread'], row['occurred_at'])).fetchone():   # deleted ones too
