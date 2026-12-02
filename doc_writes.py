@@ -556,6 +556,25 @@ def spoken(action):
     return preview(action)
 
 
+# What a change puts in or takes out, for the readback check; an insert's anchor ("Add after ...") is only where
+SPOKEN_KEYS = ('before', 'after', 'insert', 'append', 'format', 'add_tab', 'add_slide', 'body')
+
+
+def spoken_parts(action):
+    """The texts a reading of this write must hold (readback.missing): the new doc's title and body, or each change's
+    before and after, never the preview's own labels ("Edit", "Before:", "in Google Docs")."""
+    if action.get('op') == 'create':
+        return [str(action.get('title') or ''), untitled(action)]
+    if action.get('op') == 'done':
+        return [str(action.get('doc_title') or '')]
+    out = []
+    for change in action.get('changes') or ():
+        for item in [change, *(x for x in change.get('shown') or () if isinstance(x, dict))]:
+            out += [item[k] for k in SPOKEN_KEYS if isinstance(item.get(k), str) and item[k].strip()
+                    and not (k == 'before' and ('insert' in item or 'format' in item))]
+    return out
+
+
 def landed(snapshot, action):
     """Whether this approved edit is in the doc read back: every changed paragraph and every new one is there."""
     have = {paragraph_text(p['text']) for p in snapshot['paragraphs']}

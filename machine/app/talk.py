@@ -30,6 +30,7 @@ from machine.store.promises import promise_state
 from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
+import readback
 import security_levels
 import talk_live
 from timeutil import local_tz, now
@@ -37,6 +38,53 @@ import voice_input
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
+
+
+def known_addresses(db, addresses):
+    """{address: "Name <address>"} for the addresses the owner knows by that exact address, not by the person it joined
+    in the Graph (a name seen on one message joins identities, so an outsider can land on a contact's person):
+    - mail the owner sent that started a thread, with the address in its To: its In-Reply-To kept and empty, and nothing
+      earlier in its thread, deleted or not (a reply or reply-all only answers whoever wrote, so an outsider who put
+      themselves in Cc isn't known by it; a source that doesn't keep In-Reply-To never counts)
+    - the owner added the address in Edit, or added it as a person (manual_nodes)
+    - the owner merged it into a person (graph_merges, source owner)
+    The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
+    own name, so readback wants their address with its domain."""
+    import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    import mail_senders
+    out = {}
+    for address in sorted({str(x).strip().lower() for x in addresses if x}):
+        identifier = 'email:' + address
+        try:
+            added = db.execute('SELECT name FROM manual_nodes WHERE identifier=?', (identifier,)).fetchone()
+            known = added or db.execute(
+                "SELECT 1 FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE n.kind='person' AND json_extract(j.value,'$.by')='owner' "
+                "AND lower(json_extract(j.value,'$.value'))=? LIMIT 1", (address,)).fetchone() or db.execute(
+                "SELECT 1 FROM graph_merges WHERE same=1 AND source='owner' AND ?1 IN (a,b) LIMIT 1", (identifier,)).fetchone()
+            if not known:
+                for row in db.execute(
+                        "SELECT account_id,occurred_at,metadata,json_extract(metadata,'$.thread_id') AS thread FROM events e "
+                        f"WHERE e.deleted=0 AND e.kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) AND {mail_cleanup._BY_OWNER.format('e')} "
+                        "AND instr(lower(json_extract(e.metadata,'$.to')),?)>0", (*mail_cleanup.MAIL_KINDS, address)):
+                    m = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
+                    # a starter answers nothing: In-Reply-To kept and empty (a source that doesn't keep it never counts)
+                    if 'in-reply-to' not in m or str(m['in-reply-to'] or '').strip() or not row['thread'] \
+                            or address not in {x for _, x in mail_senders.addresses(m.get('to'))}:
+                        continue
+                    if not db.execute("SELECT 1 FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? AND occurred_at<? LIMIT 1",
+                                      (row['account_id'], row['thread'], row['occurred_at'])).fetchone():   # deleted ones too
+                        known = True
+                        break
+            if not known:
+                continue
+            name = added or db.execute('SELECT name FROM graph_names WHERE node_id=?', (identifier,)).fetchone() or db.execute(
+                'SELECT n.name FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id WHERE i.identifier=? LIMIT 1', (identifier,)).fetchone()
+        except sqlite3.OperationalError:  # a table this database doesn't have yet
+            continue
+        name = str((name or [''])[0] or '').strip()
+        if name and '@' not in name and '<' not in name:
+            out[address] = '%s <%s>' % (chat_person(name), address)
+    return out
 
 
 class TalkApp:
@@ -184,13 +232,48 @@ class TalkApp:
         if len(to) == 1 and str(action.get('to_name') or '').strip():
             names[_address(to[0])] = chat_person(str(action['to_name']).strip())
         everyone = [chat_name(x, names, str(action.get('to_name') or '') if len(to) == 1 else '') for x in to]
+        person = chat_person(str(action.get('to_name') or '')).split()
+        if not to and person:   # a chat message names its person, not an address
+            everyone = person[:1]
         name = everyone[0] if everyone else ''
         return everyone, (name if len(to) <= 1 else name + ' and %d more' % (len(to) - 1))
 
     def talk_spoken(self, action, everyone):
-        """A draft as the voice reads it out."""
-        return {'to': everyone[:20], 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
-                'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else clamp(str(action.get('body') or action.get('message') or ''), 4000)}
+        """A draft as the voice reads it out: all of what goes out (every To, Cc and Bcc, the subject, the files it
+        attaches, the whole text), never cut short; a doc change also with its before and after texts (parts).
+        readback.missing checks what matters was said."""
+        known = self.talk_contacts([*(action.get('cc') or ()), *(action.get('bcc') or ())])
+        copies = {k: [known.get(_address(str(x)) or '') or chat_name(str(x), {}) for x in action[k]] for k in ('cc', 'bcc') if action.get(k)}
+        files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
+        return {'to': everyone, **copies, 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
+                **({'files': files} if files else {}),
+                **({'parts': doc_writes.spoken_parts(action)} if action['kind'] == 'doc_write' else {}),
+                'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
+
+    def talk_contacts(self, addresses):
+        """{address: "Name <address>"} for the Cc and Bcc addresses the owner knows by that very address
+        (known_addresses): the voice may name those by name (readback); any other address it says with its domain."""
+        wanted = {_address(str(x)) for x in addresses if _address(str(x))}
+        if not wanted:
+            return {}
+        with self.store.connect() as db:
+            return known_addresses(db, wanted)
+
+    def talk_turned(self, action):
+        """Why a draft is never sent by voice, seen or not: text that turns around on screen (bidi controls), so what
+        is heard and what is shown can differ. Else ''."""
+        return 'is written in a way that can’t be read aloud' if readback.BIDI.search(json.dumps(action, ensure_ascii=False)) else ''
+
+    def talk_too_long(self, action):
+        """Why a draft can't be read aloud in full (then the owner reviews it on the screen), else ''."""
+        spoken = self.talk_spoken(action, self.talk_who(action)[0])
+        if (turned := self.talk_turned(action)):
+            return turned
+        if len(spoken['text']) > talk_live.READ_CHARS:
+            return 'is too long to read aloud'
+        if sum(len(spoken.get(k) or ()) for k in ('to', 'cc', 'bcc')) > talk_live.READ_PEOPLE:
+            return 'goes to too many people to read aloud'
+        return ''
 
     def talk_ask_send(self, args):
         """The voice asks to send this to-do's draft: the one the screen shows when it shows one (revision), else its
@@ -213,17 +296,17 @@ class TalkApp:
         action = self.talk_draft(sid, revision) if sid and revision else None
         if not action:
             return {'error': 'No draft ready to send by voice. Ask the chat to draft one first.'}
-        if action['kind'] == 'doc_write' and len(doc_writes.spoken(action)) > 4000:  # read in full, or not by voice
-            return {'error': 'This doc change is too long to read aloud. The owner reviews it on the screen.'}
         everyone, name = self.talk_who(action)
         at, d = int(time.time() * 1000), talk_live.digest(action)
         draft = self.talk_spoken(action, everyone)
         read = args.get('read') is True or not self.talk_seen(args.get('id'), sid, revision, action)
+        if (long := self.talk_turned(action) or read and (self.talk_too_long(action) or self.talk.on_screen(args.get('id'), sid, revision) and 'was read out twice without all of it')):
+            return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long)}
         if read:
-            self.talk.reading(args.get('id'), sid, revision, d, draft['text'], at)
+            self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read}], talk_live.question(action, name), name, at, sid)
         if not read:
-            return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k != 'text'},
+            return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')},
                     'say': talk_live.SAY['seen'] + talk_live.SAY['ask'] + asked}
         return {'question': asked, 'revision': revision, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
 
@@ -241,19 +324,20 @@ class TalkApp:
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         for sid in ids:
             mine = self.talk_drafts(sid)
-            if len(mine) != 1 or (mine[0]['kind'] == 'doc_write' and len(doc_writes.spoken(mine[0])) > 4000):
+            read = len(mine) == 1 and not self.talk_seen(args.get('id'), sid, mine[0]['revision'], mine[0])
+            long = len(mine) == 1 and (self.talk_turned(mine[0]) or read and (self.talk_too_long(mine[0]) or self.talk.on_screen(args.get('id'), sid, mine[0]['revision']) and 'was read out twice without all of it'))
+            if len(mine) != 1 or long:
                 skipped.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120),
-                                'why': 'more than one draft' if len(mine) > 1 else 'no draft ready to send by voice'})
+                                'why': 'more than one draft' if len(mine) > 1 else long or 'no draft ready to send by voice'})
                 continue
             action = mine[0]
             everyone, name = self.talk_who(action)
             d, draft = talk_live.digest(action), self.talk_spoken(action, everyone)
-            read = not self.talk_seen(args.get('id'), sid, action['revision'], action)
             if read:
-                self.talk.reading(args.get('id'), sid, action['revision'], d, draft['text'], at)
+                self.talk.reading(args.get('id'), sid, action['revision'], d, draft, at, len(items))
             items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
             names.append(name)
-            drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k != 'text'})})
+            drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})})
         if not items:
             return {'error': 'None of these has one draft ready to send by voice.', 'skipped': skipped}
         if len(items) == 1:
@@ -276,7 +360,8 @@ class TalkApp:
             status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision))
         LOG.info('talk live answer %s', status)
         if status != 'yes':
-            return {'status': status, 'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them')}
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
+                    'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
         sent = []
         for item in asked['items']:
             approval = 'voice:' + uuid.uuid4().hex

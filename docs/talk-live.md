@@ -264,7 +264,25 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
 
 1. **Hearing the draft.** `todo_details` never carries a draft's text. "Read it to me" is `read_draft`: the browser posts
    `talk_ask_send` with `read: true`, the Machine pins the revision and records the reading (`Talk.reading`), and the
-   voice reads the draft out word for word.
+   voice reads the draft out word for word. It is handed all of what goes out (`Assistant.talk_spoken`): every To, Cc
+   and Bcc, the subject, the attached files and the whole text, never cut short; a doc change also its before and
+   after texts (`doc_writes.spoken_parts`). `readback.missing` checks the voice's own lines on what matters, not on
+   exact wording: every To (name, first name or address, its separators in any language: "at", "punt", "arobase");
+   every Cc and Bcc in its own right, apart from the To and the text (by name only an address the owner knows by
+   itself: one they started a mail thread with in To (In-Reply-To kept and empty), added in Edit or as a person, or merged themselves, handed as
+   "Name <address>" by `known_addresses`, never by the person a same-name join put it on or a reply-all; any other
+   address with its domain and ending, as a sender picks their own name); every file in its own right (the
+   words of its name; only a name with no words of its own, like IMG_1234 or scan.pdf, by its kind); every number
+   (digits or number words in English, Dutch, French and German; a currency or percent sign as its word; decimals kept
+   apart); every negation in its place, none added and no word said as its opposite (`OPPOSITES`); and the domain of
+   every link. The rest may leave out function words, but no two content words in a row and at most one in 20
+   (`UNMATCHED`). Markdown, list numbers, Re:/Fw: and a greeting or sign-off of only names are skipped; what follows a
+   "--" line is text like any other.
+   Drafts read in one turn are each checked on their own stretch of speech. A miss sends nothing (`not_read`, naming
+   what was missing); a second miss of the same draft sends it to the screen (`to_screen`), and Talk won't read it
+   again until it was seen there. A text over 4,000 characters (`READ_CHARS`) or more than 20 people (`READ_PEOPLE`)
+   isn't read by voice, and a draft with bidi control characters never goes by voice. The owner's yes keeps its
+   leeway (`clear_answer`).
 2. **The question.** `ask_to_send` (`talkAskSend`) posts `talk_ask_send` with the revision of the draft on screen, if
    any; else the Machine picks the to-do's only draft, or asks which by number. The service checks the draft is ready, of
    a kind that goes to people (`SEND_KINDS`), with its recipients set, and pins it: the revision, a digest of who, how and
@@ -311,8 +329,8 @@ the first lines, with Undo (`talk_undo`).
 more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it
 (`draft_seen` table) only when that text matches the current draft; a changed draft counts as unseen.
 
-**Heard** means read out in this session: the voice's lines since the reading hold most of its words
-(`talk_live.read_out`).
+**Heard** means read out in this session: the voice's lines since the reading miss nothing that matters
+(`Talk.unheard`, `readback.missing`).
 
 **Several at once** (Talk only): "send all the ready follow-ups" is `ask_to_send_all` with at most 5 to-do ids. One
 question names every recipient ("Send all 3, to Dana, Sam and Kim?"); only unseen drafts are read out. One clear yes

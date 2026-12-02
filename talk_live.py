@@ -9,7 +9,9 @@ The dashboard gives the voice model its own tools (TOOLS): two that read (this t
 can change the draft, snooze or mark done, never send), and two for approving a send by voice.
 
 A spoken yes approves exactly one draft, and only when the owner has heard it: the voice reads it out in full (who it
-goes to, the subject, the whole text), so it works with the phone in a pocket or on another page; the draft shows on
+goes to with every Cc and Bcc, the subject, the files it attaches, the whole text). readback.py checks the voice said
+what matters: every person and file, every number and negation, and the rest closely. A text too long to read, or one
+missed twice, is reviewed on the screen. It works with the phone in a pocket or on another page; the draft shows on
 screen too when it can. The Machine pins the revision it handed the voice (`ask_to_send`), the voice asks a confirm
 question naming who it goes to and how, and the owner's next utterance clearly means yes. A question expires after
 ASK_SECONDS and is dropped when the focus moves to another to-do. The
@@ -42,6 +44,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import locale_prefs
+import readback
 import timeutil
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
@@ -353,10 +356,12 @@ RELAY_NOTE = ('This request came from the owner by voice, through Talk live, and
               'or lists. Work only on this to-do: never look up, change or answer about the owner’s other to-dos.')
 SAY = {
     'ask': 'Ask exactly this, in the owner’s language, then stop and listen: ',
-    'read': 'First read the draft below out in full: who it goes to, the subject if there is one, and the whole text, word for word. ',
+    'read': ('First read the draft below out in full: who it goes to, the subject if there is one, and the whole text, word for word. '
+             'Name everyone in cc and bcc on their own, by name or by the address with its domain, every file by its name, '
+             'and every number, "not" and link as written. If any of that is left out, nothing is sent. '),
     'seen': 'The owner has already seen or heard this exact draft, so don’t read it again. ',
     'read_some': ('Read out in full, word for word, only the drafts below that have a text (the owner hasn’t seen those), '
-                  'saying who each goes to. Don’t read the others again. '),
+                  'saying who each goes to (to, cc and bcc) and every file it attaches. Don’t read the others again. '),
     # {n}: the seconds the outbox still holds it (the same count the Undo bar shows), never a fixed number
     'queued': 'Approved, not sent yet: it goes out in {n} seconds. Say only: "Sending in {n} seconds. Say undo to stop it."',
     'queued_all': 'Approved, not sent yet: they go out in {n} seconds. Say only: "Sending in {n} seconds. Say undo to stop it."',
@@ -364,8 +369,10 @@ SAY = {
     'unclear': ('That wasn’t a clear yes, so nothing was sent. Don’t read the draft again: ask the same question once more, '
                 'short, like "Say yes to send it to {name}.", then call send_answer after their answer.'),
     'changed': 'The draft changed after you asked, so nothing was sent. Call ask_to_send again to ask about the new draft.',
-    'not_read': ('The draft wasn’t read out in full, so nothing was sent. Call read_draft, read it out word for word, then ask '
-                 'its question.'),
+    'not_read': ('The draft wasn’t read out in full, so nothing was sent. Missing: {missing}. Call read_draft, read it out '
+                 'word for word, then ask its question.'),
+    'to_screen': ('The draft wasn’t read out in full again (missing: {missing}), so nothing was sent. Say only: "It’s on the '
+                  'screen for you to check and send." Don’t read it again.'),
     'not_asked': 'No confirm question is open, so nothing was sent. Call ask_to_send first and ask its question.',
     'expired': 'The question was asked too long ago, so nothing was sent. Call ask_to_send again and ask once more.',
     'no_answer': 'No answer heard yet, so nothing was sent. Wait for the owner to answer.',
@@ -787,7 +794,7 @@ def seen(db, sid, revision, digest_):
 def digest(action):
     """What a confirm question was about: who, how and what. Any change after the question means asking again."""
     keep = {k: action.get(k) for k in ('kind', 'to', 'cc', 'bcc', 'from', 'subject', 'body', 'message', 'thread_id', 'channel',
-                                       'op', 'title', 'file_id', 'version', 'changes')}
+                                       'op', 'title', 'file_id', 'version', 'changes', 'attachments')}
     return hashlib.sha256(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -802,13 +809,10 @@ def question(action, name):
     return 'Send this %s to %s %s?' % (what, name, CHANNELS.get(action.get('kind'), ''))
 
 
-def read_out(text, said):
-    """Whether what the voice said holds the draft: at least 70% of its words (three letters or more) are in it."""
-    want = {w for w in answer_words(text) if len(w) >= 3}
-    if not want:
-        return True
-    got = set(answer_words(said))
-    return len(want & got) >= 0.7 * len(want)
+# What the voice may read aloud: a longer text, or more people, is reviewed on the screen instead (never cut short)
+READ_CHARS, READ_PEOPLE = 4000, 20
+# Read out and still missing what matters this many times: the draft waits on the screen instead (Talk.answer)
+MISSES = 2
 
 
 def log_word(value):
@@ -1008,25 +1012,40 @@ class Talk:
         return asked
 
     def heard(self, db, talk_id, sid, revision, digest_, at=None):
-        """Whether the owner heard this exact draft read out in this conversation: the voice's own lines since it was
-        handed over hold (nearly) all its words."""
+        """Whether the owner heard this exact draft read out in this conversation (unheard() finds nothing missing)."""
+        return not self.unheard(db, talk_id, sid, revision, digest_)
+
+    def unheard(self, db, talk_id, sid, revision, digest_):
+        """What the voice left out of this draft since it was handed over, in plain words (readback.missing): [] when
+        it read all that matters. Drafts handed together (send all) are each checked on their own stretch of speech."""
         found = self.get(talk_id)
         kept = found['read'].get((sid, revision))
         if not kept or kept['digest'] != digest_:
-            return False
+            return ['the draft']
         if kept.get('done'):
-            return True
+            return []
         said = ' '.join(r['text'] for r in db.execute("SELECT text FROM talk_lines WHERE talk_id=? AND role='assistant' AND at>=? "
                                                       'ORDER BY at,id', (talk_id, kept['at'])))
-        if read_out(kept['text'], said):
-            kept['done'] = True
-        return bool(kept.get('done'))
+        together = sorted((k for k in found['read'].values() if k['at'] == kept['at']), key=lambda k: k.get('order', 0))
+        question = (found.get('confirm') or {}).get('question') if len(together) > 1 else None
+        parts = readback.stretches([k['draft'] for k in together], said, question)
+        missing = readback.missing(kept['draft'], parts[together.index(kept)])
+        kept['done'] = not missing
+        return missing
 
-    def reading(self, talk_id, sid, revision, digest_, text, at):
-        """The voice was handed this draft to read out (heard() checks it was)."""
+    def on_screen(self, talk_id, sid, revision):
+        """Whether this draft was read out MISSES times without all that matters: it waits on the screen now."""
+        return bool((self.get(talk_id)['read'].get((sid, revision)) or {}).get('screen'))
+
+    def reading(self, talk_id, sid, revision, digest_, draft, at, order=0):
+        """The voice was handed this draft to read out (Assistant.talk_spoken: who, the subject, the files and the
+        text); unheard() checks it was. order: its place among drafts handed together. Misses of the same draft stay."""
         found = self.get(talk_id)
         with self.lock:
-            found['read'][(sid, revision)] = {'digest': digest_, 'text': text, 'at': at}
+            before = found['read'].get((sid, revision)) or {}
+            misses = before.get('misses', 0) if before.get('digest') == digest_ else 0
+            found['read'][(sid, revision)] = {'digest': digest_, 'draft': draft, 'at': at, 'order': order, 'misses': misses,
+                                              'screen': misses >= MISSES}
 
     def answer(self, db, talk_id, at, current):
         """The owner's answer to the open confirm question, from what this conversation recorded (talk_lines): the
@@ -1059,9 +1078,13 @@ class Talk:
             if not now or digest(now) != item['digest']:
                 found.pop('confirm', None)
                 return 'changed', None
-            if item.get('read') and not self.heard(db, talk_id, item['sid'], item['revision'], item['digest']):
+            missing = self.unheard(db, talk_id, item['sid'], item['revision'], item['digest']) if item.get('read') else []
+            if missing:
                 found.pop('confirm', None)
-                return 'not_read', None
+                kept = found['read'].get((item['sid'], item['revision'])) or {}
+                kept['misses'] = kept.get('misses', 0) + 1
+                kept['screen'] = kept['misses'] >= MISSES
+                return ('to_screen' if kept['screen'] else 'not_read'), {'name': c['name'], 'missing': missing[:4]}
         judged = clear_answer(owner[-1], found.get('languages'), [c['name']] if c['name'] != 'them' else [])
         if judged == 'unclear':
             c['at'], c['again'] = at, True   # asked again: the next answer comes after that

@@ -1125,6 +1125,130 @@ class Api(unittest.TestCase):
         self.assertEqual(asked['draft']['text'], 'Hi Dana, Friday it is.')
         self.assertTrue(asked['say'].startswith(t.SAY['read']))
 
+    # What goes out is what was read: every person and file, every number and "not", the rest closely (readback.py)
+
+    def read_and_yes(self, voice, end=True, **change):
+        """The voice was handed the unseen draft, said `voice` and asked; the owner said yes. Returns (handed, answer)."""
+        self.ready_draft(**change)
+        talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+        handed = self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})
+        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': voice + ' Send this reply to Dana by email?'})
+        self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yeah, send it.'})   # the owner's yes keeps its leeway
+        sent = self.act('talk_send', {'id': talk_id})
+        if end:
+            self.act('talk_end', {'id': talk_id})
+        return handed, sent
+
+    EXTRA = {'cc': ['sam@example.org'], 'bcc': ['audit@example.net'], 'attachments': [{'name': 'Quote_2027-Q1 v2.pdf', 'size': 9000, 'sha256': '0' * 64}]}
+
+    def test_cc_bcc_and_files_are_handed_over_and_must_be_said(self):
+        handed, sent = self.read_and_yes(self.READ, **self.EXTRA)       # the text read, the copies and the file not
+        self.assertEqual(handed['draft'], {'to': ['Dana'], 'cc': ['sam@example.org'], 'bcc': ['audit@example.net'], 'how': 'by email',
+                                           'subject': 'Re: Offsite', 'files': ['Quote_2027-Q1 v2.pdf'], 'text': self.DRAFT['body']})
+        self.assertEqual(sent['status'], 'not_read')
+        self.assertEqual(sent['missing'], ['the Cc sam@example.org', 'the Bcc audit@example.net', 'the file Quote_2027-Q1 v2.pdf'])
+        self.assertIn('Missing: the Cc sam@example.org; the Bcc', sent['say'])
+        self.assertEqual(self.jobs(), [])
+        for left_out, said in (('the Cc', 'Blind copy to audit at example dot net, with the quote PDF.'),
+                               ('the Bcc', 'With Sam at example dot org in copy and the quote PDF.'),
+                               ('the file', 'With Sam at example dot org in copy, blind copy to audit at example dot net.')):
+            with self.subTest(left_out=left_out):
+                missing = self.read_and_yes(self.READ + said, **self.EXTRA)[1]['missing']
+                self.assertEqual(len(missing), 1)
+                self.assertTrue(missing[0].startswith(left_out))
+        self.assertEqual(self.jobs(), [])
+        said = self.READ + 'With Sam at example dot org in copy, blind copy to audit apenstaartje example punt net, and the file Quote 2027 Q1.'
+        self.assertEqual(self.read_and_yes(said, **self.EXTRA)[1]['status'], 'queued')
+
+    def test_a_copy_is_named_in_its_own_right(self):
+        # Not by the To or the text naming someone like it, and an unknown address with its domain
+        for said, left_out in (('With Dana in copy, blind copy to audit at example dot net, and the quote PDF.', 'the Cc sam@example.org'),
+                               ('With Sam in copy, blind copy to audit at example dot net, and the quote PDF.', 'the Cc sam@example.org')):
+            with self.subTest(said=said):
+                self.assertEqual(self.read_and_yes(self.READ + said, **self.EXTRA)[1]['missing'], [left_out])
+        self.assertEqual(self.jobs(), [])
+        # Someone who only wrote to the owner picked their own name: still with the domain
+        said = self.READ + 'With Sam Lane in copy, blind copy to audit at example dot net, and the quote PDF.'
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:sam@example.org','person','Sam Lane',1,1,?)",
+                       (json.dumps({'identifiers': ['email:sam@example.org']}),))
+            db.execute("INSERT OR IGNORE INTO graph_identifiers(identifier,node_id) VALUES('email:sam@example.org','email:sam@example.org')")
+            mail = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) '
+                              "VALUES('w','m1','gmail.message',?,'Hello','',?,'h',?,1)",
+                              (a.now(), json.dumps({'from': 'Sam Lane <sam@example.org>', 'labels': ['INBOX']}), a.now())).lastrowid
+            db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', ('email:sam@example.org', mail, a.now()))
+        handed, sent = self.read_and_yes(said, **self.EXTRA)
+        self.assertEqual((handed['draft']['cc'], sent['missing']), (['sam@example.org'], ['the Cc sam@example.org']))
+        self.assertEqual(self.jobs(), [])
+        # One the owner started a mail thread with is a known contact, named by name: the voice is handed who they are
+        with self.store.connect() as db:
+            mail = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) '
+                              "VALUES('w','m2','gmail.message',?,'Re: Hello','',?,'h',?,1)",
+                              (a.now(), json.dumps({'from': 'Owner <owner@example.com>', 'to': 'Sam Lane <sam@example.org>', 'from_me': True, 'labels': ['SENT'], 'thread_id': 'new', 'in-reply-to': ''}), a.now())).lastrowid
+            db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', ('email:sam@example.org', mail, a.now()))
+        handed, sent = self.read_and_yes(said, **self.EXTRA)
+        self.assertEqual(handed['draft']['cc'], ['Sam Lane <sam@example.org>'])
+        self.assertEqual(sent['status'], 'queued')
+
+    def test_an_amount_or_a_not_must_be_said_as_written(self):
+        body = 'Hi Dana, Thursday works. The deposit of €2,500 goes out tomorrow, not today. See you then.'
+        for why, said in (('the number 2500', 'The deposit goes out tomorrow, not today.'),
+                          ('the number 2500', 'The deposit of 2,800 euros goes out tomorrow, not today.'),
+                          ('a "not"', 'The deposit of 2,500 euros goes out tomorrow, today.')):
+            with self.subTest(said=said):
+                sent = self.read_and_yes('To Dana, re Offsite: Hi Dana, Thursday works. ' + said + ' See you then.', body=body)[1]
+                self.assertEqual(sent['status'], 'not_read')
+                self.assertIn(why, sent['missing'])
+        added = self.read_and_yes('To Dana, re Offsite: Hi Dana, Thursday does not work for me.', body='Hi Dana, Thursday works for me.')[1]
+        self.assertIn('a "not" that isn’t in the draft', added['missing'])
+        self.assertEqual(self.jobs(), [])
+        # Read the way people say it: the amount in words, the greeting and the lead-in around it
+        natural = 'Here it is. To Dana, re Offsite: Thursday works. The deposit of two thousand five hundred euros goes out tomorrow, not today. See you then.'
+        self.assertEqual(self.read_and_yes(natural, body=body)[1]['status'], 'queued')
+
+    def test_missed_twice_the_draft_waits_on_the_screen(self):
+        self.ready_draft(**self.EXTRA)
+        talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+        for status in ('not_read', 'to_screen'):
+            self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1', 'read': True})
+            self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': self.READ + 'With Sam at example dot org in copy and the quote PDF. Send this reply to Dana by email?'})
+            self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
+            sent = self.act('talk_send', {'id': talk_id})
+            self.assertEqual((sent['status'], sent['missing']), (status, ['the Bcc audit@example.net']))
+        self.assertIn('It’s on the screen for you to check and send.', sent['say'])
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}),
+                         {'error': 'This draft was read out twice without all of it. The owner reviews it on the screen.'})
+        self.assertEqual(self.jobs(), [])
+        # Seen on screen in full, it goes by voice again (only asked)
+        self.act('draft_seen', {'suggestion_id': SID, 'revision': 'r1', 'to': ['dana@example.com'], 'subject': 'Re: Offsite', 'body': self.DRAFT['body']})
+        self.assertTrue(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['seen'])
+
+    def test_text_that_turns_around_on_screen_never_goes_by_voice(self):
+        self.ready_draft(body='Hi Dana, the invoice is in invoice\u202efdp.exe')
+        talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+        self.assertIn('can’t be read aloud', self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['error'])
+
+    def test_a_text_too_long_to_read_is_reviewed_on_screen(self):
+        body = 'Hi Dana, ' + 'the plan stays as agreed. ' * 170 + 'PS: we cancel the contract.'
+        self.ready_draft(body=body)
+        talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}),
+                         {'error': 'This draft is too long to read aloud. The owner reviews it on the screen.'})
+        self.ready_draft(to=['p%d@example.com' % n for n in range(15)], cc=['c%d@example.com' % n for n in range(6)], to_name='')
+        self.assertIn('too many people', self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['error'])
+        self.assertEqual(self.jobs(), [])
+        # Seen on screen in full, it needn't be read: only asked
+        self.ready_draft(body=body)
+        self.assertEqual(self.act('draft_seen', {'suggestion_id': SID, 'revision': 'r1', 'to': ['dana@example.com'], 'subject': 'Re: Offsite', 'body': body}), {'ok': True})
+        self.assertTrue(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['seen'])
+
+    def test_a_chat_message_names_who_it_goes_to(self):
+        self.ready_draft(kind='linkedin', to=None, subject=None, to_name='Robin Park', conversation_id='c1', body='Robin, the deck is in.')
+        talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
+        asked = self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})
+        self.assertEqual(asked['question'], 'Send this message to Robin on LinkedIn?')
+        self.assertEqual(asked['draft']['to'], ['Robin'])
+
     def batch(self):
         """Three ready to-dos, one draft each: Dana's and Kim's seen on screen, Robin's not."""
         drafts = {SID: {**self.DRAFT}, 'b' * 16: {**self.DRAFT, 'to': ['kim@example.com'], 'to_name': 'Kim Lee', 'body': 'Hi Kim, booked.', 'revision': 'r2'},
@@ -1171,6 +1295,24 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'not_read')
         self.assertEqual(self.jobs(), [])
         self.assertIn('error', self.act('talk_ask_send', {'id': talk_id, 'ids': ids + ['e' * 16, 'f' * 16, '0' * 16]}))   # at most 5
+
+    def test_send_all_checks_each_draft_on_its_own_reading(self):
+        # Two unseen drafts read in one turn: each person goes with their own text, not the other's
+        drafts = {SID: {**self.DRAFT, 'body': 'Your contract ends on 31 March.'},
+                  'b' * 16: {**self.DRAFT, 'to': ['kim@example.com'], 'to_name': 'Kim Lee', 'body': 'Welcome aboard, the desk is ready.', 'revision': 'r2'}}
+        with self.store.connect() as db:
+            for sid, d in drafts.items():
+                db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(d), sid))
+        for first, second, status in (('Kim', 'Dana', 'not_read'), ('Dana', 'Kim', 'queued')):
+            with self.subTest(first=first):
+                talk_id = self.act('talk_start', {'main': True})['id']
+                asked = self.act('talk_ask_send', {'id': talk_id, 'ids': list(drafts)})
+                self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'First, to %s, re Offsite: Your contract ends on 31 March. '
+                         'Then to %s, re Offsite: Welcome aboard, the desk is ready. %s' % (first, second, asked['question'])})
+                self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes, send them.'})
+                self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], status)
+                self.act('talk_end', {'id': talk_id})
+        self.assertEqual(len(self.jobs()), 2)
 
     def test_yes_without_a_question_sends_nothing(self):
         self.ready_draft()
@@ -1264,6 +1406,11 @@ class Api(unittest.TestCase):
         self.assertEqual(asked['draft']['to'], ['dana@example.com', 'kim@example.com'])   # every recipient, read out
         self.assertIn('Hi Dana, Thursday works.', asked['draft']['text'])
         self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': self.READ + 'Send this reply to dana@example.com and 1 more by email?'})
+        self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'not_read')    # the second person never named
+        self.act('talk_ask_send', {'id': talk_id})
+        self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': 'To dana at example dot com and kim@example.com, re Offsite: '
+                 'Hi Dana, Thursday works. See you then. Send this reply to dana@example.com and 1 more by email?'})
         self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
         self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
         self.assertEqual(self.jobs()[0]['revision'], 'r1')   # the revision it pinned, nothing else
