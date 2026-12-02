@@ -70,15 +70,20 @@ ENV_VARIANTS = {'.local', '.production', '.prod', '.development', '.dev', '.stag
 SECRET_DIRS = {'keyring', 'credentials', '.ssh', '.gnupg', 'signal-keys'}
 SECRET_FILE = re.compile(r'^openclaw.*\.json$')
 # A key in a form nothing else takes, in any file: a private key spelled out (PEM), a token with a provider's own prefix,
-# a private key or AWS secret with its value, an env-style NAME_KEY=value line, a JSON access_token, api_key, client_secret
-# or password with a long value (also inside an escaped JSON string, as transcripts keep them), an Authorization: Bearer
+# a private key or AWS secret with its value, an env-style NAME_KEY=value line or a YAML api_key: whose value looks real,
+# a JSON access_token, refresh_token, api_key, apiKey, botToken, client_secret or password with a long value (also inside
+# an escaped JSON string, as transcripts keep them), an Authorization: Bearer
+# A real value: it has a digit, and is not a sample (POSTGRES_PASSWORD=postgres, API_KEY=your_api_key_here, changeme1)
+REAL_VALUE = rb'(?![$<{])(?=[^\s"\'\\]*[0-9])(?!(?i:your[_-]|example|sample|changeme|placeholder|dummy|xxxx))'
 KEY_SHAPED = re.compile(
     rb'-----BEGIN [A-Z ]*PRIVATE KEY-----'
-    rb'|\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-(?=[A-Za-z0-9_\-]*[0-9])[A-Za-z0-9_\-]{20,}'
+    rb'|\b(?:gh[oprsu]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-(?=[A-Za-z0-9_\-]*[0-9])[A-Za-z0-9_\-]{20,}'
+    rb'|[sr]k_live_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_\-]{35}|[0-9]{8,10}:AA[A-Za-z0-9_\-]{33}|xapp-[A-Za-z0-9\-]{20,}|hf_[A-Za-z0-9]{30,}'
     rb'|xox[abp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}\b|ntn_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_\-]{20,})'
     rb'|(?i:private[_-]?key|aws_secret_access_key)\\?["\']?\s*[:=]\s*\\?["\']?[A-Za-z0-9_\-./+]{20,}'
-    rb'|(?:^|\\n|[\s"\'])(?:export[ \t]+)?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*=(?![$<{])[^\s"\'\\]{8,}'
-    rb'|\\?"(?:access_token|api_key|client_secret|password)\\?"\s*:\s*\\?"[^"\\\s]{12,}\\?"'
+    rb'|(?:^|\\n|[\s"\'])(?:export[ \t]+)?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*=' + REAL_VALUE + rb'[^\s"\'\\]{8,}'
+    rb'|(?:^|\\n)[ \t]*api_key:[ \t]*["\']?' + REAL_VALUE + rb'[A-Za-z0-9_\-./+]{12,}'
+    rb'|\\?"(?:access_token|refresh_token|api_key|apiKey|botToken|client_secret|password)\\?"\s*:\s*\\?"[^"\\\s]{12,}\\?"'
     rb'|(?i:authorization)\\?["\']?\s*[:=]\s*\\?["\']?(?i:bearer)[ \t]+[A-Za-z0-9_\-.=+/]{20,}', re.MULTILINE)
 # A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say).
 # Not a token in a link (an unsubscribe link's ?token=): the name must not follow a ? or &.
