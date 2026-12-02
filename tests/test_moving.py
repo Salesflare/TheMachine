@@ -196,6 +196,19 @@ class Moving(unittest.TestCase):
         ('pem.jsonl', '{"text": "' + PEM.format('EC') + '\\nMHcC"}\n', True),
         ('env.jsonl', '{"text": "cat .env\\nSTRIPE_API_KEY=abcdefgh01234567\\n"}\n', True),
         ('json.jsonl', '{"text": "{\\"client_secret\\": \\"abcdefgh01234567\\"}"}\n', True),
+        ('gho.jsonl', '{"text": "' + 'gh' + 'o_' + 'a1B2c3D4' * 4 + 'e5F6"}\n', True),
+        ('ghs.jsonl', '{"text": "' + 'gh' + 's_' + 'a1B2c3D4' * 4 + 'e5F6"}\n', True),
+        ('stripe.jsonl', '{"text": "' + 's' + 'k_live_' + 'abcdefghij0123456789"}\n', True),
+        ('restricted.jsonl', '{"text": "' + 'r' + 'k_live_' + 'abcdefghij0123456789"}\n', True),
+        ('google.jsonl', '{"text": "' + 'AI' + 'za' + 'Sy' + 'a1b2c3d4e5' * 3 + 'xyz"}\n', True),
+        ('telegram.jsonl', '{"text": "bot ' + '123456789' + ':' + 'AA' + 'a1b2c3d4e5' * 3 + 'xyz"}\n', True),
+        ('slack-app.jsonl', '{"text": "' + 'xa' + 'pp-' + '1-A0123456789-abcdefghij"}\n', True),
+        ('hugging.jsonl', '{"text": "' + 'h' + 'f_' + 'abcdefghij' * 3 + 'ABCD"}\n', True),
+        ('refresh.jsonl', '{"text": "{\\"refresh_token\\": \\"abcdefgh01234567\\"}"}\n', True),
+        ('bot.jsonl', '{"botToken": "' + 'abcdefgh' + '01234567"}\n', True),
+        ('camel.jsonl', '{"apiKey": "' + 'abcdefgh' + '01234567"}\n', True),
+        ('yaml.log', 'config:\n  api_key: ' + 'abcdefgh' + '01234567\n', True),
+        ('yaml.jsonl', '{"text": "cat app.yaml\\napi_key: ' + 'abcdefgh' + '01234567\\n"}\n', True),
         ('auth.jsonl', '{"text": "Authorization: Bearer abcdefghij0123456789abcd"}\n', True),
         ('big-end.log', FILLER + ENV_LINE, True), ('big-start.log', ENV_LINE + FILLER, True),
         ('README.md', '# Invoices\n\nRun it with make. It reads the inbox.\n', False),
@@ -207,6 +220,12 @@ class Moving(unittest.TestCase):
         ('unsubscribe.jsonl', '{"text": "https://news.example.test/u?token=abcdefghijklmnopqrstuvwxyz0123"}\n', False),
         ('code.jsonl', '{"text": "token = get_access_token()\\napi_key = settings.api_key_for_the_account_owner\\n"}\n', False),
         ('code.log', 'token: abcdefghijklmnopqrstuvwxyz0123 refreshed\n', False),
+        # samples in coding transcripts: a value with no digit, or a placeholder
+        ('compose.jsonl', '{"text": "environment:\\n  POSTGRES_PASSWORD=postgres\\n"}\n', False),
+        ('readme.jsonl', '{"text": "cp .env.example .env\\nAPI_KEY=your_api_key_here\\nSECRET_KEY=changeme123\\n"}\n', False),
+        ('template.jsonl', '{"text": "OPENAI_API_KEY=<your key>\\nGITHUB_TOKEN=${GITHUB_TOKEN}\\nAPI_TOKEN=xxxxxxxx1\\n"}\n', False),
+        ('yaml-sample.log', 'api_key: your_api_key_here\napi_key: example-key-123456\n', False),
+        ('paging.jsonl', '{"nextPageToken": "' + 'CAoQAA' + '0123456789abc", "pageToken": "' + 'CAoQAA' + '0123456789abc"}\n', False),
     ]
 
     def test_keys_by_name_and_by_what_they_say_in_every_folder(self):
