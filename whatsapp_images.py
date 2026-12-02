@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import hashlib
 import json
 import re
 import secrets
@@ -88,6 +89,10 @@ def ensure(db):
     if 'voice_since' not in {r[1] for r in db.execute('PRAGMA table_info(whatsapp_photo_prefs)')}:
         db.execute('ALTER TABLE whatsapp_photo_prefs ADD COLUMN voice_since TEXT')
     db.execute('UPDATE whatsapp_photo_prefs SET voice_since=? WHERE read=1 AND voice_since IS NULL', (timeutil.now(),))
+    # Messages whose photo or voice note the owner's exclusions left out once what it said was joined in (left_out):
+    # no content, only which message and under which rules, so the next sync's reread doesn't queue it again
+    db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_media_left_out(
+        account_id TEXT NOT NULL,source_id TEXT NOT NULL,rules TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(account_id,source_id))''')
 
 
 def folder(config):
@@ -170,16 +175,57 @@ def message_of(db, account_id, source_id):
     return found[0] if found else None
 
 
-def note(db, account, events, raws, stamp):
+def live(db, account_id, source_id):
+    """The kept message of a photo or voice note as stored now ({'id', 'version', 'kind', 'title', 'body',
+    'metadata'}), or None: what the owner's exclusions are checked on right before each step (Store.left_out)."""
+    row = db.execute('SELECT id,version,kind,title,body,metadata FROM events WHERE account_id=? AND source_id=? AND deleted=0',
+                     (account_id, source_id)).fetchone()
+    if not row:
+        return None
+    try:
+        metadata = json.loads(row['metadata'] or '{}')
+    except (TypeError, ValueError):
+        metadata = {}
+    return {'id': row['id'], 'version': row['version'], 'kind': row['kind'], 'title': row['title'] or '', 'body': row['body'] or '',
+            'metadata': metadata if isinstance(metadata, dict) else {}}
+
+
+LEFT_OUT_DAYS = 90  # a left-out mark outlives every reread window a sync uses (bootstrap_days, 7 by default)
+
+
+def rules_key(rules):
+    """A mark of a connection's exclusion rules as they are now, without their text: a left-out mark holds only while it
+    is the same."""
+    return hashlib.sha256(json.dumps(rules or [], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def suppress(db, account_id, source_id, rules, stamp):
+    """A message left out with what its photo or voice note said joined in: noted so no later sync queues it again
+    (note, whatsapp_voice.note) while the rules stay as they are. Content-free: which message, which rules, when."""
+    db.execute('INSERT INTO whatsapp_media_left_out(account_id,source_id,rules,at) VALUES(?,?,?,?) ON CONFLICT(account_id,source_id) '
+               'DO UPDATE SET rules=excluded.rules,at=excluded.at', (account_id, source_id, rules_key(rules), stamp))
+
+
+def suppressed(db, account_id, rules):
+    """The messages of a connection left out under its rules as they are now (suppress). Marks made under other rules go:
+    a changed rule may keep them now."""
+    db.execute('DELETE FROM whatsapp_media_left_out WHERE account_id=? AND rules<>?', (account_id, rules_key(rules)))
+    return {r[0] for r in db.execute('SELECT source_id FROM whatsapp_media_left_out WHERE account_id=?', (account_id,))}
+
+
+def note(db, account, events, raws, stamp, rules=None):
     """After a sync stored its page: each new photo of a chat that qualifies, whose message was kept, is noted for the
     worker. A message left out (the owner's exclusions, a forgotten person) is never noted, so the next sync can't note
-    it again after the sweep took it. raws: the wacli rows by source_id. Returns how many it noted."""
+    it again after the sweep took it; nor is one left out once its photo's reading was joined in (suppressed, under
+    rules: the connection's exclusions as the store has them). raws: the wacli rows by source_id. Returns how many it
+    noted."""
     if account.get('shared'):
         return 0
     chosen, sides, noted = prefs(db, account['id']), {}, 0
     if not chosen['read']:
         return 0
     have = {r[0] for r in db.execute('SELECT source_id FROM whatsapp_photos WHERE account_id=?', (account['id'],))}
+    have |= suppressed(db, account['id'], rules)
     for event in events:
         if event['source_id'] in have or event['deleted'] or not is_photo(raws.get(event['source_id'])):
             continue
@@ -280,9 +326,20 @@ def keep(db, config, row, data, mime, stamp):
 
 def forget(db, config, row):
     """A photo not yet read that the switches no longer take (Read photos, or Also in personal chats, turned off since
-    it was noted): it goes, with its kept file, and its message stays as it was."""
-    if db.execute("DELETE FROM whatsapp_photos WHERE id=? AND status IN ('waiting','kept')", (row['id'],)).rowcount:
+    it was noted): its kept file goes and its message stays as it was. Its row stays, 'dropped', without the file's
+    details, so turning the switch on again never queues it again; it goes with its message (sweep)."""
+    if db.execute("UPDATE whatsapp_photos SET status='dropped',mime=NULL,size=NULL,updated_at=? WHERE id=? AND status IN ('waiting','kept')",
+                  (timeutil.now(), row['id'])).rowcount:
         (folder(config) / row['id']).unlink(missing_ok=True)
+
+
+def media_gone(db, config, account_id, source_ids):
+    """Messages taken out (the owner's exclusions, a forgotten person): their photos go now, file, description and
+    all (their voice notes: whatsapp_voice.media_gone)."""
+    for source_id in set(source_ids):
+        for (photo,) in db.execute('SELECT id FROM whatsapp_photos WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchall():
+            db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
+            (folder(config) / photo).unlink(missing_ok=True)
 
 
 def drop_unwanted(db, config, account):
@@ -373,8 +430,13 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None
-    if outputs and isinstance(seen, dict):
+    if isinstance(answer, dict) and isinstance(seen, dict):  # what answered, and what it used when OpenClaw says so
         seen.update({key: answer.get(key) for key in ('provider', 'model') if isinstance(answer.get(key), str)})
+        usage = answer.get('usage') if isinstance(answer.get('usage'), dict) else {}
+        for key, names in (('tokens_in', ('input', 'input_tokens')), ('tokens_out', ('output', 'output_tokens'))):
+            count = next((usage[n] for n in names if type(usage.get(n)) is int), None)
+            if count is not None:
+                seen[key] = count
     said = ' '.join(str(o.get('text') or '').strip() for o in outputs or [] if isinstance(o, dict)).strip()
     return parse(said) if said else None
 
@@ -440,6 +502,9 @@ def sweep(db, config, accounts, settled=None):
         db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
         (folder(config) / photo).unlink(missing_ok=True)
     portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM whatsapp_photos')})  # rows that went without their file
+    # left-out marks (suppress) of removed connections, and those past every reread window
+    db.execute('DELETE FROM whatsapp_media_left_out WHERE account_id NOT IN (SELECT value FROM json_each(?)) OR at<?',
+               (json.dumps(ids), (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=LEFT_OUT_DAYS)).isoformat()))
     key = getattr(db, 'sealer', None)
     seal = key if key and message_seal.is_protected(db) else None
     if key:

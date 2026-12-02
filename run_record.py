@@ -147,6 +147,22 @@ def open_attempt(db, run_id, at, asked=None, reported=None, fallback=None):
     return number
 
 
+def end_attempt(db, run_id, attempt, status, at, fail_reason='', reported=None, tokens_in=None, tokens_out=None):
+    """One try of a run that makes its tries itself ended (a photo's routes, run_stamp.tried): its outcome, a fixed code
+    when it failed, what the runner said ran and what it used. False for a try that isn't kept or had ended."""
+    reported = reported or {}
+    said = [_word(reported.get(k), UNKNOWN) for k in ('provider', 'model')]
+    code = fail_reason if CODE.fullmatch(str(fail_reason or '')) else ('other' if fail_reason else '')
+    done = db.execute("UPDATE run_attempts SET status=?,fail_reason=?,finished_at=?,"
+                      "provider=CASE WHEN ?<>'unknown' THEN ? ELSE provider END,model=CASE WHEN ?<>'unknown' THEN ? ELSE model END,"
+                      "basis=CASE WHEN ?<>'unknown' OR ?<>'unknown' THEN 'reported' ELSE basis END WHERE run_id=? AND attempt=? AND finished_at IS NULL",
+                      (_word(status, UNKNOWN), code, at, said[0], said[0], said[1], said[1], *said, str(run_id), int(attempt))).rowcount == 1
+    for column, count in (('tokens_in', tokens_in), ('tokens_out', tokens_out)):
+        if done and isinstance(count, int) and not isinstance(count, bool) and count > 0:
+            db.execute(f'UPDATE run_attempts SET {column}=? WHERE run_id=? AND attempt=?', (count, str(run_id), int(attempt)))
+    return done
+
+
 def report(db, run_id, at, provider=None, model=None, tokens_in=None, tokens_out=None):
     """What the runner says ran. The first report fills the open attempt; a different provider or model after that is
     a new attempt, marked as a fallback. Returns the attempt it is on, or None for a run that isn't kept."""

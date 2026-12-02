@@ -1091,30 +1091,44 @@ class SyncApp:
         """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""
         return WhatsApp(self.config, account)
 
-    def whatsapp_photo_event(self, account_id, source_id):
+    def whatsapp_photo_event(self, account_id, source_id, version=None):
         """A message whose photo was kept or read, with the photo joined in (whatsapp_images.with_photo), the way its next
-        sync builds it: a new version, so the review reads what the photo says."""
+        sync builds it: a new version, so the review reads what the photo says. version: the message's version the
+        photo was checked on; another one since (a sync joined the photo in itself) is left as it is."""
         with self.store.connect() as db:
-            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted FROM events WHERE account_id=? AND source_id=?',
+            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted,version FROM events WHERE account_id=? AND source_id=?',
                              (account_id, source_id)).fetchone()
             photo = db.execute('SELECT * FROM whatsapp_photos WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-        if not row or not photo or row['kind'] != 'whatsapp.message':
+        if not row or not photo or row['kind'] != 'whatsapp.message' or (version is not None and row['version'] != version):
             return False
         event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
                  'body': whatsapp_images.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': bool(row['deleted'])}
         self.store.commit_page(account_id, None, [whatsapp_images.with_photo(event, dict(photo))], record_sync=False)
-        return True
+        return self.whatsapp_media_kept(account_id, source_id, row['deleted'])
 
-    def whatsapp_voice_event(self, account_id, source_id):
+    def whatsapp_voice_event(self, account_id, source_id, version=None):
         """A message whose voice note was written down, with what was said joined in (whatsapp_voice.with_voice), the
-        way its next sync builds it: a new version, so the review reads what was said."""
+        way its next sync builds it: a new version, so the review reads what was said. version: as whatsapp_photo_event."""
         with self.store.connect() as db:
-            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted FROM events WHERE account_id=? AND source_id=?',
+            row = db.execute('SELECT kind,occurred_at,title,body,metadata,deleted,version FROM events WHERE account_id=? AND source_id=?',
                              (account_id, source_id)).fetchone()
             note = db.execute('SELECT * FROM whatsapp_voice_notes WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-        if not row or not note or row['kind'] != 'whatsapp.message' or row['deleted']:
+        if not row or not note or row['kind'] != 'whatsapp.message' or row['deleted'] or (version is not None and row['version'] != version):
             return False
         event = {'account_id': account_id, 'source_id': source_id, 'kind': row['kind'], 'occurred_at': row['occurred_at'], 'title': row['title'],
                  'body': whatsapp_voice.base_body(row['body']), 'metadata': json.loads(row['metadata']), 'deleted': False}
         self.store.commit_page(account_id, None, [whatsapp_voice.with_voice(event, dict(note))], record_sync=False)
-        return True
+        return self.whatsapp_media_kept(account_id, source_id, False)
+
+    def whatsapp_media_kept(self, account_id, source_id, deleted):
+        """After a message was stored with what its photo or voice note says: True when it was kept. Left out by it (a
+        text rule of the owner's that matches the description or what was said), the message is gone, so its photo and
+        voice note go too, and it is marked left out under the rules as they are (whatsapp_images.suppress): no sync
+        queues it again until they change."""
+        with self.store.connect() as db:
+            if deleted or whatsapp_images.message_of(db, account_id, source_id):
+                return True
+            whatsapp_images.media_gone(db, self.config, account_id, [source_id])
+            whatsapp_voice.media_gone(db, account_id, [source_id])
+            whatsapp_images.suppress(db, account_id, source_id, (getattr(self.store, 'exclusions', None) or {}).get(account_id), now())
+        return False

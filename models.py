@@ -180,11 +180,46 @@ def small_model(config):
     main = openclaw_model(config) or ''
     provider = main.partition('/')[0]
     if main and chat_model.claude_code(config, main):
-        return f'{provider}/haiku', 'off'  # Claude Code's print mode: OpenClaw's allowlist doesn't apply
+        # Claude Code's print mode: OpenClaw's allowlist doesn't apply. The main model's provider form only when that
+        # form takes Claude Code's route too: an `anthropic/*` main pinned to it alone would send `anthropic/haiku` past it
+        haiku = f'{provider}/haiku'
+        return (haiku if chat_model.claude_code(config, haiku) else 'claude-cli/haiku'), 'off'
     name = SMALL_MODELS.get(provider)
     if not name or not chat_model.allowed(config, f'{provider}/{name}'):
         return None
     return f'{provider}/{name}', 'low'
+
+
+def _openclaw_json(config):
+    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def image_route(config):
+    """The image models the owner chose in OpenClaw (`agents.defaults.imageModel`: its primary, then its fallbacks),
+    as `provider/model` refs; [] when none is set."""
+    chosen = ((_openclaw_json(config).get('agents') or {}).get('defaults') or {}).get('imageModel')
+    refs = [chosen] if isinstance(chosen, str) else [chosen.get('primary'), *(chosen.get('fallbacks') or [])] if isinstance(chosen, dict) else []
+    return list(dict.fromkeys(r.strip() for r in refs if isinstance(r, str) and '/' in r.strip()))
+
+
+def takes_images(config, ref):
+    """Whether a model is known here to read images: one the owner chose for images (image_route), a Claude model on
+    Claude Code's route (every Claude model reads them), or one whose entry in openclaw.json's `models.providers` lists
+    image input. Anything else is not known to, and is not asked to read a photo."""
+    import chat_model  # a leaf, as in small_model
+    if not ref or '/' not in ref:
+        return False
+    if ref in image_route(config) or chat_model.claude_code(config, ref):
+        return True
+    provider, _, name = ref.partition('/')
+    entry = ((_openclaw_json(config).get('models') or {}).get('providers') or {}).get(provider)
+    found = next((m for m in (entry or {}).get('models') or () if isinstance(m, dict) and m.get('id') == name), None) if isinstance(entry, dict) else None
+    return bool(found) and 'image' in (found.get('input') or ())
 
 
 def has_model(config=None, wait=True, answered=None, unknown=True):

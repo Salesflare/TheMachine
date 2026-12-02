@@ -315,7 +315,8 @@ def sync_whatsapp(store, config, account, source=None):
                  upstream_live_sync='Not established by a successful local read',
                  coverage='Seven-day reread of existing synced store. No network sync, backfill or media download by this collector.')
     store.commit_page(account['id'], state, events)
+    rules = (getattr(store, 'exclusions', None) or {}).get(account['id'])
     with store.connect() as db:  # new photos and voice notes, only of the messages the page kept (whatsapp_images.note)
-        whatsapp_images.note(db, account, events, raws, now())
-        whatsapp_voice.note(db, account, events, raws, now())
+        whatsapp_images.note(db, account, events, raws, now(), rules)
+        whatsapp_voice.note(db, account, events, raws, now(), rules)
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}

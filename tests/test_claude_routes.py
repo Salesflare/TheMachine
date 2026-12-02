@@ -238,8 +238,28 @@ class Workers(unittest.TestCase):
             self.app.whatsapp_photo_step(late)
             self.assertEqual(late.calls, [])  # left as it was
         with self.store.connect() as db:
-            runs = db.execute("SELECT r.status,a.fail_reason,r.started_at FROM runs r JOIN run_attempts a ON a.run_id=r.id WHERE r.kind='photo'").fetchall()
-        self.assertEqual([tuple(r)[:2] for r in runs], [('failed', 'no_answer')] * whatsapp_images.TRIES)
+            runs = db.execute("SELECT r.status,a.fail_reason FROM runs r JOIN run_attempts a ON a.run_id=r.id AND a.attempt=1 WHERE r.kind='photo'").fetchall()
+            tries = db.execute("SELECT a.asked_provider,a.asked_model,a.status,a.fail_reason FROM run_attempts a JOIN runs r ON a.run_id=r.id "
+                               "WHERE r.kind='photo' ORDER BY r.started_at,a.attempt").fetchall()
+        self.assertEqual([tuple(r) for r in runs], [('failed', 'no_answer')] * whatsapp_images.TRIES)
+        self.assertEqual([tuple(r) for r in tries][:3], [('claude-cli', 'haiku', 'failed', 'no_answer'), ('default', 'default', 'failed', 'no_answer'),
+                                                         (*CLAUDE.split('/'), 'failed', 'no_answer')])  # each model a try of its own
+        self.assertEqual(len(tries), 3 * whatsapp_images.TRIES)
+
+    def test_an_anthropic_main_pinned_to_claude_code_keeps_its_small_model_on_that_route(self):
+        """`anthropic/*` pinned to Claude Code with an exact main: Haiku goes by the form that is pinned, never an
+        `anthropic/haiku` that would leave Claude Code's route."""
+        import chat_model
+        import models
+        config = json.loads(Path(self.config['openclaw_config']).read_text())
+        exact = 'anthropic/claude-opus-5'
+        config['agents']['defaults']['model'] = {'primary': exact}
+        config['agents']['defaults']['models'] = {exact: {'agentRuntime': {'id': 'claude-cli'}}}
+        Path(self.config['openclaw_config']).write_text(json.dumps(config))
+        self.assertTrue(chat_model.claude_code(self.config, exact))
+        self.assertFalse(chat_model.claude_code(self.config, 'anthropic/haiku'))
+        self.assertEqual(models.small_model(self.config), ('claude-cli/haiku', 'off'))
+        self.assertEqual(self.app.whatsapp_photo_models(), ['claude-cli/haiku', None, exact])
 
     # Claude Code signs out between two of the AI's checks: the last one passed, so #2253's hold (background_pause's
     # `signin` window) isn't on yet. Everything below is the real gate: no stand-in for background_pause, the hold or

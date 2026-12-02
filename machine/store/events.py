@@ -491,6 +491,15 @@ class EventsStore:
         refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
         return [e for e in events if e['source_id'] not in hits], refs
 
+    def left_out(self, db, account, event):
+        """Whether a page would leave this event out right now (commit_page's own two checks): an owner's exclusion that
+        drops it (not a routine_recurring one, which only skips the review), or a forgotten person who sent it. What
+        is checked on a stored message right before work on what came with it (whatsapp_images_app)."""
+        if first_rule(routine_rules((getattr(self, 'exclusions', None) or {}).get(account))[0], event) is not None:
+            return True
+        return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
+                    and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
+
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
                     empty_receipt=True):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).

@@ -103,11 +103,20 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
-  A WhatsApp photo asks the main sign-in's small model first (`models.small_model`, the one the first pass sorts
-  with: GPT-6 Luna on a ChatGPT sign-in, Haiku on Claude Code), then OpenClaw's image routing, then the background
-  or main model. A photo whose read or download fails waits 10 minutes, then an hour, and after 3 tries it is left
-  as it was; each read, answered or not, is a `photo` run. A photo in a chat the owner's exclusions leave out is
-  never fetched or read.
+  A WhatsApp photo asks the image model set in OpenClaw first (`agents.defaults.imageModel`, its primary, then
+  its fallbacks), then the background model. With none set: the main sign-in's small model (`models.small_model`,
+  the one the first pass sorts with: GPT-6 Luna on a ChatGPT sign-in, Haiku on Claude Code), OpenClaw's image
+  routing, then the background model, or the main one on Claude Code. Only a model known to read images is asked
+  (`models.takes_images`: set as the image model, Claude on Claude Code, or `input` listing `image` in
+  `models.providers`), and each at most once. A photo whose download or read fails, or whose kept file is gone,
+  waits 10 minutes, then an hour, and after 3 tries it is left as it was. Each read is a `photo` run, opened before
+  the first call, with one try per model asked, so a fallback or a crash mid-call shows.
+  The owner's exclusions and forgotten people are checked again before the download, before each model and before
+  a reading is kept: a chat left out since stops the work, and the message goes with its photo and what it said. A
+  message already stored goes too once the rules change, whatever its age. A message left out only by what its
+  photo or voice note says is marked (`whatsapp_media_left_out`: which message, which rules, no content), so the
+  next sync doesn't queue it again until the rules change. A photo or voice note turned off before it was read is
+  remembered as `dropped`, so turning the switch on again doesn't queue it again.
   When one of these turns or the missed-work audit finds Claude Code signed out, it is noted as the AI's test notes it
   and the test runs again soon, so background work holds from then on: the photo waits without a try counted, and the
   audit stays due.

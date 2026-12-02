@@ -35,6 +35,7 @@ from pathlib import Path
 import file_text
 import mail_attachments
 import run_stamp
+import timeutil
 import voice_input
 import whatsapp_images
 from machine import openclaw_cli
@@ -88,16 +89,18 @@ def joined(db, account, events):
     return [with_voice(event, rows[event['source_id']]) if event['source_id'] in rows else event for event in events]
 
 
-def note(db, account, events, raws, stamp):
+def note(db, account, events, raws, stamp, rules=None):
     """After a sync stored its page: each new voice note of a chat that qualifies, sent after the switch went on, whose
-    message was kept (whatsapp_images.message_of), is noted for the worker. raws: the wacli rows by source_id. The
-    owner's own connections only. Returns how many it noted."""
+    message was kept (whatsapp_images.message_of) and not left out once what it said was joined in
+    (whatsapp_images.suppressed, under rules), is noted for the worker. raws: the wacli rows by source_id. The owner's
+    own connections only. Returns how many it noted."""
     if account.get('shared'):
         return 0
     chosen, since = whatsapp_images.prefs(db, account['id']), whatsapp_images.voice_since(db, account['id'])
     if not chosen['read'] or not since:
         return 0
     have = {r[0] for r in db.execute('SELECT source_id FROM whatsapp_voice_notes WHERE account_id=?', (account['id'],))}
+    have |= whatsapp_images.suppressed(db, account['id'], rules)
     sides, noted = {}, 0
     for event in events:
         if (event['source_id'] in have or event['deleted'] or event['occurred_at'] < since or not is_voice(raws.get(event['source_id']))
@@ -218,8 +221,16 @@ def still_wanted(db, account, row):
 
 
 def forget(db, row):
-    """A waiting voice note the switches no longer take: it goes, and its message stays as it was."""
-    db.execute("DELETE FROM whatsapp_voice_notes WHERE id=? AND status='waiting'", (row['id'],))
+    """A waiting voice note the switches no longer take: never written down, and its message stays as it was. Its row
+    stays, 'dropped', so turning the switch on again never queues it again; it goes with its message (sweep)."""
+    db.execute("UPDATE whatsapp_voice_notes SET status='dropped',updated_at=? WHERE id=? AND status='waiting'", (timeutil.now(), row['id']))
+
+
+def media_gone(db, account_id, source_ids):
+    """Messages taken out (the owner's exclusions, a forgotten person): their voice notes' text goes now (the audio
+    was never kept)."""
+    for source_id in set(source_ids):
+        db.execute('DELETE FROM whatsapp_voice_notes WHERE account_id=? AND source_id=?', (account_id, source_id))
 
 
 def drop_unwanted(db, account):
