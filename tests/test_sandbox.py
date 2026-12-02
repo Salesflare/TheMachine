@@ -72,6 +72,10 @@ class StatesTest(unittest.TestCase):
                 # the demo (recorded from all) has trips and events in Calendar, and nothing of the Notes that are gone
                 kinds = {r[0] for r in db.execute("SELECT DISTINCT kind FROM note_pages WHERE key IS NULL OR key NOT LIKE 'folder:%'")}
                 self.assertEqual(kinds, set() if state == 'fresh' else {'trip', 'event'})
+                # an owner in use has the phone app and the desktop app (Notifications' Phone and Desktop columns); fresh has neither
+                phones = db.execute('SELECT label FROM notify_app_devices').fetchall() if state != 'fresh' else []
+                robot = db.execute("SELECT count(*) FROM milestones WHERE name='desktop_app'").fetchone()[0]
+                self.assertEqual((len(phones), robot), (0, 0) if state == 'fresh' else (1, 1))
 
 
 class MeetingsTest(unittest.TestCase):
