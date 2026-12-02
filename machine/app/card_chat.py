@@ -61,7 +61,7 @@ from machine.store.cards import WROTE_AGAIN_PREFIX, use_line
 from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
-from models import background_model, claude_plan_route
+from models import background_model, claude_plan_route, job_model
 from machine.store import done_checks, message_view, outcomes, promises, result_checks
 import recurring
 import run_record
@@ -173,6 +173,8 @@ class CardChatApp:
         found = chat_model.view(self.config, self.chat_models(read=False))
         swap = background_model(self.config)
         found['background'] = '/'.join(swap) if swap else found['main']['model']  # what the top of Settings, Model names
+        drafts = job_model(self.config, 'drafts')  # drafts on a model of their own: a second row there
+        found['drafts'] = '/'.join(drafts) if drafts else None
         if swap and not chat_model.chosen(self.config):  # Help runs on the lighter model unless a model was picked
             found['help'] = chat_model.resolve(self.config, self.chat_models(read=False), {'model': '/'.join(swap)})
         return found
