@@ -461,23 +461,29 @@ def sync(store, config, account, helpers):
     since = stamp(state.get('since'))
     first = now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
     start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else first
+    # The meetings this catch-up already tried, whatever came of it (read, no summary yet as with AI Companion off, or
+    # nothing new): each is tried once per catch-up, so a backlog always moves on. Emptied when it ends: the next
+    # catch-up tries the ones without a summary again
+    tried = set(state.get('tried') or ())
     listed = source.listed(start, now)
     listed_by = 'summaries'
     if listed is None:
         # Recurring meetings and the personal room were left out before: until each has had its turn and been read,
         # runs look as far back as a first run does
         listed, listed_by = source.past(start if state.get('rooms_listed') else min(start, first), now, state.get('rooms_from', 0),
-                                        state.get('seen') or {}, state.get('failing'), first), 'past_meetings'
+                                        {**(state.get('seen') or {}), **dict.fromkeys(tried, '')}, state.get('failing'), first), 'past_meetings'
         state['failing'] = source.failing
     seen = dict(state.get('seen') or {})
+    # only the ones still to try count against the cap: read ones would otherwise hold back the rest for ever
+    todo = [(uuid, edited) for uuid, key, edited in ((u, source_id('summary', u), e) for u, e in listed)
+            if key not in tried and not (key in seen and (not edited or seen[key] == edited))]
     count = read = 0
     skipped = helpers.Skips('zoom_invalid_summary')
-    for uuid, edited in listed[:MAX_MEETINGS]:
+    for uuid, edited in todo[:MAX_MEETINGS]:
         key = source_id('summary', uuid)
-        if key in seen and (not edited or seen[key] == edited):
-            continue
         found = source.summary(uuid)
         read += 1
+        tried.add(key)
         if not isinstance(found, dict) or not found.get('meeting_uuid'):
             continue
         found_edit = str(found.get('summary_last_modified_time') or edited or found.get('summary_created_time') or '')
@@ -493,9 +499,9 @@ def sync(store, config, account, helpers):
         store.commit_page(account['id'], {**state, 'seen': seen}, events)
         count += len(events)
     skipped.check().note(state)
-    more = len(listed) > MAX_MEETINGS or getattr(source, 'cut', False)
+    more = len(todo) > MAX_MEETINGS or getattr(source, 'cut', False)
     # The checkpoint's mode says caught up or not (any other mode reads again in seconds), so how it lists stays apart
-    state.update(seen=seen, mode='incremental', listed_by=listed_by, coverage_complete=not more,
+    state.update(seen=seen, tried=sorted(tried) if more else [], mode='incremental', listed_by=listed_by, coverage_complete=not more,
                  coverage='Older Zoom summaries are still being read.' if more else 'Zoom summaries caught up.')
     if not more:
         state['since'] = now.isoformat()

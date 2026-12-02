@@ -391,11 +391,21 @@ class Source:
                             **({'member_name': name} if name else {}), **({'member_email': email} if email else {}))
         return {'id': me['id'], 'name': name, 'email': email}
 
-    def pages(self, operation, since, path):
-        """Every node of a paged read since `since`, at most MAX_PAGES pages: (nodes, complete)."""
-        found, after = [], None
-        for _ in range(MAX_PAGES):
-            data = self.call(operation, {'first': PAGE, 'after': after, 'since': since.isoformat().replace('+00:00', 'Z')})
+    def pages(self, operation, since, path, after=None):
+        """The nodes of a paged read since `since`, from `after` on, at most MAX_PAGES pages: (nodes, the cursor the next
+        run goes on from, or None at the end). A cursor kept from an earlier run that Linear no longer takes starts the
+        read over, once: at most MAX_PAGES + 1 calls."""
+        found, kept, n = [], bool(after), 0
+        while n < MAX_PAGES:
+            n += 1
+            try:
+                data = self.call(operation, {'first': PAGE, 'after': after, 'since': since.isoformat().replace('+00:00', 'Z')})
+            except self.helpers.SourceError as error:
+                if not (kept and error.category == 'linear_graphql_error'):
+                    raise
+                after, kept, n = None, False, 0
+                continue
+            kept = False
             for step in path:
                 data = (data or {}).get(step) if isinstance(data, dict) else None
             if not isinstance(data, dict):
@@ -404,8 +414,8 @@ class Source:
             info = data.get('pageInfo') or {}
             after = info.get('endCursor')
             if not info.get('hasNextPage') or not after:
-                return found, True
-        return found, False
+                return found, None
+        return found, after
 
     # ------------------------------------------------------------------------------------------- for the writes
     def one(self, operation, field, node_id):
@@ -536,17 +546,27 @@ def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
     since = stamp(state.get('since'))
-    start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
+    # A read longer than one run goes on from Linear's cursors over the same window, run after run, until both reads
+    # reach their end; only then does the window move on, to when the cycle began
+    cycle = dict(state.get('cycle') or {'at': now.isoformat()})
+    start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else stamp(cycle['at']) - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
     seen, tasks = dict(state.get('seen') or {}), dict(state.get('tasks') or {})
-    assigned, whole = source.pages('Assigned', start, ('viewer', 'assignedIssues'))
-    items, complete = source.pages('Inbox', start, ('notifications',))
-    events = assigned_events(account, owner, assigned, tasks, start) + inbox_events(account, owner, items, seen, now)
-    more = not (whole and complete)
-    state.update(seen=trim(seen, SEEN_KEEP), tasks=trim(tasks, 1000), coverage_complete=not more,
+    read, done = {}, set(cycle.get('done') or ())
+    for name, operation, path in (('assigned', 'Assigned', ('viewer', 'assignedIssues')), ('inbox', 'Inbox', ('notifications',))):
+        if name in done:
+            read[name] = []
+            continue
+        read[name], cycle[name] = source.pages(operation, start, path, cycle.get(name))
+        if not cycle[name]:
+            done.add(name)
+    cycle['done'] = sorted(done)
+    events = assigned_events(account, owner, read['assigned'], tasks, start) + inbox_events(account, owner, read['inbox'], seen, now)
+    more = len(done) < 2
+    state.update(seen=trim(seen, SEEN_KEEP), tasks=trim(tasks, 1000), coverage_complete=not more, cycle=cycle if more else None,
                  writes=sorted(writes_on(config, account, helpers, source)), provider='linear',
                  coverage='Linear catching up.' if more else 'Linear caught up.')
     if not more:
-        state['since'] = now.isoformat()
+        state['since'] = cycle['at']
     store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': len(events), 'more': more}
 

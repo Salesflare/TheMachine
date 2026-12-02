@@ -94,6 +94,34 @@ class ZoomTests(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT kind,source_id,title,body,metadata,occurred_at,version FROM events ORDER BY kind')]
 
+    def test_more_summaries_than_one_run_reads_are_each_read_once_and_the_window_moves_on(self):
+        # The cap was taken before the read ones were left out: past MAX_MEETINGS listed, the ones after it never came
+        # and every run listed the same ones again
+        many = [f'many-{i}' for i in range(zoom.MAX_MEETINGS + 15)]
+        self.listed = {'summaries': [{'meeting_uuid': u, 'summary_last_modified_time': '2026-10-23T08:50:00Z'} for u in many], 'next_page_token': ''}
+        read = []
+
+        def respond(request, timeout):
+            parts = urllib.parse.urlsplit(request.full_url).path.split('/')
+            if len(parts) == 5 and parts[2] == 'meetings' and parts[3].startswith('many-'):
+                read.append((parts[3], parts[4]))
+                if parts[4] == 'transcript':
+                    raise urllib.error.HTTPError(request.full_url, 404, 'none', {}, None)
+                return Response(json.dumps({**SUMMARY, 'meeting_uuid': parts[3]}).encode())
+            return self.respond(request, timeout)
+        patch('urllib.request.urlopen', side_effect=respond).start()
+        runs = []
+        for _ in range(5):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, False])
+        summaries = [u for u, what in read if what == 'meeting_summary']
+        self.assertEqual(sorted(summaries), sorted(many))  # each read once
+        checkpoint = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertTrue(checkpoint['coverage_complete'])
+
     def test_a_checkpoint_keeps_its_order_so_the_trim_drops_the_oldest_reads(self):
         keys = sorted((zoom.source_id('summary', f'old-{i}') for i in range(3)), reverse=True)  # oldest first, names falling
         self.store.commit_page(ACCOUNT['id'], {'since': NOW, 'mode': 'incremental', 'seen': dict.fromkeys(keys, 'read')}, [])
@@ -307,6 +335,8 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
             return Response(json.dumps({'uuid': f"o{path.split('/')[2]}==", 'start_time': '2026-10-22T08:00:00Z'}).encode())
         if path.startswith('/meetings/o87'):
             self.calls.append(url.path)
+            if getattr(self, 'companion_off', False):  # no AI Companion summary for these meetings
+                raise urllib.error.HTTPError(request.full_url, 404, 'no summary', {}, None)
             uuid = urllib.parse.unquote(urllib.parse.unquote(path.split('/')[2]))
             return Response(json.dumps({**SUMMARY, 'meeting_uuid': uuid, 'meeting_topic': 'one-off'}).encode())
         if path == f'/past_meetings/{self.WEEKLY}/instances' and self.instances_status:
@@ -425,6 +455,24 @@ class RecurringAndPersonalRoom(MatonFake, unittest.TestCase):
         self.assertTrue(self.store.checkpoint(self.account['id'])['coverage_complete'])
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE kind='zoom.summary' AND title='one-off'").fetchone()[0], self.one_offs)
+
+    def test_more_meetings_without_a_summary_than_the_cap_are_each_tried_once_per_catch_up(self):
+        # AI Companion off: none of them has a summary. They were never marked read, so the same first MAX_MEETINGS
+        # came back cut on every run and the window never moved on.
+        self.one_offs, self.companion_off = zoom.MAX_MEETINGS + 10, True
+        self.store.commit_page(self.account['id'], {'since': NOW, 'mode': 'incremental', 'seen': {}}, [])
+        runs = []
+        for _ in range(5):
+            runs.append(zoom.sync(self.store, self.config, self.account, self.helpers))
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, False])
+        tried = [c for c in self.calls if c.startswith('/zoom/v2/meetings/o87')]
+        self.assertEqual(len(tried), self.one_offs)
+        self.assertEqual(len(set(tried)), self.one_offs)  # each tried once
+        checkpoint = self.store.checkpoint(self.account['id'])
+        self.assertTrue(checkpoint['coverage_complete'])
+        self.assertEqual(checkpoint['tried'], [])  # the next catch-up tries them again, in case a summary came after all
 
     def at(self, minutes):
         when = (dt.datetime.fromisoformat(NOW) + dt.timedelta(minutes=minutes)).isoformat()

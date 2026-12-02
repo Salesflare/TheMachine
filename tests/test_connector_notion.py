@@ -351,6 +351,27 @@ class NotionTests(unittest.TestCase):
         with self.assertRaises(sources.SourceError):
             self.sync()
 
+    def test_more_edited_pages_than_one_run_reads_are_each_read_once_and_the_window_moves_on(self):
+        # More pages edited in the window than MAX_PAGES: the search ends in the first run, the rest wait in the queue.
+        # Searching again on the next run brought back the pages already read, so the queue never emptied and the
+        # same pages were read every few seconds.
+        extra = {f'{i:032x}': page(f'{i:032x}', f'Page {i}', OTHER, edited=f'2026-11-15T{8 + i // 60:02d}:{i % 60:02d}:00.000Z')
+                 for i in range(1, notion.MAX_PAGES + 15)}
+        self.api.pages.update(extra)
+        runs = []
+        for _ in range(5):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, False])
+        self.assertEqual([r for r in self.api.requests if r[1] == 'search'], [('POST', 'search')])  # one search for the window
+        # each page's comments read once (and the two blocks of the owner's own page): no page read twice
+        self.assertEqual(self.api.requests.count(('GET', 'comments')), len(self.api.pages) + len(self.api.blocks[MINE]))
+        checkpoint = self.store.checkpoint(self.account['id'])
+        self.assertIsNone(checkpoint['cycle'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertTrue(checkpoint['coverage_complete'])
+
     def test_a_search_cursor_notion_no_longer_takes_starts_the_search_over_once(self):
         self.store.commit_page(self.account['id'], {'cycle': {'at': '2026-11-16T11:00:00+00:00', 'cursor': 'run-out', 'pending': []}}, [])
         self.api.fail[('POST', 'search', 'run-out')] = 400
