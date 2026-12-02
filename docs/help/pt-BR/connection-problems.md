@@ -33,4 +33,4 @@ O número exibido em **Conexões** conta apenas as fontes que precisam da sua aj
 
 No seu próprio computador, `assistant doctor` verifica todas as fontes e informa como resolver cada problema.
 
-Ainda não conseguiu resolver? Veja [Falar com o suporte](get-support.md).
+Ainda não conseguiu resolver? Veja [Fale com o suporte](get-support.md).

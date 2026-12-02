@@ -6,104 +6,104 @@ covers: tab:fleet, network
 code: fleet.py, network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: c8c567c70df23b40
+translated: c4daf06cbaa88e9d
 ---
 Met een Fleet kan je Machine samenwerken met de Machines van je team, familie of vrienden via The Machine Network. Alles wat ze elkaar vertellen, is end-to-end versleuteld. Je Machine antwoordt alleen volgens jouw regels.
 
-## Soorten Fleets
+## Soorten Fleet
 
-- **Werk-Fleet**: je team. Draag werk over, vraag wie iemand kent, krijg introducties en ontvang een teambrief.
-- **Familie-Fleet**: voor maximaal 6 mensen. Gedeelde to-do's en plannen, en vragen aan elkaars Machine wanneer iedereen tijd heeft. Gratis; voor gehoste Machines geldt een familieprijs. Bekijk [Familie](family.md).
+- **Werk-Fleet**: je team. Draag werk over, vraag wie iemand kent, vraag om introducties en ontvang een teambriefing.
+- **Familie-Fleet**: maximaal 6 personen. Deel to-do's en plannen als iedereen tijd heeft en stel vragen aan elkaars Machine. Gratis; voor gehoste Machines geldt een familietarief. Bekijk [Familie](family.md).
 - **Vrienden**: iedereen op The Machine, één voor één. Gratis. Bekijk [Vrienden](friends.md).
 
 ## Het Fleet-tabblad
 
-Het verschijnt zodra je deelneemt aan een Fleet. Je ziet een paneel voor elke Fleet, gevolgd door Vrienden, Network, Delen en Activiteit. Eigenaren en admins zien ook **Beheren**. Een Werk-Fleet die zijn Graph deelt, heeft ook **Wat gedeeld wordt**.
+Dit tabblad verschijnt zodra je lid bent van een Fleet. Je ziet een deelvenster voor elke Fleet, gevolgd door Vrienden, Network, Delen en Activiteit. Eigenaren en beheerders zien ook **Beheren**. Een Werk-Fleet die zijn Graph deelt, heeft ook **Wat gedeeld wordt**.
 
-## Wat het kost, een Fleet verlaten en een Fleet starten
+## Kosten, een Fleet verlaten en een Fleet starten
 
-Onder de naam van elke Fleet toont **Wat het kost** de beschikbare plekken, wie voor je Machine betaalt en, voor de eigenaar, de betaalkaart en facturen van de Fleet. Met **Deze Fleet verlaten** verlaat je de Fleet. Een eigenaar draagt de Fleet eerst over aan iemand anders. Met **Nog een Fleet starten** start je een nieuwe Fleet.
+Onder de naam van elke Fleet laat **Wat het kost** zien hoeveel plaatsen er zijn, wie voor je Machine betaalt en, voor de eigenaar, welke kaart en facturen bij de Fleet horen. Met **Deze Fleet verlaten** verlaat je de Fleet. Een eigenaar draagt het eigenaarschap eerst aan iemand anders over. Met **Nog een Fleet starten** start je een nieuwe Fleet.
 
-Elke optie opent het betreffende onderdeel van je account. Als de prijs verandert, zie je eerst het bedrag dat je moet bevestigen. Op een zelfgehoste Machine openen ze je account in een nieuw tabblad, waar je inlogt.
+Elk van deze opties opent de betreffende stap in je account. Als de prijs verandert, zie je eerst het bedrag dat je moet bevestigen. Op een zelfgehoste Machine openen ze je account in een nieuw tabblad, waar je inlogt.
 
-Als je een Werk-Fleet verlaat, verwijdert je Machine de werkgegevens van dat bedrijf en de inzichten die het daaruit heeft opgedaan. Inzichten die alleen gaan over hoe je werkt en niets over het bedrijf noemen, blijven 7 dagen staan onder **Van werk dat je hebt verlaten** bij Inzichten. Je kunt ze houden of verwijderen. Twijfelgevallen worden samen met de rest verwijderd.
+Als je een Werk-Fleet verlaat, verwijdert je Machine de werkgegevens van dat bedrijf en wat hij daarvan heeft geleerd. Inzichten die alleen gaan over hoe je werkt en niets over het bedrijf noemen, staan 7 dagen onder **Van werk dat je hebt verlaten** bij Leren. Je kunt ze houden of verwijderen. Onzekere inzichten worden samen met de rest verwijderd.
 
-## Je Fleet vragen stellen
+## Je Fleet vragen
 
-Vraag "wie kent iemand bij Acme?" via het Fleet-tabblad, of gebruik **De Fleet vragen** bij een organisatie in de [Graph](graph.md). De Machine van elke teamgenoot antwoordt volgens diens eigen deelregels en vraagt het eerst aan diegene als de regel dat voorschrijft.
+Vraag 'wie kent iemand bij Acme?' op het Fleet-tabblad, of kies **De Fleet vragen** bij een organisatie in de [Graph](graph.md). De Machine van elk teamlid antwoordt volgens diens eigen deelregels en vraagt het teamlid eerst als de regel dat voorschrijft.
 
-Gebruik voor andere vragen **Vraag maar raak** in het paneel van je Werk-Fleet. Elke teamgenoot krijgt een conceptantwoord op basis van diens eigen werkaccounts. Er komt pas iets terug als diegene het verstuurt. Het concept telt alleen mee wat diegene heeft geschreven of besproken tijdens meetings. Mail die alleen is binnengekomen, zoals een nieuwsbrief of een cc, wordt wel gevonden, maar levert geen concept op.
+Gebruik voor alle andere vragen **Vraag maar raak** in het deelvenster van je Werk-Fleet. Elk teamlid krijgt een conceptantwoord op basis van diens eigen werkaccounts. Er wordt niets gedeeld voordat het teamlid het verstuurt. Het concept telt alleen mee wat het teamlid zelf heeft geschreven of besproken tijdens meetings. Mail die alleen is binnengekomen, zoals een nieuwsbrief of een cc, verschijnt wel als gevonden, maar levert geen concept op.
 
 ## Automatische antwoorden in een Werk-Fleet
 
-In een Standaard-Werk-Fleet beantwoordt je Machine zelf drie soorten vragen van teamgenoten: **wie iemand kent**, **meetingcontext** ("wie is deze gast?") en **wie gedeelde e-mails afhandelt**. Je Machine gebruikt alleen wat de [Team-Graph](team-graph.md) al met je team deelt, nooit privé-, persoonlijke of gevoelige gesprekken. Elk antwoord verschijnt in het Fleet-tabblad, onder **Activiteit**.
+In een Standaard-Werk-Fleet beantwoordt je Machine drie soorten vragen van teamleden automatisch: **wie iemand kent**, **meetingcontext** ('wie is deze gast?') en **wie gedeelde e-mails afhandelt**. Hij gebruikt alleen wat de [Team-Graph](team-graph.md) al met je team deelt, nooit privé-, persoonlijke of gevoelige gesprekken. Elk antwoord verschijnt op het Fleet-tabblad onder **Activiteit**.
 
-Wil je dit voor een vraagtype stoppen, stel het dan in op **Nooit** onder **Delen**. Een regel die is opgeslagen als **Vraag het me eerst** werkt als **Altijd**, behalve na een herstel waarbij geen logboek beschikbaar is dat je Machine kan vertrouwen. In dat geval blijft de instelling **Vraag het me eerst** totdat je de inhoud onder **Back-up** **Houden** of **Terugzetten** hebt gekozen. Als delen via Team Graph uitstaat, vraagt je Machine je eerst wie iemand kent en meetingcontext.
+Wil je dit voor een vraagtype stopzetten, stel het dan in op **Nooit** onder **Delen**. Een regel die is ingesteld op **Vraag het me eerst** werkt als **Altijd**, behalve na een herstel dat je zonder een journal hebt gekozen uit te voeren dat de Machine kan vertrouwen. In dat geval blijft de regel op **Vraag het me eerst** staan totdat je de inhoud onder **Back-up** **Houden** of **Terugzetten** hebt gekozen. Zolang het delen van de Team-Graph uitstaat, vraagt je Machine je eerst wie iemand kent en meetingcontext.
 
-In Voorzichtige Werk-Fleets, Vrienden- en Familie-Fleets vraagt je Machine het nog steeds eerst aan jou. Voor warme introducties, overdrachten en gratis vragen gelden hun eigen regels.
+Voorzichtige Werk-Fleets, Vrienden en Familie vragen het altijd eerst. Voor warme introducties, overdrachten en gratis vragen gelden hun eigen regels.
 
 ## Inzichten van het team
 
-Je Machine legt vast hoe je team werkt, op basis van klantgesprekken die de Team Graph al deelt, maximaal één keer per dag. Bijvoorbeeld: "Verzoeken om terugbetaling worden beantwoord vanuit de supportinbox met de terugbetalingssjabloon." Iedereen in de Fleet kan ze zien in het paneel van je Werk-Fleet, onder **Inzichten van het team**. Elk inzicht wordt ook vastgelegd onder **Activiteit**. Er wordt niets eerst aan iemand gevraagd.
+Je Machine legt maximaal één keer per dag vast hoe je team werkt, op basis van klantgesprekken die de Team-Graph al deelt. Bijvoorbeeld: 'Verzoeken om geld terug te krijgen, worden beantwoord vanuit de supportinbox met het sjabloon voor terugbetalingen.' Iedereen in de Fleet ziet deze inzichten in het deelvenster van je Werk-Fleet onder **Inzichten van het team**. Elk inzicht wordt ook vastgelegd onder **Activiteit**. Er wordt niemand eerst om toestemming gevraagd.
 
-- Alleen gesprekken waaraan iemand uit je team heeft bijgedragen. Nooit privé-, persoonlijke of gevoelige gesprekken.
-- Alleen wat voor meerdere klanten geldt: een proces, een tool, een schrijfstijl of wie wat afhandelt. Nooit iets over één klant, nooit feedback op je eigen product en nooit namen, adressen, nummers of citaten.
-- Inzichten waarover je Machine twijfelt, worden weggelaten.
+- Alleen gesprekken waarin iemand van je team zelf iets heeft geschreven. Nooit privé-, persoonlijke of gevoelige gesprekken.
+- Alleen informatie die bij meerdere klanten terugkomt: een proces, een tool, een schrijfstijl of wie wat afhandelt. Nooit iets over één klant, feedback over je eigen product, namen, adressen, nummers of citaten.
+- Inzichten waar je Machine niet zeker van is, worden weggelaten.
 
-Je Machine gebruikt passende inzichten wanneer hij een Werk-to-do voor dit bedrijf voorbereidt. Je eigen feiten, regels en skills gaan voor, en persoonlijke to-do's maken er nooit gebruik van. Bij een to-do die een inzicht gebruikt, staat dat erbij, bijvoorbeeld: "Team inzicht gebruikt: terugbetalingen worden vanuit de supportinbox verstuurd." Tik daar op **Verwijderen** om het inzicht voor de hele Fleet te verwijderen.
+Je Machine gebruikt passende inzichten wanneer hij een Werk-to-do voor dit bedrijf maakt. Je eigen feiten, regels en skills gaan voor. Persoonlijke to-do's gebruiken deze inzichten nooit. Bij een to-do die een inzicht gebruikt, staat dat erbij, bijvoorbeeld: 'Een inzicht van het team gebruikt: terugbetalingen worden verstuurd vanuit de supportinbox.' Tik daar op **Verwijderen** om het inzicht voor de hele Fleet te verwijderen.
 
-Iedereen in de Fleet kan een inzicht **Verwijderen**. Het verdwijnt dan voor iedereen en wordt niet opnieuw aangemaakt. Wil je dit stoppen, schakel dan **Aanbieden om inzichten te delen** uit via Instellingen, Beveiliging. In Voorzichtige Werk-Fleets worden geen inzichten gedeeld.
+Iedereen in de Fleet kan een inzicht **Verwijderen**. Het is dan voor iedereen weg en wordt niet opnieuw aangemaakt. Wil je dit voorkomen, schakel dan **Aanbieden om inzichten te delen** uit onder Instellingen, Beveiliging. Voorzichtige Werk-Fleets krijgen geen inzichten.
 
-## Teambrief
+## Teambriefing
 
-Kies **Dagelijks** of **Wekelijks** voor **Teambrief** in het Fleet-tabblad, onder **Delen**. Je Machine vraagt dan de Machines van je teamgenoten om aantallen en datums. Wat je aandacht nodig heeft, verschijnt onder Werk bij To-do's: een klant die op een teamgenoot wacht, een bedrijf waar al twee weken of langer niets is gebeurd, twee mensen uit je team die dezelfde personen schrijven, of een gedeelde meeting.
+Kies **Dagelijks** of **Wekelijks** voor **Teambriefing** op het Fleet-tabblad onder **Delen**. Je Machine vraagt dan de Machines van je teamgenoten om aantallen en datums. Wat aandacht nodig heeft, verschijnt bij To-do's onder Werk: een klant die op een teamgenoot wacht, een bedrijf waar al minstens twee weken niets is gebeurd, twee teamleden die dezelfde mensen mailen of een gedeelde meeting.
 
-- In een to-do staat op wie iets wacht, sinds wanneer, wat diegene heeft gevraagd en wat er op het spel staat, zoals een openstaand project. Als er niets specifieks te melden is, blijft het een regel in de briefing en wordt het geen to-do.
-- Het bedrijf en de teamgenoten linken naar hun pagina's. **Details** toont wat ze hebben geschreven (tik erop om het te lezen), wat er op het spel staat, wie uit het team contact heeft en hun meest recente gesprekken. Je ziet alleen wat de [Team-Graph](team-graph.md) deelt.
-- Staat wat ze hebben geschreven alleen in de mail van een teamgenoot, dan staat in de to-do aan wie je het kunt vragen.
+- In een to-do staat op wie er wordt gewacht, sinds wanneer, wat die persoon heeft gevraagd en wat er op het spel staat, zoals een lopend project. Als er niets specifieks te melden is, blijft het onderwerp een regel in de briefing en wordt het geen to-do.
+- Het bedrijf en de teamgenoten linken naar hun pagina's. **Details** toont wat ze hebben geschreven (tik erop om het te lezen), wat er op het spel staat, met wie uit het team ze contact hebben en hun recentste gesprekken. Alleen informatie die de [Team-Graph](team-graph.md) deelt, wordt getoond.
+- Staat wat ze hebben geschreven alleen in de mail van een teamgenoot, dan staat in de to-do wie je ernaar kunt vragen.
 - Met **Het team vragen** stuur je er een vooraf ingevulde vraag over. De antwoorden verschijnen bij de to-do.
-- Met **Niet nodig** sluit je de to-do en leert de briefing daarvan. De to-do verschijnt alleen opnieuw als er iets nieuws is.
-- Zodra iemand antwoordt of de to-do oppakt, wordt die automatisch gesloten. Een to-do over een bedrijf waarvoor je al een to-do hebt, wordt daaraan toegevoegd.
+- Met **Niet nodig** sluit je de to-do af en leert de briefing ervan. De to-do komt alleen terug als er iets nieuws is.
+- Als iemand antwoordt of de taak oppakt, wordt de to-do automatisch gesloten. Een to-do over een bedrijf waarvoor je al een to-do hebt, wordt daaraan toegevoegd.
 
 ## Briefingverzoeken
 
-Elke ochtend vraagt een teamgenoot met een ingeschakelde teambrief je Machine om aantallen en datums. In een Werk-Fleet antwoordt je Machine automatisch met alleen wat de [Team-Graph](team-graph.md) al deelt. Er wordt niets gedeeld als delen via Team Graph uitstaat. Elk antwoord verschijnt in het Fleet-tabblad, onder **Activiteit**, nooit als to-do of melding.
+Een teamgenoot met de teambriefing ingeschakeld vraagt je Machine elke ochtend om aantallen en datums. In een Werk-Fleet antwoordt je Machine automatisch met alleen wat de [Team-Graph](team-graph.md) al deelt. Zolang het delen van de Team-Graph uitstaat, antwoordt hij niet. Elk antwoord verschijnt op het Fleet-tabblad onder **Activiteit**, nooit als to-do of melding.
 
-Wil je dit stoppen, schakel dan **Mijn briefingfeiten delen met het team** uit in het Fleet-tabblad, onder **Delen**. Je wordt dan in hun briefing vermeld als iemand die niet heeft geantwoord.
+Je kunt dit stopzetten door **Mijn briefingfeiten delen met het team** uit te schakelen op het Fleet-tabblad onder **Delen**. In de briefing van je teamgenoten staat dan dat je niet hebt geantwoord.
 
-In een Voorzichtige Fleet verschijnen verzoeken in het Fleet-tabblad onder **Briefingverzoeken**. Kies **Eén keer delen**, **Altijd delen**, **Weigeren** of **Nooit**. Er wordt niets gedeeld voordat je een keuze maakt. Verzoeken waarop je niet reageert, verlopen.
+In een Voorzichtige Fleet staan verzoeken op je te wachten op het Fleet-tabblad onder **Briefingverzoeken**: **Eén keer delen**, **Altijd delen**, **Weigeren** of **Nooit**. Er wordt niets gedeeld voordat je een keuze maakt. Verzoeken waarop je niet reageert, verlopen.
 
-## Team Graph
+## Team-Graph
 
-In een Werk-Fleet wordt klantwerk gedeeld met je team nadat je het hebt gecontroleerd. Bekijk [Team-Graph](team-graph.md).
+In een Werk-Fleet wordt klantwerk met je team gedeeld nadat je het hebt bekeken. Bekijk [Team-Graph](team-graph.md).
 
 ## Gedeelde koppelingen
 
-Een eigenaar of admin kan Stripe of Intercom eenmalig koppelen en delen met het team via **Gedeelde koppelingen** in het Fleet-tabblad. Teamgenoten kunnen de koppeling bekijken, maar niet wijzigen, en zien wie hem heeft gedeeld. Alleen admins kunnen de koppeling wijzigen of het delen stoppen. Bekijk [Stripe](stripe.md) en [Intercom](intercom.md).
+Een eigenaar of beheerder kan Stripe of Intercom eenmalig koppelen en de koppeling delen met het team via **Gedeelde koppelingen** op het Fleet-tabblad. Teamgenoten kunnen de gegevens lezen, maar niet wijzigen. Ze zien ook wie de koppeling heeft gedeeld. Alleen beheerders kunnen de koppeling wijzigen of stopzetten. Bekijk [Stripe](stripe.md) en [Intercom](intercom.md).
 
-## Wat je Machine deelt
+## Wat je Machine beantwoordt
 
-Stel dit per Fleet in via het paneel Delen. Bekijk [Deelregels](sharing-rules.md). **Instellingen** bevat een snelkoppeling: **Fleet-regels**.
+Stel dit per Fleet in via het deelvenster Delen. Bekijk [Deelregels](sharing-rules.md). **Instellingen** bevat een snelkoppeling: **Fleet-regels**.
 
 ## Inloggen met je bedrijfsaccount
 
-Laat teamgenoten deelnemen met hun bedrijfsaccount. In een gehoste Werk-Fleet kan een eigenaar of admin die is ingelogd met Google Workspace of Microsoft 365 **Inloggen met bedrijfsaccount** inschakelen op de accountpagina.
+Laat teamgenoten deelnemen met hun bedrijfsaccount. In een gehoste Werk-Fleet kan een eigenaar of beheerder die is ingelogd met Google Workspace of Microsoft 365 **Inloggen met bedrijfsaccount** inschakelen op de accountpagina.
 
-Teamgenoten die inloggen met dat bedrijfsdomein zien **Deelnemen aanvragen**. Een eigenaar of admin moet elke aanvraag **Goedkeuren**. Persoonlijke Gmail- en Outlook.com-accounts tellen nooit mee.
+Teamgenoten die inloggen met dat bedrijfsdomein zien **Vragen om lid te worden**. Een eigenaar of beheerder moet elke aanvraag **Goedkeuren**. Persoonlijke Gmail- en Outlook.com-accounts tellen nooit mee.
 
 Als je iemand uit de Fleet verwijdert, wordt diegene overal uitgelogd.
 
-Bekijk [Abonnementen en facturatie](plans-and-billing.md) en [Vrienden en het Network](friends.md) om deel te nemen aan een Fleet, er een te starten of een Machine op je eigen computer te koppelen.
+Bekijk [Abonnementen en facturatie](plans-and-billing.md) en [Vrienden en het Network](friends.md) als je lid wilt worden van een Fleet, er een wilt starten of een Machine op je eigen computer wilt koppelen.
 
-## Voor eigenaren en admins
+## Voor eigenaren en beheerders
 
-**Beheren** in het Fleet-tabblad toont elke Fleet die je beheert: de deelnemers, hun rollen en de uitnodigingen. Op een gehoste Machine kun je daar mensen uitnodigen, rollen wijzigen, mensen verwijderen en verzoeken om deel te nemen afhandelen. Als een wijziging invloed heeft op de prijs, wordt eerst je account geopend om de wijziging te bevestigen. Op een zelfgehoste Machine zie je wie er deelneemt, met een link naar de instellingen van die Fleet in je account. Daar beheer je de deelnemers en uitnodigingen.
+**Beheren** op het Fleet-tabblad toont elke Fleet die je beheert, met de leden, hun rollen en de uitnodigingen. Op een gehoste Machine kun je daar mensen uitnodigen, rollen wijzigen, mensen verwijderen en verzoeken om lid te worden beantwoorden. Als een wijziging invloed heeft op de prijs, wordt eerst je account geopend om de wijziging te bevestigen. Op een zelfgehoste Machine zie je wie lid is, met een link naar de instellingen van die Fleet in je account. Daar beheer je de leden en uitnodigingen.
 
-**Fleet-instellingen**, onder de naam van elke Fleet in het Fleet-paneel en in Beheren, opent de instellingen van die Fleet in je account. Daar vind je gedeelde koppelingen, beveiliging, inloggen met je bedrijfsaccount, welke Machine antwoordt en deze twee onderdelen:
+**Fleet-instellingen** staat onder de naam van elke Fleet in het deelvenster en in Beheren. Hiermee open je de instellingen van die Fleet in je account: gedeelde koppelingen, beveiliging, inloggen met een bedrijfsaccount, welke Machine antwoordt en deze twee onderdelen:
 
-- **Onlangs verwijderd**: iedereen die is verwijderd of de Fleet heeft verlaten. "Verwijderd, bevestigd" betekent dat hun Machine de werkgegevens heeft verwijderd en dat ze overal zijn uitgelogd. Tot die tijd staat er **In afwachting** met de reden.
-- **Activiteit**: wie wat heeft gedaan en wanneer, zoals uitnodigingen, deelname, verwijderingen, rollen, gehoste Machines, facturering, gedeelde koppelingen en goedkeuringen. Ook elke keer dat ons supportteam het rapport of de logboeken van een lid heeft gelezen. Nooit de inhoud van berichten. Met **CSV downloaden** exporteer je de gegevens. Ze worden 12 maanden bewaard.
+- **Recent verwijderd**: iedereen die is verwijderd of de Fleet heeft verlaten. 'Verwijderd, bevestigd' betekent dat hun Machine de werkgegevens heeft verwijderd en dat ze overal zijn uitgelogd. Tot dat moment staat er **In afwachting** met de reden.
+- **Activiteit**: wie wat heeft gedaan en wanneer: uitnodigingen, lidmaatschappen, verwijderingen, rollen, gehoste Machines, facturering, gedeelde koppelingen en goedkeuringen. Ook elke keer dat ons supportteam het Machine-rapport of de logboeken van een lid heeft gelezen. Nooit de inhoud van berichten. Met **CSV downloaden** exporteer je de gegevens. Ze worden 12 maanden bewaard.
 
-**Eerst aan mij vragen voordat de Machine van een lid wordt gestart**, voor de eigenaar: staat dit aan, dan wacht de Machine van een nieuw lid op jouw toestemming, ook in een gratis Fleet. Staat het uit, dan wordt de Machine in een gratis Fleet meteen gestart en krijg je een melding. Voor een Machine waarvoor betaald moet worden, moet je het bedrag altijd eerst bevestigen.
+**Eerst toestemming vragen voordat de Machine van een lid wordt gestart** is een instelling voor de eigenaar. Staat deze aan, dan wacht de Machine van een nieuw lid op je goedkeuring, ook in een gratis Fleet. Staat deze uit, dan start de Machine in een gratis Fleet meteen en krijg je een melding. Voor een Machine waarvoor betaald moet worden, moet je altijd eerst het bedrag bevestigen.
 
-Na **Stoppen met delen** krijgt een gedeelde koppeling de status "Verwijderd, bevestigd" zodra geen enkele Machine er nog toegang toe heeft.
+Na **Stoppen met delen** staat bij een gedeelde koppeling 'Verwijderd, bevestigd' zodra geen enkele Machine er nog toegang toe heeft.

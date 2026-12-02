@@ -35,7 +35,7 @@ Ein Admin kann unter **Von der Fleet verlangt** die **Arbeits-E-Mail** und den *
 - Eine kleine Kopie des Logos eines Unternehmens und des Arbeitsfotos einer Person, übernommen aus einer Suche, Slack, LinkedIn, X, Salesflare oder Microsoft. Nie ein Bild aus Google-Kontakten, WhatsApp, Telegram oder Facebook und nie ein Bild, das du geändert oder entfernt hast.
 - Auf einem Team-Board werden die Meetings, Zoom-Notizen, Intercom-Unterhaltungen und Chats eines Projekts geteilt. Sensible Inhalte, etwa zu Geschäften, und reine Kollegengespräche bleiben außen vor.
 - Die Anzahl und die Daten des [Team-Briefings](fleet.md#brief-requests) eines Teammitglieds.
-- Antworten, wenn ein Teammitglied fragt, wer jemanden kennt oder Kontext zu einem Meeting braucht. Siehe [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
+- Antworten, wenn ein Teammitglied fragt, wer jemanden kennt oder Kontext zu einem Meeting braucht. Siehe [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
 - [Erkenntnisse des Teams](fleet.md#team-learnings): wie das Team arbeitet, ohne Namen oder Kundendetails.
 
 ## Nicht automatisch geteilt
@@ -114,4 +114,4 @@ Ein Admin schaltet **Den Graph in dieser Fleet teilen** unter **Was geteilt wird
 
 Schalte deine Verbindungen unter **Deine Verbindungen** aus, sofern die Fleet sie nicht verlangt. Die darüber geteilten Inhalte werden zurückgenommen.
 
-Siehe auch [Fleets](fleet.md) und [Sicherheit und Datenschutz](security-and-privacy.md).
+Siehe auch [Fleet](fleet.md) und [Sicherheit und Datenschutz](security-and-privacy.md).

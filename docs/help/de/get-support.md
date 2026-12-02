@@ -1,48 +1,48 @@
 ---
 title: Support kontaktieren
 area: troubleshooting
-summary: Melde einen Fehler über dein Dashboard, schreib uns oder lass unser Team einen Tag lang einen Blick auf deine Machine werfen.
+summary: Melde einen Fehler über dein Dashboard, schreib uns oder lass unser Team einen Tag lang auf deine Machine schauen.
 covers: support-bundle, support-access
 code: support.py, cli.py, dashboard.html, fleet.py
 site: Report a problem
 order: 9
-translated: 419a75e887b25e20
+translated: 7b7407ccd97daf31
 ---
 ## Schreib uns
 
-Schreib an support@themachine.computer. Eine echte Person antwortet.
+Schreib an support@themachine.computer. Dir antwortet ein Mensch.
 
-Bei einer gehosteten Machine findest du im Footer des Dashboards **„Stimmt etwas nicht?“**. Damit öffnest du das Formular **Ein Problem melden** für dein Konto.
+Bei einer gehosteten Machine findest du unten im Dashboard „Stimmt etwas nicht?“. Darüber öffnest du das Formular „**Ein Problem melden**“ für dein Konto.
 
-## Fehler melden
+## Einen Fehler melden
 
-Öffne **Hilfe** und dann **Fehler melden**. Auch in einer Fehlermeldung gibt es die Schaltfläche **Fehler melden**.
+Öffne **Hilfe** und dann **Fehler melden**. Auch eine Fehlermeldung enthält die Schaltfläche **Fehler melden**.
 
 1. Beschreib, was schiefgelaufen ist.
-2. Füge bei Bedarf einen Screenshot hinzu: **Screenshot machen** nimmt einen Screenshot vom Dashboard auf. Oder wähle **Bild anhängen**.
-3. Lass **Supportbericht mitschicken** aktiviert, wenn möglich. Der Bericht enthält Versionen, Prüfungen und aktuelle Fehler, aber keine Nachrichten, Schlüssel oder Adressen. Außerdem kann unser Team 24 Stunden lang die Logs und Einstellungen deiner Machine einsehen. Mehr dazu unter [Supportzugriff](get-support.md#support-access). Wenn du das Häkchen entfernst, werden nur dein Text und dein Screenshot gesendet.
-4. Tippe auf **Senden**. Das Formular schließt sich sofort und der Supportbericht wird automatisch nachgesendet.
+2. Füge bei Bedarf einen Screenshot hinzu: Mach einen **Screenshot machen** des Dashboards oder **Bild anhängen**.
+3. Lass **Supportbericht mitschicken** aktiviert, wenn möglich. So werden Versionen, Prüfergebnisse und aktuelle Fehler hinzugefügt, aber keine Nachrichten, Schlüssel oder Adressen. Außerdem kann unser Team 24 Stunden lang die Protokolle und Einstellungen deiner Machine einsehen. Mehr dazu unter [Supportzugriff](get-support.md#support-access). Wenn du das Häkchen entfernst, werden nur deine Angaben und dein Screenshot gesendet.
+4. Tippe auf **Senden**. Das Formular wird sofort geschlossen und der Supportbericht anschließend automatisch gesendet.
 
-Wir kümmern uns darum. Eine selbst gehostete Machine kann einen Bericht senden, wenn sie mit dem Network verbunden ist. Andernfalls schreib uns.
+Wir kümmern uns dann darum. Eine selbst gehostete Machine kann einen Fehlerbericht senden, sobald sie im Network ist. Andernfalls schreib uns.
 
-Du kannst deiner Machine auch einfach im Chat sagen, dass etwas nicht stimmt. Sie öffnet dann **Fehler melden** und trägt deine Worte sowie eine kurze Zusammenfassung ein. Es wird nichts gesendet, bis du auf **Senden** tippst.
+Du kannst deiner Machine auch einfach im Chat sagen, dass etwas nicht stimmt. Sie öffnet dann **Fehler melden** für dich und trägt deine Worte sowie eine kurze Zusammenfassung ein. Es wird nichts gesendet, bis du auf **Senden** tippst.
 
-Sobald wir einen von dir gemeldeten Fehler behoben haben und deine Machine die Fehlerbehebung ausführt, benachrichtigen wir dich einmal: mit einem kurzen Hinweis auf deinem Dashboard und einer kurzen E-Mail. Eine selbst gehostete Machine erfährt davon, sobald sie mit dem Network verbunden ist.
+Sobald wir einen gemeldeten Fehler behoben haben und deine Machine die Korrektur ausführt, informieren wir dich einmal: mit einer kurzen Meldung auf deinem Dashboard und einer kurzen E-Mail. Eine selbst gehostete Machine erfährt davon, sobald sie im Network ist.
 
-Der Hinweis fragt, ob jetzt wirklich alles funktioniert. Tippe auf **Funktioniert jetzt** oder auf **Noch nicht richtig**, um zu beschreiben, was noch nicht stimmt. Bei Bedarf kannst du ein Bild hinzufügen. Deine Rückmeldung wird als neuer Bericht an uns gesendet und mit dem ersten verknüpft. **×** schließt den Hinweis ohne Antwort.
+In der Meldung fragen wir, ob jetzt wirklich alles funktioniert. Tippe auf **Funktioniert jetzt** oder auf **Noch nicht richtig**, um uns mitzuteilen, was noch nicht stimmt. Bei Bedarf kannst du ein Bild hinzufügen. Deine Rückmeldung wird als neuer, mit dem ursprünglichen verknüpfter Bericht an uns gesendet. Mit **×** schließt du die Meldung, ohne zu antworten.
 
-Ist deine Machine offline oder hast du mehrere Berichte hintereinander gesendet? Dein Bericht geht nicht verloren. Deine Machine speichert ihn und sendet ihn später automatisch. Bis dahin wird er unter **Wartet auf den Versand** angezeigt.
+Wenn deine Machine offline ist oder du mehrere Berichte kurz hintereinander sendest, geht nichts verloren. Deine Machine speichert den Bericht und sendet ihn später automatisch. Bis dahin wird er unter **Wartet auf den Versand** angezeigt.
 
 ## Supportzugriff
 
-Unser Team kann sich deine Machine ansehen, aber nur, wenn du das erlaubst. Wenn du einen Fehler meldest und **Supportbericht mitschicken** aktiviert ist, wird der Zugriff eingeschaltet, sobald du auf **Senden** tippst. Auf deinem eigenen Computer muss deine Machine dafür [mit deinem Konto gekoppelt](friends.md) sein.
+Unser Team kann sich deine Machine für dich ansehen, aber nur, wenn du den Zugriff erlaubst. Wenn du einen Fehler meldest und **Supportbericht mitschicken** aktiviert ist, wird der Zugriff eingeschaltet, sobald du auf **Senden** tippst. Auf deinem eigenen Rechner muss deine Machine dafür [mit deinem Konto verknüpft sein](friends.md).
 
-- Nur-Lesezugriff: Logs, Einstellungen, Versionen, die Synchronisierung der einzelnen Verbindungen und aktuelle Fehler. Die Daten werden wie im Supportbericht bereinigt. Nachrichten, Schlüssel, Passwörter und die Identität deiner Kontakte bleiben immer privat.
-- Der Zugriff endet nach 24 Stunden automatisch. Solange er aktiv ist, findest du ihn unter **Einstellungen** > **Sicherheit**. Mit **Ausschalten** beendest du ihn sofort.
-- Jeder Zugriff wird mit Zeitangabe unter **Einstellungen** > **Aktivität** aufgeführt. Mehr dazu unter [Aktivität](activity.md).
+- Nur Lesezugriff: Protokolle, Einstellungen, Versionen, Synchronisierung jeder Verbindung und aktuelle Fehler, bereinigt wie im Supportbericht. Niemals deine Nachrichten, Schlüssel, Passwörter oder die Namen deiner Kontakte.
+- Der Zugriff wird erst aktiviert, wenn dein Konto ihn bestätigt, und auf deiner Machine sofort wieder ausgeschaltet. Nach 24 Stunden endet er automatisch. Solange er aktiv ist, siehst du ihn unter **Einstellungen** und **Sicherheit**. Mit **Ausschalten** beendest du ihn sofort.
+- Jeder Zugriff wird mit Zeitpunkt unter **Einstellungen** und **Aktivität** aufgeführt. Mehr dazu unter [Aktivität](activity.md).
 
-## Auf deinem eigenen Computer
+## Auf deinem eigenen Rechner
 
-Führe `assistant support-bundle` aus. Damit wird eine Datei mit Versionen, den Prüfungen aus `assistant doctor`, aktuellen Logs und deinen Einstellungen gespeichert, aber ohne Schlüssel, Tokens, Passwörter oder Adressen. Sieh sie durch und sende sie dann an die Person, die dir hilft.
+Führe `assistant support-bundle` aus. Dadurch wird eine Datei mit Versionen, den Prüfungen aus `assistant doctor`, aktuellen Protokollen und deinen Einstellungen erstellt, jedoch ohne Schlüssel, Tokens, Passwörter oder Adressen. Sieh sie dir an und sende sie dann an die Person, die dir hilft.
 
-Wenn du einen Fehler in der Open-Source-App melden möchtest, erstelle ein Issue auf [GitHub](https://github.com/Salesflare/TheMachine/issues) und verwende dafür ausschließlich erfundene Daten.
+Wenn du einen Fehler in der Open-Source-App melden möchtest, erstelle ein Issue auf [GitHub](https://github.com/Salesflare/TheMachine/issues). Verwende dabei ausschließlich erfundene Daten.

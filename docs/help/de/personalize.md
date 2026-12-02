@@ -33,7 +33,7 @@ Unter **Einstellungen**:
 - **Sicherheit**: Standard oder Vorsichtig. Damit legst du fest, wie viel auf deinem Handy angezeigt und geteilt wird. In beiden Modi bleibt dein gesamter Verlauf erhalten. Mehr dazu unter [Sicherheitsstufen](security-levels.md).
 - **Sprache und Region**: welche Sprache sie für dich verwendet und wie Datumsangaben dargestellt werden. Mehr dazu unter [Einstellungen](settings.md#general).
 
-Was dein Team sehen kann, erfährst du unter [Regeln fürs Teilen](sharing-rules.md) und [Sicherheit und Datenschutz](security-and-privacy.md).
+Was dein Team sehen kann, erfährst du unter [Teilregeln](sharing-rules.md) und [Sicherheit und Datenschutz](security-and-privacy.md).
 
 ## Skills für deine eigenen Abläufe
 
