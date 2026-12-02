@@ -60,20 +60,24 @@ class Outcomes(unittest.TestCase):
             return outcomes.set_done_when(db, self.sid, text, by)
 
     def send(self, done_when=RESULT, at='2026-10-16T09:00:00+00:00'):
-        self.decide('accept')
-        self.app().action('prepare', {'suggestion_id': self.sid, 'body': 'The order form is ready to send.', 'outcome': 'needs_you',
-                                      'needs': 'approve the send', 'done_when': done_when,
-                                      'next_action': {'kind': 'email', 'label': 'Send to Sam', 'account_id': 'work', 'to': ['sam@client.example'], 'thread_id': 'a1', 'in_reply_to': '<m1@client.example>', 'references': '<m1@client.example>',
-                                                      'subject': 'Order form', 'body': 'Hi Sam,\n\nHere is the order form.\n\nOwner'}})
-        self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'],
-                                             'approval_id': 'owner-approval'}, owner_dashboard=True)
+        clock = patch_everywhere(timeutil, 'now', return_value=at)   # accepted and approved when it went, not on the real clock
+        clock.start()
+        try:
+            self.decide('accept')
+            self.app().action('prepare', {'suggestion_id': self.sid, 'body': 'The order form is ready to send.', 'outcome': 'needs_you',
+                                          'needs': 'approve the send', 'done_when': done_when,
+                                          'next_action': {'kind': 'email', 'label': 'Send to Sam', 'account_id': 'work', 'to': ['sam@client.example'], 'thread_id': 'a1', 'in_reply_to': '<m1@client.example>', 'references': '<m1@client.example>',
+                                                          'subject': 'Order form', 'body': 'Hi Sam,\n\nHere is the order form.\n\nOwner'}})
+            self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'],
+                                                 'approval_id': 'owner-approval'}, owner_dashboard=True)
 
-        class T:
-            def preflight(self, action): return None
-            def send(self, action, job): return {'message_id': 'gm-1'}
-            def reconcile(self, action, job): return {}
-        with patch_everywhere(timeutil, 'now', return_value=at):
+            class T:
+                def preflight(self, action): return None
+                def send(self, action, job): return {'message_id': 'gm-1'}
+                def reconcile(self, action, job): return {}
             self.app().action_step(T())
+        finally:
+            clock.stop()
 
     def test_the_run_owns_the_line_and_a_review_only_fills_it(self):
         self.assertTrue(self.set(RESULT, 'review'))
@@ -151,7 +155,8 @@ class Outcomes(unittest.TestCase):
         # Its card and chat say the result, not the wait it was in; only shown, so Undo shows its own text again
         self.assertEqual(self.shown_body(), f'Done: {RESULT}, signed as sent.')
         self.assertEqual(self.suggestion()['body'], row['body'])
-        self.decide('undo', 'undo-1')  # closed on the real clock: Undo is open
+        with patch_everywhere(timeutil, 'now', return_value='2026-12-02T10:00:00+00:00'):
+            self.decide('undo', 'undo-1')  # an hour after it closed: Undo is open
         self.assertEqual(self.shown_body(), row['body'])
 
     def shown_body(self):
