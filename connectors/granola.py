@@ -144,7 +144,7 @@ class Source:
     def listed(self, since, cursor=''):
         """[(note id, updated_at, deleted)] of the notes updated after `since`, as Granola lists them, from `cursor` on,
         at most PAGES pages: (notes, the cursor the next run goes on from, or None at the end). A cursor kept from an
-        earlier run that Granola no longer takes (400 or 404) starts the listing over, once."""
+        earlier run that Granola no longer takes (400, 403, 404 or 422) starts the listing over, once."""
         found, kept, n = [], bool(cursor), 0
         while n < PAGES:
             n += 1
@@ -152,7 +152,7 @@ class Source:
             try:
                 page = self.get('/v1/notes', params)
             except self.helpers.SourceError as error:
-                if not (kept and error.status in (400, 404)):
+                if not (kept and error.status in (400, 403, 404, 422)):
                     raise
                 cursor, kept, n = '', False, 0
                 continue

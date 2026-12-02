@@ -2,6 +2,7 @@
 only (GET to three paths of Granola's public API), treats the key as opaque, asks for a new one on a 401, keeps only
 meetings the owner was in, and lands each note on its Calendar meeting through meeting_notes."""
 import copy
+import datetime as dt
 import io
 import json
 from pathlib import Path
@@ -106,24 +107,90 @@ class GranolaTests(unittest.TestCase):
         self.assertEqual(self.requests[0], ('/v1/notes', {'updated_after': '2026-11-09T12:00:00Z', 'page_size': '30'}))
         self.assertEqual(self.requests[1], (f'/v1/notes/{ID}', {'include': 'transcript'}))
 
-    def test_more_notes_than_one_run_lists_are_each_read_once_and_the_window_moves_on(self):
-        # Past PAGES pages of notes: no cursor was kept, so once the first pages were read every run listed them again,
-        # found nothing new and said more, every few seconds, for ever
-        ids = [f'not_{i:014d}' for i in range(granola.PAGE * granola.PAGES + 40)]
-        self.notes = {i: note(i, transcript=[]) for i in ids}
-        listed = [{'id': i, 'updated_at': '2026-11-15T10:05:00Z', 'deleted_at': None} for i in ids]
-
+    def paged_listing(self, refused=None):
+        """/v1/notes as Granola pages it: the notes in self.notes updated after `updated_after`, oldest edit first, PAGE
+        at a time behind a cursor. A cursor in `refused` ({cursor: status}) is answered with that status."""
         def respond(request, timeout):
             parts = urllib.parse.urlsplit(request.full_url)
             if parts.path != '/v1/notes':
                 return self.respond(request, timeout)
             query = dict(urllib.parse.parse_qsl(parts.query))
             self.requests.append((parts.path, query))
-            at = int(query.get('cursor', '0'))
+            status = (refused or {}).get(query.get('cursor'))
+            if status:
+                raise urllib.error.HTTPError(request.full_url, status, 'error', {}, io.BytesIO(b'{}'))
+            after = granola.stamp(query['updated_after'])
+            listed = [{'id': i, 'updated_at': n['updated_at'], 'deleted_at': None} for i, n in self.notes.items()
+                      if granola.stamp(n['updated_at']) > after]
+            at = int(query.get('cursor', '0')) if query.get('cursor', '0').isdigit() else 0
             more = at + granola.PAGE < len(listed)
             return Response(json.dumps({'notes': listed[at:at + granola.PAGE], 'hasMore': more,
                                         'cursor': str(at + granola.PAGE) if more else None}).encode())
         patch('urllib.request.OpenerDirector.open', side_effect=respond).start()
+
+    def reads(self):
+        return [path.split('/')[3] for path, _ in self.requests if path.startswith('/v1/notes/')]
+
+    def test_a_note_edited_during_a_long_catch_up_is_read_again_from_the_rounds_start(self):
+        # The window moves on to when the round began, not to when it ended: an edit made while it ran is in the next
+        # window. Moved on to the end, an edit more than OVERLAP_HOURS before it was never read.
+        ids = [f'not_{i:014d}' for i in range(granola.MAX_NOTES * 2 + 5)]
+        self.notes = {i: note(i, transcript=[]) for i in ids}
+        self.paged_listing()
+        clock = granola.stamp(NOW)
+        for n in range(3):  # three runs, an hour and a half apart: the round ends 3 hours after it began
+            self.helpers.now = lambda at=clock + dt.timedelta(minutes=90 * n): at.isoformat()
+            result = self.sync()
+            if n == 0:  # edited during the round, after it was read
+                self.notes[ids[0]]['updated_at'] = (clock + dt.timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.assertFalse(result['more'])
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['since'], NOW)  # the round's start
+        self.requests.clear()
+        self.helpers.now = lambda: (clock + dt.timedelta(hours=4)).isoformat()
+        self.sync()
+        self.assertEqual(self.reads(), [ids[0]])  # read again, only it
+
+    def test_a_note_still_being_written_early_in_a_long_round_holds_the_window_back(self):
+        # Waiting in the round's first run, it left the queue: the round's last run must still not move the window on,
+        # or the note is never asked for again
+        ids = [f'not_{i:014d}' for i in range(granola.MAX_NOTES * 2 + 5)]
+        self.notes = {i: note(i, transcript=[]) for i in ids}
+        self.notes[ids[0]] = note(ids[0], summary_text=None, summary_markdown=None, private_notes_markdown=None, transcript=None,
+                                  created_at='2026-11-16T11:30:00Z', updated_at='2026-11-15T09:00:00Z')
+        self.paged_listing()
+        runs = [self.sync() for _ in range(3)]
+        self.assertEqual([r['more'] for r in runs], [True, True, False])
+        self.assertEqual(self.reads().count(ids[0]), 1)  # not asked for again within the round
+        self.assertNotIn('since', self.store.checkpoint(ACCOUNT['id']))  # held back
+        self.notes[ids[0]] = note(ids[0], transcript=[], updated_at='2026-11-15T09:00:00Z')  # written by now
+        self.requests.clear()
+        self.sync()
+        self.assertIn(ids[0], self.reads())  # the next round reads it
+
+    def test_a_kept_cursor_granola_no_longer_takes_starts_the_listing_over_once(self):
+        for status in (400, 403, 404, 422):
+            with self.subTest(status=status):
+                self.store.commit_page(ACCOUNT['id'], {'mode': 'incremental', 'seen': {}, 'since': None,
+                                                       'cycle': {'at': NOW, 'cursor': 'run-out', 'listed': False, 'pending': []}}, [])
+                self.requests.clear()
+                self.paged_listing(refused={'run-out': status})
+                self.assertFalse(self.sync()['more'])
+                self.assertEqual([q.get('cursor') for path, q in self.requests if path == '/v1/notes'], ['run-out', None])
+                self.assertEqual(self.reads(), [ID])
+                self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['since'], NOW)
+        # a fresh listing refused is the key's, as before: no loop
+        self.store.commit_page(ACCOUNT['id'], {'mode': 'incremental', 'seen': {}, 'cycle': None}, [])
+        self.paged_listing(refused={None: 403})
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync()
+        self.assertEqual(caught.exception.status, 403)
+
+    def test_more_notes_than_one_run_lists_are_each_read_once_and_the_window_moves_on(self):
+        # Past PAGES pages of notes: no cursor was kept, so once the first pages were read every run listed them again,
+        # found nothing new and said more, every few seconds, for ever
+        ids = [f'not_{i:014d}' for i in range(granola.PAGE * granola.PAGES + 40)]
+        self.notes = {i: note(i, transcript=[]) for i in ids}
+        self.paged_listing()
         runs = []
         for _ in range(len(ids) // granola.MAX_NOTES + 5):
             runs.append(self.sync())

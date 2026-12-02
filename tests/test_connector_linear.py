@@ -2,6 +2,7 @@
 answering {data} or {errors[].extensions.code}; POST /oauth/token answering access_token, expires_in, scope, a rotated
 refresh_token). No live calls; nothing sent or written anywhere."""
 import copy
+import datetime as dt
 import json
 import os
 from pathlib import Path
@@ -241,6 +242,25 @@ class LinearTests(unittest.TestCase):
         self.assertIsNone(checkpoint['cycle'])
         self.assertEqual(checkpoint['since'], NOW)
         self.assertTrue(checkpoint['coverage_complete'])
+
+    def test_an_issue_changed_during_a_long_catch_up_is_read_again_from_the_rounds_start(self):
+        # The window moves on to when the round began, not to when it ended: a change made while it ran is in the next
+        # window. Moved on to the end, a change more than OVERLAP_HOURS before it was never read.
+        for i in range(linear.PAGE * linear.MAX_PAGES + 30):
+            iid = f'2b2b2b2b-0000-4000-8000-{i:012d}'
+            self.api.issues[iid] = issue(iid, f'ENG-{100 + i}', f'Issue {i}')
+        clock = linear.stamp(NOW)
+        self.assertTrue(self.sync()['more'])
+        self.api.issues[ISSUE] = issue(state='s-done', updated=(clock + dt.timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%M:%S.000Z'))
+        self.helpers.now = lambda: (clock + dt.timedelta(hours=3)).isoformat()
+        self.assertFalse(self.sync()['more'])
+        self.assertEqual(self.store.checkpoint(self.account['id'])['since'], NOW)  # the round's start
+        self.api.calls.clear()
+        self.helpers.now = lambda: (clock + dt.timedelta(hours=4)).isoformat()
+        self.sync()
+        with self.store.connect() as db:
+            done = [json.loads(r[0]) for r in db.execute("SELECT metadata FROM events WHERE kind='linear.issue'")]
+        self.assertTrue(any(m['issue_id'] == ISSUE and m['done'] for m in done))  # the change came in
 
     def test_an_expired_sign_in_refreshes_through_the_control_plane_and_keeps_the_rotated_token(self):
         self.cred.write_text(json.dumps({**SIGNIN, 'expires_at': int(time.time()) - 10}))
