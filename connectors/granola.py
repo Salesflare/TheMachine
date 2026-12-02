@@ -141,12 +141,22 @@ class Source:
         except (ValueError, UnicodeError):
             raise self.helpers.SourceError('granola_invalid_json') from None
 
-    def listed(self, since):
-        """[(note id, updated_at, deleted)] of the notes updated after `since`, as Granola lists them."""
-        found, cursor = [], ''
-        for _ in range(PAGES):
+    def listed(self, since, cursor=''):
+        """[(note id, updated_at, deleted)] of the notes updated after `since`, as Granola lists them, from `cursor` on,
+        at most PAGES pages: (notes, the cursor the next run goes on from, or None at the end). A cursor kept from an
+        earlier run that Granola no longer takes (400 or 404) starts the listing over, once."""
+        found, kept, n = [], bool(cursor), 0
+        while n < PAGES:
+            n += 1
             params = {'updated_after': zulu(since), 'page_size': PAGE, **({'cursor': cursor} if cursor else {})}
-            page = self.get('/v1/notes', params)
+            try:
+                page = self.get('/v1/notes', params)
+            except self.helpers.SourceError as error:
+                if not (kept and error.status in (400, 404)):
+                    raise
+                cursor, kept, n = '', False, 0
+                continue
+            kept = False
             if not isinstance(page, dict) or not isinstance(page.get('notes'), list):
                 raise self.helpers.SourceError('granola_invalid_page')
             self.owners += [clean(item['owner'].get('email')) for item in page['notes'] if isinstance(item, dict) and isinstance(item.get('owner'), dict)]
@@ -155,11 +165,11 @@ class Source:
                     found.append((item['id'], str(item.get('updated_at') or ''), bool(item.get('deleted_at'))))
             next_cursor = page.get('cursor') if page.get('hasMore') else None
             if not next_cursor:
-                return found, False
+                return found, None
             if not isinstance(next_cursor, str) or next_cursor == cursor:
                 raise self.helpers.SourceError('granola_invalid_cursor')
             cursor = next_cursor
-        return found, True
+        return found, cursor
 
     def note(self, note_id):
         """One note with its transcript inline, or with the transcript read in pages when it is too large for that.
@@ -328,14 +338,23 @@ def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
     since = stamp(state.get('since'))
-    start = since - dt.timedelta(hours=OVERLAP_HOURS) if since else now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
-    listed, cut = source.listed(start)
+    # A backlog longer than one run goes on from Granola's cursor over the same window, run after run: the notes listed
+    # and not read yet wait in the cycle, and the listing goes on once fewer than a run's worth are left. Only when the
+    # listing has reached its end and nothing waits does the window move on, to when the cycle began.
+    cycle = dict(state.get('cycle') or {'at': now.isoformat()})
+    start = since - dt.timedelta(hours=OVERLAP_HOURS) if since else stamp(cycle['at']) - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
+    pending = [tuple(x) for x in cycle.get('pending') or () if isinstance(x, list) and len(x) == 3]
     mine = owner_addresses(config, account)
-    mine |= {whose(source.owners, mine)} - {''}
+    if not cycle.get('listed') and len(pending) < MAX_NOTES:
+        found, cursor = source.listed(start, cycle.get('cursor') or '')
+        have = {x[0] for x in pending}
+        pending += [x for x in found if x[0] not in have]
+        cycle.update(cursor=cursor, listed=not cursor, owner=whose(source.owners, mine) or cycle.get('owner') or '')
+    mine |= {cycle.get('owner') or ''} - {''}
     seen = dict(state.get('seen') or {})
     skipped = helpers.Skips('granola_invalid_note')
     count = read = waiting = 0
-    todo = [x for x in listed if seen.get(x[0]) != x[1]]
+    todo = [x for x in pending if seen.get(x[0]) != x[1]]
     for note_id, edited, deleted in todo[:MAX_NOTES]:
         if deleted:
             events = gone(account, note_id, now) if note_id in seen else []
@@ -359,11 +378,16 @@ def sync(store, config, account, helpers):
         store.commit_page(account['id'], {**state, 'seen': seen}, events)
         count += len(events)
     skipped.check().note(state)
-    more = cut or len(todo) > MAX_NOTES
+    # a note Granola is still writing leaves the queue (it isn't asked for again every few seconds) and holds the window
+    # back, so the next cycle reads it again
+    waited = bool(waiting or cycle.get('waited'))
+    rest = todo[MAX_NOTES:]
+    more = bool(rest) or not cycle.get('listed')
     state.update(seen=seen, mode='incremental', coverage_complete=not more,
+                 cycle={**cycle, 'pending': [list(x) for x in rest], 'waited': waited} if more else None,
                  coverage='Older Granola notes are still being read.' if more else 'Granola notes caught up.')
-    if not more and not waiting:
-        state['since'] = now.isoformat()
+    if not more and not waited:
+        state['since'] = cycle['at']
     store.commit_page(account['id'], state, [])
     return {'mode': 'incremental', 'events': count, 'read': read, 'more': more, 'skipped': sum(skipped.values())}
 

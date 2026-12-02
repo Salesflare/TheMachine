@@ -106,6 +106,41 @@ class GranolaTests(unittest.TestCase):
         self.assertEqual(self.requests[0], ('/v1/notes', {'updated_after': '2026-11-09T12:00:00Z', 'page_size': '30'}))
         self.assertEqual(self.requests[1], (f'/v1/notes/{ID}', {'include': 'transcript'}))
 
+    def test_more_notes_than_one_run_lists_are_each_read_once_and_the_window_moves_on(self):
+        # Past PAGES pages of notes: no cursor was kept, so once the first pages were read every run listed them again,
+        # found nothing new and said more, every few seconds, for ever
+        ids = [f'not_{i:014d}' for i in range(granola.PAGE * granola.PAGES + 40)]
+        self.notes = {i: note(i, transcript=[]) for i in ids}
+        listed = [{'id': i, 'updated_at': '2026-11-15T10:05:00Z', 'deleted_at': None} for i in ids]
+
+        def respond(request, timeout):
+            parts = urllib.parse.urlsplit(request.full_url)
+            if parts.path != '/v1/notes':
+                return self.respond(request, timeout)
+            query = dict(urllib.parse.parse_qsl(parts.query))
+            self.requests.append((parts.path, query))
+            at = int(query.get('cursor', '0'))
+            more = at + granola.PAGE < len(listed)
+            return Response(json.dumps({'notes': listed[at:at + granola.PAGE], 'hasMore': more,
+                                        'cursor': str(at + granola.PAGE) if more else None}).encode())
+        patch('urllib.request.OpenerDirector.open', side_effect=respond).start()
+        runs = []
+        for _ in range(len(ids) // granola.MAX_NOTES + 5):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertFalse(runs[-1]['more'])
+        self.assertEqual(len(runs), -(-len(ids) // granola.MAX_NOTES))  # every run reads a full share
+        read = [path.split('/')[3] for path, _ in self.requests if path.startswith('/v1/notes/')]
+        self.assertEqual(sorted(read), ids)  # each note read once
+        pages = [(q['updated_after'], q.get('cursor')) for path, q in self.requests if path == '/v1/notes']
+        self.assertEqual(len(pages), len(set(pages)))  # no listing page asked twice
+        self.assertEqual(len({after for after, _ in pages}), 1)  # one window
+        checkpoint = self.store.checkpoint(ACCOUNT['id'])
+        self.assertIsNone(checkpoint['cycle'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertTrue(checkpoint['coverage_complete'])
+
     def test_an_unchanged_note_is_not_read_again_and_the_next_run_overlaps_two_hours(self):
         self.sync()
         self.listing = [{'notes': [{'id': ID, 'updated_at': '2026-11-15T10:05:00Z'}], 'hasMore': False}]
