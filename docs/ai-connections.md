@@ -430,7 +430,8 @@ one more client of it.
 - `GET /.well-known/oauth-authorization-server` (RFC 8414): endpoints; `code` only; `authorization_code` and
   `refresh_token`; PKCE `S256` only; client authentication `none`, `client_secret_post` or `client_secret_basic`.
 - `POST /oauth/register` (RFC 7591, dynamic client registration): redirect URIs must be https, a loopback http address
-  (any port, RFC 8252) or an app's own scheme (`cursor://...`), ASCII only. A registration grants nothing. Unused ones
+  (any port, RFC 8252) or an app's own scheme (`cursor://...`), ASCII only, with no user info, fragment, backslash,
+  control character or encoded host. A registration grants nothing. Unused ones
   go after a day; at most 30 new ones an hour.
 - `GET /oauth/authorize`: the owner's own page, behind the dashboard's sign-in (Tailscale on a self-hosted Machine, the
   account's two-factor sign-in on a hosted one). It needs `code_challenge` with `S256` and an exact `redirect_uri`;
