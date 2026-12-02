@@ -874,13 +874,17 @@ class PreparationApp:
                     with browser_login.browser_cdp.Session(base, tab_id, timeout=4) as tab:
                         # A tab in the background has no picture until it is in front, and it is never brought there.
                         if tab.call('Runtime.evaluate', {'expression': 'document.visibilityState', 'returnByValue': True})['result'].get('value') == 'visible':
-                            port = tab.call('Page.getLayoutMetrics').get('cssVisualViewport') or {}
-                            width, height = port.get('clientWidth') or 0, port.get('clientHeight') or 0
-                            clip = {'x': port.get('pageX', 0), 'y': port.get('pageY', 0), 'width': width, 'height': height,
-                                    'scale': min(1, PEEK_WIDTH / width)} if width and height else None
-                            shot = tab.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, **({'clip': clip} if clip else {})})
-                            if shot.get('data'):
-                                view['image'] = 'data:image/jpeg;base64,' + shot['data']
+                            # One frame of a screencast, made small by the browser. Never Page.captureScreenshot with a
+                            # scaled clip: on a browser with a window, that redraws the page itself at that scale for a
+                            # moment, so the owner's live view flashed a small page every PEEK_EVERY seconds.
+                            tab.call('Page.startScreencast', {'format': 'jpeg', 'quality': 60, 'maxWidth': PEEK_WIDTH,
+                                                              'maxHeight': PEEK_WIDTH * 2}, keep='Page.screencastFrame')
+                            try:
+                                frame = tab.event('Page.screencastFrame')
+                            finally:
+                                tab.call('Page.stopScreencast')
+                            if frame.get('data'):
+                                view['image'] = 'data:image/jpeg;base64,' + frame['data']
                 else:
                     view = {'on': False}
             except (browser_login.browser_cdp.CdpError, OSError, KeyError, TypeError, AttributeError, ValueError):

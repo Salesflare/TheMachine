@@ -4,7 +4,7 @@ The OpenClaw browser commands attach Playwright to every tab, frame and worker o
 about 9 seconds, so on a small, busy server a browser with a few heavy pages open fails every read. This talks to
 the one tab a reader opens, with the Python standard library only: open, evaluate, navigate, list and close.
 """
-import base64, json, os, socket, struct, urllib.parse, urllib.request
+import base64, json, os, socket, struct, time, urllib.parse, urllib.request
 
 
 class CdpError(Exception):
@@ -209,16 +209,32 @@ class Session:
     def __exit__(self, *_):
         self.ws.close()
 
-    def call(self, method, params=None):
+    def call(self, method, params=None, keep=None):
+        """keep: an event's name to hold on to when it comes before the answer (the first one only), for event()."""
         self.next += 1
         try:
             self.ws.send(json.dumps({'id': self.next, 'method': method, 'params': params or {}}))
             while True:
                 reply = json.loads(self.ws.receive())
+                if keep and reply.get('method') == keep and not getattr(self, 'kept', None):
+                    self.kept = reply
                 if reply.get('id') == self.next:
                     if 'error' in reply:
                         raise CdpError(method + ' failed: ' + str(reply['error'].get('message'))[:200])
                     return reply.get('result') or {}
+        except socket.timeout:
+            raise CdpError('the browser did not answer in time') from None
+
+    def event(self, method):
+        """The tab's next `method` event (or the one call(keep=method) held), its params; within the session's timeout,
+        however many other events come in between."""
+        end = time.monotonic() + self.timeout
+        try:
+            while time.monotonic() < end:
+                reply, self.kept = getattr(self, 'kept', None) or json.loads(self.ws.receive()), None
+                if reply.get('method') == method:
+                    return reply.get('params') or {}
+            raise socket.timeout
         except socket.timeout:
             raise CdpError('the browser did not answer in time') from None
 

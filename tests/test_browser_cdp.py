@@ -61,6 +61,9 @@ class FakeBrowser:
                     continue
                 if request['method'] == 'Page.setWebLifecycleState':
                     self.frozen = request['params']['state'] == 'frozen'
+                if request['method'] == 'Page.startScreencast':  # its first frame may come before its answer
+                    for name in ('Page.frameNavigated', 'Page.screencastFrame'):
+                        conn.sendall(self.frame(json.dumps({'method': name, 'params': {'data': 'AAAA', 'sessionId': 1}}).encode()))
                 if request['method'] != 'Runtime.evaluate':
                     conn.sendall(self.frame(json.dumps({'id': request['id'], 'result': {}}).encode()))
                     continue
@@ -141,6 +144,17 @@ class BrowserCdpTest(unittest.TestCase):
                 browser_cdp.evaluate(browser.base, 'A1', 'async () => 1', 60000)
         self.assertLess(time.monotonic() - started, 10)  # not the evaluate's 90 seconds
         self.assertEqual([c[1] for c in browser.calls if c[0] == 'ws'], ['Page.enable'])
+
+    def test_an_event_that_comes_before_the_answer_is_kept(self):
+        browser = FakeBrowser({'ok': 1})
+        self.addCleanup(browser.stop)
+        with browser_cdp.Session(browser.base, 'A1', timeout=2) as tab:
+            tab.call('Page.startScreencast', {'maxWidth': 800}, keep='Page.screencastFrame')
+            self.assertEqual(tab.event('Page.screencastFrame'), {'data': 'AAAA', 'sessionId': 1})
+            started = time.monotonic()
+            with self.assertRaisesRegex(browser_cdp.CdpError, 'did not answer in time'):
+                tab.event('Page.screencastFrame')  # held once, not twice; no second frame: within the timeout
+            self.assertLess(time.monotonic() - started, 5)
 
     def test_a_failing_script_or_missing_browser_is_an_error(self):
         browser = FakeBrowser(None, exception='TypeError: boom')
