@@ -437,7 +437,9 @@ def make_handler(app):
         def get_ai_authorize(self, path):
             # a connected AI's sign-in: the owner's own consent page (ai_app.py)
             status, page = app.ai_consent_page(path.query, dashboard_csrf(app.token, app.config['tailscale_owner']))
-            if status == 303:
+            if status == 303 and not ai_access.location_ok(page):
+                self.output(400, ai_access.bad_redirect_page(), 'text/html')
+            elif status == 303:
                 self.send_response(303)
                 self.send_header('Location', page)
                 self.send_header('Cache-Control', 'no-store')
@@ -1140,6 +1142,9 @@ def make_handler(app):
                 where = app.ai_consent_post(form)
             except (ValueError, ai_access.OAuthError) as error:
                 self.output(400, ai_access.error_page(str(error)), 'text/html')
+                return
+            if not ai_access.location_ok(where):
+                self.output(400, ai_access.bad_redirect_page(), 'text/html')
                 return
             self.send_response(303)
             self.send_header('Location', where)

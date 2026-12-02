@@ -139,6 +139,20 @@ class Registration(Base):
             status, out = self.register((uri,))
             self.assertEqual((status, out['error']), (400, 'invalid_redirect_uri'), uri)
 
+    def test_a_redirect_a_browser_could_read_differently_is_refused(self):
+        # urlsplit and browsers disagree on these: user info, backslashes, controls, encoded hosts, bad ports
+        for uri in ('http://[::1]:8080/cb', 'http://LOCALHOST:5000/cb', 'https://x.example:8443/cb?a=1',
+                    'vscode://vscode.github-authentication/did-authenticate', 'com.example.app:/oauth2redirect'):
+            self.assertTrue(ai_access.redirect_ok(uri), uri)
+        for uri in ('http://evil.example\\@127.0.0.1/cb', 'http://evil.example@127.0.0.1/cb', 'http://user:pw@127.0.0.1/cb',
+                    'http://evil.example%5C@127.0.0.1/cb', 'http://evil.example%40127.0.0.1/cb', 'https://evil%2Eexample/cb',
+                    'https://user@x.example/cb', 'cursor://evil.example@anysphere.cursor-mcp/cb', 'http://127.0.0.1:99999/cb',
+                    'http://127.0.0.1:80x/cb', 'http://127.0.0.1:080/cb', 'http://127.0.0.1:/cb', 'http://127.0.0.1\t/cb',
+                    'http://127.0.0.1/cb\r\nSet-Cookie: a=b', 'http://127.0.0.1/c\x00b', 'http://127.0.0.1/cb#x', ''):
+            self.assertFalse(ai_access.redirect_ok(uri), uri)
+            status, out = self.register((uri,))
+            self.assertEqual((status, out['error']), (400, 'invalid_redirect_uri'), uri)
+
     def test_a_confidential_client_secret_is_kept_only_hashed(self):
         status, out = self.register(token_endpoint_auth_method='client_secret_post')
         self.assertEqual(status, 201)
@@ -186,6 +200,34 @@ class Authorize(Base):
         status, page = self.app.ai_consent_page(urllib.parse.urlencode(self.params(client, redirect_uri='https://evil.example/cb')), 'csrf')
         self.assertEqual(status, 400)
         self.assertNotIn('evil.example', page)
+
+    def test_a_loopback_redirect_matches_only_its_own_host_on_any_port(self):
+        _, client = self.register(('http://127.0.0.1/cb', 'http://[::1]/cb'))
+        page = lambda uri, **over: self.app.ai_consent_page(urllib.parse.urlencode(self.params(client, redirect_uri=uri, **over)), 'csrf')
+        for uri in ('http://127.0.0.1/cb', 'http://127.0.0.1:33418/cb', 'http://[::1]:5555/cb'):  # RFC 8252: any port
+            status, body = page(uri)
+            self.assertEqual(status, 200, uri)
+            self.assertIn('this device', body)
+        for uri in ('http://evil.example\\@127.0.0.1/cb', 'http://evil.example\\@127.0.0.1:8080/cb', 'http://evil.example@127.0.0.1/cb',
+                    'http://evil.example%5C@127.0.0.1/cb', 'http://evil.example%5c@127.0.0.1:1/cb', 'http://u:p@127.0.0.1/cb',
+                    'http://127.0.0.1/cb#\r\nSet-Cookie: a=b', 'http://127.0.0.1/cb#x', 'http://127.0.0.1\r\n/cb', 'http://127.0.0.1:99999/cb',
+                    'http://localhost:8080/cb', 'http://127.0.0.1/cb/', 'http://127.0.0.1/cb?x=1', 'https://127.0.0.1/cb'):
+            for over in ({}, {'response_type': 'token'}):  # a bad request goes back to the redirect: never to this one
+                status, body = page(uri, **over)
+                self.assertEqual(status, 400, (uri, over))
+                self.assertNotIn('evil.example', body)
+        with self.assertRaises(ai_access.OAuthError):  # the consent form's POST checks the same way
+            self.app.ai_consent_post({'client_id': client['client_id'], 'redirect_uri': 'http://evil.example\\@127.0.0.1/cb',
+                                      'state': 's', 'code_challenge': pkce()[1], 'level': 'read', 'area': 'both', 'expiry': '7d',
+                                      'choice': 'connect'})
+
+    def test_a_registration_from_before_the_strict_check_no_longer_matches(self):
+        with self.db() as db:  # stored as an older release let it in
+            db.execute("INSERT INTO ai_clients(id,name,redirect_uris,secret_hash,auth_method,created_at) VALUES(?,?,?,?,?,?)",
+                       ('tmc_old', 'Old', json.dumps(['http://evil.example\\@127.0.0.1/cb', 'http://u@127.0.0.1/cb']), None, 'none', a.now()))
+        for uri in ('http://evil.example\\@127.0.0.1/cb', 'http://u@127.0.0.1/cb', 'http://u@127.0.0.1:9/cb', ''):
+            status, _ = self.app.ai_consent_page(urllib.parse.urlencode(self.params({'client_id': 'tmc_old'}, redirect_uri=uri)), 'csrf')
+            self.assertEqual(status, 400, uri)
 
     def test_another_resource_is_refused(self):
         _, client = self.register()
@@ -1532,6 +1574,26 @@ class Http(Base):
         status, headers, _ = post({**OWNER, 'Origin': 'null', 'Sec-Fetch-Site': 'same-origin'})
         self.assertEqual(status, 303)
         self.assertTrue(headers['Location'].startswith(CLAUDE + '?code='))
+
+    def test_a_location_with_cr_or_lf_is_never_sent(self):
+        self.assertTrue(ai_access.location_ok(CLAUDE + '?code=x&state=%0D%0A'))
+        for where in (CLAUDE + '\r\nSet-Cookie: a=b', CLAUDE + '\nX: y', CLAUDE + '\x00', CLAUDE + 'é', None):
+            self.assertFalse(ai_access.location_ok(where), where)
+        port = self.serve()
+        _, client = self.register()
+        _, challenge = pkce()
+        query = urllib.parse.urlencode({'response_type': 'token', 'client_id': client['client_id'], 'redirect_uri': CLAUDE,
+                                        'code_challenge': challenge, 'code_challenge_method': 'S256'})
+        csrf = a.dashboard_csrf(TOKEN, 'owner@example.com')
+        form = urllib.parse.urlencode({'client_id': client['client_id'], 'redirect_uri': CLAUDE, 'code_challenge': challenge,
+                                       'choice': 'cancel', 'csrf': csrf})
+        with patch.object(ai_access, 'deny', return_value=CLAUDE + '?error=x\r\nSet-Cookie: injected=1'):  # whatever builds it
+            for method, body, headers in (('GET', None, OWNER),
+                                          ('POST', form, {**OWNER, 'Origin': ISSUER, 'Content-Type': 'application/x-www-form-urlencoded'})):
+                status, got, _ = self.request(port, method, '/oauth/authorize' + ('?' + query if method == 'GET' else ''), body, headers)
+                self.assertEqual(status, 400, method)
+                self.assertNotIn('Location', got)
+                self.assertNotIn('injected', json.dumps(got))
 
     def test_metadata_and_registration_need_no_sign_in(self):
         port = self.serve()

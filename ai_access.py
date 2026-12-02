@@ -450,13 +450,36 @@ def _loopback(host):
         return False
 
 
+def _redirect_parts(uri):
+    """The redirect's parts when the browser reads it the same way urlsplit does, else None. Python and browsers
+    disagree on some addresses (http://evil.example\\@127.0.0.1/cb is 127.0.0.1 to urlsplit, evil.example to a
+    browser), so anything they could read differently is refused: backslashes, control characters and spaces (urlsplit
+    drops tabs and newlines), user info, a fragment, percent signs in the host, a bad port, or a host part that is not
+    exactly host[:port]."""
+    if not isinstance(uri, str) or not uri or len(uri) > 500 or not uri.isascii() or re.search(r'[\x00-\x20\x7f#\\<>"]', uri):
+        return None
+    parts = urllib.parse.urlsplit(uri)
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    if '@' in parts.netloc or '%' in parts.netloc or parts.fragment:
+        return None
+    if parts.netloc:
+        host = parts.hostname or ''
+        shown = ('[' + host + ']' if ':' in host else host) + ('' if port is None else ':' + str(port))
+        if not host or parts.netloc.lower() != shown:
+            return None
+    return parts
+
+
 def redirect_ok(uri):
     """https anywhere, http only to this device (RFC 8252 loopback), or an app's own scheme with a dot (cursor://x.y/...)."""
-    if not isinstance(uri, str) or len(uri) > 500 or not uri.isascii() or not uri.isprintable() or any(c in uri for c in ' #\\<>"'):
+    parts = _redirect_parts(uri)
+    if parts is None:
         return False
-    parts = urllib.parse.urlsplit(uri)
     if parts.scheme == 'https':
-        return bool(parts.hostname) and not parts.username and not parts.password
+        return bool(parts.hostname)
     if parts.scheme == 'http':
         return bool(parts.hostname) and _loopback(parts.hostname)
     if parts.scheme in ('javascript', 'data', 'file', 'blob', 'about', 'vbscript', 'ftp', 'ws', 'wss'):
@@ -465,17 +488,31 @@ def redirect_ok(uri):
 
 
 def redirect_matches(registered, given):
-    """Exact, except that a loopback address may use any port (the client picks one when it starts)."""
-    if given in registered:
-        return True
-    g = urllib.parse.urlsplit(given or '')
-    if g.scheme != 'http' or not g.hostname or not _loopback(g.hostname):
+    """Exact, except that a loopback address may use any port (the client picks one when it starts). Both sides pass
+    redirect_ok first, so a registration from before it was this strict never matches an address it would now refuse."""
+    if not redirect_ok(given):
         return False
+    g = urllib.parse.urlsplit(given)
     for uri in registered:
+        if not redirect_ok(uri):
+            continue
+        if uri == given:
+            return True
         r = urllib.parse.urlsplit(uri)
-        if r.scheme == 'http' and r.hostname == g.hostname and r.path == g.path and r.query == g.query:
+        if (g.scheme == r.scheme == 'http' and _loopback(g.hostname) and r.hostname == g.hostname
+                and r.path == g.path and r.query == g.query):
             return True
     return False
+
+
+def location_ok(where):
+    """A Location header value that can't split the response: printable ASCII only, no CR, LF or other controls."""
+    return isinstance(where, str) and where.isascii() and not re.search(r'[\x00-\x1f\x7f]', where)
+
+
+def bad_redirect_page():
+    """What the owner sees instead of a redirect location_ok refused."""
+    return error_page(i18n.t('This AI asked to go back to an address it did not register.'))
 
 
 def register(db, body):
