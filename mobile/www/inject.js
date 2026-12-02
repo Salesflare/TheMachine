@@ -159,6 +159,12 @@
       window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
       window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
+      // Sign out on the dashboard: the phone's pairing goes with it (its token, upload host and the owner's yes), so
+      // whoever signs in next at this address sets the phone up afresh
+      if (typeof document !== 'undefined') document.addEventListener('submit', e => {
+        const f = e.target;
+        if (f && f.matches && f.matches('form[action$="/_machine/logout"]')) android.postMessage(JSON.stringify({id: 'out', ask: 'signedOut'}));
+      }, true);
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it
   }

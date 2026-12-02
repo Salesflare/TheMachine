@@ -7,6 +7,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.function.Function;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -15,8 +19,7 @@ import org.json.JSONObject;
  * or moved to a new phone (noBackupFilesDir): the token and device id the Machine gave (www/inject.js,
  * phone_notifications_register), the Machine they are for, the Machine the owner said yes to on the app's own screen
  * (consent: one Machine, never carried to another), ended (removed on the Machine: only a tap asks again), the batch
- * size the Machine last took and, for a hosted Machine, the host its uploads go to (UploadHost: upload_host, the
- * Machine it was given for in upload_for, and when it was last asked for in upload_tried).
+ * size the Machine last took and the pairing (Pairing: its id and, for a hosted Machine, the slug host its uploads go to).
  */
 final class PhoneLink {
 
@@ -47,9 +50,20 @@ final class PhoneLink {
         }
     }
 
-    static long time(Context c, String key) {
+    /** Reads, changes and writes the link in one step under its lock (Pairing): what `change` returns. Written only
+     *  when something changed. */
+    static <T> T edit(Context c, Function<Map<String, Object>, T> change) {
         synchronized (LOCK) {
-            return read(c).optLong(key, 0L);
+            JSONObject o = read(c);
+            Map<String, Object> link = new HashMap<>();
+            for (Iterator<String> keys = o.keys(); keys.hasNext(); ) {
+                String key = keys.next();
+                link.put(key, o.opt(key));
+            }
+            Map<String, Object> before = new HashMap<>(link);
+            T result = change.apply(link);
+            if (!link.equals(before)) write(c, new JSONObject(link));
+            return result;
         }
     }
 

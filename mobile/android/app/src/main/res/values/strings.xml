@@ -21,4 +21,6 @@
     <string name="calls_title">Bring in this phone’s calls</string>
     <string name="calls_body">Each call’s number and country, whether the caller hid it, the contact name your phone shows, its time and length, whether it was incoming, outgoing, missed or declined, and the calling app if it isn’t the phone’s own go to your Machine, which shows your calls with people. On a hosted Machine, they are kept on The Machine’s servers. Calls from the last 30 days come first, then new ones in the background. Next, allow access to call logs.</string>
     <string name="calls_agree">Agree</string>
+    <string name="sync_channel">Syncing</string>
+    <string name="sync_signin">Sign in to keep syncing</string>
 </resources>

@@ -16,4 +16,6 @@
     <string name="calls_title">De gesprekken van deze telefoon binnenhalen</string>
     <string name="calls_body">Het nummer en land van elk gesprek, of de beller het verborg, de contactnaam die je telefoon toont, het tijdstip en de duur, of het inkomend, uitgaand, gemist of geweigerd was, en de bel-app als dat niet die van de telefoon is, gaan naar je Machine, die je gesprekken bij de mensen toont. Bij een gehoste Machine staan ze op de servers van The Machine. De gesprekken van de laatste 30 dagen komen eerst, daarna nieuwe op de achtergrond. Sta daarna toegang tot gesprekslijsten toe.</string>
     <string name="calls_agree">Akkoord</string>
+    <string name="sync_channel">Synchroniseren</string>
+    <string name="sync_signin">Log in om te blijven synchroniseren</string>
 </resources>

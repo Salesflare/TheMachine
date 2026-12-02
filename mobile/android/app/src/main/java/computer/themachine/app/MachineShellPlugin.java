@@ -74,12 +74,12 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "MachineShell")
 public class MachineShellPlugin extends Plugin {
 
-    static final String HOSTED = "app.themachine.computer";
+    static final String HOSTED = UploadHost.HOSTED;
     static final int OWN_PORT = 8443;
     static final String SCHEME = "computer.themachine.app";
     static final String GMAIL_HOST = "mail.google.com", GMAIL_APP = "com.google.android.gm";
     private static final String PREFS = "machine_shell";
-    private static final Pattern LABEL = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
+    private static final Pattern LABEL = UploadHost.LABEL;
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{20,100}");
     private static final Pattern TAG = Pattern.compile("[A-Za-z0-9_-]{1,64}");
     private static final long SIGNIN_TTL = 10 * 60 * 1000L;
@@ -218,6 +218,10 @@ public class MachineShellPlugin extends Plugin {
                 break;
             case "calls": // the call log (CallLogReader), its own connection: with show, the app's own screen, then Android's question
                 calls(reply, id, m.optBoolean("show", false));
+                break;
+            case "signedOut": // the dashboard's Sign out (www/inject.js): this phone's pairing, its slug and the owner's yes go
+                PhoneUpload.unlink(getContext());
+                answer(reply, id, "ok", null);
                 break;
             case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
                 String token = m.optString("token", ""), device = m.optString("device", ""), saved = MachinePushService.machine(getContext());
@@ -677,9 +681,7 @@ public class MachineShellPlugin extends Plugin {
     // -- which pages the WebView opens
 
     static boolean hostedHost(String host) {
-        if (host == null || !host.endsWith("." + HOSTED)) return false;
-        String name = host.substring(0, host.length() - HOSTED.length() - 1);
-        return !name.contains(".") && LABEL.matcher(name).matches();
+        return UploadHost.hostedHost(host);
     }
 
     static boolean tailnetHost(String host) {
@@ -1151,6 +1153,7 @@ public class MachineShellPlugin extends Plugin {
             return;
         }
         saveMachine("https://" + target.getHost() + "/", false);
+        PhoneUpload.signedIn(getContext()); // perhaps another account at the same address: its slug is confirmed first
         ensureFiles();
         Uri auth = target.buildUpon().appendQueryParameter("v", verifier).build();
         bridge.getWebView().loadUrl(auth.toString());
@@ -1271,10 +1274,13 @@ public class MachineShellPlugin extends Plugin {
             saved = "https://" + host + "/"; // the hosted Machine moved to its owner's name: follow it
             String before = machine();
             prefs().edit().putString("machine", saved).apply();
-            PhoneUpload.moved(getContext(), before, saved); // the same Machine: its phone token goes with it
+            // perhaps the same Machine: the owner's yes follows, its pairing uploads nothing until the cloud shows the
+            // same slug there (Pairing.moved); another slug ends it
+            PhoneUpload.moved(getContext(), before, saved);
             ensureFiles();
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;
+        PhoneUpload.opened(getContext()); // signed in on the dashboard: a pairing still without its slug asks now
         try {
             JSONObject payload = new JSONObject();
             payload.put("base", saved);

@@ -16,4 +16,6 @@
     <string name="calls_title">Traer las llamadas de este teléfono</string>
     <string name="calls_body">El número y el país de cada llamada, si quien llama lo ocultó, el nombre de contacto que muestra tu teléfono, la hora y la duración, si fue entrante, saliente, perdida o rechazada, y la app de llamadas si no es la del teléfono van a tu Machine, que muestra tus llamadas con cada persona. En una Machine alojada, se guardan en los servidores de The Machine. Primero llegan las llamadas de los últimos 30 días y luego las nuevas en segundo plano. Después, permite el acceso a los registros de llamadas.</string>
     <string name="calls_agree">Aceptar</string>
+    <string name="sync_channel">Sincronización</string>
+    <string name="sync_signin">Inicia sesión para seguir sincronizando</string>
 </resources>

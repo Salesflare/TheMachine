@@ -16,4 +16,6 @@
     <string name="calls_title">このスマートフォンの通話を取り込む</string>
     <string name="calls_body">各通話の番号と国、発信者が番号を非通知にしたか、スマートフォンに表示される連絡先名、日時と長さ、着信・発信・不在着信・拒否の別、スマートフォン標準以外の通話アプリ名が Machine に送られ、相手ごとの通話として表示されます。ホスト型の Machine では、The Machine のサーバーに保存されます。まず過去 30 日間の通話が取り込まれ、その後は新しい通話がバックグラウンドで取り込まれます。次に、通話履歴へのアクセスを許可してください。</string>
     <string name="calls_agree">同意する</string>
+    <string name="sync_channel">同期</string>
+    <string name="sync_signin">同期を続けるにはサインインしてください</string>
 </resources>

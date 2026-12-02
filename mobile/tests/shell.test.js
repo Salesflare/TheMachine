@@ -403,6 +403,19 @@ test('inject: notification access asks the Machine for the phone\'s token with t
   assert.equal((await old.win.machinePhone.notificationAccess()).state, 'off');
 });
 
+test('inject: Sign out on the dashboard tells the app, which drops the phone\'s pairing', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const p = page(base), submits = [];
+  p.win.document = {addEventListener: (type, f, capture) => { if (type === 'submit' && capture) submits.push(f); }};
+  const asked = phone(p, {notes: {state: 'off'}, signedOut: {state: 'ok'}});
+  await p.run({base, device});
+  const form = sel => ({matches: s => s === sel});
+  submits.forEach(f => f({target: form('form[action$="/_machine/search"]')}));
+  assert.deepEqual(asked, ['notes']);
+  submits.forEach(f => f({target: form('form[action$="/_machine/logout"]')}));
+  assert.deepEqual(asked, ['notes', 'signedOut']);
+});
+
 test('inject: calls are their own connection: their own ask, the same token path, and blocked passed on', async () => {
   const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
   const sent = [];
