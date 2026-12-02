@@ -198,19 +198,77 @@ export function preparationReadOnly(event: any) {
 const MESSAGE_READS = new Set(['read', 'search', 'reactions', 'list-pins', 'permissions', 'channel-info', 'channel-list',
   'member-info', 'role-info', 'emoji-list', 'sticker-search', 'event-list', 'thread-list']);
 const SENDING_PROGRAMS = /^(?:linkedin[-_]inbox|x[-_]inbox)(?:\.py)?$/;
-const base = (token: string) => token.replace(/^.*\//, '');
-function stageSends(stage: string[]) {
+// A program's name as the shell runs it: \gog, g''og and "gog" are gog; a path is its last part; a ( or { that opens a
+// group and a ) that closes one are not part of it.
+const bare = (token: string) => String(token || '').replace(/^(?:\$\(|[({`])+/, '').replace(/[)}`]+$/, '').replace(/['"\\]/g, '');
+const base = (token: string) => bare(token).replace(/^.*\//, '');
+// Programs that run the command after them, with the options of theirs that take a value (skipped with it).
+const RUNS_NEXT: Record<string, Set<string>> = {
+  env: new Set(['-u', '--unset', '-C', '--chdir']), sudo: new Set(['-u', '-g', '-C', '-D']), nohup: new Set(), exec: new Set(['-a']),
+  command: new Set(), nice: new Set(['-n', '--adjustment']), time: new Set(['-f', '--format', '-o', '--output']), setsid: new Set(),
+  stdbuf: new Set(['-i', '-o', '-e']), doas: new Set(['-u']), ionice: new Set(['-c', '-n']),
+  timeout: new Set(['-s', '--signal', '-k', '--kill-after']),
+  xargs: new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '--max-args', '--max-procs', '--delimiter', '--arg-file']),
+};
+const SHELLS = /^(?:ba|z|da|k|fi)?sh$/;
+const DEPTH = 4;  // a shell inside a shell inside …: deeper than this is read as sending (nothing ordinary nests so deep)
+// Newlines outside quotes end a command, as ; does (a heredoc's lines are commands of the shell it feeds).
+function lines(text: string) {
+  let out = '', quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) { if (c === quote) quote = ''; else if (c === '\\' && quote === '"') { out += c + (text[++i] ?? ''); continue; } }
+    else if (c === '\\') { out += c + (text[++i] ?? ''); continue; }
+    else if (c === '"' || c === "'") quote = c;
+    out += !quote && c === '\n' ? ';' : c;
+  }
+  return out;
+}
+function textSends(text: string, depth: number): boolean {
+  if (depth > DEPTH) return true;
+  // $( … ) and ` … ` run their own commands, also inside double quotes and an assignment (x=$(…))
+  const inner = [...text.matchAll(/\$\(((?:[^()]|\([^()]*\))*)\)|`([^`]*)`/g)].map(m => m[1] ?? m[2]);
+  return inner.some(script => textSends(script, depth + 1)) || commandStages(lines(text)).some(stage => stageSends(stage, depth));
+}
+// Code given inline to Python or Node (-c, -e): a send program named in it with its send word after it, the way
+// subprocess or child_process would run it.
+function codeSends(code: string, depth: number) {
+  const words = String(code).match(/[^\s'"`,()[\]{};=+]+/g) || [];
+  return words.some((word, i) => /^(?:gog|wacli|signal-cli|openclaw)$/.test(base(word)) || SENDING_PROGRAMS.test(base(word))
+    ? stageSends(words.slice(i), depth + 1) : false);
+}
+function stageSends(stage: string[], depth = 0): boolean {
+  if (depth > DEPTH) return true;
   let at = 0;
-  while (at < stage.length && (/^\w+=/.test(stage[at]) || ['env', 'sudo', 'nohup', 'exec', 'command'].includes(base(stage[at])))) at++;
-  if (base(stage[at] || '') === 'timeout') at += 2;
+  for (;;) {
+    // assignments, an opening { ( or !, and the shell's words before a command (then, do, else …)
+    while (at < stage.length && (/^\w+=/.test(bare(stage[at])) || /^(?:[{(!]*|then|do|else|elif|if|while|until|time)$/.test(bare(stage[at])) && !stage[at].includes('$'))) at++;
+    const name = base(stage[at] || '');
+    if (name === 'eval') return textSends(stage.slice(at + 1).join(' '), depth + 1);
+    const takes = RUNS_NEXT[name];
+    if (!takes) break;
+    at++;
+    while (at < stage.length && (/^-/.test(stage[at]) || /^\w+=/.test(stage[at]))) {
+      if (name === 'env' && /^(?:-S|--split-string)$/.test(stage[at])) return textSends(stage.slice(at + 1).join(' '), depth + 1);
+      at += takes.has(stage[at]) ? 2 : 1;
+    }
+    if (name === 'timeout') at++;  // its duration
+  }
   let program = base(stage[at] || '');
   let rest = stage.slice(at + 1);
-  if (/^(?:python[\d.]*|node)$/.test(program)) {
+  if (SHELLS.test(program)) {
+    // sh -c, bash -lc, zsh -ec …: the script after the option cluster with c in it
+    const flag = rest.findIndex(token => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(token));
+    return flag >= 0 && textSends(rest[flag + 1] || '', depth + 1);
+  }
+  if (/^(?:python[\d.]*|node|nodejs)$/.test(program)) {
+    const inline = rest.findIndex(token => /^(?:-c|-e|-p|--eval|--print)$/.test(token));
+    if (inline >= 0) return codeSends(rest[inline + 1] || '', depth);
     const script = rest.findIndex(token => !token.startsWith('-'));
     program = base(rest[script] || '');
     rest = rest.slice(script + 1);
   }
-  const words = rest.filter(token => !token.startsWith('-'));
+  const words = rest.filter(token => !token.startsWith('-')).map(bare);
   if (program === 'gog') return words.slice(0, 6).some(word => /^(?:send|reply|forward)$|\.send$/.test(word));
   if (SENDING_PROGRAMS.test(program) || program === 'wacli' || program === 'signal-cli') return words.includes('send');
   if (program === 'openclaw') {
@@ -223,7 +281,10 @@ export function sendsMessage(event: any) {
   const name = plainToolName(event.toolName), params = event.params || {};
   if (name === 'message') return !MESSAGE_READS.has(String(params.action || 'send'));
   if (!SHELL_TOOLS.has(name)) return false;
-  return commandStages(commandText(params)).some(stageSends);
+  // The shell and local_shell tools take an argument list (["bash","-lc","…"]): read it as it runs, not joined.
+  const command = params.command ?? params.cmd ?? params.action?.command;
+  if (Array.isArray(command)) return stageSends(command.map(String));
+  return textSends(commandText(params), 0);
 }
 
 // Keep HTTP journal records below the service's 64 KB envelope. Full oversized
