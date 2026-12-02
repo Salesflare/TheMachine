@@ -242,9 +242,8 @@ def reminder_channels(store, config, kind='reminder'):
     and a notification on every subscribed device and phone with the app (push_reach). `push` is the device count.
     kind 'todo': where a new to-do held for later (deliver_after) goes when its time comes."""
     with store.connect() as db:
-        push_pref = notify.allowed(db, kind, 'push')  # Settings, Notifications, per kind
         telegram_pref = notify.allowed(db, kind, 'telegram')
-    subscriptions, phones = push_reach(store, config) if push_pref else ([], 0)
+    subscriptions, phones = push_reach(store, config, kind)  # Settings, Notifications, per kind and kind of device
     push = len(subscriptions) + phones
     return {'telegram': telegram_on(config) and telegram_pref, 'push': push}
 
@@ -583,13 +582,21 @@ def phone_app(config):
     return {'hosted': False, 'url': url, 'link': link, 'qr': rows}
 
 
-def push_reach(store, config):
+def push_reach(store, config, kind=None):
     """(web push subscriptions, phones with the app): where a push can go. The web ones need dashboard_host for their
-    links; the app's need the control plane."""
+    links; the app's need the control plane. kind (notify.KINDS): only the kinds of device it is on for
+    (Settings, Notifications: Phone and Desktop)."""
     with store.connect() as db:
-        subscriptions = [dict(r) for r in db.execute('SELECT endpoint,p256dh,auth FROM push_subscriptions')] if config.get('dashboard_host') else []
-        phones = len(notify.app_devices(db))
+        to = notify.push_to(db, kind) if kind else notify.DEVICES
+        subscriptions = web_devices(db, to) if config.get('dashboard_host') else []
+        phones = len(notify.app_devices(db)) if 'phone' in to else 0
     return subscriptions, phones if phones and cloud_target(config) else 0
+
+
+def web_devices(db, to=notify.DEVICES):
+    """The browsers' push subscriptions on those kinds of device (notify.device_kind)."""
+    return [{k: r[k] for k in ('endpoint', 'p256dh', 'auth')} for r in db.execute('SELECT endpoint,p256dh,auth,computer FROM push_subscriptions')
+            if notify.device_kind(r['computer']) in to]
 
 
 def hold_mail(store, config, kind, title, ref, work=False, tag=None, why='', once=False):
@@ -717,7 +724,7 @@ def shown(store, tag, key='', agent=''):
         if key:
             rows = [dict(r) for r in db.execute('SELECT endpoint,computer FROM push_subscriptions')]
             found = next((r for r in rows if shown_key(r['endpoint']) == key), None)
-            how = found and ('phone' if found['computer'] == 'other' else 'computer')  # not known yet: not taken for a phone
+            how = found and ('phone' if notify.device_kind(found['computer']) == 'phone' else 'computer')  # not known yet: not taken for a phone
         else:
             how = 'phone' if re.search(r'Android|CFNetwork', str(agent or '')) and notify.app_devices(db) else None
         return notify.reached(db, tag, how) if how else 0
@@ -741,10 +748,12 @@ def web_send(store, config, subscriptions, payload, label, sender=None):
     return results
 
 
-def push_send(store, config, subscriptions, payload, label, sender=None, kind=None, held=False, wake=None):
+def push_send(store, config, subscriptions, payload, label, sender=None, kind=None, held=False, wake=None, devices=None):
     """kind (notify.KINDS): left out when the owner turned that kind off for push; held while a dashboard is in use or
     for a minute after they left one (notify.push_now), then sent by App.notify_step unless they saw it there. It
     carries the badge count. Without kind (a test, the digest) it goes at once.
+    It goes only to the kinds of device (notify.DEVICES) the owner has that kind on for, or `devices` (the digest's
+    own): phones are the mobile app and a phone's browser, desktops the desktop app's robot and a computer's browser.
     The phones with the mobile app get a wakeup of their own at the same moment (app_wake): `wake` is its kind (else
     `kind`; none for a test), its tag the payload's. Not for a silent one (a batch's later to-dos, the digest at the
     dashboard). Best effort: the web push goes the same with or without it. The results: one per web subscription,
@@ -758,9 +767,11 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
             detail = notify.clip(plain(payload['body']), notify.APP_BODY) if security_levels.notify_text(db, True) else ''
     if not str(payload.get('body') or '').strip():  # never a title alone: a plain line that says nothing of the to-do
         payload['body'] = i18n.t(APP_EMPTY)
+    to = notify.DEVICES if devices is None and not kind else devices
     if kind:
         with store.connect() as db:
-            if not notify.allowed(db, kind, 'push'):
+            to = notify.push_to(db, kind) if to is None else to
+            if not to:
                 return []
             if not held and not notify.push_now():  # a dashboard in use, or just left: wait, it may be seen there
                 kept = {**payload, **({'_wake': wake} if wake != kind else {}), **({'_line': line} if line else {}), **({'_state': state} if state else {}),
@@ -769,8 +780,12 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
                 LOG.info('push %s held', label)
                 return []
             payload = {**payload, 'badge': waiting_count(db)}
+    if not to:
+        return []
     with store.connect() as db:  # the desktop robot shows it instead of its computer's browser (machine/delivery/desk.py)
-        subscriptions, desks = desk.stand_in(db, subscriptions, payload, kind)
+        computers = dict(db.execute('SELECT endpoint,computer FROM push_subscriptions').fetchall())
+        subscriptions = [s for s in subscriptions if notify.device_kind(computers.get(s['endpoint'])) in to]
+        subscriptions, desks = desk.stand_in(db, subscriptions, payload, kind) if 'desktop' in to else (subscriptions, 0)
     results = web_send(store, config, subscriptions, payload, label, sender) if subscriptions else []
     if desks:
         LOG.info('push %s desks=%d', label, desks)
@@ -778,7 +793,7 @@ def push_send(store, config, subscriptions, payload, label, sender=None, kind=No
     if kind and not payload.get('silent'):
         with store.connect() as db:  # the day's count for notify.PUSH_CAP
             notify.count_push(db, timeutil.clock(local_tz()).date().isoformat())
-    if wake and not payload.get('silent'):
+    if wake and 'phone' in to and not payload.get('silent'):
         try:
             sent = app_wake(store, config, wake, payload.get('tag'), state=state,
                             line=line if line is not None else notify.clip(payload.get('title')) if wake == 'fleet' else None, detail=detail)

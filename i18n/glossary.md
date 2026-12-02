@@ -128,6 +128,7 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `Asked why no to-do` | A line in Settings, Activity: a connected AI asked why no to-do came of a message or thread. Past tense, never a command or an infinitive. |
 | `Read the learnings` | A line in Settings, Activity: a connected AI read what Learning has (the owner's rules, facts and voice). Past tense, never a command or an infinitive. |
 | `Phone notifications` | The notifications The Machine itself sends to the owner's phone (a setting, on or off). Never the ones other apps show on it: those are "Android notifications". |
+| `Desktop` | A kind of device: the owner's computers (the desktop app, or a computer's browser), as a column head in Settings, Notifications beside "Phone". Short, one word where the language allows. Never a desktop background or a desk. |
 
 ## Buttons and calls to action
 

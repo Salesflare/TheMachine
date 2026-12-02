@@ -322,13 +322,14 @@ class NotificationsApp:
         """One digest (the morning's or the evening's) on the channels the owner picked for the digest (prefs). Returns
         the channels it went on."""
         went = []
-        if prefs.get('push'):
+        to = tuple(d for d in notify.DEVICES if prefs.get(d))  # Phone and Desktop, each its own
+        if to:
             subscriptions, phones = push_reach(self.store, self.config)
             if subscriptions or phones:
                 payload = {**digest['push'], **({'silent': True} if notify.active() else {}),  # at the dashboard: no buzz
                            '_line': digest['push']['title'], '_body': digest['push']['body'].replace('\n', ' · '),  # the mobile app asks for these
                            'actions': quick_web('view')}
-                if push_send(self.store, self.config, subscriptions, payload, label, push, wake='digest'):
+                if push_send(self.store, self.config, subscriptions, payload, label, push, wake='digest', devices=to):
                     went.append('push')
         if prefs.get('telegram') and telegram_on(self.config):
             try:
@@ -539,10 +540,13 @@ class NotificationsApp:
     def notify_view(self):
         with self.store.connect() as db:
             prefs = notify.prefs(db)
-            devices = db.execute('SELECT count(*) FROM push_subscriptions').fetchone()[0]
+            browsers = [notify.device_kind(r[0]) for r in db.execute('SELECT computer FROM push_subscriptions')]
             phones = notify.app_devices(db)  # the mobile app's phones count as devices too, and are listed to remove
+            robot = desk.seen(db)  # the desktop app: a desktop device, also without a browser's push
+        # Phone and Desktop's columns: how many of each kind can get a push (none: its switches wait for one)
+        kinds = {'phone': browsers.count('phone') + len(phones), 'desktop': browsers.count('desktop') + (1 if robot else 0)}
         return {'prefs': prefs, 'telegram': telegram_on(self.config), 'email': mail_ready(self.config),
-                'push_devices': devices + len(phones), 'app_devices': phones,
+                'push_devices': len(browsers) + len(phones), 'app_devices': phones, 'device_kinds': kinds,
                 'app_push_ready': bool(cloud_target(self.config)), 'phone_app': phone_app(self.config),
                 'push_ready': bool(self.config.get('dashboard_host')), 'digest_at': self.config.get('digest_at', '08:30'),
                 'weekly_recap': self.recap_switch_view()}

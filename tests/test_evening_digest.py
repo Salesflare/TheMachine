@@ -246,9 +246,9 @@ class Step(unittest.TestCase):
             self.assertIsNone(self.app.evening_step(at(14, 17, 50).astimezone(UTC), push=self.sender))  # Saturday
             self.done(self.card('Send the order form'), at(13, 10, 0))
             with self.store.connect() as db:  # its own row in Notifications, apart from the morning's
-                for channel in ('push', 'email'):
+                for channel in ('phone', 'desktop', 'email'):
                     notify.set_pref(db, 'evening', channel, False)
-                self.assertTrue(notify.prefs(db)['digest']['push'])
+                self.assertTrue(notify.prefs(db)['digest']['phone'] and notify.prefs(db)['digest']['desktop'])
             self.assertIsNone(self.app.evening_step(at(13, 17, 50).astimezone(UTC), push=self.sender))
         self.assertEqual(self.sent, [])
         with self.store.connect() as db:

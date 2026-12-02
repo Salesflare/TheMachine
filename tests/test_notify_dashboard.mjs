@@ -8,11 +8,15 @@ const {chromium}=await import('./browser.mjs');
 // Settings, Notifications (notify.py): a switch per kind and channel (Telegram only when it's set up, Email for every
 // kind), saved at once; Preview shows the digest on the page; Work hours sit in the same tab. The page tells the Machine
 // whether it is in use, like Slack: visible, in focus and touched in the last 10 minutes; in the background or idle it
-// is not (notify_active). At 390px the grid stays inside the screen. Nothing is sent: the server here is a fixture.
+// is not (notify_active). Push is two columns, Phone and Desktop: a kind of device with none yet has its switches
+// dimmed under "None yet". At 430 and 390px the four columns stay inside the screen. Nothing is sent: the server here
+// is a fixture.
 const dashboard=await dashboardPage();
-const prefs={todo:{push:true,telegram:true,email:true},result:{push:true,telegram:true,email:true},reminder:{push:true,telegram:true,email:true},digest:{push:true,telegram:false,email:true},evening:{push:true,telegram:false,email:true}};
-let telegram=true;const posts=[],beats=[];
-const view=()=>({prefs,telegram,email:true,push_devices:0,push_ready:true,digest_at:'08:30'});
+const row=(tg)=>({phone:true,desktop:true,telegram:tg,email:true});
+const prefs={todo:row(true),result:row(true),reminder:row(true),digest:row(false),evening:row(false)};
+let telegram=true,kinds={phone:0,desktop:1},phones=[];const posts=[],beats=[];
+const view=()=>({prefs,telegram,email:true,push_devices:kinds.phone+kinds.desktop,device_kinds:kinds,app_devices:phones,app_push_ready:true,push_ready:true,digest_at:'08:30'});
+const ANDROID='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -29,9 +33,11 @@ const base='http://127.0.0.1:'+server.address().port;
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const width of [1280,390]){
-  telegram=width>500;
-  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
+ for(const [width,colorScheme] of [[1280,'light'],[1280,'dark'],[430,'light'],[430,'dark'],[390,'light']]){
+  telegram=width!==390;const phone=width<500;
+  // A computer with no phone yet; a phone with this one and another phone with the app
+  kinds=phone?{phone:2,desktop:1}:{phone:0,desktop:1};phones=phone?[{id:'dev_2',platform:'fcm',label:'Pixel 10 Pro',created_at:'2026-11-01T09:00:00+00:00'}]:[];
+  const context=await browser.newContext({viewport:{width,height:900},colorScheme,...(phone?{userAgent:ANDROID,isMobile:true,hasTouch:true}:{})}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});
@@ -39,8 +45,17 @@ try{
   await page.locator('#settings-tabs [data-settings-tab="notify"]').click();
   assert.equal(await page.evaluate(()=>location.hash),'#settings/notify');
   assert.equal(await page.locator('#help-link').getAttribute('href'),'https://themachine.computer/help/notifications');
-  const cols=await page.locator('#notify-grid .notify-col').allInnerTexts();
-  assert.deepEqual(cols,telegram?['Push','Telegram','Email']:['Push','Email']);
+  const cols=(await page.locator('#notify-grid .notify-col').allInnerTexts()).map(c=>c.replace(/\s+/g,' ').trim());
+  assert.deepEqual(cols,[phone?'Phone':'Phone None yet','Desktop',...(telegram?['Telegram']:[]),'Email']);
+  // No phone yet: its switches are dimmed and can't be flipped; Desktop's can, each on its own
+  assert.equal(await page.locator('#notify-grid [data-notify-channel="phone"]:disabled').count(),phone?0:5);
+  assert.equal(await page.locator('#notify-grid [data-notify-channel="desktop"]:disabled').count(),0);
+  const desk=page.locator('[data-notify-kind="result"][data-notify-channel="desktop"]');
+  await desk.click();await page.locator('[data-notify-kind="result"][data-notify-channel="desktop"][aria-checked="false"]').waitFor();
+  assert.deepEqual([prefs.result.phone,prefs.result.desktop],[true,false]);prefs.result.desktop=true;
+  // Each device says which column it is
+  assert.match(await page.locator('#notify-more>div').first().innerText(),phone?/^This device\s+Phone · /:/^This device\s+Desktop · /);
+  if(phone)assert.match(await page.locator('#notify-more>div').nth(1).innerText(),/^Pixel 10 Pro\s+Phone with the app/);
   // Email for every kind, no dashes
   assert.equal(await page.locator('#notify-grid [data-notify-channel="email"]').count(),5);
   assert.equal(await page.locator('#notify-grid .notify-na').count(),0);
@@ -58,10 +73,18 @@ try{
   // The evening digest: its own row, like the morning's, with its time (15 minutes before Until) and no Preview
   const evening=page.locator('#notify-grid .notify-row',{hasText:'Evening digest'});
   assert.match(await evening.locator('small').innerText(),/^Work days at (17:45|5:45\sPM)$/);
-  assert.equal(await evening.locator('[data-notify-kind="evening"]').count(),telegram?3:2);
-  // Preview sits in the digest row of the grid; the card below is only This device
+  assert.equal(await evening.locator('[data-notify-kind="evening"]').count(),telegram?4:3);
+  // Preview sits in the digest row of the grid; the card below is This device, and the other phones with the app
   assert.equal(await page.locator('#notify-grid [data-notify-preview]').count(),1);
-  assert.deepEqual(await page.locator('#notify-more strong').allInnerTexts(),['This device']);
+  assert.deepEqual(await page.locator('#notify-more strong').allInnerTexts(),phone?['This device','Pixel 10 Pro']:['This device']);
+  // Every switch and column head inside the grid, the grid inside the screen, no head cut off or over its neighbor
+  const fit=await page.evaluate(()=>{const g=document.getElementById('notify-grid').getBoundingClientRect(),out=[];
+   for(const e of document.querySelectorAll('#notify-grid .lookup-switch,#notify-grid .notify-col')){const r=e.getBoundingClientRect();if(r.left<g.left-0.5||r.right>g.right+0.5)out.push(e.outerHTML.slice(0,80))}
+   for(const e of document.querySelectorAll('#notify-grid .notify-col,#notify-grid .notify-col small'))if(e.scrollWidth>e.clientWidth+1)out.push('cut: '+e.textContent);
+   const heads=[...document.querySelectorAll('#notify-grid .notify-col')].map(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()});
+   heads.forEach((r,i)=>{if(i&&r.left<heads[i-1].right-0.5)out.push('overlap '+i)});
+   return {out,inside:g.left>=0&&g.right<=innerWidth}});
+  assert.deepEqual(fit.out,[],'the grid fits at '+width);assert.equal(fit.inside,true,'grid inside the screen at '+width);
   // The preview opens right under the grid (not under This device) and in view: the click shows what it did
   assert.equal(await page.evaluate(()=>document.getElementById('notify-grid').nextElementSibling.id),'notify-preview');
   const shown=await page.evaluate(()=>{const r=document.getElementById('notify-preview').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0});
@@ -79,7 +102,7 @@ try{
   const gap=await page.evaluate(()=>{const f=document.querySelector('#settings-notify .notify-fine'),l=document.querySelector('#notify-more'),h=document.querySelector('#hours');
    return {fine:f.getBoundingClientRect().top-l.getBoundingClientRect().bottom,below:h.getBoundingClientRect().top>f.getBoundingClientRect().bottom}});
   assert.ok(gap.fine>=16,'footnote spacing '+gap.fine);assert.ok(gap.below,'hours below the grid');
-  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/notify-${width}.png`,fullPage:true});
+  if(process.env.SHOTS)await page.setViewportSize({width,height:1600}),await page.locator('#settings-notify').screenshot({path:`${process.env.SHOTS}/notify-${width}-${colorScheme}.png`});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'fits '+width);
   await context.close();
  }

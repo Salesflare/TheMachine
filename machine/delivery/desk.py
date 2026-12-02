@@ -11,7 +11,8 @@ Which browser is on the robot's computer: the robot opens the dashboard with ?de
 it with its own push subscription (push_desk; none is fine: nothing to stand in for). A robot whose computer isn't
 known yet stays quiet while a browser that may be on it has notifications on: better one notification than two. A phone
 or a browser on another system isn't. The app without its robot asks the person about the rest (none=): those on until
-then are not on its computer.
+then are not on its computer. The robot is a desktop device: it shows nothing of a kind the owner turned off for
+Desktop (notify.push_to).
 
 What it got it names in its next look (got=); until then it gets it again, as an answer can be lost on the way. A
 notification it doesn't name in LATE seconds (the computer slept, the robot went quiet or away) goes to that computer's
@@ -36,7 +37,8 @@ KEEP = 15 * 60  # seconds it waits when there is no browser to get it instead
 DESKS = 8   # robots at once; a longer-gone one gives way
 LINKS = 40  # known pairs of a robot and a browser
 SOON = 10 * 60  # seconds before a meeting the robot says so
-COMPUTERS = ('mac', 'windows', 'linux', 'other')  # what a browser with notifications on runs on (other: a phone)
+# What a browser with notifications on runs on (other: a phone or a tablet; chromeos: a computer without the desktop app)
+COMPUTERS = ('mac', 'windows', 'linux', 'chromeos', 'other')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS notify_desks(desk TEXT NOT NULL,endpoint TEXT NOT NULL,at TEXT NOT NULL,'
           'PRIMARY KEY(desk,endpoint))')
 SEEN = 'desktop_app'  # the milestone once a robot looked (Store.note_desktop_app, seen)
@@ -52,8 +54,10 @@ def reset():
 def computer(agent):
     """The system a browser runs on, of COMPUTERS, by its User-Agent. An iPad can say it is a Mac."""
     agent = str(agent or '')
-    if re.search(r'Android|iPhone|iPad|iPod|Mobi|CrOS', agent):
+    if re.search(r'Android|iPhone|iPad|iPod|Mobi', agent):
         return 'other'
+    if 'CrOS' in agent:
+        return 'chromeos'
     return next((name for name, word in (('mac', 'Macintosh'), ('windows', 'Windows'), ('linux', 'Linux')) if word in agent), None)
 
 
@@ -207,12 +211,12 @@ def late(clock=notify.wall):
 
 def meeting(db, current, owner, gone):
     """The next meeting The Machine wrote a briefing for (meeting_prep.py) that starts within SOON, for the robot to
-    say: {'id': its briefing to-do, 'event', 'at', 'who', 'others', 'title', 'join'}, or None. Off with push for
+    say: {'id': its briefing to-do, 'event', 'at', 'who', 'others', 'title', 'join'}, or None. Off with Desktop for
     reminders. who: the first guest from outside by first name, with how many others; title: the meeting's own name. Both
     '' when there is none, and with notification text off. join: a known video service's
     own link in the event (meet.video_link). owner: the owner's emails and domains, called only when there is one; gone:
     to-do states whose briefing the owner didn't want."""
-    if not notify.allowed(db, 'reminder', 'push'):
+    if not notify.allowed(db, 'reminder', 'desktop'):
         return None
     try:
         rows = db.execute("SELECT m.suggestion_id,e.id,e.title,e.body,e.occurred_at,e.metadata,s.status FROM meeting_preps m "

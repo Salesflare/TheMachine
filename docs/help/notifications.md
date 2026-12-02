@@ -15,7 +15,9 @@ Fewer notifications, or other ones? In **Settings**, **Notifications**, pick whe
 - **Morning digest**: one short summary of your day. See below.
 - **Evening digest**: what got done today and what's open for tomorrow. See below.
 
-Each kind has a switch for **Push** (the app on your phone or computer), **Telegram** once it's set up, and **Email** on a hosted Machine or one on The Machine Network. All are on, except the digests on Telegram.
+Each kind has a switch for **Phone** (the phone app, or notifications in a phone's browser), **Desktop** (the desktop app, or notifications in a computer's browser), **Telegram** once it's set up, and **Email** on a hosted Machine or one on The Machine Network. All are on, except the digests on Telegram. Phone and Desktop start as your old **Push** switch was.
+
+A column with no device yet says **None yet** and its switches wait until one has notifications on. Under the table, each device says whether it's a phone or a desktop.
 
 Your **Work hours** are in the same tab: work days, when notifications may go out, when snoozes land, the digest times and your time zone. See [Work hours](work-hours.md).
 
@@ -35,7 +37,7 @@ Everything else lands quietly on the dashboard (and silently in Telegram) and wa
 It checks whether you're actually using the dashboard, not just whether it's open:
 
 - Using it (in front, and you clicked, typed or scrolled in the last 10 minutes): nothing buzzes. Telegram arrives silently. Opening or reloading it alone doesn't count.
-- Away (in the background, closed, or idle for 10 minutes): a push goes a minute after you left, unless you came back and saw it.
+- Away (in the background, closed, or idle for 10 minutes): a push goes a minute after you left, unless you came back and saw it. It goes to your phones, your computers or both, as that kind's row says.
 - Nothing reached you 15 minutes later, and it can't wait: one email for it, at most one an hour. What you saw or handled is left out, and each to-do is in it once, as it stands now. Most days the morning summary is the only email.
 - Reached means a notification showed on your phone or browser, or Telegram took the message. A phone that's off, offline or has notifications turned off doesn't count, and neither does Telegram while the dashboard is in use. Shown only on a computer, what's urgent or due today is still emailed: you may be out.
 - No phone app, browser notifications or Telegram? The email comes for everything above.

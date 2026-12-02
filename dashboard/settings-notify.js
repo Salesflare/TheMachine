@@ -10,7 +10,10 @@ async function pushTest(done='Test sent. It shows up in a moment.'){if(!pushOn()
  catch(e){errCaught(e);toast(e.message,true);return false}}
 const NOTIFY_KINDS=[['todo','New to-dos','Only what can’t wait: due today, a reply, urgent'],['result','Results and questions','A reply ready to send, a sign-in, a Fleet question'],
  ['reminder','Reminders','Snoozes and waits coming back'],['digest','Morning digest','Meetings, what’s due, what came in overnight'],['evening','Evening digest','']];
-const NOTIFY_COLS={push:'Push',telegram:'Telegram',email:'Email'};
+// Push by kind of device (notify.DEVICES): Phone is the mobile app and a phone's browser, Desktop the desktop app and a
+// computer's browser. A kind with no device yet (device_kinds) shows its switches dimmed, with None yet over them.
+const NOTIFY_COLS={phone:'Phone',desktop:'Desktop',telegram:'Telegram',email:'Email'};
+const notifyNone=(n,c)=>n.device_kinds?.[c]===0;
 const notifyHM=t=>{try{return fmtHM('2000-01-01T'+t)}catch{return t}};
 // When the morning digest goes (notify.digest_time): its own time, but never before 5 minutes after the morning's
 // snoozes come back (Snoozes land at), unless that falls past midnight or outside the hours
@@ -22,13 +25,13 @@ const RECAP_DAYS=['Mondays after {}','Tuesdays after {}','Wednesdays after {}','
 const recapRow=(r,cols)=>!r?'':html`<div class="notify-row" role="row"><span role="rowheader"><strong>Weekly recap</strong><small><span>${t(RECAP_DAYS[(r.weekday||5)-1]||RECAP_DAYS[4],notifyHM(r.at||'16:00'))}</span><span aria-hidden="true"> · </span><a class="learn" href="${HELP}weekly-recap" target="_blank" rel="noopener">Learn more</a></small></span>${cols.map((c,i)=>i<cols.length-1?html`<span class="notify-cell" role="cell"></span>`:html`<span class="notify-cell" role="cell">${r.saveable?html`<button type="button" class="lookup-switch" role="switch" aria-checked="${!!r.on}" aria-label="Weekly recap" data-recap-switch></button>`:html`<span class="notify-na">${r.on?'On':'Off'}</span>`}</span>`)}</div>`;
 function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  if(!box||!n){if(box)box.hidden=true;return}box.hidden=false;
- const cols=['push',...(n.telegram?['telegram']:[]),...(n.email?['email']:[])],grid=$('#notify-grid');
+ const cols=['phone','desktop',...(n.telegram?['telegram']:[]),...(n.email?['email']:[])],grid=$('#notify-grid');
  grid.style.setProperty('--notify-cols',cols.length);
  // the digest row's line: its time (set in Work hours below) and Preview, shown on the page, nothing sent
  const h=state.hours||{},own=h.digest_at||n.digest_at||'08:30',at=digestTime(own,h),digest=html`<span>${at===own?t('Work days at {}',notifyHM(at)):t('Work days at {}, after snoozes land',notifyHM(at))}</span><span aria-hidden="true"> · </span><button type="button" class="notify-link" data-notify-preview>${$('#notify-preview').hidden?'Preview':'Hide preview'}</button>`;
  const cell=(kind,label,ch)=>{const p=n.prefs[kind]||{};if(!(ch in p))return html`<span class="notify-cell" role="cell"><span class="notify-na">–</span></span>`;
-  return html`<span class="notify-cell" role="cell"><button type="button" class="lookup-switch" role="switch" aria-checked="${!!p[ch]}" aria-label="${label+': '+NOTIFY_COLS[ch]}" data-notify-kind="${kind}" data-notify-channel="${ch}"></button></span>`};
- putHTML(grid,html`<div class="notify-row" role="row"><span role="columnheader"></span>${cols.map(c=>html`<span class="notify-col" role="columnheader">${NOTIFY_COLS[c]}</span>`)}</div>${
+  return html`<span class="notify-cell" role="cell"><button type="button" class="lookup-switch" role="switch" aria-checked="${!!p[ch]}" aria-label="${label+': '+NOTIFY_COLS[ch]}" data-notify-kind="${kind}" data-notify-channel="${ch}"${notifyNone(n,ch)?html` disabled`:''}></button></span>`};
+ putHTML(grid,html`<div class="notify-row" role="row"><span role="columnheader"></span>${cols.map(c=>html`<span class="notify-col${notifyNone(n,c)?' notify-none':''}" role="columnheader">${NOTIFY_COLS[c]}${notifyNone(n,c)?html`<small>None yet</small>`:''}</span>`)}</div>${
   NOTIFY_KINDS.map(([k,label,hint])=>html`<div class="notify-row" role="row"><span role="rowheader"><strong>${label}</strong><small>${k==='digest'?digest:k==='evening'?t('Work days at {}',notifyHM(h.evening_time||'')):hint}</small></span>${cols.map(c=>cell(k,label,c))}</div>`)}${recapRow(n.weekly_recap,cols)}`);
  // In the mobile app this device is the phone: its own push (www/inject.js keeps the id app_push_register gave it),
  // not the web's, which a WebView doesn't have. It turns on with the phone's notifications for the app.
@@ -40,7 +43,10 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
   :desktopApp?'Choose in the app’s Settings: the robot or notifications.':on?'Push is on here.':!can?'This browser can’t show push here.':n.push_devices?t(['Push is off here, on for {} other device.','Push is off here, on for {} other devices.'],n.push_devices):'Push is off here.';
  // Phones with the mobile app (notify.py, app_push): each with Remove, which stops its notifications
  const phones=(n.app_devices||[]).filter(p=>p!==mine).map(p=>html`<div><span class="grow"><strong>${p.label}</strong><small>Phone with the app</small></span><button type="button" data-app-remove="${p.id}">Remove</button></div>`);
- putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small>${device}</small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}`)}
+ // Which column this device is: the apps by what they are, a browser by its User-Agent as the Machine reads it
+ // (desk.computer 'other', notify.device_kind)
+ const kind=phone||!desktopApp&&/Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)?'Phone':'Desktop';
+ putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}`)}
 $('#settings-notify').addEventListener('click',async e=>{const rs=e.target.closest('[data-recap-switch]');
  if(rs){const on=rs.getAttribute('aria-checked')!=='true';rs.disabled=true;
   try{state.notify.weekly_recap=await notifyPost('recap_set',{on});renderNotify()}catch(err){errCaught(err);toast(err.message,true)}finally{rs.disabled=false}return}

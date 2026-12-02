@@ -233,9 +233,11 @@ class NotReached(Base):
         self.assertIn('Send quote 2', self.mails[0])
 
     def test_push_turned_off_for_this_kind(self):
-        self.browser(PHONE, 'other'); self.phone_app()
-        with patch.object(notify, 'allowed', side_effect=lambda db, kind, channel: channel != 'push'):
-            self.todo()
+        self.browser(PHONE, 'other'); self.phone_app(); self.app.desk_look(ROBOT, True)
+        for device in notify.DEVICES:  # Phone and Desktop, both off for new to-dos
+            self.app.action('notify_set', {'kind': 'todo', 'channel': device, 'on': False}, owner_dashboard=True)
+        self.todo()
+        self.assertEqual(self.app.desk_look(ROBOT, True), {'notices': []})
         self.assertEqual((self.pushed, self.woken), ([], []))
         self.assertEqual(self.emailed(), 1)
 
@@ -458,8 +460,9 @@ class TelegramFails(Base):
 
     def test_push_off_for_this_kind(self):
         self.telegram = self.refuse
-        with patch.object(notify, 'allowed', side_effect=lambda db, kind, channel: channel != 'push'):
-            sid = self.todo()
+        for device in notify.DEVICES:  # Phone and Desktop, both off for new to-dos
+            self.app.action('notify_set', {'kind': 'todo', 'channel': device, 'on': False}, owner_dashboard=True)
+        sid = self.todo()
         self.assertEqual(self.went(), (0, 0))
         self.assertIsNone(self.delivery(sid)['pushed_at'])
 
