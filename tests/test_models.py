@@ -58,6 +58,26 @@ class Models(unittest.TestCase):
         self.openclaw('openai/gpt-6-astra', {'openai/gpt-6-astra': {}, 'openai/gpt-6.1-sol': {}})
         self.assertEqual(models.background_model(self.config), ('openai', 'gpt-6.1-sol'))
 
+    def test_drafts_run_on_terra_on_included_ai_and_the_owners_own_model_stays_as_before(self):
+        both = {'included/gpt-6-luna': {}, 'included/gpt-6.1-terra': {}}
+        self.openclaw('included/gpt-6-luna', both)
+        self.assertTrue(models.included(self.config))
+        self.assertEqual(models.job_model(self.config, 'drafts'), ('included', 'gpt-6.1-terra'))
+        self.assertIsNone(models.job_model(self.config, 'review'))  # every other job: the main model, Luna
+        self.assertIsNone(models.background_model(self.config))
+        self.assertEqual(models.small_model(self.config), ('included/gpt-6-luna', 'low'))
+        # Terra left out of the allowlist (a control plane that didn't add it): Luna, never a turn OpenClaw refuses
+        self.openclaw('included/gpt-6-luna', {'included/gpt-6-luna': {}})
+        self.assertIsNone(models.job_model(self.config, 'drafts'))
+        # The owner's own model: drafts as before (background_model), unless their own map names one it allows
+        self.openclaw('openai/gpt-6.2-sol', {'openai/*': {}})
+        self.assertFalse(models.included(self.config))
+        self.assertIsNone(models.job_model(self.config, 'drafts'))
+        self.assertEqual(models.job_model({**self.config, 'job_models': {'drafts': 'openai/gpt-6.1-sol'}}, 'drafts'), ('openai', 'gpt-6.1-sol'))
+        self.openclaw('openai/gpt-6.2-sol', {'openai/gpt-6.2-sol': {}})
+        self.assertIsNone(models.job_model({**self.config, 'job_models': {'drafts': 'anthropic/claude-opus-5-5'}}, 'drafts'))
+        self.assertIsNone(models.job_model({**self.config, 'job_models': 'openai/gpt-6.1-sol'}, 'drafts'))
+
     def test_background_model_skips_uncached_gpt_62_sol_on_the_chatgpt_sign_in(self):
         allowed = {'openai/gpt-6-astra': {}, 'openai/gpt-6.2-sol': {}, 'openai/gpt-6.1-sol': {}}
         for main in ('openai/gpt-6.2-sol', 'openai/gpt-6-astra', 'openai-codex/gpt-6.2-sol'):

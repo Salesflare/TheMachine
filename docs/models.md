@@ -152,6 +152,16 @@ A choice goes with each turn (`provider`, `model` and `thinking` on the Gateway'
 
 A change in OpenClaw applies to new OpenClaw turns; it does not change an already-running turn. The Machine's service needs no restart to choose a model.
 
+## Included AI (hosted accounts)
+
+A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI in the EU Data Zone.
+
+The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, a fallback model of the owner's own takes over if there is one, and Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
+
+### A model per job
+
+Some work may run on a model of its own (`JOBS` in models.py; today `drafts`, the to-dos prepared ahead). `job_models` in config.json names one per job, for example `{"drafts": "openai/gpt-6.1-sol"}`, used when OpenClaw's model allowlist allows it. Without an entry, drafts run as before (the background model, else the main model), except on Included AI, where they run on `included/gpt-6.1-terra` (`INCLUDED_JOBS`). A draft the owner asks for in a chat follows the chat's model.
+
 ## A provider of your own
 
 Configure a custom provider in OpenClaw, not in The Machine. OpenClaw supports local and hosted providers, including suitable Azure deployments, API gateways, Ollama and compatible local servers. API type, deployment name, authentication headers and secret format depend on that provider and your OpenClaw version. Use that version's provider documentation and `openclaw models --help` rather than treating a generic JSON example as a working configuration. Keep credentials in OpenClaw's supported protected secret/auth stores, never in a public repository.
@@ -182,6 +192,7 @@ A mixed setup works well: a frontier model as `primary`, a local model as the la
 
 - Collected content stays in your SQLite database, but reviews and preparations send the signals they read to your model provider. Each review reads up to 120 signals; each Do it reads the to-do's full evidence.
 - Personal plans (ChatGPT Free, Go, Plus, Pro; Claude Free, Pro, Max) may train on chats by default. Settings → Model then shows one line linking to the provider's own switch ([ChatGPT](https://chatgpt.com/settings/data-controls), [Claude](https://claude.ai/settings/data-privacy-controls)); **Done** hides it for good (`ai_training_off` in config.json). Business, Team and Enterprise plans, API keys and local models show nothing. The status (`ai_training`: `todo`, `done` or `na`) tells a hosted Machine's account which applies.
+- Included AI (hosted accounts) runs on Microsoft Azure OpenAI in the EU Data Zone (Sweden Central), through the account's control plane, which counts tokens but keeps no prompts or answers. Azure's abuse monitoring applies.
 - A local model keeps inference local. Connected services, enrichment you chose (organization domains; for work contacts their name and company domain, or the address your service asks for, and a hash of their work address for a Gravatar photo), Fleet and Friends summaries, and Telegram and push delivery still use the network.
 - To have someone forgotten, **Delete permanently** on their page removes them and what is tied to them, and keeps them from being added again ([Deleting someone](intelligence.md#deleting-someone)).
 

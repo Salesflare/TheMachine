@@ -394,6 +394,25 @@ class Checks(unittest.TestCase):
         self.assertEqual(a.background_model(self.app.config), ('openai', 'gpt-6.1-sol'))
         path.write_text(json.dumps({'agents': {'defaults': {'model': 'salesflare-openai/gpt-6.2-sol'}}}))
         self.assertIsNone(a.background_model(self.app.config))  # another route's 6.2 stays
+        # The owner's own map: drafts prepared ahead on the model it names, every other kind as before
+        self.app.config['job_models'] = {'drafts': 'openai/gpt-6.2-sol'}
+        path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-6.2-sol'}, 'models': allowed}}}))
+        sent.clear()
+        with patch.object(a.subprocess, 'run', side_effect=run):
+            for i, (kind, extra) in enumerate((('review', {}), ('preparation', {'background': True}), ('routine', {'background': True}))):
+                self.app.preparation_gateway({'kind': kind, 'action': 'start', 'job_id': str(i + 5) * 32, 'message': 'x', **extra})
+        self.assertEqual([(s.get('provider'), s.get('model')) for s in sent],
+                         [('openai', 'gpt-6.1-sol'), ('openai', 'gpt-6.2-sol'), ('openai', 'gpt-6.1-sol')])
+        del self.app.config['job_models']
+        # Included AI (the account's, provider `included`): drafts on GPT-6.1 Terra, everything else on the main model, GPT-6 Luna
+        path.write_text(json.dumps({'agents': {'defaults': {'model': 'included/gpt-6-luna',
+                                                            'models': {'included/gpt-6-luna': {}, 'included/gpt-6.1-terra': {}}}}}))
+        sent.clear()
+        with patch.object(a.subprocess, 'run', side_effect=run):
+            for i, (kind, extra) in enumerate((('review', {}), ('preparation', {'background': True}), ('routine', {'background': True}),
+                                               ('preparation', {}))):
+                self.app.preparation_gateway({'kind': kind, 'action': 'start', 'job_id': chr(97 + i) * 32, 'message': 'x', **extra})
+        self.assertEqual([(s.get('provider'), s.get('model')) for s in sent], [(None, None), ('included', 'gpt-6.1-terra'), (None, None), (None, None)])
         with patch.object(models, 'GPT_62_UNCACHED', False):  # what the daily probe's "fixed" asks to change
             path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.2-sol', 'models': allowed}}}))
             self.assertIsNone(a.background_model(self.app.config))

@@ -54,7 +54,7 @@ import note_history
 import run_record
 import run_stamp
 import model_budget
-from models import background_model, openclaw_model
+from models import background_model, job_model, openclaw_model
 import next_actions
 import parked_fixes
 import preparation_state
@@ -902,7 +902,9 @@ class PreparationApp:
                 # the main model's limit reached and a fallback carries the work: on that fallback, not a cheaper model
                 # on the same limited sign-in (model_pacing.limit_fallback)
                 over=self.limit_fallback()
-                swap=tuple(over.split('/',1)) if over else background_model(self.config)  # never the costliest model for background work
+                # a to-do prepared ahead (its drafts: not a review, profile or routine) on the drafts job's model (models.job_model)
+                drafts=None if over or (request.get('kind') or 'preparation')!='preparation' else job_model(self.config,'drafts')
+                swap=tuple(over.split('/',1)) if over else drafts or background_model(self.config)  # never the costliest model for background work
                 if swap:sent={**request,'provider':swap[0],'model':swap[1]}
             # One kept too long never reached the Gateway (the runner refuses it first): this one takes its place
             with self.store.connect() as db:sent=preparation_state.same_start(db,sent,now(),lambda kept:not start_message.too_long(kept.get('message'),PROMPT_LIMIT))
