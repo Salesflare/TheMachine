@@ -7648,6 +7648,7 @@
     "subject": "Re: Pricing for our sales team",
     "label": "Send to Mila",
     "to_name": "Mila Underhay",
+    "in_reply_to": "<t-pricing.2@northwindanalytics.example>",
     "body": "Hi Mila,\n\nFor 25 seats on annual billing it is €29 a seat a month, so €8,700 for the year. Moving to 40 seats later keeps the same price per seat.\n\nOnboarding is included from 10 seats: two live sessions for your team and a call with your admin.\n\nWould Thursday or Friday suit for a short call to walk through it?\n\nBest,\nAlex",
     "revision": "rev0000"
    }
@@ -7708,6 +7709,7 @@
     "subject": "Re: Invoice INV-4821 overdue",
     "label": "Send to Caspian",
     "to_name": "Caspian Northcott",
+    "in_reply_to": "<t-invoice.1@cobaltandfinch.example>",
     "body": "Hi Caspian,\n\nSorry about this. The card payment for INV-4821 failed on the 9th because the card on file had expired. I have updated it and paid the invoice this morning, so it should show on your side today.\n\nThanks for the reminder,\nAlex",
     "revision": "rev0002"
    }
@@ -7742,6 +7744,7 @@
     "subject": "Re: Rate limit on the contacts endpoint?",
     "label": "Send to Jonah",
     "to_name": "Jonah Kettering",
+    "in_reply_to": "<t-api.2@glasswingapps.example>",
     "body": "Hi Jonah,\n\nThe contacts endpoint allows 600 requests a minute per API key. Past that it answers 429 with a Retry-After header, so waiting that many seconds and going on is enough.\n\nWith 100 contacts per page your sync stays under the limit with a short pause every 600 pages. Or use the bulk export, which needs one request for everything.\n\nAlex",
     "revision": "rev0003"
    }
@@ -7778,6 +7781,7 @@
     "subject": "Re: Pilot call Tuesday",
     "label": "Send to Wren",
     "to_name": "Wren Fairhaven",
+    "in_reply_to": "<t-recap.1@harborlinehealth.example>",
     "body": "Hi Wren,\n\nHere is the recap of Tuesday’s call:\n\n- Pilot for 10 users, starting on the 3rd\n- Success means fewer missed follow-ups and one shared view of the pipeline\n- Your IT lead gets the security answers by Friday\n- We check in after two weeks to decide on the rollout\n\nTell me if I missed anything.\n\nAlex",
     "revision": "rev0004"
    }
@@ -7830,6 +7834,7 @@
     "subject": "Re: Contract redlines",
     "label": "Send to Anouk",
     "to_name": "Anouk Valemont",
+    "in_reply_to": "<t-redlines.0@vantagerail.example>",
     "body": "Hi Anouk,\n\nThank you for the redlines. Both points are with our lawyer now, and you have our answer by Friday.\n\nBest,\nAlex",
     "revision": "rev0006"
    }
@@ -7951,6 +7956,7 @@
     "subject": "Re: Intro: Sunniva <> Alex",
     "label": "Send to Matteo",
     "to_name": "Matteo Brightwater",
+    "in_reply_to": "<t-intro.0@kestrelenergy.example>",
     "body": "Hi Matteo,\n\nThank you for the intro. Sunniva and I talk on Tuesday. I owe you a coffee next time you are in town.\n\nAlex",
     "revision": "rev0010"
    }
@@ -7984,6 +7990,7 @@
     "subject": "Re: Webinar together?",
     "label": "Send to Yara",
     "to_name": "Yara Oakhurst",
+    "in_reply_to": "<t-quiet.1@lumenlabs.example>",
     "body": "Hi Yara,\n\nChecking in on the webinar proposal. Does the 19th still work for you? If November is too tight, December is fine too.\n\nAlex",
     "revision": "rev0011"
    }
