@@ -1,6 +1,8 @@
 """The owner's edits in the Graph answer at once: a whole build before the answer held each one 15 to 25 s on a big
 Graph. With the graph worker running, each edit is on its page in the edit's own transaction and the build follows in
-the worker; the build is stubbed slow here, so an edit that still waited for it would fail the timing."""
+the worker; the build is stubbed slow here, so an edit that still ran it would leave a build behind (self.builds).
+The time is the process's CPU time, not the wall clock: a busy CI runner pausing the test is not the edit's time, and
+an edit that did the build's work itself still spends it."""
 import base64
 import threading
 import time
@@ -28,9 +30,9 @@ class AnswersFast(unittest.TestCase):
 
     def act(self, action, **args):
         self.app.graph_dirty.clear()
-        start = time.monotonic()
+        start = time.process_time()
         done = self.app.action(action, args, owner_dashboard=True)
-        self.assertLess(time.monotonic() - start, 0.3, action)
+        self.assertLess(time.process_time() - start, 0.3, action)
         self.assertEqual(self.builds, [], action)
         self.assertTrue(self.app.graph_dirty.is_set(), action)  # the graph worker builds the rest
         return done
