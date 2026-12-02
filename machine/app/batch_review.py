@@ -18,8 +18,9 @@ claim's first page left out for its size (claim_reply.fit left_out) are read wit
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
 through the history, project organizations to check, roles to find, unnamed work, possibly slipped mail and drafts to
 learn from go to the agent turn as before. Anything that fails here (no model, an answer that can't be read twice, a
-finish still refused) ends the run with an error: its claim goes back, unreviewed, and the next run is an agent turn,
-which resumes it; once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
+finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
+reports: its claim goes back, unreviewed, and the next run is an agent turn, which resumes it. So does a batched run
+lost when the service stopped mid-run (batched_run). Once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
 most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLLOW_UPS more, each asked once more when
 unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
 (review_worker timeout_seconds less FINISH_RESERVE), and each call's timeout is what is left of it. Messages past
@@ -35,8 +36,8 @@ import re
 import sqlite3
 import time
 
+import error_feed
 import graph
-import help_chat
 import memory_use
 import model_service
 import run_record
@@ -132,6 +133,16 @@ def explained(answer):
     return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
 
 
+def batched_run(db, run_id):
+    """Whether a run went as batched calls: its record names the batched instructions (BatchReviewApp.batch_review).
+    A batched run that ends lost (the service stopped mid-run) failed as a batched one: the next run is an agent turn."""
+    try:
+        return bool(db.execute("SELECT 1 FROM run_inputs WHERE run_id=? AND kind='instructions' AND ref='review.batch_instructions' LIMIT 1",
+                               (str(run_id),)).fetchone())
+    except sqlite3.Error:
+        return False
+
+
 def batch_spent(db, run_id, used, at):
     """After the run ended: what its calls used on its record, as run_stamp.models puts an agent turn's (run_record.report:
     the first model fills the open attempt, another one is a fallback attempt), summed per model in the order they
@@ -224,28 +235,45 @@ class BatchReviewApp:
 
     def batch_review(self, run, request, memory, parts, extras=''):
         """The run's review as batched calls: a receipt like the Gateway runner's final one ({'status': 'ok'}, or
-        {'status': 'error', 'error', 'error_phase'}). Never raises: what fails ends the run, its claim goes back."""
+        {'status': 'error', 'error', 'error_phase'}). Never raises: whatever fails, its setup included, ends the run with
+        an error, its claim goes back and the next run is an agent turn (batch_failed). With batching always on, an
+        error that escaped would leave the run starting and its claim running, and the next run batched again."""
         run_id = run['run_id']
-        session = REVIEW_SESSION_PREFIX + run_id
-        model = self.batch_review_model(request)
-        started = now()
-        sent = {**request, 'kind': 'review', 'action': 'start', **(dict(zip(('provider', 'model'), model[0].split('/', 1))) if model[0] else {})}
-        self.background_started()
-        memory_use.record(self.store, 'review', memory.rows(), run_id)  # what this run read of what was learned
-        with self.store.connect() as db:
-            run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
-            run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
-        used = []  # what the calls used, also those of a run that failed after them
+        sent, used = None, []  # what the calls used, also those of a run that failed after them
         try:
-            receipt = self.batch_review_claim(run_id, session, model, parts, extras, used)
-        except (help_chat.Unavailable, model_reply.Unreadable, ValueError, KeyError, TypeError, sqlite3.Error) as error:
-            LOG.warning('batch review error=%s', type(error).__name__)
-            self._batch_agent_next = True  # the next run is an agent turn, which resumes this claim
-            receipt = {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
-        with self.store.connect() as db:
-            run_record.capture(db, self.config, sent, receipt, self.store.code_version, now())
-            batch_spent(db, run_id, used, now())
+            model = self.batch_review_model(request)
+            started = now()
+            sent = {**request, 'kind': 'review', 'action': 'start', **(dict(zip(('provider', 'model'), model[0].split('/', 1))) if model[0] else {})}
+            self.background_started()
+            memory_use.record(self.store, 'review', memory.rows(), run_id)  # what this run read of what was learned
+            with self.store.connect() as db:
+                run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
+                run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+            receipt = self.batch_review_claim(run_id, REVIEW_SESSION_PREFIX + run_id, model, parts, extras, used)
+        except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
+            receipt = self.batch_failed(error)
+        try:
+            if sent is not None:
+                with self.store.connect() as db:
+                    run_record.capture(db, self.config, sent, receipt, self.store.code_version, now())
+                    batch_spent(db, run_id, used, now())
+        except Exception as error:  # noqa: BLE001 (the record failing must not leave the run starting)
+            receipt = self.batch_failed(error)
         return receipt
+
+    def batch_failed(self, error):
+        """A batched run that failed: its error's type to the log and the error reports, the next run an agent turn
+        (which resumes the claim), and the error receipt review_step ends the run with."""
+        kind = type(error).__name__
+        LOG.warning('batch review error=%s', kind)
+        self._batch_agent_next = True
+        try:
+            with self.store.connect() as db:
+                error_feed.record(db, 'review', 'BatchReview.' + kind, 'batched run failed, next run is an agent turn',
+                                  'machine/app/batch_review.py', 'batch_review', None, self.store.code_version)
+        except Exception as feed_error:  # noqa: BLE001 (the report is best effort; the receipt still ends the run)
+            LOG.warning('batch review error report failed error=%s', type(feed_error).__name__)
+        return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
 
     def batch_review_claim(self, run_id, session, model, parts, extras, used=None):
         host = {'_review_session': session, '_review_run': run_id}

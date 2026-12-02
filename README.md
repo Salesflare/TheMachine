@@ -98,7 +98,7 @@ Help for people using The Machine (not running it) is at [themachine.computer/he
 ## How it works
 
 - Collects every source into one SQLite database on your Machine, on its own schedule.
-- Reviews new messages and events in isolated turns of your main agent, with the model you picked. No second agent or model.
+- Reviews new messages and events in batched calls to your AI, with the model you picked; a review that needs lookups runs as an isolated turn of your main agent. No second agent.
 - Remembers your decisions, feedback, facts, people, projects and promises.
 - Prepares likely useful work ahead, but never the last step that commits something.
 - Does what you ask with **Do it**, and shows a **Send**, **Submit** or **Merge** button where something goes out.

@@ -591,6 +591,51 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(len(self.rows('SELECT id FROM suggestions')), 1)
         self.assertFalse(self.app.batch_review_on())  # the next run is the agent's, which resumes the claim
 
+    def failed_hands_over(self, result):
+        """A batched run that failed: ended with an error, its claim back, the next run an agent turn, its type reported."""
+        self.assertEqual(result, 'error')
+        self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
+        self.assertFalse(self.app.batch_review_on())
+        self.assertEqual([r['kind'] for r in self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'")], ['BatchReview.RuntimeError'])
+        self.app.config['review_worker']['gap_seconds'] = 0
+        later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
+        with patch_everywhere(a, 'now', return_value=later.isoformat()):
+            result, runner = self.review(Model(), Runner('admitted'))  # the agent turn resumes the claim
+        self.assertEqual((result, len(runner.requests)), ('admitted', 1))
+
+    def test_any_error_from_the_model_call_hands_the_next_run_to_an_agent_turn(self):
+        self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+
+        def broken(prompt):
+            raise RuntimeError('a bug, or an error no list named')
+        result, runner = self.review(broken)
+        self.assertEqual(runner.requests, [])
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+        self.failed_hands_over(result)
+
+    def test_any_error_in_the_setup_hands_the_next_run_to_an_agent_turn(self):
+        self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+        model = Model()
+        with unittest.mock.patch.object(batch_review.run_stamp, 'given', side_effect=RuntimeError('setup')):
+            result, runner = self.review(model)
+        self.assertEqual((runner.requests, model.prompts), ([], []))
+        self.failed_hands_over(result)
+
+    def test_a_batched_run_lost_mid_run_hands_the_next_run_to_an_agent_turn(self):
+        self.commit(message('one', 'Order form', 'Can you sign the order form?'))
+
+        def stopped(prompt):
+            raise KeyboardInterrupt  # the service stopped mid-run: nothing in it ends the run
+        with self.assertRaises(KeyboardInterrupt):
+            self.review(stopped)
+        self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'starting')
+        self.app.__dict__.pop('_batch_agent_next', None)  # a restarted service starts batched
+        later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
+        with patch_everywhere(a, 'now', return_value=later.isoformat()):
+            result, runner = self.review(Model(), Runner('lost'))  # the runner knows nothing of it: lost
+        self.assertEqual((result, runner.requests[0]['action']), ('lost', 'stop'))
+        self.assertFalse(self.app.batch_review_on())
+
 
 if __name__ == '__main__':
     unittest.main()
