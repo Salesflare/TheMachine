@@ -1,7 +1,7 @@
 """Done elsewhere (2026-12-02): an owner often taps Mark done for something they did in another app. Mark done stays
 instant; for a day after it, what the syncs bring in is matched to the to-do passively, and what shows what the owner
-did is linked as its outcome (machine/app/done_elsewhere.py, action_outcomes.done_elsewhere). Outcomes only: nothing
-here teaches the drafts. Made-up people and data, no live calls."""
+did is linked as its outcome (machine/app/done_elsewhere.py, action_outcomes.done_elsewhere). Outcomes only: a to-do
+the owner marked done teaches the drafts nothing. Made-up people and data, no live calls."""
 import datetime as dt
 import json
 import tempfile
@@ -192,16 +192,23 @@ class DoneElsewhere(unittest.TestCase):
         self.assertEqual((row['judged_by'], row['note'], [k for k, _ in links]), ('model:done_elsewhere', 'Answered in the email thread', ['decision', 'event']))
         self.assertEqual(self.lessons(), [])
 
-    def test_the_drafts_still_learn_from_the_answer_in_its_own_conversation_as_before(self):
+    def test_a_to_do_the_owner_marked_done_teaches_the_drafts_nothing_and_an_open_one_learns_as_before(self):
         self.drafted()
         self.clock.move(minutes=10)
         self.mark_done()
         self.commit('work-mail', [mail('own', at(DONE, minutes=8), 'hey ana, revenue up 4%, costs flat. cheers', **OWN)])
         self.clock.move(minutes=10)
         self.app(pick='revenue up 4%').done_elsewhere_step()
-        self.assertEqual(self.lessons(), [])  # the link teaches nothing
-        self.assertEqual(self.store.learn_sent_elsewhere(), 1)  # the drafts' own rule, unchanged
-        self.assertEqual(self.lessons(), ['hey ana, revenue up 4%, costs flat. cheers'])
+        self.assertIsNotNone(self.outcome()[0])
+        self.assertEqual((self.store.learn_sent_elsewhere(), self.lessons()), (0, []))  # not by the link, nor the 3-day rule
+        other = self.store.suggest('work:q3-open', 'Answer Ana on the Q3 numbers', 'Ana asks.', [self.event('ask')])['id']
+        with self.store.connect() as db:  # the same draft on a to-do left open: the drafts' own rule, as before
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(DRAFT), other))
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d2','j2','done',?,?)",
+                       (other, at(ASKED, minutes=30), at(ASKED, minutes=30)))
+        self.assertEqual(self.store.learn_sent_elsewhere(), 1)
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT suggestion_id FROM draft_edits WHERE source='elsewhere'")], [other])
 
     def test_a_to_do_without_a_draft_gets_its_outcome(self):
         self.done_then(minutes=10)
@@ -263,10 +270,10 @@ class DoneElsewhere(unittest.TestCase):
         app = self.app(pick='revenue up 4%')
         with self.store.connect() as db:
             row = action_outcomes.marked_done(db)[0]
-            found = app.done_elsewhere_found(db, row, set(), app_sent(db))
+            prompt, shown = app.done_elsewhere_page(db, row)
             db.execute('UPDATE events SET deleted=1 WHERE id=?', (self.event(text='revenue up 4%'),))
-        app.done_elsewhere_run((row, found, False))
-        self.assertNotIn('revenue up 4%', self.calls[0])
+        self.assertIn('revenue up 4%', prompt)  # read in one snapshot, then it went: the link needs it still there
+        app.done_elsewhere_run((row, prompt, shown, 1))
         self.assertIsNone(self.outcome()[0])
 
     def test_a_message_edited_after_the_judge_read_it_is_not_linked_as_a_version_it_never_read(self):
@@ -387,14 +394,36 @@ class DoneElsewhere(unittest.TestCase):
         self.assertEqual(len(self.calls), 3)  # the short ones aren't judged; three turns for the rest, then the answer waits
         self.clock.move(minutes=10)
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Sent the Q3 deck to the board this morning.')])
+        app = self.app(pick='revenue up 4%')  # a restart: what was judged and the turns are kept
         app.done_elsewhere_step()
-        self.assertEqual(len(self.calls), 4)  # written before the tap: judged past the turns, alone
-        self.assertNotIn('revenue up 4%', self.calls[-1])
-        self.clock.move(hours=23)  # its day is over: one final turn for what is left
-        app.done_elsewhere_model = self.app(pick='revenue up 4%').done_elsewhere_model
+        self.assertEqual(len(self.calls), 3)  # no room left in its window, also for a late sync
+        self.clock.move(hours=23)  # its day is over: the final turn, kept aside, for what is left
         app.done_elsewhere_step()
-        self.assertEqual(len(self.calls), 5)
+        self.assertEqual(len(self.calls), 4)
+        self.assertIn('Q3 deck', self.calls[-1])
+        self.assertNotIn('Lunch on Thursday?', self.calls[-1])  # judged already: not billed again
         self.assertEqual(self.linked(), [('event', str(self.event(text='revenue up 4%')))])
+
+    def test_the_final_turn_runs_once_after_the_window_with_no_room_left_in_it(self):
+        self.clock.move(minutes=10)
+        self.mark_done()
+        app = self.app(pick=None)
+        for n in range(4):
+            self.clock.move(minutes=10)
+            self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=10 * n + 5), f'Coffee plan number {n} for the week?')])
+            app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 3)
+        with self.store.connect() as db:
+            self.assertEqual(action_outcomes.done_judged(db, 'done-1'), (3, False))
+        self.clock.move(hours=24)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, hours=23), 'Q3 numbers: revenue up 4%, costs flat.')])
+        app.done_elsewhere_step()
+        app.done_elsewhere_step()
+        self.assertEqual(len(self.calls), 4)  # one final turn, then none
+        self.assertIn('Coffee plan number 3', self.calls[-1])
+        self.assertIn('revenue up 4%', self.calls[-1])
+        with self.store.connect() as db:
+            self.assertEqual(action_outcomes.done_judged(db, 'done-1'), (3, True))
 
     def test_one_to_do_per_turn_and_a_spent_one_leaves_room_for_older_ones(self):
         older = self.store.suggest('work:q2', 'Send Ana the Q2 numbers', 'Ana asked earlier.', [self.event('ask')])['id']
@@ -432,11 +461,14 @@ class DoneElsewhere(unittest.TestCase):
         app.done_elsewhere_step()
         self.assertEqual(self.linked(), [('event', str(self.event('own')))])
 
-    def test_with_outcomes_off_nothing_is_judged_or_linked(self):
+    def test_with_outcomes_off_a_drafted_to_do_is_neither_linked_nor_taught(self):
         self.store.config = {'outcomes': False}
+        self.drafted()
         self.done_then()
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.commit('work-mail', [mail('own', at(DONE, minutes=8), 'hey ana, revenue up 4%, costs flat. cheers', **OWN)])
         self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual(self.store.learn_sent_elsewhere(), 0)
         self.assertEqual((self.calls, self.outcome()[0], self.lessons()), ([], None, []))
 
     def test_undo_and_reopen_drop_the_link_and_a_reopened_to_do_is_matched_no_more(self):
@@ -460,6 +492,165 @@ class DoneElsewhere(unittest.TestCase):
         self.app(pick='revenue up 4%').done_elsewhere_step()
         self.assertEqual((len(self.calls), self.outcome()[0]), (calls, None))
 
+    # what it may read: the to-do's one area, connected now
+
+    def test_a_work_to_do_with_a_personal_account_on_it_reads_nothing(self):
+        with self.store.connect() as db:  # related evidence put the owner's Personal mailbox on it
+            db.execute('UPDATE suggestions SET account_ids=? WHERE id=?', (json.dumps(['work-mail', 'home-mail']), self.sid))
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.commit('home-mail', [mail('home', at(DONE, minutes=6), 'hey ana, ' + ANSWER, sender='Riley <riley@home.example>',
+                                       to='Ana Ortiz <ana@studio.example>', labels=('SENT',), thread='th1', account='home-mail')])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))  # mixed: fails closed, at the read
+        self.assertFalse(self.link(self.event(text='Here are the Q3')))  # and at the link
+        self.assertFalse(self.link(self.event('home')))
+
+    def test_an_account_on_the_to_do_that_is_disconnected_now_grants_nothing(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET account_ids=? WHERE id=?', (json.dumps(['work-mail', 'old-mail']), self.sid))
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))
+
+    # The Machine's own sends
+
+    def job(self, status, body, message_id='', job_id='job-x', at_=None):
+        other = self.store.suggest('work:' + job_id, 'Another matter for Ana', 'Ana asks.', [self.event('ask')])['id']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,message_id) "
+                       "VALUES(?,?,'r1',?,?,?,?,'x','dashboard','',?)",
+                       (job_id, other, json.dumps({'kind': 'slack', 'body': body}), status, at_ or timeutil.now(), at_ or timeutil.now(), message_id))
+
+    def test_a_send_whose_outcome_is_uncertain_counts_as_the_machines(self):
+        self.done_then()
+        self.job('uncertain', ANSWER)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        self.assertEqual((self.calls, self.outcome()[0]), ([], None))
+
+    def test_with_a_send_under_way_that_nothing_tells_apart_the_owners_messages_wait(self):
+        self.done_then()
+        self.job('sending', 'Sure!')
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app(pick='revenue up 4%')
+        app.done_elsewhere_step()
+        self.assertEqual(self.calls, [])
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET status='sent',message_id='slack:D0ANA00001:1.0' WHERE id='job-x'")
+        self.clock.move(minutes=5)
+        self.build()
+        app.done_elsewhere_step()
+        self.assertEqual(self.linked(), [('event', str(self.event(text='revenue up 4%')))])
+
+    def test_a_send_that_comes_back_during_the_turn_is_not_linked(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        app = self.app(pick='revenue up 4%')
+        judge = app.done_elsewhere_model
+
+        def settling(config, text):
+            self.job('sent', ANSWER)  # it was the Machine's after all: known by the time of the link
+            return judge(config, text)
+        app.done_elsewhere_model = settling
+        app.done_elsewhere_step()
+        self.assertEqual((len(self.calls), self.outcome()[0]), (1, None))
+
+    # the prompt, versions, deletion and meetings
+
+    def test_the_whole_prompt_stays_within_its_size_and_what_doesnt_fit_waits(self):
+        self.done_then(minutes=60)
+        long = ' '.join(['Q3 numbers line with revenue and costs and the plan for the next quarter.'] * 18)
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=n), f'Part {n}: {long}') for n in range(1, 9)])
+        app = self.app(pick=None)
+        app.done_elsewhere_step()
+        self.assertLessEqual(len(self.calls[0]), done_elsewhere.PROMPT_CHARS)
+        first = self.calls[0].count('- event ')
+        self.assertTrue(0 < first < 8)
+        with patch.object(done_elsewhere, 'RELOOK_SECONDS', 0):  # nothing new: the rest waits for the next look
+            app.done_elsewhere_step()
+        self.assertLessEqual(len(self.calls[1]), done_elsewhere.PROMPT_CHARS)
+        self.assertEqual(sum(c.count('- event ') for c in self.calls[:2]) >= min(8, 2 * first), True)
+
+    def test_the_link_keeps_the_version_judged_and_goes_with_its_message(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        answer = self.event(text='revenue up 4%')
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET version=3 WHERE id=?', (answer,))
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        with self.store.connect() as db:
+            links = action_outcomes.of(db, 'todo', self.sid)[0]['links']
+            self.assertIn({'kind': 'event', 'id': str(answer), 'version': '3'}, links)
+        config = {'database': str(Path(self.tmp.name) / 'events.sqlite'), 'accounts': ACCOUNTS}
+        bundle = knowledge.collect(knowledge.StoreReader(self.store, config))
+        exported = next(o for o in bundle['outcomes'] if o['id'].startswith('outcome-done_elsewhere:'))
+        self.assertEqual(list(exported['source_versions'].values()), [3])  # the version judged, in the export
+        with self.store.connect() as db:
+            action_outcomes.forget_events(db, [answer])  # Delete permanently
+        self.assertIsNone(self.outcome()[0])  # it rested on that message alone
+        self.clock.move(minutes=5)
+        self.commit('work-mail', [mail('own', at(DONE, minutes=20), 'hey ana, the Q3 sheet is attached. cheers', **OWN)])
+        self.app(pick='Q3 sheet').done_elsewhere_step()
+        self.assertEqual(self.linked(), [('event', str(self.event('own')))])
+
+    def test_a_linked_message_deleted_at_its_source_makes_way_for_another(self):
+        self.done_then()
+        self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=5), ANSWER)])
+        self.app(pick='revenue up 4%').done_elsewhere_step()
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1,version=version+1 WHERE id=?', (self.event(text='revenue up 4%'),))
+        self.clock.move(minutes=5)
+        self.commit('work-mail', [mail('own', at(DONE, minutes=20), 'hey ana, the Q3 sheet is attached. cheers', **OWN)])
+        self.app(pick='Q3 sheet').done_elsewhere_step()
+        self.assertEqual(self.linked(), [('event', str(self.event('own')))])
+
+    def meeting(self, source_id, start, minutes=30, response='accepted', status='confirmed'):
+        end = at(start, minutes=minutes)
+        return {'account_id': 'work-mail', 'source_id': source_id, 'kind': 'calendar.event', 'occurred_at': start,
+                'title': 'Call with Ana about the Q3 numbers', 'body': f'Call {source_id} on the Q3 numbers.', 'deleted': False,
+                'metadata': {'start': {'dateTime': start}, 'end': {'dateTime': end}, 'end_at': end, 'status': status,
+                             'attendees': [{'email': 'riley@studio.example', 'self': True, 'responseStatus': response},
+                                           {'email': 'ana@studio.example', 'responseStatus': 'accepted'}]}}
+
+    def test_a_meeting_counts_only_once_it_ended_and_not_when_declined_or_canceled(self):
+        self.done_then(minutes=50)
+        self.commit('work-mail', [self.meeting('declined', at(DONE, minutes=-30), response='declined'),
+                                  self.meeting('canceled', at(DONE, minutes=-20), status='cancelled'),
+                                  self.meeting('running', at(DONE, minutes=40), minutes=60),
+                                  self.meeting('held', at(DONE, minutes=5))])
+        self.link_to(self.event('ask'), ['declined', 'canceled', 'running', 'held'], at(DONE, minutes=5))
+        self.app(pick='Call held').done_elsewhere_step()
+        self.assertEqual(len(self.calls), 1)
+        for gone in ('Call declined', 'Call canceled', 'Call running'):
+            self.assertNotIn(gone, self.calls[0])
+        self.assertEqual(self.linked(), [('event', str(self.event('held')))])
+
+    def test_a_meeting_still_going_is_refused_by_the_store_too(self):
+        self.done_then(minutes=50)
+        self.commit('work-mail', [self.meeting('running', at(DONE, minutes=40), minutes=60)])
+        self.assertFalse(self.link(self.event('running')))
+
+    # the handled check and the owner's taps
+
+    def test_a_handled_check_turn_never_closes_a_to_do_the_owner_marked_done_and_undid_meanwhile(self):
+        self.drafted()
+        self.commit('work-slack', [slack('U0ANA00001', at(DONE, minutes=-15), 'Lee sent me the Q3 numbers already, all good.')])
+        app = self.app()
+        answer = self.event(text='Lee sent me')
+
+        def owner_taps_meanwhile(config, text):
+            self.calls.append(text)
+            self.mark_done('done-x')
+            self.store.decide(self.sid, 'undo', '', 'undo-x', 'dashboard')
+            return json.dumps([{'todo': self.sid, 'state': 'done', 'event_id': answer, 'reason': 'Lee sent them already'}])
+        app.handled_check_model = owner_taps_meanwhile
+        self.assertEqual(app.handled_step(), 0)
+        self.assertEqual(len(self.calls), 1)  # the check read it open, and its turn ran
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0], 'prepared')
+
     def test_an_outcome_on_a_private_conversation_stays_out_of_the_export(self):
         self.done_then()
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=18), ANSWER)])
@@ -476,11 +667,6 @@ class DoneElsewhere(unittest.TestCase):
         bundle = knowledge.collect(knowledge.StoreReader(self.store, config))
         self.assertEqual([o for o in bundle['outcomes'] if o['id'].startswith('outcome-done_elsewhere:')], [])
         self.assertEqual(bundle['left_out'].get('private_outcomes'), 1)
-
-
-def app_sent(db):
-    import authorship
-    return authorship.MachineSent.load(db)
 
 
 if __name__ == '__main__':

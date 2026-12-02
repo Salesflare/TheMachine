@@ -71,7 +71,7 @@ _BY_PART = {
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
-    'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
+    'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered'''),
     'decisions': _names('decisions decision_annotations tool_approval_proposals'),
     'promises': _names('promises promise_log'),
@@ -407,6 +407,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     data_stamps: counters
     digest_interests: topics the owner reads about
     digest_spend: tokens spent per day
+    done_elsewhere_judged: ids and versions of messages judged for a Mark done, and the turn
     edits_offered: ids and times
     email_bounce_cc_scan: a scan's last message id
     email_bounce_scan: a scan's last message id

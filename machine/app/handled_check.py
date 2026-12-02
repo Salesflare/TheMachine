@@ -270,14 +270,14 @@ class HandledCheckApp:
         conversations = (own + others)[:CONVERSATIONS]
         return self.handled_reads(key, conversations, threads) if conversations else []
 
-    def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None):
+    def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None, narrow=('', ())):
         """What came after a to-do's evidence with its people (activity_since), and in the Slack conversations it
         shares with them (shared_conversations): a group DM's messages tie nobody to them in the graph. In a channel
         only their own messages count; a DM or group DM is one conversation. Newest last, at most `limit`. after, until,
-    keep: a window and a filter applied before the limit (activity_since)."""
+    keep, narrow: a window and filters applied before the limit (activity_since)."""
         teammates = {x['email']: x['name'] for x in self.teammate_addresses()}
         found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=limit, people=people,
-                               after=after, until=until, keep=keep)
+                               after=after, until=until, keep=keep, narrow=narrow)
         ids = [i for i in event_ids or () if isinstance(i, int)]
         moments = evidence_moments.Moments(db, ids)
         channels = self.slack_channels()
@@ -289,9 +289,9 @@ class HandledCheckApp:
         for account_id, channel_id, _ in shared_conversations(db, people, channels):
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
             latest = max(moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id), after)
-            for e in db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind='slack.message' AND deleted=0 "
-                                "AND occurred_at>? AND occurred_at<=? AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at DESC LIMIT ?",
-                                (account_id, latest, until or now(), channel_id, limit if keep is None else WINDOW_ROWS)):
+            for e in db.execute("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.account_id=? AND e.kind='slack.message' "
+                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {narrow[0]} "
+                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *narrow[1], limit if keep is None else WINDOW_ROWS)):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
                     continue
@@ -524,7 +524,8 @@ class HandledCheckApp:
         pages = []
         with self.store.connect() as db:
             # Open, not looking done already, not waiting on someone else (the review reads their answer)
-            rows = db.execute(f"SELECT id,title,event_ids,next_action,created_at FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
+            # seen: its newest decision now, so an owner's tap during the turn (Mark done, then Undo) stands (close_handled)
+            rows = db.execute(f"SELECT id,title,event_ids,next_action,created_at,(SELECT COALESCE(MAX(rowid),0) FROM decisions d WHERE d.suggestion_id=suggestions.id) seen FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
                               "AND handled_hint IS NULL AND ifnull(json_extract(outcome,'$.state'),'') NOT IN ('waiting','already_done') "
                               'AND created_at>=? ORDER BY created_at DESC LIMIT 120', (since,)).fetchall()
             for row in rows:
@@ -611,7 +612,7 @@ class HandledCheckApp:
                 left_out.add(card['id'])
                 continue
             done = self.handled_answer(card, found, answers)
-            if done and self.store.close_handled(card['id'], done.reason, [done.event_id]):
+            if done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen')):
                 closed += 1
         LOG.info('handled check todos=%s closed=%s', len(pages), closed)
         return closed

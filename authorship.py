@@ -22,6 +22,7 @@ MIN_TEXT = 20     # shorter sent texts are matched by id only: a short reply is 
 TEXT_PREFIX = 200  # this much of the sent text is compared, after spacing and case are evened out
 ID_FIELDS = ('message-id', 'message_id', 'message_ts', 'ts', 'id')
 SKIP_PREFIXES = ('merge:', 'undo:')  # a merged code fix is no message
+UNSETTLED = ('sending', 'uncertain')  # a send that may have gone out, its ids not back yet
 
 
 def norm(text):
@@ -42,7 +43,7 @@ class MachineSent:
     """The messages The Machine sent for the owner, to tell them apart from what the owner wrote themselves."""
 
     def __init__(self, jobs=()):
-        self.ids, self.texts, self.edited = set(), [], set()
+        self.ids, self.texts, self.edited, self.blind = set(), [], set(), 0
         for job in jobs:
             job = dict(job)
             try:
@@ -56,11 +57,25 @@ class MachineSent:
             text = norm(body)
             if len(text) >= MIN_TEXT:
                 self.texts.append(text[:TEXT_PREFIX])
+            elif job.get('status') in UNSETTLED and not (_ids(job.get('rfc_message_id')) | _ids(job.get('message_id'))):
+                self.blind += 1  # under way or unsure, and nothing to know it by: any message of the owner's may be it
 
     @classmethod
     def load(cls, db):
         try:
             rows = db.execute("SELECT payload,rfc_message_id,message_id FROM action_jobs WHERE status='sent'").fetchall()
+        except Exception:
+            rows = []  # no send jobs yet
+        return cls(rows)
+
+    @classmethod
+    def around(cls, db, since):
+        """The sends of a window only (done_elsewhere.py): jobs whose status changed since `since`, sent or still under
+        way or unsure (sending, uncertain), so a send that may have gone out still counts as The Machine's. Read by
+        the jobs' updated_at index, never every job: a send comes back near when it went."""
+        try:
+            rows = db.execute('SELECT payload,rfc_message_id,message_id,status FROM action_jobs WHERE updated_at>=? '
+                              "AND status IN ('sent','sending','uncertain')", (since,)).fetchall()
         except Exception:
             rows = []  # no send jobs yet
         return cls(rows)

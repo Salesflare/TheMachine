@@ -673,7 +673,10 @@ class VoicesStore:
     def learn_sent_elsewhere(self, days=ELSEWHERE_DAYS):
         """A ready draft the owner didn't send from the card, because they wrote their own reply in that conversation
         (in Gmail, WhatsApp, Telegram, Slack…): what they wrote instead teaches the next drafts like an edit does. Only
-        a message that answers it (answers, stricter than for closing): the wrong message teaches worse than none."""
+        a message that answers it (answers, stricter than for closing): the wrong message teaches worse than none. Not
+        one the owner marked done themselves (action_outcomes.OWNER_DONE_SQL): what they did for it is only linked as
+        its outcome (done_elsewhere.py), never taught."""
+        from machine.store.action_outcomes import OWNER_DONE_SQL
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
         ids, learned = sorted(self.owner_user_ids), 0
         with self.connect() as db:
@@ -681,7 +684,9 @@ class VoicesStore:
             rows = db.execute("SELECT s.id,s.next_action,p.updated_at ready FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
                               f"WHERE p.updated_at>=? AND s.next_action IS NOT NULL AND s.status IN {todo_states.sql(todo_states.PREPARED, todo_states.COMPLETED)} "
                               "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','blocked')) "
-                              "AND NOT EXISTS(SELECT 1 FROM draft_edits d WHERE d.suggestion_id=s.id AND d.source='elsewhere')", (since,)).fetchall()
+                              "AND NOT EXISTS(SELECT 1 FROM draft_edits d WHERE d.suggestion_id=s.id AND d.source='elsewhere') "
+                              f"AND NOT (s.status IN {todo_states.sql(todo_states.COMPLETED)} AND EXISTS(SELECT 1 FROM decisions d WHERE d.id=s.closed_decision_id AND {OWNER_DONE_SQL}))",
+                              (since,)).fetchall()
             sent = authorship.MachineSent.load(db) if rows else None  # another to-do's send in that conversation isn't theirs
             for row in rows:
                 draft = next((a for a in next_actions.actions(row['next_action']) if a.get('kind') in DRAFT_EVENT_KINDS), None)
