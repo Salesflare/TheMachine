@@ -121,17 +121,20 @@ class PeekTabTest(unittest.TestCase):
             def __exit__(self, *_):
                 pass
 
-            def call(self, method, params=None):
+            def call(self, method, params=None, keep=None):
                 calls.append(method)
                 if method == 'Runtime.evaluate':
                     return {'result': {'value': shown['visible']}}
-                if method == 'Page.getLayoutMetrics':
-                    return {'cssVisualViewport': {'pageX': 0, 'pageY': 0, 'clientWidth': 1600, 'clientHeight': 900}}
-                if method == 'Page.captureScreenshot':
-                    self.params = params
-                    calls.append(params['clip']['scale'])
-                    return {'data': 'AAAA'}
-                raise AssertionError(method)
+                if method == 'Page.startScreencast':
+                    calls.append((params['maxWidth'], keep))
+                    return {}
+                if method == 'Page.stopScreencast':
+                    return {}
+                raise AssertionError(method)  # never Page.captureScreenshot: a scaled clip redraws the live page small
+
+            def event(self, method):
+                calls.append(method)
+                return {'data': 'AAAA', 'sessionId': 1}
 
         cdp = assistant.browser_login.browser_cdp
         def listed(base, path, **kw):  # the run's tab is in the Machine's browser only; another browser has other tabs
@@ -146,7 +149,11 @@ class PeekTabTest(unittest.TestCase):
             app.peeks.clear()
             self.assertEqual(app.preparation_peek('s1'), {'on': True, 'image': 'data:image/jpeg;base64,AAAA'})
             self.assertEqual(set(c for c in calls if isinstance(c, str) and len(c) == 32), {TAB})
-            self.assertEqual(calls[-1], 0.5)  # 800 pixels across
+            # One frame of a screencast, 800 pixels across at most, and the screencast stopped again. Not a screenshot
+            # with a scaled clip: on a browser with a window that redraws the page at that scale for a moment, so the
+            # owner's live view of it flashed a small page every few seconds.
+            self.assertEqual(calls[-4:], ['Page.startScreencast', (800, 'Page.screencastFrame'), 'Page.screencastFrame', 'Page.stopScreencast'])
+            self.assertNotIn('Page.captureScreenshot', calls)
             count = len(calls)
             app.preparation_peek('s1')  # a second dashboard right after: the same picture, no new look
             self.assertEqual(len(calls), count)
@@ -184,9 +191,11 @@ class PeekTabTest(unittest.TestCase):
             def __exit__(self, *_):
                 pass
 
-            def call(self, method, params=None):
-                return {'Runtime.evaluate': {'result': {'value': 'visible'}}, 'Page.captureScreenshot': {'data': 'AAAA'},
-                        'Page.getLayoutMetrics': {'cssVisualViewport': {'pageX': 0, 'pageY': 0, 'clientWidth': 1600, 'clientHeight': 900}}}[method]
+            def call(self, method, params=None, keep=None):
+                return {'Runtime.evaluate': {'result': {'value': 'visible'}}, 'Page.startScreencast': {}, 'Page.stopScreencast': {}}[method]
+
+            def event(self, method):
+                return {'data': 'AAAA'}
 
         def seen():
             app.__dict__.pop('peeks', None)
