@@ -37,7 +37,7 @@ Offline, or sent many in a row? Your report isn't lost. Your Machine keeps it an
 Our team can look at your Machine for you, but only once you allow it. When you report a bug with **Include a support report** on, it turns on when you press **Send**. On your own computer, it needs your Machine [paired with your account](friends.md).
 
 - Read-only: logs, settings, versions, how each connection syncs and recent errors, scrubbed like the support report. Never your messages, keys, passwords or who your contacts are.
-- It ends by itself after 24 hours. While it's on, **Settings**, **Security** shows it: **Turn off** ends it now.
+- It turns on only once your account confirms it, and off on your Machine at once. It ends by itself after 24 hours. While it's on, **Settings**, **Security** shows it: **Turn off** ends it now.
 - Every look is listed in Settings, **Activity**, with when. See [Activity](activity.md).
 
 ## From your own computer

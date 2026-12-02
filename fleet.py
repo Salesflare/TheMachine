@@ -3460,9 +3460,12 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         """The owner's switch, from their own dashboard: on for SUPPORT_HOURS, or off. The control plane is told (it
         audits it and lists it for the team) and says which reads there were. Returns the view for the switch."""
         if allow is not None:
-            until = (timeutil.clock() + dt.timedelta(hours=self.SUPPORT_HOURS)).isoformat(timespec='seconds') if allow else None
-            self.set_meta('support_access_until', until)
+            # off here first and on here only once the account said yes: a call that fails never leaves it on
+            if not allow:
+                self.set_meta('support_access_until', None)
             found = self.relay.call('POST', '/support-access', {'allow': bool(allow)}, timeout=20) or {}
+            if allow:
+                self.set_meta('support_access_until', (timeutil.clock() + dt.timedelta(hours=self.SUPPORT_HOURS)).isoformat(timespec='seconds'))
         else:
             found = self.relay.call('GET', '/support-access', None, timeout=20) or {}
         accesses = [{'at': str(a.get('at') or ''), 'what': str(a.get('what') or '')[:80], **({'refused': True} if a.get('refused') is True else {})}

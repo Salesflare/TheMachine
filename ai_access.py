@@ -81,7 +81,7 @@ AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),
          ('openai.com', 'ChatGPT'), ('gbrain.io', 'GBrain'), ('cursor.com', 'Cursor'))
-KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'))
+KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders', 'VS Code'))
 # The official app (docs/ai-connections.md, Two ways in): the account signs the owner in at the shared address and then
 # connects to this Machine as an ordinary client, sending the owner back to OFFICIAL_CALLBACK + kind. The account checked
 # claude and chatgpt by the AI's own redirect; other is any AI it couldn't check, so it shows by its own name, unverified.
@@ -430,6 +430,12 @@ def ensure(db):
                    "CASE WHEN outcome IN (SELECT value FROM json_each(?)) THEN outcome ELSE 'other' END,id FROM ai_activity ORDER BY id",
                    (json.dumps(sorted({*TOOLS, *TOOL_WORDS})), json.dumps(sorted(OUTCOMES))))
     ai_events.ensure(db)
+    # Off ends a connection's sign-ins (change, turn_off); one set to Off before that still had them. Finds nothing
+    # once they are gone, so it runs at every start without a marker.
+    for (cid,) in db.execute("SELECT id FROM ai_connections c WHERE level='off' AND (EXISTS(SELECT 1 FROM ai_tokens t WHERE t.connection_id=c.id) "
+                             "OR EXISTS(SELECT 1 FROM ai_codes k WHERE k.connection_id=c.id) "
+                             "OR EXISTS(SELECT 1 FROM ai_event_subs s WHERE s.connection_id=c.id))").fetchall():
+        _end_sign_ins(db, cid)
     fold_duplicates(db)
 
 
@@ -571,7 +577,7 @@ def label(found, redirect_uri):
         if parts.scheme == 'https' and (host == domain or host.endswith('.' + domain)):
             return name, True, host
     for scheme, name in KNOWN_SCHEMES:
-        if parts.scheme == scheme or parts.scheme.startswith(scheme + '.'):
+        if parts.scheme == scheme:  # exactly: any app can register cursor.anything:// for itself
             return name, True, parts.scheme + '://'
     if parts.scheme == 'http' and _loopback(host):
         return found['name'], False, 'this device'
@@ -694,8 +700,10 @@ def _same_app(db, app):
 def fold(db, connection_id, into_id):
     """An earlier connection of the same official app goes into the one the owner approved last: its activity and Graph
     changes move over (Undo keeps working), and the connection goes. Its sign-ins keep working, now under the kept one
-    and with its access: the same app signed in elsewhere too (another account of the AI, another device) stays
-    connected instead of dropping at its next refresh. Its registration stays while one of them lasts (prune); its
+    and with its access, when it allowed at least as much (_covers): the same app signed in elsewhere too (another
+    account of the AI, another device) stays connected instead of dropping at its next refresh. One that was off,
+    expired or narrower has its sign-ins and event subscriptions end instead, so a fold never brings a revoked session
+    back or gives one more than the owner granted it. Its registration stays while the app has a connection (_drop_unused_clients); its
     unused codes go. What it had is kept in ai_folded first. The kept one's access stays exactly as approved: a fold
     never widens or narrows it."""
     row = _connection(db, connection_id)
@@ -709,20 +717,40 @@ def fold(db, connection_id, into_id):
     db.execute('UPDATE ai_activity SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
     db.execute('UPDATE ai_writes SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
     db.execute('UPDATE ai_connections SET used_at=? WHERE id=? AND (used_at IS NULL OR used_at<?)', (row['used_at'], into_id, row['used_at'] or ''))
-    db.execute('UPDATE ai_tokens SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
-    ends = db.execute('SELECT expires_at FROM ai_connections WHERE id=?', (into_id,)).fetchone()['expires_at']
-    db.execute("UPDATE ai_tokens SET expires_at=? WHERE connection_id=? AND expires_at>?", (ends, into_id, ends))
-    ai_events.moved(db, row['id'], into_id)  # its event subscriptions go with its sign-ins
+    if _covers(row, _connection(db, into_id)):
+        db.execute('UPDATE ai_tokens SET connection_id=? WHERE connection_id=?', (into_id, row['id']))
+        ends = db.execute('SELECT expires_at FROM ai_connections WHERE id=?', (into_id,)).fetchone()['expires_at']
+        db.execute("UPDATE ai_tokens SET expires_at=? WHERE connection_id=? AND expires_at>?", (ends, into_id, ends))
+        ai_events.moved(db, row['id'], into_id)  # its event subscriptions go with its sign-ins
+    else:  # off, expired, or narrower than the kept one: its sign-ins end instead of coming back with more
+        _end_sign_ins(db, row['id'])
     for sql in ('DELETE FROM ai_codes WHERE connection_id=?', 'DELETE FROM ai_connections WHERE id=?'):
         db.execute(sql, (row['id'],))
     _drop_unused_clients(db)
     grant_history.note(db, 'ai', 'system', 'ai_access.fold')
 
 
+LEVEL_RANK = {'off': 0, 'read': 1, 'draft': 2}
+
+
+def _covers(wide, narrow):
+    """Whether connection `wide` is on, not expired, and allows at least what `narrow` does (access, area, Messages):
+    then a sign-in of `wide` moving under `narrow` gets nothing it didn't have."""
+    return (wide['level'] != 'off' and (wide['expires_at'] or '') > stamp()
+            and LEVEL_RANK.get(wide['level'], 0) >= LEVEL_RANK.get(narrow['level'], 3)
+            and wide['area'] in ('both', narrow['area']) and int(wide['messages'] or 0) >= int(narrow['messages'] or 0))
+
+
 def _drop_unused_clients(db):
-    """Registrations that were used once and now have no connection and no token left (folded or removed)."""
-    db.execute('DELETE FROM ai_clients WHERE used_at IS NOT NULL AND id NOT IN (SELECT client_id FROM ai_connections WHERE client_id IS NOT NULL) '
-               'AND id NOT IN (SELECT client_id FROM ai_tokens WHERE client_id IS NOT NULL)')
+    """Registrations that were used once and now have no connection and no token left (folded or removed). An official
+    app's registration stays while that app still has a connection here: the account keeps sending the same AI
+    account through the registration it made for it, so dropping it would leave that account "not registered" for
+    good. The app's last connection removed, they all go."""
+    apps = {app_key(db, r[0]) for r in db.execute("SELECT client_id FROM ai_connections WHERE kind='oauth' AND client_id IS NOT NULL")} - {None}
+    for (cid,) in db.execute('SELECT id FROM ai_clients WHERE used_at IS NOT NULL AND id NOT IN (SELECT client_id FROM ai_connections WHERE client_id IS NOT NULL) '
+                             'AND id NOT IN (SELECT client_id FROM ai_tokens WHERE client_id IS NOT NULL)').fetchall():
+        if app_key(db, cid) not in apps:
+            db.execute('DELETE FROM ai_clients WHERE id=?', (cid,))
 
 
 def fold_duplicates(db):
@@ -974,6 +1002,8 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         if level not in LEVELS:
             raise ValueError('Unknown level')
         db.execute('UPDATE ai_connections SET level=?,off_at=? WHERE id=?', (level, stamp() if level == 'off' else None, row['id']))
+        if level == 'off':  # as Turn off now: its sign-ins end, so turning it on again never revives one it had
+            _end_sign_ins(db, row['id'])
         said.append(i18n.t('Access: {}', i18n.t(LEVEL_WORDS[level])))
     if area is not None:
         if area not in AREAS:
@@ -1006,12 +1036,18 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
         log(db, row['id'], 'settings', 'ok', ', '.join(said), at=at)
 
 
+def _end_sign_ins(db, connection_id):
+    """Every token and unused code of a connection stops working, and its event subscriptions end."""
+    db.execute('DELETE FROM ai_tokens WHERE connection_id=?', (connection_id,))
+    db.execute('DELETE FROM ai_codes WHERE connection_id=?', (connection_id,))
+    ai_events.end(db, connection_id)
+
+
 def turn_off(db, connection_id):
     """Turn off now: Off, and every token it has stops working at once."""
     row = _connection(db, connection_id)
     db.execute("UPDATE ai_connections SET level='off',off_at=? WHERE id=?", (stamp(), row['id']))
-    db.execute('DELETE FROM ai_tokens WHERE connection_id=?', (row['id'],))
-    ai_events.end(db, row['id'])
+    _end_sign_ins(db, row['id'])
     grant_history.note(db, 'ai', 'owner', 'ai_access.turn_off')
     log(db, row['id'], 'settings', 'ok', i18n.t('Turned off now'))
 
@@ -1346,6 +1382,15 @@ def header_error(message, headers):
     if not wrong:
         return None
     return _error(message.get('id'), -32020, f'Header mismatch: {wrong} does not match the request body')
+
+
+def batch_header_error(headers):
+    """A JSON-RPC batch names no one method or tool, so MCP 2.0's routing headers can't match it: a batch that sends
+    Mcp-Method, Mcp-Name or a 2.0 MCP-Protocol-Version is refused whole (-32020, HTTP 400). MCP 2.0 has no batches."""
+    wrong = next((name for name in ('Mcp-Method', 'Mcp-Name') if _header(headers, name) is not None), None)
+    if not wrong and _header(headers, 'MCP-Protocol-Version') in MODERN:
+        wrong = 'MCP-Protocol-Version'
+    return _error(None, -32020, f'Header mismatch: {wrong} does not match a batch') if wrong else None
 
 
 def http_status(message, reply):

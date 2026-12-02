@@ -220,8 +220,8 @@ class Protocol(Events):
         self.turn_on('todo.created')
         reply = self.subscribe(tokens['access_token'], 'https://hooks.example.test/cb', arguments={'area': 'personal'})
         self.assertEqual(reply['error']['code'], ai_events.FORBIDDEN)
-        self.app.ai_dashboard_action('ai_change', {'id': self.conn_id(), 'level': 'off'}, True)
-        self.assertEqual(self.subscribe(tokens['access_token'], 'https://hooks.example.test/cb')['error']['code'], ai_events.FORBIDDEN)
+        self.app.ai_dashboard_action('ai_change', {'id': self.conn_id(), 'level': 'off'}, True)  # off ends its sign-ins too
+        self.assertEqual(self.call(tokens['access_token'], method='events/subscribe', params={'name': 'todo.created'})[0], 401)
 
 
 class Addresses(unittest.TestCase):

@@ -390,7 +390,9 @@ class AiApp:
         handle = lambda m: ai_access.handle(self.store.connect, m, connection, why, self.ai_tool, self.ai_limiter, brief,  # noqa: E731
                                             events=self.ai_transport, flags=ai_access.flags_on(self.config))
         if isinstance(message, list):
-            replies = [r for r in (handle(m) for m in message[:20]) if r]
+            if refused := ai_access.batch_header_error(headers):
+                return self.ai_json(400, refused)
+            replies = [r for r in (ai_access.header_error(m, headers) or handle(m) for m in message[:20]) if r]
             return (self.ai_json(200, replies) if replies else (202, {}, b''))
         reply = ai_access.header_error(message, headers) or handle(message)
         return self.ai_json(ai_access.http_status(message, reply), reply) if reply else (202, {}, b'')
