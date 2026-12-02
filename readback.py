@@ -4,7 +4,7 @@ Talk live hands the voice all of a draft (Assistant.talk_spoken). Before a spoke
 the voice's own lines (talk_lines, role assistant) with missing():
 - every To: by name, first name or address
 - every Cc and Bcc in its own right, apart from the To and the text: a known contact (handed as "Name <address>") by
-  name or first name; any other address with its domain ("dana at acme dot nl"), its separators said in any language
+  name or first name; any other address with its domain and its ending ("dana at acme dot nl"), its separators said in any language
   ("apenstaartje", "arobase", "Punkt")
 - every attached file in its own right: the words of its name; a name without words of its own (IMG_1234, scan.pdf)
   by its kind ("the photo"), when no other word names it
@@ -403,14 +403,15 @@ def _run(want, got, taken, skip=()):
     return next(_runs(want, got, taken, skip), None)
 
 
-def _domain(host):
-    """The words of an address's or link's domain that say whose it is: "acme corp" for mail.acme-corp.co.uk."""
+def _domain(host, ending=False):
+    """The words of an address's or link's domain that say whose it is: "acme corp" for mail.acme-corp.co.uk; with
+    ending, its ending too ("acme corp co uk"), so acme.co isn't acme.com."""
     labels = [x for x in _plain(host).split('.') if x]
-    if len(labels) > 1:
-        labels.pop()
-        if len(labels) > 1 and labels[-1] in ('co', 'com', 'org', 'net', 'ac', 'gov', 'edu'):
-            labels.pop()
-    return [w for w in re.split(r'[^\w]+|_', labels[-1]) if w] if labels else []
+    main = len(labels) - 1
+    if main > 0 and labels[main - 1] in ('co', 'com', 'org', 'net', 'ac', 'gov', 'edu') and main > 1:
+        main -= 1
+    main = max(main - 1, 0) if len(labels) > 1 else 0
+    return [w for x in labels[main:] if ending or x == labels[main] for w in re.split(r'[^\w]+|_', x) if w] if labels else []
 
 
 def _person(label, got, taken, own):
@@ -432,7 +433,7 @@ def _person(label, got, taken, own):
         whole = _run([w for w in tokens(address.replace('_', ' ')) if w not in ADDRESS_WORDS], got, free, ADDRESS_WORDS)
         if whole:
             return whole
-        mine, domain = [w for w in re.split(r'[^a-z0-9]+', _plain(local)) if w], _domain(host)
+        mine, domain = [w for w in re.split(r'[^a-z0-9]+', _plain(local)) if w], _domain(host, ending=True)
         for said in _runs(mine, got, free, ADDRESS_WORDS):   # its name part, then its domain a few words on ("dana from acme")
             for where in _runs(domain, got, free | set(said), ADDRESS_WORDS):
                 if 0 < where[0] - said[-1] <= 4:

@@ -41,7 +41,7 @@ HEARD = [
     ('a Dutch address', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Bedankt.'}, 'Naar Sam, cc dana apenstaartje acme punt example. Bedankt.'),
     ('a French address', {**SAM, 'bcc': ['dana@acme.example'], 'text': 'Merci.'}, 'À Sam, copie cachée dana arobase acme point example. Merci.'),
     ('a known contact in copy by name', {**SAM, 'cc': ['Dana Reyes <dana@acme.example>'], 'text': 'Thanks.'}, 'To Sam, with Dana in copy. Thanks.'),
-    ('in copy with the domain', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Thanks.'}, 'To Sam, with Dana from Acme in copy. Thanks.'),
+    ('in copy with the domain', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Thanks.'}, 'To Sam, with Dana from acme dot example in copy. Thanks.'),
     ('a file by name', {**SAM, 'files': ['Offerte_2027-Q1 v2.pdf'], 'text': 'Attached.'}, 'To Sam, with the file Offerte 2027 Q1 v2. Attached.'),
     ('a file named by its main words', {**SAM, 'files': ['Offerte_2027-Q1 v2.pdf'], 'text': 'Attached.'}, 'To Sam, with the offerte Q1 attached. Attached.'),
     ('a file with no words by kind', {**SAM, 'files': ['IMG_1234.jpg', 'scan.pdf'], 'text': 'Attached.'}, 'To Sam, with the photo and the PDF. Attached.'),
@@ -80,8 +80,11 @@ MISSED = [
     # a short sentence left out of a long text
     ('a sentence left out of a long text', {**SAM, 'text': LONG.replace('then.', 'then. Also cancel our other contract.')}, 'To Sam: ' + LONG, 'part of the text'),
     ('two words in a row left out of a longer text', {**SAM, 'text': LONG + ' Wire everything. ' + LONG}, 'To Sam: ' + LONG + ' ' + LONG, 'part of the text'),
-    ('a Bcc said by the text with its domain', {**SAM, 'bcc': ['info@acme.example'], 'text': 'Send the info to Acme by Friday.'},
-     'To Sam: Send the info to Acme by Friday.', 'the Bcc info@acme.example'),
+    ('a Bcc said by the text with its domain', {**SAM, 'bcc': ['info@acme.example'], 'text': 'Send the info to Acme dot example by Friday.'},
+     'To Sam: Send the info to Acme dot example by Friday.', 'the Bcc info@acme.example'),
+    ('words left out here and there in a longer text', {**SAM, 'text': LONG + ' ' + LONG},
+     'To Sam: ' + LONG.replace('yearly ', '').replace('signed ', '') + ' ' + LONG.replace('whole ', '').replace('finance ', ''), 'part of the text'),
+    ('an address with another ending', {**SAM, 'bcc': ['dana@acme.co'], 'text': 'Thanks.'}, 'To Sam, blind copy dana at acme dot com. Thanks.', 'the Bcc dana@acme.co'),
     ('a few words left out of a long text', {**SAM, 'text': LONG.replace('then.', 'then. We accept all liability.')}, 'To Sam: ' + LONG, 'part of the text'),
     # what follows "--" is text like any other; a greeting or sign-off with more than names too
     ('text after a -- line', {**SAM, 'text': 'Works for me.\n-- \nAlso cancel the order and refund nobody.'}, 'To Sam: Works for me.', 'part of the text'),

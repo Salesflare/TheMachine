@@ -1167,11 +1167,26 @@ class Api(unittest.TestCase):
             with self.subTest(said=said):
                 self.assertEqual(self.read_and_yes(self.READ + said, **self.EXTRA)[1]['missing'], [left_out])
         self.assertEqual(self.jobs(), [])
-        # A known contact is named by name: the voice is handed who they are
+        # Someone who only wrote to the owner picked their own name: still with the domain
+        said = self.READ + 'With Sam Lane in copy, blind copy to audit at example dot net, and the quote PDF.'
         with self.store.connect() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:sam@example.org','person','Sam Lane',1,1,?)",
                        (json.dumps({'identifiers': ['email:sam@example.org']}),))
-        handed, sent = self.read_and_yes(self.READ + 'With Sam in copy, blind copy to audit at example dot net, and the quote PDF.', **self.EXTRA)
+            db.execute("INSERT OR IGNORE INTO graph_identifiers(identifier,node_id) VALUES('email:sam@example.org','email:sam@example.org')")
+            mail = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) '
+                              "VALUES('w','m1','gmail.message',?,'Hello','',?,'h',?,1)",
+                              (a.now(), json.dumps({'from': 'Sam Lane <sam@example.org>', 'labels': ['INBOX']}), a.now())).lastrowid
+            db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', ('email:sam@example.org', mail, a.now()))
+        handed, sent = self.read_and_yes(said, **self.EXTRA)
+        self.assertEqual((handed['draft']['cc'], sent['missing']), (['sam@example.org'], ['the Cc sam@example.org']))
+        self.assertEqual(self.jobs(), [])
+        # One the owner sent mail to is a known contact, named by name: the voice is handed who they are
+        with self.store.connect() as db:
+            mail = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) '
+                              "VALUES('w','m2','gmail.message',?,'Re: Hello','',?,'h',?,1)",
+                              (a.now(), json.dumps({'from': 'Owner <owner@example.com>', 'to': 'sam@example.org', 'from_me': True, 'labels': ['SENT']}), a.now())).lastrowid
+            db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', ('email:sam@example.org', mail, a.now()))
+        handed, sent = self.read_and_yes(said, **self.EXTRA)
         self.assertEqual(handed['draft']['cc'], ['Sam Lane <sam@example.org>'])
         self.assertEqual(sent['status'], 'queued')
 

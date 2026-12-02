@@ -204,17 +204,28 @@ class TalkApp:
                 'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
 
     def talk_contacts(self, addresses):
-        """{address: "Name <address>"} for the addresses a Graph person has (graph.people_by_email): a known contact,
-        so the voice may name them in a Cc or Bcc by name (readback); any other address it says with its domain."""
+        """{address: "Name <address>"} for the addresses the owner knows: ones they sent mail to (mail_cleanup.Known), added
+        to a person or as a person themselves, or whose person they named. The voice may name those in a Cc or Bcc by name
+        (readback). Anyone who only wrote to the owner chose their own name, so their address is said with its domain."""
+        import mail_cleanup  # here, not at the top: it reads the store's review_wait
         wanted = {_address(str(x)) for x in addresses if _address(str(x))}
         if not wanted:
             return {}
+        out = {}
         with self.store.connect() as db:
-            people = graph.people_by_email(db, wanted)
-            names = {r['id']: r['name'] for r in db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))',
-                                                           (json.dumps([n for n, _ in people]),))}
-        return {address: '%s <%s>' % (chat_person(names[node]), address) for node, address in people
-                if str(names.get(node) or '').strip() and '@' not in names[node] and '<' not in names[node]}
+            known = mail_cleanup.Known(db)
+            for node, address in graph.people_by_email(db, wanted):
+                named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (node,)).fetchone()
+                added = db.execute("SELECT name FROM manual_nodes WHERE identifier=?", ('email:' + address,)).fetchone()
+                by_owner = db.execute("SELECT 1 FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE n.id=? AND json_extract(j.value,'$.by')='owner' "
+                                      "AND lower(json_extract(j.value,'$.value'))=?", (node, address)).fetchone()
+                if not (named or added or by_owner or known.wrote_to(address)):
+                    continue
+                row = db.execute('SELECT name FROM graph_nodes WHERE id=?', (node,)).fetchone()
+                name = str((named or added or row or [''])[0] or '').strip()
+                if name and '@' not in name and '<' not in name:
+                    out[address] = '%s <%s>' % (chat_person(name), address)
+        return out
 
     def talk_turned(self, action):
         """Why a draft is never sent by voice, seen or not: text that turns around on screen (bidi controls), so what

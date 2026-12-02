@@ -268,8 +268,9 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    and Bcc, the subject, the attached files and the whole text, never cut short; a doc change also its before and
    after texts (`doc_writes.spoken_parts`). `readback.missing` checks the voice's own lines on what matters, not on
    exact wording: every To (name, first name or address, its separators in any language: "at", "punt", "arobase");
-   every Cc and Bcc in its own right, apart from the To and the text (a known Graph contact by name, handed as
-   "Name <address>" by `Assistant.talk_contacts`; any other address with its domain); every file in its own right (the
+   every Cc and Bcc in its own right, apart from the To and the text (by name only someone the owner sent mail to,
+   added or named themselves, handed as "Name <address>" by `Assistant.talk_contacts`; any other address with its
+   domain and ending, as a sender picks their own name); every file in its own right (the
    words of its name; only a name with no words of its own, like IMG_1234 or scan.pdf, by its kind); every number
    (digits or number words in English, Dutch, French and German; a currency or percent sign as its word; decimals kept
    apart); every negation in its place, none added and no word said as its opposite (`OPPOSITES`); and the domain of
