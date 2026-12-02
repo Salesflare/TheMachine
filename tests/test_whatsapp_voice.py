@@ -142,16 +142,9 @@ class VoiceTests(unittest.TestCase):
         return sum('transcribe' in c for c in self.openclaw.calls)
 
     def sync(self, account, *rows):
-        events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
-        raws = {e['source_id']: r for e, r in zip(events, rows)}
-        with self.store.connect() as db:
-            events = v.joined(db, account, whatsapp_images.joined(db, account, events))
-        self.store.commit_page(account['id'], None, events, record_sync=False)
-        rules = (getattr(self.store, 'exclusions', None) or {}).get(account['id'])
-        with self.store.connect() as db:
-            whatsapp_images.note(db, account, events, raws, timeutil.now(), rules)
-            v.note(db, account, events, raws, timeutil.now(), rules)
-        return events
+        events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]  # as sync_whatsapp stores a page
+        return machine_sources_whatsapp.store_page(self.store, self.config, account, None, events,
+                                                   {e['source_id']: r for e, r in zip(events, rows)})
 
     def notes(self, dropped=False):
         """The voice notes noted; dropped ones (turned off before they were written down) only when asked."""
@@ -575,6 +568,39 @@ class VoiceTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([tuple(r) for r in db.execute("SELECT r.status,a.status,a.fail_reason FROM runs r JOIN run_attempts a ON a.run_id=r.id "
                                                            "WHERE r.kind='voice'")], [('failed', 'ok', 'stopped')])  # it answered; the text was thrown away
+
+    def test_a_message_revoked_right_before_the_text_is_kept_stays_revoked(self):
+        """The text and its message are written in one transaction, checked there: a revocation right before wins."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        commit = self.store.commit_page
+
+        def revoked_first(account, state, events, *args, **kw):
+            if kw.get('guard'):
+                self.store.commit_page = commit
+                self.sync(WORK, raw(Revoked=True))
+            return commit(account, state, events, *args, **kw)
+        self.store.commit_page = revoked_first
+        self.assertEqual(self.step(), 0)
+        with self.store.connect() as db:
+            event = dict(db.execute('SELECT deleted,body FROM events').fetchone())
+            self.assertEqual([r[0] for r in db.execute('SELECT status FROM whatsapp_voice_notes')], ['waiting'])
+        self.assertEqual(event, {'deleted': 1, 'body': ''})
+
+    def test_a_late_failure_never_undoes_the_owners_switch(self):
+        """Turned off while it is written down, then the call fails: the voice note stays dropped."""
+        self.turn_on()
+        self.sync(WORK, raw())
+        self.openclaw.ok = False
+        answer = self.openclaw.__call__
+
+        def off_then_fails(command, **kw):
+            if 'transcribe' in command:
+                self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+            return answer(command, **kw)
+        self.openclaw = off_then_fails
+        self.assertEqual(self.step(), 0)
+        self.assertEqual([(n['status'], n['tries'], n['misses']) for n in self.notes(dropped=True)], [('dropped', 0, 0)])
 
     def test_a_text_rule_that_matches_what_was_said_leaves_it_out_for_good(self):
         rules = [{'text': ['boiler is fixed']}]

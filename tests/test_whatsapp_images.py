@@ -74,15 +74,10 @@ class PhotoTests(unittest.TestCase):
         return app
 
     def sync(self, account, *rows):
-        """One sync's page, the way sync_whatsapp takes it: joined, stored, then its new photos noted."""
+        """One sync's page, as sync_whatsapp stores it (store_page): joined, stored, then its new photos noted."""
         events = [machine_sources_whatsapp.whatsapp_event(account, r) for r in rows]
-        with self.store.connect() as db:
-            events = w.joined(db, account, events)
-        self.store.commit_page(account['id'], None, events, record_sync=False)
-        with self.store.connect() as db:
-            w.note(db, account, events, {e['source_id']: r for e, r in zip(events, rows)}, timeutil.now(),
-                   (getattr(self.store, 'exclusions', None) or {}).get(account['id']))
-        return events
+        return machine_sources_whatsapp.store_page(self.store, self.config, account, None, events,
+                                                   {e['source_id']: r for e, r in zip(events, rows)})
 
     def photos(self):
         with self.store.connect() as db:
@@ -340,18 +335,23 @@ class PhotoTests(unittest.TestCase):
     def route(self, image_model):
         Path(self.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': 'made-up/main', 'imageModel': image_model}}}))
 
+    def luna(self):
+        """No image route; the main model on a ChatGPT sign-in, so its small model (GPT-6 Luna) is asked first."""
+        Path(self.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.2-sol'}},
+                                                                   'models': {'providers': {'openai': {'models': [{'id': 'gpt-6-luna', 'input': ['text', 'image']}]}}}}))
+
     def test_a_chat_left_out_between_two_models_is_never_asked_again_and_nothing_is_kept(self):
-        self.route({'primary': 'made-up/eyes', 'fallbacks': ['made-up/other-eyes']})
+        self.luna()
         self.turn_on(WORK)
         self.sync(WORK, raw())
         calls = []
 
         def first_fails_then_revoked(command, **kw):
-            calls.append(command[command.index('--model') + 1])
+            calls.append(command[command.index('--model') + 1] if '--model' in command else None)
             self.store.exclusions = {WORK['id']: [{'chats': [CHAT]}]}
             return subprocess.CompletedProcess(command, 1, '', 'no answer')
         self.app().whatsapp_photo_step(first_fails_then_revoked)
-        self.assertEqual(calls, ['made-up/eyes'])
+        self.assertEqual(calls, ['openai/gpt-6-luna'])
         self.assertEqual(self.runs(), [('failed', [('failed', 'no_answer')])])  # the second model never asked
         self.gone()
 
@@ -379,17 +379,154 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(self.photos()[0]['status'], 'read')
         self.assertIn('Here is the corrected bill', self.body()[0])
 
-    def test_the_owners_image_route_comes_first_and_each_model_once(self):
-        """An image model the owner set wins; a model not known to read images is never asked; none twice. Without
-        one: OpenClaw's own routing."""
+    def test_the_owners_image_route_is_the_only_one_and_each_model_once(self):
+        """An image route the owner set is asked alone, in one call (OpenClaw walks its fallbacks; `--model` would add
+        them after any model named), never with the background model after it. Without one: the small model alone
+        (no fallbacks to add then), OpenClaw's own routing, then the background model; none twice; a model not known
+        to read images is never asked."""
         self.route({'primary': 'made-up/eyes', 'fallbacks': ['made-up/eyes', 'made-up/other-eyes']})
-        self.assertEqual(self.app().whatsapp_photo_models(), ['made-up/eyes', 'made-up/other-eyes'])
-        Path(self.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': 'made-up/main'}},
-                                                                   'models': {'providers': {'made-up': {'models': [{'id': 'main', 'input': ['text']}]}}}}))
-        self.assertEqual(self.app().whatsapp_photo_models(), [None])
+        with patch('models.background_model', return_value=('made-up', 'cheap-eyes')):
+            self.assertEqual(self.app().whatsapp_photo_models(), [None])
+            Path(self.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.2-sol'}}, 'models': {'providers': {
+                'openai': {'models': [{'id': 'gpt-6-luna', 'input': ['text', 'image']}]},
+                'made-up': {'models': [{'id': 'cheap-eyes', 'input': ['text', 'image']}]}}}}))
+            self.assertEqual(self.app().whatsapp_photo_models(), ['openai/gpt-6-luna', None, 'made-up/cheap-eyes'])
+            self.luna()  # the background model not known to read images
+            self.assertEqual(self.app().whatsapp_photo_models(), ['openai/gpt-6-luna', None])
+
+    def test_one_call_walks_the_route_and_every_model_it_reached_is_on_record(self):
+        """OpenClaw's image routing walks the owner's route in one call: the try is on record before the call, and
+        each model it reached (its answer's attempts) is a try of its own after it."""
+        self.route({'primary': 'made-up/eyes', 'fallbacks': ['made-up/other-eyes']})
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+        during, commands = [], []
+
+        def model(command, **kw):
+            commands.append(command)
+            with self.store.connect() as db:  # what a crash right now would leave
+                during.append([(r['asked_model'], r['status']) for r in db.execute('SELECT asked_model,status FROM run_attempts ORDER BY attempt')])
+            return subprocess.CompletedProcess(command, 0, json.dumps({
+                'ok': True, 'provider': 'made-up', 'model': 'other-eyes', 'outputs': [{'text': READ}],
+                'attempts': [{'provider': 'made-up', 'model': 'eyes', 'error': 'Image model failed (made-up/eyes): no answer'}]}), '')
+        self.app().whatsapp_photo_step(model)
+        self.assertEqual(len(commands), 1)
+        self.assertNotIn('--model', commands[0])
+        self.assertEqual(during, [[('eyes', 'running')]])
+        with self.store.connect() as db:
+            tries = [tuple(r) for r in db.execute('SELECT asked_model,status,fail_reason,provider,model FROM run_attempts ORDER BY attempt')]
+            stamp = db.execute('SELECT run_id,run_attempt FROM whatsapp_photos').fetchone()
+        self.assertEqual(tries, [('eyes', 'failed', 'no_answer', 'made-up', 'eyes'), ('other-eyes', 'ok', '', 'made-up', 'other-eyes')])
+        self.assertEqual(stamp[1], 2)
+        self.assertEqual(self.runs(), [('ok', [('failed', 'no_answer'), ('ok', '')])])
+
+    def test_a_failed_route_names_each_model_it_reached(self):
+        self.assertEqual(w.reached({'ok': False, 'error': {'message': 'All image models failed (2): made-up/eyes: Image model failed '
+                                                                     '(made-up/eyes): Connection error. | made-up/other: Image model failed (made-up/other): x'}}),
+                         ['made-up/eyes', 'made-up/other'])
+        self.assertEqual(w.reached({'ok': False, 'error': {'message': 'Image model failed (made-up/eyes): Connection error.'}}), ['made-up/eyes'])
+        self.assertEqual(w.reached({'ok': False}), [])
+
+    def test_a_message_revoked_right_before_the_reading_is_kept_stays_revoked(self):
+        """The reading and its message are written in one transaction, checked there: a revocation that lands after
+        every earlier check, right before the reading is stored, wins (the reading never brings the message back)."""
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+        commit = self.store.commit_page
+
+        def revoked_first(account, state, events, *args, **kw):
+            if kw.get('guard'):  # the worker's write: the sender revokes the message just before it
+                self.store.commit_page = commit
+                self.sync(WORK, raw(Revoked=True))
+            return commit(account, state, events, *args, **kw)
+        self.store.commit_page = revoked_first
+        self.assertEqual(self.app().whatsapp_photo_step(answered(READ)), 0)
+        with self.store.connect() as db:
+            event = dict(db.execute('SELECT deleted,body,metadata FROM events').fetchone())
+        self.assertEqual((event['deleted'], event['body']), (1, ''))
+        self.assertNotIn('Hollis', json.dumps(event))
+        self.assertNotIn('read', [p['status'] for p in self.photos()])
+        self.assertEqual(self.runs(), [('failed', [('ok', 'stopped')])])
+
+    def test_a_text_rule_a_sync_applies_first_still_marks_the_message_left_out(self):
+        """A sync joins a photo's reading and a text rule drops the message before the worker sees it: the page itself
+        marks it left out, under the rules it was judged by, in the same transaction, so no later sync queues it."""
+        self.turn_on(WORK)
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            self.sync(WORK, raw())
+            self.app().whatsapp_photo_step(answered(READ))
+            rules = [{'text': ['Hollis']}]
+            self.store.exclusions = {WORK['id']: rules}
+            self.sync(WORK, raw())  # the sync gets there first: joined, then dropped by the rule
+            with self.store.connect() as db:
+                marks = [(r['source_id'], r['rules']) for r in db.execute('SELECT source_id,rules FROM whatsapp_media_left_out')]
+                self.assertEqual(db.execute('SELECT count(*) FROM events').fetchone()[0], 0)
+            self.assertEqual([m[1] for m in marks], [w.rules_key(rules)])
+            self.assertEqual(self.photos(), [])
+            calls = []
+            for _ in range(3):
+                pin.move(hours=2)
+                self.sync(WORK, raw())
+                self.app().whatsapp_photo_step(lambda command, **kw: calls.append(command) or answered(READ)(command, **kw))
+            self.assertEqual((self.photos(), calls), ([], []))
+
+    def test_a_left_out_mark_outlives_the_reread_window(self):
+        """A connection may reread more than 90 days (bootstrap_days): a mark lasts past its window."""
+        self.assertEqual(w.left_out_days({}), w.LEFT_OUT_DAYS)
+        self.assertEqual(w.left_out_days({'bootstrap_days': 120}), 127)
+        self.config['bootstrap_days'] = 120
+        with pinned('2026-11-04T10:00:00+00:00') as pin:
+            with self.store.connect() as db:
+                w.suppress(db, WORK['id'], 'left', [{'text': ['x']}], timeutil.now())
+            pin.move(days=100)
+            with self.store.connect() as db:
+                w.sweep(db, self.config, [WORK['id']])
+                self.assertEqual(db.execute('SELECT count(*) FROM whatsapp_media_left_out').fetchone()[0], 1)
+            pin.move(days=30)
+            with self.store.connect() as db:
+                w.sweep(db, self.config, [WORK['id']])
+                self.assertEqual(db.execute('SELECT count(*) FROM whatsapp_media_left_out').fetchone()[0], 0)
+
+    def test_a_late_failure_never_undoes_the_owners_switch(self):
+        """Turned off while the model reads, then the call fails: the photo stays dropped (never back to waiting)."""
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+
+        def off_then_fails(command, **kw):
+            self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+            return subprocess.CompletedProcess(command, 1, '', 'no answer')
+        self.app().whatsapp_photo_step(off_then_fails)
+        self.assertEqual([(p['status'], p['tries']) for p in self.photos()], [('dropped', 0)])
+        self.assertEqual(self.runs(), [('failed', [('failed', 'no_answer')])])  # the run ended 'stopped', no try counted
+
+    def test_a_download_kept_only_if_the_switch_is_still_on(self):
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+        download = self.source.download
+
+        def off(chat, mid, target):
+            self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+            return download(chat, mid, target)
+        self.source.download = off
+        self.app().whatsapp_photo_step(answered(READ))
+        self.assertEqual([(p['status'], p['mime']) for p in self.photos()], [('dropped', None)])
+        self.assertEqual(list(w.folder(self.config).glob('*')) if w.folder(self.config).exists() else [], [])
+
+    def test_a_stale_failure_writes_nothing_over_a_changed_row(self):
+        """The writers themselves only change a row still as the worker had it."""
+        self.turn_on(WORK)
+        self.sync(WORK, raw())
+        row = self.photos()[0]
+        self.app().action('whatsapp_photos', {'account': WORK['id'], 'read': False}, owner_dashboard=True)
+        with self.store.connect() as db:
+            w.failed(db, row, timeutil.now())
+            w.keep(db, self.config, row, PNG, 'image/png', timeutil.now())
+            w.read_done(db, {**row, 'status': 'kept'}, 'd', 't', timeutil.now())
+        self.assertEqual([(p['status'], p['tries'], p['description']) for p in self.photos()], [('dropped', 0, None)])
 
     def test_each_model_tried_is_on_record_before_it_is_asked(self):
-        self.route({'primary': 'made-up/eyes', 'fallbacks': ['made-up/other-eyes']})
+        """Without a route, each model is asked alone, checked again and written down right before its call."""
+        self.luna()
         self.turn_on(WORK)
         self.sync(WORK, raw())
         during = []
@@ -397,16 +534,11 @@ class PhotoTests(unittest.TestCase):
         def model(command, **kw):
             with self.store.connect() as db:  # what a crash right now would leave
                 during.append([(r['asked_model'], r['status']) for r in db.execute('SELECT asked_model,status FROM run_attempts ORDER BY attempt')])
-            if command[command.index('--model') + 1] == 'made-up/eyes':
+            if '--model' in command:
                 return subprocess.CompletedProcess(command, 1, '', 'no answer')
             return answered(READ)(command, **kw)
         self.app().whatsapp_photo_step(model)
-        self.assertEqual(during, [[('eyes', 'running')], [('eyes', 'failed'), ('other-eyes', 'running')]])
-        with self.store.connect() as db:
-            tries = [tuple(r) for r in db.execute('SELECT asked_model,status,fail_reason,provider,model FROM run_attempts ORDER BY attempt')]
-            stamp = db.execute('SELECT run_id,run_attempt FROM whatsapp_photos').fetchone()
-        self.assertEqual(tries, [('eyes', 'failed', 'no_answer', 'unknown', 'unknown'), ('other-eyes', 'ok', '', 'openai', 'gpt-made-up')])
-        self.assertEqual(stamp[1], 2)
+        self.assertEqual(during, [[('gpt-6-luna', 'running')], [('gpt-6-luna', 'failed'), ('default', 'running')]])
         self.assertEqual(self.runs(), [('ok', [('failed', 'no_answer'), ('ok', '')])])
 
     def test_a_kept_photo_whose_file_is_missing_counts_a_try_and_stops(self):

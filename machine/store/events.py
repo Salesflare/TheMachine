@@ -501,9 +501,13 @@ class EventsStore:
                     and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
 
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
-                    empty_receipt=True):
+                    empty_receipt=True, guard=None, after=None):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
+        # guard(db): checked first, in the page's own write transaction (BEGIN IMMEDIATE); False stores nothing of the
+        # page (what guard wrote itself still commits). after(db, rules, left): in the same transaction, once the page is
+        # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
         rules = self.exclusions.get(account)
+        left = set()
         routine, read, by_rule, filtered, forgotten = set(), events, [], len(set(excluded_source_ids)), 0  # read, and left out by what: coverage_spans
         if rules:
             dropping, keeping = routine_rules(rules)
@@ -512,8 +516,13 @@ class EventsStore:
             if dropped:
                 events = [e for e in events if e['source_id'] not in set(dropped)]
                 excluded_source_ids = [*excluded_source_ids, *dropped]
+                left.update(dropped)
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
         with self.connect() as db:
+            if guard is not None:
+                db.execute('BEGIN IMMEDIATE')
+                if not guard(db):
+                    return 0
             events, repeats = self.connected_app_repeats(db, account, events)
             by_rule += repeats
             if events and graph.anyone_forgotten(db):  # someone the owner deleted permanently: what they send is not kept or learned from
@@ -522,6 +531,7 @@ class EventsStore:
                 if dropped:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
+                    left.update(dropped)
             self.exclude_sources(db, account, excluded_source_ids)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
             keeping = event_versions.keeps(self.config)
@@ -642,6 +652,8 @@ class EventsStore:
             db.executemany('DELETE FROM android_inbox WHERE id=?', [(value,) for value in android_inbox_ids])
             db.executemany('INSERT OR IGNORE INTO android_receipts VALUES(?,?,?)',[(value,account,now()) for value in android_inbox_ids])
             db.execute('DELETE FROM android_receipts WHERE processed_at<?',((dt.datetime.fromisoformat(now())-dt.timedelta(days=30)).isoformat(),))
+            if after is not None:
+                after(db, rules, left)
         return len(changed)
 
     def keep_found(self, account, events):

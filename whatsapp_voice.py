@@ -280,7 +280,7 @@ def check(data, size_said=None):
 
 def gone(db, row, stamp):
     """A voice note that can't be written down at all (not one, too big or too long): it stays as it was."""
-    db.execute("UPDATE whatsapp_voice_notes SET status='failed',tries=?,updated_at=? WHERE id=?", (TRIES, stamp, row['id']))
+    db.execute("UPDATE whatsapp_voice_notes SET status='failed',tries=?,updated_at=? WHERE id=? AND status='waiting'", (TRIES, stamp, row['id']))
 
 
 def missed(db, row, stamp):
@@ -295,7 +295,7 @@ def missed(db, row, stamp):
     misses = row.get('misses', 0) + 1
     wait = dt.timedelta(seconds=BACKOFF[min(misses, len(BACKOFF)) - 1])
     db.execute('UPDATE whatsapp_voice_notes SET status=?,tries=?,misses=?,missed_at=?,ok_seen=?,bad_seen=?,retry_at=?,updated_at=? '
-               'WHERE id=?', ('failed' if tries >= TRIES else 'waiting', tries, misses, stamp, ok, bad + 1,
+               "WHERE id=? AND status='waiting'", ('failed' if tries >= TRIES else 'waiting', tries, misses, stamp, ok, bad + 1,
                               (dt.datetime.fromisoformat(stamp) + wait).isoformat(), stamp, row['id']))
     voice_input.tally(db, BAD_KEY, add=1)
 
@@ -304,7 +304,7 @@ def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
     """A voice note written down: its text, the message it belongs to, and run, the (run id, attempt) of the call. It
     counts as a clip that went through (missed)."""
     db.execute("UPDATE whatsapp_voice_notes SET status='heard',event_id=?,size=?,seconds=?,text=?,tries=0,misses=0,missed_at=NULL,"
-               'ok_seen=NULL,bad_seen=NULL,retry_at=NULL,updated_at=?,run_id=?,run_attempt=? WHERE id=?',
+               "ok_seen=NULL,bad_seen=NULL,retry_at=NULL,updated_at=?,run_id=?,run_attempt=? WHERE id=? AND status='waiting'",
                (event_id, size, length, text, stamp, *run, row['id']))
     voice_input.tally(db, OK_KEY, add=1)
 

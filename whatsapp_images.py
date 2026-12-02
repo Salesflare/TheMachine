@@ -190,7 +190,17 @@ def live(db, account_id, source_id):
             'metadata': metadata if isinstance(metadata, dict) else {}}
 
 
-LEFT_OUT_DAYS = 90  # a left-out mark outlives every reread window a sync uses (bootstrap_days, 7 by default)
+LEFT_OUT_DAYS = 90  # a left-out mark outlives the reread window a sync uses (left_out_days)
+
+
+def left_out_days(config):
+    """How long a left-out mark (suppress) is kept: past the reread window of the WhatsApp sync (bootstrap_days, 7 by
+    default, which a connection may set past LEFT_OUT_DAYS), with a week to spare, and at least LEFT_OUT_DAYS."""
+    try:
+        window = int((config or {}).get('bootstrap_days', 7))
+    except (TypeError, ValueError):
+        window = 7
+    return max(LEFT_OUT_DAYS, window + 7)
 
 
 def rules_key(rules):
@@ -317,11 +327,14 @@ def check(data, size_said=None):
 
 def keep(db, config, row, data, mime, stamp):
     """Keep a downloaded photo here: sealed with the message key when protection is on."""
+    if not db.execute("UPDATE whatsapp_photos SET status='kept',mime=?,size=?,tries=0,updated_at=? WHERE id=? AND status='waiting'",
+                      (mime, len(data), stamp, row['id'])).rowcount:
+        return False  # not waiting any more (dropped, gone): nothing kept
     root = folder(config)
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     seal = db.sealer if getattr(db, 'sealer', None) and message_seal.is_protected(db) else None
     mail_attachments._write(root / row['id'], seal.seal_bytes(data) if seal else data)
-    db.execute("UPDATE whatsapp_photos SET status='kept',mime=?,size=?,tries=0,updated_at=? WHERE id=?", (mime, len(data), stamp, row['id']))
+    return True
 
 
 def forget(db, config, row):
@@ -358,13 +371,13 @@ def failed(db, row, stamp, gone=False):
     can't be had at all (not an image, too big)."""
     tries = TRIES if gone else row['tries'] + 1
     status = row['status'] if tries < TRIES else ('unread' if row['status'] == 'kept' else 'failed')
-    db.execute('UPDATE whatsapp_photos SET status=?,tries=?,updated_at=? WHERE id=?', (status, tries, stamp, row['id']))
+    db.execute('UPDATE whatsapp_photos SET status=?,tries=?,updated_at=? WHERE id=? AND status=?', (status, tries, stamp, row['id'], row['status']))
     return status
 
 
 def read_done(db, row, description, text, stamp, run=(None, None)):
     """A photo read: its description and text, and run, the (run id, attempt) of the call that read it (run_stamp.direct)."""
-    db.execute("UPDATE whatsapp_photos SET status='read',description=?,text=?,tries=0,updated_at=?,run_id=?,run_attempt=? WHERE id=?",
+    db.execute("UPDATE whatsapp_photos SET status='read',description=?,text=?,tries=0,updated_at=?,run_id=?,run_attempt=? WHERE id=? AND status='kept'",
                (description, text, stamp, *run, row['id']))
 
 
@@ -399,9 +412,28 @@ class SignedOut(Exception):
     """Claude Code said its sign-in can't be used: nothing was read, and the photo waits for it (describe)."""
 
 
+def reached(answer):
+    """The models OpenClaw's image routing tried that didn't answer, in order, as `provider/model` refs: its answer's
+    `attempts` when one answered, else the models its error names ("All image models failed (2): a/x: ... | b/y: ...",
+    or "Image model failed (a/x): ...")."""
+    if answer.get('ok'):
+        return [f"{a['provider']}/{a['model']}" for a in answer.get('attempts') or ()
+                if isinstance(a, dict) and isinstance(a.get('provider'), str) and isinstance(a.get('model'), str)]
+    message = str((answer.get('error') or {}).get('message') or '') if isinstance(answer.get('error'), dict) else ''
+    found = re.match(r'All image models failed \(\d+\): (.*)', message, re.S)
+    if found:
+        return list(dict.fromkeys(m[1] for part in found[1].split(' | ') if (m := re.match(r'([A-Za-z0-9_.-]+/[A-Za-z0-9_.:@-]+): ', part))))
+    single = re.search(r'Image model failed \(([A-Za-z0-9_.-]+/[A-Za-z0-9_.:@-]+)\)', message)
+    return [single[1]] if single else []
+
+
 def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
-    that gets the provider and model OpenClaw says answered (its --json answer names them). A Claude model on Claude
+    that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
+    models its routing tried before (reached). model: that model alone, or None for OpenClaw's own image routing.
+    OpenClaw 2026.11.10's `infer image describe --model` tries agents.defaults.imageModel's fallbacks after the model
+    asked, and has no way to turn them off: so a model is only named while no image route is set (no fallbacks to
+    add), and with one set the route goes in one call (whatsapp_photo_models). A Claude model on Claude
     Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
     message, no tools), since OpenClaw's image routing never takes that route. Raises SignedOut when Claude Code says its
     sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted. Raises openclaw_cli.SlotBusy
@@ -431,6 +463,7 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
         return None
     outputs = answer.get('outputs') if isinstance(answer, dict) and answer.get('ok') else None
     if isinstance(answer, dict) and isinstance(seen, dict):  # what answered, and what it used when OpenClaw says so
+        seen['failed'] = reached(answer)
         seen.update({key: answer.get(key) for key in ('provider', 'model') if isinstance(answer.get(key), str)})
         usage = answer.get('usage') if isinstance(answer.get('usage'), dict) else {}
         for key, names in (('tokens_in', ('input', 'input_tokens')), ('tokens_out', ('output', 'output_tokens'))):
@@ -502,9 +535,9 @@ def sweep(db, config, accounts, settled=None):
         db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
         (folder(config) / photo).unlink(missing_ok=True)
     portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM whatsapp_photos')})  # rows that went without their file
-    # left-out marks (suppress) of removed connections, and those past every reread window
+    # left-out marks (suppress) of removed connections, and those past the sync's reread window (left_out_days)
     db.execute('DELETE FROM whatsapp_media_left_out WHERE account_id NOT IN (SELECT value FROM json_each(?)) OR at<?',
-               (json.dumps(ids), (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=LEFT_OUT_DAYS)).isoformat()))
+               (json.dumps(ids), (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=left_out_days(config))).isoformat()))
     key = getattr(db, 'sealer', None)
     seal = key if key and message_seal.is_protected(db) else None
     if key:

@@ -3,8 +3,8 @@
 The Read photos switch on a WhatsApp connection (whatsapp_photos), and the worker that fetches each noted photo
 read-only through wacli, keeps it and has the Machine's model read it, then joins what it read to its message
 (whatsapp_images.py). The same worker writes voice notes down under the same switches, keeping only the text
-(whatsapp_voice.py). App gives it the WhatsApp source (whatsapp_source), the message's update (whatsapp_photo_event,
-whatsapp_voice_event) and the usage check every background turn makes (background_pause)."""
+(whatsapp_voice.py). App gives it the WhatsApp source (whatsapp_source), the message's update (whatsapp_media_event,
+whatsapp_media_left) and the usage check every background turn makes (background_pause)."""
 import datetime as dt
 import logging
 import time
@@ -23,6 +23,11 @@ from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')
 STEP_SECONDS = 20
+
+
+def _ref(ref):
+    """{'provider', 'model'} of a `provider/model` ref, or None."""
+    return dict(zip(('provider', 'model'), ref.split('/', 1))) if ref and '/' in ref else None
 
 
 class WhatsAppImagesApp:
@@ -90,19 +95,20 @@ class WhatsAppImagesApp:
                     LOG.info('whatsapp photos busy')
                     return done
                 paused = bool(row and row.get('signed_out'))  # the rest of this step would fail the same way
-            if row and row['status'] in ('read', 'unread', 'kept'):
-                # on the version it was checked on; a sync that changed it since joined the photo in itself (whatsapp_images.joined)
-                self.whatsapp_photo_event(row['account_id'], row['source_id'], row.get('version'))
-                done += row['status'] != 'kept'
+            if row and row['status'] in ('unread', 'kept'):
+                # shown with its message, on the version it was checked on (whatsapp_media_event; a read one is in already)
+                self.whatsapp_media_event(account, row, 'photo', row)
+            done += bool(row) and row['status'] in ('read', 'unread')
         return done
 
     def whatsapp_media_live(self, db, account, row, kind, version=None):
-        """Right before each step on a photo or voice note (kind 'photo' or 'voice'), and before what it gave is kept:
-        its message as stored now (whatsapp_images.live), or None, and the work stops with nothing kept. Its row must
-        still be as the step had it (status). Turned off by the switches since: it is dropped (forget). Left out by the
-        owner's exclusions or a forgotten person now: the message goes with what came with it (whatsapp_media_out).
-        version: the message's version the work began on; another one since means what was asked about may not be
-        what is kept, so the work is done again later on what is there then."""
+        """Right before each step on a photo or voice note (kind 'photo' or 'voice'), and in the write transaction that
+        keeps what it gave: its message as stored now (whatsapp_images.live: not deleted), or None, and the work stops
+        with nothing kept. Its row must still be as the step had it (status): a row dropped or changed since is never
+        written over. Turned off by the switches since: it is dropped (forget). Left out by the owner's exclusions or a
+        forgotten person now: the message goes with what came with it (whatsapp_media_out). version: the message's
+        version the work began on; another one since means what was asked about may not be what is kept, so the work
+        is done again later on what is there then."""
         table = 'whatsapp_photos' if kind == 'photo' else 'whatsapp_voice_notes'
         found = db.execute(f'SELECT status FROM {table} WHERE id=?', (row['id'],)).fetchone()
         if not found or found['status'] != row['status']:
@@ -118,15 +124,11 @@ class WhatsAppImagesApp:
 
     def whatsapp_media_out(self, db, account_id, source_ids):
         """Messages the owner's exclusions or a forgotten person leave out now: each goes from the store
-        (exclude_sources, as a sync would have left it out) with its photo and voice note (whatsapp_images.media_gone),
-        marked left out under the rules as they are (whatsapp_images.suppress): one left out only by what its photo
-        said comes back with the next sync, without it, and is not queued again."""
-        rules = (getattr(self.store, 'exclusions', None) or {}).get(account_id)
+        (exclude_sources, as a sync would have left it out) with its photo and voice note, marked left out under the
+        rules as they are (whatsapp_media_left): one left out only by what its photo said comes back with the next
+        sync, without it, and is not queued again."""
         self.store.exclude_sources(db, account_id, list(source_ids), reason='owner_exclude_rule')
-        whatsapp_images.media_gone(db, self.config, account_id, source_ids)
-        whatsapp_voice.media_gone(db, account_id, source_ids)
-        for source_id in set(source_ids):
-            whatsapp_images.suppress(db, account_id, source_id, rules, now())
+        self.whatsapp_media_left(db, account_id, source_ids, (getattr(self.store, 'exclusions', None) or {}).get(account_id))
 
     def whatsapp_media_purge(self, accounts):
         """Once the owner's exclusions of a connection change (and once after each start): its stored messages with a
@@ -149,8 +151,9 @@ class WhatsAppImagesApp:
             seen[account_id] = key
 
     def whatsapp_photo_fetch(self, account, row):
-        """Download one photo read-only and keep it when it is one, if its message still qualifies then
-        (whatsapp_media_live): the row as it is now, or None when it gave up or stopped."""
+        """Download one photo read-only and keep it when it is one, if its message and row still qualify then
+        (whatsapp_media_live, in the write transaction that keeps it or counts the try): the row as it is now, or None
+        when it gave up or stopped."""
         folder = whatsapp_images.private_dir(self.config)
         try:
             target = folder / 'photo'
@@ -162,6 +165,7 @@ class WhatsAppImagesApp:
         finally:
             whatsapp_images.drop(folder)
         with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
             if not self.whatsapp_media_live(db, account, row, 'photo', row.get('version')):
                 return None  # changed or left out while it downloaded: nothing kept, no try counted
             if data is None:
@@ -174,22 +178,38 @@ class WhatsAppImagesApp:
             whatsapp_images.keep(db, self.config, row, data, mime, now())
             return {**row, 'status': 'kept', 'mime': mime, 'size': len(data), 'tries': 0}
 
+    def whatsapp_photo_failed(self, account, row, run_id=None):
+        """A read that kept no reading counts a try (whatsapp_images.failed), in one write transaction with its message
+        and row checked again (whatsapp_media_live). Changed, dropped or left out since: nothing changes on its row (a
+        stale worker never writes over the owner's switch) and the run ends 'stopped'. The row as it is now, or None."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not self.whatsapp_media_live(db, account, row, 'photo', row.get('version')):
+                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')
+                run_stamp.failed(db, run_id, 'stopped')
+                return None
+            run_stamp.ended(db, run_id, 'failed', now(), 'no_answer')
+            status = whatsapp_images.failed(db, row, now())
+        return None if status == 'kept' else {**row, 'status': status}
+
     def whatsapp_photo_read(self, account, row, run=openclaw_cli.try_run):
         """Have the Machine's model read one kept photo (whatsapp_photo_models, the first that answers). Its message is
-        checked again before each model is asked and before the reading is kept (whatsapp_media_live): changed or left
-        out since, the reading is thrown away and no try counted. The run and each try are written before the call and
-        closed after it, each in a short transaction of its own, so a fallback and a crash mid-call still show. Raises
+        checked again before each call and as the reading is kept (whatsapp_media_live): changed or left out since, the
+        reading is thrown away and no try counted. The reading and its message are written in one transaction
+        (whatsapp_media_event), so a revocation in between always wins. The run and each try are written before the
+        call and closed after it, each in a short transaction of its own, and every model OpenClaw's image routing
+        reached is a try of its own (whatsapp_photo_tries), so a fallback and a crash mid-call still show. Raises
         openclaw_cli.SlotBusy when another `openclaw` command runs (background work, whatsapp_images.describe)."""
         try:
             with self.store.connect() as db:
                 data, mime = whatsapp_images.data_of(db, self.config, row['id'])
         except (ValueError, OSError, message_seal.SealError):
             # its kept file is missing or can't be opened: a try, as a call that didn't answer (whatsapp_images.failed)
-            with self.store.connect() as db:
-                status = whatsapp_images.failed(db, row, now())
-            return None if status == 'kept' else {**row, 'status': status}
+            return self.whatsapp_photo_failed(account, row)
         if run is openclaw_cli.try_run and not openclaw_cli.free():  # no run opened only to find the slot taken
             raise openclaw_cli.SlotBusy('openclaw', 0)
+        asks = self.whatsapp_photo_models()
+        route = models.image_route(self.config)
         folder, said, stamp, tried, code = whatsapp_images.private_dir(self.config), None, (None, None), set(), ''
         with self.store.connect() as db:
             run_id = run_stamp.opened(db, self.config, 'photo', now(), self.store.code_version)
@@ -197,30 +217,30 @@ class WhatsAppImagesApp:
             path = folder / ('photo.' + mime.split('/')[1].replace('jpeg', 'jpg'))
             path.write_bytes(data)
             path.chmod(0o600)
-            for asked in self.whatsapp_photo_models():
+            for asked in asks:
                 if asked in tried:
                     continue
-                with self.store.connect() as db:
+                with self.store.connect() as db:  # checked and written down right before each call
                     if not self.whatsapp_media_live(db, account, row, 'photo', row.get('version')):
                         code = 'stopped'
                         break
-                    attempt = run_stamp.tried(db, run_id, now(), dict(zip(('provider', 'model'), asked.partition('/')[::2])) if asked else None)
-                seen, outcome = {}, ('failed', 'no_answer')  # what answered, as OpenClaw says; asked None: its own image routing
+                    # None: OpenClaw's image routing, the owner's route when one is set (its first model asked first)
+                    attempt = run_stamp.tried(db, run_id, now(), _ref(asked) or (_ref(route[0]) if route else None))
+                seen, ok = {}, False
                 try:
                     said = whatsapp_images.describe(self.config, path, asked, run, seen)
-                    outcome = ('ok', '') if said and any(said) else outcome
+                    ok = bool(said and any(said))
                 except whatsapp_images.SignedOut:
-                    outcome = ('failed', 'signed_out')
+                    with self.store.connect() as db:
+                        run_stamp.try_ended(db, run_id, attempt, 'failed', now(), 'signed_out', seen)
                     raise
                 except openclaw_cli.SlotBusy:
-                    outcome = ('failed', 'busy')
-                    raise
-                finally:
                     with self.store.connect() as db:
-                        run_stamp.try_ended(db, run_id, attempt, *outcome[:1], now(), outcome[1], seen)
-                    # never asked again: the model asked, and the one OpenClaw's own routing says it ran
-                    tried |= {asked, *(['/'.join((seen['provider'], seen['model']))] if seen.get('provider') and seen.get('model') else [])}
-                if outcome[0] == 'ok':
+                        run_stamp.try_ended(db, run_id, attempt, 'failed', now(), 'busy', seen)
+                    raise
+                attempt, reached = self.whatsapp_photo_tries(run_id, attempt, asked, seen, ok)
+                tried |= {asked, *reached}  # never asked again: the model asked, and every one OpenClaw's routing reached
+                if ok:
                     stamp = (run_id, attempt)
                     break
                 said = None
@@ -237,39 +257,66 @@ class WhatsAppImagesApp:
             raise
         finally:
             whatsapp_images.drop(folder)
+        if code == 'stopped':
+            with self.store.connect() as db:
+                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')  # nothing asked after it changed, no try counted
+                run_stamp.failed(db, run_id, 'stopped')
+            return None
+        if not said:
+            return self.whatsapp_photo_failed(account, row, run_id)
+        reading = {**row, 'status': 'read', 'description': said[0], 'text': said[1]}
+        stored = self.whatsapp_media_event(account, row, 'photo', reading,
+                                           lambda db: whatsapp_images.read_done(db, row, said[0], said[1], now(), stamp))
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')  # kept only if its message and row still qualify as the reading is written
-            if code == 'stopped' or (said and not self.whatsapp_media_live(db, account, row, 'photo', row.get('version'))):
-                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')  # thrown away, no try counted
-                run_stamp.failed(db, run_id, 'stopped')  # on its last try, when that one answered
+            if stored is None:  # changed or left out as the reading came: thrown away, no try counted
+                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')
+                run_stamp.failed(db, run_id, 'stopped')
                 return None
-            if not said:
-                run_stamp.ended(db, run_id, 'failed', now(), 'no_answer')
-                return {**row, 'status': whatsapp_images.failed(db, row, now())}
             run_stamp.ended(db, run_id, 'ok', now())
-            whatsapp_images.read_done(db, row, said[0], said[1], now(), stamp)
-        return {**row, 'status': 'read', 'description': said[0], 'text': said[1]}
+        return reading if stored == 'stored' else None
+
+    def whatsapp_photo_tries(self, run_id, attempt, asked, seen, ok):
+        """Close a call's try (run_stamp.tried before it), and write down each other model OpenClaw's image routing
+        reached in that call (whatsapp_images.reached: the ones that didn't answer, then the one that did) as a try of
+        its own, in order. Returns (the last try's number, the refs reached)."""
+        failed = list(dict.fromkeys(seen.pop('failed', None) or ()))
+        answered = '/'.join((seen['provider'], seen['model'])) if ok and seen.get('provider') and seen.get('model') else None
+        chain = [*failed, *([answered] if answered and answered not in failed else [])]
+        with self.store.connect() as db:
+            if len(chain) <= 1:
+                run_stamp.try_ended(db, run_id, attempt, 'ok' if ok else 'failed', now(), '' if ok else 'no_answer', seen)
+                return attempt, set(chain)
+            run_stamp.try_ended(db, run_id, attempt, 'failed', now(), 'no_answer', _ref(chain[0]))
+            for ref in chain[1:]:
+                good = ok and ref == answered
+                attempt = run_stamp.tried(db, run_id, now(), _ref(ref))
+                run_stamp.try_ended(db, run_id, attempt, 'ok' if good else 'failed', now(), '' if good else 'no_answer',
+                                    seen if good else _ref(ref))
+        return attempt, set(chain)
 
     def whatsapp_photo_models(self):
-        """The models a photo's read asks, in order, each at most once and only one known to read images
-        (models.takes_images). The owner's own image route first when one is set (OpenClaw's
-        `agents.defaults.imageModel`: models.image_route), then the background model. Without one: the main sign-in's
-        small model (models.small_model, the one the first pass sorts with: GPT-6 Luna on a ChatGPT sign-in, Claude
-        Code's Haiku on its route), OpenClaw's own image routing (None), then the background model, or the main model
-        on Claude Code's route."""
+        """What a photo's read asks, in order, each at most once. A `provider/model` ref is that model alone; None is
+        OpenClaw's own image routing. With an image route the owner set (OpenClaw's `agents.defaults.imageModel`:
+        models.image_route), only that route, never the background model after it: its Claude models on Claude Code's
+        route one by one (OpenClaw's image routing never takes that route), then the rest in one call (None: OpenClaw
+        tries its primary, then its fallbacks; `--model` would add those fallbacks after any model named, with no way to
+        turn them off). Without one: the main sign-in's small model (models.small_model, the one the first pass sorts
+        with: GPT-6 Luna on a ChatGPT sign-in, Claude Code's Haiku on its route), OpenClaw's own image routing (None),
+        then the background model, or the main model on Claude Code's route; each only when known to read images
+        (models.takes_images)."""
         import chat_model
-        chosen = models.image_route(self.config)
+        route = models.image_route(self.config)
+        if route:
+            claude = [ref for ref in route if chat_model.claude_code(self.config, ref)]
+            return [*claude, *([None] if len(claude) < len(route) else [])]
         swap = models.background_model(self.config)
-        background = '/'.join(swap) if swap else None
-        if chosen:
-            order = [*chosen, background]
-        else:
-            small = models.small_model(self.config)
-            main = models.openclaw_model(self.config)
-            order = [small[0] if small else None, None, background or (main if main and chat_model.claude_code(self.config, main) else None)]
+        small = models.small_model(self.config)
+        main = models.openclaw_model(self.config)
+        order = [small[0] if small else None, None,
+                 '/'.join(swap) if swap else (main if main and chat_model.claude_code(self.config, main) else None)]
         found = []
-        for ref in order:
-            if ref is None and not chosen and None not in found:
+        for i, ref in enumerate(order):
+            if ref is None and i == 1:
                 found.append(None)  # OpenClaw's own image routing, once
             elif ref and ref not in found and models.takes_images(self.config, ref):
                 found.append(ref)
@@ -312,9 +359,10 @@ class WhatsAppImagesApp:
 
     def whatsapp_voice_take(self, account, row, run=openclaw_cli.try_run):
         """Download one voice note read-only into a private folder, write it down, and delete the folder: True when its
-        text joined its message. Its message is checked first, again after the download and again before the text is
-        kept (whatsapp_media_live: the switches, the owner's exclusions, a forgotten person, the same version): changed
-        or left out since, it stops there, the text thrown away and nothing charged."""
+        text joined its message. Its message is checked first, again after the download, and in the write transaction
+        that keeps whatever came of it (whatsapp_media_live: the switches, the owner's exclusions, a forgotten person,
+        the same version, its row as it was): changed or left out since, it stops there, the text thrown away, nothing
+        charged and its row as it is. The text and its message are written in one transaction (whatsapp_media_event)."""
         with self.store.connect() as db:
             live = self.whatsapp_media_live(db, account, row, 'voice')
         if not live:
@@ -353,26 +401,31 @@ class WhatsAppImagesApp:
                         run_stamp.try_ended(db, run_id, attempt, 'ok' if text is not None else 'failed', now(), '' if text is not None else 'no_answer', seen)
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
+        if text is not None:
+            # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)
+            note = {**row, 'status': 'heard', 'seconds': length, 'text': text}
+            stored = self.whatsapp_media_event(account, row, 'voice', note,
+                                               lambda db: whatsapp_voice.heard(db, row, event_id, size, length, text, now(), (run_id, attempt)))
+            with self.store.connect() as db:
+                if stored is None:  # changed or left out as the text came: thrown away, nothing charged
+                    run_stamp.ended(db, run_id, 'failed', now(), 'stopped')
+                    run_stamp.failed(db, run_id, 'stopped')  # on its try, which answered
+                    return False
+                run_stamp.ended(db, run_id, 'ok', now())
+            LOG.info('whatsapp voice note seconds=%.0f chars=%d', length, len(text))
+            return stored == 'stored'
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')  # kept only if its message and row still qualify as the text is written
-            if text is not None and not self.whatsapp_media_live(db, account, row, 'voice', row['version']):
-                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')  # thrown away, nothing charged
-                run_stamp.failed(db, run_id, 'stopped')  # on its try, which answered
+            db.execute('BEGIN IMMEDIATE')  # its row changes only if its message and row still qualify now
+            if not self.whatsapp_media_live(db, account, row, 'voice', row['version']):
+                run_stamp.ended(db, run_id, 'failed', now(), 'stopped')  # nothing charged, its row as it is
                 return False
             if said is not None and length is None:
                 whatsapp_voice.gone(db, row, now())  # not a voice note, too big or too long
                 return False
-            if text is None:
-                # the download or the call didn't work, and nothing says whose fault: the clip backs off, uncharged
-                # until another clip is written down after it (whatsapp_voice.missed, heard)
-                if length is not None:
-                    whatsapp_voice.call_failed(db, now())
-                    run_stamp.ended(db, run_id, 'failed', now(), 'no_answer')
-                whatsapp_voice.missed(db, row, now())
-                return False
-            # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)
-            run_stamp.ended(db, run_id, 'ok', now())
-            whatsapp_voice.heard(db, row, event_id, size, length, text, now(), (run_id, attempt))
-        LOG.info('whatsapp voice note seconds=%.0f chars=%d', length, len(text))
-        self.whatsapp_voice_event(row['account_id'], row['source_id'], row['version'])
-        return True
+            # the download or the call didn't work, and nothing says whose fault: the clip backs off, uncharged
+            # until another clip is written down after it (whatsapp_voice.missed, heard)
+            if length is not None:
+                whatsapp_voice.call_failed(db, now())
+                run_stamp.ended(db, run_id, 'failed', now(), 'no_answer')
+            whatsapp_voice.missed(db, row, now())
+        return False
