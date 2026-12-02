@@ -10,7 +10,8 @@ What goes:
   one they marked Personal never goes;
 - what they brought in: their messages and events, the cards and drafts made only from those, the promises, graph
   entries, search entries and sync state that came from them, their WhatsApp photos, the files added to those cards
-  and their Do it jobs' attachments folders (off the disk too, so no export takes them), and their own secrets when
+  and their Do it jobs' attachments folders, Claude Code and Codex job folders (agent-jobs/<id>) and Change prompt
+  receipts (off the disk too, so no export takes them), and their own secrets when
   no other account uses them;
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
@@ -198,27 +199,37 @@ def _leaving(db, account_ids):
 
 
 def _file_folders():
-    """{table: its files' folder(config)}: rows whose file, named by the row's id, the sweepers find only by that row."""
+    """{table: (its key column, folder(config), the file or folder name of a key, None for one that is not a name)}:
+    rows whose file or folder on disk is named by the row, which their sweepers find only by that row."""
+    import agent_jobs  # noqa: PLC0415
     import chat_files  # noqa: PLC0415
     import whatsapp_images  # noqa: PLC0415
-    return {'whatsapp_photos': whatsapp_images.folder, 'chat_files': chat_files.folder}
+    from machine.app import feedback  # noqa: PLC0415
+    return {'whatsapp_photos': ('id', whatsapp_images.folder, _plain_name),
+            'chat_files': ('id', chat_files.folder, _plain_name),
+            'agent_jobs': ('id', agent_jobs.root, lambda key: key if agent_jobs.JOB_ID.fullmatch(str(key)) else None),
+            'feedback_prompts': ('request_id', feedback.prompt_receipt_dir, feedback.prompt_receipt_name)}
 
 
 def _file_rows(db, tables):
-    return {table: {r[0] for r in db.execute(f'SELECT id FROM {table}')} for table in _file_folders() if table in tables}
+    return {table: {r[0] for r in db.execute(f'SELECT {column} FROM {table}')}
+            for table, (column, _, _) in _file_folders().items() if column in tables.get(table, ())}
 
 
 def _drop_files(config, dropped, jobs):
-    """The files of the rows that went (WhatsApp photos, files added to to-dos) and the attachments folders of the
-    to-dos' Do it jobs: gone from the disk, so no export or backup takes them. One a crash leaves behind is a stray
-    their own sweep removes (portable.drop_strays)."""
+    """The files of the rows that went (WhatsApp photos, files added to to-dos, Claude Code and Codex job folders,
+    Change prompt receipts) and the attachments folders of the to-dos' Do it jobs: gone from the disk, so no export or
+    backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
+    (portable.drop_strays)."""
     import mail_attachments  # noqa: PLC0415
     folders = _file_folders()
-    for table, ids in dropped.items():
-        root = folders[table](config)
-        for name in ids:
-            if _plain_name(name):
-                portable.shred(root / name)
+    for table, keys in dropped.items():
+        _, folder, name_of = folders[table]
+        root = folder(config)
+        for key in keys:
+            name = name_of(key)
+            if name and _plain_name(name):
+                portable.shred_tree(root / name)
     root = mail_attachments.root(config)
     for job in jobs:
         if _plain_name(job) and (root / job).is_dir() and not (root / job).is_symlink():
@@ -226,9 +237,9 @@ def _drop_files(config, dropped, jobs):
 
 
 def _plain_name(name):
-    """An id that is one file name here, never a path out of its folder."""
+    """An id that is one file name here, never a path out of its folder; None otherwise."""
     name = str(name or '')
-    return bool(name) and name not in ('.', '..') and '/' not in name and '\\' not in name and '\0' not in name
+    return name if name and name not in ('.', '..') and '/' not in name and '\\' not in name and '\0' not in name else None
 
 
 def _learned(db, tables, cards, decisions):

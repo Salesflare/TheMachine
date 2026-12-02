@@ -146,6 +146,45 @@ class Removal(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in jobs.iterdir()), ['job-home'])
         self.assertEqual((jobs / 'job-home/invoice.pdf').read_bytes(), b'bytes of home')
 
+    def test_agent_job_folders_and_prompt_receipts_of_what_goes_leave_the_disk(self):
+        import agent_jobs
+        from machine.app import feedback
+        self.config['prompt_receipts'] = str(self.dir / 'prompt-receipts')
+        self.path.write_text(json.dumps(self.config))
+        root, receipts = self.dir / 'agent-jobs', self.dir / 'prompt-receipts'
+        jobs = {'work': 'aj_' + '1' * 16, 'home': 'aj_' + '2' * 16}
+        with self.store.connect() as db:
+            db.executescript(agent_jobs.SCHEMA)
+            for card, job in jobs.items():
+                db.execute("INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,created_at,updated_at) "
+                           "VALUES(?,?,'claude','local','done','brief',?,?)", (job, card, NOW, NOW))
+                db.execute("INSERT INTO feedback_prompts(request_id,suggestion_id,card_id,title,status,created_at,updated_at) "
+                           "VALUES(?,?,?,'t','sent',?,?)", ('req-' + card, card, card, NOW, NOW))
+                for path in (root / job / 'work/BRIEF.md', root / job / 'work/card/messages.md',
+                             receipts / feedback.prompt_receipt_name('req-' + card)):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('about ' + card)
+            # a row whose id is not a job's: its folder is never one of ours to remove
+            db.execute("INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,created_at,updated_at) "
+                       "VALUES('not-a-job','work','claude','local','done','brief',?,?)", (NOW, NOW))
+        (root / 'not-a-job').mkdir()
+        (root / 'not-a-job/keep.md').write_text('not ours')
+        work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual(sorted(p.name for p in root.iterdir()), sorted([jobs['home'], 'not-a-job']))
+        self.assertEqual((root / jobs['home'] / 'work/BRIEF.md').read_text(), 'about home')
+        self.assertEqual([p.name for p in receipts.iterdir()], [feedback.prompt_receipt_name('req-home')])
+
+    def test_a_row_id_that_is_not_one_file_name_never_reaches_outside_its_folder(self):
+        photos, _, _ = self.kept_files()
+        with self.store.connect() as db:
+            db.execute("INSERT INTO whatsapp_photos(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                       "VALUES('..','acme-gmail','acme-gmail-2','c','m','read',?,?)", (NOW, NOW))
+        (self.dir / 'keep.txt').write_text('next to the database')
+        work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual((self.dir / 'keep.txt').read_text(), 'next to the database')
+        self.assertTrue(self.db.is_file())
+        self.assertEqual(sorted(p.name for p in photos.iterdir()), ['wp-home'])
+
     def test_files_a_crash_left_behind_go_with_the_next_sweep(self):
         import chat_files
         import whatsapp_images

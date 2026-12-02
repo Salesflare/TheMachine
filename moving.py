@@ -202,7 +202,10 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         items.append(('secret', home / 'openclaw.json', 'secrets/openclaw/openclaw.json'))
     if (home / 'credentials').is_dir():
         items += [('secret', path, f'secrets/openclaw/credentials/{relative}') for path, relative in _files(home / 'credentials')]
-    items += elsewhere.items(home, home_dir, main, config, left_out)
+    for kind, path, entry in elsewhere.items(home, home_dir, main, config, left_out):
+        if kind == 'file' and _secretish(path, Path(entry)):  # a skill's .env, a token in a saved fix: a key too
+            kind, entry = 'secret', f'secrets/{entry}'
+        items.append((kind, path, entry))
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.
     unique = {}
@@ -885,11 +888,11 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 _place(path, target, notes, placed=placed)
                 restored.append(str(target))
         stamp = f'{now:%Y%m%d-%H%M%S}'
-        for folder in ('openclaw', 'home', 'agents-home'):
+        for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above  # secrets/openclaw: above
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if not path.is_file():
                     continue
-                entry = str(path.relative_to(unpacked))
+                entry = str(path.relative_to(unpacked)).removeprefix('secrets/')
                 target = elsewhere.target_for(entry, home, home_root(openclaw_home, home_dir), data, config)
                 if target is None:
                     continue

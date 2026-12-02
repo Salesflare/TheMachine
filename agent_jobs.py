@@ -78,6 +78,12 @@ STALE = 10 * 60  # no heartbeat, transcript line or update this long: nothing wo
 LOST = 'Its result could not be read back. Its work is still in its folder: try again to carry on.'
 QUEUED_FILE = 'queued.json'  # a follow-up the Codex app runs (it has the thread open): what this job follows there
 URL = re.compile(r'https?://[^\s<>()"\'`\]]+')
+JOB_ID = re.compile(r'aj_[0-9a-f]{16}')  # a job's id, and its folder's name under root()
+
+
+def root(config):
+    """<database folder>/agent-jobs: one folder per job (its id), the work folder in it."""
+    return Path(config['database']).expanduser().parent / 'agent-jobs'
 SCHEMA = '''CREATE TABLE IF NOT EXISTS agent_jobs(id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,tool TEXT NOT NULL,place TEXT NOT NULL,
   status TEXT NOT NULL,brief TEXT NOT NULL,asks TEXT,session_id TEXT,url TEXT,progress TEXT,summary TEXT,diff TEXT,files TEXT,
   error TEXT,error_kind TEXT,turns INTEGER NOT NULL DEFAULT 1,outcome TEXT,token_hash TEXT,created_at TEXT NOT NULL,
@@ -876,7 +882,7 @@ def working(db, rows):
                                                                               % ','.join('?' * len(rows)), [r['id'] for r in rows])} if rows else {}
     except sqlite3.Error:
         return rows
-    return [r for r in rows if not (base and re.fullmatch(r'aj_[0-9a-f]{16}', str(r['id'])) and r['id'] in found
+    return [r for r in rows if not (base and JOB_ID.fullmatch(str(r['id'])) and r['id'] in found
                                     and worker_gone(base / r['id'], {**r, **found[r['id']]}))]
 
 
@@ -1821,7 +1827,7 @@ class AgentJobs:
 
     # -- running
     def folder(self, job_id):
-        if not re.fullmatch(r'aj_[0-9a-f]{16}', str(job_id)):
+        if not JOB_ID.fullmatch(str(job_id)):
             raise OwnerError('No such job')
         return self.root / str(job_id)
 

@@ -36,6 +36,15 @@ def prompt_text(title,plain=False,kind='change'):
 OWNER_SAID_MINUTES = 30
 
 
+def prompt_receipt_dir(config):
+    """Where a Change prompt's Telegram message id is kept, one file per request (prompt_receipt_name)."""
+    return Path(config.get('prompt_receipts',str(Path.home()/'.local/share/personal-assistant/prompt-receipts')))
+
+
+def prompt_receipt_name(request_id):
+    return hashlib.sha256(str(request_id).encode()).hexdigest()+'.json'
+
+
 class FeedbackApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'request_feedback': 'request_feedback_action', 'bind_feedback_prompt': 'bind_feedback_prompt_action',
@@ -222,12 +231,12 @@ class FeedbackApp:
         except Exception as error:LOG.error('Change prompt delivery error=%s',type(error).__name__)
 
     def prompt_receipt_dir(self):
-        return Path(self.config.get('prompt_receipts',str(Path.home()/'.local/share/personal-assistant/prompt-receipts')))
+        return prompt_receipt_dir(self.config)
 
     def save_prompt_receipt(self,row,message_id):
         folder=self.prompt_receipt_dir()
         folder.mkdir(parents=True,exist_ok=True,mode=0o700)
-        dest=folder/(hashlib.sha256(row['request_id'].encode()).hexdigest()+'.json')
+        dest=folder/prompt_receipt_name(row['request_id'])
         temp=dest.with_suffix('.tmp')
         with temp.open('w') as stream:
             os.chmod(temp,0o600);json.dump({'messageId':message_id},stream);stream.flush();os.fsync(stream.fileno())
@@ -235,7 +244,7 @@ class FeedbackApp:
 
     def prompt_receipt_file(self,row):
         folder=self.prompt_receipt_dir()
-        path=folder/(hashlib.sha256(row['request_id'].encode()).hexdigest()+'.json')
+        path=folder/prompt_receipt_name(row['request_id'])
         try:
             receipt=json.loads(path.read_text())
             if re.fullmatch(r'\d+',str(receipt.get('messageId',''))):return str(receipt['messageId'])

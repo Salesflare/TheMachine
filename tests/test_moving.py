@@ -167,11 +167,46 @@ class Moving(unittest.TestCase):
         with closing(sqlite3.connect(config_path.parent / 'signal/work/signal-keys/data/account.db')) as db:
             self.assertEqual(db.execute('SELECT key FROM identity').fetchall(), [('identity-key-example',)])
 
+    def test_keys_in_openclaw_and_home_files_are_keys(self):
+        home = self.tmp / 'home'
+        skill = self.claw / 'agents/main/agent/workshop-skills/invoices'
+        skill.mkdir(parents=True)
+        (skill / 'SKILL.md').write_text('Reads invoices\n')
+        (skill / '.env').write_text('INVOICE_API_KEY=example-key-value-long-enough\n')
+        (home / '.cache/the-machine/fixes').mkdir(parents=True)
+        (home / '.cache/the-machine/fixes/answer.json').write_text('{"session_token": "abcdefghijklmnopqrstuvwxyz0123"}')
+        (home / '.cache/the-machine/fixes/fix.md').write_text('A fix\n')
+        found = {str(path.relative_to(self.tmp)): (kind, entry) for kind, path, entry in
+                 moving.plan(self.config, self.space, self.claw, home=home)}
+        self.assertEqual(found['hosted/openclaw/agents/main/agent/workshop-skills/invoices/.env'],
+                         ('secret', 'secrets/openclaw/agents/main/agent/workshop-skills/invoices/.env'))
+        self.assertEqual(found['home/.cache/the-machine/fixes/answer.json'],
+                         ('secret', 'secrets/home/.cache/the-machine/fixes/answer.json'))
+        self.assertEqual(found['hosted/openclaw/agents/main/agent/workshop-skills/invoices/SKILL.md'][0], 'file')
+        self.assertEqual(found['home/.cache/the-machine/fixes/fix.md'][0], 'file')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_home_key_moves_back_to_its_place_with_the_keys(self):
+        home, target_home = self.tmp / 'home', self.tmp / 'local/home'
+        (home / '.cache/the-machine/fixes').mkdir(parents=True)
+        (home / '.cache/the-machine/fixes/answer.json').write_text('{"session_token": "abcdefghijklmnopqrstuvwxyz0123"}')
+        path, manifest = moving.export(self.config, self.out, workspace=self.space, openclaw_home=self.claw, source='hosted', home=home)
+        self.code = manifest['code']
+        self.assertNotIn(b'abcdefghijklmnopqrstuvwxyz0123', b''.join(self.files(path).values()))
+        path.unlink()
+        path, _ = moving.export(self.config, self.out, passphrase='a long example passphrase', workspace=self.space,
+                                openclaw_home=self.claw, source='hosted', keys=True, home=home)
+        config_path, space, claw = self.target()
+        moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw,
+                       home=target_home)
+        self.assertIn('abcdefghijklmnopqrstuvwxyz0123', (target_home / '.cache/the-machine/fixes/answer.json').read_text())
+
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_the_copy_before_an_import_keeps_a_key_held_in_memory_off_the_disk(self):
         path, _ = self.export()
         config_path, space, claw = self.target()
         config_path.parent.mkdir(parents=True)
+        os.chmod(config_path.parent, 0o755)  # a data folder others may list: its copy is private all the same
         config_path.write_text(json.dumps({'accounts': [{'id': 'mine'}]}))
         memory = self.tmp / 'run/message-content.key'  # where a host or the keyring puts the key at each start
         memory.parent.mkdir()
