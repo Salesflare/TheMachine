@@ -104,6 +104,15 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
     return instructions() + slow + batch
 
 
+def stages_so_far(stages):
+    """For the answer to a refused finish: the run's moves so far, which stages in that answer replace
+    (BatchReviewApp.batch_review_claim), so a move the finish refused can be corrected or dropped. '' with none."""
+    if not stages:
+        return ''
+    return ('\n\nYour stages so far: ' + encoded(stages) + '\nstages in your answer replace them all: give the corrected '
+            'list, [] for none, or leave stages out to keep them.')
+
+
 def follow_up(told):
     """A short second call after the service told some of the answer back (a to-do it refused, a finish it refused):
     what it said, for an answer with only what changes."""

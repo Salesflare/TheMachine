@@ -44,8 +44,9 @@ import run_record
 import run_stamp
 import shared_graph
 from machine import model_reply
+from machine.faults import fault_frames
 from machine.store import review_saves
-from machine.prompts.batch_review import batch_prompt, follow_up, instructions
+from machine.prompts.batch_review import batch_prompt, follow_up, instructions, stages_so_far
 from machine.store.review import REVIEW_SESSION_PREFIX
 from machine.text import encoded
 from models import background_model
@@ -160,6 +161,22 @@ def batch_spent(db, run_id, used, at):
         LOG.error('batch review error=%s at=tokens', type(error).__name__)
 
 
+def failed_at(error):
+    """Where a failed run's error was raised, as frames of The Machine's own code (fault_frames: file, line, function,
+    never values): (the innermost one, the deepest one in this file: the run's step that called it). None for one
+    that isn't there."""
+    try:
+        frames = fault_frames(error.__traceback__, keep=None)
+    except Exception:  # noqa: BLE001 (reporting a failure must never cause one)
+        return None, None
+    here = [f for f in frames if f['file'] == 'machine/app/batch_review.py']
+    return (frames[-1] if frames else None), (here[-1] if here else None)
+
+
+def place(frame):
+    return f"{frame['file']}:{frame['line']}:{frame['function']}" if frame else '-'
+
+
 class Answers:
     """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
 
@@ -168,6 +185,7 @@ class Answers:
         self.no_todo, self.replies, self.stages, self.team, self.defer, self.summary = {}, {}, [], {}, set(), []
         self.projects, self.read = {}, {}
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
+        self.restage = False  # the finish was refused once: stages an answer gives replace those so far
 
     def add(self, answer, batch):
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
@@ -178,7 +196,10 @@ class Answers:
             # a verdict shared_graph.judge can't take is no verdict: that thread stays the owner's until a review judges it
             if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and entry.get('share') in shared_graph.VERDICTS:
                 self.team[int(entry['event_id'])] = {**entry, 'event_id': int(entry['event_id'])}
-        self.stages += [s for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
+        stages = [s for s in entries(answer, 'stages') if str(s.get('event_id') or '').isdigit() and int(s['event_id']) in batch]
+        # the answer to a refused finish was shown the moves so far: stages it gives replace them, so a refused move
+        # can be corrected or dropped ([]); later answers otherwise add to earlier ones
+        self.stages = stages if self.restage and isinstance(answer.get('stages'), list) else self.stages + stages
         if isinstance(answer.get('projects'), dict):
             for name, ids in answer['projects'].items():
                 if isinstance(name, str) and name.strip():
@@ -262,15 +283,18 @@ class BatchReviewApp:
         return receipt
 
     def batch_failed(self, error):
-        """A batched run that failed: its error's type to the log and the error reports, the next run an agent turn
-        (which resumes the claim), and the error receipt review_step ends the run with."""
+        """A batched run that failed: its error's type and where it was raised (failed_at) to the log and the error
+        reports, the next run an agent turn (which resumes the claim), and the error receipt review_step ends the run
+        with. Never the error's message or arguments: they can carry a message's text or the model's answer."""
         kind = type(error).__name__
-        LOG.warning('batch review error=%s', kind)
+        inner, step = failed_at(error)
+        LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
         self._batch_agent_next = True
         try:
+            inner = inner or {'file': 'machine/app/batch_review.py', 'function': 'batch_review', 'line': None}
             with self.store.connect() as db:
                 error_feed.record(db, 'review', 'BatchReview.' + kind, 'batched run failed, next run is an agent turn',
-                                  'machine/app/batch_review.py', 'batch_review', None, self.store.code_version)
+                                  inner['file'], inner['function'], inner['line'], self.store.code_version)
         except Exception as feed_error:  # noqa: BLE001 (the report is best effort; the receipt still ends the run)
             LOG.warning('batch review error report failed error=%s', type(feed_error).__name__)
         return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
@@ -315,6 +339,8 @@ class BatchReviewApp:
             named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
             part = [v for v in views if v.get('id') in named] or views[:BATCH_SIGNALS]
             prompt = batch_prompt(accounts, part, status, claim, **context)
+            prompt += stages_so_far(answers.stages)  # a move it refused stays refused unless the answer takes it back
+            answers.restage = True
             self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))

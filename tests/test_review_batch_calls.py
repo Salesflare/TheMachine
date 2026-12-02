@@ -575,6 +575,48 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(finishes[-1]['replies'], [{'event_id': ids['one'], 'why': 'A thanks'}])
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
 
+    def test_a_refused_stage_is_given_again_in_the_answer_to_the_refusal(self):
+        # a move finish_analysis refuses (a board the owner has none of) stayed in the run's answers: the retry could
+        # not take it back, the finish was refused again and the run failed with a plain ValueError
+        ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'), message('two', 'Lunch', 'Lunch on Friday?'))
+        move = {'project': 'Order', 'board': 'Deals', 'stage': 'Won', 'reason': 'They signed', 'event_id': ids['one']}
+        kept = {'event_id': ids['two'], 'why': 'Lunch'}
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}, kept], 'stages': [move]}, {'stages': []})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))
+        self.assertIn('No board named', model.prompts[1])
+        self.assertIn('Your stages so far', model.prompts[1])
+        self.assertIn('"board":"Deals"', model.prompts[1])
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
+        self.assertTrue(self.app.batch_review_on())
+
+    def test_a_retry_without_stages_keeps_the_moves_it_was_shown(self):
+        answers = batch_review.Answers()
+        move = {'project': 'Order', 'stage': 'Won', 'reason': 'Signed', 'event_id': 1}
+        answers.add({'stages': [move]}, {1, 2})
+        answers.restage = True
+        answers.add({'replies': [{'event_id': 2, 'why': 'A thanks'}]}, {1, 2})
+        self.assertEqual(answers.stages, [move])  # no stages in the answer: the moves stand
+        answers.add({'stages': [{**move, 'stage': 'Signed'}, {'event_id': 3}]}, {1, 2})
+        self.assertEqual(answers.stages, [{**move, 'stage': 'Signed'}])  # given: they replace them, still only the batch's
+
+    def test_a_failed_run_reports_where_it_was_raised_never_what_it_said(self):
+        ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
+        move = {'project': 'Order', 'board': 'Secret board', 'stage': 'Won', 'reason': 'They signed', 'event_id': ids['one']}
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}], 'stages': [move]}, {})  # the retry leaves it as it was
+        with self.assertLogs('personal-assistant', 'WARNING') as logs:
+            result, _ = self.review(model)
+        self.assertEqual(result, 'error')
+        self.assertFalse(self.app.batch_review_on())
+        line = [m for m in logs.output if 'batch review error=' in m][0]
+        self.assertIn('error=ValueError at=graph.py:', line)
+        self.assertIn(':board_row step=machine/app/batch_review.py:', line)
+        self.assertTrue(line.endswith(':batch_review_claim'))
+        feed = self.rows("SELECT kind,location,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
+        self.assertEqual([(r['kind'], r['location'].rsplit(':', 1)[0]) for r in feed], [('BatchReview.ValueError', 'graph.py:board_row')])
+        for text in [line, *feed[0].values()]:
+            self.assertNotIn('Secret', text)  # the error's message names the board: never logged or reported
+
     def test_a_failed_run_keeps_what_it_saved_and_hands_its_claim_to_an_agent_turn(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
         original = self.app.action

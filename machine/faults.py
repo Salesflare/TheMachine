@@ -42,13 +42,15 @@ FAULT_STEPS = (3, 10, 30, 100, 300, 1000)
 EXTERNAL_ERRORS = (SourceError, OSError, subprocess.TimeoutExpired, sqlite3.OperationalError, KeyboardInterrupt, SystemExit)
 
 
-def fault_frames(tb, root=APP_ROOT):
+def fault_frames(tb, root=APP_ROOT, keep=8):
+    """This code's frames of a traceback, outermost first, the innermost `keep` of them (None: all): file, line and
+    function only, never values."""
     frames = []
     for frame in traceback.extract_tb(tb):
         path = Path(frame.filename).resolve()
         if path.is_relative_to(root) and 'site-packages' not in path.parts:
             frames.append({'file': str(path.relative_to(root)), 'line': frame.lineno, 'function': frame.name})
-    return frames[-8:]
+    return frames[-keep:] if keep else frames
 
 
 def fault_where(error):
