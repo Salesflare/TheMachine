@@ -142,6 +142,9 @@ def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
     if path.name in SECRET_NAMES or path.suffix in ('.env', *SECRET_SUFFIXES) or SECRET_FILE.match(path.name):
         return True
+    # a name that is only the ending, which Path.suffix does not see: .env, .env.local, .pem
+    if any(path.name == end or path.name.startswith(end + '.') for end in ('.env', *SECRET_SUFFIXES)):
+        return True
     if SECRET_DIRS & set(relative.parts[:-1]):
         return True
     if path.suffix.lower() not in SCAN_SUFFIXES:
@@ -319,8 +322,12 @@ def parts(files, tables):
     return {k: v for k, v in out.items() if v['files'] or v['tables']}
 
 
-def not_exported(config, keys, emptied):
-    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install."""
+KEPT_BACK_LISTED = 200  # files a keyless export leaves out, listed one by one up to this many
+
+
+def not_exported(config, keys, emptied, kept_back=()):
+    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install, and each file
+    without keys left out as a key or token (`kept_back`: their names in the archive)."""
     services = {a.get('service') for a in config.get('accounts') or []}
     brokered = any(a.get('transport') == 'broker' for a in config.get('accounts') or [])
     out = []
@@ -338,6 +345,12 @@ def not_exported(config, keys, emptied):
                     'after': "The new install's own sign-ins are kept"})
     out += [{'what': f'~/{path}', 'why': why, 'after': ''} for path, why in inventory.NOT_EXPORTED_HOME
             if not (keys and path == '.openclaw/credentials')]
+    kept_back = sorted(name.removeprefix('secrets/') for name in kept_back)
+    out += [{'what': name, 'why': 'a key or token: it comes along only when you include keys', 'after': ''}
+            for name in kept_back[:KEPT_BACK_LISTED]]
+    if len(kept_back) > KEPT_BACK_LISTED:
+        out.append({'what': 'More keys and tokens',
+                    'why': 'they come along only when you include keys', 'after': ''})
     return out
 
 
@@ -375,7 +388,9 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     secrets_too = bool(keys)
     code = None if passphrase is not None else new_code()
     left_out = {}
-    items = [i for i in plan(config_path, workspace, openclaw_home, left_out, home) if secrets_too or i[0] != 'secret']
+    planned = plan(config_path, workspace, openclaw_home, left_out, home)
+    items = [i for i in planned if secrets_too or i[0] != 'secret']
+    kept_back = [] if secrets_too else [entry for kind, _, entry in planned if kind == 'secret']
     now = now or timeutil.clock()
     manifest = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'source': source,
                 'data_dir': str(config_path.parent), 'workspace_dir': str(_workspace(workspace)), 'includes_keys': secrets_too,
@@ -424,7 +439,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                     finally:
                         portable.shred(copy)
                 manifest.update(files=files, tables=tables, schema_versions=versions, parts=parts(files, tables),
-                                not_exported=not_exported(config, secrets_too, emptied))
+                                not_exported=not_exported(config, secrets_too, emptied, kept_back))
                 _add_bytes(archive, 'manifest.json', json.dumps(manifest, indent=2).encode())  # last: it has the checksums
             proc.stdin.close()
             if proc.wait(timeout=600):
@@ -888,7 +903,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 _place(path, target, notes, placed=placed)
                 restored.append(str(target))
         stamp = f'{now:%Y%m%d-%H%M%S}'
-        for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above  # secrets/openclaw: above
+        for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if not path.is_file():
                     continue

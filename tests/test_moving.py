@@ -167,6 +167,35 @@ class Moving(unittest.TestCase):
         with closing(sqlite3.connect(config_path.parent / 'signal/work/signal-keys/data/account.db')) as db:
             self.assertEqual(db.execute('SELECT key FROM identity').fetchall(), [('identity-key-example',)])
 
+    def test_a_name_that_is_only_a_key_ending_is_a_key(self):
+        skill = self.claw / 'agents/main/agent/workshop-skills/invoices'
+        skill.mkdir(parents=True)
+        for path in (self.data / '.env', self.data / '.env.local', self.data / 'tls/.pem', skill / '.env', skill / '.env.production'):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('X=1\n')  # nothing in it says key or token
+        (self.data / 'environment.txt').write_text('X=1\n')
+        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw)}
+        for path in (self.data / '.env', self.data / '.env.local', self.data / 'tls/.pem', skill / '.env', skill / '.env.production'):
+            self.assertEqual(kinds[path], 'secret', path.name)
+        self.assertEqual(kinds[self.data / 'environment.txt'], 'file')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_keyless_export_lists_each_key_it_leaves_out(self):
+        (self.data / '.env').write_text('X=1\n')
+        _, manifest = self.export()
+        left = {item['what'] for item in manifest['not_exported']}
+        for name in ('data/.env', 'data/slack.env', 'data/owner-token', 'openclaw/openclaw.json', 'openclaw/credentials/relay.secret'):
+            self.assertIn(name, left)
+        self.assertNotIn('data/notes.txt', left)
+        _, manifest = self.export('a long example passphrase', keys=True)
+        self.assertNotIn('data/.env', {item['what'] for item in manifest['not_exported']})
+
+    def test_a_long_list_of_keys_left_out_ends_in_one_line(self):
+        many = [f'secrets/data/keyring/k{i:03}' for i in range(moving.KEPT_BACK_LISTED + 5)]
+        listed = [i['what'] for i in moving.not_exported({}, False, [], many) if i['what'].startswith(('data/', 'More keys'))]
+        self.assertEqual(len(listed), moving.KEPT_BACK_LISTED + 1)
+        self.assertEqual(listed[-1], 'More keys and tokens')
+
     def test_keys_in_openclaw_and_home_files_are_keys(self):
         home = self.tmp / 'home'
         skill = self.claw / 'agents/main/agent/workshop-skills/invoices'

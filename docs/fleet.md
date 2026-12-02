@@ -543,9 +543,10 @@ personal sources stay. The invite page says so before you join, and the confirma
 - **Their sign-ins go too** on a self-hosted Machine (`gog auth remove`, an Outlook token file). A sign-in that a staying
   account uses is never touched.
 - **What goes:** their messages and events, the to-dos and drafts made only from them, their promises, graph and search
-  entries and sync state, their WhatsApp photos, the files added to those to-dos, their Do it attachments, Claude Code
-  and Codex job folders and Change prompt receipts, and their own secret when no other account uses it. Google and Microsoft access through a
-  hosted Machine's account page is revoked.
+  entries and sync state, their WhatsApp photos, the files added to those to-dos, their Do it attachments, the job
+  folders The Machine made for Claude Code and Codex, Change prompt receipts, and their own secret when no other
+  account uses it. Claude Code's and Codex's own session transcripts in their home folders stay. Google and Microsoft
+  access through a hosted Machine's account page is revoked.
 - **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
   are deleted with them, except the few that are only about how you work, which wait for you to decide on; see
   [below](#lessons-about-how-you-work).

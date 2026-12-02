@@ -184,5 +184,28 @@ class SupportBundleTest(unittest.TestCase):
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
 
+class ShredTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name)
+
+    def test_a_file_is_overwritten_before_it_goes(self):
+        path = self.dir / 'photo'
+        path.write_bytes(b'private bytes')
+        with open(path, 'rb') as still_open:
+            portable.shred(path)
+            self.assertEqual(still_open.read(), b'\0' * len(b'private bytes'))
+        self.assertFalse(path.exists())
+
+    def test_a_file_with_another_link_is_only_unlinked(self):
+        path, other = self.dir / 'photo', self.dir / 'backup-link'
+        path.write_bytes(b'private bytes')
+        os.link(path, other)
+        portable.shred(path)
+        self.assertFalse(path.exists())
+        self.assertEqual(other.read_bytes(), b'private bytes')
+
+
 if __name__ == '__main__':
     unittest.main()

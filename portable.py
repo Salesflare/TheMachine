@@ -5,6 +5,7 @@ runs inside WSL2 there) gets the closest equivalent, so the same code imports an
 import contextlib
 import os
 import signal
+import stat
 import subprocess
 import time
 
@@ -91,10 +92,12 @@ def home_of_user():
 
 def shred(path):
     """Overwrite a file with zeros, then remove it. Best effort: a copy-on-write file system or an SSD can keep the
-    old blocks, so this is for files that should never stay readable after they are gone, not a guarantee."""
+    old blocks, so this is for files that should never stay readable after they are gone, not a guarantee. A file with
+    more than one link (a backup's hard link to it, say) is only unlinked: its bytes are still the other name's."""
     try:
-        size = os.lstat(path).st_size
-        if os.path.isfile(path) and not os.path.islink(path):
+        found = os.lstat(path)
+        size = found.st_size
+        if stat.S_ISREG(found.st_mode) and found.st_nlink == 1:
             with open(path, 'r+b', buffering=0) as handle:
                 block, done = b'\0' * (1 << 20), 0
                 while done < size:

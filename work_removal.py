@@ -10,9 +10,10 @@ What goes:
   one they marked Personal never goes;
 - what they brought in: their messages and events, the cards and drafts made only from those, the promises, graph
   entries, search entries and sync state that came from them, their WhatsApp photos, the files added to those cards
-  and their Do it jobs' attachments folders, Claude Code and Codex job folders (agent-jobs/<id>) and Change prompt
-  receipts (off the disk too, so no export takes them), and their own secrets when
-  no other account uses them;
+  and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
+  (agent-jobs/<id>) and Change prompt receipts (off the disk too, so no export takes them), and their own secrets
+  when no other account uses them. Claude Code's and Codex's own session transcripts in their home folders stay;
+
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
@@ -217,7 +218,7 @@ def _file_rows(db, tables):
 
 
 def _drop_files(config, dropped, jobs):
-    """The files of the rows that went (WhatsApp photos, files added to to-dos, Claude Code and Codex job folders,
+    """The files of the rows that went (WhatsApp photos, files added to to-dos, the agent-jobs/<id> folders,
     Change prompt receipts) and the attachments folders of the to-dos' Do it jobs: gone from the disk, so no export or
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
     (portable.drop_strays)."""
