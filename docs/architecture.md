@@ -171,6 +171,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   `review_worker.first_pass: false`, every signal goes to the review as before. The missed-work audit samples the
   skips too ([intelligence](intelligence.md#missed-work-audit)); a skip the owner calls a miss is kept, and its
   sender's signals then go to the review without the small model.
+- **Removed stays removed in other words.** A fact, rule or promise read again from a note or message the owner
+  removed one from asks the same small model once whether it says a removed one again (GPT-6 Luna only: on the Claude
+  CLI route only the same words stay out; `machine/app/same_item.py`;
+  [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
+  does, and never one of a connected AI.
 - **Batched calls instead of an agent turn (off by default).** With `review_worker.batch: true`, a review run with
   nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
   bodies, and the signals a long first page left out) and asks the model once per 40 messages or about 90,000

@@ -108,6 +108,7 @@ LEFT_OUT = {
     },
     'the R2 check\'s own run database, outside the data folder; purge keeps only the report': {
         'r2_meta', 'r2_people', 'r2_digest', 'r2_rows', 'r2_passes', 'r2_pages', 'r2_calls', 'r2_audit', 'r2_judge',
+        'r2b_units', 'r2b_pages', 'r2b_regen', 'r2b_grade', 'r2b_calls', 'r2b_safety', 'r2b_counts', 'r2b_digest',
     },
     'proposals the owner has not taken on': {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',

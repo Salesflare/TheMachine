@@ -395,6 +395,39 @@ class Invariants(unittest.TestCase):
         with self.assertRaises(ValueError):self.store.remember_fact('We use another service now.','owner-note')
         self.assertIn('forget_fact',machine_actions.OWNER_ACTIONS)
 
+    def test_a_forgotten_fact_stays_forgotten_in_other_words_and_holds_nothing_else_back(self):
+        """Lasting knowledge (R2b): what the owner forgot from a note stays forgotten when it is read again in other
+        words (the small model says so: machine/app/same_item.py), and another fact of the same note and person is kept,
+        however many words they share. The model is asked only about that note's forgotten facts of the same kind."""
+        self.store.commit_page('work', {}, [event()])
+        sid=self.store.suggest('notes','Notes','Body',[1])['id']
+        note='Ann is vegetarian and allergic to nuts. Avery moved to Lisbon in May. Keep replies short.'
+        self.store.decide(sid,'accept',note,'one-note','dashboard')
+        same={('Ann is vegetarian.','Ann does not eat meat.'),('Avery moved to Lisbon in May.','Avery lives in Lisbon now.'),
+              ('Ann is vegetarian.','Offer Ann only vegetarian options.')}
+        asked=[]
+        def check(kind,removed,new):
+            asked.append((kind,tuple(removed),new))
+            return next((i for i,r in enumerate(removed) if (r,new) in same),None)
+        self.store.same_item=check
+        for text,quote in (('Ann is vegetarian.','Ann is vegetarian'),('Avery moved to Lisbon in May.','Avery moved to Lisbon in May')):
+            self.store.forget_fact(self.store.remember_fact(text,'one-note',quote=quote)['id'])
+        nuts=self.store.remember_fact('Ann is allergic to nuts.','one-note',quote='allergic to nuts')  # same person and words, another fact
+        self.assertNotIn('suppressed',nuts)
+        for text,quote in (('Ann does not eat meat.','Ann is vegetarian'),('Avery lives in Lisbon now.','Avery moved to Lisbon')):
+            self.assertTrue(self.store.remember_fact(text,'one-note',quote=quote).get('suppressed'),text)
+        self.assertNotIn('suppressed',self.store.remember_fact('Keep replies short.','one-note','draft',quote='Keep replies short'))
+        # the owner removed what it says, not its kind: a forgotten fact said again as a rule stays out
+        rule=self.store.remember_fact('Offer Ann only vegetarian options.','one-note','draft',quote='Ann is vegetarian')
+        self.assertTrue(rule.get('suppressed'))
+        self.assertIn('save only that other part, on its own',rule['note'])  # a "plus more" item keeps its extra part
+        self.assertEqual({a[0] for a in asked},{'knowledge'})  # facts and rules together
+        self.assertEqual(next(a[1] for a in asked if a[2]=='Ann is allergic to nuts.'),('Ann is vegetarian.','Avery moved to Lisbon in May.'))
+        self.assertEqual(sorted(self.store.facts_text().splitlines()),['- Ann is allergic to nuts.'])
+        self.store.same_item=None  # no model: only the same words stay out
+        self.assertNotIn('suppressed',self.store.remember_fact('Avery is based in Lisbon.','one-note',quote='Avery moved to Lisbon'))
+        self.assertTrue(self.store.remember_fact('avery moved to lisbon in may.','one-note',quote='Avery moved to Lisbon in May').get('suppressed'))
+
     def test_looks_handled_is_a_hint_that_holds_undelivered_cards(self):
         self.store.commit_page('work', {}, [event(source='ask'),event(source='signed')])
         sid=self.store.suggest('sign','Sign the jury agreement','Body',[1])['id']

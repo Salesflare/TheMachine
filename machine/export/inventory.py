@@ -104,7 +104,7 @@ _BY_PART = {
         ai_folded ai_writes ai_activity ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
-    'activity': _names('''r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
+    'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices'''),
     'index': _names('event_search event_vectors event_passages event_vector_skips event_vector_changes fact_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
@@ -500,6 +500,14 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     r2_passes: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
     r2_people: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
     r2_rows: the R2 check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_calls: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_counts: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_digest: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_grade: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_pages: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_regen: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_safety: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
+    r2b_units: the R2b check's own database, outside a Machine's data folder; purge keeps only the report
     retention_runs: what the nightly pass did: counts
     review_runs: a review run's state and counts
     routine_offers: keys and counts

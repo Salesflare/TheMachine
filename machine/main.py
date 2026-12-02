@@ -17,6 +17,7 @@ import fleet
 import fleet_reviews
 from gbrain_app import GBrainApp
 import locale_prefs
+from machine.app import same_item
 from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
@@ -210,6 +211,7 @@ class App(*APP_MIXINS):
         self.store.owner_user_ids = self.store.own_slack_ids(config['accounts'])
         self.store.accounts = config['accounts']
         self.store.config = config
+        self.store.same_item = same_item.checker(lambda: self.config)  # Forget and Not needed hold in other words too
         self.note_connections()
         self.token = credential(config, 'api-token')
         self.owner_token = owner_credential(config)

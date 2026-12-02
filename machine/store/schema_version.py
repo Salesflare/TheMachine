@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -30,10 +30,11 @@ MIGRATIONS = {
     8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (grant_history.py), a new table",
     9: 'result_files: Do it result files kept as records (result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
+    11: "r2b_*: the R2b check's own run database (evals/regeneration/kinds.py), listed; a Machine's tables are unchanged",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'a57b386a06ebb842dc61df4b411c4a4397b0d0b6bec8ee6a5159841735e1d73d'
+TABLES_DIGEST = 'dcd71057c66cb34e28f9091f1d1c4f16f91167bb3fc8915db7f7cdf27755cc8f'
 
 
 def tables_digest(names):

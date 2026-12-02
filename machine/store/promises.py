@@ -15,12 +15,18 @@ import graph
 import i18n
 import locale_prefs
 import mail_senders
+from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
 from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
 from machine.store.cards import awaited_addresses, awaiting_key, awaiting_match, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
+from machine.store.facts import SAME_ITEM_MAX
 from machine.store.voices import OWN_KINDS
 from machine.mail_quotes import PREFIX
+
+# What a save the owner's Not needed holds back tells the agent: a task that also asked for more keeps that part
+SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
+              'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 import memory_use
 import run_stamp
@@ -81,6 +87,23 @@ def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
     db.execute('INSERT INTO promise_log(promise_id,at,kind,detail) VALUES(?,?,?,?)', (promise_id, stamp, kind, None if detail is None else str(detail)))
     if kind == 'kept':
         action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
+
+
+def owner_dropped(db, event_id, direction):
+    """The promises from this message and direction the owner said Not needed to: on the promise's row (promise_log
+    'dropped' by the dashboard) or on the to-do it became (rejected by the owner: OWNER_SOURCES). Newest last."""
+    out = []
+    for row in db.execute('SELECT id,status,what,suggestion_id FROM promises WHERE event_id=? AND direction=? ORDER BY id', (event_id, direction)).fetchall():
+        if row['status'] == 'dropped' and db.execute(
+                "SELECT 1 FROM promise_log WHERE promise_id=? AND kind='dropped' AND detail='dashboard'", (row['id'],)).fetchone():
+            out.append({'id': row['id'], 'status': 'dropped', 'what': row['what']})
+            continue
+        card = promise_card(db, row['suggestion_id']) if row['status'] == 'carded' else None
+        if card and card['status'] == 'rejected' and db.execute(
+                f"SELECT 1 FROM decisions WHERE suggestion_id=? AND choice='reject' AND source IN ({','.join('?' * len(OWNER_SOURCES))})",
+                (card['id'], *OWNER_SOURCES)).fetchone():
+            out.append({'id': row['id'], 'status': 'dropped', 'what': row['what']})
+    return out
 
 
 def promise_state(row):
@@ -421,6 +444,21 @@ def place_promise(db, promise_id, area):
 class PromisesStore:
     """Store methods for promises."""
 
+    def dropped_again(self, event_id, direction, what):
+        """The promise from this message and direction the owner said Not needed to that what says again, or None:
+        the same words always, in other words when the Machine has its small model (same_item, set by the app:
+        machine/app/same_item.py). Matched on the message and the task, never on shared words: "call Ann" is not "send Ann
+        the proposal", "send the signed contract" is "get the signed contract over by Friday"."""
+        with self.connect() as db:
+            dropped = owner_dropped(db, event_id, direction)
+        exact = next((r for r in dropped if ' '.join(str(r['what']).split()).casefold() == what.casefold()), None)
+        check = getattr(self, 'same_item', None)
+        if exact or not dropped or not check:
+            return exact
+        dropped = dropped[-SAME_ITEM_MAX:]
+        found = check('promise', [r['what'] for r in dropped], what)
+        return dropped[found] if found is not None else None
+
     def promise(self, args, digest_at='08:30'):
         """Record a promise from a reviewed message, or update an open one (id with status or due)."""
         if args.get('id') is not None:
@@ -441,6 +479,7 @@ class PromisesStore:
         if args.get('refund') is not None and direction != 'theirs':
             raise ValueError("refund is money someone owes the owner back: direction 'theirs'")
         area = todo_areas.said(args, getattr(self, 'accounts', None) or [])
+        again = self.dropped_again(args.get('event_id'), direction, what)  # a model call: before the write lock
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             event = db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id=? AND deleted=0', (args.get('event_id'),)).fetchone()
@@ -474,6 +513,9 @@ class PromisesStore:
             if row:
                 place_promise(db, row['id'], area)
                 return {'id': row['id'], 'status': row['status'], 'duplicate': True}
+            if again:  # the owner said Not needed to this one: read again, in other words too, it stays dropped
+                return {'id': again['id'], 'status': again['status'], 'duplicate': True,
+                        'note': SAID_AGAIN}
             # A plan made together ("let's do it Sunday" and the yes to it) reads as a promise from both
             # sides, in two messages: one open promise with that person for the same thing is enough
             same = lambda r: ' '.join(r['what'].split()).casefold() == what.casefold()

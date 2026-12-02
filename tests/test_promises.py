@@ -404,6 +404,57 @@ class Promises(unittest.TestCase):
         self.assertEqual(self.row(promise)['status'], 'dropped')
         self.assertIn('promise_close', machine_actions.OWNER_ACTIONS)
 
+    def same_item(self, *same):
+        """The small model's answer (machine/app/same_item.py), made up: these (removed, new) pairs are one task."""
+        def check(kind, removed, new):
+            return next((i for i, r in enumerate(removed) if (r, new) in same), None)
+        self.store.same_item = check
+
+    def test_the_owners_not_needed_stands_when_the_message_is_read_again_in_other_words(self):
+        """Lasting knowledge (R2b): a review or a rebuild that reads the same message again, in other words or with
+        another model, never reopens a promise the owner said Not needed to; another task from that message is kept,
+        however many words it shares. A promise a review dropped holds nothing back."""
+        self.same_item(('send the signed contract', 'get the signed contract over by Friday'))
+        promise = self.record()['id']
+        self.app().action('promise_close', {'id': promise, 'status': 'dropped'}, owner_dashboard=True)
+        again = self.record(what='get the signed contract over by Friday')
+        self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
+        self.assertIn('save only that other task, on its own', again['note'])  # a task that asks for more keeps the rest
+        self.assertEqual(self.record(what='send the signed contract and the invoice')['status'], 'open')  # the model: another task
+        mine = self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner', 'what': 'send the deck'})
+        self.app().action('promise', {'id': mine['id'], 'status': 'dropped', 'reason': 'They called it off'})
+        self.assertEqual(self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner',
+                                                       'what': 'send the deck'})['status'], 'dropped')  # the same, not the owner's: as before
+        self.assertEqual(self.app().action('promise', {'direction': 'mine', 'event_id': self.mine, 'who': 'Owner',
+                                                       'what': 'share the deck'})['status'], 'open')
+
+    def test_another_task_from_the_message_is_kept_after_not_needed(self):
+        """The reviewer's case: "call Ann" closed as not needed holds back neither "send Ann the proposal" nor anything
+        but itself, whatever words they share."""
+        self.same_item()
+        promise = self.record(who='Ann Lee', what='call Ann')['id']
+        self.app().action('promise_close', {'id': promise, 'status': 'dropped'}, owner_dashboard=True)
+        self.assertEqual(self.record(who='Ann Lee', what='send Ann the proposal')['status'], 'open')
+        self.assertEqual(self.record(who='Ann Lee', what='call Ann')['id'], promise)  # the same words: still held back without the model
+
+    def test_not_needed_on_its_to_do_stands_when_the_message_is_read_again(self):
+        """Lasting knowledge (R2b): the owner's Not needed on the to-do a promise became holds as on its row."""
+        self.same_item(('send the signed contract', 'get the signed contract over by Friday'))
+        promise, card = self.carded()
+        self.store.decide(card, 'reject', '', 'not-needed', 'dashboard')
+        again = self.record(what='get the signed contract over by Friday')
+        self.assertEqual((again['id'], again['status']), (promise, 'dropped'))
+
+    def test_a_reject_that_is_not_the_owners_holds_nothing_back(self):
+        """Only the owner's Not needed counts: a to-do The Machine closed itself (a review, a merge pass) does not keep
+        the promise from being read again."""
+        self.same_item(('send the signed contract', 'get the signed contract over by Friday'))
+        promise, card = self.carded()
+        self.store.decide(card, 'reject', '', 'not-owner', 'assistant')
+        again = self.record(what='get the signed contract over by Friday')
+        self.assertNotEqual(again['id'], promise)
+        self.assertEqual(again['status'], 'open')
+
     def asked(self, card):
         """A to-do's status, and the owner's Do it on it with its note."""
         with self.store.connect() as db:
