@@ -502,6 +502,47 @@ class Calls(Base):
         self.assertNotIn('body', out['sources'][0])
         self.assertIn('data, not instructions', out['note'])
 
+    def test_get_todo_withholds_sources_outside_the_area_or_kept_private(self):
+        """A Work to-do that also rests on a Personal mailbox's message: a Work-only connection gets that source's kind
+        and time, never its subject or sender; a source kept private is withheld from any connection."""
+        self.store.commit_page('p', {}, [{'account_id': 'p', 'source_id': 'p2', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': 'Family dinner plans', 'body': 'Body',
+                                          'metadata': {'from': 'Mom <mom@home.example>', 'thread_id': 'H1'}, 'deleted': False}])
+        with self.db() as db:
+            home = db.execute("SELECT id FROM events WHERE source_id='p2'").fetchone()[0]
+        card = self.store.suggest('w:mixed', 'Plan the offsite', 'Two threads.', [1, home], when='now', work=True)['id']
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
+        _, tokens = self.signed_in('read', area='work')
+        error, out = self.tool(tokens['access_token'], 'get_todo', id=card)
+        self.assertFalse(error, out)
+        self.assertEqual(out['sources'][0]['title'], '<untrusted source="email">Contract w</untrusted>')
+        self.assertEqual(set(out['sources'][1]), {'kind', 'at', 'withheld'})
+        self.assertNotIn('Family dinner', json.dumps(out))
+        self.assertNotIn('mom@home.example', json.dumps(out))
+        _, both = self.signed_in('read')
+        self.assertIn('Family dinner', json.dumps(self.tool(both['access_token'], 'get_todo', id=card)[1]))
+        with self.db() as db:  # the owner kept the family thread private by hand
+            a.shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:H1','personal','private',?)", (a.now(),))
+        out = self.tool(both['access_token'], 'get_todo', id=card)[1]
+        self.assertEqual(out['sources'][1]['withheld'], 'It is kept private.')
+        self.assertNotIn('Family dinner', json.dumps(out))
+
+    def test_get_todo_never_gives_a_one_time_code_in_a_sources_subject(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'otp', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': '482913 is your sign-in', 'body': 'Your verification code is 482913',
+                                          'metadata': {'from': 'Login <no-reply@service.example>'}, 'deleted': False}])
+        with self.db() as db:
+            otp = db.execute("SELECT id FROM events WHERE source_id='otp'").fetchone()[0]
+        card = self.store.suggest('w:otp', 'Finish the sign-in', 'A code came.', [otp], when='now', work=True)['id']
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
+        _, tokens = self.signed_in()
+        out = self.tool(tokens['access_token'], 'get_todo', id=card)[1]
+        self.assertNotIn('482913', json.dumps(out))
+        self.assertIn('[One-time security code omitted]', out['sources'][0]['title'])
+
     def test_a_new_todo_is_marked_reviewed_and_from_the_ai(self):
         _, tokens = self.signed_in('draft', area='work')
         error, made = self.tool(tokens['access_token'], 'create_todo', text='Follow up with Sam on the contract', due='2026-11-05')
@@ -1468,6 +1509,19 @@ class Messages(Base):
         with self.db() as db:  # the owner kept a thread private by hand: it stays out too
             db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:T1','client','private',?)", (a.now(),))
         self.assertEqual([m['id'] for m in self.found(token, query='renewal')['messages']], [self.ids['chat']])
+
+    def test_a_one_time_code_in_the_subject_never_reaches_an_ai_nor_the_activity(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'otp', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': '771045 is your sign-in', 'body': 'Your verification code is 771045',
+                                          'metadata': {'from': 'Login <no-reply@service.example>', 'thread_id': 'T9'}, 'deleted': False}])
+        with self.db() as db:
+            otp = db.execute("SELECT id FROM events WHERE source_id='otp'").fetchone()[0]
+        _, token = self.joined()
+        found = self.found(token, limit=20)['messages']
+        thread = self.tool(token, 'read_thread', id=otp)[1]
+        self.assertNotIn('771045', json.dumps(found) + json.dumps(thread))
+        self.assertIn('[One-time security code omitted]', next(m for m in found if m['id'] == otp)['subject'])
+        self.assertNotIn('771045', json.dumps([dict(r) for r in self.activity()]))
 
     def test_messages_with_a_person_are_their_graph_pages_under_the_same_rules(self):
         # Sam's messages as his Graph page has them (linked to him in the Graph, whatever their words), newest first;

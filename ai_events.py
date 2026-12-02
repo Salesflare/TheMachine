@@ -33,6 +33,7 @@ import hmac
 import http.client
 import ipaddress
 import json
+import logging
 import secrets
 import socket
 import ssl
@@ -524,28 +525,45 @@ def usable(connection, at):
 
 
 def collect(app, db, connections, at=None):
-    """Each live subscription's new events into the outbox (at most PENDING_MOST waiting each). Returns how many."""
+    """Each live subscription's new events into the outbox (at most PENDING_MOST waiting each). Returns how many. A
+    subscription to an area its connection no longer sees ends; one that fails stops only itself (_collect_one)."""
     at, made = at or _now(), 0
     for sub in db.execute('SELECT * FROM ai_event_subs WHERE expires_at>? ORDER BY created_at', (_stamp(at),)).fetchall():
         connection = connections.get(sub['connection_id'])
         if not usable(connection, at) or sub['name'] not in enabled(connection):
             continue
-        room = PENDING_MOST - db.execute("SELECT count(*) FROM ai_event_outbox WHERE sub_id=? AND state='wait'", (sub['id'],)).fetchone()[0]
-        since = max(_when(sub['since']), at - STALE)
-        for item, moment, data, todo in SOURCES[sub['name']](app, db, connection, json.loads(sub['args']), since, at):
-            if room <= 0:
-                break
-            if db.execute('SELECT 1 FROM ai_event_seen WHERE sub_id=? AND item=?', (sub['id'], item)).fetchone():
-                continue
-            eid = event_id(sub['id'], item)
-            body = json.dumps({'eventId': eid, 'name': sub['name'], 'timestamp': _zulu(moment), 'data': data, 'cursor': None},
-                              ensure_ascii=False, separators=(',', ':'), allow_nan=False)
-            db.execute('INSERT INTO ai_event_seen(sub_id,item,at) VALUES(?,?,?)', (sub['id'], item, _stamp(at)))
-            if len(body.encode()) > BODY_MAX:
-                continue
-            db.execute('INSERT OR IGNORE INTO ai_event_outbox(id,sub_id,at,body,todo_id,next_at) VALUES(?,?,?,?,?,?)',
-                       (eid, sub['id'], _stamp(moment), body, todo, _stamp(at)))
-            room, made = room - 1, made + 1
+        try:
+            args = json.loads(sub['args'])
+        except ValueError:
+            args = None
+        if not isinstance(args, dict) or (args.get('area') and connection['area'] not in ('both', args['area'])):
+            _drop(db, [sub['id']])  # narrowed since it subscribed: what it asked for is out of its sight now
+            continue
+        try:
+            made += _collect_one(app, db, sub, connection, args, at)
+        except Exception as error:  # noqa: BLE001 - one subscription's fault never holds up the others
+            logging.getLogger('personal-assistant').error('ai events collect sub=%s error=%s', sub['id'], type(error).__name__)
+    return made
+
+
+def _collect_one(app, db, sub, connection, args, at):
+    made = 0
+    room = PENDING_MOST - db.execute("SELECT count(*) FROM ai_event_outbox WHERE sub_id=? AND state='wait'", (sub['id'],)).fetchone()[0]
+    since = max(_when(sub['since']), at - STALE)
+    for item, moment, data, todo in SOURCES[sub['name']](app, db, connection, args, since, at):
+        if room <= 0:
+            break
+        if db.execute('SELECT 1 FROM ai_event_seen WHERE sub_id=? AND item=?', (sub['id'], item)).fetchone():
+            continue
+        eid = event_id(sub['id'], item)
+        body = json.dumps({'eventId': eid, 'name': sub['name'], 'timestamp': _zulu(moment), 'data': data, 'cursor': None},
+                          ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+        db.execute('INSERT INTO ai_event_seen(sub_id,item,at) VALUES(?,?,?)', (sub['id'], item, _stamp(at)))
+        if len(body.encode()) > BODY_MAX:
+            continue
+        db.execute('INSERT OR IGNORE INTO ai_event_outbox(id,sub_id,at,body,todo_id,next_at) VALUES(?,?,?,?,?,?)',
+                   (eid, sub['id'], _stamp(moment), body, todo, _stamp(at)))
+        room, made = room - 1, made + 1
     return made
 
 
@@ -560,8 +578,19 @@ def due(db, at):
                       (_stamp(at), ROUND_MOST)).fetchall()
 
 
-def deliver(db_open, transport, connections, log, at=None):
-    """One round of the outbox. log(db, connection_id, outcome, row) writes its Activity line. Returns {state: n}."""
+def _still(still, db, connection, row):
+    try:
+        event = json.loads(row['body'])
+        return bool(still(db, connection, event['name'], event['data']))
+    except Exception as error:  # noqa: BLE001 - a check that cannot run never lets it out, nor stops the round
+        logging.getLogger('personal-assistant').error('ai events check sub=%s error=%s', row['sub_id'], type(error).__name__)
+        return False
+
+
+def deliver(db_open, transport, connections, log, at=None, still=None):
+    """One round of the outbox. log(db, connection_id, outcome, row) writes its Activity line. Returns {state: n}.
+    still(db, connection, name, data): whether what an event tells of is in the connection's area now (App.ai_event_still),
+    so one queued before the owner narrowed the connection is dropped, not sent; so is one whose check cannot run."""
     at, counts = at or _now(), {}
     with db_open() as db:
         rows = [dict(r) for r in due(db, at)]
@@ -576,6 +605,10 @@ def deliver(db_open, transport, connections, log, at=None):
                 counts['ended'] = counts.get('ended', 0) + 1
                 continue
             if (_when(row['at']) or at) < at - STALE:
+                db.execute("UPDATE ai_event_outbox SET state='dropped',done_at=? WHERE sub_id=? AND id=?", (_stamp(at), row['sub_id'], row['id']))
+                counts['dropped'] = counts.get('dropped', 0) + 1
+                continue
+            if still is not None and not _still(still, db, connection, row):
                 db.execute("UPDATE ai_event_outbox SET state='dropped',done_at=? WHERE sub_id=? AND id=?", (_stamp(at), row['sub_id'], row['id']))
                 counts['dropped'] = counts.get('dropped', 0) + 1
                 continue

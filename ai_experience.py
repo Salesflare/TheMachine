@@ -41,6 +41,12 @@ SHOWN_NOTE = ('shown lists only showings that were proven. A version without it 
 NOTHING_YET = 'Nothing has come of it so far. That is not proof nothing will.'
 
 
+def coded(codes, title, body, meta):
+    """Whether a message carries a one-time code (codes: ai_access.SECURITY_CODE): its source said so when it stored
+    it, or its subject or text reads like one. Then its subject stays out with its text, as a code is often in it."""
+    return bool((meta or {}).get('security_code_omitted')) or bool(codes.search(f"{title or ''} {body or ''}"))
+
+
 class Rules:
     """What one call may show of a stored message: the connection's accounts and area, Messages on or off, and how
     each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message)."""
@@ -57,6 +63,9 @@ class Rules:
             return 'It is kept private.' if self.held({'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}) else None
         except (sqlite3.Error, ValueError):
             return 'It is kept private.'  # a check that cannot run hides
+
+    def coded(self, title, body, meta):
+        return coded(self.codes, title, body, meta)
 
     def text(self, value, source, chars=TEXT_CHARS):
         value = ' '.join(str(value or '').split()) if chars <= TITLE_CHARS else str(value or '').strip()
@@ -108,10 +117,11 @@ def _known(rules, event_id, version, at, readings, rows):
     kind = x['kind'] or row['kind']
     source = None if kind == 'owner.card' else rules.channels.get(kind, 'messages')  # the owner's own words go out as they are
     meta = _meta(x['metadata'])
-    item.update(at=x['occurred_at'], kind=kind, subject=rules.text(x['title'], source, TITLE_CHARS),
+    coded = rules.coded(x['title'], x['body'], meta)
+    item.update(at=x['occurred_at'], kind=kind, subject=rules.text(CODE if coded else x['title'], source, TITLE_CHARS),
                 **{'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
     if rules.messages and kind in rules.channels and x['body']:
-        item['text'] = rules.text(CODE if meta.get('security_code_omitted') else x['body'], source)
+        item['text'] = rules.text(CODE if coded else x['body'], source)
     return item
 
 

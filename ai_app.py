@@ -276,7 +276,19 @@ class AiApp:
             ai_events.prune(db)
             connections = {r['id']: dict(r) for r in db.execute('SELECT * FROM ai_connections')}
             ai_events.collect(self, db, connections)
-        return ai_events.deliver(self.store.connect, transport or self.ai_transport, connections, self.ai_event_line)
+        return ai_events.deliver(self.store.connect, transport or self.ai_transport, connections, self.ai_event_line, still=self.ai_event_still)
+
+    def ai_event_still(self, db, connection, name, data):
+        """Whether the to-do or promise a queued event tells of is in this connection's area as it is now: the gates the
+        events were collected by (ai_visible, ai_promise_ok), so narrowing a connection holds back what waits too."""
+        ids, want = self.ai_accounts(connection, None)
+        if want is None:
+            return True
+        if name == 'promise.due':
+            row = db.execute('SELECT area,account_id FROM promises WHERE id=?', (data.get('promise_id'),)).fetchone()
+            return bool(row) and self.ai_promise_ok(row, want)
+        row = db.execute('SELECT account_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
+        return bool(row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
 
     @staticmethod
     def ai_event_line(db, connection_id, state, row, detail):
@@ -575,24 +587,29 @@ class AiApp:
                     or not self.ai_visible(r['account_ids'], ids, want, r['area']):
                 raise ValueError('No such to-do here')
             events = [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20]
-            rows = db.execute(f"SELECT id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
+            rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
                               events).fetchall()
+            rules = self.ai_rules(db, connection, ids, want)
             # its kept history, only when asked: off by default, so a plain get_todo reads nothing more
-            history = ai_experience.history(db, self.config, r, self.ai_rules(db, connection, ids, want), self.ai_todo_source(r)) \
-                if args.get('history') is True else None
+            history = ai_experience.history(db, self.config, r, rules, self.ai_todo_source(r)) if args.get('history') is True else None
             state = self.ai_states(db, [r])[r['id']]
+            # each message it came from by the rules its history follows (ai_experience.Rules): one from a mailbox
+            # outside this connection's area or kept private is only a kind and a time; one-time codes never go out
+            sources = []
+            for e in rows:
+                why = rules.hidden(e)
+                if why:
+                    sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'withheld': why})
+                    continue
+                try:
+                    meta = json.loads(e['metadata'] or '{}')
+                except ValueError:
+                    meta = {}
+                source = None if e['kind'] == 'owner.card' else CHANNEL_KINDS.get(e['kind'], 'messages')  # the owner's own words go out as they are
+                title = ai_experience.CODE if rules.coded(e['title'], e['body'], meta) else e['title']
+                sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'title': rules.text(title, source, 200),
+                                'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
         item = self.ai_todo(r, full=True, state=state)
-        sources = []
-        for e in rows:
-            try:
-                meta = json.loads(e['metadata'] or '{}')
-            except ValueError:
-                meta = {}
-            title, sender = str(e['title'] or '')[:200], str(meta.get('sender_display') or meta.get('from') or '')[:200]
-            if e['kind'] != 'owner.card':  # the owner's own words (New to-do) go out as they are
-                source = CHANNEL_KINDS.get(e['kind'], 'messages')
-                title, sender = mark(title, source), mark(sender, source)
-            sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'title': title, 'from': sender})
         item['sources'] = sources
         if history is not None:
             item['history'] = history
@@ -955,8 +972,8 @@ class AiApp:
     def ai_message(self, r, size):
         m = r['metadata'] if isinstance(r['metadata'], dict) else {}
         title, body = str(r.get('title') or ''), str(r.get('body') or '')
-        if m.get('security_code_omitted') or ai_access.SECURITY_CODE.search(title + ' ' + body):
-            body = '[One-time security code omitted]'
+        if ai_experience.coded(ai_access.SECURITY_CODE, title, body, m):
+            title = body = ai_experience.CODE  # its subject too: a code is often in it
         sender = m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
         channel = CHANNEL_KINDS[r['kind']]
@@ -975,7 +992,8 @@ class AiApp:
         threads = {}
         for r in rows:
             key = shared_graph.thread_of(r['kind'], r['metadata'], r['id'])
-            threads.setdefault(key, ' '.join(str(r.get('title') or '').split())[:60] or i18n.t('(no subject)'))
+            coded = ai_experience.coded(ai_access.SECURITY_CODE, r.get('title'), r.get('body'), r['metadata'] if isinstance(r['metadata'], dict) else {})
+            threads.setdefault(key, ai_experience.CODE if coded else ' '.join(str(r.get('title') or '').split())[:60] or i18n.t('(no subject)'))
         names = ', '.join(f'“{t}”' for t in threads.values())
         return i18n.t('{} messages read, from {}', len(rows), names)
 
