@@ -288,6 +288,21 @@ class MailCheck(unittest.TestCase):
         line = source_text({'kind': 'android.notification', 'occurred_at': NOW.isoformat(),
                             'metadata': {'package_name': 'com.linkedin.android', 'app_name': 'com.linkedin.android'}})
         self.assertIn(' from LinkedIn · ', line)
+        # Google's apps whose package reads as an old or inner name go by their store name, also on rows stored before
+        google = {'com.google.android.apps.chromecast.app': 'Google Home', 'com.google.android.apps.walletnfcrel': 'Google Wallet',
+                  'com.google.android.apps.bard': 'Gemini', 'com.google.android.googlequicksearchbox': 'Google',
+                  'com.google.android.apps.youtube.music': 'YouTube Music', 'com.google.android.apps.youtube.kids': 'YouTube Kids',
+                  'com.google.android.apps.youtube.creator': 'YouTube Studio', 'com.google.android.apps.subscriptions.red': 'Google One',
+                  'com.google.android.apps.authenticator2': 'Google Authenticator', 'com.google.android.apps.adm': 'Find Hub',
+                  'com.google.android.apps.nbu.files': 'Files by Google', 'com.google.android.apps.dynamite': 'Google Chat',
+                  'com.google.android.apps.tachyon': 'Google Meet', 'com.google.android.apps.magazines': 'Google News',
+                  'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.nexuslauncher': 'Pixel Launcher',
+                  'com.google.android.apps.safetyhub': 'Personal Safety', 'com.google.android.apps.giant': 'Google Analytics'}
+        self.assertEqual({p: android_app_shown(p, p) for p in google}, google)
+        home = 'com.google.android.apps.chromecast.app'
+        line = source_text({'kind': 'android.notification', 'occurred_at': NOW.isoformat(),
+                            'metadata': {'package_name': home, 'app_name': home, 'app_name_source': 'package_id_fallback'}})
+        self.assertIn(' from Google Home · ', line)
 
     def test_on_a_sealed_database_the_words_stay_sealed_at_rest_and_the_app_reads_them(self):
         # message_protection on: a chat's words and the review's reason are blobs in the file, and the view opens them

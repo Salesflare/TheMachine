@@ -37,6 +37,16 @@ ANDROID_APP_NAMES = {
     'com.google.android.permissioncontroller': 'Permissions', 'com.google.android.networkstack': 'Network',
     'com.google.android.GoogleCamera': 'Camera', 'com.google.android.apps.weather': 'Weather', 'com.google.android.contacts': 'Contacts',
     'com.google.android.apps.wear.companion': 'Pixel Watch', 'com.google.android.apps.wearables.maestro.companion': 'Pixel Buds',
+    # Google's apps whose package reads as an old or inner name ("Google Chromecast" for Google Home, "Google Bard")
+    'com.google.android.apps.chromecast.app': 'Google Home', 'com.google.android.apps.walletnfcrel': 'Google Wallet',
+    'com.google.android.apps.bard': 'Gemini', 'com.google.android.googlequicksearchbox': 'Google',
+    'com.google.android.apps.youtube.music': 'YouTube Music', 'com.google.android.apps.youtube.kids': 'YouTube Kids',
+    'com.google.android.apps.youtube.creator': 'YouTube Studio', 'com.google.android.apps.subscriptions.red': 'Google One',
+    'com.google.android.apps.authenticator2': 'Google Authenticator', 'com.google.android.apps.adm': 'Find Hub',
+    'com.google.android.apps.nbu.files': 'Files by Google', 'com.google.android.apps.dynamite': 'Google Chat',
+    'com.google.android.apps.tachyon': 'Google Meet', 'com.google.android.apps.magazines': 'Google News',
+    'com.google.android.apps.fitness': 'Google Fit', 'com.google.android.apps.nexuslauncher': 'Pixel Launcher',
+    'com.google.android.apps.safetyhub': 'Personal Safety', 'com.google.android.apps.giant': 'Google Analytics',
     # apps whose package names their maker or reads as something else ("com.ubercab", "com.transferwise.android")
     'com.anthropic.claude': 'Claude', 'com.duolingo': 'Duolingo', 'com.fitbit.FitbitMobile': 'Fitbit', 'com.transferwise.android': 'Wise',
     'com.revolut.revolut': 'Revolut', 'com.revolut.business': 'Revolut Business', 'com.strava': 'Strava', 'fr.vinted': 'Vinted',
