@@ -111,6 +111,8 @@ SERVICES = {
     'granola': {**_NO, 'name': 'Granola', 'short': 'Granola', 'unit': 'meetings', 'group': MEETINGS},
     'rss': {**_NO, 'name': 'RSS', 'short': 'Feed', 'unit': 'items'},
     'web_page': {**_NO, 'name': 'Web page', 'short': 'Web page', 'unit': 'updates'},
+    'browser': {**_NO, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
+                'transports': ('extension',)},
     'gateway': {**_NO, 'name': 'Machine health', 'label': 'Machine health', 'short': 'Machine health', 'unit': 'alerts',
                 'transports': ('journald',)},
     'google_docs': {**_NO, 'name': None, 'group': DOCS},

@@ -1,0 +1,467 @@
+"""Browser history from The Machine's browser extension (machine/sources/browser_history.py): the Machine checks every
+address again with the extension's own rules and cases; a browser pairs with a one-time code from the owner's
+dashboard and its token is kept hashed; a batch is sealed, bounded and comes in as reviewed context, one event for one
+visit whichever browser sent it; removals and Disconnect reach the Machine; browsing never reaches a Fleet, the
+Shared Graph or a connected AI."""
+import email.message
+import io
+import json
+from pathlib import Path
+import re
+import tempfile
+import types
+import unittest
+import unittest.mock
+
+import machine.main as machine_main
+from machine.owner_error import OwnerError
+from machine.sources import browser_history as bh
+from machine.web.handler import make_handler
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = json.loads((ROOT / 'extension/tests/sanitize-cases.json').read_text())
+ACCOUNT = {'id': 'browser', 'service': 'browser', 'transport': 'extension', 'boundary': 'personal:browser'}
+CONFIG = {'accounts': [ACCOUNT]}
+AT_MS = 1_796_040_000_000  # 2026-11-30T11:20:00Z
+
+
+OP_IDS = iter(range(1, 10 ** 9))
+
+
+def visit(url='https://www.example.com/articles/42', title='Forty-two', at=AT_MS, **extra):
+    return {'id': f'o{next(OP_IDS)}', 'op': 'visit', 'url': url, 'title': title, 'at_ms': at, 'transition': 'link', 'synced': False, **extra}
+
+
+def removal(url='https://www.example.com/articles/42', at=AT_MS + 60_000):
+    return {'id': f'o{next(OP_IDS)}', 'op': 'remove', 'url': url, 'at_ms': at}
+
+
+def clear(at=AT_MS + 60_000):
+    return {'id': f'o{next(OP_IDS)}', 'op': 'clear', 'at_ms': at}
+
+
+def batch(*ops, **extra):
+    return json.dumps({'ops': list(ops), **extra}).encode()
+
+
+class Rules(unittest.TestCase):
+    def test_every_shared_case_gives_what_the_extension_gives(self):
+        options = CASES['options']
+        for case in CASES['cases']:
+            with self.subTest(url=case['url']):
+                got = bh.clean(case['url'], options['exclusions'], options['machineHosts'])
+                if 'drop' in case:
+                    self.assertEqual(got, {'drop': case['drop']})
+                else:
+                    self.assertEqual((got.get('url'), got.get('search')), (case['clean'], case['search']))
+
+    def test_every_shared_title_gives_what_the_extension_gives(self):
+        options = CASES['options']
+        for case in CASES['titles']:
+            with self.subTest(title=case['title'][:40]):
+                self.assertEqual(bh.title_of(case['title'], bh.clean(case['url'], options['exclusions'], options['machineHosts'])), case['out'])
+
+    def test_the_lists_are_the_extensions_own(self):
+        source = (ROOT / 'extension/sanitize.js').read_text()
+        for name in ('SENSITIVE_DOMAINS', 'SIGNIN_LABELS', 'SENSITIVE_PATHS', 'TOKEN_PARAMS', 'PRIVATE_SUFFIXES', 'ORIGIN_ROUTES'):
+            with self.subTest(name):
+                listed = re.search(rf'const {name} = \[(.*?)\];', source, re.S).group(1)
+                self.assertEqual(tuple(re.findall(r"'([^']*)'", listed)), getattr(bh, name))
+
+
+class Machine(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        self.limits = bh.Limits(bh.REQUESTS_PER_MINUTE, bh.PER_HOUR)
+        self.device, self.token = self.paired('Chrome on Linux')
+
+    def paired(self, label):
+        code = bh.new_code(self.store, 'browser')
+        device, token, account = bh.pair(self.store, CONFIG, code, label)
+        self.assertEqual(account, 'browser')
+        return device, token
+
+    def send(self, body, token=None, config=CONFIG):
+        token = self.token if token is None else token
+        device = bh.admit(self.store, config, token, self.limits, bh.Limits(5, 1))
+        return bh.accept(self.store, config, token, body, device, self.limits, clock=lambda: AT_MS / 1000 + 60)
+
+    def refused(self, body, token=None, config=CONFIG):
+        with self.assertRaises(bh.Refused) as caught:
+            self.send(body, token, config)
+        return caught.exception.status, caught.exception.reason
+
+    def events(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT source_id,kind,title,body,metadata,deleted,analyzed_version,version '
+                                                'FROM events WHERE account_id=? ORDER BY occurred_at,id', ('browser',))]
+
+    def sync(self):
+        return bh.sync(self.store, CONFIG, ACCOUNT)
+
+    def test_a_code_pairs_once_within_its_time_and_only_the_tokens_hash_is_kept(self):
+        self.assertRegex(self.token, r'\Atmbr1_[A-Za-z0-9_-]{43}\Z')
+        self.assertRegex(self.device, bh.DEVICE_ID)
+        code = bh.new_code(self.store, 'browser')
+        self.assertRegex(code, r'\A[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}\Z')
+        bh.pair(self.store, CONFIG, code.lower(), 'Edge')
+        with self.assertRaises(bh.Refused) as caught:
+            bh.pair(self.store, CONFIG, code, 'Edge')  # single use
+        self.assertEqual(caught.exception.status, 401)
+        stale = bh.new_code(self.store, 'browser')
+        with self.store.connect() as db:
+            db.execute("UPDATE browser_devices SET code_until='2000-01-01T00:00:00+00:00' WHERE paired_at IS NULL")
+        with self.assertRaises(bh.Refused):
+            bh.pair(self.store, CONFIG, stale, 'Edge')
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT * FROM browser_devices')]
+        self.assertNotIn(self.token, json.dumps(rows))
+        self.assertIn(bh.token_hash(self.token), {r['token_hash'] for r in rows})
+
+    def test_two_browsers_with_one_code_at_once_pair_one(self):
+        import threading
+        code = bh.new_code(self.store, 'browser')
+        start, got = threading.Barrier(6), []
+        def take():
+            start.wait()
+            try:
+                got.append(bh.pair(self.store, CONFIG, code, 'Edge'))
+            except bh.Refused as e:
+                got.append(e.status)
+        runs = [threading.Thread(target=take) for _ in range(6)]
+        for run in runs:
+            run.start()
+        for run in runs:
+            run.join()
+        self.assertEqual(sorted(g if isinstance(g, int) else 0 for g in got), [0, 401, 401, 401, 401, 401])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM browser_devices WHERE label='Edge' AND paired_at IS NOT NULL").fetchone()[0], 1)
+
+    def test_a_batch_is_sealed_and_comes_in_as_reviewed_context(self):
+        self.assertEqual(self.send(batch(visit(), visit('https://www.google.com/search?q=hiking+boots&ei=x', title='hiking boots - Google'),
+                                         visit('https://accounts.google.com/signin'))), {'accepted': 2, 'left_out': 1})
+        with self.store.connect() as db:
+            raw = ' '.join(r[0] for r in db.execute('SELECT payload FROM browser_inbox'))
+        self.assertNotIn('example.com', raw)
+        self.assertNotIn('Forty-two', raw)
+        self.sync()
+        events = self.events()
+        self.assertEqual([(e['kind'], e['title']) for e in events], [('browser.visit', 'Forty-two'), ('browser.search', 'hiking boots')])
+        self.assertTrue(all(e['analyzed_version'] >= e['version'] for e in events))  # never a review
+        for e in events:
+            self.assertNotIn('example', e['source_id'])
+            self.assertNotIn('google', e['source_id'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 0)
+            self.assertNotIn('example.com', json.dumps(self.store.checkpoint('browser')))
+
+    def test_one_synced_visit_from_two_browsers_is_one_event(self):
+        _, other = self.paired('Edge on Windows')
+        self.send(batch(visit(synced=True)))
+        self.send(batch(visit(synced=True)), token=other)
+        self.sync()
+        self.assertEqual(len(self.events()), 1)
+
+    def test_removals_and_a_cleared_history_reach_the_machine(self):
+        self.send(batch(visit(), visit(at=AT_MS + 5000), visit('https://www.example.org/b', at=AT_MS + 9000)))
+        self.sync()
+        self.send(batch(removal('https://www.example.com/articles/42?utm_source=x')))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 0])
+        self.send(batch(clear()))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 1])
+
+    def test_one_bad_operation_is_left_out_alone(self):
+        long = 'https://www.example.com/' + 'a' * bh.URL_MAX
+        got = self.send(batch(visit(), visit(at='soon'), removal(long), {'op': 'clear', 'at_ms': AT_MS}, ['x'],
+                              visit('https://www.example.org/b', at=AT_MS + 1)))
+        self.assertEqual(got, {'accepted': 2, 'left_out': 4})
+        self.sync()
+        self.assertEqual(len(self.events()), 2)
+
+    def test_malformed_too_big_and_unknown_are_refused_whole(self):
+        self.assertEqual(self.refused(b'[1]'), (400, 'invalid_batch'))
+        self.assertEqual(self.refused(batch(*[visit(at=AT_MS + i) for i in range(bh.OPS_MAX + 1)])), (400, 'invalid_batch'))
+        self.assertEqual(self.refused(batch(visit(), end='yes')), (400, 'invalid_batch'))
+        self.assertEqual(self.refused(b' ' * (bh.BATCH_BYTES + 1)), (413, 'too_big'))
+        self.assertEqual(self.refused(batch(visit()), token='tmbr1_' + 'x' * 43), (401, 'unknown_browser'))
+        self.assertEqual(self.refused(batch(visit()), config={}), (410, 'turned_off'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 0)
+
+    def test_disconnect_in_the_extension_and_remove_end_the_token_and_drop_what_was_not_read(self):
+        self.send(batch(visit()))
+        self.send(batch(end=True))
+        self.assertEqual(self.refused(batch(visit())), (401, 'unknown_browser'))
+        device, token = self.paired('Firefox on Linux')
+        self.send(batch(visit()), token=token)
+        bh.revoke(self.store, device)
+        self.assertEqual(self.refused(batch(visit()), token=token), (401, 'unknown_browser'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 0)  # what it sent and wasn't read goes with it
+            self.assertEqual(bh.browsers(db), [])
+
+    def test_a_title_with_a_code_and_the_machines_own_pages_stay_out(self):
+        self.send(batch(visit(title='Your verification code - Example'), visit('https://desk.example.app.themachine.computer/', at=AT_MS + 1)))
+        self.sync()
+        self.assertEqual([e['title'] for e in self.events()], ['example.com'])
+
+
+    def removed(self, *urls, at=AT_MS + 60_000):
+        return batch(*[removal(u, at) for u in urls])
+
+    def never_reviewed(self):
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind LIKE 'browser.%' AND analyzed_version<version").fetchone()[0], 0)
+
+    def test_a_visit_then_its_removal_in_one_read_keeps_nothing_of_it(self):
+        self.send(batch(visit()))
+        self.send(self.removed('https://www.example.com/articles/42', at=AT_MS + 1000))
+        self.sync()
+        self.assertEqual(self.events(), [])
+        self.send(batch(visit(at=AT_MS + 2000)))
+        self.sync()
+        self.send(batch(visit(at=AT_MS + 3000)))
+        self.send(self.removed('https://www.example.com/articles/42', at=AT_MS + 4000))
+        self.sync()
+        events = self.events()
+        self.assertEqual([e['deleted'] for e in events], [1])  # the one kept before is deleted, the new one never kept
+        self.assertEqual((events[0]['title'], events[0]['body'], json.loads(events[0]['metadata'])), ('', '', {}))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 0)
+            versions = ' '.join(str(tuple(r)) for r in db.execute('SELECT * FROM event_versions'))
+        self.assertNotIn('example.com', versions)
+        self.assertNotIn('Forty-two', versions)
+        self.never_reviewed()
+
+    def test_a_removal_then_a_visit_in_one_read_keeps_the_visit(self):
+        self.send(batch(visit()))
+        self.sync()
+        self.send(self.removed('https://www.example.com/articles/42', at=AT_MS + 1000))
+        self.send(batch(visit(at=AT_MS + 7000)))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
+        self.never_reviewed()
+
+    def test_a_removed_visit_never_comes_back_in_any_order_but_a_later_one_does(self):
+        self.send(self.removed('https://www.example.com/articles/42', at=AT_MS + 1000))
+        self.send(batch(visit(), visit(at=AT_MS + 2000)))  # one from before it arrives after it; a revisit
+        self.sync()
+        self.assertEqual([(e['deleted'], e['source_id'].split(':')[1]) for e in self.events()], [(0, str(AT_MS // 1000 + 2))])
+        bh.revoke(self.store, self.device, 'disconnected_in_browser')
+        _, again = self.paired('Chrome on Linux')  # paired again: its backfill sends the week again
+        self.send(batch(visit(), visit(at=AT_MS + 2000)), token=again)
+        self.send(batch(visit(synced=True)), token=self.paired('Edge')[1])  # another browser's copy of it
+        self.sync()
+        self.assertEqual(len(self.events()), 1)
+        self.send(batch(clear(AT_MS + 3000)), token=again)
+        self.send(batch(visit('https://www.example.org/b', at=AT_MS + 2500), visit('https://www.example.org/c', at=AT_MS + 4000)), token=again)
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0])
+
+    def test_a_removal_the_machine_counted_outlives_the_token(self):
+        self.send(batch(visit()))
+        self.sync()
+        self.send(batch(visit('https://www.example.org/b', at=AT_MS + 5)))
+        self.send(self.removed('https://www.example.com/articles/42'))
+        bh.revoke(self.store, self.device, 'removed')  # before the next read
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1])  # the removal read; the visit never
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 0)
+
+    def test_a_cleared_history_deletes_what_came_before_it_only(self):
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 1000)))
+        self.sync()
+        self.send(batch(visit('https://www.example.org/c', at=AT_MS + 2000)))
+        self.send(batch(clear()))  # cleared at AT_MS + 60 s
+        self.send(batch(visit('https://www.example.org/d', at=AT_MS + 120_000)))
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 0])
+        self.never_reviewed()
+
+    def test_visits_past_a_year_expire_at_night_also_once_disconnected(self):
+        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 1000)))
+        bh.sync(self.store, CONFIG, ACCOUNT, clock=lambda: AT_MS / 1000 + 100)
+        self.assertEqual(bh.expire(self.store, clock=lambda: AT_MS / 1000 + 100), 0)
+        self.assertEqual([e['deleted'] for e in self.events()], [0, 0])
+        bh.revoke(self.store, why='turned_off')  # disconnected: no sync reads this account again
+        later = AT_MS / 1000 + bh.RETENTION_DAYS * 86400 + 500
+        with unittest.mock.patch.object(bh, 'FORGET_ROWS', 1):
+            self.assertEqual(bh.expire(self.store, clock=lambda: later), 2)
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
+        self.assertEqual([(e['title'], e['body']) for e in self.events()], [('', ''), ('', '')])
+        self.never_reviewed()
+        self.send(batch(visit(at=AT_MS + 2000)), token=self.paired('Edge')[1])
+        bh.sync(self.store, CONFIG, ACCOUNT, clock=lambda: later)
+        self.assertEqual(len(self.events()), 2)  # a visit that comes in already past it is never kept
+
+    def test_the_nightly_retention_runs_the_expiry(self):
+        source = (ROOT / 'machine/app/workers.py').read_text()
+        self.assertIn('browser_history.expire(self.store)', source.split('def retention_worker', 1)[1].split('def ', 1)[0])
+
+    def test_the_inbox_leaves_only_with_its_events(self):
+        self.send(batch(visit()))
+        def fail(*args):
+            raise RuntimeError('cut off')
+        self.store.note_first_import = fail  # inside commit_page's transaction, after the events
+        with self.assertRaises(RuntimeError):
+            self.sync()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0], 1)
+        self.assertEqual(self.events(), [])
+        del self.store.note_first_import
+        self.sync()
+        self.assertEqual(len(self.events()), 1)
+
+    def test_the_owners_ask_reads_a_few_pages_and_only_from_browser_history(self):
+        from machine.app.search_ask import BROWSING, SearchAskApp
+        self.send(batch(*[visit(f'https://www.example.com/trails/{i}', title=f'Hiking trail {i}', at=AT_MS + i * 1000) for i in range(8)]))
+        self.sync()
+        app = types.SimpleNamespace(config=CONFIG, store=self.store)
+        rows = SearchAskApp.search_ask_browsing(app, 'hiking trail', ['browser'])
+        self.assertEqual(len(rows), BROWSING)
+        self.assertEqual({r['kind'] for r in rows}, {'browser.visit'})
+        self.assertEqual(SearchAskApp.search_ask_browsing(app, 'hiking trail', ['mail']), [])  # not in the area asked about
+
+
+    def test_browsing_reaches_no_model_outside_search_ask_and_talk(self):
+        import embeddings
+        from machine.app.review import ReviewApp
+        self.send(batch(visit(title='Hiking trail')))
+        self.sync()
+        with self.store.connect() as db:
+            embeddings.ensure(db)
+            self.assertEqual(embeddings.pending(db, {'model': 'm', 'dims': 8}, 50), [])  # never embedded
+            self.assertEqual(embeddings.pending(db, {'model': 'm', 'dims': 8}, 50, history=True), [])
+        config = {'accounts': [ACCOUNT, {'id': 'mail', 'service': 'gmail', 'boundary': 'personal:mail'}]}
+        asked = []
+        app = types.SimpleNamespace(config=config, store=types.SimpleNamespace(events=lambda accounts, *a, **kw: asked.append(accounts) or []))
+        for selected in (['all'], ['browser', 'mail']):
+            try:
+                ReviewApp.events_action(app, 'events', {'account_ids': selected, 'query': 'hiking'})
+            except Exception:  # noqa: BLE001 - only what it asked the store for matters here
+                pass
+        self.assertTrue(asked)
+        self.assertNotIn('browser', [a for accounts in asked for a in accounts])
+        with self.assertRaises(ValueError):
+            ReviewApp.events_action(app, 'events', {'account_ids': ['browser'], 'query': 'hiking'})
+
+class Dispatch(unittest.TestCase):
+    def test_every_android_transport_and_the_browser_reach_their_own_sync(self):
+        from unittest import mock
+        import machine.app.sync as app_sync
+        names = {'phone': 'machine.sources.phone_app.sync_android_app', 'openclaw': 'machine.app.sync.sync_android_preferred',
+                 'legacy': 'machine.app.sync.sync_android', 'browser': 'machine.sources.browser_history.sync'}
+        for transport, called in (('machine-app', 'phone'), ('openclaw-feed', 'openclaw'), ('openclaw', 'legacy'), ('extension', 'browser')):
+            with self.subTest(transport), mock.patch(names['phone'], return_value='phone'), \
+                    mock.patch(names['openclaw'], return_value='openclaw'), mock.patch(names['legacy'], return_value='legacy'), \
+                    mock.patch(names['browser'], return_value='browser'):
+                service = 'browser' if called == 'browser' else 'android'
+                if called == 'phone':
+                    transport = app_sync.phone_app.TRANSPORT
+                self.assertEqual(app_sync.sync_source(None, {}, {'id': 'a', 'service': service, 'transport': transport}), called)
+
+
+class Upload(unittest.TestCase):
+    """POST /api/browser/history and /api/browser/pair."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.woken = []
+        self.app = types.SimpleNamespace(store=machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True), config=CONFIG,
+                                         collector_wake=self.woken.append)
+        bh.LIMITS.seen.clear()
+        bh.UNKNOWN.seen.clear()
+        self.addCleanup(bh.UNKNOWN.seen.clear)
+
+    def post(self, body, pairing=False, owner=True, token='', origin=None, route=None, tokens=None):
+        got = []
+        headers = email.message.Message()  # as http.server's: a header may come more than once
+        for name, value in [('Content-Length', str(len(body))), *[('X-Browser-Token', t) for t in (tokens or [token])],
+                            *([('Origin', origin)] if origin else []), *([('X-Machine-Route', route)] if route else [])]:
+            headers[name] = value
+        request = types.SimpleNamespace(owner=lambda: owner, rfile=io.BytesIO(body), close_connection=False, client_address=('127.0.0.1', 1),
+                                        connection=types.SimpleNamespace(settimeout=lambda seconds: None), headers=headers,
+                                        output=lambda status, data: got.append((status, data)))
+        make_handler(self.app).browser_upload(request, pairing)
+        return got[0] if got else None
+
+    def test_pairing_needs_the_owner_and_never_a_web_page(self):
+        code = bh.new_code(self.app.store, 'browser')
+        pair = json.dumps({'code': code, 'label': 'Chrome'}).encode()
+        self.assertEqual(self.post(pair, pairing=True, owner=False), (403, {'error': 'Unauthorized'}))
+        self.assertEqual(self.post(pair, pairing=True, origin='https://evil.example'), (403, {'error': 'Unauthorized'}))
+        self.assertEqual(self.post(b'{"code": "AAAA-AAAA"}', pairing=True), (401, {'error': 'unknown_code'}))
+        status, answer = self.post(pair, pairing=True, origin='chrome-extension://abcdefghijklmnopabcdefghijklmnop')
+        self.assertEqual((status, set(answer)), (200, {'id', 'token', 'account', 'batch_max', 'heartbeat_seconds'}))
+        self.assertEqual(self.post(batch(visit()), token=answer['token']), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.woken, ['browser'])
+        self.assertEqual(self.post(batch(visit()), owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))  # not hosted
+        self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
+        self.assertEqual(self.post(batch(visit(at=AT_MS + 1)), owner=False, token=answer['token'], route='browser'), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.post(pair, pairing=True, owner=False, token=answer['token'], route='browser'), (403, {'error': 'Unauthorized'}))
+
+    def test_one_token_header_only(self):
+        code = bh.new_code(self.app.store, 'browser')
+        token = self.post(json.dumps({'code': code}).encode(), pairing=True)[1]['token']
+        self.app.config = {**CONFIG, 'manage_url': 'https://themachine.computer'}
+        for twice in ([token, token], [token, 'tmbr1_' + 'y' * 43]):
+            self.assertEqual(self.post(batch(visit()), tokens=twice), (400, {'error': 'one_token'}))  # signed in
+            self.assertEqual(self.post(batch(visit()), owner=False, route='browser', tokens=twice), (403, {'error': 'Unauthorized'}))  # the gate's way
+        self.assertEqual(self.post(batch(visit()), owner=False, route='browser', token=token), (200, {'accepted': 1, 'left_out': 0}))
+        self.assertEqual(self.woken, ['browser'])
+
+    def test_wrong_codes_and_unknown_tokens_share_a_small_allowance(self):
+        for _ in range(bh.UNKNOWN_PER_MINUTE):
+            self.assertEqual(self.post(b'{"code": "AAAA-AAAA"}', pairing=True), (401, {'error': 'unknown_code'}))
+        self.assertEqual(self.post(batch(), token='tmbr1_' + 'y' * 43)[0], 429)
+
+
+class Privacy(unittest.TestCase):
+    def test_browsing_never_goes_to_a_fleet_the_shared_graph_or_a_connected_ai(self):
+        import ai_app
+        import fleet
+        work = {**ACCOUNT, 'boundary': 'work:acme'}
+        config = {'accounts': [work, {'id': 'mail', 'service': 'gmail', 'boundary': 'work:acme'}]}
+        self.assertEqual(fleet.work_accounts(config), ['mail'])
+        app = types.SimpleNamespace(config=config)
+        self.assertEqual(ai_app.AiApp.ai_accounts(app, {'area': 'both'})[0], {'mail'})
+        self.assertEqual(ai_app.AiApp.ai_accounts(app, {'area': 'work'})[0], {'mail'})
+
+
+class Actions(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        folder = Path(temp.name)
+        self.config_path = folder / 'config.json'
+        self.config_path.write_text(json.dumps({'accounts': [{'id': 'browser', 'service': 'gmail'}]}))
+        self.app = object.__new__(machine_main.App)
+        self.app.config, self.app.config_path = {'accounts': [{'id': 'browser', 'service': 'gmail'}]}, self.config_path
+        self.app.config_stamp = self.config_path.stat().st_mtime_ns
+        self.app.store = machine_main.Store(folder / 'events.sqlite3')
+        self.act = lambda name, args, dashboard=True: self.app.browser_history_action(name, args, dashboard)
+
+    def test_pair_makes_the_account_once_and_remove_ends_one_browser(self):
+        with self.assertRaises(OwnerError):
+            self.act('browser_history_pair', {}, dashboard=False)
+        first = self.act('browser_history_pair', {})
+        self.assertEqual(first['account'], 'browser-2')  # 'browser' was taken
+        self.assertEqual(self.act('browser_history_pair', {})['account'], 'browser-2')
+        self.assertEqual([a['id'] for a in self.app.config['accounts']], ['browser', 'browser-2'])
+        config = self.app.config
+        device, _, _ = bh.pair(self.app.store, config, self.act('browser_history_pair', {})['code'], 'Chrome')
+        self.act('browser_history_remove', {'id': device})
+        with self.app.store.connect() as db:
+            self.assertEqual(bh.browsers(db), [])
+        with self.assertRaises(ValueError):
+            self.act('browser_history_remove', {'id': '../x'})
+
+
+if __name__ == '__main__':
+    unittest.main()

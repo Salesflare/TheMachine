@@ -119,7 +119,7 @@ const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
 const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|trello|whatsapp|x|zoom)$/,
- connectLogo=(x,n=x.name)=>n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
+ connectLogo=(x,n=x.name)=>n==='browser'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
 // teammate shares), matched by service as connect_sources counts them, or the sign-ins it rests on (`via`: Google Docs
@@ -135,7 +135,7 @@ function connectInner(x,why,ext,note=connectHaveLine(x),tag=false){const on=x.co
 function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefined,tag);
  // opens the card it rests on; the phone's calls their own page first (on the phone, what the phone says now)
  const signin=()=>html`<button type="button" class="connect-source" data-connect-signin="${x.name}">${inner()}</button>`;
- if(x.phone_app)return signin();
+ if(x.phone_app||x.browser_ext)return signin();
  if(x.via)return html`<button type="button" class="connect-source" data-connect-card="${x.via[0]}">${inner()}</button>`;
  if(x.hosted_signin&&connectList.manage_url)return signin();
  if(x.account_page&&connectList.manage_url)return html`<a class="connect-source" href="${safeHref(connectList.manage_url+'#'+x.account_page)}" target="_blank" rel="noopener">${inner(true)}</a>`;
@@ -286,7 +286,7 @@ const MS_ADMIN_LINK='https://themachine.computer/m365-admin-consent';
 // Teams: its own link, which also approves channels, transcripts and Copilot's meeting notes for the organization
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
 const msAdmin=s=>{if(s.personal)return '';const link=s.provider==='microsoft_teams'?MS_ADMIN_LINK+'/teams':s.provider==='microsoft'?MS_ADMIN_LINK:'';return !link?'':html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.replace('https://','')}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
-const signinOf=(x,state,command)=>{if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
+const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile.
@@ -373,6 +373,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
  if(s.provider==='codex')body=codexBody(s,back);
  else if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
+ else if(s.browserExt)body=lazyIn('browser')?browserBody(back,s):phoneWait('browser');
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;
@@ -671,7 +672,7 @@ ${spark(c)}<div class="conn-foot">${c.silent_since||c.phone_waiting?'':html`<sma
 ${c.service==='salesflare'?salesflareBox(c):''}${c.service==='salesforce'?crmSyncBox(c):''}${c.signed_out?html`<p class="alert">Signed out of ${service(c.service)}. ${c.sign_in_url?html`<a class="head-link" href="${safeHref(c.sign_in_url)}" target="_blank" rel="noopener">Sign in again</a>`:c.sign_in_hint?c.sign_in_hint[0].toUpperCase()+c.sign_in_hint.slice(1)+'.':'Sign in again in the browser it reads with.'} <button type="button" class="browser-link" data-signin="${c.id}">Sign in here</button></p>`:c.sign_in_command?html`<p class="alert">${syncError(c.error)}. ${reconnectButton(c)||'Run the command below in a terminal on this computer.'}</p><details class="signin-fallback"${reconnectButton(c)?'':html` open`}><summary>Or use a terminal</summary><pre class="signin-command">${c.sign_in_command}</pre><button type="button" class="browser-link" data-copy-command="${c.sign_in_command}">Copy command</button> <small>It syncs again within a minute after.</small></details>`:c.error&&!connectorHealth(c).resting?html`<p class="alert">${c.error==='android_offline'?'':/^slack(:HTTP_429|_ratelimited)$/.test(c.error)?'Slack is taking a short pause. ':syncError(c.error)+'. '}${c.silent_since?t('Nothing new since {}.',date(c.silent_since))+' ':''}${c.error==='android_offline'?c.transport==='app-feed'?'Open The Machine app on the phone.':'Open the OpenClaw app on the phone.':connectorTone(c)==='orange'?(reconnectButton(c)||'Please reconnect this account.'):c.retry_at?t('Next try {}.',ago(c.retry_at)):'Retrying automatically.'}</p>`:''}
 
 ${c.service==='slack'?html`<p class="note">${slackProgress(c)}${c.conversation_errors?` · ${t('{} unavailable',c.conversation_errors)}`:''}${c.deferred_threads?` · ${t(['{} thread read waiting for retry','{} thread reads waiting for retry'],c.deferred_threads)}`:''}</p><p class="note">Slack’s limits mean a full round of conversations can take hours.</p>`:''}
-${c.transport==='app-feed'?lazyIn('phone')?phoneRows(c):phoneWait():c.service==='android'?html`<p class="note">${phone.transport==='direct_fallback'?'Using direct checks while the notification bridge is unavailable.':'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.'} Checks run at most every 10 minutes, so notifications cleared in between may be missed.${phone.reconciliation_error&&phone.reconciliation_error!==c.error?html`<br><span class="error">Last phone check: ${syncError(phone.reconciliation_error)}</span>`:''}</p>`:''}
+${c.transport==='app-feed'?lazyIn('phone')?phoneRows(c):phoneWait():c.transport==='extension'?lazyIn('browser')?browserRows(c):phoneWait('browser'):c.service==='android'?html`<p class="note">${phone.transport==='direct_fallback'?'Using direct checks while the notification bridge is unavailable.':'Uses OpenClaw’s notification feed, plus a catch-up check of your phone.'} Checks run at most every 10 minutes, so notifications cleared in between may be missed.${phone.reconciliation_error&&phone.reconciliation_error!==c.error?html`<br><span class="error">Last phone check: ${syncError(phone.reconciliation_error)}</span>`:''}</p>`:''}
 ${c.service==='whatsapp'&&c.history?html`<p class="note">${t('Bringing in your chat history: {} messages so far.',Number(c.history).toLocaleString(DL))}</p>`:''}
 ${connBackfill(c)}
 ${chatNote(c)}

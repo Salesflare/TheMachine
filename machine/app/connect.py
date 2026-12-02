@@ -22,7 +22,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
-from machine.sources import phone_app, phone_calls
+from machine.sources import browser_history, phone_app, phone_calls
 from sources import MICROSOFT_SERVICES
 from machine.owner_error import OwnerError
 
@@ -99,6 +99,8 @@ class ConnectApp:
                     live = phone_app.phones(db, app['id'])
                 notes, calls, away = phone_app.notes_on(live), phone_calls.sending(live), phone_calls.away(live)
             for source in found['sources']:
+                if source['service'] == browser_history.SERVICE:
+                    source['browser_ext'] = True  # pairs with a code (connections-browser.js)
                 if source['service'] == 'android':
                     source['phone_app'] = True
                     if notes is False:
@@ -258,6 +260,8 @@ class ConnectApp:
                 self.forget_device_grant(account, grant=not hosted)
                 if account.get('transport') == phone_app.TRANSPORT:  # its phones' tokens end with it
                     self.store.phone_revoke(why='disconnected')
+                if account.get('transport') == browser_history.TRANSPORT:  # its browsers' tokens end with it, and codes not used yet
+                    browser_history.revoke(self.store, why='disconnected')
             LOG.info('connect removed account=%s live=%s', account['id'], live)
             return {'removed': account['id'], 'live': live, 'restarting': False if live else restart_self(3)}
         if name == 'connect_start':

@@ -35,6 +35,7 @@ import search_ask
 import shared_graph
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
+from machine.sources import browser_history
 
 LOG = logging.getLogger('personal-assistant')
 AREAS = (None, 'work', 'personal')
@@ -55,6 +56,7 @@ MAILBOX_ACCOUNTS = 3  # mailboxes of the area in view
 MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
+BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
 
 
 def _meta(r):
@@ -181,7 +183,20 @@ class SearchAskApp:
             rows = [r for r in rows if self.search_ask_in(r, days)]
         place = {e: n for n, e in enumerate(order)}
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
-        return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES]
+        return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
+
+    def search_ask_browsing(self, question, accounts, days=None):
+        """The owner's own Ask reads Browser history too, a little: at most BROWSING pages and searches whose words
+        match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts)."""
+        browsing = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == browser_history.SERVICE and a.get('id') in accounts]
+        if not browsing:
+            return []
+        with self.store.connect() as db:
+            ids = embeddings.fts_ids(db, browsing, question, BROWSING * 10 if days else BROWSING)
+        rows = self.store.events(browsing, event_ids=ids, kinds=list(browser_history.KINDS)) if ids else []
+        place = {e: n for n, e in enumerate(ids)}
+        rows = sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place)))
+        return rows[:BROWSING]
 
     @staticmethod
     def search_ask_in(row, days):

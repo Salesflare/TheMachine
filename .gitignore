@@ -25,3 +25,4 @@ test-results/
 
 # Local source backup, never part of a public release.
 oss-prev/
+extension/dist/

@@ -35,7 +35,7 @@ ABILITY_CHECK_SECONDS = 3600  # an action-only connection checks what it may do 
 
 
 BUILT_IN_SERVICES = ('gmail', 'outlook', 'calendar', 'outlook_calendar', 'slack', 'whatsapp', 'telegram', 'signal', 'salesflare',
-                     'gateway', 'android')
+                     'gateway', 'android', 'browser')
 
 
 # Connector plugins: connectors/<service>.py with sync(store, config, account, helpers) and

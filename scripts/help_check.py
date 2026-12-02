@@ -111,7 +111,8 @@ FEATURES = {
 PENDING = {
 }
 # Where app text may live: the dashboard and the code that writes what it shows.
-TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh')
+TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',
+              'extension/*.html', 'extension/*.js')  # the browser extension's own pages (docs/help/browser.md)
 # Pages of the public site an article may link to (the control plane's own test checks they exist).
 SITE_PAGES = ('/', '/how-it-works', '/demo', '/network', '/pricing', '/open-source', '/security', '/privacy', '/terms',
               '/dpa', '/licenses', '/support', '/help', '/compare')

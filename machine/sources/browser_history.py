@@ -1,0 +1,603 @@
+"""Browser history from The Machine's browser extension (extension/, extension/STORE.md; docs/sources.md, Browser
+history): the extension reads the browser's history (chrome.history) once its owner agreed in the extension's own page,
+leaves out what must stay in the browser (extension/sanitize.js), and posts the visits in batches to its Machine. Built
+as The Machine app's phone feed is (phone_app.py), with its own token and tables.
+
+- Pairing: Connections, + Add, Browser history (browser_history_pair, an owner action from the dashboard's own origin)
+  makes the account the first time and a one-time code (CODE, CODE_SECONDS). The extension sends the code to
+  POST /api/browser/pair over the owner's own sign-in there (the hosted gate's, or Tailscale) and gets its token once.
+  Only the token's SHA-256 is kept (browser_devices.token_hash); Remove on the card (browser_history_remove) or the
+  extension's own Disconnect ("end") ends it, and Disconnect ends every one.
+- POST /api/browser/history takes a batch with that token (exactly one X-Browser-Token), sent to the upload host the
+  extension stored when pairing (on a hosted Machine its gate's own, GET /_machine/upload-host), without cookies: on a
+  Machine of their own over its Tailscale sign-in, on a hosted Machine the token alone as the gate passed it on (gate_passed, X-Machine-Route: browser), as the phone's.
+- What reaches the Machine is checked again here (clean, the same rules as extension/sanitize.js and the same cases,
+  extension/tests/sanitize-cases.json). Each visit waits in browser_inbox, its address and title sealed (message_seal
+  INBOX), and sync turns them into browser.visit and browser.search events marked reviewed: context for search, Talk and
+  agents, never a review, a to-do or a model call by itself. The address stays out of ids and checkpoints: source_id is
+  the address's hash and the visit's time.
+- One visit from two browsers (Chrome syncs the phone's visits to every desktop) is one event: the same address and
+  second give the same source_id, whichever browser sent it.
+- One ordered stream: the extension sends its visits, removals and clears as operations in the order they happened,
+  each with a stable id it keeps until the Machine counts it (accept). An address deleted in the browser (or removed
+  from the extension's list) is forgotten up to the removal's time, every visit of it from then or before; all
+  history cleared forgets everything before then. That is kept as the address's hash (browser_forgotten) as soon as
+  it comes in, so no backfill after pairing again, other browser or batch sent again brings it back, and a visit
+  after it stays; a removal the Machine counted outlives the browser's token (revoke keeps it). The inbox is applied
+  in its order and leaves with its events in one transaction (_apply, commit_page's consumed). A deleted visit keeps
+  no address, title or metadata (_tombstone). Visits older than RETENTION_DAYS are deleted by
+  the nightly retention (expire), in every account.
+- Bounded: a batch is at most BATCH_BYTES and OPS_MAX operations; a browser at most PER_HOUR visits
+  and REQUESTS_PER_MINUTE requests; the inbox at most INBOX_MAX rows; BROWSERS_MAX live browsers per Machine. Nothing a
+  visit says is logged."""
+import datetime as dt
+import hashlib
+import json
+import re
+import secrets
+import time
+import unicodedata
+import urllib.parse
+
+from machine import kinds
+from machine.sources import phone_app
+from machine.sources.android import ONE_TIME_CODE
+from timeutil import now
+
+
+SERVICE, TRANSPORT = 'browser', 'extension'
+KINDS = kinds.of(service=SERVICE)  # browser.visit, browser.search
+Limits, Refused, read_body, AHEAD_MS = phone_app.Limits, phone_app.Refused, phone_app.read_body, phone_app.AHEAD_MS  # the phone's, the same
+TOKEN_PREFIX = 'tmbr1_'
+TOKEN = re.compile(r'tmbr1_[A-Za-z0-9_-]{43}')  # the hosted gate checks X-Browser-Token against this before it passes one on
+DEVICE_ID = re.compile(r'br_[0-9a-f]{16}')
+CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # no 0/O or 1/I: read off a screen and typed
+CODE = re.compile(r'[A-HJ-NP-Z2-9]{8}')
+CODE_SECONDS = 600
+BATCH_BYTES = 256 * 1024  # the hosted gate passes no more (the cloud repo)
+PAIR_BYTES = 2048
+OPS_MAX = 500  # visits, removals and clears in one batch
+OP_ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
+PER_HOUR = 5000
+REQUESTS_PER_MINUTE = 30
+INBOX_MAX = 20000
+BROWSERS_MAX = 10
+URL_MAX, TITLE_MAX, QUERY_MAX, LABEL_MAX = 2048, 300, 300, 60
+READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
+FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
+RETENTION_DAYS = 365  # visits and searches older than this are deleted
+HEARTBEAT_SECONDS = 3600
+READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
+
+SCHEMA = ('CREATE TABLE IF NOT EXISTS browser_devices(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,token_hash TEXT NOT NULL,'
+          'code_hash TEXT,code_until TEXT,label TEXT NOT NULL,created_at TEXT NOT NULL,paired_at TEXT,last_seen TEXT,'
+          'received INTEGER NOT NULL DEFAULT 0,synced INTEGER,ended_at TEXT,ended_why TEXT)',
+          'CREATE INDEX IF NOT EXISTS browser_devices_token ON browser_devices(token_hash)',
+          'CREATE TABLE IF NOT EXISTS browser_inbox(id INTEGER PRIMARY KEY AUTOINCREMENT,account_id TEXT NOT NULL,device TEXT NOT NULL,'
+          "kind TEXT NOT NULL DEFAULT 'visit',payload TEXT NOT NULL,received_at TEXT NOT NULL)",
+          # what was removed, by the address's hash ('*': all history cleared) and until when: a visit of it from then
+          # or before never comes in again, whichever browser sends it and in whatever order (a backfill after pairing
+          # again too); a later visit does
+          'CREATE TABLE IF NOT EXISTS browser_forgotten(account_id TEXT NOT NULL,key TEXT NOT NULL,until_ms INTEGER NOT NULL,'
+          'PRIMARY KEY(account_id,key))')
+
+# The rules of extension/sanitize.js, the same lists (tests/test_browser_history.py compares them)
+SENSITIVE_DOMAINS = (
+    '1password.com', 'bitwarden.com', 'lastpass.com', 'dashlane.com', 'keepersecurity.com', 'nordpass.com',
+    'pass.proton.me', 'account.proton.me', 'accounts.google.com', 'myaccount.google.com', 'passwords.google.com',
+    'login.microsoftonline.com', 'login.live.com', 'account.live.com', 'account.microsoft.com', 'appleid.apple.com',
+    'okta.com', 'auth0.com', 'onelogin.com', 'duosecurity.com', 'id.atlassian.com',
+    'paypal.com', 'wise.com', 'revolut.com', 'n26.com', 'monzo.com', 'chase.com', 'wellsfargo.com', 'citi.com',
+    'hsbc.com', 'barclays.co.uk', 'ing.com', 'ing.be', 'ing.nl', 'kbc.be', 'belfius.be', 'bnpparibasfortis.be',
+    'rabobank.nl', 'abnamro.nl', 'americanexpress.com', 'capitalone.com', 'schwab.com', 'fidelity.com', 'coinbase.com')
+SIGNIN_LABELS = ('login', 'signin', 'auth', 'sso', 'oauth', 'idp', 'accounts', 'account', 'secure', 'passport', 'myaccount')
+SENSITIVE_PATHS = ('login', 'logout', 'signin', 'sign-in', 'signout', 'sign-out', 'oauth', 'oauth2', 'authorize', 'callback',
+                   'reset', 'reset-password', 'password', 'passwords', 'verify', 'magic', 'magic-link', 'unsubscribe', '2fa', 'mfa', 'otp',
+                   'invite', 'invites', 'invitation', 'invitations', 'confirm', 'confirmation', 'activate', 'activation', 'auth', 'sso', 'saml',
+                   'token', 'tokens', 'recover', 'recovery', 'forgot', 'forgot-password')
+TOKEN_PARAMS = ('token', 'access_token', 'id_token', 'refresh_token', 'code', 'auth', 'key', 'apikey', 'api_key', 'password',
+                'pass', 'pwd', 'session', 'sessionid', 'sid', 'jwt', 'oauth_token', 'oauth_verifier', 'magic', 'signature', 'sig', 'otp', 'ticket')
+MACHINE_DOMAINS = ('themachine.computer',)
+PRIVATE_SUFFIXES = ('localhost', 'local', 'internal', 'lan', 'home.arpa')
+ENGINES = (('Google', re.compile(r'(?:www\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})'), ('/search',),
+            {'q': None, 'tbm': re.compile(r'[a-z]{2,8}'), 'udm': re.compile(r'\d{1,3}')}),
+)  # Google only, as the privacy policy says
+ORIGIN_ROUTES = ('pay', 'payment', 'payments', 'billing', 'invoice', 'invoices', 'checkout')
+KEEP_PARAMS = ((re.compile(r'(?:www\.|m\.)?youtube\.com'), '/watch', {'v': re.compile(r'[A-Za-z0-9_-]{11}')}),
+               (re.compile(r'news\.ycombinator\.com'), '/item', {'id': re.compile(r'\d{1,12}')}))
+UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
+
+
+def token_like(part):
+    """A path part or a word that looks like a key, not a name (extension/sanitize.js tokenLike, the same test)."""
+    text = str(part or '')
+    if not text:
+        return False
+    if text.startswith('eyJ') or UUID.fullmatch(text):
+        return True
+    if len(text) >= 16 and re.search(r'[=+]|%2B|%3D|%2F', text, re.I):
+        return True
+    return any(len(p) >= 32 or (len(p) >= 16 and re.search(r'\d', p) and re.search(r'[A-Za-z]', p))
+               or (len(p) >= 12 and p.isascii() and p.isdigit())
+               or (len(p) >= 12 and re.fullmatch(r'[0-9a-f]+', p, re.I) and re.search(r'\d', p) and re.search(r'[a-f]', p, re.I))
+               or (len(p) >= 20 and re.search(r'[a-z]', p) and re.search(r'[A-Z]', p[1:]))
+               for p in re.split(r'[-_.~]', text))
+
+
+def decoded(part):
+    """A path or query part as it reads (extension/sanitize.js decoded, the same steps)."""
+    text = str(part or '')
+    for _ in range(3):
+        if '%' not in text or not re.fullmatch(r'(?:[^%]|%[0-9A-Fa-f]{2})*', text):
+            break
+        try:
+            text = urllib.parse.unquote(text, errors='strict')
+        except UnicodeDecodeError:
+            break
+    return unicodedata.normalize('NFKC', text).lower()
+
+
+def _words(text):
+    return [w for w in re.split(r'[\W_]+', text) if w]
+
+
+def title_of(text, cleaned=None):
+    """A page's title as it may be kept (extension/sanitize.js title, the same rules): '' when its address said so
+    (cleaned['titled'] false: a search, a payment page) or when it carries a one-time code; at most TITLE_MAX
+    characters."""
+    if cleaned is not None and cleaned.get('titled') is False:
+        return ''
+    line = ' '.join(str(text or '').split())
+    return '' if ONE_TIME_CODE.search(line) else line[:TITLE_MAX]
+
+
+def _allowed(first, keep, q=None):
+    return [(k, q if k == 'q' else first.get(k)) for k in keep if (k == 'q' and q) or (k != 'q' and first.get(k) and keep[k].fullmatch(first[k]))]
+
+
+def _under(host, domain):
+    return host == domain or host.endswith('.' + domain)
+
+
+def _encode(pairs):
+    return '&'.join(urllib.parse.quote(k, safe="-_.!~*'()") + '=' + urllib.parse.quote(v, safe="-_.!~*'()").replace('%20', '+')
+                    for k, v in pairs)
+
+
+def clean(raw, exclusions=(), machine_hosts=()):
+    """A visited address as it may be kept: {'url', 'host', 'search': {'engine', 'q'} | None, 'titled'}, or
+    {'drop': reason}. extension/sanitize.js clean, the same rules. The browser checked it already, this checks it
+    again."""
+    try:
+        parts = urllib.parse.urlsplit(str(raw or '').strip())
+        port = parts.port
+    except ValueError:
+        return {'drop': 'unreadable'}
+    if not parts.scheme:
+        return {'drop': 'unreadable'}
+    if parts.scheme.lower() not in ('http', 'https'):
+        return {'drop': 'scheme'}
+    if parts.username is not None or parts.password is not None:
+        return {'drop': 'credentials'}
+    host = (parts.hostname or '').rstrip('.')
+    if not host:
+        return {'drop': 'unreadable'}
+    if '.' not in host or ':' in host or re.fullmatch(r'\d{1,3}(?:\.\d{1,3}){3}', host) or any(_under(host, s) for s in PRIVATE_SUFFIXES):
+        return {'drop': 'private'}
+    if any(_under(host, d) for d in MACHINE_DOMAINS) or any(h and host == h for h in machine_hosts):
+        return {'drop': 'machine'}
+    if (any(_under(host, d) for d in SENSITIVE_DOMAINS) or host.split('.')[0] in SIGNIN_LABELS
+            or any('bank' in label for label in host.split('.')[:-1])):
+        return {'drop': 'sensitive'}
+    if any(d and _under(host, d) for d in exclusions):
+        return {'drop': 'excluded'}
+    path = parts.path or '/'
+    read = [decoded(p) for p in path.split('/') if p]
+    if any(p in SENSITIVE_PATHS for p in read):
+        return {'drop': 'sensitive'}
+    params = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    if any((k := decoded(name)) in TOKEN_PARAMS or k.endswith(('token', '_key', 'password')) for name, _ in params):
+        return {'drop': 'token'}
+    scheme = parts.scheme.lower()
+    default = {'http': 80, 'https': 443}[scheme]
+    origin = f'{scheme}://{host}' + (f':{port}' if port and port != default else '')
+    segments = path.split('/')
+    cut = next((i for i, part in enumerate(segments) if token_like(part)), None)
+    kept_path = path if cut is None else '/'.join(segments[:cut]) or '/'
+    first = {}
+    for k, v in params:
+        first.setdefault(k, v)
+    for name, pattern, paths, keep in ENGINES if cut is None else ():
+        if pattern.fullmatch(host) and path in paths:
+            q = ' '.join(first.get('q', '').split())[:QUERY_MAX]
+            if not q:
+                return {'drop': 'empty_search'}
+            if any(token_like(w) for w in q.split(' ')):
+                return {'drop': 'token'}
+            return {'url': origin + kept_path + '?' + _encode(_allowed(first, keep, q)), 'host': host,
+                    'search': {'engine': name, 'q': q}, 'titled': False}
+    if any(w in ORIGIN_ROUTES for p in read for w in _words(p)):
+        return {'url': origin + '/', 'host': host, 'search': None, 'titled': False}
+    kept = next((_allowed(first, keep) for pattern, at, keep in KEEP_PARAMS if cut is None and pattern.fullmatch(host) and path == at), [])
+    return {'url': origin + kept_path + ('?' + _encode(kept) if kept else ''), 'host': host, 'search': None, 'titled': True}
+
+
+def readable(accounts):
+    """The ids of the accounts a model may read outside Search, Ask and Talk (a review, a to-do's run, the agent's
+    events and related, background embeddings): every one but Browser history's. Those three read browsing only
+    through their own path (SearchAskApp.search_ask_browsing)."""
+    return [a['id'] for a in accounts if a.get('service') != SERVICE]
+
+
+def token_hash(token):
+    return hashlib.sha256(str(token).encode()).hexdigest()
+
+
+def url_key(url):
+    """The address's part of a visit's source_id: its hash, so the address itself stays out of ids."""
+    return hashlib.sha256(('browser\n' + url).encode()).hexdigest()[:32]
+
+
+def label_of(value):
+    return ' '.join(re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(value or '')).split())[:LABEL_MAX] or 'Browser'
+
+
+def ensure(db):
+    for statement in SCHEMA:
+        db.execute(statement)
+
+
+def app_account(config):
+    """The Browser history account the extension's browsers feed, or None (not set up, or disconnected since)."""
+    return next((a for a in config.get('accounts', []) if a.get('service') == SERVICE and a.get('transport') == TRANSPORT), None)
+
+
+def new_account(config):
+    """Browser history's account: 'browser' (or 'browser-2' when that id is taken), Personal until the owner says Work
+    on its card (connect_scope): browsing is the owner's own, whatever profile it came from."""
+    taken = {a.get('id') for a in config.get('accounts', [])}
+    name = next(n for n in ('browser', *(f'browser-{i}' for i in range(2, 100))) if n not in taken)
+    return {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:browser', 'poll_seconds': 15}
+
+
+def new_code(store, account_id):
+    """A one-time pairing code for a new browser ('ABCD-EFGH'), good for CODE_SECONDS; an earlier unused one ends."""
+    code = ''.join(secrets.choice(CODE_LETTERS) for _ in range(8))
+    at = dt.datetime.fromisoformat(now())
+    with store.connect() as db:
+        db.execute("UPDATE browser_devices SET code_hash=NULL,ended_at=?,ended_why='code_replaced' WHERE paired_at IS NULL AND ended_at IS NULL",
+                   (at.isoformat(),))
+        db.execute('INSERT INTO browser_devices(id,account_id,token_hash,code_hash,code_until,label,created_at) VALUES(?,?,?,?,?,?,?)',
+                   ('br_' + secrets.token_hex(8), account_id, '', token_hash(code), (at + dt.timedelta(seconds=CODE_SECONDS)).isoformat(),
+                    'Browser', at.isoformat()))
+    return code[:4] + '-' + code[4:]
+
+
+def pair(store, config, code, label):
+    """The extension's code for its token: (device id, token, account id); Refused 401 unknown_code for a code this
+    Machine didn't give, gave over CODE_SECONDS ago, or already took. Beyond BROWSERS_MAX the oldest browser ends."""
+    code = str(code or '').upper().replace('-', '').strip()
+    if not CODE.fullmatch(code):
+        raise Refused(401, 'unknown_code')
+    account = app_account(config)
+    if not account:
+        raise Refused(410, 'turned_off')
+    token, stamp = TOKEN_PREFIX + secrets.token_urlsafe(32), now()
+    with store.connect() as db:
+        # One statement takes the code: of two requests with it at once, only one gets a row back (the other 401)
+        row = db.execute('UPDATE browser_devices SET token_hash=?,code_hash=NULL,code_until=NULL,label=?,paired_at=? '
+                         'WHERE code_hash=? AND code_until>? AND paired_at IS NULL AND ended_at IS NULL AND account_id=? RETURNING id',
+                         (token_hash(token), label_of(label), stamp, token_hash(code), stamp, account['id'])).fetchone()
+        if not row:
+            raise Refused(401, 'unknown_code')
+        for old in db.execute('SELECT id FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL '
+                              'ORDER BY paired_at DESC,rowid DESC').fetchall()[BROWSERS_MAX:]:
+            revoke(store, old['id'], 'too_many', db)
+    return row['id'], token, account['id']
+
+
+def revoke(store, device=None, why='removed', db=None):
+    """End a browser's token (every browser's, and any code not used yet, with device None): it can't send again, and
+    what it sent that wasn't read yet goes too. The row stays (which browser, since when, how much it brought, why it
+    ended); what it brought in stays, until the owner removes it."""
+    if db is None:
+        with store.connect() as db:
+            return revoke(store, device, why, db)
+    where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
+    # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
+    db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
+    return db.execute(f"UPDATE browser_devices SET token_hash='',code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
+                      (now(), why, *args)).rowcount
+
+
+def browsers(db, account_id=None):
+    """The paired browsers with a live token, for the card: id, name, when it paired and was last heard from, and
+    whether it sends the visits it syncs from other devices."""
+    rows = db.execute('SELECT id,label,paired_at,last_seen,synced FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL '
+                      + ('AND account_id=? ' if account_id else '') + 'ORDER BY paired_at', (account_id,) if account_id else ()).fetchall()
+    return [{**dict(r), 'synced': None if r['synced'] is None else bool(r['synced'])} for r in rows]
+
+
+def waiting(rows):
+    """No browser has sent anything yet: the card says it waits for one, never Connected."""
+    return not any(r['last_seen'] for r in rows)
+
+
+def token_of(headers):
+    """A request's one X-Browser-Token: '' with none, None with more than one (refused, as the hosted gate does)."""
+    found = headers.get_all('X-Browser-Token') or []
+    return None if len(found) > 1 else (found[0] if found else '')
+
+
+def gate_passed(config, client, headers):
+    """An upload a hosted Machine's gate passed on without the owner's sign-in (as phone_app.gate_passed): only
+    POST /api/browser/history with a well-formed X-Browser-Token, marked X-Machine-Route: browser by this Machine's own
+    Caddy. The token is then the only key, checked in admit. Never on a Machine we don't host."""
+    from machine.sources.gateway import hosted
+    return (client == '127.0.0.1' and headers.get('X-Machine-Route') == 'browser' and TOKEN.fullmatch(token_of(headers) or '')
+            is not None and hosted(config))
+
+
+def device_for(db, token):
+    if not TOKEN.fullmatch(str(token or '')):
+        return None
+    return db.execute('SELECT * FROM browser_devices WHERE token_hash=? AND ended_at IS NULL', (token_hash(token),)).fetchone()
+
+
+LIMITS = Limits(REQUESTS_PER_MINUTE, PER_HOUR)
+UNKNOWN_PER_MINUTE = 20
+UNKNOWN = Limits(UNKNOWN_PER_MINUTE, 1)  # unknown tokens and wrong codes, all together
+
+
+def refuse_unknown(unknown, reason, clock=time.monotonic):
+    unknown.take('unknown', 0, clock)
+    raise Refused(401, reason)
+
+
+def admit(store, config, token, limits=LIMITS, unknown=UNKNOWN):
+    """Before the body is read (machine/web/handler.py browser_upload): the browser's row, its request counted, or
+    Refused. An unknown token gets 401 at once, under UNKNOWN's small allowance (429 past it)."""
+    with store.connect() as db:
+        device = device_for(db, token)
+    if not device:
+        refuse_unknown(unknown, 'unknown_browser')
+    if not app_account(config) or app_account(config)['id'] != device['account_id']:
+        raise Refused(410, 'turned_off')
+    limits.take(device['id'], 0)
+    return device
+
+
+def _at(value, clock):
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 < value < 10 ** 14:
+        raise ValueError('time')
+    return min(value, int(clock() * 1000) + AHEAD_MS)
+
+
+def _entry(op, machine_hosts, clock):
+    """One operation from the extension as browser_inbox keeps it, or None for one that stays out (a page the rules
+    leave out). ValueError: malformed, left out on its own (the rest of the batch comes in)."""
+    if not isinstance(op, dict) or not isinstance(op.get('id'), str) or not OP_ID.fullmatch(op['id']):
+        raise ValueError('op')
+    kind, at_ms = op.get('op'), _at(op.get('at_ms'), clock)
+    if kind == 'clear':
+        return {'kind': 'removed_all', 'at_ms': at_ms}
+    url = op.get('url')
+    if not isinstance(url, str) or not 0 < len(url) <= URL_MAX:
+        raise ValueError('url')
+    if kind == 'remove':
+        kept = clean(url)
+        return {'kind': 'removed', 'url': kept['url'], 'at_ms': at_ms} if 'url' in kept else None
+    title, transition, synced = op.get('title', ''), op.get('transition', ''), op.get('synced', False)
+    if (kind != 'visit' or not isinstance(title, str) or len(title) > 4 * TITLE_MAX or not isinstance(transition, str)
+            or not re.fullmatch(r'[a-z_]{0,40}', transition) or not isinstance(synced, bool)):
+        raise ValueError('visit')
+    kept = clean(url, machine_hosts=machine_hosts)
+    if 'drop' in kept:
+        return None
+    title = title_of(title, kept)  # a search is its words; a title with a one-time code never comes in
+    return {'kind': 'visit', 'url': kept['url'], 'title': title, 'at_ms': at_ms, 'transition': transition, 'synced': synced}
+
+
+def accept(store, config, token, body, device, limits=LIMITS, clock=time.time):
+    """A batch from a browser (POST /api/browser/history): {'ops': [...], 'synced': bool, 'end': bool}, one ordered
+    stream of the browser's own operations, each with its stable id: {'id', 'op': 'visit', 'url', 'title', 'at_ms',
+    'transition', 'synced'}, {'id', 'op': 'remove', 'url', 'at_ms'} (that address forgotten up to then) or {'id', 'op':
+    'clear', 'at_ms'} (all history cleared then). An empty one says the browser is still there; "end" is the extension's
+    Disconnect. A malformed operation is left out on its own. Returns {'accepted': n, 'left_out': n}, adding up to the
+    operations sent; raises Refused, whose 401 and 410 make the extension forget its token. device: the row admit gave
+    before the body was read (its request already counted)."""
+    if len(body) > BATCH_BYTES:
+        raise Refused(413, 'too_big')
+    account = app_account(config)
+    if not account or account['id'] != device['account_id']:
+        raise Refused(410, 'turned_off')
+    hosts = [str(h).split(':')[0].lower() for h in (config.get('dashboard_host'), *config.get('dashboard_aliases', [])) if h]
+    try:
+        batch = json.loads(body)
+        ops, synced, end = batch.get('ops', []), batch.get('synced'), batch.get('end', False)
+        if not isinstance(ops, list) or len(ops) > OPS_MAX or synced not in (None, True, False) or not isinstance(end, bool):
+            raise ValueError('batch')
+    except (ValueError, TypeError, AttributeError):
+        raise Refused(400, 'invalid_batch') from None
+    entries = []
+    for op in ops:
+        try:
+            if entry := _entry(op, hosts, clock):
+                entries.append(entry)
+        except (ValueError, TypeError, AttributeError):
+            continue  # this one only: the rest comes in
+    limits.take(device['id'], sum(e['kind'] == 'visit' for e in entries), request=False)
+    taken = inbox_add(store, account['id'], device['id'], entries, synced, end)
+    if taken is False:
+        raise Refused(401, 'unknown_browser')  # removed or disconnected while this batch came in: nothing of it kept
+    if taken is None:
+        raise Refused(503, 'inbox_full', 300)
+    return {'accepted': len(entries), 'left_out': len(ops) - len(entries)}
+
+
+def forgotten_key(entry):
+    return '*' if entry['kind'] == 'removed_all' else url_key(entry['url'])
+
+
+def inbox_add(store, account_id, device, entries, synced=None, end=False):
+    """A browser's batch into browser_inbox, in its order, each address and title sealed (message_seal INBOX); its
+    removals into browser_forgotten at once, in the same transaction. False, writing nothing, when the browser's
+    token ended after its request was let in (the check is this transaction's first write, so a Disconnect lands
+    wholly before or after it); None, writing nothing, past INBOX_MAX. end: its token ends after."""
+    stamp = now()
+    with store.connect() as db:
+        if not db.execute('UPDATE browser_devices SET received=received WHERE id=? AND ended_at IS NULL', (device,)).rowcount:
+            return False
+        if entries and db.execute('SELECT count(*) FROM browser_inbox').fetchone()[0] + len(entries) > INBOX_MAX:
+            return None
+        for entry in entries:
+            sealed = {**entry, **{k: store.sealer.seal_inbox(entry[k]) for k in ('url', 'title') if k in entry}} if store.sealer else entry
+            db.execute('INSERT INTO browser_inbox(account_id,device,kind,payload,received_at) VALUES(?,?,?,?,?)',
+                       (account_id, device, entry['kind'], json.dumps(sealed), stamp))
+            if entry['kind'] != 'visit':
+                db.execute('INSERT INTO browser_forgotten(account_id,key,until_ms) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                           'DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)', (account_id, forgotten_key(entry), entry['at_ms']))
+        db.execute('UPDATE browser_devices SET last_seen=?,received=received+?,synced=coalesce(?,synced) WHERE id=?',
+                   (stamp, sum(e['kind'] == 'visit' for e in entries), None if synced is None else int(synced), device))
+        if end:
+            revoke(store, device, 'disconnected_in_browser', db)
+    return len(entries)
+
+
+def _opened(store, payload):
+    row = json.loads(payload)
+    if store.sealer:
+        from message_seal import open_inbox
+        row.update({k: open_inbox(store.sealer, row[k]) for k in ('url', 'title') if k in row})
+    return row
+
+
+def _iso(ms):
+    return dt.datetime.fromtimestamp(ms / 1000, dt.timezone.utc).isoformat()
+
+
+def event_of(account, row, label=None):
+    """A visit from the inbox as its event: a search (browser.search, its words as the title) or a page
+    (browser.visit). source_id: the address's hash and the second (a search's ten minutes: its pages are one search),
+    the same whichever browser sent it. Reviewed: context, never news."""
+    kept = clean(row['url'])
+    if 'drop' in kept:
+        return None
+    at_s = row['at_ms'] // 1000
+    search = kept['search']
+    metadata = {'source_url': kept['url'], 'host': kept['host'], 'from_me': True, 'synced': bool(row.get('synced'))}
+    if row.get('transition'):
+        metadata['transition'] = row['transition']
+    if label:
+        metadata['browser'] = label
+    if search:
+        metadata['engine'] = search['engine']
+    return {'account_id': account['id'], 'source_id': f"{url_key(kept['url'])}:{at_s - at_s % 600 if search else at_s}",
+            'kind': 'browser.search' if search else 'browser.visit', 'occurred_at': _iso(row['at_ms']),
+            'title': search['q'] if search else (row.get('title') or kept['host'].removeprefix('www.')),
+            'body': '' if search else kept['url'], 'metadata': metadata, 'deleted': False, 'reviewed': True}
+
+
+def forget_waiting(db):
+    """In a copy for an export without Browser history (moving._without_browsing): no browser, token or visit waiting."""
+    for table in ('browser_inbox', 'browser_devices', 'browser_forgotten'):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            db.execute(f'DELETE FROM {table}')
+
+
+def _tombstone(account, source_id, kind, occurred_at):
+    """A deleted visit or search as it stays: its id, kind and time, never its address, title or metadata, and marked
+    reviewed (a deletion is never news)."""
+    return {'account_id': account['id'], 'source_id': source_id, 'kind': kind, 'occurred_at': occurred_at, 'title': '',
+            'body': '', 'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True}
+
+
+def _stored(db, account, sql, args):
+    return [_tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
+            for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND ' + sql, (account['id'], *args))]
+
+
+def _apply(db, account, opened, labels, clock):
+    """The inbox rows in their order into the events to keep. A removal forgets its address up to its time, and all
+    history cleared everything up to then (browser_forgotten, written when they came in): a visit from then or before
+    is never kept, whenever it arrives (a backfill after pairing again, another browser's copy, a batch sent again),
+    and one kept before is deleted (FORGET_ROWS at a time for a clear: a row it didn't finish stays, with every row
+    after it); a later visit of it stays. A visit that comes in already past RETENTION_DAYS is never kept (the stored
+    ones expire in the nightly retention, expire). (events by source_id, the inbox ids done, whether more waits)."""
+    final, done = {}, []
+
+    def until(key):
+        return max([r[0] for r in db.execute("SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN (?,'*')",
+                                              (account['id'], key))] or [0])
+
+    def drop(key, older):
+        for sid, event in list(final.items()):
+            if not event['deleted'] and (key is None or sid.split(':')[0] == key) and event['occurred_at'] <= older:
+                del final[sid]  # never kept: nothing to delete; kept before: the stored one is read below
+
+    for inbox_id, device, row in opened:
+        if row['kind'] == 'visit':
+            event = event_of(account, row, labels.get(device))
+            if event and row['at_ms'] > until(event['source_id'].split(':')[0]):
+                final[event['source_id']] = event
+        elif row['kind'] == 'removed':
+            key, older = url_key(row['url']), _iso(row['at_ms'])
+            drop(key, older)
+            for gone in _stored(db, account, 'source_id>=? AND source_id<? AND occurred_at<=?', (key + ':', key + ';', older)):
+                final.setdefault(gone['source_id'], gone)
+        else:
+            drop(None, _iso(row['at_ms']))
+            found = [g for g in _stored(db, account, 'occurred_at<=? LIMIT ?', (_iso(row['at_ms']), FORGET_ROWS + len(final) + 1))
+                     if g['source_id'] not in final][:FORGET_ROWS + 1]
+            for gone in found[:FORGET_ROWS]:
+                final[gone['source_id']] = gone
+            if len(found) > FORGET_ROWS:
+                return final, done, True
+        done.append(inbox_id)
+    cutoff = _iso(int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000)
+    for sid, event in list(final.items()):  # a visit this read brought that is already past it
+        if not event['deleted'] and event['occurred_at'] < cutoff:
+            del final[sid]
+    return final, done, False
+
+
+def expire(store, clock=time.time, rounds=20):
+    """The nightly retention's part (workers.retention_worker): visits and searches older than RETENTION_DAYS are
+    deleted by their kind, in every account, also one disconnected or set aside since, FORGET_ROWS at a time and at
+    most `rounds` times a night (the rest the next night). Returns how many."""
+    cutoff, marks, done = _iso(int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000), ','.join('?' * len(KINDS)), 0
+    for _ in range(rounds):
+        with store.connect() as db:
+            rows = db.execute(f'SELECT account_id,source_id,kind,occurred_at FROM events WHERE kind IN ({marks}) AND deleted=0 '
+                              'AND occurred_at<? ORDER BY occurred_at LIMIT ?', (*KINDS, cutoff, FORGET_ROWS)).fetchall()
+        by_account = {}
+        for r in rows:
+            by_account.setdefault(r['account_id'], []).append(_tombstone({'id': r['account_id']}, r['source_id'], r['kind'], r['occurred_at']))
+        for account, gone in by_account.items():
+            store.commit_page(account, None, gone, record_sync=False)
+        done += len(rows)
+        if len(rows) < FORGET_ROWS:
+            break
+    with store.connect() as db:  # what was removed before then: nothing that old comes in any more
+        db.execute('DELETE FROM browser_forgotten WHERE until_ms<?', (int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000,))
+    return done
+
+
+def sync(store, config, account, clock=time.time):
+    """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
+    rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
+    both, and reads them again."""
+    with store.connect() as db:
+        rows = db.execute('SELECT id,device,payload FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
+        labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
+        live = browsers(db, account['id'])
+        final, done, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels, clock)
+    state = store.checkpoint(account['id']) or {}
+    state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
+                 coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
+
+    def consumed(db):
+        db.executemany('DELETE FROM browser_inbox WHERE id=?', [(i,) for i in done])
+
+    store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, consumed=consumed)
+    return {'mode': 'incremental', 'events': len(final), 'more': len(rows) >= READ_ROWS or unfinished}

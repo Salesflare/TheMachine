@@ -337,7 +337,8 @@ class Questions(unittest.TestCase):
         self.assertEqual(fqs.KINDS, ('gmail.message', 'outlook.message', 'ms_graph.message', 'whatsapp.message', 'telegram.message', 'signal.message'))
 
     def test_a_personal_mailbox_labeled_work_or_the_other_way_is_out(self):
-        for config, want in (([{**tf.HOME, 'scope': 'work'}], []), ([{**tf.WORK, 'scope': 'personal'}], []), ([tf.HOME], ['home'])):
+        for config, want in (([{**tf.HOME, 'scope': 'work'}], []), ([{**tf.WORK, 'scope': 'personal'}], []), ([tf.HOME], ['home']),
+                             ([tf.HOME, {'id': 'browser', 'service': 'browser', 'boundary': 'personal:browser'}], ['home'])):
             self.assertEqual(fqs.accounts({'accounts': config}), want)
 
     def test_nothing_private_sensitive_or_work_by_the_owner_s_own_marks(self):

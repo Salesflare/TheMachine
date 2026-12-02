@@ -149,10 +149,12 @@ def device_for(db, token):
 
 class Limits:
     """Per phone, in memory: REQUESTS_PER_MINUTE requests and PER_HOUR notifications, each over a sliding window. A
-    restart starts them afresh; the inbox cap (INBOX_MAX) holds across restarts."""
+    restart starts them afresh; the inbox cap (INBOX_MAX) holds across restarts. The browser extension's uploads
+    (browser_history.py) count the same way with their own allowances (per_minute, per_hour)."""
 
-    def __init__(self):
+    def __init__(self, per_minute=None, per_hour=None):
         self.lock, self.seen = threading.Lock(), {}
+        self.per_minute, self.per_hour = per_minute, per_hour
 
     def take(self, device, count, clock=time.monotonic, request=True):
         """request=False: the request was already counted (admit), only its notifications are."""
@@ -161,9 +163,9 @@ class Limits:
             requests, notes = self.seen.setdefault(device, ([], []))
             requests[:] = [t for t in requests if at - t < 60]
             notes[:] = [(t, n) for t, n in notes if at - t < 3600]
-            if request and len(requests) >= REQUESTS_PER_MINUTE:
+            if request and len(requests) >= (self.per_minute or REQUESTS_PER_MINUTE):
                 raise Refused(429, 'too_many_requests', 60)
-            if sum(n for _, n in notes) + count > PER_HOUR:
+            if sum(n for _, n in notes) + count > (self.per_hour or PER_HOUR):
                 raise Refused(429, 'too_many_notifications', 600)
             if request:
                 requests.append(at)

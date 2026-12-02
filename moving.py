@@ -379,9 +379,31 @@ def parts(files, tables):
 KEPT_BACK_LISTED = 200  # files a keyless export leaves out, listed one by one up to this many
 
 
+BROWSING = "Browser history"
+
+
+def browsing_accounts(config):
+    return [a['id'] for a in config.get('accounts') or [] if a.get('service') == 'browser' and a.get('id')]
+
+
+def _without_browsing(copy, config):
+    """Browser history never leaves in an export: its visits and searches, every row made from them, the browsers'
+    pairings and tokens and what waited to be read go from the copy, and the copy is vacuumed so no deleted page keeps
+    them. A new Machine pairs its browsers anew."""
+    from machine.sources import browser_history
+    from machine.store import events as event_store
+    with closing(sqlite3.connect(copy)) as db:
+        with db:
+            browser_history.forget_waiting(db)
+            if not event_store.forget_copied(db, browser_history.KINDS, browsing_accounts(config)):
+                return
+            message_seal.rebuild_search(db)  # its index keeps a deleted row's words until made anew
+        db.execute('VACUUM')
+
+
 def not_exported(config, keys, emptied, kept_back=()):
-    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install, and each file
-    without keys left out as a key or token (`kept_back`: their names in the archive)."""
+    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install, each file without
+    keys left out as a key or token (`kept_back`: their names in the archive), and Browser history."""
     services = {a.get('service') for a in config.get('accounts') or []}
     brokered = any(a.get('transport') == 'broker' for a in config.get('accounts') or [])
     out = []
@@ -394,6 +416,9 @@ def not_exported(config, keys, emptied, kept_back=()):
         if keys and (what.startswith('Telegram, Slack') or what.startswith('The Machine Network')):
             continue
         out.append(dict(item))
+    if browsing_accounts(config):
+        out.append({'what': BROWSING, 'why': 'never exported: it stays on this Machine',
+                    'after': 'Connect the browser extension to the new Machine'})
     if emptied:
         out.append({'what': "Your AI's own sign-ins", 'why': 'kept out without keys: ' + ', '.join(sorted(set(emptied))),
                     'after': "The new install's own sign-ins are kept"})
@@ -432,7 +457,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
            home=None):
     """Write the encrypted archive (name ends in .tar.gz.enc) into out_dir and return (path, manifest). Without a
     passphrase an export code is made and returned as manifest['code'] (never written into the archive): show it,
-    the import needs it. Keys and tokens come along only when `keys` is true, and then only with a passphrase."""
+    the import needs it. Keys and tokens come along only when `keys` is true, and then only with a passphrase.
+    Browser history never comes along (_without_browsing)."""
     if passphrase is not None and len(passphrase) < MIN_PASSPHRASE:
         raise MoveError(f'Pick a passphrase of at least {MIN_PASSPHRASE} characters')
     if keys and passphrase is None:
@@ -486,6 +512,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
                         if kind == 'db':  # a key's database (signal-keys/) goes as it is
                             _open_messages(copy, path)
+                            _without_browsing(copy, config)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))
                             with closing(sqlite3.connect(copy)) as db:  # its schema version (machine/store/schema_version.py)
                                 versions[str(Path(entry).relative_to('data'))] = db.execute('PRAGMA user_version').fetchone()[0]

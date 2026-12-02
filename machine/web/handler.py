@@ -41,7 +41,7 @@ from machine.faults import fault_frames, fault_message, fault_where, source_url
 from machine import omarchy
 from machine.sources.calendar import calendar_account_owner, company_domains, invite_people, team_people
 from machine.sources.connectors import writable_calendars
-from machine.sources import phone_app
+from machine.sources import browser_history, phone_app
 from machine.store import decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
@@ -84,6 +84,8 @@ from machine.owner_error import OwnerError
 
 UPLOAD_REQUEST_BYTES = 9 * 1024 * 1024
 PHONE_UPLOAD = '/api/phone/notifications'  # The Machine app's notification batches (machine/sources/phone_app.py)
+BROWSER_UPLOAD = '/api/browser/history'  # the browser extension's visits (machine/sources/browser_history.py)
+BROWSER_PAIR = '/api/browser/pair'  # its pairing code for its token, over the owner's sign-in only
 # A browser no person sits at (headless Chrome, PhantomJS, Playwright's own headless shell): its page never counts as
 # the owner using the dashboard (notify_active), so it can't wake the night's reviews (machine/night_pause.py)
 AUTOMATED_AGENT = re.compile(r'Headless|PhantomJS|Playwright', re.I)
@@ -1194,6 +1196,62 @@ def make_handler(app):
             except sqlite3.OperationalError:  # a busy database: the phone keeps them and tries again
                 self.output(503, {'error': 'busy', 'retry_after': 60})
 
+        def browser_upload(self, pairing):
+            """The browser extension (machine/sources/browser_history.py), as phone_upload: its visits with the owner's
+            sign-in and the browser's token, or on a hosted Machine the token alone as the gate passed it on. Pairing
+            takes the owner's sign-in always, and never a web page's request (only an extension's, or one with no
+            Origin). Nothing from the request is logged."""
+            refuse = lambda r: self.output(r.status, {'error': r.reason, **({'retry_after': r.retry_after} if r.retry_after else {})})
+            origin = self.headers.get('Origin') or ''
+            if not self.owner() and (pairing or not browser_history.gate_passed(app.config, self.client_address[0], self.headers)) \
+                    or pairing and origin.startswith(('http:', 'https:', 'null')):
+                self.output(403, {'error': 'Unauthorized'})
+                return
+            token = browser_history.token_of(self.headers)
+            if token is None:  # more than one X-Browser-Token: never guess which
+                self.close_connection = True
+                self.output(400, {'error': 'one_token'})
+                return
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                size = -1
+            if not 0 < size <= (browser_history.PAIR_BYTES if pairing else browser_history.BATCH_BYTES):
+                self.close_connection = True
+                self.output(413 if size > 0 else 400, {'error': 'too_big' if size > 0 else 'invalid_batch'})
+                return
+            device = None
+            try:
+                device = None if pairing else browser_history.admit(app.store, app.config, token)
+                body = browser_history.read_body(self.connection, self.rfile, size)
+                if body is None:  # too slow, or it ended early: the browser sends it again
+                    self.close_connection = True
+                    return
+                if pairing:
+                    request = json.loads(body)
+                    if not isinstance(request, dict):
+                        raise ValueError('pairing')
+                    try:
+                        device, token, account = browser_history.pair(app.store, app.config, request.get('code'), request.get('label'))
+                    except browser_history.Refused as refused:
+                        if refused.status == 401:
+                            browser_history.refuse_unknown(browser_history.UNKNOWN, 'unknown_code')
+                        raise
+                    self.output(200, {'id': device, 'token': token, 'account': account, 'batch_max': browser_history.OPS_MAX,
+                                      'heartbeat_seconds': browser_history.HEARTBEAT_SECONDS})
+                    return
+                taken = browser_history.accept(app.store, app.config, token, body, device)
+                if hasattr(app, 'collector_wake'):  # read at once: the browsers push, nothing polls them often
+                    app.collector_wake(device['account_id'])
+                self.output(200, taken)
+            except browser_history.Refused as refused:
+                self.close_connection = device is None and not pairing
+                refuse(refused)
+            except ValueError:
+                self.output(400, {'error': 'invalid_batch'})
+            except sqlite3.OperationalError:  # a busy database: the browser keeps them and tries again
+                self.output(503, {'error': 'busy', 'retry_after': 60})
+
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
             if route in ai_access.PUBLIC_POST:
@@ -1212,6 +1270,9 @@ def make_handler(app):
                 return
             if route == PHONE_UPLOAD:
                 self.phone_upload()
+                return
+            if route in (BROWSER_UPLOAD, BROWSER_PAIR):
+                self.browser_upload(route == BROWSER_PAIR)
                 return
             internal = self.internal()
             csrf = dashboard_csrf(app.token, app.config['tailscale_owner'])

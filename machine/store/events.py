@@ -246,6 +246,35 @@ def tombstone(db, account, source_id):
             'metadata': json.loads(row['metadata']), 'deleted': True, 'gone': 'deleted'}
 
 
+PLAIN_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+
+
+def forget_copied(db, kinds, accounts):
+    """In a copy of the database for an export (moving._without_browsing): these kinds' events, and every event of
+    these accounts, go, with every row tied to them (an event_id) or to the accounts (an account_id). False when the
+    copy has no events table to take them from."""
+    tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    if 'events' not in tables or not {'id', 'kind', 'account_id'} <= {r[1] for r in db.execute('PRAGMA table_info(events)')}:
+        return False
+    # Only placeholders and this schema's own plain table names (checked, never a value) are put into the SQL
+    accounts, kinds = list(accounts), list(kinds)
+    which = 'kind IN (' + ','.join('?' * len(kinds)) + ')' + (' OR account_id IN (' + ','.join('?' * len(accounts)) + ')' if accounts else '')
+    args = (*kinds, *accounts)
+    for table in tables:
+        if table == 'events' or not PLAIN_NAME.fullmatch(table):
+            continue
+        try:
+            columns = {r[0] for r in db.execute('SELECT name FROM pragma_table_info(?)', (table,))}
+        except sqlite3.OperationalError:  # a virtual table's module this Python lacks: it holds no ids
+            continue
+        if 'event_id' in columns:
+            db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE ' + which + ')', args)
+        elif 'account_id' in columns and accounts:
+            db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
+    db.execute('DELETE FROM events WHERE ' + which, args)
+    return True
+
+
 def move_meeting_transcripts(db):
     """Make what meeting_notes.transcript_moves says, in the caller's transaction, first keeping each row's old kind
     and source_id in meeting_moves (to put it back by hand). [moved event ids]"""
@@ -503,7 +532,7 @@ class EventsStore:
                     and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
 
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
-                    empty_receipt=True, guard=None, after=None):
+                    empty_receipt=True, guard=None, after=None, consumed=None):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         # guard(db): checked first, in the page's own write transaction (BEGIN IMMEDIATE); False stores nothing of the
         # page (what guard wrote itself still commits). after(db, rules, left): in the same transaction, once the page is
@@ -653,6 +682,8 @@ class EventsStore:
                            (account, in_order(state)))
             db.executemany('DELETE FROM android_inbox WHERE id=?', [(value,) for value in android_inbox_ids])
             db.executemany('INSERT OR IGNORE INTO android_receipts VALUES(?,?,?)',[(value,account,now()) for value in android_inbox_ids])
+            if consumed:  # a source's own inbox rows this page came from, gone with it in one transaction
+                consumed(db)
             db.execute('DELETE FROM android_receipts WHERE processed_at<?',((dt.datetime.fromisoformat(now())-dt.timedelta(days=30)).isoformat(),))
             if after is not None:
                 after(db, rules, left)
