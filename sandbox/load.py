@@ -571,9 +571,7 @@ def load_devices(store, base):
     Desktop column to switch, and the setup to-do's two app rows are done."""
     import notify
     with store.connect() as db:
-        notify.ensure(db)
-        db.execute('INSERT OR IGNORE INTO notify_app_devices(id,platform,label,created_at) VALUES(?,?,?,?)',
-                   ('sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base)))
+        notify.app_device_add(db, 'sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base))
     store.note_desktop_app()
 
 
