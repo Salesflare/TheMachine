@@ -40,6 +40,48 @@ from machine.owner_error import OwnerError
 import timeutil
 
 
+def known_addresses(db, addresses):
+    """{address: "Name <address>"} for the addresses the owner knows by that exact address, not by the person it joined
+    in the Graph (a name seen on one message joins identities, so an outsider can land on a contact's person):
+    - mail the owner sent that started a thread, with the address in its To (a reply or reply-all only answers whoever
+      wrote, so an outsider who put themselves in Cc isn't known by it)
+    - the owner added the address in Edit, or added it as a person (manual_nodes)
+    - the owner merged it into a person (graph_merges, source owner)
+    The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
+    own name, so readback wants their address with its domain."""
+    import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    out = {}
+    for address in sorted({str(x).strip().lower() for x in addresses if x}):
+        identifier = 'email:' + address
+        try:
+            added = db.execute('SELECT name FROM manual_nodes WHERE identifier=?', (identifier,)).fetchone()
+            known = added or db.execute(
+                "SELECT 1 FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE n.kind='person' AND json_extract(j.value,'$.by')='owner' "
+                "AND lower(json_extract(j.value,'$.value'))=? LIMIT 1", (address,)).fetchone() or db.execute(
+                "SELECT 1 FROM graph_merges WHERE same=1 AND source='owner' AND ?1 IN (a,b) LIMIT 1", (identifier,)).fetchone()
+            if not known:
+                for row in db.execute(
+                        "SELECT account_id,occurred_at,json_extract(metadata,'$.to') AS too,json_extract(metadata,'$.thread_id') AS thread FROM events e "
+                        f"WHERE e.deleted=0 AND e.kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) AND {mail_cleanup._BY_OWNER.format('e')} "
+                        "AND instr(lower(json_extract(e.metadata,'$.to')),?)>0", (*mail_cleanup.MAIL_KINDS, address)):
+                    if address not in {_address(x) for x in re.split(r'[,;]', str(row['too'] or ''))} or not row['thread']:
+                        continue
+                    if not db.execute("SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=? "
+                                      'AND occurred_at<? LIMIT 1', (row['account_id'], row['thread'], row['occurred_at'])).fetchone():
+                        known = True
+                        break
+            if not known:
+                continue
+            name = added or db.execute('SELECT name FROM graph_names WHERE node_id=?', (identifier,)).fetchone() or db.execute(
+                'SELECT n.name FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id WHERE i.identifier=? LIMIT 1', (identifier,)).fetchone()
+        except sqlite3.OperationalError:  # a table this database doesn't have yet
+            continue
+        name = str((name or [''])[0] or '').strip()
+        if name and '@' not in name and '<' not in name:
+            out[address] = '%s <%s>' % (chat_person(name), address)
+    return out
+
+
 class TalkApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
@@ -204,28 +246,13 @@ class TalkApp:
                 'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
 
     def talk_contacts(self, addresses):
-        """{address: "Name <address>"} for the addresses the owner knows: ones they sent mail to (mail_cleanup.Known), added
-        to a person or as a person themselves, or whose person they named. The voice may name those in a Cc or Bcc by name
-        (readback). Anyone who only wrote to the owner chose their own name, so their address is said with its domain."""
-        import mail_cleanup  # here, not at the top: it reads the store's review_wait
+        """{address: "Name <address>"} for the Cc and Bcc addresses the owner knows by that very address
+        (known_addresses): the voice may name those by name (readback); any other address it says with its domain."""
         wanted = {_address(str(x)) for x in addresses if _address(str(x))}
         if not wanted:
             return {}
-        out = {}
         with self.store.connect() as db:
-            known = mail_cleanup.Known(db)
-            for node, address in graph.people_by_email(db, wanted):
-                named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (node,)).fetchone()
-                added = db.execute("SELECT name FROM manual_nodes WHERE identifier=?", ('email:' + address,)).fetchone()
-                by_owner = db.execute("SELECT 1 FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE n.id=? AND json_extract(j.value,'$.by')='owner' "
-                                      "AND lower(json_extract(j.value,'$.value'))=?", (node, address)).fetchone()
-                if not (named or added or by_owner or known.wrote_to(address)):
-                    continue
-                row = db.execute('SELECT name FROM graph_nodes WHERE id=?', (node,)).fetchone()
-                name = str((named or added or row or [''])[0] or '').strip()
-                if name and '@' not in name and '<' not in name:
-                    out[address] = '%s <%s>' % (chat_person(name), address)
-        return out
+            return known_addresses(db, wanted)
 
     def talk_turned(self, action):
         """Why a draft is never sent by voice, seen or not: text that turns around on screen (bidi controls), so what

@@ -396,3 +396,28 @@ class Joins(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KnownToTalk(Joins):
+    """Talk names a Cc or Bcc by name only for an address the owner knows by itself (machine.app.talk.known_addresses),
+    not for one a same-name join put on a contact's person, nor one a reply-all wrote to."""
+
+    def test_an_outsider_joined_to_a_contact_or_in_a_reply_all_is_no_known_address(self):
+        import mail_cleanup
+        from machine.app.talk import known_addresses
+        self.add(mail(5, 'Sam Owner <sam@acme.example>', 'Dana Lee <dana@client.example>', labels=('SENT',), from_me=True),
+                 mail(4, 'Dana Lee <dana@client.example>', 'sam@acme.example'))
+        # one inbound mail joins an outsider who calls themselves Dana Lee to the real Dana's person
+        self.add(mail(1, 'Dana Lee <dana.lee@evil.example>', 'sam@acme.example', cc='Dana Lee <dana@client.example>'))
+        # an outsider who put another of their addresses in Cc, and the owner's reply-all in that thread
+        self.add(mail(3, 'Kim <kim@other.example>', 'sam@acme.example', cc='kim@evil.example', thread='kt'),
+                 mail(2, 'Sam Owner <sam@acme.example>', 'Kim <kim@other.example>', cc='kim@evil.example', thread='kt', labels=('SENT',), from_me=True))
+        self.build()
+        with self.store.connect() as db:
+            self.assertEqual(set(known_addresses(db, ['dana.lee@evil.example', 'dana@client.example', 'kim@evil.example', 'kim@other.example'])),
+                             {'dana@client.example'})
+            self.assertTrue(mail_cleanup.Known(db).wrote_to('dana.lee@evil.example'))   # the person-level check this replaces
+        # the owner's own word counts: Merge with that very address, or adding it in Edit
+        self.say('email:dana.lee@evil.example', 'email:dana@client.example', True)
+        with self.store.connect() as db:
+            self.assertEqual(set(known_addresses(db, ['dana.lee@evil.example'])), {'dana.lee@evil.example'})
