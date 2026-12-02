@@ -196,8 +196,8 @@ class FleetApp:
     def fleet_can_ping(self):
         """Whether fleet_notify reaches the owner at all: a phone or computer with notifications, Telegram, or email,
         each on for results. With none, a Fleet question only waits on the dashboard (fleet.notify_round)."""
+        push = any(push_reach(self.store, self.config, 'result'))  # a phone or computer it is on for
         with self.store.connect() as db:
-            push = notify.allowed(db, 'result', 'push') and any(push_reach(self.store, self.config))
             mail = mail_ready(self.config) and notify.allowed(db, 'result', 'email')
         return push or mail or (telegram_on(self.config) and self.notify_on('result', 'telegram'))
 
@@ -231,8 +231,7 @@ class FleetApp:
     def fleet_pings(self):
         """A Fleet question reaches the owner on their phone or in Telegram: an app to push to with push on for
         results, or Telegram on for them."""
-        with self.store.connect() as db:
-            push = notify.allowed(db, 'result', 'push') and any(push_reach(self.store, self.config))
+        push = any(push_reach(self.store, self.config, 'result'))
         return push or (telegram_on(self.config) and self.notify_on('result', 'telegram'))
 
     def fleet_notify_notice(self, view, message):

@@ -3,8 +3,9 @@ digests (docs/help/notifications.md). The evening digest is set like the morning
 and its time under Work hours (`evening_at` in config.json, 15 minutes before the end of the hours unless set).
 
 Kinds: a new to-do, a result or question (ready to approve, stuck, a sign-in, a Fleet question), a reminder (a snooze or
-a wait coming back) and the morning digest. Channels: push (the dashboard app on a phone or computer, sent by this
-Machine and encrypted for each device, push-send.mjs), Telegram, and email (through the control plane's mailer, for
+a wait coming back) and the morning digest. Channels: push to a phone and push to a desktop, each its own switch per
+kind (DEVICES: the dashboard app on a phone or computer, sent by this Machine and encrypted for each device,
+push-send.mjs; the mobile app; the desktop app's robot), Telegram, and email (through the control plane's mailer, for
 hosted and paired Machines). The mobile app (a shell around the dashboard, which has no Web Push) gets its push as a
 wakeup without any text, sent by the control plane to the owner's phones (app_push); this Machine keeps only which
 phones have it (notify_app_devices), never their tokens. The Android app then asks this Machine for the to-do's short
@@ -58,13 +59,19 @@ from machine.owner_error import OwnerError
 LOG = logging.getLogger('personal-assistant')
 
 KINDS = ('todo', 'result', 'reminder', 'digest', 'evening')
-CHANNELS = ('push', 'telegram', 'email')
+# Push goes to two kinds of device, each its own switch per kind: 'phone' (the mobile app, a phone's browser) and
+# 'desktop' (the desktop app, a computer's browser). Settings before these had one 'push' switch per kind: both start
+# with its value (prefs), and 'push' still names "either" for a caller that only asks whether a push may go.
+DEVICES = ('phone', 'desktop')
+CHANNELS = (*DEVICES, 'telegram', 'email')
 # Email is on for every kind: many people never get push working, and it only goes for what nothing else reached them
 # about (reached), still unseen and waiting after EMAIL_AFTER, bundled. The digest is a push and an email; Telegram
 # already has the weekly recap.
-DEFAULTS = {'todo': {'push': True, 'telegram': True, 'email': True}, 'result': {'push': True, 'telegram': True, 'email': True},
-            'reminder': {'push': True, 'telegram': True, 'email': True}, 'digest': {'push': True, 'telegram': False, 'email': True},
-            'evening': {'push': True, 'telegram': False, 'email': True}}  # the evening digest: as the morning's
+DEFAULTS = {'todo': {'phone': True, 'desktop': True, 'telegram': True, 'email': True},
+            'result': {'phone': True, 'desktop': True, 'telegram': True, 'email': True},
+            'reminder': {'phone': True, 'desktop': True, 'telegram': True, 'email': True},
+            'digest': {'phone': True, 'desktop': True, 'telegram': False, 'email': True},
+            'evening': {'phone': True, 'desktop': True, 'telegram': False, 'email': True}}  # the evening digest: as the morning's
 SCHEMA = 'CREATE TABLE IF NOT EXISTS notify_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)'
 DIGESTS = 'CREATE TABLE IF NOT EXISTS notify_digests(day TEXT PRIMARY KEY,status TEXT NOT NULL,created_at TEXT NOT NULL,channels TEXT)'
 ACTIVE_FOR = 120  # seconds: a page's "in use" lasts this long (it says so every minute while it is)
@@ -129,23 +136,48 @@ def ensure(db):
 
 
 def prefs(db):
-    """{kind: {channel: bool}}: only the channels a kind can use."""
+    """{kind: {channel: bool}}: only the channels a kind can use. A phone or desktop switch never set yet has the
+    kind's old push switch ('<kind>.push', kept as it was), else the default."""
     ensure(db)
     stored = {k: v for k, v in db.execute('SELECT key,value FROM notify_prefs')}
-    return {kind: {ch: stored.get(f'{kind}.{ch}', 'on' if on else 'off') == 'on' for ch, on in chans.items()}
-            for kind, chans in DEFAULTS.items()}
+
+    def value(kind, ch, default):
+        found = stored.get(f'{kind}.{ch}') or (stored.get(f'{kind}.push') if ch in DEVICES else None)
+        return found == 'on' if found else default
+    return {kind: {ch: value(kind, ch, on) for ch, on in chans.items()} for kind, chans in DEFAULTS.items()}
 
 
 def allowed(db, kind, channel):
-    return bool(prefs(db).get(kind, {}).get(channel))
+    """Whether that kind goes on that channel; 'push': on a phone or a desktop, either."""
+    chosen = prefs(db).get(kind, {})
+    return any(chosen.get(d) for d in DEVICES) if channel == 'push' else bool(chosen.get(channel))
+
+
+def push_to(db, kind):
+    """The kinds of device (DEVICES) a push of this kind goes to."""
+    chosen = prefs(db).get(kind, {})
+    return tuple(d for d in DEVICES if chosen.get(d))
+
+
+def device_kind(computer):
+    """'phone' or 'desktop' for a browser's push subscription by the system it runs on (desk.COMPUTERS; 'other' is a
+    phone or a tablet). Not known yet (subscribed before this was kept, until it opens the dashboard again): a desktop."""
+    return 'phone' if computer == 'other' else 'desktop'
 
 
 def set_pref(db, kind, channel, on):
-    if kind not in DEFAULTS or channel not in DEFAULTS[kind]:
+    """One switch. 'push' (a dashboard from before phone and desktop were apart) sets both. The old push switch keeps
+    "either is on", so an older release reads what is closest."""
+    if kind not in DEFAULTS or channel not in (*DEFAULTS[kind], 'push'):
         raise OwnerError('That notification can’t go there')
     ensure(db)
-    db.execute('INSERT INTO notify_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-               (f'{kind}.{channel}', 'on' if on else 'off'))
+    current = prefs(db)[kind]
+    chosen = {**current, **({d: bool(on) for d in DEVICES} if channel == 'push' else {channel: bool(on)})}
+    keys = [*DEVICES, 'push'] if channel in (*DEVICES, 'push') else [channel]
+    for key in keys:
+        value = any(chosen[d] for d in DEVICES) if key == 'push' else chosen[key]
+        db.execute('INSERT INTO notify_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                   (f'{kind}.{key}', 'on' if value else 'off'))
     return prefs(db)
 
 

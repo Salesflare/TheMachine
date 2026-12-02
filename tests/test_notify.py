@@ -40,11 +40,14 @@ class Notifications(unittest.TestCase):
         return sid
 
     def test_defaults_have_email_for_every_kind_and_each_cell_saves(self):
-        view = self.app.action('notify_set', {'kind': 'todo', 'channel': 'push', 'on': False}, owner_dashboard=True)
-        self.assertEqual(view['prefs']['todo'], {'push': False, 'telegram': True, 'email': True})
-        self.assertEqual(view['prefs']['digest'], {'push': True, 'telegram': False, 'email': True})
-        self.assertEqual(view['prefs']['result'], {'push': True, 'telegram': True, 'email': True})
-        self.assertEqual(view['prefs']['reminder'], {'push': True, 'telegram': True, 'email': True})
+        view = self.app.action('notify_set', {'kind': 'todo', 'channel': 'phone', 'on': False}, owner_dashboard=True)
+        self.assertEqual(view['prefs']['todo'], {'phone': False, 'desktop': True, 'telegram': True, 'email': True})
+        self.assertEqual(view['prefs']['digest'], {'phone': True, 'desktop': True, 'telegram': False, 'email': True})
+        self.assertEqual(view['prefs']['result'], {'phone': True, 'desktop': True, 'telegram': True, 'email': True})
+        self.assertEqual(view['prefs']['reminder'], {'phone': True, 'desktop': True, 'telegram': True, 'email': True})
+        # a dashboard from before phone and desktop were apart: its one Push switch sets both
+        view = self.app.action('notify_set', {'kind': 'result', 'channel': 'push', 'on': False}, owner_dashboard=True)
+        self.assertEqual(view['prefs']['result'], {'phone': False, 'desktop': False, 'telegram': True, 'email': True})
         self.assertFalse(self.app.action('notify_set', {'kind': 'todo', 'channel': 'email', 'on': False}, owner_dashboard=True)['prefs']['todo']['email'])
         for bad in ({'kind': 'todo', 'channel': 'sms'}, {'kind': 'spam', 'channel': 'push'}):
             with self.assertRaises(ValueError):

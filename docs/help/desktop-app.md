@@ -49,3 +49,5 @@ To have the dashboard as an app of Chrome or Edge instead, see [Install the app]
 ## The robot
 
 The robot goes away while the app's window is in front, and comes back when another window is, or when you minimize or close it. With more than one monitor it stands on the one the app's window is on, until you drag it elsewhere (on Hyprland, Sway and KDE on the main one). To turn it off or on: Settings (Ctrl+comma, or Command-comma on a Mac), Show the robot.
+
+The app's notifications follow the **Desktop** column in **Settings**, **Notifications** of the dashboard. See [Notifications](notifications.md).

@@ -26,7 +26,6 @@ from machine.model_usage import telegram_on
 from machine.text import shown_body
 import model_service
 from models import has_model
-import notify
 import own_addresses
 import security_levels
 import timeutil
@@ -207,9 +206,9 @@ class FamilyQuestionsApp:
         owner's phone or Telegram; None when it reached neither. A held notification, an email or a Machine nobody looks at
         doesn't count: the question then waits for them."""
         reached = None
-        subscriptions, phones = push_reach(self.store, self.config)
+        subscriptions, phones = push_reach(self.store, self.config, 'result')  # the kinds of device it is on for
+        push = subscriptions or phones
         with self.store.connect() as db:
-            push = (subscriptions or phones) and notify.allowed(db, 'result', 'push')
             shows = security_levels.notify_text(db)
         if push:
             line, text = family_question_hold.hold_line(row, hold), family_question_hold.hold_text(row)

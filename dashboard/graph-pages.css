@@ -89,10 +89,11 @@
 .notify-grid .notify-col{font-size:var(--fs-sm,.85rem);color:var(--muted)}
 .notify-grid strong{display:block}.notify-grid small{display:block;color:var(--muted);font-size:var(--fs-sm,.85rem);line-height:1.35;margin-top:2px}
 .notify-grid .notify-na{color:var(--muted)}
+.notify-grid .notify-col small{margin:0;font-size:.72rem;white-space:nowrap}.notify-grid .lookup-switch:disabled{opacity:.4;cursor:default}
 .notify-fine{font-size:var(--fs-sm,.85rem);color:var(--muted);margin:22px 0 0;max-width:70ch}
 .notify-grid .notify-link{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .notify-preview{white-space:pre-wrap;font:inherit;font-size:var(--fs-sm,.85rem);line-height:1.5;background:var(--sunken);border-radius:10px;padding:12px 14px;margin:10px 0 var(--sp-3,12px);overflow-wrap:anywhere}
-@media (max-width:520px){.notify-grid{grid-template-columns:minmax(0,1fr) repeat(var(--notify-cols,1),58px)}.notify-grid>.notify-row>*{padding:10px 12px}.notify-grid .notify-cell,.notify-grid .notify-col{padding-left:0;padding-right:0}}
+@media (max-width:520px){.notify-grid{grid-template-columns:minmax(0,1fr) repeat(var(--notify-cols,1),58px)}.notify-grid>.notify-row>*{padding:10px 12px}.notify-grid .notify-cell,.notify-grid .notify-col{padding-left:0;padding-right:0}.notify-grid .notify-col{font-size:.78rem}}
 /*@lazy*/
 /*@eager*/
 .graph-row small,.graph-sub{color:var(--muted);font-size:.86rem}
