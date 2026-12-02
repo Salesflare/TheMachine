@@ -22,7 +22,14 @@ NO_MARK_APPS = {'android', 'com.google.android.apps.wellbeing', 'com.kbc.mobile.
                 # brands with no one-color mark under open terms
                 'com.seekingalpha.webwrapper', 'net.dinglisch.android.taskerm', 'org.kde.kdeconnect_tp', 'com.amazon.mShop.android.shopping',
                 'com.disney.disneyplus', 'com.Splitwise.SplitwiseMobile', 'com.bshg.homeconnect.android.release', 'com.labs.merlinbirdid.app',
-                'com.azure.authenticator'}
+                'com.azure.authenticator',
+                # Google's apps named by the table with no mark drawn here yet: the neutral phone mark until one is
+                'com.google.android.apps.chromecast.app', 'com.google.android.apps.walletnfcrel', 'com.google.android.apps.bard',
+                'com.google.android.googlequicksearchbox', 'com.google.android.apps.youtube.music', 'com.google.android.apps.youtube.kids',
+                'com.google.android.apps.youtube.creator', 'com.google.android.apps.subscriptions.red', 'com.google.android.apps.authenticator2',
+                'com.google.android.apps.adm', 'com.google.android.apps.nbu.files', 'com.google.android.apps.dynamite',
+                'com.google.android.apps.magazines', 'com.google.android.apps.fitness', 'com.google.android.apps.nexuslauncher',
+                'com.google.android.apps.safetyhub', 'com.google.android.apps.giant'}
 
 
 def registry():
