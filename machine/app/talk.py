@@ -30,6 +30,7 @@ from machine.store.promises import promise_state
 from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
+import readback
 import security_levels
 import talk_live
 from timeutil import local_tz, now
@@ -192,20 +193,29 @@ class TalkApp:
 
     def talk_spoken(self, action, everyone):
         """A draft as the voice reads it out: all of what goes out (every To, Cc and Bcc, the subject, the files it
-        attaches, the whole text), never cut short. talk_live.read_out checks it was said."""
+        attaches, the whole text), never cut short; a doc change also with its before and after texts (parts).
+        readback.missing checks what matters was said."""
         copies = {k: [chat_name(str(x), {}) for x in action[k]] for k in ('cc', 'bcc') if action.get(k)}
         files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
         return {'to': everyone, **copies, 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
                 **({'files': files} if files else {}),
+                **({'parts': doc_writes.spoken_parts(action)} if action['kind'] == 'doc_write' else {}),
                 'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
+
+    def talk_turned(self, action):
+        """Why a draft is never sent by voice, seen or not: text that turns around on screen (bidi controls), so what
+        is heard and what is shown can differ. Else ''."""
+        return 'is written in a way that can’t be read aloud' if readback.BIDI.search(json.dumps(action, ensure_ascii=False)) else ''
 
     def talk_too_long(self, action):
         """Why a draft can't be read aloud in full (then the owner reviews it on the screen), else ''."""
         spoken = self.talk_spoken(action, self.talk_who(action)[0])
+        if (turned := self.talk_turned(action)):
+            return turned
         if len(spoken['text']) > talk_live.READ_CHARS:
-            return 'too long to read aloud'
+            return 'is too long to read aloud'
         if sum(len(spoken.get(k) or ()) for k in ('to', 'cc', 'bcc')) > talk_live.READ_PEOPLE:
-            return 'going to too many people to read aloud'
+            return 'goes to too many people to read aloud'
         return ''
 
     def talk_ask_send(self, args):
@@ -233,13 +243,13 @@ class TalkApp:
         at, d = int(time.time() * 1000), talk_live.digest(action)
         draft = self.talk_spoken(action, everyone)
         read = args.get('read') is True or not self.talk_seen(args.get('id'), sid, revision, action)
-        if read and (long := self.talk_too_long(action)):  # read in full, or not by voice
-            return {'error': 'This %s is %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long)}
+        if (long := self.talk_turned(action) or read and (self.talk_too_long(action) or self.talk.on_screen(args.get('id'), sid, revision) and 'was read out twice without all of it')):
+            return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long)}
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read}], talk_live.question(action, name), name, at, sid)
         if not read:
-            return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k != 'text'},
+            return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')},
                     'say': talk_live.SAY['seen'] + talk_live.SAY['ask'] + asked}
         return {'question': asked, 'revision': revision, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
 
@@ -258,7 +268,7 @@ class TalkApp:
         for sid in ids:
             mine = self.talk_drafts(sid)
             read = len(mine) == 1 and not self.talk_seen(args.get('id'), sid, mine[0]['revision'], mine[0])
-            long = self.talk_too_long(mine[0]) if read else ''   # read in full, or not by voice
+            long = len(mine) == 1 and (self.talk_turned(mine[0]) or read and (self.talk_too_long(mine[0]) or self.talk.on_screen(args.get('id'), sid, mine[0]['revision']) and 'was read out twice without all of it'))
             if len(mine) != 1 or long:
                 skipped.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120),
                                 'why': 'more than one draft' if len(mine) > 1 else long or 'no draft ready to send by voice'})
@@ -267,10 +277,10 @@ class TalkApp:
             everyone, name = self.talk_who(action)
             d, draft = talk_live.digest(action), self.talk_spoken(action, everyone)
             if read:
-                self.talk.reading(args.get('id'), sid, action['revision'], d, draft, at)
+                self.talk.reading(args.get('id'), sid, action['revision'], d, draft, at, len(items))
             items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
             names.append(name)
-            drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k != 'text'})})
+            drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})})
         if not items:
             return {'error': 'None of these has one draft ready to send by voice.', 'skipped': skipped}
         if len(items) == 1:
@@ -293,7 +303,8 @@ class TalkApp:
             status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision))
         LOG.info('talk live answer %s', status)
         if status != 'yes':
-            return {'status': status, 'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them')}
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
+                    'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
         sent = []
         for item in asked['items']:
             approval = 'voice:' + uuid.uuid4().hex

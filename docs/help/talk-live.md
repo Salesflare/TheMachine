@@ -39,7 +39,7 @@ The chat can also look things up, like a store's opening hours. It shows that it
 
 To send a draft, say so. The Machine reads it out (who it goes to, with every Cc and Bcc, the subject, any files and the text) and asks, like "Send this reply to Sam by email?". It works with your phone in your pocket. Say a clear yes, like "yes, send it", and that draft goes.
 
-- It sends exactly the draft it read. If it skipped or changed a word, nothing goes. If the draft changes, it reads and asks again.
+- It sends exactly the draft it read. If it left out a person, a file, an amount or a "not", nothing goes and it says what it missed. Missed twice, the draft waits for you on the screen. If the draft changes, it reads and asks again.
 - A draft too long to read aloud (over 4,000 characters, or over 20 people) waits for you on the screen. A question you don't answer within 3 minutes expires.
 - Anything but a clear yes sends nothing.
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
