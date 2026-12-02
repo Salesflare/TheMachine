@@ -274,7 +274,7 @@ _IS_YOUR = r'(?:is|are) (?:your|the)|is je|is uw|est votre|est ton|ist (?:dein|i
 _CODE_BEFORE = re.compile(r'(' + _CODE + r')(\s+(?:' + _IS_YOUR + r')\s+((?:[\w.-]+\s+){0,3}?)(?:' + _CODE_NAMES +
                           r'|code|código|codice|kod))(?!\w)', re.I)
 _GENERIC = re.compile(r'(?<!\w)((?:your|je|uw|votre|ton|ihr|dein|tu|su|il tuo) ((?:[\w-]+ ){0,2}?)(?:code|código|codice|kod)'
-                      r'\s*(?:is|est|lautet|ist|es|è|:)\s*)(' + _CODE + r')', re.I)
+                      r'\s*(?:(?:is|est|lautet|ist|es|è)\s*:?|:)\s*)(' + _CODE + r')', re.I)  # "Code is: 482913" too
 # a kind of code that is not a one-time one ("your zip code is 10001", "123456 is your order code")
 _NOT_ONE_TIME = {'zip', 'postal', 'post', 'postcode', 'area', 'country', 'promo', 'promotional', 'discount', 'coupon',
                  'voucher', 'gift', 'referral', 'invite', 'invitation', 'booking', 'confirmation', 'reservation', 'order',
@@ -292,10 +292,20 @@ def _one_time(between):
 # travel or order confirmation ("QX7Z29", or after a flight's, hotel's or booking's words) and "the code 4711 on the
 # invoice" are not sign-in codes. Enter and Use need a sign-in word near them (_SIGN_IN, 80 characters either side).
 _DIGITS = r'(?<![\w-])(?:\d{3}[ -]\d{3}|\d{4,8})(?![\w-]|[ .,/:]\d)'
-_ENTER = re.compile(r'(?<!\w)((?:enter|type|input)\s+(?:this|the|your|following)?\s*(?:one[ -]time\s+)?code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_ENTER = re.compile(r'(?<!\w)((?:enter|type|input|use)\s+(?:this|the|your)?\s*(?:following\s+)?(?:one[ -]time\s+)?code\s*'
+                    r'(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
 _USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _DIGITS + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify))', re.I)
 _CONFIRM = re.compile(r'(?<![\w-])(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
-_SIGN_IN = re.compile(r'(?i)sign[ -]?in|log[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat')
+# "Enter the code below to sign in:\n482913", Slack's "Your confirmation code is below ... signed in. 482-913"
+_BELOW = re.compile(r'(?<!\w)(code\s+(?:is\s+)?below(?!\w)[^\d]{0,120}?)(' + _DIGITS + r')', re.I)
+# "Use code 482913 to sign in", "Gebruik code N om in te loggen", "Geben Sie den Code N ein, um sich anzumelden",
+# "Saisissez le code N pour vous connecter": a sign-in word right after it (_SIGN_IN)
+_VERB_CODE = re.compile(r'(?<!\w)((?:use|enter|type|gebruik|voer|geef|geben\s+sie|gib|verwende|verwenden\s+sie|nutze|nutzen\s+sie|'
+                        r'saisissez|saisis|entrez|entre|utilisez|utilise|tapez)\s+(?:the|this|de|het|deze|den|diesen|le|ce)?\s*'
+                        r'code\s+)(' + _DIGITS + r')(?=[^\d]{0,60}?(?:sign[ -]?in|log[ -]?in|verif|in te loggen|aan te melden|'
+                        r'anzumelden|einzuloggen|anmelden|connecter|connexion|identifier|vérifi))', re.I)
+_SIGN_IN = re.compile(r'(?i)sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat|'
+                      r'in te loggen|aan te melden|anzumelden|einzuloggen|connecter|connexion')
 _TRAVEL = re.compile(r'(?i)(?<!\w)(?:booking|booked|order|reservation|flight|hotel|trip|itinerary|airline|check-in|stay|ticket)s?(?!\w)')
 _CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif')  # a one-time code's name or its use has one of them
 
@@ -391,6 +401,9 @@ def _codes(part):
     part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
     part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end()) else m.group(0), part)
     part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)  # its own words say what it is for
+    part = _VERB_CODE.sub(lambda m: m.group(1) + mark(CODE), part)
+    part = _BELOW.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
+                      and not _TRAVEL.search(m.string[max(m.start() - 80, 0):m.end()]) else m.group(0), part)
     return _CONFIRM.sub(lambda m: m.group(0) if _TRAVEL.search(m.string[max(m.start() - 80, 0):m.start()]) else m.group(1) + mark(CODE), part)
 
 

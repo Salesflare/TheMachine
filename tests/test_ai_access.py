@@ -1715,7 +1715,8 @@ class Messages(Base):
 
 
 CODE_SUBJECTS = ('Your authentication code is 558812', 'Your 2FA code: 558813', 'Ihr Bestätigungscode lautet 558814',
-                 '558815 is your Acme code', 'Your passcode is 558816', 'Votre code de vérification est 558817')
+                 '558815 is your Acme code', 'Your passcode is 558816', 'Votre code de vérification est 558817',
+                 'Your Apple ID Code is: 558820', 'To verify your identity, use the following code: 558821')
 
 
 class Codes(unittest.TestCase):
@@ -1738,11 +1739,19 @@ class Codes(unittest.TestCase):
 
     def test_more_ways_a_sign_in_code_is_said(self):
         for text in ('Use 482913 to sign in', 'To sign in to your account, enter this code: 482913',
-                     'Slack confirmation code: 482-913', 'Slack confirmation code: 482913'):
+                     'Slack confirmation code: 482-913', 'Slack confirmation code: 482913',
+                     'Your Apple ID Code is: 482913', 'To verify your identity, use the following code: 482913',
+                     'Enter the code below to sign in:\n482913', 'Use code 482913 to sign in',
+                     'Gebruik code 482913 om in te loggen', 'Geben Sie den Code 482913 ein, um sich anzumelden',
+                     'Saisissez le code 482913 pour vous connecter',
+                     "Your confirmation code is below. Enter it in your open browser window and we'll help you get signed in.\n482-913"):
             self.assertTrue(ai_access.has_code(text), text)
             self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
         for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
-                     'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order'):
+                     'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order', 'Use the code 4711 on the invoice',
+                     'Gebruik code 4711 bij het afrekenen', 'Your booking code is: 4711',
+                     'Your discount code is below. Use it at checkout.\n4711',
+                     'Your flight check-in code is below, sign in to the app.\n4711'):
             self.assertFalse(ai_access.has_code(text), text)
 
     def test_travel_confirmations_stay_readable(self):
