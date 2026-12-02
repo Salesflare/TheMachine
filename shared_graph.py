@@ -178,7 +178,7 @@ def ensure(db):
 
 
 def _ensure(db):
-    db.executescript(SCHEMA)
+    [db.execute(s) for s in SCHEMA.split(';') if s.strip()] if db.in_transaction else db.executescript(SCHEMA)  # it commits first
     if 'sorted_at' not in {r[1] for r in db.execute('PRAGMA table_info(share_threads)')}:
         db.execute('ALTER TABLE share_threads ADD COLUMN sorted_at TEXT')  # when the review first called it client: the hold
     if 'grp' not in {r[1] for r in db.execute('PRAGMA table_info(share_threads)')}:
