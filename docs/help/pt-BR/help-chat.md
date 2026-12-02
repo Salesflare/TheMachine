@@ -31,4 +31,4 @@ A Ajuda responde a perguntas. Ela não vê seus dados nem altera nada: em vez di
 
 Quando o que você descreve parece ser um problema, e não uma dúvida sobre como fazer algo, a resposta termina com **Relatar este bug**. Essa opção abre **Relatar um bug** com um breve resumo do que você fez, do que esperava e do que aconteceu, além da opção de relatório de suporte marcada. Você pode alterar o que quiser. Nada é enviado até você tocar em **Enviar**.
 
-**Relatar um bug** também é uma aba própria no mesmo painel. Consulte [Falar com o suporte](get-support.md#report-a-bug).
+**Relatar um bug** também é uma aba própria no mesmo painel. Consulte [Fale com o suporte](get-support.md#report-a-bug).

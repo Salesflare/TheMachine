@@ -1,46 +1,52 @@
 ---
 title: Beveiliging en privacy
 area: security
-summary: Je eigen privé-Machine, versleutelde mail en niets wordt verstuurd zonder jouw toestemming. De korte versie, met links.
+summary: Je eigen privé-Machine, e-mail versleuteld opgeslagen en niets verstuurd zonder jouw akkoord. De korte versie, met links.
 covers:
 code: message_seal.py, next_actions.py, SECURITY.md
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 6698377d777a5338
+translated: 22b1bb1dad73d878
 ---
-## Kort gezegd
+## Kort samengevat
 
-- Je eigen Machine: een gehoste Machine draait in de EU-cloud, alleen voor jou en nooit gedeeld. Of je gebruikt hem op je eigen computer.
+- Je eigen Machine: een gehoste Machine draait alleen voor jou in de EU-cloud en wordt nooit gedeeld. Je kunt hem ook op je eigen computer draaien.
 - We lezen je e-mail niet: berichten worden versleuteld opgeslagen en onze supporttools kunnen ze niet openen.
-- Er wordt niets verstuurd zonder jouw toestemming: je Machine leest en maakt concepten, jij beslist wat de deur uitgaat. Zie [Doe het](do-it.md).
-- Niet gebruikt om AI te trainen: we hebben geen eigen AI. Je provider werkt onder jouw account en de voorwaarden van die provider.
-- Inzichten voor het team, tenzij je ze uitschakelt: af en toe een paar algemene tips, niets persoonlijks, gecontroleerd voordat ze worden verstuurd. Zie [Inzichten delen](share-learnings.md).
-- Foutrapporten, tenzij je ze uitschakelt: als er iets misgaat, het type fout en waar die in de code zit. Nooit je berichten, namen of adressen. Zie [Foutrapporten](error-reports.md).
-- Gebruiksstatistieken op een gehoste Machine: dagelijks het aantal dingen dat je hebt gedaan, zoals geopende to-do's of verstuurde e-mails, nooit de inhoud ervan. Ook wordt bijgehouden hoe snel je dashboard opent, alleen de laadtijden, op je telefoon of computer en in de app of browser.
-- Neem je gegevens mee of verwijder ze: exporteer alles via **Instellingen** › **Algemeen**, of verwijder je Machine en de back-ups ervan met één knop. Zie [Opzeggen of verwijderen](cancel-and-delete.md).
-- Onze toegang wordt bijgehouden: elke keer dat ons team het rapport of de logboeken van je gehoste Machine leest. Eigenaren en beheerders van een Fleet zien dit onder **Activiteit**. Zie [Fleets](fleet.md).
+- Er wordt niets verstuurd zonder jouw akkoord: hij leest en maakt concepten, jij bepaalt wat er wordt verstuurd. Zie [Doe het](do-it.md).
+- Je gegevens worden niet gebruikt om AI te trainen: we hebben geen eigen AI. Je provider werkt onder jouw account en diens voorwaarden.
+- Inzichten voor het team, tenzij je die uitschakelt: af en toe een paar algemene tips, niets persoonlijks, gecontroleerd voordat ze worden gedeeld. Zie [Inzichten delen](share-learnings.md).
+- Foutrapporten, tenzij je die uitschakelt: als er iets misgaat, het soort fout en waar die in de code zit. Nooit je berichten, namen of adressen. Zie [Foutrapporten](error-reports.md).
+- Gebruiksstatistieken op een gehoste Machine: dagelijkse aantallen van wat je hebt gedaan (zoals geopende to-do's of verstuurde e-mails), nooit de inhoud ervan. Ook wordt bijgehouden hoe snel je dashboard opent (alleen laadtijden, op telefoon of computer, in de app of browser).
+- Neem je gegevens mee of verwijder ze: exporteer alles via **Instellingen** › **Algemeen**, of verwijder je Machine en de back-ups met één knop. Zie [Opzeggen of verwijderen](cancel-and-delete.md).
+- Onze toegang wordt bijgehouden: elke keer dat iemand van ons team het rapport of de logboeken van je gehoste Machine bekijkt. Fleet-eigenaren en beheerders zien dit onder **Activiteit**. Zie [Fleets](fleet.md).
 
 ## Back-ups
 
-Een gehoste Machine maakt elke nacht een back-up van je gegevens. De back-up wordt op je Machine versleuteld voordat die wordt overgezet, en opgeslagen in Microsoft Azure in Nederland (EU). De laatste 7 dagelijkse, 4 wekelijkse en 3 maandelijkse back-ups worden bewaard, dus ongeveer 3 maanden. Ze worden verwijderd wanneer je Machine wordt verwijderd.
+Een gehoste Machine maakt elke nacht een back-up van je gegevens. De back-up wordt versleuteld op je Machine voordat hij die verlaat en opgeslagen in Microsoft Azure in Nederland (EU). De laatste 7 dagelijkse, 4 wekelijkse en 3 maandelijkse back-ups worden bewaard, ongeveer 3 maanden dus. Ze worden verwijderd als je Machine wordt verwijderd.
 
-Kunnen we ze openen? Ja, om een defecte Machine te herstellen: wij bewaren de sleutel apart van de back-ups. De berichten in een back-up worden nog een keer versleuteld met een tweede sleutel die we ook bewaren. Die sleutel is verzegeld en staat nooit in de back-up.
+Kunnen we ze openen? Ja, om een defecte Machine te herstellen: wij bewaren de sleutel, los van de back-ups. De berichten in een back-up worden nogmaals versleuteld met een tweede sleutel. Ook die sleutel bewaren we, verzegeld en nooit in de back-up.
 
-Wil je zelf ook een sleutel bewaren? Gebruik dan **Een herstelsleutel maken** onder **Back-up** via **Instellingen** › **Algemeen** › **Exporteren**. De sleutel wordt op je Machine gemaakt en maar één keer getoond, dus wij zien hem nooit. Vanaf die nacht kun je er je back-up en de berichten erin mee openen, zonder ons.
+Wil je ook zelf een sleutel bewaren? Gebruik dan **Een herstelsleutel maken** onder **Back-up** in **Instellingen** › **Algemeen** › **Exporteren**. De sleutel wordt op je Machine gemaakt en maar één keer getoond, zodat wij hem nooit zien. Vanaf die nacht kun je er zelf je back-up en de berichten erin mee openen, zonder ons.
 
-Back-ups zijn een vangnet. Bewaar daarom zelf een kopie van wat je niet kwijt wilt: **Alles**, via **Instellingen** › **Algemeen** › **Exporteren**. Zie [Verplaatsen naar een andere computer](moving.md).
+Bij het herstellen van een gehoste Machine blijven ook de gegevens verwijderd of uitgeschakeld die je na de back-up hebt verwijderd of uitgeschakeld. Je Machine bewaart daar een kort overzicht van, zonder inhoud, naast de back-ups. Bij het herstellen wordt dit overzicht toegepast voordat je Machine start.
 
-Zet op je eigen computer **Back-up** aan via **Instellingen** › **Algemeen** › **Exporteren**. Elke nacht wordt een versleutelde kopie opgeslagen op een andere schijf of server die jij kiest. Wij hebben geen kopie. Je ziet een herstelsleutel één keer: print hem uit of bewaar hem ergens anders dan op deze computer. Zonder die sleutel kan de back-up niet worden geopend.
+Dat overzicht bevat niet de laatste 30 minuten voordat een server verloren ging, een beperkt herstel (de keuze van support wanneer het overzicht niet volledig kan worden gebruikt) of Koppelingen die zijn verwijderd na een sleutelwijziging.
 
-Na een herstel worden instellingen die na de back-up zijn uitgeschakeld, niet opnieuw ingeschakeld. Als niet duidelijk is wat er na de back-up is veranderd, staan gekoppelde AI's uit, wachten follow-ups en inzichten op je, en vraagt **Altijd** van een Fleet je eerst om toestemming. Korte feiten gaan naar **Nooit**.
+Back-ups zijn een vangnet. Bewaar daarom zelf een kopie van wat je niet kwijt wilt: **Alles** via **Instellingen** › **Algemeen** › **Exporteren**. Zie [Verplaatsen naar een andere computer](moving.md).
 
-Ook alles wat namens jou wordt gedeeld, staat uit: delen met Team-Graph, Network, Work in the second brain, waar andere Machines naar mogen vragen, werkcontacten opzoeken en delen waarover Help wordt geraadpleegd. Er wordt niets verwijderd en Doe het blijft zoals je het hebt ingesteld. Onder **Back-up** zie je per onderdeel wat behouden bleef of werd uitgeschakeld: **Houden** of **Terugzetten**.
+Schakel op je eigen computer **Back-up** in via **Instellingen** › **Algemeen** › **Exporteren**. Elke nacht wordt een versleutelde kopie opgeslagen op een andere schijf of server die je kiest. Wij hebben geen kopie. Je ziet een herstelsleutel één keer: print hem uit of bewaar hem ergens anders dan op deze computer. Zonder die sleutel kan de back-up niet worden geopend.
 
-Een export van **Alles** met een wachtwoordzin werkt ook: bewaar die op een andere schijf en importeer hem om je gegevens te herstellen. Zie [Aan de slag](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
+Een herstel brengt nooit terug wat je na de back-up hebt verwijderd of uitgeschakeld. Als niet duidelijk is wat er na de back-up is veranderd, stopt het herstel, wordt uitgelegd waarom en verandert er niets. Als het mislukt of halverwege wordt gestopt, maakt het alle wijzigingen ongedaan. Na een crash of stroomstoring vertelt het herstel dat: verplaats de gegevensmap en probeer het herstel opnieuw.
+
+Wil je toch herstellen, voeg dan `--restricted` toe. Wat nog betrouwbaar is, wordt toegepast. Er kunnen wel dingen terugkomen die je sindsdien hebt verwijderd. Daarom worden gekoppelde AI's uitgeschakeld, wachten vervolgacties en inzichten op jou en vraagt de **Altijd**-instelling van een Fleet eerst om jouw akkoord (korte feiten gaan naar **Nooit**).
+
+Ook delen namens jou staat uit: delen met Team-Graph, de Network, werk in het second brain, wat andere Machines mogen opvragen, werkcontacten opzoeken en delen wat aan Help wordt gevraagd. Er wordt niets verwijderd en Doe het blijft zoals je het hebt ingesteld. Onder **Back-up** staat per naam wat is bewaard of uitgezet: **Houden** of **Terugzetten**.
+
+Je kunt ook een export van **Alles** met een wachtwoordzin gebruiken: bewaar die op een andere schijf en importeer hem om de gegevens te herstellen. Zie [Aan de slag](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
 ## Beveiligingsniveaus
 
-**Standaard** behoudt de huidige standaardinstellingen. **Voorzichtig** toont geen tekst in meldingen, bewaart geen logins en deelt minder. Al je geschiedenis blijft bewaard, net als bij Standaard. Een beheerder van een Werk-Fleet kan de Fleet op **Voorzichtig** zetten. Zie [Beveiligingsniveaus](security-levels.md).
+**Standaard** behoudt de instellingen van vandaag. **Voorzichtig** toont geen tekst in meldingen, bewaart geen logins en deelt minder. Je volledige geschiedenis blijft bewaard, net als bij Standaard. Een beheerder van een Werk-Fleet kan de Fleet op Voorzichtig instellen. Zie [Beveiligingsniveaus](security-levels.md).
 
 ## Inloggen
 
@@ -48,14 +54,14 @@ Voor een gehost dashboard heb je een passkey nodig, of een login met Google of M
 
 ## Koppelingen
 
-In het artikel over elke koppeling staat wat die leest en wat die kan versturen. Je kunt elke koppeling op elk moment ontkoppelen. Zie [Koppelingen](connections.md).
+In het artikel over elke koppeling staat wat die leest en kan versturen. Je kunt elke koppeling op elk moment verbreken. Zie [Koppelingen](connections.md).
 
 ## Hulp
 
-Hulp draait op je eigen Machine en kan je gegevens niet zien. Alleen het onderwerp van elke vraag wordt met het team van The Machine gedeeld, nooit wat je schrijft. Zie [Help vragen](help-chat.md#what-the-team-sees).
+Help draait op je eigen Machine en kan je gegevens niet zien. Alleen het onderwerp van elke vraag wordt naar het team van The Machine gestuurd, nooit je woorden. Zie [Help vragen](help-chat.md#what-the-team-sees).
 
-## Meer informatie
+## Meer
 
-- [Beveiliging](/security): hoe die is opgebouwd, wat ons personeel wel en niet kan zien en hoe we naar problemen zoeken.
-- [Privacyverklaring](/privacy) en [voorwaarden voor gegevensverwerking](/dpa).
+- [Beveiliging](/security): hoe de beveiliging is opgebouwd, wat ons personeel wel en niet kan zien en hoe we naar problemen zoeken.
+- [Privacyverklaring](/privacy) en [verwerkersvoorwaarden](/dpa).
 - Een beveiligingsprobleem gevonden? Bekijk het [beveiligingsbeleid](https://github.com/Salesflare/TheMachine/blob/main/SECURITY.md).

@@ -33,4 +33,4 @@ translated: cc4b227abd053022
 
 在你自己的电脑上，`assistant doctor`会检查每个来源，并说明如何解决问题。
 
-还是无法解决？请参阅[获取支持](get-support.md)。
+还是无法解决？请参阅[联系支持](get-support.md)。

@@ -1,48 +1,48 @@
 ---
-title: Hulp krijgen
+title: Hulp vragen
 area: troubleshooting
-summary: Meld een bug vanuit je dashboard, schrijf ons, of laat ons team een dag naar je Machine kijken.
+summary: Meld een bug vanaf je dashboard, schrijf ons of geef ons team een dag toegang tot je Machine.
 covers: support-bundle, support-access
 code: support.py, cli.py, dashboard.html, fleet.py
 site: Report a problem
 order: 9
-translated: 419a75e887b25e20
+translated: 7b7407ccd97daf31
 ---
 ## Schrijf ons
 
-Mail naar support@themachine.computer. Een mens antwoordt.
+Mail naar support@themachine.computer. Je krijgt antwoord van een echt persoon.
 
-Op een gehoste Machine staat onderaan het dashboard "Klopt er iets niet?", dat het formulier **Een probleem melden** van je account opent.
+Bij een gehoste Machine staat onderaan het dashboard **Gaat er iets mis?**. Daarmee open je het formulier **Een probleem melden** voor je account.
 
 ## Een bug melden
 
-Open **Help** en dan **Een bug melden**. Een foutmelding heeft ook een knop **Een bug melden**.
+Open **Help** en kies **Een bug melden**. Ook in een foutmelding staat een knop **Een bug melden**.
 
-1. Zeg wat er misging.
-2. Voeg een screenshot toe als dat helpt: **Screenshot maken** van het dashboard, of **Afbeelding toevoegen**.
-3. Laat **Supportrapport meesturen** aanstaan als dat kan. Het voegt versies, controles en recente fouten toe, zonder berichten, sleutels of adressen, en laat ons team 24 uur lang de logs en instellingen van je Machine lezen. Zie [Toegang voor support](get-support.md#support-access). Zonder vinkje gaan alleen je tekst en je screenshot mee.
-4. Tik op **Versturen**. Het formulier sluit meteen en het supportrapport volgt vanzelf.
+1. Beschrijf wat er misging.
+2. Voeg zo nodig een screenshot toe: **Screenshot maken** van het dashboard of **Afbeelding toevoegen**.
+3. Laat **Supportrapport meesturen** ingeschakeld als dat kan. Het voegt versies, controles en recente fouten toe, maar geen berichten, sleutels of adressen. Ook kan ons team 24 uur lang de logboeken en instellingen van je Machine bekijken. Lees meer over [toegang voor support](get-support.md#support-access). Als je het vinkje weghaalt, worden alleen je tekst en screenshot verstuurd.
+4. Tik op **Versturen**. Het formulier sluit meteen en het supportrapport wordt vanzelf verstuurd.
 
-Vanaf dan nemen wij het over. Een zelf gehoste Machine kan er een versturen als hij op het Network zit; schrijf ons anders.
+Daarna nemen wij het over. Een zelfgehoste Machine kan een melding versturen als hij verbonden is met het Network. Zo niet, schrijf ons dan.
 
-Je kunt je Machine ook gewoon in de chat zeggen dat er iets mis is. Hij opent dan **Een bug melden** voor je, met je eigen woorden en een korte samenvatting al ingevuld. Er gaat niets weg tot je op **Versturen** tikt.
+Je kunt ook in de chat aan je Machine vertellen dat er iets mis is. Hij opent dan **Een bug melden** voor je, met jouw tekst en een korte samenvatting ingevuld. Er wordt niets verstuurd totdat je op **Versturen** tikt.
 
-Als we een bug oplossen die je meldde en je Machine de oplossing heeft, laten we het je één keer weten: een korte regel op je dashboard en een korte e-mail. Een zelf gehoste Machine hoort het als hij op het Network zit.
+Zodra we een bug die je hebt gemeld oplossen en je Machine de oplossing uitvoert, laten we je dat één keer weten: met een korte melding op je dashboard en een korte e-mail. Een zelfgehoste Machine krijgt dit bericht zodra hij verbonden is met het Network.
 
-De regel vraagt of het nu echt werkt. Tik op **Werkt nu**, of op **Nog niet goed** om te zeggen wat er nog niet klopt, met een afbeelding als dat helpt. Dat komt bij ons binnen als een nieuwe melding, gekoppeld aan de eerste. **×** sluit de regel zonder antwoord.
+In de melding staat de vraag of alles nu echt werkt. Tik op **Werkt nu** of op **Nog niet goed** om te vertellen wat nog niet klopt. Je kunt ook een afbeelding toevoegen. Je reactie wordt een nieuwe melding voor ons, gekoppeld aan de eerste. Met **×** sluit je de melding zonder antwoord.
 
-Ben je offline, of stuurde je er veel kort na elkaar? Dan gaat je melding niet verloren. Je Machine bewaart ze en verstuurt ze later vanzelf. Tot dan staat ze onder **Wacht op verzending**.
+Geen verbinding, of meerdere meldingen achter elkaar verstuurd? Je melding gaat niet verloren. Je Machine bewaart hem en verstuurt hem later vanzelf. Tot die tijd staat hij onder **Wacht op verzending**.
 
 ## Toegang voor support
 
-Ons team kan voor je naar je Machine kijken, maar alleen als je dat toestaat. Meld je een bug met **Supportrapport meesturen** aan, dan gaat het aan als je op **Versturen** drukt. Op je eigen computer moet je Machine daarvoor [aan je account gekoppeld zijn](friends.md).
+Ons team kan je helpen door je Machine te bekijken, maar alleen als je dat toestaat. Als je een bug meldt met **Supportrapport meesturen** ingeschakeld, wordt de toegang geactiveerd zodra je op **Versturen** drukt. Op je eigen computer moet je Machine [gekoppeld zijn aan je account](friends.md).
 
-- Alleen lezen: logboeken, instellingen, versies, hoe elke koppeling synct en recente fouten, opgeschoond zoals het supportrapport. Nooit je berichten, sleutels, wachtwoorden of wie je contacten zijn.
-- Het stopt vanzelf na 24 uur. Zolang het aanstaat, toont **Instellingen**, **Beveiliging** het: **Uitzetten** stopt het nu.
-- Elke blik van ons team staat in Instellingen, **Activiteit**, met wanneer. Zie [Activiteit](activity.md).
+- Alleen-lezen: logboeken, instellingen, versies, hoe elke verbinding synchroniseert en recente fouten, opgeschoond zoals in het supportrapport. Nooit je berichten, sleutels, wachtwoorden of de namen van je contacten.
+- De toegang wordt pas ingeschakeld nadat je account dit bevestigt en wordt meteen uitgeschakeld op je Machine. Na 24 uur verloopt hij vanzelf. Zolang de toegang actief is, zie je dat onder **Instellingen**, **Beveiliging**. Met **Uitzetten** beëindig je de toegang meteen.
+- Elke keer dat ons team meekijkt, wordt dat met het tijdstip vermeld onder **Instellingen**, **Activiteit**. Lees meer over [Activiteit](activity.md).
 
 ## Vanaf je eigen computer
 
-Voer `assistant support-bundle` uit. Dat bewaart een bestand met versies, de controles van `assistant doctor`, recente logboeken en je instellingen, zonder sleutels, tokens, wachtwoorden of adressen. Kijk het door en stuur het naar wie je helpt.
+Voer `assistant support-bundle` uit. Dit slaat een bestand op met versies, de controles van `assistant doctor`, recente logboeken en je instellingen, maar zonder sleutels, tokens, wachtwoorden of adressen. Bekijk het bestand en stuur het daarna naar degene die je helpt.
 
-Voor een bug in de opensource-app open je een issue op [GitHub](https://github.com/Salesflare/TheMachine/issues), alleen met verzonnen gegevens.
+Gaat het om een bug in de opensource-app? Meld die dan via [GitHub](https://github.com/Salesflare/TheMachine/issues) en gebruik alleen verzonnen gegevens.

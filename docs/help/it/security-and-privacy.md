@@ -1,61 +1,67 @@
 ---
 title: Sicurezza e privacy
 area: security
-summary: La tua Machine privata, le email archiviate in modo criptato e niente viene inviato senza il tuo OK. In breve, con link di approfondimento.
+summary: La tua Machine privata, email archiviate in forma cifrata e nulla viene inviato senza il tuo OK. In breve, con link.
 covers:
 code: message_seal.py, next_actions.py, SECURITY.md
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 6698377d777a5338
+translated: 22b1bb1dad73d878
 ---
 ## In breve
 
-- La tua Machine: se è ospitata, funziona nel cloud dell’UE, solo per te e mai condivisa. Oppure puoi usarla sul tuo computer.
-- Non leggiamo le tue email: i messaggi sono archiviati in modo criptato e i nostri strumenti di assistenza non possono aprirli.
-- Niente viene inviato senza il tuo OK: legge e prepara bozze, ma decidi tu cosa inviare. Scopri [Fallo](do-it.md).
-- I tuoi dati non vengono usati per addestrare l’IA: non abbiamo un’IA nostra. Il tuo provider opera con il tuo account e secondo i suoi termini.
-- Gli apprendimenti per il team, a meno che tu non li disattivi: ogni tanto qualche consiglio generale, niente di personale, controllato prima di essere inviato. Scopri [Condividi gli apprendimenti](share-learnings.md).
-- Le segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, vengono inviati il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Scopri [Segnalazioni di errore](error-reports.md).
-- Statistiche di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, come le attività aperte o le email inviate, mai il loro contenuto. Viene anche misurato quanto impiega la tua dashboard ad aprirsi, solo i tempi di caricamento, da telefono o computer, nell’app o nel browser.
-- Puoi portare i tuoi dati con te o eliminarli: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i suoi backup con un solo pulsante. Scopri [Disdici o elimina](cancel-and-delete.md).
-- I nostri accessi vengono registrati: ogni volta che il nostro team legge il report o i log della tua Machine ospitata. I proprietari e gli amministratori della Fleet possono vederli in **Movimenti**. Scopri [Fleet](fleet.md).
+- La tua Machine: se ospitata, funziona nel cloud dell’UE, solo per te e mai condivisa. Oppure puoi usarla sul tuo computer.
+- Non leggiamo le tue email: i messaggi sono archiviati in forma cifrata e i nostri strumenti di assistenza non possono aprirli.
+- Nulla viene inviato senza il tuo OK: la tua Machine legge e prepara bozze, ma decidi tu cosa inviare. Vedi [Fallo](do-it.md).
+- I tuoi dati non vengono usati per addestrare l’IA: non abbiamo una nostra IA. Il tuo provider opera con il tuo account e in base ai suoi termini.
+- Apprendimenti per il team, a meno che tu non li disattivi: ogni tanto vengono raccolti alcuni consigli generali, mai informazioni personali, e li controlliamo prima di condividerli. Vedi [Condividi gli apprendimenti](share-learnings.md).
+- Segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, inviamo il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Vedi [Segnalazioni di errore](error-reports.md).
+- Conteggi di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, per esempio le attività aperte o le email inviate, mai il loro contenuto. Raccogliamo anche il tempo di caricamento della dashboard, solo per sapere quanto è veloce, su telefono o computer, app o browser.
+- Puoi portare via i tuoi dati o eliminarli: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i relativi backup con un solo pulsante. Vedi [Disdici o elimina](cancel-and-delete.md).
+- I nostri accessi vengono registrati: ogni volta che il team legge il report o i log della tua Machine ospitata. I proprietari e gli amministratori di una Fleet possono consultarli in **Movimenti**. Vedi [Fleet](fleet.md).
 
 ## Backup
 
-Una Machine ospitata crea ogni notte una copia di backup dei tuoi dati. Prima di uscire dalla tua Machine, la copia viene criptata e poi archiviata in Microsoft Azure nei Paesi Bassi (UE). Vengono conservate le ultime 7 copie giornaliere, 4 settimanali e 3 mensili, per circa 3 mesi. Vengono eliminate quando elimini la tua Machine.
+Una Machine ospitata crea ogni notte un backup dei tuoi dati. Prima di uscire dalla tua Machine, il backup viene cifrato e poi archiviato in Microsoft Azure nei Paesi Bassi (UE). Conserviamo gli ultimi 7 backup giornalieri, 4 settimanali e 3 mensili, per circa 3 mesi. Vengono eliminati insieme alla tua Machine.
 
-Possiamo aprirle? Sì, per ripristinare una Machine che non funziona: conserviamo la chiave separatamente dalle copie di backup. I messaggi contenuti in una copia di backup sono criptati una seconda volta con un’altra chiave che conserviamo anche noi, custodita separatamente e mai inclusa nella copia di backup.
+Possiamo aprirli? Sì, per ripristinare una Machine non funzionante: conserviamo la chiave separatamente dai backup. I messaggi inclusi nel backup sono cifrati una seconda volta con un’altra chiave, che conserviamo anche noi, custodita separatamente e mai inclusa nel backup.
 
-Per conservare anche una tua chiave, usa **Crea una chiave di recupero** in **Backup**, in **Impostazioni** › **Generale** › **Esporta**. La chiave viene creata sulla tua Machine e mostrata una sola volta, quindi non la vediamo mai. Da quella notte in poi, ti permette di aprire la copia di backup e i suoi messaggi senza di noi.
+Se vuoi avere anche una chiave tua, usa **Crea una chiave di recupero** in **Backup**, in **Impostazioni** › **Generale** › **Esporta**. Viene creata sulla tua Machine e mostrata una sola volta, quindi non la vediamo mai. Da quella notte in poi, ti permette di aprire il backup e i relativi messaggi senza di noi.
 
-Le copie di backup sono una rete di sicurezza, quindi conserva una copia personale di ciò che non vuoi perdere: **Tutto**, in **Impostazioni** › **Generale** › **Esporta**. Scopri [Passa a un altro computer](moving.md).
+Quando ripristini una Machine ospitata, restano eliminati anche i dati che avevi eliminato o disattivato dopo il backup. La tua Machine conserva un breve registro di queste modifiche, senza includere contenuti, accanto ai backup. Prima di avviarsi, la Machine applica il registro.
 
-Sul tuo computer, attiva **Backup** in **Impostazioni** › **Generale** › **Esporta**. Ogni notte una copia criptata viene salvata su un altro disco o su un server che scegli tu. Noi non ne conserviamo una copia. La chiave di recupero ti viene mostrata una sola volta: stampala o salvala lontano da questo computer. Senza la chiave non puoi aprire la copia di backup.
+Il registro non include le modifiche degli ultimi 30 minuti prima della perdita di un server, un ripristino limitato (scelto dal team di assistenza quando non è possibile usare tutto il registro) o le Connessioni rimosse dopo una modifica della chiave.
 
-Il ripristino non riattiva mai ciò che è stato disattivato dopo la copia di backup. Se non è possibile capire cosa è cambiato dopo il backup, le IA collegate restano disattivate, i promemoria e gli apprendimenti restano in attesa e la **Fleet di lavoro** ti chiede conferma per **Sempre** (le informazioni brevi passano a **Mai**).
+I backup sono una rete di sicurezza. Conserva quindi una copia personale di ciò che non vuoi perdere: **Tutto**, in **Impostazioni** › **Generale** › **Esporta**. Vedi [Passa a un altro computer](moving.md).
 
-Anche le condivisioni sono disattivate: la condivisione di Graph del team, il Network, il lavoro nel secondo cervello, le informazioni che le altre Machine possono chiedere, la ricerca dei contatti di lavoro e la condivisione delle domande rivolte all’assistenza. Non viene eliminato niente e Fallo resta come l’avevi impostato. Puoi vedere cosa è stato mantenuto o disattivato in **Backup**, con il nome di ciascuna voce: scegli **Tieni** o **Rimetti**.
+Se usi la tua Machine sul tuo computer, attiva **Backup** in **Impostazioni** › **Generale** › **Esporta**. Ogni notte, una copia cifrata viene salvata su un altro disco o server a tua scelta. Noi non ne conserviamo una copia. La chiave di recupero viene mostrata una sola volta: stampala o salvala lontano da questo computer. Senza la chiave non puoi aprire il backup.
 
-Puoi anche esportare **Tutto** con una passphrase, conservarlo su un altro disco e importarlo per ripristinare i dati. Scopri [Per iniziare](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
+Il ripristino non recupera mai ciò che hai eliminato o disattivato dopo il backup. Se non riesce a stabilire cosa è cambiato dopo il backup, si interrompe, spiega il motivo e non modifica nulla. Se non riesce o si interrompe a metà, annulla tutte le modifiche già applicate. Dopo un arresto anomalo o un’interruzione di corrente, il ripristino te lo segnala: sposta la cartella dei dati e riprova.
+
+Per ripristinare comunque, aggiungi `--restricted`. Verranno applicate le modifiche di cui è ancora possibile fidarsi, ma alcuni dati che hai eliminato da allora potrebbero tornare. Per questo le IA collegate vengono disattivate, le azioni successive e gli apprendimenti restano in attesa e **Sempre** per una Fleet chiede prima la tua conferma (i fatti essenziali passano a **Mai**).
+
+Anche la condivisione dei tuoi dati viene disattivata: la condivisione del Graph del team, il Network, il lavoro nel secondo cervello, le richieste che altre Machine possono inviarti, la ricerca di contatti di lavoro e la condivisione delle domande inviate ad Help. Non viene eliminato nulla e Do it resta come l’avevi configurato. In **Backup** trovi l’elenco di ciò che è stato mantenuto o disattivato, con il nome di ciascun elemento: **Tieni** o **Rimetti**.
+
+Puoi anche usare un’esportazione di **Tutto** protetta da una passphrase: conservala su un altro disco e importala per ripristinare i dati. Vedi [Per iniziare](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
 ## Livelli di sicurezza
 
-**Standard** mantiene le impostazioni predefinite attuali. **Prudente** non mostra testo nelle notifiche, non salva gli accessi e condivide meno dati. Conserva comunque tutta la cronologia, come Standard. L’amministratore di una Fleet di lavoro può impostare la Fleet su Prudente. Scopri [Livelli di sicurezza](security-levels.md).
+**Standard** mantiene le impostazioni predefinite di oggi. **Prudente** nasconde il testo nelle notifiche, non salva gli accessi e condivide meno dati. Conserva comunque tutta la cronologia, come **Standard**. L’amministratore di una Fleet di lavoro può impostare la modalità Prudente per tutta la Fleet. Vedi [Livelli di sicurezza](security-levels.md).
 
 ## Accesso
 
-Per accedere a una dashboard ospitata serve una passkey oppure l’accesso con Google o Microsoft e un codice di autenticazione.
+Per accedere alla dashboard di una Machine ospitata serve una passkey oppure l’accesso con Google o Microsoft e un codice di autenticazione.
 
 ## Connessioni
 
-L’articolo di ogni connessione spiega cosa legge e cosa può inviare. Puoi disconnettere qualsiasi connessione in qualunque momento: scopri [Connessioni](connections.md).
+L’articolo di ciascuna Connessione spiega cosa legge e cosa può inviare. Puoi disconnettere qualsiasi Connessione in qualsiasi momento: vedi [Connessioni](connections.md).
 
 ## Assistenza
 
-L’assistenza funziona sulla tua Machine e non può vedere i tuoi dati. Al team di The Machine viene inviato solo l’argomento di ogni domanda, mai le tue parole. Scopri [Chiedi aiuto](help-chat.md#what-the-team-sees).
+L’assistenza funziona sulla tua Machine e non può vedere i tuoi dati. Al team di The Machine viene inviato solo l’argomento di ogni domanda, mai il testo che scrivi. Vedi [Chiedi aiuto](help-chat.md#what-the-team-sees).
 
 ## Altro
 
 - [Sicurezza](/security): come è stata realizzata, cosa il nostro personale può e non può vedere e come cerchiamo eventuali problemi.
 - [Informativa sulla privacy](/privacy) e [termini sul trattamento dei dati](/dpa).
-- Hai trovato un problema di sicurezza? Consulta la [policy di sicurezza](https://github.com/Salesflare/TheMachine/blob/main/SECURITY.md).
+- Hai trovato un problema di sicurezza? Consulta le [norme di sicurezza](https://github.com/Salesflare/TheMachine/blob/main/SECURITY.md).

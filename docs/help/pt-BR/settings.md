@@ -11,7 +11,7 @@ Abra **Configurações** pela engrenagem na parte superior. As abas:
 
 - **Conta**: **Seus endereços** (os que contam como seus) e **Sair**, na parte superior. Em uma Machine hospedada, também ficam aqui seu plano, as faturas, o Fleet, os amigos, o login e os dados, com **Cancelar plano** e **Excluir conta** lá no fim. Em uma Machine no seu próprio computador, pareada com a Network: seu Fleet, nome de usuário, amigos e login, cada um com um link que abre essa parte da sua conta (faça login por lá), e **Excluir conta** na parte inferior. Se ainda não estiver pareada: **Entrar na Network**, na parte superior. Veja [Planos e cobrança](plans-and-billing.md).
 - **Geral**: idioma e região, este dispositivo, entrada por voz, o navegador da sua Machine, seu Fleet, exportação e importação, e a versão em uso. Sem a aba Conta, **Entrar na Network** aparece no final.
-- **Segurança**: Padrão ou Cuidadoso. Veja [Níveis de segurança](security-levels.md). Também há **Acesso de suporte** enquanto estiver ativado: veja [Falar com o suporte](get-support.md#support-access).
+- **Segurança**: Padrão ou Cuidadoso. Veja [Níveis de segurança](security-levels.md). Também há **Acesso de suporte** enquanto estiver ativado: veja [Fale com o suporte](get-support.md#support-access).
 - **Atividade**: tudo o que a The Machine fez por você, começando pelo mais recente. Veja [Atividade](activity.md).
 - **Notificações**: o que chega até você e onde, além do seu horário de trabalho. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
 - **Escrita**: assinaturas e seu jeito de escrever. Veja [Escrita](writing.md).
