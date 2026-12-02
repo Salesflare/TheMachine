@@ -1720,7 +1720,7 @@ def _timeline_people(db, row):
     return [row['id']]
 
 
-def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False):
+def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False, most=100):
     """One page of a person's, organization's or project's timeline: {'items', 'next', 'sources'}. An item is a signal
     ({'type': 'event', 'id': event id}), a card, a promise or a project's move, each with 'at' and its 'source' group
     (email, meetings, intercom, chats, cards, projects, other). source narrows it to one group; sources counts them all."""
@@ -1833,10 +1833,17 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             return current
     upcoming = sorted((i for i in items if when(i) > current), key=lambda i: (when(i), str(i['id'])))
     items = sorted((i for i in items if when(i) <= current), key=lambda i: (when(i), str(i['id'])), reverse=True)
-    offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit or 40), 100))
+    offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit or 40), most))  # most: a page's cap, 100 but for message_ids
     return {'items': items[offset:offset + limit], 'next': str(offset + limit) if len(items) > offset + limit else None,
             'upcoming': upcoming[:50] if not offset else [],
             'sources': {g: counts[g] for g in TIMELINE_GROUPS if counts[g]}, 'total': sum(counts.values())}
+
+
+def message_ids(db, node_id, most=2000, now=None):
+    """The event ids of up to `most` of a person's, organization's or project's messages, newest first: recent_messages
+    past its page of 100, for a read by person over any dates (machine/app/message_reads.py)."""
+    found = timeline(db, node_id, ('email', 'chats', 'intercom', 'other'), 0, most, now, most=most)
+    return [i['id'] for i in (found or {}).get('items', ()) if i['type'] == 'event' and i.get('kind') in MESSAGE_KINDS]
 
 
 def recent_messages(db, node_id, limit=10, now=None):

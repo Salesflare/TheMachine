@@ -91,6 +91,30 @@ def _meta(value):
     return found if isinstance(found, dict) else {}
 
 
+THREAD_KEYS = ('thread_id', 'channel_id', 'chat_id', 'conversation_id')  # message_seal.PLAIN_METADATA: matched in SQL
+
+
+def conversation_ids(db, row, start, end, limit, side=None):
+    """The ids of stored messages on row's account and kind with the same conversation key (the first of THREAD_KEYS
+    its metadata has: a mail thread, a chat, a Slack channel) from start to end, at most limit, nearest row first.
+    side 'before' or 'after': only those before or after row (by time, then id); None: all of them, newest first.
+    [] when row has no such key. Never a deleted one. A key match only: what is one thread within it (graph.thread_key)
+    and what may be shown (message_check) the caller decides on the rows it reads."""
+    meta = row['metadata'] if isinstance(row['metadata'], dict) else _meta(row['metadata'])
+    plain = next((k for k in THREAD_KEYS if meta.get(k)), None)
+    if not plain:
+        return []
+    sql = (f"SELECT id FROM events WHERE account_id=? AND kind=? AND deleted=0 AND json_extract(metadata,'$.{plain}')=? "
+           'AND occurred_at BETWEEN ? AND ?')
+    args = [row['account_id'], row['kind'], str(meta[plain]), start, end]
+    order = 'DESC'
+    if side in ('before', 'after'):
+        sign, order = ('<', 'DESC') if side == 'before' else ('>', 'ASC')
+        sql += f' AND (occurred_at{sign}? OR (occurred_at=? AND id{sign}?))'
+        args += [row['occurred_at'], row['occurred_at'], row['id']]
+    return [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*args, int(limit)))]
+
+
 WITHHELD = {'title': None, 'body': None, 'metadata': '{}'}
 
 

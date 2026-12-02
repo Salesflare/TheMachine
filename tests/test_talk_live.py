@@ -651,7 +651,8 @@ class Api(unittest.TestCase):
         self.assertEqual(self.gateway.calls[-1]['session_key'], t.SESSION_PREFIX + 'main')
         self.assertEqual((started['limit'], started['warn']), (1800, 1740))   # OpenAI allows 60 minutes
         self.assertEqual([x['name'] for x in started['tools']],
-                         ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'search', 'open_record', 'calendar', 'recall', 'machine_status',
+                         ['list_todos', 'open_todo', 'todo_details', 'find_todos', 'search', 'open_record', 'calendar', 'recall', 'read_around',
+                          'filter_messages', 'machine_status',
                           'ask_chat', 'create_todo', 'do_it', 'todo_action', 'undo_last_action', 'ask_machine', 'read_draft',
                           'ask_to_send', 'ask_to_send_all', 'send_answer', 'send_status', 'undo_send', 'report_bug', 'end_talk'])
         action = [x for x in started['tools'] if x['name'] == 'todo_action'][0]['parameters']['properties']['action']['enum']

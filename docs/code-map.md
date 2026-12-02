@@ -138,6 +138,11 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/app/page_watch.py` (`PageWatchApp`): Watch a page from the owner's own main chat (`page_watch`, the
     bridge's `assistant_page_watch`): list, add and remove Web page connections (`connectors/web_page.py`) with
     Settings' own connect steps.
+  - `machine/app/message_reads.py` (`MessageReadsApp`): the read-only `read_around` (the messages just before and
+    after one in its conversation) and `filter_messages` (messages by person, sender, days, channel, kinds, conversation
+    and words; fixed parameters, no SQL from a model) for the bridge's `assistant_signals` and Talk. Every row passes
+    connected AIs' gates (message kinds only, the chosen accounts and area, `message_check`, `knowledge.held`); bounded
+    in rows and characters.
   - `machine/store/done_checks.py` with `machine/app/done_checks.py` (`DoneChecksApp`): a waiting to-do whose done when
     a public page will show (`suggestions.done_check`, sealed) has that page read when its time to chase comes, before
     it comes back: shown, it is checked (below); not there or unread, it comes back as before. Read only.
