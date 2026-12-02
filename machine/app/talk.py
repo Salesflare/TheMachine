@@ -43,8 +43,9 @@ import timeutil
 def known_addresses(db, addresses):
     """{address: "Name <address>"} for the addresses the owner knows by that exact address, not by the person it joined
     in the Graph (a name seen on one message joins identities, so an outsider can land on a contact's person):
-    - mail the owner sent that started a thread, with the address in its To (a reply or reply-all only answers whoever
-      wrote, so an outsider who put themselves in Cc isn't known by it)
+    - mail the owner sent that started a thread, with the address in its To: its In-Reply-To kept and empty, and nothing
+      earlier in its thread, deleted or not (a reply or reply-all only answers whoever wrote, so an outsider who put
+      themselves in Cc isn't known by it; a source that doesn't keep In-Reply-To never counts)
     - the owner added the address in Edit, or added it as a person (manual_nodes)
     - the owner merged it into a person (graph_merges, source owner)
     The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
@@ -61,13 +62,16 @@ def known_addresses(db, addresses):
                 "SELECT 1 FROM graph_merges WHERE same=1 AND source='owner' AND ?1 IN (a,b) LIMIT 1", (identifier,)).fetchone()
             if not known:
                 for row in db.execute(
-                        "SELECT account_id,occurred_at,json_extract(metadata,'$.to') AS too,json_extract(metadata,'$.thread_id') AS thread FROM events e "
+                        "SELECT account_id,occurred_at,metadata,json_extract(metadata,'$.thread_id') AS thread FROM events e "
                         f"WHERE e.deleted=0 AND e.kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) AND {mail_cleanup._BY_OWNER.format('e')} "
                         "AND instr(lower(json_extract(e.metadata,'$.to')),?)>0", (*mail_cleanup.MAIL_KINDS, address)):
-                    if address not in {_address(x) for x in re.split(r'[,;]', str(row['too'] or ''))} or not row['thread']:
+                    m = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
+                    # a starter answers nothing: In-Reply-To kept and empty (a source that doesn't keep it never counts)
+                    if 'in-reply-to' not in m or str(m['in-reply-to'] or '').strip() or not row['thread'] \
+                            or address not in {_address(x) for x in re.split(r'[,;]', str(m.get('to') or ''))}:
                         continue
-                    if not db.execute("SELECT 1 FROM events WHERE account_id=? AND deleted=0 AND json_extract(metadata,'$.thread_id')=? "
-                                      'AND occurred_at<? LIMIT 1', (row['account_id'], row['thread'], row['occurred_at'])).fetchone():
+                    if not db.execute("SELECT 1 FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? AND occurred_at<? LIMIT 1",
+                                      (row['account_id'], row['thread'], row['occurred_at'])).fetchone():   # deleted ones too
                         known = True
                         break
             if not known:

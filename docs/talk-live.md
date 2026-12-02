@@ -269,7 +269,7 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    after texts (`doc_writes.spoken_parts`). `readback.missing` checks the voice's own lines on what matters, not on
    exact wording: every To (name, first name or address, its separators in any language: "at", "punt", "arobase");
    every Cc and Bcc in its own right, apart from the To and the text (by name only an address the owner knows by
-   itself: one they started a mail thread with in To, added in Edit or as a person, or merged themselves, handed as
+   itself: one they started a mail thread with in To (In-Reply-To kept and empty), added in Edit or as a person, or merged themselves, handed as
    "Name <address>" by `known_addresses`, never by the person a same-name join put it on or a reply-all; any other
    address with its domain and ending, as a sender picks their own name); every file in its own right (the
    words of its name; only a name with no words of its own, like IMG_1234 or scan.pdf, by its kind); every number

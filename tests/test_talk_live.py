@@ -1184,7 +1184,7 @@ class Api(unittest.TestCase):
         with self.store.connect() as db:
             mail = db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) '
                               "VALUES('w','m2','gmail.message',?,'Re: Hello','',?,'h',?,1)",
-                              (a.now(), json.dumps({'from': 'Owner <owner@example.com>', 'to': 'Sam Lane <sam@example.org>', 'from_me': True, 'labels': ['SENT'], 'thread_id': 'new'}), a.now())).lastrowid
+                              (a.now(), json.dumps({'from': 'Owner <owner@example.com>', 'to': 'Sam Lane <sam@example.org>', 'from_me': True, 'labels': ['SENT'], 'thread_id': 'new', 'in-reply-to': ''}), a.now())).lastrowid
             db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)', ('email:sam@example.org', mail, a.now()))
         handed, sent = self.read_and_yes(said, **self.EXTRA)
         self.assertEqual(handed['draft']['cc'], ['Sam Lane <sam@example.org>'])
