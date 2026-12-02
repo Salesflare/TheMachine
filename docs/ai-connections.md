@@ -335,7 +335,9 @@ through `Store.events` (never deleted messages), in the connection's area. Never
 
 - anything that is not a message (calendar, transcripts, notices);
 - one-time codes and sign-in links, in the words and languages the run journal's scrubber knows (`ai_access.has_code`; never a
-  zip, order or promo code, nor a meeting's passcode next to its Meeting ID or link, which alone is replaced): the text and
+  zip, order or promo code, nor a flight's, hotel's or booking's confirmation code, nor a meeting's passcode next to its
+  Meeting ID or link, which alone is replaced; a "confirmation code" or "enter the code" counts only as digits, the latter
+  only with sign-in or account words near it): the text and
   the subject are replaced, as the chat sources do when they store one;
 - messages of an Only you board or project (`graph.hidden_event_ids`);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);

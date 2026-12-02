@@ -288,19 +288,26 @@ def _one_time(between):
     return not {w.casefold().strip('.,') for w in between.split()} & _NOT_ONE_TIME
 
 
-# "Enter this code: 482913", "Use 482913 to sign in", "Slack confirmation code: 482-913" (a booking's, an order's or a
-# reservation's confirmation code is not one: _one_time on the words before it)
-_ENTER = re.compile(r'(?<!\w)((?:enter|type|input)\s+(?:this|the|your|following)?\s*(?:one[ -]time\s+)?code\s*(?:is|:|-)?\s*)(' + _CODE + r')', re.I)
-_USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _CODE + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify|confirm|continue|finish signing))', re.I)
-_CONFIRM = re.compile(r'(?<![\w-])((?:[\w-]+\s+){0,3})(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _CODE + r')', re.I)
-_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif', 'to confirm', 'to continue',
-               'to finish')  # a one-time code's name or its use has one of them
+# "To sign in, enter this code: 482913", "Use 482913 to sign in", "Slack confirmation code: 482-913": digits only, as a
+# travel or order confirmation ("QX7Z29", or after a flight's, hotel's or booking's words) and "the code 4711 on the
+# invoice" are not sign-in codes. Enter and Use need a sign-in word near them (_SIGN_IN, 80 characters either side).
+_DIGITS = r'(?<![\w-])(?:\d{3}[ -]\d{3}|\d{4,8})(?![\w-]|[ .,/:]\d)'
+_ENTER = re.compile(r'(?<!\w)((?:enter|type|input)\s+(?:this|the|your|following)?\s*(?:one[ -]time\s+)?code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _DIGITS + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify))', re.I)
+_CONFIRM = re.compile(r'(?<![\w-])(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_SIGN_IN = re.compile(r'(?i)sign[ -]?in|log[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat')
+_TRAVEL = re.compile(r'(?i)(?<!\w)(?:booking|booked|order|reservation|flight|hotel|trip|itinerary|airline|check-in|stay|ticket)s?(?!\w)')
+_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif')  # a one-time code's name or its use has one of them
+
+
+def _near_words(pattern, text, start, end, reach=80):
+    return pattern.search(text[max(start - reach, 0):end + reach]) is not None
 
 # A meeting's passcode ("Meeting ID: 812 3344 5566 Passcode: 482913", or next to a zoom.us link) is not a sign-in code:
 # a connected AI reads the invite without it (without_meeting_passcodes), the rest as written
 _MEETING = re.compile(r'(?i)meeting\s+(?:id|number)|zoom\.us/|teams\.microsoft\.com/|teams\.live\.com/|meet\.google\.com/|'
                       r'webex\.com/|gotomeeting\.com/|whereby\.com/|join\.skype\.com/')
-_MEETING_PASSCODE = re.compile(r'(?i)(?<!\w)((?:meeting\s+)?pass[ -]?code|meeting\s+password)(\s*(?:is\s+|[:=#]\s*)?)([^\s,;()<>]{3,32})')
+_MEETING_PASSCODE = re.compile(r'(?i)(?<!\w)((?:meeting\s+)?pass[ -]?code|meeting\s+password)(\s*(?:is\s+|[:=#]\s*)?)(\d{3}[ -]\d{3}(?!\d)|[^\s,;()<>]{3,32})')
 
 
 def without_meeting_passcodes(value):
@@ -382,9 +389,9 @@ def _codes(part):
     part = _CODE_AFTER.sub(lambda m: m.group(1) + m.group(2) + mark(CODE), part)
     part = _CODE_BEFORE.sub(lambda m: mark(CODE) + m.group(2) if _one_time(m.group(3)) else m.group(0), part)
     part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
-    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE), part)
-    part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)
-    return _CONFIRM.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if _one_time(m.group(1)) else m.group(0), part)
+    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end()) else m.group(0), part)
+    part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)  # its own words say what it is for
+    return _CONFIRM.sub(lambda m: m.group(0) if _TRAVEL.search(m.string[max(m.start() - 80, 0):m.start()]) else m.group(1) + mark(CODE), part)
 
 
 def _near(text, words, before, after, step):

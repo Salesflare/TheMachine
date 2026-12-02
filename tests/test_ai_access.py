@@ -1737,11 +1737,27 @@ class Codes(unittest.TestCase):
             self.assertTrue(ai_access.has_code(text), text)
 
     def test_more_ways_a_sign_in_code_is_said(self):
-        for text in ('Use 482913 to sign in', 'Enter this code: 482913', 'Slack confirmation code: 482-913'):
+        for text in ('Use 482913 to sign in', 'To sign in to your account, enter this code: 482913',
+                     'Slack confirmation code: 482-913', 'Slack confirmation code: 482913'):
             self.assertTrue(ai_access.has_code(text), text)
             self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
-        for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913'):
+        for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
+                     'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order'):
             self.assertFalse(ai_access.has_code(text), text)
+
+    def test_travel_confirmations_stay_readable(self):
+        for title, body, code in (('Your flight to Lisbon', 'Your confirmation code is QX7Z29. Check in online.', 'QX7Z29'),
+                                  ('Your flight to Lisbon', 'Your flight is booked. Your confirmation code: 84729183', '84729183'),
+                                  ('Hotel Aurora, 3 nights', 'Hotel Aurora: your confirmation code is 4711. See you Friday.', '4711')):
+            self.assertFalse(ai_access.has_code(title, body), body)
+            self.assertIn(code, ai_access.readable(body))
+            self.assertIn(code, ai_access.journal_scrub.text(body), 'the run journal keeps it too')
+
+    def test_a_spaced_meeting_passcode_never_reaches_an_ai(self):
+        invite = 'Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482 913'
+        self.assertFalse(ai_access.has_code('Weekly sync', invite))
+        for part in ('482', '913'):
+            self.assertNotIn(part, ai_access.readable(invite).split('Passcode:')[1])
 
     def test_a_meeting_passcode_is_not_a_sign_in_code(self):
         invite = ('Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482913 '
