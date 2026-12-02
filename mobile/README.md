@@ -198,7 +198,12 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    another tap asks again, unless the phone was set up again while that upload was on its way (a newer token stays).
    Each tap on the page (Allow notification access, or Try again while it waits for the phone) gets a new token in
    place of the old one, so setting up again after **Remove** never needs a reinstall, and a new token's first
-   upload goes at once.
+   upload goes at once. On a hosted Machine the uploads go to its slug host (`<slug>.app.themachine.computer`), never
+   its name: a name can pass to another account, a slug never does. The app asks for it at `GET /_machine/upload-host`
+   on the dashboard's address with the WebView's sign-in (`UploadHost`): at the first upload after a tap, and for a
+   phone paired by an earlier version at its next upload, again at most hourly until it has one (signed out, or a
+   cloud without the route). Only `{"host": "<one label>.app.themachine.computer"}` is taken, kept with the Machine it
+   is for; until then, and on a Machine of the owner's own (never asked), uploads go to the saved address.
 
 Each notification's app, account line, title and text reach the Machine as they are. There, one-time codes are
 replaced before anything is kept, and the text is sealed like every message. Nothing a notification says is logged on

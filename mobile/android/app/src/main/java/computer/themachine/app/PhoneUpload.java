@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * (X-Phone-Token), both, as phone_app.accept checks them. A JobScheduler job that needs a network, so Android runs it
  * when it allows (Doze's windows) and backs off when the Machine can't be reached. Once an hour it says the phone is
  * still there, with an empty batch, and whether Android's notification access is off. Nothing it sends is logged.
+ * A hosted Machine's uploads go to its slug host, never its name, once the app has it (uploadUrl, UploadHost).
  *
  * One run at a time (RUNNING): the jobs can start together (after Doze, or when the network is back), and a second
  * run asks the first to go on (AGAIN) instead of sending the same lines. Sent lines leave the queue by their content.
@@ -90,7 +91,8 @@ public class PhoneUpload extends JobService {
     /** Keeps the token the Machine gave, only for the Machine the owner said yes to (notifications or calls). */
     static boolean keep(Context c, String token, String device, String machine) {
         if (!linked(c, machine)) return false;
-        PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null);
+        // upload_tried cleared: the first upload, seconds from now with the owner's sign-in fresh, asks for the upload host
+        PhoneLink.put(c, "token", token, "device", device, "machine", machine, "ended", null, "batch", null, "upload_tried", null);
         heartbeat(c);
         now(c);
         return true;
@@ -104,12 +106,31 @@ public class PhoneUpload extends JobService {
         if (from.equals(PhoneLink.get(c, "calls"))) PhoneLink.put(c, "calls", to);
         if (from.equals(PhoneLink.get(c, "calls_machine"))) PhoneLink.put(c, "calls_machine", to);
         if (from.equals(PhoneLink.get(c, "calls_off"))) PhoneLink.put(c, "calls_off", to);
+        if (from.equals(PhoneLink.get(c, "upload_for"))) PhoneLink.put(c, "upload_for", to); // its slug host is still its own
+    }
+
+    /** Where this phone's uploads go (UploadHost): for a hosted Machine its slug host, asked for once it has none (the
+     *  first upload after pairing, and a phone paired by an earlier version at its next upload), at most once an hour
+     *  while the answer is no host; until then, and for a Machine of the owner's own, the saved Machine's address. */
+    static String uploadUrl(Context c, String machine, String path) {
+        String saved = UploadHost.saved(machine, PhoneLink.get(c, "upload_host"), PhoneLink.get(c, "upload_for"));
+        long now = System.currentTimeMillis();
+        if (UploadHost.due(machine, saved, PhoneLink.time(c, "upload_tried"), now)) {
+            PhoneLink.put(c, "upload_tried", now);
+            String host = UploadHost.parse(machine, MachinePushService.request(c, UploadHost.askUrl(machine), null, null, null));
+            if (host != null && machine.equals(MachinePushService.machine(c))) {
+                PhoneLink.put(c, "upload_host", host, "upload_for", machine, "upload_tried", null);
+                saved = host;
+            }
+        }
+        return UploadHost.url(machine, saved, path);
     }
 
     /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there), and
      *  then the yes to calls and where reading them stood too: the calls screen asks again. */
     static void forget(Context c, boolean ended) {
-        PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null, "calls_off", null);
+        PhoneLink.put(c, "token", null, "machine", null, "batch", null, "ended", ended ? Boolean.TRUE : null, "calls_off", null,
+            "upload_host", null, "upload_for", null, "upload_tried", null);
         PhoneQueue.clear(c);
         if (ended) CallLogReader.unlink(c);
         JobScheduler scheduler = c.getSystemService(JobScheduler.class);
@@ -197,8 +218,10 @@ public class PhoneUpload extends JobService {
 
     /** Batches until the queue is empty: true to try again later with backoff. */
     private static boolean send(Context c) {
-        String token = token(c), url = PushText.route(MachinePushService.machine(c), "api/phone/notifications");
-        if (token == null || url == null) return false;
+        String token = token(c), machine = MachinePushService.machine(c);
+        if (token == null || machine == null) return false;
+        String url = uploadUrl(c, machine, "api/phone/notifications");
+        if (url == null) return false;
         Boolean calls = sendCalls(c, url, token);
         if (calls != null) return calls;
         int max = Math.max(1, Math.min(PhoneNotes.BATCH_MAX, PhoneLink.number(c, "batch", PhoneNotes.BATCH_MAX)));

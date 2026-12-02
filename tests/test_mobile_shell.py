@@ -180,6 +180,23 @@ class MobileShellTest(unittest.TestCase):
         self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
         self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))
 
+    def test_uploads_go_to_the_slug_host_never_built_from_the_name(self):
+        """A hosted Machine's name can pass to another account, its slug never: the phone uploads to the slug host the
+        cloud gave its signed-in owner (UploadHost, unit tests in UploadHostTest, which CI doesn't run). Every upload
+        address comes from PhoneUpload.uploadUrl; pairing asks at once, and another Machine or a removed phone drops it."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        upload = (app / 'PhoneUpload.java').read_text()
+        self.assertNotIn('PushText.route(', upload)
+        self.assertIn('String url = uploadUrl(c, machine, "api/phone/notifications");', upload)
+        self.assertEqual(upload.count('post(url, token,'), 2)  # notifications and calls, both to that url
+        keep = re.search(r'static boolean keep\(.*?\n    \}', upload, re.S)[0]
+        self.assertIn('"upload_tried", null', keep)
+        forget = re.search(r'static void forget\(.*?\n    \}', upload, re.S)[0]
+        for key in ('"upload_host", null', '"upload_for", null', '"upload_tried", null'):
+            self.assertIn(key, forget)
+        self.assertIn('PhoneLink.put(c, "upload_for", to)', re.search(r'static void moved\(.*?\n    \}', upload, re.S)[0])
+        self.assertTrue((MOBILE / 'android/app/src/test/java/computer/themachine/app/UploadHostTest.java').exists())
+
     def test_a_calls_only_phone_keeps_sending_after_a_restart(self):
         """The hourly run and the call log's watch don't outlive a restart of the phone. NotificationReader's reconnect
         sets them again for notifications; a calls-only phone has no listener, so CallLogReader.revive does, when the
@@ -482,11 +499,13 @@ class IOSNotifications(unittest.TestCase):
         self.assertRegex(manifest, r'android:name="\.NotificationReader"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"')
         self.assertRegex(manifest, r'android:name="\.PhoneUpload"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"\s+android:exported="false"')
         self.assertIn('android:allowBackup="false"', manifest)
-        for name in ('NotificationReader', 'PhoneNotes', 'PhoneQueue', 'PhoneUpload', 'PhoneLink'):
+        for name in ('NotificationReader', 'PhoneNotes', 'PhoneQueue', 'PhoneUpload', 'PhoneLink', 'UploadHost'):
             java = (app / f'{name}.java').read_text()
             self.assertNotRegex(java, r'\bLog\.|printStackTrace|System\.(out|err)', name)
         upload = (app / 'PhoneUpload.java').read_text()
-        self.assertIn('PushText.route(MachinePushService.machine(c), "api/phone/notifications")', upload)
+        # the saved Machine's https address, or its slug host (test_uploads_go_to_the_slug_host_never_built_from_the_name)
+        self.assertIn('uploadUrl(c, machine, "api/phone/notifications")', upload)
+        self.assertIn('String route = PushText.route(machine, path);', (app / 'UploadHost.java').read_text())
         self.assertIn('setInstanceFollowRedirects(false)', upload)
         self.assertIn('"X-Phone-Token"', upload)
         # the token and the queue live where no backup or move to a new phone takes them; not in SharedPreferences

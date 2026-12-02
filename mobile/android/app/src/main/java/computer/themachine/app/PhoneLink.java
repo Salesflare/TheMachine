@@ -14,8 +14,9 @@ import org.json.JSONObject;
  * The phone's link to its Machine for notifications, in one small file in the app's storage that is never backed up
  * or moved to a new phone (noBackupFilesDir): the token and device id the Machine gave (www/inject.js,
  * phone_notifications_register), the Machine they are for, the Machine the owner said yes to on the app's own screen
- * (consent: one Machine, never carried to another), ended (removed on the Machine: only a tap asks again) and the batch
- * size the Machine last took.
+ * (consent: one Machine, never carried to another), ended (removed on the Machine: only a tap asks again), the batch
+ * size the Machine last took and, for a hosted Machine, the host its uploads go to (UploadHost: upload_host, the
+ * Machine it was given for in upload_for, and when it was last asked for in upload_tried).
  */
 final class PhoneLink {
 
@@ -43,6 +44,12 @@ final class PhoneLink {
     static int number(Context c, String key, int fallback) {
         synchronized (LOCK) {
             return read(c).optInt(key, fallback);
+        }
+    }
+
+    static long time(Context c, String key) {
+        synchronized (LOCK) {
+            return read(c).optLong(key, 0L);
         }
     }
 
