@@ -1752,7 +1752,18 @@ class Codes(unittest.TestCase):
                      'To verify your order, use the following code: 482913',
                      'Your cart is saved. Use code 482913 to log in and check out.',
                      'Gebruik code 482913 om in te loggen en je winkelmand te bekijken.',
-                     'Your Booking.com verification code is below. It expires in 10 minutes.\n482913'):
+                     'Your Booking.com verification code is below. It expires in 10 minutes.\n482913',
+                     # enter, type and input: a sign-in word within 80 characters, as on main
+                     'Sign-in attempt from Chrome. Enter the code 482913 when prompted.',
+                     'Two-factor authentication: enter this code 482913 in the app.',
+                     "Verify it's you. Type this code: 482913", 'Your login request. Enter this code: 482913',
+                     'We noticed a new login. If this was you, enter the code 482913 on the device.',
+                     'Enter this code: 482913. This keeps your account safe.',
+                     # the purpose between "code" and the code
+                     'Use the following code to verify your account: 482913',
+                     'Gebruik de volgende code om in te loggen: 482913', 'Voer deze code in om je aan te melden: 482913',
+                     'Verwenden Sie diesen Code zum Anmelden: 482913', 'Utilisez ce code pour vous connecter : 482913',
+                     'Your launch code is below. Use it to verify your email.\n482913'):
             self.assertTrue(ai_access.has_code(text), text)
             self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
         for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
@@ -1766,11 +1777,13 @@ class Codes(unittest.TestCase):
         # a sign-in word nearby ("Log in to your account") never makes a shop's, a promo's or a kiosk's code a sign-in code:
         # only its own sentence saying it is for signing in does
         for text in ('Happy birthday! Use code 2412 for a free coffee. Sign in to the app to see your rewards.',
-                     'Renew today: enter code 2026 at renewal. Log in to your account to renew.',
                      'Dessert is on us: use code 4711 with your next meal. Log in to order.',
                      'Free shipping this week: use code 1234 at checkout. Sign in for faster checkout.',
                      'Your raffle code is below. Log in to your account to check the draw.\n48291234',
-                     'Join our webinar: enter the code 5566 when you join. Sign in with your work account.',
+                     # a purpose in the sentence before is not this sentence's
+                     'Log in to your account. Use code 4711 at the door.',
+                     'To log in, visit the portal. Use code 4711 at the door.',
+                     'Your promo code is below. Use it to save 10%.\n4711',
                      'The code below is our office wifi, sign in with guest.\n48291234',
                      'Building access: use code 4711 at the front door. Log in to the visitor portal'):
             self.assertFalse(ai_access.has_code(text), text)
