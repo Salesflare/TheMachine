@@ -80,7 +80,8 @@ your address** with **Set up** ([Pairing](#pairing)) or the address's state, whi
 Each AI that connects is one connection, with:
 
 - **Access**: Off, Read, or Read & edit (stored as `draft`, its old name). Changed in Settings at any time: the next
-  call uses it, nothing reconnects.
+  call uses it, nothing reconnects. Off also ends its sign-ins, codes and event subscriptions, as **Turn off now**
+  does: turned on again, the AI signs in again.
 - **Area**: Work, Personal or both (the choice shows only when the Machine has both). As on to-dos
   (`suggestion_scope`): to-dos by their accounts, promises in the area the review placed them, else by their account
   (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
@@ -106,7 +107,9 @@ of the registration is the account's callback for that app) folds any earlier co
 just approved (`ai_access.fold`): its activity and Graph changes move over, Undo included, and the connection goes,
 after what it had is kept in `ai_folded`. Its sign-ins keep working, now under the approved one, with its access and
 never past its end: the same app signed in from a second place (another account of it, another device) stays
-connected instead of dropping at its next refresh. Its unused codes go; its registration goes once its last sign-in
+connected instead of dropping at its next refresh. That holds only when the earlier one was on, not expired, and
+allowed at least the approved access, area and Messages (`ai_access._covers`); otherwise its sign-ins and event
+subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go; its registration goes once its last sign-in
 has ended (`prune`, or **Remove**). **Turn off now** ends them all. The approved one keeps
 exactly the access, area, expiry and Messages the owner picked: a fold never widens or narrows it. Connections from
 before this fold once at start (`fold_duplicates`, from `ensure`): per app the one that still works and was approved
@@ -436,7 +439,8 @@ one more client of it.
 - `GET /oauth/authorize`: the owner's own page, behind the dashboard's sign-in (Tailscale on a self-hosted Machine, the
   account's two-factor sign-in on a hosted one). It needs `code_challenge` with `S256` and an exact `redirect_uri`;
   `resource`, when given, must be this Machine's `/mcp`. It shows the AI (known ones by where they send back: claude.ai,
-  chatgpt.com, cursor, gbrain.io; any other as "unverified" with its address), and the owner picks the access, the
+  chatgpt.com, gbrain.io, and exactly the `cursor`, `vscode` and `vscode-insiders` schemes; any other as "unverified"
+  with its address), and the owner picks the access, the
   area, Messages and the expiry, then **Connect** or **Cancel**. Posting it needs the dashboard's own origin and its CSRF
   token.
 - `POST /oauth/token`: `authorization_code` with the `code_verifier` (checked against the challenge, constant time), the
@@ -472,7 +476,8 @@ answer 405). Methods: `initialize`, `ping`, `tools/list`, `tools/call`, and `eve
 - A 2.0 request says so in the status too: 404 for a method it doesn't have, 400 for a version it doesn't speak
   (-32022, with the versions it does) and for a header that disagrees with the body (-32020: `MCP-Protocol-Version`,
   `Mcp-Method`, and `Mcp-Name` on `tools/call`, Base64 sentinel decoded). A header left out is let through. A legacy
-  answer is always 200, as before.
+  answer is always 200, as before. A JSON-RPC batch that sends `Mcp-Method`, `Mcp-Name` or a 2.0
+  `MCP-Protocol-Version` is refused whole (400, -32020); each call in any other batch is checked as a single one.
 
 - Without a valid token it answers 401 with `WWW-Authenticate: Bearer
   resource_metadata="<base>/.well-known/oauth-protected-resource/mcp"`, which is how Claude and ChatGPT find the sign-in.

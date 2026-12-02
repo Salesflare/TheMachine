@@ -89,11 +89,13 @@ It still can't send anything, and its changes show in **Activity** with **Undo**
 
 ## In Settings
 
-Open **Settings**, **Apps** to see each AI that connected, once, with its access, area, end date and last use. **Messages** turns on and off right there. Press **Change** to change its access, its area or how long it lasts. The next call uses it. **Activity** lists every call, refused ones too. **Turn off now** pauses it: every sign-in ends, its history stays. **Remove** takes it away with its history.
+Open **Settings**, **Apps** to see each AI that connected, once, with its access, area, end date and last use. **Messages** turns on and off right there. Press **Change** to change its access, its area or how long it lasts. The next call uses it. Access **Off** also ends every sign-in, so the AI signs in again after you turn it back on.
+
+**Activity** lists every call, refused ones too. **Turn off now** pauses it: every sign-in ends, its history stays. **Remove** takes it away with its history.
 
 **Activity** keeps the details of each call for 90 days. A bare line per call stays for good, also after **Remove**: when, which connection, what kind of call, the outcome and the access it had. It holds nothing the AI read or wrote.
 
-When you sign in to the same AI again, the new approval replaces the earlier one. Where that AI was already signed in, it stays connected with the new access. An AI you use stays signed in until the end date; one unused for 90 days asks you to sign in again.
+When you sign in to the same AI again, the new approval replaces the earlier one. Where that AI was already signed in, it stays connected with the new access, unless the earlier one was off, expired or allowed less: then that sign-in ends. An AI you use stays signed in until the end date; one unused for 90 days asks you to sign in again.
 
 An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long, and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
 

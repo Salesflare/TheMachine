@@ -273,6 +273,13 @@ class Authorize(Base):
             self.assertFalse(ai_access.label({'name': 'Claude'}, uri)[1], uri)
         self.assertEqual(ai_access.label({'name': 'x'}, CLAUDE), ('Claude', True, 'claude.ai'))  # the private address: as before
 
+    def test_only_the_known_app_schemes_themselves_show_as_verified(self):
+        for uri, name in (('cursor://anysphere.cursor-mcp/oauth/callback', 'Cursor'), ('vscode://vscode.github-authentication/cb', 'VS Code'),
+                          ('vscode-insiders://vscode.github-authentication/cb', 'VS Code')):
+            self.assertEqual(ai_access.label({'name': 'x'}, uri)[:2], (name, True), uri)
+        for uri in ('cursor.attacker://cb', 'vscode.evil://x/cb', 'cursorx://x/cb', 'vscodex://x/cb'):
+            self.assertEqual(ai_access.label({'name': 'Desk agent'}, uri)[:2], ('Desk agent', False), uri)
+
     def test_cancel_goes_back_with_access_denied_and_makes_nothing(self):
         _, client = self.register()
         _, challenge = pkce()
@@ -438,16 +445,24 @@ class Calls(Base):
             self.assertEqual(db.execute("SELECT count(*) FROM suggestions WHERE dedupe_key LIKE 'ai:%'").fetchone()[0], 0)
 
     def test_the_level_is_read_at_every_call(self):
-        _, tokens = self.signed_in('read')
+        client, tokens = self.signed_in('read')
         with self.db() as db:
             cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
         self.app.action('ai_change', {'id': cid, 'level': 'draft'}, owner_dashboard=True)
         error, made = self.tool(tokens['access_token'], 'create_todo', text='Call Sam about the renewal')
         self.assertFalse(error, made)
-        self.app.action('ai_change', {'id': cid, 'level': 'off'}, owner_dashboard=True)
-        error, text = self.tool(tokens['access_token'], 'list_todos')
-        self.assertTrue(error)
-        self.assertIn('is off', text)
+        with self.db() as db:  # an unused code and a webhook subscription, to see that Off ends them too
+            db.execute("INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at) VALUES('h',?,'c','u','x','2999-01-01')", (cid,))
+        with patch.object(ai_access.ai_events, 'end') as ended:
+            self.app.action('ai_change', {'id': cid, 'level': 'off'}, owner_dashboard=True)
+        ended.assert_called_once()
+        self.assertEqual(self.call(tokens['access_token'], 'ping')[0], 401)  # Off ends its sign-ins, as Turn off now
+        self.assertEqual(self.token({'grant_type': 'refresh_token', 'refresh_token': tokens['refresh_token'], 'client_id': client['client_id']})[0], 400)
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM ai_codes WHERE connection_id=?', (cid,)).fetchone()[0], 0)
+        self.app.action('ai_change', {'id': cid, 'level': 'draft'}, owner_dashboard=True)  # on again: no old sign-in comes back
+        self.assertEqual(self.call(tokens['access_token'], 'ping')[0], 401)
+        self.assertEqual(self.token({'grant_type': 'refresh_token', 'refresh_token': tokens['refresh_token'], 'client_id': client['client_id']})[0], 400)
 
     def test_turn_off_now_revokes_every_token(self):
         client, tokens = self.signed_in()
@@ -689,6 +704,31 @@ class Calls(Base):
         with self.db() as db:
             ai_access.remove(db, kept['id'])
             self.assertEqual(db.execute('SELECT count(*) FROM ai_clients').fetchone()[0], 0)
+
+    def test_a_fold_never_revives_or_widens_an_earlier_sign_in(self):
+        back = ai_access.OFFICIAL_CALLBACK + 'claude'
+        refresh = lambda client, tokens: self.token({'grant_type': 'refresh_token', 'refresh_token': tokens['refresh_token'],  # noqa: E731
+                                                     'client_id': client['client_id']})[0]
+        for narrower in ({'level': 'read'}, {'area': 'work'}, {'level': 'off'}, {'expires_at': '2020-01-01T00:00:00+00:00'}):
+            with self.db() as db:
+                for table in ('ai_tokens', 'ai_codes', 'ai_connections', 'ai_clients'):
+                    db.execute(f'DELETE FROM {table}')
+            first, old = self.sign_in_at(back, level='draft', area='both')
+            with self.db() as db:  # stored as it was before the owner approved the second sign-in
+                db.execute(f"UPDATE ai_connections SET {', '.join(k + '=?' for k in narrower)}", tuple(narrower.values()))
+            second, new = self.sign_in_at(back, level='draft', area='both')
+            self.assertEqual(self.call(old['access_token'], 'ping')[0], 401, narrower)
+            self.assertIn(refresh(first, old), (400, 401), narrower)  # 401: its registration went with its last sign-in
+            self.assertFalse(self.tool(new['access_token'], 'list_todos')[0])
+            with self.db() as db:
+                self.assertIsNone(ai_access.client(db, first['client_id']), narrower)  # nothing left to keep it for
+                saved = json.loads(db.execute('SELECT saved FROM ai_folded ORDER BY rowid DESC LIMIT 1').fetchone()[0])
+            self.assertEqual(len(saved['tokens']), 2, narrower)  # what it had is kept in ai_folded
+        on = {'level': 'draft', 'area': 'both', 'messages': 1, 'expires_at': '2999-01-01T00:00:00+00:00'}
+        self.assertTrue(ai_access._covers(on, on))
+        self.assertTrue(ai_access._covers(on, {**on, 'level': 'read', 'area': 'work', 'messages': 0}))
+        for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'}):
+            self.assertFalse(ai_access._covers({**on, **less}, on), less)
 
     def test_a_folded_registration_goes_once_its_last_sign_in_ends(self):
         back = ai_access.OFFICIAL_CALLBACK + 'claude'
@@ -1839,3 +1879,19 @@ class Eras(Base):
         status, reply = self.post(bearer, {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
                                            'params': {'name': 'list_todos', 'arguments': {}, '_meta': dict(MODERN_META)}})
         self.assertEqual(status, 200, reply)  # headers left out: the body decides
+
+    def test_a_batch_cannot_carry_routing_headers_past_the_check(self):
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        call = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'create_todo', 'arguments': {'text': 'Call Sam'}}}
+        for headers in ({'Mcp-Name': 'list_todos'}, {'Mcp-Method': 'tools/list'}, {'mcp-name': 'list_todos'},
+                        {'MCP-Protocol-Version': '2026-07-28'}):
+            status, reply = self.post(bearer, [call], headers)
+            self.assertEqual((status, reply['error']['code']), (400, -32020), headers)
+        modern = {**call, 'params': {**call['params'], '_meta': dict(MODERN_META)}}
+        status, reply = self.post(bearer, [modern], {'MCP-Protocol-Version': '2025-06-18'})  # an element is checked like a single call
+        self.assertEqual(reply[0]['error']['code'], -32020)
+        self.assertNotIn('create_todo', [x['tool'] for x in self.activity()])
+        status, reply = self.post(bearer, [{**call, 'params': {'name': 'list_todos', 'arguments': {}}}], {'MCP-Protocol-Version': '2025-06-18'})
+        self.assertEqual(status, 200, reply)  # a legacy batch works as before
+        self.assertNotIn('error', reply[0])

@@ -195,6 +195,27 @@ class Consent(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'reach your account'):
             app.action('support_access', {'allow': True}, owner_dashboard=True)
 
+    def test_a_failed_switch_never_leaves_it_on_here(self):
+        # On only once the account said yes; off here first, whatever the account answers
+        app = object.__new__(machine_main.App)
+        app.config, app.config_path, app.fleet = {'accounts': []}, None, self.f
+
+        def away(*args, **kwargs):
+            raise fleet.Unavailable('away')
+        self.f.relay.call = away
+        with self.assertRaisesRegex(ValueError, 'reach your account'):
+            app.action('support_access', {'allow': True}, owner_dashboard=True)
+        self.assertIsNone(self.f.support_until())
+        self.waiting()
+        self.assertTrue(self.f.support_access(True)['until'])
+        self.f.relay.call = away
+        with self.assertRaisesRegex(ValueError, 'reach your account'):
+            app.action('support_access', {'allow': False}, owner_dashboard=True)
+        self.assertIsNone(self.f.support_until())
+        self.waiting('logs')
+        self.f.support_round()
+        self.assertEqual(self.reads, [])
+
 
 if __name__ == '__main__':
     unittest.main()
