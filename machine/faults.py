@@ -209,6 +209,9 @@ class FaultLog(logging.Handler):
         self.record(error, re.sub(r'\s*\S*%[sdr]\S*', '', str(record.msg)).strip())
 
     def record(self, error, location):
+        """Keep an error of this code: here as a fault (location: where, in the log call's words), and in the error
+        reports as a fixed id only: its type and the step that caught it (the outermost of this code's frames), where
+        it was raised, never the error's text nor the log's (either can carry a message's or an answer's words)."""
         try:
             if error is None or isinstance(error, EXTERNAL_ERRORS):
                 return
@@ -218,9 +221,10 @@ class FaultLog(logging.Handler):
             kind = type(error).__name__
             fingerprint = hashlib.sha256(json.dumps([kind] + [[f['file'], f['function']] for f in frames[-3:]]).encode()).hexdigest()[:16]
             self.store.record_fault(fingerprint, kind, frames, location[:120], self.version, fault_message(error), fault_origin(error))
-            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py): the log
-                # call's own words without its values, never the error's text (it can carry a message's or an answer's)
-                self.store.record_error('service', kind, location[:120], frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
+            if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py)
+                step = fault_frames(error.__traceback__, self.root, keep=None)[0]['function']
+                stepped = f'{kind}.{step}' if error_feed.KIND.fullmatch(f'{kind}.{step}') else kind
+                self.store.record_error('service', stepped, '', frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
         except Exception:
             pass  # recording an error must never cause one
 

@@ -291,8 +291,15 @@ class BatchedReview(unittest.TestCase):
             result, runner = self.review(Model(), Runner('admitted'))  # the agent turn resumes the claim
         self.assertEqual((result, len(runner.requests)), ('admitted', 1))
         with patch_everywhere(a, 'now', return_value=(later + dt.timedelta(minutes=2)).isoformat()):
-            result, runner = self.review(Model(), Runner('error'))  # and ends, here with an error: batching still comes back
+            result, runner = self.review(Model(), Runner('error'))  # and ends, here with an error and nothing finished
         self.assertEqual(runner.requests[0]['action'], 'status')
+        self.assertFalse(self.app.batch_review_on())  # agent turns until one makes progress
+        with patch_everywhere(a, 'now', return_value=(later + dt.timedelta(minutes=4)).isoformat()):
+            result, runner = self.review(Model(), Runner('admitted'))
+        with self.store.connect() as db:  # this agent turn finishes the claim (finish_analysis)
+            db.execute("UPDATE analyses SET status='complete',owner_run=?", (self.run_id(),))
+        with patch_everywhere(a, 'now', return_value=(later + dt.timedelta(minutes=6)).isoformat()):
+            result, runner = self.review(Model(), Runner('ok'))
         self.assertTrue(self.app.batch_review_on())
         self.commit(message('two', 'Lunch', 'Lunch on Friday?', at=(later + dt.timedelta(minutes=3)).isoformat()))
         model = Model(lambda prompt: {'defer': []})
@@ -605,9 +612,14 @@ class BatchedReview(unittest.TestCase):
 
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
-        for answer in ({'stages': {'project': 'Order', 'stage': 'Won'}},
+        for answer in ({'stages': {'project': 'Order', 'stage': 'Won'}}, {'stages': {}}, {'team': ''},
                        {'stages': [{'project': ['Order'], 'stage': 'Won', 'event_id': 0}]},
+                       {'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': []}]},
+                       {'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': '\u00b9'}]},
+                       {'stages': [{'project': 'Order', 'stage': 'Won'}]},
                        {'stages': ['Order to Won']},
+                       {'team': [{'event_id': 0, 'share': {'verdict': 'client'}, 'line': 'Sam signed'}]},
+                       {'team': [{'event_id': True, 'share': 'client', 'line': 'Sam signed'}]},
                        {'team': [{'event_id': 0, 'share': 'client', 'line': {'text': 'Sam signed'}}]}):
             with self.subTest(answer=answer):
                 self.setUp()
@@ -619,7 +631,7 @@ class BatchedReview(unittest.TestCase):
                 self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
                 self.assertEqual(len(self.rows('SELECT id FROM events WHERE analyzed_version<version')), 1)
                 feed = self.rows("SELECT kind,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
-                self.assertEqual([r['kind'] for r in feed], ['BatchReview.MalformedAnswer'])
+                self.assertEqual([r['kind'] for r in feed], ['BatchReview.MalformedAnswer.add'])
                 self.assertNotIn('Sam', json.dumps(feed))
 
     def test_a_failed_run_reports_where_it_was_raised_never_what_it_said(self):
@@ -645,7 +657,7 @@ class BatchedReview(unittest.TestCase):
         self.assertTrue(line.endswith(':batch_review_claim'))
         feed = self.rows("SELECT kind,location,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
         self.assertEqual([(r['kind'], r['location'].rsplit(':', 1)[0]) for r in feed],
-                         [('BatchReview.ValueError', 'tests/test_review_batch_calls.py:refuse_with_text')])
+                         [('BatchReview.ValueError.batch_review_claim', 'tests/test_review_batch_calls.py:refuse_with_text')])
         everything = json.dumps([logs.output, self.rows('SELECT * FROM error_feed')])
         self.assertNotIn('Secret', everything)  # the error's message: never logged or reported
 
@@ -668,8 +680,12 @@ class BatchedReview(unittest.TestCase):
             return original(name, args, owner_dashboard)
         self.app.action = apply
         model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}, {})
+        import model_check
+        from machine.store import review_split
         with unittest.mock.patch.object(batch_review.LOG, 'warning', side_effect=RuntimeError('log down')), \
-                unittest.mock.patch.object(run_stamp, 'failed', side_effect=sqlite3.OperationalError('Secret stamp words')):
+                unittest.mock.patch.object(run_stamp, 'failed', side_effect=sqlite3.OperationalError('Secret stamp words')), \
+                unittest.mock.patch.object(review_split, 'batch_failure', return_value=True), \
+                unittest.mock.patch.object(model_check, 'answering', side_effect=sqlite3.OperationalError('Secret health words')):
             result, _ = self.review(model)
         self.assertEqual(result, 'error')
         self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
@@ -678,6 +694,32 @@ class BatchedReview(unittest.TestCase):
         feed = self.rows("SELECT kind,message,location FROM error_feed WHERE message='review end note failed'")
         self.assertEqual(sorted(r['kind'] for r in feed), ['OperationalError', 'RuntimeError'])  # by type only: the stamp, the log
         self.assertNotIn('Secret', json.dumps(self.rows('SELECT * FROM error_feed')))
+
+    def test_batching_comes_back_only_after_an_agent_turn_made_progress(self):
+        def claim(status):
+            with self.store.connect() as db:
+                db.execute("INSERT OR REPLACE INTO analyses(id,started_at,items,status,owner_run) VALUES('c1',?,'[]',?,'r1')", (a.now(), status))
+        self.app._batch_agent_next = True
+        claim('retryable')
+        with self.store.connect() as db:
+            self.app.review_agent_progress(db, 'r2')  # an agent turn that finished nothing: still agent turns
+        self.assertFalse(self.app.batch_review_on())
+        claim('complete')
+        with self.store.connect() as db:
+            self.app.review_agent_progress(db, 'r1')  # it finished the claim
+        self.assertTrue(self.app.batch_review_on())
+
+    def test_a_claim_that_failed_batched_twice_stays_with_agent_turns_until_done(self):
+        self.app._batch_fails = {'c1': batch_review.BATCH_FAILS}
+        self.assertFalse(self.app.batch_review_on())
+        with self.store.connect() as db:
+            db.execute("INSERT INTO analyses(id,started_at,items,status,owner_run) VALUES('c1',?,'[]','retryable','r1')", (a.now(),))
+            self.app.review_agent_progress(db, 'r2')
+        self.assertFalse(self.app.batch_review_on())  # nothing marked reviewed; the claim is still open
+        with self.store.connect() as db:
+            db.execute("UPDATE analyses SET status='complete',owner_run='r3' WHERE id='c1'")
+            self.app.review_agent_progress(db, 'r3')
+        self.assertTrue(self.app.batch_review_on())
 
     def test_a_failed_run_keeps_what_it_saved_and_hands_its_claim_to_an_agent_turn(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
@@ -700,7 +742,8 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(result, 'error')
         self.assertEqual(self.rows('SELECT status FROM review_runs')[0]['status'], 'error')
         self.assertFalse(self.app.batch_review_on())
-        self.assertEqual([r['kind'] for r in self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'")], ['BatchReview.RuntimeError'])
+        self.assertEqual([r['kind'].split('.')[:2] for r in self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'")],
+                         [['BatchReview', 'RuntimeError']])  # and the step that called it
         self.app.config['review_worker']['gap_seconds'] = 0
         later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
         with patch_everywhere(a, 'now', return_value=later.isoformat()):
