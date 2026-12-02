@@ -902,7 +902,7 @@ class DecisionsStore:
                 db.execute("UPDATE suggestions SET handled_hint=NULL,outcome=CASE WHEN ?='pending' AND ?='already_done' THEN NULL ELSE outcome END WHERE id=?",
                            (restored,previous_state or '',suggestion_id))
             todo_moves.transition(db, suggestion_id, restored, 'undo')
-            self.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it (voices.link_done)
+            action_outcomes.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
             prior=previous.get('preparation') or {}
             if restored in todo_states.PREPARING and prior.get('status') == 'blocked' and db.execute(
@@ -965,7 +965,7 @@ class DecisionsStore:
                     db.execute("UPDATE suggestions SET completed_from='pending',outcome=NULL WHERE id=?",(suggestion_id,))
                 db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?',(suggestion_id,))
             todo_moves.transition(db, suggestion_id, restored, 'reopen')
-            self.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it (voices.link_done)
+            action_outcomes.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
             if restored in todo_states.PREPARING:
                 self.queue_preparation(db,suggestion_id,decision_id,resume_action=True)

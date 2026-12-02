@@ -21,7 +21,7 @@ from machine.config import LOG
 from machine.kinds import CHAT, KINDS
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.slack import slack_ids_named
-from machine.store import action_outcomes, message_view, outcomes
+from machine.store import message_view, outcomes
 from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
@@ -111,16 +111,7 @@ DRAFT_EVENT_KINDS = {'email': 'gmail.message', 'slack': 'slack.message', 'whatsa
 EVENT_CHANNELS = {kind: 'Email' if name == 'email' else name for kind, name in OWN_KINDS.items()}
 
 
-# The owner's own message in the draft's conversation this soon after it was ready replaced the draft: for a to-do still
-# open, or one that closed by itself (answered_elsewhere). One the owner marked done goes by DONE_WINDOW_HOURS instead.
-ELSEWHERE_DAYS = 3
-# After Mark done: what the owner did elsewhere within this many hours of the tap (either side of it, as syncs lag) is
-# linked to the to-do as its outcome (done_elsewhere), while it comes in during the hours after the tap
-DONE_WINDOW_HOURS = 24
-DONE_LATE_HOURS = 2  # still looked at this long after the window: a message written at 23:50 that syncs at 24:10 counts
-DONE_ROWS = 60  # to-dos looked at per pass, newest Mark done first, after the ones with nothing new are skipped
-# A decision row that is the owner's own Mark done: their tap anywhere (decision_rows), or a row from before actor was kept
-OWNER_DONE_SQL = ("d.choice='complete' AND (d.actor='owner' OR (d.actor IS NULL AND d.source IN ('dashboard','telegram','voice')))")
+ELSEWHERE_DAYS = 3        # the owner's own message in the draft's conversation this soon after it was ready replaced the draft
 # What shows a to-do the owner answered themselves (answered_elsewhere): its Looks done line, per channel
 ANSWERED_ELSEWHERE = {'gmail.message': 'Answered in the email thread', 'slack.message': 'Answered in Slack',
                       'whatsapp.message': 'Answered on WhatsApp', 'telegram.message': 'Answered on Telegram', 'signal.message': 'Answered on Signal',
@@ -261,25 +252,6 @@ def card_channels(db, suggestion_id):
     return list(dict.fromkeys(kinds)), events + [{'kind': DRAFT_EVENT_KINDS[a['kind']], 'account_id': a.get('account_id'),
                                                  'metadata': {k: a[k] for k in ('thread_id', 'chat_id', 'conversation_id', 'channel_id') if a.get(k)}}
                                                 for a in drafts]
-
-
-def done_draft(row):
-    """A to-do's ready draft (its next_action), or None."""
-    return next((a for a in next_actions.actions(row['next_action']) if a.get('kind') in DRAFT_EVENT_KINDS
-                 and (next_actions.draft_text(a) or '').strip()), None) if row['next_action'] else None
-
-
-def elsewhere_edit(db, suggestion_id, draft, kind, found):
-    """What the owner wrote themselves (found: their message of this kind) instead of a to-do's draft, kept as a lesson
-    for the next drafts (draft_edits 'elsewhere'). Its id; None when it says too little or the same as the draft."""
-    text, before = own_text(found['body']), next_actions.draft_text(draft).strip()
-    if len(text.split()) < 2 or ' '.join(text.split()) == ' '.join(before.split()):
-        return None
-    edit_id = uuid.uuid4().hex
-    db.execute('INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) '
-               "VALUES(?,?,?,?,?,?,?,?,?,'elsewhere',?)", (edit_id, suggestion_id, draft.get('revision') or '', f"elsewhere:{found['id']}", draft['kind'],
-                                                           draft.get('subject'), before, found['title'] if kind == 'gmail.message' else None, text, now()))
-    return edit_id
 
 
 def tag_note(db, suggestion_id, kind, source='assistant'):
@@ -701,15 +673,13 @@ class VoicesStore:
     def learn_sent_elsewhere(self, days=ELSEWHERE_DAYS):
         """A ready draft the owner didn't send from the card, because they wrote their own reply in that conversation
         (in Gmail, WhatsApp, Telegram, Slack…): what they wrote instead teaches the next drafts like an edit does. Only
-        a message that answers it (answers, stricter than for closing): the wrong message teaches worse than none.
-        A to-do the owner marked done goes by the day around that tap instead (own_answers_after_done)."""
+        a message that answers it (answers, stricter than for closing): the wrong message teaches worse than none."""
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
         ids, learned = sorted(self.owner_user_ids), 0
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             rows = db.execute("SELECT s.id,s.next_action,p.updated_at ready FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
                               f"WHERE p.updated_at>=? AND s.next_action IS NOT NULL AND s.status IN {todo_states.sql(todo_states.PREPARED, todo_states.COMPLETED)} "
-                              f"AND NOT (s.status='completed' AND EXISTS(SELECT 1 FROM decisions d WHERE d.id=s.closed_decision_id AND {OWNER_DONE_SQL})) "
                               "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','blocked')) "
                               "AND NOT EXISTS(SELECT 1 FROM draft_edits d WHERE d.suggestion_id=s.id AND d.source='elsewhere')", (since,)).fetchall()
             sent = authorship.MachineSent.load(db) if rows else None  # another to-do's send in that conversation isn't theirs
@@ -723,101 +693,14 @@ class VoicesStore:
                 found = own_answer(db, kind, spots, sent, ids, True, after=row['ready'], until=until)
                 if not found:
                     continue
-                if elsewhere_edit(db, row['id'], draft, kind, found):
-                    learned += 1
+                text, before = own_text(found['body']), next_actions.draft_text(draft).strip()
+                if len(text.split()) < 2 or ' '.join(text.split()) == ' '.join(before.split()):
+                    continue
+                db.execute('INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_subject,before_body,after_subject,after_body,source,created_at) '
+                           "VALUES(?,?,?,?,?,?,?,?,?,'elsewhere',?)", (uuid.uuid4().hex, row['id'], draft.get('revision') or '', f"elsewhere:{found['id']}", draft['kind'],
+                                                                       draft.get('subject'), before, found['title'] if kind == 'gmail.message' else None, text, now()))
+                learned += 1
         return learned
-
-    def marked_done(self, db, suggestion_id=None, skip=None):
-        """To-dos the owner marked done in the last DONE_WINDOW_HOURS (and DONE_LATE_HOURS, for late syncs) that are still
-        done by that tap (an Undo or Reopen since takes them out) and have nothing linked to it yet, newest tap first, at
-        most DONE_ROWS after the ones skip(row) leaves out. Each with done_id and done_at (the tap), and the window its
-        signals fall in: start (a day before the tap, and after the to-do's own newest message) and until (a day after
-        the tap)."""
-        hours = dt.timedelta(hours=DONE_WINDOW_HOURS)
-        since = (dt.datetime.fromisoformat(now()) - hours - dt.timedelta(hours=DONE_LATE_HOURS)).isoformat()
-        rows = db.execute('SELECT s.id,s.title,s.event_ids,s.next_action,s.created_at,d.id done_id,d.created_at done_at FROM suggestions s '
-                          f'JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status=? AND d.created_at>=? AND {OWNER_DONE_SQL} '
-                          'AND (? IS NULL OR s.id=?) AND NOT EXISTS(SELECT 1 FROM outcomes o WHERE o.id=?||d.id) ORDER BY d.created_at DESC',
-                          (todo_states.COMPLETED, since, suggestion_id, suggestion_id, action_outcomes.DONE_ELSEWHERE)).fetchall()
-        out = []
-        for row in rows:
-            if skip and skip(row):
-                continue
-            done = dt.datetime.fromisoformat(row['done_at'])
-            ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
-            newest = Moments(db, ids).everywhere if ids else None
-            out.append({**dict(row), 'start': max((done - hours).isoformat(), newest or row['created_at']), 'until': (done + hours).isoformat()})
-            if len(out) >= DONE_ROWS:
-                break
-        return out
-
-    def own_answers_after_done(self):
-        """Plain lookups, no model: a to-do the owner marked done whose draft they answered themselves in its own
-        conversation (answers, as strict as for teaching) within the day around that tap has that message linked as
-        its outcome, and it teaches the next drafts (link_done). Other channels, and to-dos without a draft, go to
-        a judge (done_elsewhere.py), which links but never teaches. Read without a lock; only a link takes the write
-        lock, and checks the to-do again under it. A to-do is looked at again only once something new came in.
-        Nothing when outcomes aren't kept. Returns the ids linked."""
-        ids, linked, found = sorted(self.owner_user_ids), [], []
-        looked = self.__dict__.setdefault('_done_rule_looked', {})  # Mark done decision -> the newest event then
-        with self.connect() as db:
-            if not action_outcomes.on(db):
-                return []
-            top = db.execute('SELECT MAX(id) FROM events').fetchone()[0] or 0
-            rows = [(row, done_draft(row)) for row in self.marked_done(db, skip=lambda r: looked.get(r['done_id']) == top or not done_draft(r))]
-            sent = authorship.MachineSent.load(db) if rows else None  # another to-do's send in that conversation isn't theirs
-            for row, draft in rows:
-                looked[row['done_id']] = top
-                kind = DRAFT_EVENT_KINDS[draft['kind']]
-                spots = answer_spots(db, kind, self.card_channels(row['id'], db)[1], draft)
-                if answer := own_answer(db, kind, spots, sent, ids, True, after=row['start'], until=row['until']):
-                    found.append((row, answer['id'], i18n.t(ANSWERED_ELSEWHERE[kind])))
-        for row, event_id, note in found:
-            if self.link_marked_done(row['id'], row['done_id'], event_id, 'rule:own_answer', 'proven', note, teach=True):
-                linked.append(row['id'])
-        if len(looked) > 4 * DONE_ROWS:
-            looked.clear()  # taps long past their window; the next pass looks once more
-        return linked
-
-    def link_done_elsewhere(self, suggestion_id, done_id, event_id, note):
-        """A judge's pick for a to-do the owner marked done (done_elsewhere.py): linked as its outcome, never as a
-        lesson for the drafts (a judgment is no proof the message answers the draft). Returns whether it was."""
-        return self.link_marked_done(suggestion_id, done_id, event_id, 'model:done_elsewhere', 'likely', note)
-
-    def link_marked_done(self, suggestion_id, done_id, event_id, judged_by, certainty, note, teach=False):
-        """Under the write lock: linked when the to-do is still done by that tap and nothing is linked to it yet
-        (link_done). Returns whether it was."""
-        with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            row = next((r for r in self.marked_done(db, suggestion_id) if r['done_id'] == done_id), None)
-            return bool(row) and self.link_done(db, row, event_id, judged_by, certainty, note, teach)
-
-    def link_done(self, db, row, event_id, judged_by, certainty, note, teach=False):
-        """Link what the owner did elsewhere to a to-do they marked done (marked_done's row): an outcome that says what
-        was done (note), where and when (the message or meeting). teach: the plain rule found the owner's own answer in
-        the draft's own conversation (own_answers_after_done), so it also teaches the next drafts like an edit
-        (draft_edits 'elsewhere'), once per to-do. Only a signal inside the to-do's window counts, and nothing is
-        written when outcomes aren't kept. Returns whether it was linked."""
-        if not action_outcomes.on(db):
-            return False
-        event = db.execute('SELECT id,account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE id=? AND deleted=0',
-                           (event_id,)).fetchone()
-        if not event or not row['start'] < event['occurred_at'] <= row['until']:
-            return False
-        draft, edit = done_draft(row), None
-        if teach and draft and DRAFT_EVENT_KINDS[draft['kind']] == event['kind'] and not db.execute(
-                "SELECT 1 FROM draft_edits WHERE suggestion_id=? AND source='elsewhere'", (row['id'],)).fetchone() and not db.execute(
-                "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status NOT IN ('cancelled','blocked')", (row['id'],)).fetchone():
-            predicate, params = own_predicate(event['kind'], sorted(self.owner_user_ids))
-            text = unquoted(event['body'])
-            if db.execute(f'SELECT 1 FROM events WHERE id=? AND ({predicate})', (event['id'], *params)).fetchone() \
-                    and text and not PROFILE_SKIP.match(text) and not authorship.MachineSent.load(db).wrote(event, text):
-                edit = elsewhere_edit(db, row['id'], draft, event['kind'], event)
-        return action_outcomes.done_elsewhere(db, row['id'], row['done_id'], event['id'], judged_by, certainty, note, event['occurred_at'], edit)
-
-    def drop_done_elsewhere(self, db, suggestion_id):
-        """Undo or Reopen on a to-do (decisions._decide): what was linked to its Mark done goes, with the lesson it taught."""
-        db.executemany("DELETE FROM draft_edits WHERE id=? AND source='elsewhere'", [(e,) for e in action_outcomes.drop_done_elsewhere(db, suggestion_id)])
 
     def answered_elsewhere(self):
         """An open to-do with a reply draft the owner answered themselves in that conversation (from Gmail, Slack,

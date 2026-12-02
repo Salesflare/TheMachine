@@ -1022,21 +1022,7 @@ Voice and style learn only from what the owner wrote themselves (`authorship.py`
 - A draft they answered themselves teaches only through a message that answers it: anything they write in a direct
   message or a chat with one person; in a Slack channel only a reply in the to-do's own thread; in a group chat only one
   that quotes its message (Telegram says which); in an email thread only mail addressed To someone the draft is for
-  (under any address of theirs). Anything else in there may be another matter, so it teaches nothing. For a to-do
-  still open or closed by itself, that message counts within `ELSEWHERE_DAYS` (3) of the draft being ready.
-- A to-do the owner marked done goes by that tap instead (`machine/app/done_elsewhere.py`). Mark done stays instant:
-  nothing is looked up at the tap. For `DONE_WINDOW_HOURS` (24) after it, and `DONE_LATE_HOURS` (2) more for late
-  syncs, what the syncs bring in from within a day of the tap (either side) is matched to it: first their own answer
-  in the draft's conversation, as above, with no model; then their own messages on every channel with the to-do's
-  people or in its conversations, and meetings with them and their notes (not transcripts), judged in one short
-  background turn for several to-dos. Only the owner's own messages in that window count, before any limit; not what
-  The Machine sent, and not one of a word or two. Each message is judged once, at most `CANDIDATES` (8) per to-do in a
-  turn and three turns per to-do, except that one written before the tap and synced late is still judged. A match is
-  linked as the to-do's `done` outcome (`action_outcomes.done_elsewhere`: the Mark done decision, the message or
-  meeting with its version, and the lesson, if any). Only the plain rule's match, the owner's own answer in the draft's
-  conversation, teaches the next drafts; a judge's pick, or a to-do without a draft, gets the outcome only, kept for
-  later AIs and in the knowledge export. Undo or Reopen drops the link and its lesson, and a reopened to-do is matched
-  no more. With outcomes not kept (`outcomes` off), none of this runs.
+  (under any address of theirs). Anything else in there may be another matter, so it teaches nothing.
 
 ## Keeps learning
 
@@ -2153,7 +2139,8 @@ a year at 100 decisions a day.
 ## Outcomes with proof
 
 What happened after you approved something is kept apart from the approval, each with what proves it
-(`machine/store/action_outcomes.py`). No model is asked anything for this.
+(`machine/store/action_outcomes.py`). No model is asked anything for this, except one short turn for what the owner did
+elsewhere after Mark done (below).
 
 - **Job states** (`action_states`): every state an outbox job passed through (queued, sending, sent, failed and the
   rest), with its time and the first 300 characters of an error. Rows are only added, never changed.
@@ -2178,6 +2165,19 @@ What happened after you approved something is kept apart from the approval, each
 - **A close** (handled, looks done, answered elsewhere, bill paid, a result check, done in Notion or Linear, taken by a
   teammate in Intercom, a plan that changed, a moment that passed, a calendar clash that went away) and a kept promise
   store the messages that showed it.
+- **Done elsewhere** (`machine/app/done_elsewhere.py`): a to-do the owner marked done gets what they did for it
+  linked as its `done` outcome, judged `model:done_elsewhere`, `likely`. Mark done stays instant: nothing is looked
+  up at the tap. For `DONE_WINDOW_HOURS` (24) after it, and `DONE_LATE_HOURS` (2) more for late syncs, candidates are
+  the owner's own email, Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X messages with the to-do's people or in
+  its conversations, and meetings with them that have started, with their notes (not transcripts), from within a day of
+  the tap (either side) and after the to-do's own newest message. Only on the to-do's own accounts and those of its
+  area (`done_accounts`): a Personal message is never proof for a Work to-do. The window, the area and who wrote it
+  apply before any limit; what The Machine sent, a deleted message and one of a word or two never count. One to-do per
+  turn, at most `CANDIDATES` (8), the nearest to the tap, within `PROMPT_CHARS`. Each message is judged once at the
+  version read, and only that version is linked. A to-do gets three turns; past them what was written before the tap is
+  still judged, and once its day is over one final turn reads what is left. The note is a fixed line for the channel
+  ("Answered in Slack"), never the judge's words. It teaches the drafts nothing: they learn from the owner's own answer
+  in the draft's conversation as before. Undo or Reopen drops the link, and a reopened to-do is matched no more.
 - **What a send did** (`action_effects`, `machine/store/action_effects.py`): each job the provider confirmed keeps its
   receipt (the provider's id, the email's Message-ID, a link when one came back) and an effect key. The key is a hash
   of where the action landed and what it answered, never its words: for a message, the account, the recipients or

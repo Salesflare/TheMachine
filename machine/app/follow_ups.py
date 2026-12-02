@@ -41,7 +41,7 @@ LOG = logging.getLogger('personal-assistant')
 PREP_PROJECTS_SQL = ('SELECT DISTINCT p.name,b.name AS board FROM event_projects e JOIN projects p ON p.id=e.project_id '
                      'LEFT JOIN boards b ON b.id=p.board_id WHERE e.event_id IN (SELECT value FROM json_each(?))')
 OWNER_WHO = 'the owner'  # activity_who: a message the owner wrote
-WINDOW_ROWS = 2000  # read at most in a bounded window whose rows are filtered (keep) before the limit
+WINDOW_ROWS = -1  # no SQL limit (SQLite: -1) in a bounded window whose rows are filtered (keep) before any limit
 NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm')
 
 

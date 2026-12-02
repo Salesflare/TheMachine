@@ -44,6 +44,7 @@ import datetime as dt
 import hashlib
 import json
 
+import i18n
 import journal_scrub
 from machine import kinds
 from machine.store import proposals
@@ -282,31 +283,83 @@ def closed(db, suggestion_id, decision_id, kind, judged_by, certainty, event_ids
                  note=note, suggestion_id=suggestion_id)
 
 
-def done_elsewhere(db, suggestion_id, decision_id, event_id, judged_by, certainty, note, at, edit_id=None):
-    """What the owner did elsewhere for a to-do they marked done (voices.link_done): a 'done' outcome of the to-do at
-    the time of that message or meeting, resting on their Mark done, the message or meeting (with the version read)
-    and the lesson it taught the drafts, if any. Once per Mark done. Returns whether it was written."""
+# After Mark done: what the owner did elsewhere within this many hours of the tap (either side of it, as syncs lag) is
+# linked to the to-do as its outcome (machine/app/done_elsewhere.py), while it comes in during the hours after the tap
+DONE_WINDOW_HOURS = 24
+DONE_LATE_HOURS = 2  # still looked at this long after the window: a message written at 23:50 that syncs at 24:10 counts
+DONE_ROWS = 60  # to-dos looked at per pass, newest Mark done first, after the ones skipped
+# A decision row that is the owner's own Mark done: their tap anywhere (decision_rows), or a row from before actor was kept
+OWNER_DONE_SQL = ("d.choice='complete' AND (d.actor='owner' OR (d.actor IS NULL AND d.source IN ('dashboard','telegram','voice')))")
+# The one note a done_elsewhere outcome carries: a fixed line for the channel (voices.ANSWERED_ELSEWHERE), never the judge's words
+DONE_MEETING_NOTE, DONE_OTHER_NOTE = 'Settled in a meeting', 'Answered elsewhere'
+
+
+def marked_done(db, suggestion_id=None, skip=None):
+    """To-dos the owner marked done in the last DONE_WINDOW_HOURS (and DONE_LATE_HOURS, for late syncs) that are still
+    done by that tap (an Undo or Reopen since takes them out) and have nothing linked to it yet, newest tap first, at
+    most DONE_ROWS after the ones skip(row) leaves out. Each with done_id and done_at (the tap), and the window its
+    signals fall in: start (a day before the tap, and after the to-do's own newest message) and until (a day after
+    the tap, and never later than now: a meeting that hasn't happened shows nothing)."""
+    from machine import todo_states
+    from machine.store.evidence_moments import Moments
+    hours = dt.timedelta(hours=DONE_WINDOW_HOURS)
+    stamp = now()
+    since = (dt.datetime.fromisoformat(stamp) - hours - dt.timedelta(hours=DONE_LATE_HOURS)).isoformat()
+    rows = db.execute('SELECT s.id,s.title,s.event_ids,s.next_action,s.created_at,s.account_ids,s.area,d.id done_id,d.created_at done_at '
+                      f'FROM suggestions s JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status=? AND d.created_at>=? AND {OWNER_DONE_SQL} '
+                      'AND (? IS NULL OR s.id=?) AND NOT EXISTS(SELECT 1 FROM outcomes o WHERE o.id=?||d.id) ORDER BY d.created_at DESC',
+                      (todo_states.COMPLETED, since, suggestion_id, suggestion_id, DONE_ELSEWHERE)).fetchall() if _has(db) else []
+    out = []
+    for row in rows:
+        if skip and skip(row):
+            continue
+        done = dt.datetime.fromisoformat(row['done_at'])
+        ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
+        newest = Moments(db, ids).everywhere if ids else None
+        out.append({**dict(row), 'start': max((done - hours).isoformat(), newest or row['created_at']),
+                    'until': min((done + hours).isoformat(), stamp)})
+        if len(out) >= DONE_ROWS:
+            break
+    return out
+
+
+def done_accounts(row, accounts):
+    """The accounts whose messages and meetings may show what the owner did for a to-do (marked_done's row): those in
+    its area (todo_areas.current: Personal, or Work at one company) and its own. A Personal message is never proof for
+    a Work to-do, nor one at another company; a to-do in no one area (several companies) keeps to its own accounts."""
+    import todo_areas
+    ids = [str(i) for i in (json.loads(row['account_ids'] or '[]') if isinstance(row['account_ids'], str) else row['account_ids'] or [])]
+    area = todo_areas.current(ids, accounts, row['area'])
+    return set(ids) | (set(todo_areas.accounts_in(area, accounts)) if area not in (None, todo_areas.WORK) else set())
+
+
+def done_elsewhere(db, row, event_id, version, accounts, judged_by='model:done_elsewhere', certainty='likely'):
+    """What the owner did elsewhere for a to-do they marked done (marked_done's row, read again by the caller under
+    the write lock): a 'done' outcome of the to-do at the time of that message or meeting, resting on their Mark done
+    and on the message or meeting at the version that was judged. Only one still there at that version, inside the
+    to-do's window, on one of its accounts (done_accounts). Its note is a fixed line for the channel,
+    never free text. Once per Mark done. Returns whether it was written."""
     if not on(db) or not _has(db):
         return False
-    row = db.execute('SELECT created_at FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    links = [('decision', decision_id, None)] + _events(db, [event_id]) + ([('draft_edit', edit_id, None)] if edit_id else [])
-    return write(db, DONE_ELSEWHERE + str(decision_id), 'todo', suggestion_id, 'done', judged_by, certainty, links, at=at,
-                 latency=_seconds(row['created_at'], at) if row else None, note=note, suggestion_id=suggestion_id)
+    event = db.execute('SELECT id,account_id,kind,occurred_at,version FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+    if not event or event['version'] != version or not row['start'] < event['occurred_at'] <= row['until'] \
+            or event['account_id'] not in done_accounts(row, accounts):
+        return False
+    from machine.store.voices import ANSWERED_ELSEWHERE
+    note = ANSWERED_ELSEWHERE.get(event['kind']) or (DONE_MEETING_NOTE if (kinds.KINDS.get(event['kind']) or {}).get('family') == kinds.MEETING
+                                                      else DONE_OTHER_NOTE)
+    note = i18n.t(note)  # the owner's language, as the event lines
+    made = db.execute('SELECT created_at FROM suggestions WHERE id=?', (row['id'],)).fetchone()
+    links = [('decision', row['done_id'], None), ('event', event['id'], event['version'])]
+    return write(db, DONE_ELSEWHERE + str(row['done_id']), 'todo', row['id'], 'done', judged_by, certainty, links, at=event['occurred_at'],
+                 latency=_seconds(made['created_at'], event['occurred_at']) if made else None, note=note, suggestion_id=row['id'])
 
 
 def drop_done_elsewhere(db, suggestion_id):
     """Undo or Reopen on a to-do: what was linked to it after Mark done goes (unlike the other outcomes, which stay as
-    judged then: this one stood on a Mark done the owner took back). Returns the ids of the lessons those links taught."""
-    if not _has(db):
-        return []
-    ids = [r[0] for r in db.execute('SELECT id FROM outcomes WHERE suggestion_id=? AND substr(id,1,?)=?',
-                                    (suggestion_id, len(DONE_ELSEWHERE), DONE_ELSEWHERE))]
-    if not ids:
-        return []
-    marks = ','.join('?' * len(ids))
-    edits = [r[0] for r in db.execute(f"SELECT id FROM outcome_links WHERE kind='draft_edit' AND outcome_id IN ({marks})", ids)]
-    db.execute(f'DELETE FROM outcomes WHERE id IN ({marks})', ids)  # its proof rows go with it (outcomes_gone)
-    return edits
+    judged then: this one stood on a Mark done the owner took back)."""
+    if _has(db):
+        db.execute('DELETE FROM outcomes WHERE suggestion_id=? AND substr(id,1,?)=?', (suggestion_id, len(DONE_ELSEWHERE), DONE_ELSEWHERE))
 
 
 def promise_kept(db, promise_id, detail, event_ids=(), note=None, at=None):
