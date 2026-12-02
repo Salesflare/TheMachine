@@ -60,8 +60,10 @@ def parts_view(parts):
 
 
 def not_view(items):
-    """What could not come along, as the owner reads it: what and why (the home folder's caches are left out here)."""
-    return [{'what': str(i.get('what') or ''), 'why': str(i.get('why') or '')} for i in items or []
+    """What could not come along, as the owner reads it: what and why, and how many files one line stands for (`count`,
+    the keys past moving.KEPT_BACK_LISTED); the home folder's caches are left out here."""
+    return [{'what': str(i.get('what') or ''), 'why': str(i.get('why') or ''), **({'count': i['count']} if isinstance(i.get('count'), int) else {})}
+            for i in items or []
             if isinstance(i, dict) and i.get('what') and not str(i['what']).startswith('~/')]
 
 

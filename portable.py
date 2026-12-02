@@ -5,6 +5,7 @@ runs inside WSL2 there) gets the closest equivalent, so the same code imports an
 import contextlib
 import os
 import signal
+import stat
 import subprocess
 import time
 
@@ -91,10 +92,12 @@ def home_of_user():
 
 def shred(path):
     """Overwrite a file with zeros, then remove it. Best effort: a copy-on-write file system or an SSD can keep the
-    old blocks, so this is for files that should never stay readable after they are gone, not a guarantee."""
+    old blocks, so this is for files that should never stay readable after they are gone, not a guarantee. A file with
+    more than one link (a backup's hard link to it, say) is only unlinked: its bytes are still the other name's."""
     try:
-        size = os.lstat(path).st_size
-        if os.path.isfile(path) and not os.path.islink(path):
+        found = os.lstat(path)
+        size = found.st_size
+        if stat.S_ISREG(found.st_mode) and found.st_nlink == 1:
             with open(path, 'r+b', buffering=0) as handle:
                 block, done = b'\0' * (1 << 20), 0
                 while done < size:
@@ -119,6 +122,28 @@ def shred_tree(folder):
         for name in files:
             shred(os.path.join(root, name))
     shutil.rmtree(folder, ignore_errors=True)
+
+
+def drop_strays(folder, known, age=86400):
+    """Files in a folder of files named by their row's id (WhatsApp photos, files added to to-dos) that no row names:
+    left behind when their row went and the file could not (a crash in between). shred() each one older than `age`
+    seconds; a newer one may belong to a row about to be written. Hidden files (a write in progress) stay. Returns how
+    many went."""
+    gone = 0
+    try:
+        entries = list(os.scandir(folder))
+    except OSError:
+        return 0
+    for entry in entries:
+        try:
+            if entry.name.startswith('.') or entry.name in known or not entry.is_file(follow_symlinks=False) \
+                    or time.time() - entry.stat(follow_symlinks=False).st_mtime < age:
+                continue
+        except OSError:
+            continue
+        shred(entry.path)
+        gone += 1
+    return gone
 
 
 def private_dir(parent, prefix):

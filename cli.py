@@ -778,7 +778,13 @@ def cmd_export(config, args):
         print(f'  {part["label"]}: ' + ', '.join(x for x in (f'{part["rows"]:,} records' if part['rows'] else '',
                                                              f'{part["files"]:,} files' if part['files'] else '') if x))
     if manifest.get('not_exported'):
-        print('Not in it: ' + '; '.join(f'{x["what"]} ({x["why"]})' for x in manifest['not_exported']))
+        print('Not in it:')
+        by_why = {}
+        for x in manifest['not_exported']:  # each reason once, then what it holds back, one per line
+            by_why.setdefault(x['why'], []).append(x['what'] + (f' ({x["count"]:,} files)' if x.get('count') else ''))
+        for why, whats in by_why.items():
+            print(f'  {why[:1].upper()}{why[1:]}:')
+            print('\n'.join(f'    {what}' for what in whats))
     print('Put it back on another computer with:  assistant import ' + path.name)
 
 

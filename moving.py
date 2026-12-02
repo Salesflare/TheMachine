@@ -54,15 +54,45 @@ WORKSPACE_SKIP = {'tools'}
 SKIP_SUFFIXES = ('.bak', '.lock', '.tmp', '-wal', '-shm', '-journal')
 # Files in the data folder that are keys even when config.json does not point at them
 SECRET_NAMES = {'network-keys.json', 'learnings-keys.json', 'owner-token', 'api-token', 'vapid.json', 'gog-password', 'browser-logins.sealed', 'browser-logins.enc',
-                'browser-logins.key', 'browser-logins.v2.sealed', 'browser-logins.v2.enc', 'session.sealed', 'fleet-token'}
-SECRET_SUFFIXES = ('.key', '.pem', '.sealed', '.p12')  # a Telegram session, a store's own key, a private key
+                'browser-logins.key', 'browser-logins.v2.sealed', 'browser-logins.v2.enc', 'session.sealed', 'fleet-token',
+                # private keys and the sign-in files of ssh, curl, git and PostgreSQL, wherever they sit
+                'id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', '.netrc', '.pgpass', '.git-credentials'}
+# A file kept in a folder by that name: the sign-ins of AWS, Docker and Kubernetes
+SECRET_IN_FOLDER = {('.aws', 'credentials'), ('.docker', 'config.json'), ('.kube', 'config')}
+# A Telegram session, a store's own key, private keys and certificates, a password vault, a VPN profile
+SECRET_SUFFIXES = ('.key', '.pem', '.sealed', '.p12', '.pfx', '.ppk', '.jks', '.kdbx', '.ovpn')
+# A backup-style last ending (server.pem.old, tls.key.bak2, vault.sealed.1): the ending before it says what the file is
+BACKUP_ENDING = re.compile(r'^\.(?:old|bak\d*|prev|orig|\d+)$')
+# .env and its variants are keys (.env.local, app.env.production); the templates checked into projects are not
+ENV_TEMPLATES = {'.env.example', '.env.sample'}
+ENV_VARIANTS = {'.local', '.production', '.prod', '.development', '.dev', '.staging', '.test'}
 # Folders that only hold keys (a copied gog keyring, OpenClaw's credentials), and copies of OpenClaw's own settings
 SECRET_DIRS = {'keyring', 'credentials', '.ssh', '.gnupg', 'signal-keys'}
 SECRET_FILE = re.compile(r'^openclaw.*\.json$')
-# A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say)
-TOKEN_LIKE = re.compile(rb'(?i)(?:token|api[_-]?key|secret|password|bearer)["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}')
-SCAN_SUFFIXES = ('.json', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
-SCAN_LIMIT = 1_000_000
+# A key in a form nothing else takes, in any file: a private key spelled out (PEM), a token with a provider's own prefix,
+# a private key or AWS secret with its value, an env-style NAME_KEY=value line, a JSON access_token, api_key, client_secret
+# or password with a long value (also inside an escaped JSON string, as transcripts keep them), an Authorization: Bearer
+KEY_SHAPED = re.compile(
+    rb'-----BEGIN [A-Z ]*PRIVATE KEY-----'
+    rb'|\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-(?=[A-Za-z0-9_\-]*[0-9])[A-Za-z0-9_\-]{20,}'
+    rb'|xox[abp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}\b|ntn_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_\-]{20,})'
+    rb'|(?i:private[_-]?key|aws_secret_access_key)\\?["\']?\s*[:=]\s*\\?["\']?[A-Za-z0-9_\-./+]{20,}'
+    rb'|(?:^|\\n|[\s"\'])(?:export[ \t]+)?[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*=(?![$<{])[^\s"\'\\]{8,}'
+    rb'|\\?"(?:access_token|api_key|client_secret|password)\\?"\s*:\s*\\?"[^"\\\s]{12,}\\?"'
+    rb'|(?i:authorization)\\?["\']?\s*[:=]\s*\\?["\']?(?i:bearer)[ \t]+[A-Za-z0-9_\-.=+/]{20,}', re.MULTILINE)
+# A small text file that spells out a token, key or password is a key too, whatever its name (a saved API answer, say).
+# Not a token in a link (an unsubscribe link's ?token=): the name must not follow a ? or &.
+TOKEN_LIKE = re.compile(
+    rb'(?<![\w?&\-])[A-Za-z0-9_\-]*(?:token|api[_-]?key|secret|password|bearer|private[_-]?key|aws_secret_access_key)'
+    rb'["\']?\s*[:=]\s*["\']?[A-Za-z0-9_\-./+]{20,}'
+    # .netrc's password <token>: after a machine on its line, alone on a line when it is not a plain word, or token-long
+    rb'|^[ \t]*(?:machine|default)\b[^\n]*\bpassword[ \t]+\S+'
+    rb'|^[ \t]*password[ \t]+(?=\S*[^A-Za-z\s])\S{6,}[ \t]*$'
+    rb'|\bpassword[ \t]+[A-Za-z0-9_\-./+]{20,}', re.IGNORECASE | re.MULTILINE)
+SCAN_SUFFIXES = ('.json', '.jsonl', '.txt', '.md', '.env', '.yaml', '.yml', '.log', '.ini', '.conf', '.toml', '.sh', '.py', '')
+# Transcripts and logs quote links, code and mail all day: only KEY_SHAPED counts there
+KEY_SHAPED_ONLY = ('.jsonl', '.log')
+SCAN_LIMIT = 1_000_000  # a bigger file is read at its start and end, this much of each
 # Older copies of a database or a file kept by hand or before a change (events.sqlite.bak-20261020,
 # events-before-port-20261116.sqlite): not needed to move. The one pattern the nightly rotation shares.
 COPY_NAME = inventory.COPY_NAME
@@ -134,20 +164,46 @@ def _files(root, skip_top=(), left_out=None, live=None):
     return sorted(found)
 
 
+def is_db(path):
+    return path.suffix in ('.sqlite', '.db')
+
+
 def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
-    if path.name in SECRET_NAMES or path.suffix in ('.env', *SECRET_SUFFIXES) or SECRET_FILE.match(path.name):
+    name = path.name
+    if name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER or _key_ending(name):
         return True
     if SECRET_DIRS & set(relative.parts[:-1]):
         return True
     if path.suffix.lower() not in SCAN_SUFFIXES:
         return False
+    shapes = (KEY_SHAPED,) if path.suffix.lower() in KEY_SHAPED_ONLY else (KEY_SHAPED, TOKEN_LIKE)
     try:
-        if path.stat().st_size > SCAN_LIMIT:
-            return False
-        return bool(TOKEN_LIKE.search(path.read_bytes()))
+        with open(path, 'rb') as handle:
+            head = handle.read(SCAN_LIMIT)
+            size = os.fstat(handle.fileno()).st_size
+            if size > 2 * SCAN_LIMIT:  # a big one: its start and its end
+                handle.seek(size - SCAN_LIMIT)
+            tail = handle.read(SCAN_LIMIT) if size > SCAN_LIMIT else b''
+        joined = head[-4096:] if size <= 2 * SCAN_LIMIT else b''  # a line across the seam, when the two meet
+        return any(shape.search(head) or (tail and shape.search(joined + tail)) for shape in shapes)
     except OSError:
         return False
+
+
+def _key_ending(name):
+    """A key by its ending: the last one, or the one before a backup-style last one (server.pem.old, not my.key.notes.md)."""
+    lower = name.lower()
+    if lower == '.env' or lower.startswith('.env.'):
+        return lower not in ENV_TEMPLATES
+    if lower in SECRET_SUFFIXES:  # a name that is only an ending (.pem)
+        return True
+    ends = Path(lower).suffixes
+    if ends and BACKUP_ENDING.match(ends[-1]):
+        ends = ends[:-1]
+    if len(ends) > 1 and ends[-2] == '.env' and ends[-1] in ENV_VARIANTS:
+        return True
+    return bool(ends) and ends[-1] in ('.env', *SECRET_SUFFIXES)
 
 
 def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=None):
@@ -172,10 +228,11 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
                                                                       message_seal.RECOVERY_NAME):
             continue
-        if path.suffix in ('.sqlite', '.db'):
-            items.append(('db', path, f'data/{relative}'))
-        elif resolved in keys or _secretish(path, relative):
+        # a key first, whatever its type: signal-cli keeps a linked device's keys in a database (signal-keys/account.db)
+        if resolved in keys or _secretish(path, relative):
             items.append(('secret', path, f'secrets/data/{relative}'))
+        elif is_db(path):
+            items.append(('db', path, f'data/{relative}'))
         else:
             items.append(('file', path, f'data/{relative}'))
     for path in keys - {p.resolve() for _, p, _ in items}:  # keys kept outside the data folder
@@ -197,7 +254,10 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         items.append(('secret', home / 'openclaw.json', 'secrets/openclaw/openclaw.json'))
     if (home / 'credentials').is_dir():
         items += [('secret', path, f'secrets/openclaw/credentials/{relative}') for path, relative in _files(home / 'credentials')]
-    items += elsewhere.items(home, home_dir, main, config, left_out)
+    for kind, path, entry in elsewhere.items(home, home_dir, main, config, left_out):
+        if kind == 'file' and _secretish(path, Path(entry)):  # a skill's .env, a token in a saved fix: a key too
+            kind, entry = 'secret', f'secrets/{entry}'
+        items.append((kind, path, entry))
     # A configured credential can be reached through more than one root. Prefer the workspace's
     # restorable location, but never downgrade a known secret to an ordinary file.
     unique = {}
@@ -311,8 +371,12 @@ def parts(files, tables):
     return {k: v for k, v in out.items() if v['files'] or v['tables']}
 
 
-def not_exported(config, keys, emptied):
-    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install."""
+KEPT_BACK_LISTED = 200  # files a keyless export leaves out, listed one by one up to this many
+
+
+def not_exported(config, keys, emptied, kept_back=()):
+    """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install, and each file
+    without keys left out as a key or token (`kept_back`: their names in the archive)."""
     services = {a.get('service') for a in config.get('accounts') or []}
     brokered = any(a.get('transport') == 'broker' for a in config.get('accounts') or [])
     out = []
@@ -330,6 +394,12 @@ def not_exported(config, keys, emptied):
                     'after': "The new install's own sign-ins are kept"})
     out += [{'what': f'~/{path}', 'why': why, 'after': ''} for path, why in inventory.NOT_EXPORTED_HOME
             if not (keys and path == '.openclaw/credentials')]
+    kept_back = sorted(name.removeprefix('secrets/') for name in kept_back)
+    out += [{'what': name, 'why': 'a key or token: it comes along only when you include keys', 'after': ''}
+            for name in kept_back[:KEPT_BACK_LISTED]]
+    if len(kept_back) > KEPT_BACK_LISTED:
+        out.append({'what': 'More keys and tokens', 'why': 'a key or token: it comes along only when you include keys', 'after': '',
+                    'count': len(kept_back) - KEPT_BACK_LISTED})  # the files this one line stands for
     return out
 
 
@@ -367,7 +437,9 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     secrets_too = bool(keys)
     code = None if passphrase is not None else new_code()
     left_out = {}
-    items = [i for i in plan(config_path, workspace, openclaw_home, left_out, home) if secrets_too or i[0] != 'secret']
+    planned = plan(config_path, workspace, openclaw_home, left_out, home)
+    items = [i for i in planned if secrets_too or i[0] != 'secret']
+    kept_back = [] if secrets_too else [entry for kind, _, entry in planned if kind == 'secret']
     now = now or timeutil.clock()
     manifest = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'source': source,
                 'data_dir': str(config_path.parent), 'workspace_dir': str(_workspace(workspace)), 'includes_keys': secrets_too,
@@ -390,12 +462,13 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
-                    if kind not in ('db', 'openclaw-db') and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
+                    database = kind in ('db', 'openclaw-db') or (kind == 'secret' and is_db(path))
+                    if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
                         data = _open_file(path, config)
                         _add_bytes(archive, entry, data)
                         files[entry] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
                         continue
-                    if kind not in ('db', 'openclaw-db'):
+                    if not database:
                         size = path.stat().st_size
                         files[entry] = {'bytes': size, 'sha256': _add_file(archive, path, entry)}
                         continue
@@ -406,6 +479,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         else:
                             with closing(sqlite3.connect(path, timeout=30)) as source_db, closing(sqlite3.connect(copy)) as target:
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
+                        if kind == 'db':  # a key's database (signal-keys/) goes as it is
                             _open_messages(copy, path)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))
                             with closing(sqlite3.connect(copy)) as db:  # its schema version (machine/store/schema_version.py)
@@ -414,7 +488,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                     finally:
                         portable.shred(copy)
                 manifest.update(files=files, tables=tables, schema_versions=versions, parts=parts(files, tables),
-                                not_exported=not_exported(config, secrets_too, emptied))
+                                not_exported=not_exported(config, secrets_too, emptied, kept_back))
                 _add_bytes(archive, 'manifest.json', json.dumps(manifest, indent=2).encode())  # last: it has the checksums
             proc.stdin.close()
             if proc.wait(timeout=600):
@@ -797,7 +871,9 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = {}
         if force and data.exists() and any(data.iterdir()):
             keep = data.with_name(f'{data.name}.before-import-{now:%Y%m%d-%H%M%S}')
-            shutil.copytree(data, keep)
+            # links stay links: a message key the host or the keyring keeps in memory never lands on the disk here
+            shutil.copytree(data, keep, symlinks=True)
+            os.chmod(keep, 0o700)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
         restored, notes = [], []
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):
@@ -876,11 +952,11 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 _place(path, target, notes, placed=placed)
                 restored.append(str(target))
         stamp = f'{now:%Y%m%d-%H%M%S}'
-        for folder in ('openclaw', 'home', 'agents-home'):
+        for folder in ('openclaw', 'home', 'agents-home', 'secrets/home', 'secrets/agents-home'):  # secrets/openclaw: above
             for path in sorted((unpacked / folder).rglob('*')) if (unpacked / folder).is_dir() else []:
                 if not path.is_file():
                     continue
-                entry = str(path.relative_to(unpacked))
+                entry = str(path.relative_to(unpacked)).removeprefix('secrets/')
                 target = elsewhere.target_for(entry, home, home_root(openclaw_home, home_dir), data, config)
                 if target is None:
                     continue

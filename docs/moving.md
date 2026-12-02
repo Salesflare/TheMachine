@@ -45,7 +45,8 @@ were.
 - `tables`: per `<database>/<table>`, its part, row count and a sha256 over its rows in a stable order;
 - `schema_versions`: per database, its schema version (`PRAGMA user_version`, [operations](operations.md#schema-version));
 - `files`: per file in the archive, its size and sha256 (an import checks them all before it replaces anything);
-- `not_exported`: what could not come along, why, and what to do after the import;
+- `not_exported`: what could not come along, why, and what to do after the import; without keys, each key or token
+  file left out by name (the first 200, then one line for the rest);
 - `left_out`: what a computer rebuilds (packages, caches, older copies, deleted conversations), with sizes.
 
 ## What is not exported

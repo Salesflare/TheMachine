@@ -47,6 +47,7 @@ import file_text
 import graph
 import mail_attachments
 import message_seal
+import portable
 import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
@@ -407,6 +408,7 @@ def sweep(db, config, accounts, settled=None):
     for photo in gone:
         db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
         (folder(config) / photo).unlink(missing_ok=True)
+    portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM whatsapp_photos')})  # rows that went without their file
     key = getattr(db, 'sealer', None)
     seal = key if key and message_seal.is_protected(db) else None
     if key:

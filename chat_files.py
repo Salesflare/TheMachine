@@ -33,6 +33,7 @@ from pathlib import Path
 import file_text
 import mail_attachments
 import message_seal
+import portable
 from machine.owner_error import OwnerError
 
 IMAGE_BYTES = 5 * 1024 * 1024
@@ -328,6 +329,7 @@ def sweep(db, config, stamp):
     for file_id in gone:
         db.execute('DELETE FROM chat_files WHERE id=?', (file_id,))
         (folder(config) / file_id).unlink(missing_ok=True)
+    portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM chat_files')})  # rows that went without their file
     seal, key = _sealer(db), getattr(db, 'sealer', None)
     if key:
         for r in db.execute('SELECT id FROM chat_files').fetchall():

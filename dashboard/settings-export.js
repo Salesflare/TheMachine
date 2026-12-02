@@ -14,7 +14,7 @@ const exportDay=iso=>{const d=new Date(iso);return isNaN(d)?'':localeDate(d,DL,{
 // A part as a line: its name and how many items or files it has
 const exportPart=p=>html`<li><span>${t(p.label)}</span><small>${p.rows?t(['{} item','{} items'],p.rows.toLocaleString(DL)):p.files?t(['{} file','{} files'],p.files.toLocaleString(DL)):''}</small></li>`;
 function exportContents(v){const parts=v.parts||[],not=v.not_exported||[];
- return html`${parts.length?html`<div class="export-detail"><strong>${t('In it')}</strong><ul class="export-parts">${parts.map(exportPart)}</ul></div>`:''}${not.length?html`<details class="export-detail export-not"><summary>${t(['Not in it: {} thing','Not in it: {} things'],not.length)}</summary><ul>${not.map(n=>html`<li><span>${t(n.what)}</span><small>${t(n.why)}</small></li>`)}</ul></details>`:''}`}
+ return html`${parts.length?html`<div class="export-detail"><strong>${t('In it')}</strong><ul class="export-parts">${parts.map(exportPart)}</ul></div>`:''}${not.length?html`<details class="export-detail export-not"><summary>${t(['Not in it: {} thing','Not in it: {} things'],not.reduce((a,n)=>a+(n.count||1),0))}</summary><ul>${not.map(n=>html`<li><span>${t(n.what)}</span><small>${t(n.why)}</small></li>`)}</ul></details>`:''}`}
 
 // Everything: one encrypted file to move to another computer or to keep (moving.export). Hosted: the account page makes it.
 exportOption({id:'everything',order:10,title:'Everything',note:'To move to another computer, or to keep.',shown:()=>true,

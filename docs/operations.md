@@ -230,13 +230,13 @@ start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores,
 **Encryption:** the archive is always a `.tar.gz.enc`, encrypted as a whole (AES-256, stretched with PBKDF2 through `openssl`).
 
 - Without `--keys` it gets an export code, shown once (like `ABCD-EFGH-JKMN-PQRS-TUVW`). Save it: the import asks for it.
-- Keys and tokens only come along with `--keys`, encrypted with a passphrase you pick. Never by default: without them, OpenClaw's sign-in tables are emptied in the copy too.
+- Keys and tokens only come along with `--keys`, encrypted with a passphrase you pick. Never by default: without them, OpenClaw's sign-in tables are emptied in the copy too. A file counts as a key by its name (`.env` and `.env.local` but not the `.env.example` template, `id_rsa`, `.netrc`, `.aws/credentials`, `.docker/config.json`, `.kube/config`, anything ending in `.key`, `.pem`, `.sealed`, `.p12`, `.pfx`, `.ppk`, `.jks`, `.kdbx` or `.ovpn`, also behind a backup ending like `server.pem.old`), by its folder (`signal-keys/`, `keyring/`, `.ssh/`), or by what it says (a private key, a token with a provider's prefix, an `Authorization: Bearer`, a `NAME_KEY=value` line, or a token or password written out; transcripts and logs count only the first forms, so a link's `?token=` or code that names a token is not a key), wherever it sits: the data folder, the workspace, OpenClaw's skills and conversations. The export lists each one it left out.
 - No unencrypted archive is written. It is packed straight into `openssl`, and the database copies it needs on the way sit in a private folder next to it and are overwritten before they are removed.
 
 **On the other computer**, install The Machine first, then `assistant import the-machine-export-<date>.tar.gz.enc`. It asks the export code or passphrase; older `.zip` and `.tar.gz` exports import too.
 
 - What it unpacks sits in a private folder next to the data folder and is overwritten once placed.
-- It refuses to overwrite a setup that already has sources unless you pass `--force`, which keeps a copy of the current data folder first.
+- It refuses to overwrite a setup that already has sources unless you pass `--force`, which keeps a copy of the current data folder first (private; a message key kept in memory stays out of it).
 - A file you already have there (say `USER.md`) is kept, with the imported one next to it as `.from-export`.
 - It checks every file against the manifest's checksums before it replaces anything.
 - Nothing goes out by itself: sends that were waiting are held (their to-dos show Send again), agent jobs that ran stop with their work kept, and automated follow-ups are paused until you resume them.

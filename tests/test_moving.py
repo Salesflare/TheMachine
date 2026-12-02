@@ -9,6 +9,7 @@ import tarfile
 import zipfile
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -129,6 +130,170 @@ class Moving(unittest.TestCase):
         self.assertFalse([n for n in names if 'keyring' in n or 'openclaw-before' in n or 'answer.json' in n or '.bak-' in n or '.pre-fix-' in n])
         self.assertIn('workspace/memory/fine.md', names)
         self.assertIn('data/notes.txt', names)
+
+    def key_databases(self):
+        """A linked Signal device's keys (signal-cli keeps them in a database) and a credential that is a database."""
+        found = []
+        for path in (self.data / 'signal/work/signal-keys/data/account.db', self.data / 'keyring/store.sqlite',
+                     self.data / 'tokens.sqlite'):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE identity(key TEXT)')
+            db.execute("INSERT INTO identity VALUES ('identity-key-example')")
+            db.commit()
+            db.close()
+            found.append(path)
+        config = json.loads(self.config.read_text())
+        config['credentials']['tokens'] = str(self.data / 'tokens.sqlite')
+        self.config.write_text(json.dumps(config))
+        return found
+
+    def test_a_key_kept_in_a_database_is_a_key(self):
+        found = self.key_databases()
+        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw)}
+        self.assertEqual([kinds[p] for p in found], ['secret', 'secret', 'secret'])
+        self.assertEqual(kinds[self.data / 'events.sqlite'], 'db')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_key_database_leaves_only_with_the_keys(self):
+        self.key_databases()
+        path, _ = self.export()
+        self.assertFalse([n for n in self.names(path)[0] if n.endswith(('account.db', 'store.sqlite', 'tokens.sqlite'))])
+        self.assertNotIn(b'identity-key-example', b''.join(self.files(path).values()))
+        path, _ = self.export('a long example passphrase', keys=True)
+        self.assertIn('secrets/data/signal/work/signal-keys/data/account.db', self.names(path)[0])
+        config_path, space, claw = self.target()
+        moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw)
+        with closing(sqlite3.connect(config_path.parent / 'signal/work/signal-keys/data/account.db')) as db:
+            self.assertEqual(db.execute('SELECT key FROM identity').fetchall(), [('identity-key-example',)])
+
+    # (name, what it says, whether it is a key): by name whatever it says, by what it says whatever its name
+    PEM = '-----BEGIN {} ' + 'PRIVATE KEY-----'  # split so secret scanners skip the fake header
+    ENV_LINE = 'OPENAI_API_KEY' + '=' + 'abcdefghij' + '0123456789\n'  # split as PEM is
+    FILLER = 'an ordinary line of a long log\n' * 90_000  # about 2.7 MB
+    KEY_CASES = [
+        ('.env', 'X=1\n', True), ('.env.local', 'X=1\n', True), ('.env.production', 'X=1\n', True),
+        ('app.env.local', 'X=1\n', True), ('server.pem.old', 'X=1\n', True), ('tls.key.bak2', 'X=1\n', True),
+        ('vault.sealed.prev', 'X=1\n', True), ('.pem', 'X=1\n', True), ('id_rsa', 'X=1\n', True), ('id_dsa', 'X=1\n', True),
+        ('id_ecdsa', 'X=1\n', True), ('id_ed25519', 'X=1\n', True), ('.netrc', 'X=1\n', True), ('.pgpass', 'X=1\n', True),
+        ('.git-credentials', 'X=1\n', True), ('.aws/credentials', 'X=1\n', True), ('.docker/config.json', '{}', True),
+        ('.kube/config', 'X=1\n', True), ('me.pfx', 'X=1\n', True), ('me.ppk', 'X=1\n', True), ('store.jks', 'X=1\n', True),
+        ('vault.kdbx', 'X=1\n', True), ('office.ovpn', 'X=1\n', True), ('id.pem.1', 'X=1\n', True), ('cert.p12.orig', 'X=1\n', True),
+        ('pem.txt', PEM.format('OPENSSH') + '\nb3BlbnNzaA\n', True),
+        ('rsa.md', 'Saved:\n' + PEM.format('RSA') + '\nMIIE\n', True),
+        ('service.json', '{"private_key": "abcdefghijklmnopqrstuvwxyz0123"}', True),
+        ('aws.ini', '[default]\naws_secret_access_key = abcdefghijklmnopqrstuvwxyz0123\n', True),
+        ('netrc.txt', 'machine example.test login me password hunter2\n', True),
+        ('login.txt', 'password s3cr3t!x\n', True),
+        ('saved.txt', 'token: abcdefghijklmnopqrstuvwxyz0123\n', True),
+        # transcripts and logs: only the forms nothing else takes (fake keys, prefixes split so secret scanners skip them)
+        ('gh.jsonl', '{"text": "use ' + 'gh' + 'p_' + 'a1B2c3D4' * 4 + 'e5F6"}\n', True),
+        ('ant.jsonl', '{"text": "key ' + 'sk-' + 'ant-' + 'api03-abcdefghij0123456789"}\n', True),
+        ('slack.jsonl', '{"text": "' + 'xo' + 'xb-' + '1234567890-abcdefghij"}\n', True),
+        ('aws.jsonl', '{"text": "' + 'AK' + 'IA' + 'ABCDEFGH23456789"}\n', True),
+        ('notion.jsonl', '{"text": "' + 'nt' + 'n_' + 'abcdefghijklmnopqrstuvwxyz01"}\n', True),
+        ('gitlab.jsonl', '{"text": "' + 'gl' + 'pat-' + 'abcdefghij0123456789"}\n', True),
+        ('pem.jsonl', '{"text": "' + PEM.format('EC') + '\\nMHcC"}\n', True),
+        ('env.jsonl', '{"text": "cat .env\\nSTRIPE_API_KEY=abcdefgh01234567\\n"}\n', True),
+        ('json.jsonl', '{"text": "{\\"client_secret\\": \\"abcdefgh01234567\\"}"}\n', True),
+        ('auth.jsonl', '{"text": "Authorization: Bearer abcdefghij0123456789abcd"}\n', True),
+        ('big-end.log', FILLER + ENV_LINE, True), ('big-start.log', ENV_LINE + FILLER, True),
+        ('README.md', '# Invoices\n\nRun it with make. It reads the inbox.\n', False),
+        ('guide.md', 'Keep your private key safe and never share your password with anyone.\nPassword protected\n', False),
+        ('environment.txt', 'X=1\n', False), ('big-plain.log', FILLER, False), ('chat-plain.jsonl', '{"text": "hello"}\n', False),
+        ('my.key.notes.md', 'X=1\n', False), ('report.env.pdf', 'X=1\n', False),
+        ('.env.example', 'API_KEY=\n', False), ('.env.sample', 'API_KEY=\n', False),
+        ('mail.md', 'Unsubscribe: https://news.example.test/unsubscribe?list=7&token=abcdefghijklmnopqrstuvwxyz0123\n', False),
+        ('unsubscribe.jsonl', '{"text": "https://news.example.test/u?token=abcdefghijklmnopqrstuvwxyz0123"}\n', False),
+        ('code.jsonl', '{"text": "token = get_access_token()\\napi_key = settings.api_key_for_the_account_owner\\n"}\n', False),
+        ('code.log', 'token: abcdefghijklmnopqrstuvwxyz0123 refreshed\n', False),
+    ]
+
+    def test_keys_by_name_and_by_what_they_say_in_every_folder(self):
+        roots = {'data': self.data / 'cases', 'workspace': self.space / 'cases',
+                 'skill': self.claw / 'agents/main/agent/workshop-skills/invoices'}
+        for root in roots.values():
+            for name, text, _ in self.KEY_CASES:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw, home=self.tmp / 'home')}
+        for where, root in roots.items():
+            for name, _, secret in self.KEY_CASES:
+                with self.subTest(where=where, name=name):
+                    self.assertEqual(kinds.get(root / name), 'secret' if secret else 'file')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_keyless_export_lists_each_key_it_leaves_out(self):
+        (self.data / '.env').write_text('X=1\n')
+        _, manifest = self.export()
+        left = {item['what'] for item in manifest['not_exported']}
+        for name in ('data/.env', 'data/slack.env', 'data/owner-token', 'openclaw/openclaw.json', 'openclaw/credentials/relay.secret'):
+            self.assertIn(name, left)
+        self.assertNotIn('data/notes.txt', left)
+        _, manifest = self.export('a long example passphrase', keys=True)
+        self.assertNotIn('data/.env', {item['what'] for item in manifest['not_exported']})
+
+    def test_a_long_list_of_keys_left_out_ends_in_one_line(self):
+        many = [f'secrets/data/keyring/k{i:03}' for i in range(moving.KEPT_BACK_LISTED + 5)]
+        listed = [i['what'] for i in moving.not_exported({}, False, [], many) if i['what'].startswith(('data/', 'More keys'))]
+        self.assertEqual(len(listed), moving.KEPT_BACK_LISTED + 1)
+        self.assertEqual(listed[-1], 'More keys and tokens')
+        last = moving.not_exported({}, False, [], many)[-1]
+        self.assertEqual(last['count'], 5)  # the heading counts the files it stands for, not one line
+        self.assertEqual(last['why'], moving.not_exported({}, False, [], many[:1])[-1]['why'])  # one reason, said once
+
+    def test_keys_in_openclaw_and_home_files_are_keys(self):
+        home = self.tmp / 'home'
+        skill = self.claw / 'agents/main/agent/workshop-skills/invoices'
+        skill.mkdir(parents=True)
+        (skill / 'SKILL.md').write_text('Reads invoices\n')
+        (skill / '.env').write_text('INVOICE_API_KEY=example-key-value-long-enough\n')
+        (home / '.cache/the-machine/fixes').mkdir(parents=True)
+        (home / '.cache/the-machine/fixes/answer.json').write_text('{"session_token": "abcdefghijklmnopqrstuvwxyz0123"}')
+        (home / '.cache/the-machine/fixes/fix.md').write_text('A fix\n')
+        found = {str(path.relative_to(self.tmp)): (kind, entry) for kind, path, entry in
+                 moving.plan(self.config, self.space, self.claw, home=home)}
+        self.assertEqual(found['hosted/openclaw/agents/main/agent/workshop-skills/invoices/.env'],
+                         ('secret', 'secrets/openclaw/agents/main/agent/workshop-skills/invoices/.env'))
+        self.assertEqual(found['home/.cache/the-machine/fixes/answer.json'],
+                         ('secret', 'secrets/home/.cache/the-machine/fixes/answer.json'))
+        self.assertEqual(found['hosted/openclaw/agents/main/agent/workshop-skills/invoices/SKILL.md'][0], 'file')
+        self.assertEqual(found['home/.cache/the-machine/fixes/fix.md'][0], 'file')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_home_key_moves_back_to_its_place_with_the_keys(self):
+        home, target_home = self.tmp / 'home', self.tmp / 'local/home'
+        (home / '.cache/the-machine/fixes').mkdir(parents=True)
+        (home / '.cache/the-machine/fixes/answer.json').write_text('{"session_token": "abcdefghijklmnopqrstuvwxyz0123"}')
+        path, manifest = moving.export(self.config, self.out, workspace=self.space, openclaw_home=self.claw, source='hosted', home=home)
+        self.code = manifest['code']
+        self.assertNotIn(b'abcdefghijklmnopqrstuvwxyz0123', b''.join(self.files(path).values()))
+        path.unlink()
+        path, _ = moving.export(self.config, self.out, passphrase='a long example passphrase', workspace=self.space,
+                                openclaw_home=self.claw, source='hosted', keys=True, home=home)
+        config_path, space, claw = self.target()
+        moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw,
+                       home=target_home)
+        self.assertIn('abcdefghijklmnopqrstuvwxyz0123', (target_home / '.cache/the-machine/fixes/answer.json').read_text())
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_the_copy_before_an_import_keeps_a_key_held_in_memory_off_the_disk(self):
+        path, _ = self.export()
+        config_path, space, claw = self.target()
+        config_path.parent.mkdir(parents=True)
+        os.chmod(config_path.parent, 0o755)  # a data folder others may list: its copy is private all the same
+        config_path.write_text(json.dumps({'accounts': [{'id': 'mine'}]}))
+        memory = self.tmp / 'run/message-content.key'  # where a host or the keyring puts the key at each start
+        memory.parent.mkdir()
+        memory.write_bytes(base64.b64encode(b'k' * 32) + b'\n')
+        (config_path.parent / message_seal.KEY_NAME).symlink_to(memory)
+        moving.import_(path, config_path, passphrase=self.code, workspace=space, openclaw_home=claw, force=True)
+        keep, = config_path.parent.parent.glob('data.before-import-*')
+        self.assertTrue((keep / message_seal.KEY_NAME).is_symlink())
+        self.assertEqual(oct(keep.stat().st_mode & 0o777), '0o700')
+        for found in keep.rglob('*'):
+            if found.is_file() and not found.is_symlink():
+                self.assertNotIn(b'a2tr', found.read_bytes())  # the key's bytes in no file of the copy
 
     def test_rebuildable_folders_stay_out_and_are_listed(self):
         for folder in ('.venvs/x/lib', 'project/node_modules/pkg', 'project/.git/objects', 'scripts/__pycache__'):
