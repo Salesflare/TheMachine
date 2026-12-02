@@ -19,7 +19,7 @@ Until it knows how you write, drafts stay plain: short sentences, everyday words
 
 A chat reply, like WhatsApp, Telegram, Slack or Teams, is about as long as your own recent messages there, with that person when you've written them enough. Without any to go by, it stays a line or two.
 
-The quickest way to teach it: edit a draft before sending. It learns from what you changed.
+The quickest way to teach it: edit a draft before sending. It learns from what you changed. Answered yourself instead, then pressed **Mark done**? Your own reply on the draft's channel, within a day of that, teaches it too.
 
 It learns only from what you wrote yourself. A draft sent as is never counts as your writing.
 

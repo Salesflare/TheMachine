@@ -140,6 +140,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/store/done_checks.py` with `machine/app/done_checks.py` (`DoneChecksApp`): a waiting to-do whose done when
     a public page will show (`suggestions.done_check`, sealed) has that page read when its time to chase comes, before
     it comes back: shown, it is checked (below); not there or unread, it comes back as before. Read only.
+  - `machine/app/done_elsewhere.py` (`DoneElsewhereApp`) with `Store.marked_done`, `own_answers_after_done` and
+    `link_done` (`machine/store/voices.py`): for a day after Mark done, what the owner did elsewhere (their answer on
+    any channel, a meeting) is linked to the to-do as its outcome (`action_outcomes.done_elsewhere`), the draft's own
+    answer by plain lookups, the rest by one small background turn. Undo or Reopen drops it. No table of its own.
   - `machine/store/result_checks.py` with `machine/app/result_checks.py` (`ResultChecksApp`) and
     `machine/prompts/result_check.py`: what came for a waiting to-do (its page, a message, `outcomes.result_seen`)
     read against what was agreed in its thread in one small background turn (`suggestions.result_check`, sealed).

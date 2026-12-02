@@ -26,8 +26,10 @@ Writers, each once per thing (the id is derived, so a second pass writes nothing
 itself because a message or a page showed it done or its result came, a teammate took it, or it was no longer needed
 (its moment passed, its plan changed, its clash went) (closed); a promise kept, with the message that
 showed it (promise_kept); a reply in the thread of a sent email (replies, a bounded pass with its own cursor); a
-delivery report about a sent email (bounced). Outcomes are history: an Undo of a close adds its own decision and
-leaves the outcome as it was judged then.
+delivery report about a sent email (bounced); what the owner did elsewhere for a to-do they marked done, found in the
+day around that tap (done_elsewhere). Outcomes are history: an Undo of a close adds its own decision and leaves the
+outcome as it was judged then. The one exception is done_elsewhere, which rests on the owner's Mark done: their Undo
+or Reopen drops it (drop_done_elsewhere).
 
 Deletion wins. A to-do that goes takes its outcomes and job states (both carry suggestion_id, which Work Fleet
 removal deletes by); their links go with them (a trigger). A message that goes (experience.forget_messages:
@@ -63,6 +65,7 @@ CHAIN = 50  # edits followed back from an approved revision, at most
 REPLY_PASS = 2000  # new messages read per replies pass
 REPLY_DAYS = 120  # a sent email's thread is watched this long for its first reply
 NOTE_CHARS = 300
+DONE_ELSEWHERE = 'done_elsewhere:'  # outcomes.id of what the owner did elsewhere for a to-do they marked done: + that decision's id
 
 
 def ensure(db, config=None):
@@ -277,6 +280,33 @@ def closed(db, suggestion_id, decision_id, kind, judged_by, certainty, event_ids
     return write(db, f'{kind}:{decision_id}', 'todo', suggestion_id, kind, judged_by, certainty,
                  [('decision', decision_id, None)] + _events(db, event_ids), at=at, latency=_seconds(row['created_at'], at) if row else None,
                  note=note, suggestion_id=suggestion_id)
+
+
+def done_elsewhere(db, suggestion_id, decision_id, event_id, judged_by, certainty, note, at, edit_id=None):
+    """What the owner did elsewhere for a to-do they marked done (voices.link_done): a 'done' outcome of the to-do at
+    the time of that message or meeting, resting on their Mark done, the message or meeting (with the version read)
+    and the lesson it taught the drafts, if any. Once per Mark done. Returns whether it was written."""
+    if not on(db) or not _has(db):
+        return False
+    row = db.execute('SELECT created_at FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    links = [('decision', decision_id, None)] + _events(db, [event_id]) + ([('draft_edit', edit_id, None)] if edit_id else [])
+    return write(db, DONE_ELSEWHERE + str(decision_id), 'todo', suggestion_id, 'done', judged_by, certainty, links, at=at,
+                 latency=_seconds(row['created_at'], at) if row else None, note=note, suggestion_id=suggestion_id)
+
+
+def drop_done_elsewhere(db, suggestion_id):
+    """Undo or Reopen on a to-do: what was linked to it after Mark done goes (unlike the other outcomes, which stay as
+    judged then: this one stood on a Mark done the owner took back). Returns the ids of the lessons those links taught."""
+    if not _has(db):
+        return []
+    ids = [r[0] for r in db.execute('SELECT id FROM outcomes WHERE suggestion_id=? AND substr(id,1,?)=?',
+                                    (suggestion_id, len(DONE_ELSEWHERE), DONE_ELSEWHERE))]
+    if not ids:
+        return []
+    marks = ','.join('?' * len(ids))
+    edits = [r[0] for r in db.execute(f"SELECT id FROM outcome_links WHERE kind='draft_edit' AND outcome_id IN ({marks})", ids)]
+    db.execute(f'DELETE FROM outcomes WHERE id IN ({marks})', ids)  # its proof rows go with it (outcomes_gone)
+    return edits
 
 
 def promise_kept(db, promise_id, detail, event_ids=(), note=None, at=None):

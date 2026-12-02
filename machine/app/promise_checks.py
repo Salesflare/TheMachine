@@ -102,6 +102,8 @@ ELSEWHERE_KINDS = NEWER_KINDS + ('calendar.event', 'meeting.notes', 'meeting.tra
                                  'zoom.summary', 'zoom.transcript', 'teams.notes', 'teams.transcript',
                                  'granola.notes', 'granola.transcript')
 
+MEETING_WHO, NOTES_WHO = 'a meeting with them', 'notes of a meeting with them'  # activity_since's who for those
+
 
 def newest_since(found, limit, own=None):
     """The newest `limit` of what activity_since found, oldest first. Its own conversations keep half: the answer in the
@@ -150,9 +152,9 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         if e['kind'] == 'gmail.message' and bounces.system_sender(m.get('from')):
             continue
         if e['kind'] == 'calendar.event':
-            who = 'a meeting with them'
+            who = MEETING_WHO
         elif e['kind'] not in NEWER_KINDS:
-            who = 'notes of a meeting with them'
+            who = NOTES_WHO
         else:
             who = activity_who(e, m, owner_slack_ids, teammates, domains)
         found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': who, 'where': 'elsewhere'})

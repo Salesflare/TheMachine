@@ -40,6 +40,7 @@ LOG = logging.getLogger('personal-assistant')
 # A to-do's projects and boards, for the skills that fit its preparation: its event ids bound as one JSON list
 PREP_PROJECTS_SQL = ('SELECT DISTINCT p.name,b.name AS board FROM event_projects e JOIN projects p ON p.id=e.project_id '
                      'LEFT JOIN boards b ON b.id=p.board_id WHERE e.event_id IN (SELECT value FROM json_each(?))')
+OWNER_WHO = 'the owner'  # activity_who: a message the owner wrote
 NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message', 'x.dm')
 
 
@@ -84,7 +85,7 @@ def activity_who(event, m, owner_slack_ids=(), teammates=(), domains=()):
     """Who wrote a newer message, in a few words: the owner, a teammate, someone at the same company, or their address."""
     address = _address(m.get('from'))
     if own_message(dict(event), owner_slack_ids):
-        return 'the owner'
+        return OWNER_WHO
     if address and address in teammates:
         return f"{teammates[address] or address} (a teammate)"
     if address and own_addresses.email_domain(address) in domains:

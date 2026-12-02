@@ -321,6 +321,8 @@ class ActionRunsApp:
                 handled = time.monotonic()
                 try:self.handled_step()  # open to-dos newer messages show done already (handled_check.py)
                 except Exception as error:LOG.error('handled check error=%s',type(error).__name__)
+                try:self.done_elsewhere_step()  # to-dos marked done in the last day: what the owner did elsewhere (done_elsewhere.py)
+                except Exception as error:LOG.error('done elsewhere error=%s',type(error).__name__)
             if time.monotonic() - styled >= 600:
                 styled = time.monotonic()
                 try:self.style_step()

@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'done-elsewhere', 'date': '2026-12-02', 'weight': 1, 'title': 'Done elsewhere, kept with the to-do',
+     'text': 'Marked a to-do done after doing it in another app? Your reply or call is tied to it once it comes in, and '
+             'your own replies teach drafts.',
+     'art': 'chats'},
     {'id': 'batched-reviews', 'date': '2026-12-02', 'weight': 2, 'title': 'Lighter reviews',
      'text': 'Most reviews of new messages now take a few short passes instead of one long one, so they use less of '
              'your AI plan.',

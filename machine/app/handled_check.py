@@ -25,7 +25,7 @@ import graph
 import i18n
 import next_actions
 import preparation_state
-from machine.app.follow_ups import activity_who
+from machine.app.follow_ups import OWNER_WHO, activity_who
 from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG
 from machine.sources.calendar import company_domains
@@ -270,12 +270,12 @@ class HandledCheckApp:
         conversations = (own + others)[:CONVERSATIONS]
         return self.handled_reads(key, conversations, threads) if conversations else []
 
-    def handled_since(self, db, event_ids, people):
+    def handled_since(self, db, event_ids, people, limit=8):
         """What came after a to-do's evidence with its people (activity_since), and in the Slack conversations it
         shares with them (shared_conversations): a group DM's messages tie nobody to them in the graph. In a channel
-        only their own messages count; a DM or group DM is one conversation. Newest last, at most 8."""
+        only their own messages count; a DM or group DM is one conversation. Newest last, at most `limit`."""
         teammates = {x['email']: x['name'] for x in self.teammate_addresses()}
-        found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=8, people=people)
+        found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=limit, people=people)
         ids = [i for i in event_ids or () if isinstance(i, int)]
         moments = evidence_moments.Moments(db, ids)
         channels = self.slack_channels()
@@ -288,15 +288,15 @@ class HandledCheckApp:
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
             latest = moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id)
             for e in db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind='slack.message' AND deleted=0 "
-                                "AND occurred_at>? AND occurred_at<=? AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at DESC LIMIT 8",
-                                (account_id, latest, now(), channel_id)):
+                                "AND occurred_at>? AND occurred_at<=? AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at DESC LIMIT ?",
+                                (account_id, latest, now(), channel_id, limit)):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
                     continue
                 seen.add(e['id'])
                 found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': 'slack', 'where': 'elsewhere',
                               'who': activity_who(e, m, self.store.owner_user_ids, teammates, company_domains(self.config))})
-        return newest_since(found, 8)
+        return newest_since(found, limit)
 
     def handled_gate(self, suggestion_id, job_id, actions, held=False):
         """Before a run's message or handoff for someone is saved for the owner: None to save, else what comes first.
@@ -540,7 +540,7 @@ class HandledCheckApp:
                                   (row['id'],)).fetchone()[0] or ''
                 found = [x for x in self.handled_since(db, ids, people) if x['at'] > last and x['id'] > judged.get(row['id'], 0)
                          # without a message to send: what came in its own conversation, or the owner's own word anywhere
-                         and (reaches or x['where'] == 'same conversation' or x['who'] == 'the owner')]
+                         and (reaches or x['where'] == 'same conversation' or x['who'] == OWNER_WHO)]
                 if found:
                     pages.append((dict(row), found))
                 if len(pages) >= CHECKS_PER_TURN:

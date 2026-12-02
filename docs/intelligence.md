@@ -1022,7 +1022,17 @@ Voice and style learn only from what the owner wrote themselves (`authorship.py`
 - A draft they answered themselves teaches only through a message that answers it: anything they write in a direct
   message or a chat with one person; in a Slack channel only a reply in the to-do's own thread; in a group chat only one
   that quotes its message (Telegram says which); in an email thread only mail addressed To someone the draft is for
-  (under any address of theirs). Anything else in there may be another matter, so it teaches nothing.
+  (under any address of theirs). Anything else in there may be another matter, so it teaches nothing. For a to-do
+  still open or closed by itself, that message counts within `ELSEWHERE_DAYS` (3) of the draft being ready.
+- A to-do the owner marked done goes by that tap instead (`machine/app/done_elsewhere.py`). Mark done stays instant:
+  nothing is looked up at the tap. For `DONE_WINDOW_HOURS` (24) after it, what the syncs bring in from within a day of
+  the tap (either side, as syncs lag) is matched to it: first their own answer in the draft's conversation, as above,
+  with no model; then their own messages on every channel with the to-do's people or in its conversations, and meetings
+  with them, judged in one short background turn for several to-dos (each message once, three turns per to-do at most).
+  A pick is linked as the to-do's `done` outcome (`action_outcomes.done_elsewhere`: the Mark done decision, the message
+  or meeting with its version, and the lesson, if any). Only the owner's own message on the draft's channel teaches the
+  next drafts; one on another channel, or a to-do without a draft, gets the outcome only. Undo or Reopen drops the link
+  and its lesson, and a reopened to-do is matched no more.
 
 ## Keeps learning
 
