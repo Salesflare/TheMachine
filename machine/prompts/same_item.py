@@ -3,14 +3,23 @@ needed), in other words (machine/app/same_item.py). Word overlap and embeddings 
 "Ann is allergic to nuts" share a person and a topic, while "Avery moved to Lisbon" and "Avery lives in Lisbon now"
 share few words. evals/regeneration/same_item_pairs.py holds the labeled pairs this prompt is held to."""
 import re
+import unicodedata
 
 WHAT = {'fact': 'a fact', 'draft': 'a rule for how a kind of task is done', 'promise': 'a promise (who does what)',
         'knowledge': 'a fact or a rule for how a kind of task is done'}
 
 
+# Brackets a model may read as a tag's: full-width and the like fold to < and > under NFKC; these don't
+ANGLES = str.maketrans({c: '<' for c in '\u2039\u2329\u27e8\u3008\u300a'} | {c: '>' for c in '\u203a\u232a\u27e9\u3009\u300b'})
+# Anything tag-like that names one of the prompt's blocks: "</removed>", "< /removed>", "</removed foo>", "<NEW", ...
+BLOCK_TAG = re.compile(r'<[^<>]*(?:removed|new)[^<>]*(?:>|$)', re.I)
+
+
 def flat(text):
-    """One line, with no tag of the prompt's own in it, so an item can't end its block early."""
-    return ' '.join(re.sub(r'</?\s*(removed|new)\s*>', ' ', str(text or ''), flags=re.I).split())
+    """One line, with nothing tag-like that names the prompt's own blocks in it (any case, width or spacing), so an
+    item can't end its block early."""
+    text = unicodedata.normalize('NFKC', str(text or '')).translate(ANGLES)
+    return ' '.join(BLOCK_TAG.sub(' ', text).split())
 
 
 def same_item_prompt(kind, removed, new):
