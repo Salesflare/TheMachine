@@ -258,7 +258,7 @@ def _command_line(part):
 
 _CODE_NAMES = (
     r'verification[ -]code|verify(?:ing)?[ -]code|security[ -]code|one[ -]time[ -](?:pass)?code|one[ -]time[ -]pin|'
-    r'one[ -]time[ -]password|otp(?:[ -]code)?|2fa[ -]code|2-?step[ -](?:verification[ -])?code|'
+    r'one[ -]time[ -]password|otp(?:[ -]code)?|2fa[ -]code|pass[ -]?code|2-?step[ -](?:verification[ -])?code|'
     r'two[ -](?:factor|step)[ -](?:authentication[ -]|verification[ -])?code|authentication[ -]code|auth[ -]code|'
     r'log[ -]?in[ -]code|sign[ -]?in[ -]code|verificatiecode|beveiligingscode|inlogcode|aanmeldcode|eenmalige[ -]code|'
     r'best(?:ä|ae)tigungscode|verifizierungscode|sicherheitscode|anmeldecode|einmalcode|einmalpasswort|'
@@ -286,6 +286,48 @@ _NOT_ONE_TIME = {'zip', 'postal', 'post', 'postcode', 'area', 'country', 'promo'
 
 def _one_time(between):
     return not {w.casefold().strip('.,') for w in between.split()} & _NOT_ONE_TIME
+
+
+# "To sign in, enter this code: 482913", "Use 482913 to sign in", "Slack confirmation code: 482-913": digits only, as a
+# travel or order confirmation ("QX7Z29", or after a flight's, hotel's or booking's words) and "the code 4711 on the
+# invoice" are not sign-in codes. Enter and Use need a sign-in word near them (_SIGN_IN, 80 characters either side).
+_DIGITS = r'(?<![\w-])(?:\d{3}[ -]\d{3}|\d{4,8})(?![\w-]|[ .,/:]\d)'
+_ENTER = re.compile(r'(?<!\w)((?:enter|type|input)\s+(?:this|the|your|following)?\s*(?:one[ -]time\s+)?code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _DIGITS + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify))', re.I)
+_CONFIRM = re.compile(r'(?<![\w-])(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_SIGN_IN = re.compile(r'(?i)sign[ -]?in|log[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat')
+_TRAVEL = re.compile(r'(?i)(?<!\w)(?:booking|booked|order|reservation|flight|hotel|trip|itinerary|airline|check-in|stay|ticket)s?(?!\w)')
+_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif')  # a one-time code's name or its use has one of them
+
+
+def _near_words(pattern, text, start, end, reach=80):
+    return pattern.search(text[max(start - reach, 0):end + reach]) is not None
+
+# A meeting's passcode ("Meeting ID: 812 3344 5566 Passcode: 482913", or next to a zoom.us link) is not a sign-in code:
+# a connected AI reads the invite without it (without_meeting_passcodes), the rest as written
+_MEETING = re.compile(r'(?i)meeting\s+(?:id|number)|zoom\.us/|teams\.microsoft\.com/|teams\.live\.com/|meet\.google\.com/|'
+                      r'webex\.com/|gotomeeting\.com/|whereby\.com/|join\.skype\.com/')
+_MEETING_PASSCODE = re.compile(r'(?i)(?<!\w)((?:meeting\s+)?pass[ -]?code|meeting\s+password)(\s*(?:is\s+|[:=#]\s*)?)(\d{3}[ -]\d{3}(?!\d)|[^\s,;()<>]{3,32})')
+
+
+def without_meeting_passcodes(value):
+    """This text with a meeting's passcode replaced: only near "Meeting ID" or a meeting link (_MEETING, 400
+    characters either side), so a sign-in passcode stays what it is."""
+    value = str(value or '')
+    if 'pass' not in value.lower() or not _MEETING.search(value):
+        return value
+    meetings = [m.start() for m in _MEETING.finditer(value)]
+    return _MEETING_PASSCODE.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if any(abs(m.start() - at) <= 400 for at in meetings)
+                                 else m.group(0), value)
+
+
+def has_code(value):
+    """Whether this text holds a one-time code, by the rule text() replaces them by (never a zip, order or promo code,
+    nor a meeting's passcode: without_meeting_passcodes). The one check for what a connected AI or a family question
+    may read of a message (ai_access.has_code)."""
+    value = without_meeting_passcodes(value)
+    lower = value.lower()
+    return any(w in lower for w in _CODE_WORDS) and _near(value, _CODE_WORDS, 160, 160, _codes) != value
 
 
 # ------------------------------------------------------------------ temporary signed URLs
@@ -336,7 +378,7 @@ _STEPS = (
     (('bearer', 'basic'), lambda t: _BEARER.sub(lambda m: m.group(1) + m.group(2) + mark(SECRET), t)),
     (('authorization', 'cookie', 'x-api-key'), lambda t: _HEADER.sub(_header, t)),
     (('=',), _url),
-    (('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), lambda t: _near(t, ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), 160, 160, _codes)),
+    (_CODE_WORDS, lambda t: _near(t, _CODE_WORDS, 160, 160, _codes)),
     (('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'),
      lambda t: _near(t, ('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'), 40, 600, lambda p: _KEY_VALUE.sub(_key_value, p))),
     (_COMMAND_WORDS, lambda t: _near(t, _COMMAND_WORDS, 80, 600, _command_line)),
@@ -346,7 +388,10 @@ _STEPS = (
 def _codes(part):
     part = _CODE_AFTER.sub(lambda m: m.group(1) + m.group(2) + mark(CODE), part)
     part = _CODE_BEFORE.sub(lambda m: mark(CODE) + m.group(2) if _one_time(m.group(3)) else m.group(0), part)
-    return _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
+    part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
+    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end()) else m.group(0), part)
+    part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)  # its own words say what it is for
+    return _CONFIRM.sub(lambda m: m.group(0) if _TRAVEL.search(m.string[max(m.start() - 80, 0):m.start()]) else m.group(1) + mark(CODE), part)
 
 
 def _near(text, words, before, after, step):

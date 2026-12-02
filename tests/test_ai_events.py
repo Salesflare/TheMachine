@@ -350,6 +350,86 @@ class Delivery(Events):
         self.assertEqual(self.round(), {})
         self.assertEqual(self.hook.deliveries(), [])
 
+    def another(self, url):
+        """A second connection, subscribed to New to-dos at url: its id (conn_id can't tell two made in one second)."""
+        with self.db() as db:
+            known = {r['id'] for r in db.execute('SELECT id FROM ai_connections')}
+        tokens = self.signed_in()[1]
+        with self.db() as db:
+            cid = next(r['id'] for r in db.execute('SELECT id FROM ai_connections') if r['id'] not in known)
+        self.app.ai_dashboard_action('ai_change', {'id': cid, 'events': ['todo.created']}, True)
+        self.assertIn('result', self.subscribe(tokens['access_token'], url))
+        return cid
+
+    def collect(self):
+        with self.db() as db:
+            return ai_events.collect(self.app, db, {r['id']: dict(r) for r in db.execute('SELECT * FROM ai_connections')})
+
+    def test_narrowing_the_area_holds_back_what_already_waits(self):
+        """Queued while the connection saw both areas, delivered after the owner narrowed it to Work: the Personal
+        to-do and promise are dropped, the Work to-do still goes (App.ai_event_still)."""
+        tokens, _ = self.ready(names=('todo.created', 'promise.due'))
+        self.subscribe(tokens['access_token'], self.hook.url(), name='promise.due')
+        due = (dt.datetime.now(timeutil.local_tz()).date() + dt.timedelta(days=1)).isoformat()
+        stamp = timeutil.now()
+        with self.db() as db:  # a family promise made on the work mailbox: Personal by the review's word
+            db.execute("INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at,area) "
+                       "VALUES('mine','Sam','Call mom back',?,?,1,'w','open',?,?,'personal')", (due, stamp, stamp, stamp))
+        work, home = self.todo('Send the quote'), self.todo('Book the dentist', 'For next week.', account='p', event=2)
+        with patch.dict(timeutil.WORK_HOURS, {'morning': '00:00'}):
+            self.assertEqual(self.collect(), 3)
+        self.app.ai_dashboard_action('ai_change', {'id': self.conn_id(), 'area': 'work'}, True)
+        self.assertEqual(self.round(), {'sent': 1, 'dropped': 2})
+        sent = [g['body'] for g in self.hook.deliveries()]
+        self.assertEqual([e['data']['todo_id'] for e in sent], [work])
+        self.assertNotIn(home, json.dumps(sent))
+        self.assertNotIn('Call mom back', json.dumps(sent))
+
+    def test_a_subscription_outside_a_narrowed_area_ends_and_others_still_get_theirs(self):
+        """A Personal subscription on a connection narrowed to Work ends at the next round, and never stops another
+        connection's deliveries (it used to raise in collect and end every round)."""
+        self.ready(arguments={'area': 'personal'})
+        narrowed = self.conn_id()
+        self.another(self.hook.url('cb2'))
+        self.app.ai_dashboard_action('ai_change', {'id': narrowed, 'area': 'work'}, True)
+        card = self.todo('Send the quote')
+        self.assertEqual(self.round(), {'sent': 1})
+        self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()], [card])
+        with self.db() as db:
+            self.assertEqual(ai_events.watching(db, narrowed), [])
+        self.assertIn((narrowed, 'unsubscribe', 'ok', 'New to-dos: ended, this connection no longer sees Personal'),
+                      [(r['connection_id'], r['tool'], r['outcome'], r['detail']) for r in self.activity()], 'its end is an Activity line')
+
+    def test_one_failing_subscription_never_stops_the_others_and_says_so_once(self):
+        self.ready()
+        broken = self.conn_id()
+        self.another(self.hook.url('cb2'))
+        card = self.todo('Send the quote')
+        real = ai_events.SOURCES['todo.created']
+
+        def fails(app, db, connection, *rest):  # the first connection's source breaks, the second's works
+            if connection['id'] == broken:
+                raise RuntimeError('a source that breaks')
+            yield from real(app, db, connection, *rest)
+        with patch.dict(ai_events.SOURCES, {'todo.created': fails}):
+            self.assertEqual(self.round(), {'sent': 1})
+            self.todo('Second one')
+            self.assertEqual(self.round(), {'sent': 1})
+        self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()][:1], [card])
+        failed = [r for r in self.activity() if r['connection_id'] == broken and r['outcome'] == 'error']
+        self.assertEqual([(r['tool'], r['detail']) for r in failed], [('event', 'New to-dos: could not look for new ones, trying again')], 'once, not every round')
+
+    def test_an_area_check_that_cannot_run_leaves_the_event_waiting(self):
+        self.ready(area='work')
+        card = self.todo('Send the quote')
+        with patch.object(self.app, 'ai_event_still', side_effect=RuntimeError('a check that breaks')):
+            self.assertEqual(self.round(), {'held': 1})
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT state FROM ai_event_outbox').fetchone()[0], 'wait')
+            db.execute("UPDATE ai_event_outbox SET next_at='2000-01-01T00:00:00+00:00'")
+        self.assertEqual(self.round(), {'sent': 1})
+        self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()], [card])
+
     def test_transient_failures_retry_with_backoff_then_give_up(self):
         self.ready()
         self.todo()

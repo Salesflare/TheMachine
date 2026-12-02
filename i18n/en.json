@@ -9241,6 +9241,8 @@
  "{}: a yearly subscription": "{}: a yearly subscription",
  "{}: canceled.": "{}: canceled.",
  "{}: coming up": "{}: coming up",
+ "{}: could not look for new ones, trying again": "{}: could not look for new ones, trying again",
+ "{}: ended, this connection no longer sees {}": "{}: ended, this connection no longer sees {}",
  "{}: how you write": "{}: how you write",
  "{}: last time": "{}: last time",
  "{}: looked in {}, {}.": "{}: looked in {}, {}.",

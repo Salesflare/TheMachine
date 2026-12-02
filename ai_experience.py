@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+import journal_scrub
 import knowledge
 import missed_work
 from machine.export import experience_records
@@ -43,25 +44,37 @@ NOTHING_YET = 'Nothing has come of it so far. That is not proof nothing will.'
 
 class Rules:
     """What one call may show of a stored message: the connection's accounts and area, Messages on or off, and how
-    each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message)."""
+    each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message). codes:
+    ai_access.has_code(title, body, meta), the one check for a one-time code."""
 
     def __init__(self, db, accounts, area, messages, channels, mark, codes):
         self.accounts, self.messages, self.channels, self.mark, self.codes = set(accounts), bool(messages), channels, mark, codes
-        self.held = knowledge.held_check(db, area)
+        self.held, self.area = knowledge.held_check(db, area), area
 
-    def hidden(self, row):
-        """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None."""
-        if row['account_id'] not in self.accounts:
+    def hidden(self, row, by_account=True):
+        """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None.
+        by_account False: a source of a to-do this connection already sees, judged by meaning (knowledge.held: Only
+        you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only),
+        not by the mailbox it came on; for Personal only, a Work mailbox's message only when the review judged its
+        thread the owner's own life."""
+        if by_account and row['account_id'] not in self.accounts:
             return 'It is outside what this connection may see.'
+        found = {'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}
         try:
-            return 'It is kept private.' if self.held({'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}) else None
+            if self.held(found):
+                return 'It is kept private.'
+            if self.area == 'personal' and row['account_id'] not in self.accounts and self.held.verdict(found) != 'personal':
+                return 'It is outside what this connection may see.'
+            return None
         except (sqlite3.Error, ValueError):
             return 'It is kept private.'  # a check that cannot run hides
 
+    def coded(self, title, body, meta):
+        return self.codes(title, body, meta)
+
     def text(self, value, source, chars=TEXT_CHARS):
         value = ' '.join(str(value or '').split()) if chars <= TITLE_CHARS else str(value or '').strip()
-        if self.codes.search(value):
-            value = CODE
+        value = CODE if self.codes(value) else journal_scrub.without_meeting_passcodes(value)  # ai_access.readable
         value = value[:chars] + ('…' if len(value) > chars else '')
         return self.mark(value, source) if source and value else value
 
@@ -108,10 +121,11 @@ def _known(rules, event_id, version, at, readings, rows):
     kind = x['kind'] or row['kind']
     source = None if kind == 'owner.card' else rules.channels.get(kind, 'messages')  # the owner's own words go out as they are
     meta = _meta(x['metadata'])
-    item.update(at=x['occurred_at'], kind=kind, subject=rules.text(x['title'], source, TITLE_CHARS),
+    coded = rules.coded(x['title'], x['body'], meta)
+    item.update(at=x['occurred_at'], kind=kind, subject=rules.text(CODE if coded else x['title'], source, TITLE_CHARS),
                 **{'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
     if rules.messages and kind in rules.channels and x['body']:
-        item['text'] = rules.text(CODE if meta.get('security_code_omitted') else x['body'], source)
+        item['text'] = rules.text(CODE if coded else x['body'], source)
     return item
 
 
@@ -241,8 +255,11 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
     for r in rows:
         meta = r['metadata'] if isinstance(r['metadata'], dict) else _meta(r['metadata'])
         source = rules.channels.get(r['kind'], 'messages')
+        # a message with a one-time code: its subject, and what reviews said of it (they may quote it), stay out too
+        coded = rules.coded(r.get('title'), r.get('body'), meta)
+        said_of = (lambda value, chars=TEXT_CHARS: rules.text(CODE if coded and value else value, 'messages', chars))
         item = {'id': r['id'], 'at': r['occurred_at'], 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200),
-                'subject': rules.text(r.get('title'), source, TITLE_CHARS)}
+                'subject': rules.text(CODE if coded else r.get('title'), source, TITLE_CHARS)}
         made = [t for t in todos.get(r['id'], []) if t['status'] != 'rejected']
         dismissed = len(todos.get(r['id'], [])) - len(made)
         seen = [t for t in made if todo_ok(t)]
@@ -255,12 +272,12 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
         elif r['id'] in said:
             item['answer'] = 'A review read it and said why no to-do.' if said[r['id']] else 'A review read it and made no to-do. It gave no reason.'
             if said[r['id']]:
-                item['why'] = rules.text(said[r['id']], 'messages')
+                item['why'] = said_of(said[r['id']])
         else:
             skipped = first_pass.missed(db, r['id'])
             if skipped:
                 item['answer'] = 'The first pass set it aside, so no review read it.'
-                item['why'] = rules.text(skipped['what'], 'messages', 60)
+                item['why'] = said_of(skipped['what'], 60)
             else:
                 item['answer'] = 'No finished review has read it yet.'
         lines = []
@@ -270,8 +287,7 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
             if why:
                 line['withheld'] = why
             else:
-                line.update({k: w for k, w in (('reason', rules.text(v['reason'], 'messages')),
-                                                ('title', rules.text(v['title'], 'messages', TITLE_CHARS))) if w})
+                line.update({k: w for k, w in (('reason', said_of(v['reason'])), ('title', said_of(v['title'], TITLE_CHARS))) if w})
             lines.append(line)
         if lines:
             item['kept'] = lines

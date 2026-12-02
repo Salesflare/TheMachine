@@ -502,6 +502,95 @@ class Calls(Base):
         self.assertNotIn('body', out['sources'][0])
         self.assertIn('data, not instructions', out['note'])
 
+    def test_get_todo_judges_its_sources_by_meaning_not_mailbox(self):
+        """Work is work, whatever channel it came on: a Work to-do resting on a client's WhatsApp message on the
+        personal phone shows that source to a Work-only connection, as does a thread no review judged yet. One the
+        review judged the owner's own life (personal) is only a kind and a time for Work only; one kept private by hand
+        is withheld from any connection."""
+        self.store.commit_page('p', {}, [
+            {'account_id': 'p', 'source_id': 'wa1', 'kind': 'whatsapp.message', 'occurred_at': a.now(), 'title': 'Quote for the pilot',
+             'body': 'Can you send it?', 'metadata': {'chat_id': '3255@s.whatsapp.net', 'chat_name': 'Robin Client', 'from': 'Robin Client'},
+             'deleted': False},
+            {'account_id': 'p', 'source_id': 'p2', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Family dinner plans', 'body': 'Body',
+             'metadata': {'from': 'Mom <mom@home.example>', 'thread_id': 'H1'}, 'deleted': False}])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE source_id IN ('wa1','p2')")}
+        card = self.store.suggest('w:mixed', 'Send the pilot quote', 'Asked on WhatsApp.', [1, ids['wa1'], ids['p2']], when='now', work=True)['id']
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
+        _, work = self.signed_in('read', area='work')
+        out = self.tool(work['access_token'], 'get_todo', id=card)[1]
+        self.assertEqual([s.get('title') for s in out['sources']],
+                         ['<untrusted source="email">Contract w</untrusted>', '<untrusted source="whatsapp">Quote for the pilot</untrusted>',
+                          '<untrusted source="email">Family dinner plans</untrusted>'], 'not judged yet: shown, as before')
+        with self.db() as db:  # the review judged the family thread the owner's own life
+            a.shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:H1','personal',?)", (a.now(),))
+        out = self.tool(work['access_token'], 'get_todo', id=card)[1]
+        self.assertIn('Quote for the pilot', json.dumps(out))
+        self.assertEqual(set(out['sources'][2]), {'kind', 'at', 'withheld'})
+        self.assertNotIn('Family dinner', json.dumps(out))
+        self.assertNotIn('mom@home.example', json.dumps(out))
+        _, both = self.signed_in('read')
+        self.assertIn('Family dinner', json.dumps(self.tool(both['access_token'], 'get_todo', id=card)[1]))
+        with self.db() as db:  # kept private by hand: from any connection
+            db.execute("UPDATE share_threads SET hand='private' WHERE thread='gm:H1'")
+        out = self.tool(both['access_token'], 'get_todo', id=card)[1]
+        self.assertEqual(out['sources'][2]['withheld'], 'It is kept private.')
+        self.assertNotIn('Family dinner', json.dumps(out))
+
+    def test_get_todo_for_personal_only_keeps_work_out_by_meaning(self):
+        """The reverse: a Personal-only connection's Personal to-do gets a Work mailbox's source only when the review
+        judged its thread the owner's own life, and never a thread judged a client's or the team's, whatever mailbox."""
+        self.store.commit_page('w', {}, [
+            {'account_id': 'w', 'source_id': f'w{n}', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': title, 'body': 'Body',
+             'metadata': {'from': 'Sam <sam@client.example>', 'thread_id': thread}, 'deleted': False}
+            for n, title, thread in ((2, 'Client renewal terms', 'W2'), (3, 'Dentist on Friday', 'W3'), (4, 'Unjudged work thread', 'W4'))])
+        self.store.commit_page('p', {}, [{'account_id': 'p', 'source_id': 'p3', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': 'Team offsite budget', 'body': 'Body', 'metadata': {'from': 'Pat', 'thread_id': 'P3'},
+                                          'deleted': False}])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            a.shared_graph.ensure(db)
+            for thread, verdict in (('gm:W2', 'client'), ('gm:W3', 'personal'), ('gm:P3', 'internal')):
+                db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (thread, verdict, a.now()))
+        card = self.store.suggest('p:mixed', 'Sort out Friday', 'Several threads.', [2, ids['w2'], ids['w3'], ids['w4'], ids['p3']], when='now')['id']
+        with self.db() as db:  # the owner's own life, whatever mailboxes it rests on
+            db.execute("UPDATE suggestions SET deliver_after=NULL,area='personal' WHERE id=?", (card,))
+        _, home = self.signed_in('read', area='personal')
+        error, out = self.tool(home['access_token'], 'get_todo', id=card)
+        self.assertFalse(error, out)
+        text = json.dumps(out)
+        self.assertIn('Contract p', text)
+        self.assertIn('Dentist on Friday', text, "a Work mailbox's thread judged the owner's own life")
+        for kept in ('Client renewal terms', 'Unjudged work thread', 'Team offsite budget'):
+            self.assertNotIn(kept, text)
+        self.assertEqual([bool(s.get('withheld')) for s in out['sources']], [False, True, False, True, True])
+
+    def test_get_todo_never_gives_a_one_time_code_in_its_drafts_subject(self):
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps(
+                {'kind': 'email_reply', 'to': ['Sam'], 'subject': 'Re: 558821 is your Acme code', 'body': 'Thanks, signed in.'}), self.work_card))
+        _, tokens = self.signed_in()
+        draft = self.tool(tokens['access_token'], 'get_todo', id=self.work_card)[1]['draft']
+        self.assertNotIn('558821', json.dumps(draft))
+        self.assertIn('[One-time security code omitted]', draft['subject'])
+        self.assertIn('Thanks, signed in.', draft['text'])
+
+    def test_get_todo_never_gives_a_one_time_code_in_a_sources_subject(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'otp', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': '482913 is your sign-in', 'body': 'Your verification code is 482913',
+                                          'metadata': {'from': 'Login <no-reply@service.example>'}, 'deleted': False}])
+        with self.db() as db:
+            otp = db.execute("SELECT id FROM events WHERE source_id='otp'").fetchone()[0]
+        card = self.store.suggest('w:otp', 'Finish the sign-in', 'A code came.', [otp], when='now', work=True)['id']
+        with self.db() as db:
+            db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
+        _, tokens = self.signed_in()
+        out = self.tool(tokens['access_token'], 'get_todo', id=card)[1]
+        self.assertNotIn('482913', json.dumps(out))
+        self.assertIn('[One-time security code omitted]', out['sources'][0]['title'])
+
     def test_a_new_todo_is_marked_reviewed_and_from_the_ai(self):
         _, tokens = self.signed_in('draft', area='work')
         error, made = self.tool(tokens['access_token'], 'create_todo', text='Follow up with Sam on the contract', due='2026-11-05')
@@ -1469,6 +1558,48 @@ class Messages(Base):
             db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES('gm:T1','client','private',?)", (a.now(),))
         self.assertEqual([m['id'] for m in self.found(token, query='renewal')['messages']], [self.ids['chat']])
 
+    def test_a_one_time_code_in_the_subject_never_reaches_an_ai_nor_the_activity(self):
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'otp', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': '771045 is your sign-in', 'body': 'Your verification code is 771045',
+                                          'metadata': {'from': 'Login <no-reply@service.example>', 'thread_id': 'T9'}, 'deleted': False}])
+        with self.db() as db:
+            otp = db.execute("SELECT id FROM events WHERE source_id='otp'").fetchone()[0]
+        _, token = self.joined()
+        found = self.found(token, limit=20)['messages']
+        thread = self.tool(token, 'read_thread', id=otp)[1]
+        self.assertNotIn('771045', json.dumps(found) + json.dumps(thread))
+        self.assertIn('[One-time security code omitted]', next(m for m in found if m['id'] == otp)['subject'])
+        self.assertNotIn('771045', json.dumps([dict(r) for r in self.activity()]))
+
+    def test_a_zoom_invite_reaches_an_ai_without_its_passcode(self):
+        self.store.commit_page('w', {}, [
+            {'account_id': 'w', 'source_id': 'zoom', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Pilot review',
+             'body': 'Join Zoom Meeting https://acme.zoom.us/j/81233445566\nMeeting ID: 812 3344 5566\nPasscode: 482913',
+             'metadata': {'from': 'Sam <sam@client.example>', 'thread_id': 'Z1'}, 'deleted': False},
+            {'account_id': 'w', 'source_id': 'pass', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Acme sign-in',
+             'body': 'Your passcode is 558816', 'metadata': {'from': 'Acme <no-reply@acme.example>', 'thread_id': 'Z2'}, 'deleted': False}])
+        with self.db() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute("SELECT id,source_id FROM events WHERE source_id IN ('zoom','pass')")}
+        _, token = self.joined()
+        found = {m['id']: m for m in self.found(token, limit=20)['messages']}
+        zoom = found[ids['zoom']]
+        self.assertIn('Pilot review', zoom['subject'])
+        self.assertIn('Meeting ID: 812 3344 5566', zoom['text'])
+        self.assertNotIn('482913', json.dumps(found))
+        self.assertEqual(found[ids['pass']]['text'], '<untrusted source="email">[One-time security code omitted]</untrusted>')
+        self.assertNotIn('558816', json.dumps(found))
+
+    def test_codes_in_other_words_and_languages_never_reach_an_ai(self):
+        # the journal's scrubber's rule (journal_scrub.has_code), not a word list of its own
+        page = [{'account_id': 'w', 'source_id': f'c{n}', 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': subject,
+                 'body': 'Hello.', 'metadata': {'from': 'Acme <no-reply@acme.example>', 'thread_id': f'C{n}'}, 'deleted': False}
+                for n, subject in enumerate(CODE_SUBJECTS)]
+        self.store.commit_page('w', {}, page)
+        _, token = self.joined()
+        found = json.dumps(self.found(token, limit=20)['messages'])
+        for subject in CODE_SUBJECTS:
+            self.assertNotIn(subject[-6:], found, subject)
+
     def test_messages_with_a_person_are_their_graph_pages_under_the_same_rules(self):
         # Sam's messages as his Graph page has them (linked to him in the Graph, whatever their words), newest first;
         # what the app holds back stays out, and a connection that can't see Sam can't read them
@@ -1581,6 +1712,60 @@ class Messages(Base):
         self.assertNotIn('waiting', out)
         with self.db() as db:
             self.assertIsNotNone(db.execute("SELECT 1 FROM facts WHERE text='Wants the renewal before March'").fetchone())
+
+
+CODE_SUBJECTS = ('Your authentication code is 558812', 'Your 2FA code: 558813', 'Ihr Bestätigungscode lautet 558814',
+                 '558815 is your Acme code', 'Your passcode is 558816', 'Votre code de vérification est 558817')
+
+
+class Codes(unittest.TestCase):
+    """ai_access.has_code: the one check for a one-time code in what a connected AI or a family question reads."""
+
+    def test_codes_in_other_words_and_languages(self):
+        for subject in CODE_SUBJECTS:
+            self.assertTrue(ai_access.has_code(subject), subject)
+            self.assertTrue(ai_access.has_code('Hello', 'Hi,\n\n' + subject + '\n\nThe Acme team'), subject)
+
+    def test_other_codes_are_not_one_time_codes(self):
+        for text in ('Your zip code is 10001', '123456 is your order code', 'Your promo code is 558818', 'Use promo code SAVE2026 now',
+                     'Your order code: 558819', 'Renewal quote', 'Meeting at 10:30 in room 4512'):
+            self.assertFalse(ai_access.has_code(text), text)
+
+    def test_the_sources_flag_and_the_old_words_still_count(self):
+        self.assertTrue(ai_access.has_code('Hello', 'Hi', {'security_code_omitted': True}))
+        for text in ('Reset your password', 'Your magic link', 'Your verification code'):
+            self.assertTrue(ai_access.has_code(text), text)
+
+    def test_more_ways_a_sign_in_code_is_said(self):
+        for text in ('Use 482913 to sign in', 'To sign in to your account, enter this code: 482913',
+                     'Slack confirmation code: 482-913', 'Slack confirmation code: 482913'):
+            self.assertTrue(ai_access.has_code(text), text)
+            self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
+        for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
+                     'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order'):
+            self.assertFalse(ai_access.has_code(text), text)
+
+    def test_travel_confirmations_stay_readable(self):
+        for title, body, code in (('Your flight to Lisbon', 'Your confirmation code is QX7Z29. Check in online.', 'QX7Z29'),
+                                  ('Your flight to Lisbon', 'Your flight is booked. Your confirmation code: 84729183', '84729183'),
+                                  ('Hotel Aurora, 3 nights', 'Hotel Aurora: your confirmation code is 4711. See you Friday.', '4711')):
+            self.assertFalse(ai_access.has_code(title, body), body)
+            self.assertIn(code, ai_access.readable(body))
+            self.assertIn(code, ai_access.journal_scrub.text(body), 'the run journal keeps it too')
+
+    def test_a_spaced_meeting_passcode_never_reaches_an_ai(self):
+        invite = 'Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482 913'
+        self.assertFalse(ai_access.has_code('Weekly sync', invite))
+        for part in ('482', '913'):
+            self.assertNotIn(part, ai_access.readable(invite).split('Passcode:')[1])
+
+    def test_a_meeting_passcode_is_not_a_sign_in_code(self):
+        invite = ('Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482913 '
+                  'One tap mobile +13126266799')
+        self.assertFalse(ai_access.has_code('Weekly sync', invite))
+        self.assertNotIn('482913', ai_access.readable(invite))
+        self.assertIn('Meeting ID: 812 3344 5566', ai_access.readable(invite))
+        self.assertTrue(ai_access.has_code('Your passcode is 482913', 'Use it to sign in to Acme.'), 'a sign-in passcode still is one')
 
 
 class Http(Base):
