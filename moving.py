@@ -134,6 +134,10 @@ def _files(root, skip_top=(), left_out=None, live=None):
     return sorted(found)
 
 
+def is_db(path):
+    return path.suffix in ('.sqlite', '.db')
+
+
 def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
     if path.name in SECRET_NAMES or path.suffix in ('.env', *SECRET_SUFFIXES) or SECRET_FILE.match(path.name):
@@ -172,10 +176,11 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         if path == config_path or resolved in hosted or path.name in ('machine-token', message_seal.KEY_NAME, message_seal.KEYRING_NAME, message_seal.KEY_NAME + '.moving',
                                                                       message_seal.RECOVERY_NAME):
             continue
-        if path.suffix in ('.sqlite', '.db'):
-            items.append(('db', path, f'data/{relative}'))
-        elif resolved in keys or _secretish(path, relative):
+        # a key first, whatever its type: signal-cli keeps a linked device's keys in a database (signal-keys/account.db)
+        if resolved in keys or _secretish(path, relative):
             items.append(('secret', path, f'secrets/data/{relative}'))
+        elif is_db(path):
+            items.append(('db', path, f'data/{relative}'))
         else:
             items.append(('file', path, f'data/{relative}'))
     for path in keys - {p.resolve() for _, p, _ in items}:  # keys kept outside the data folder
@@ -390,12 +395,13 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
-                    if kind not in ('db', 'openclaw-db') and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
+                    database = kind in ('db', 'openclaw-db') or (kind == 'secret' and is_db(path))
+                    if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
                         data = _open_file(path, config)
                         _add_bytes(archive, entry, data)
                         files[entry] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
                         continue
-                    if kind not in ('db', 'openclaw-db'):
+                    if not database:
                         size = path.stat().st_size
                         files[entry] = {'bytes': size, 'sha256': _add_file(archive, path, entry)}
                         continue
@@ -406,6 +412,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         else:
                             with closing(sqlite3.connect(path, timeout=30)) as source_db, closing(sqlite3.connect(copy)) as target:
                                 source_db.backup(target)  # a consistent copy while the service keeps writing
+                        if kind == 'db':  # a key's database (signal-keys/) goes as it is
                             _open_messages(copy, path)
                             tables.update(_tables(copy, str(Path(entry).relative_to('data'))))
                             with closing(sqlite3.connect(copy)) as db:  # its schema version (machine/store/schema_version.py)
@@ -797,7 +804,9 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = {}
         if force and data.exists() and any(data.iterdir()):
             keep = data.with_name(f'{data.name}.before-import-{now:%Y%m%d-%H%M%S}')
-            shutil.copytree(data, keep)
+            # links stay links: a message key the host or the keyring keeps in memory never lands on the disk here
+            shutil.copytree(data, keep, symlinks=True)
+            os.chmod(keep, 0o700)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
         restored, notes = [], []
         for folder, mode in (('data', 0o600), ('secrets/data', 0o600)):

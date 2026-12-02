@@ -119,6 +119,49 @@ class Removal(unittest.TestCase):
         self.assertEqual(work_removal.prune(self.config), 1)
         self.assertFalse(folder.exists())
 
+    def kept_files(self):
+        """A WhatsApp photo and a file added to a to-do on each side, and the Do it job folders of two to-dos."""
+        self.config['attachment_root'] = str(self.dir / 'attachments')
+        self.path.write_text(json.dumps(self.config))
+        photos, chat, jobs = self.dir / 'whatsapp-photos', self.dir / 'chat-files', self.dir / 'attachments'
+        with self.store.connect() as db:
+            for photo, account, card in (('wp-work', 'acme-gmail', 'work'), ('wp-home', 'personal-gmail', 'home')):
+                db.execute("INSERT INTO whatsapp_photos(id,account_id,source_id,chat_id,message_id,status,created_at,updated_at) "
+                           "VALUES(?,?,?,'c','m','read',?,?)", (photo, account, account + '-1', NOW, NOW))
+                db.execute("INSERT INTO chat_files(id,suggestion_id,decision_id,name,mime,size,created_at) VALUES(?,?,?,'a.png','image/png',5,?)",
+                           ('cf_' + card, card, 'd-' + card, NOW))
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,'done',?,?)",
+                           (card, 'd-' + card, 'job-' + card, NOW, NOW))
+                for path in (photos / photo, chat / ('cf_' + card), jobs / ('job-' + card) / 'invoice.pdf'):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b'bytes of ' + card.encode())
+        return photos, chat, jobs
+
+    def test_the_files_of_what_goes_leave_the_disk(self):
+        photos, chat, jobs = self.kept_files()
+        work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual(self.rows('SELECT id FROM whatsapp_photos'), [('wp-home',)])
+        self.assertEqual(sorted(p.name for p in photos.iterdir()), ['wp-home'])
+        self.assertEqual(sorted(p.name for p in chat.iterdir()), ['cf_home'])
+        self.assertEqual(sorted(p.name for p in jobs.iterdir()), ['job-home'])
+        self.assertEqual((jobs / 'job-home/invoice.pdf').read_bytes(), b'bytes of home')
+
+    def test_files_a_crash_left_behind_go_with_the_next_sweep(self):
+        import chat_files
+        import whatsapp_images
+        photos, chat, _ = self.kept_files()
+        with mock.patch.object(work_removal, '_drop_files'):  # the rows went, the files not
+            work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        (photos / 'wp-new').write_bytes(b'a photo about to get its row')
+        old = time.time() - 2 * 86400
+        for path in (photos / 'wp-work', photos / 'wp-home', chat / 'cf_work', chat / 'cf_home'):
+            os.utime(path, (old, old))
+        with self.store.connect() as db:
+            whatsapp_images.sweep(db, self.config, ['personal-gmail'])
+            chat_files.sweep(db, self.config, NOW)
+        self.assertEqual(sorted(p.name for p in photos.iterdir()), ['wp-home', 'wp-new'])
+        self.assertEqual(sorted(p.name for p in chat.iterdir()), ['cf_home'])
+
     def test_restart_after_config_save_finishes_the_removal(self):
         with mock.patch.object(work_removal, '_forget_google', side_effect=RuntimeError('interrupted')):
             with self.assertRaises(RuntimeError):

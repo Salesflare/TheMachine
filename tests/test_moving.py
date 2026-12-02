@@ -9,6 +9,7 @@ import tarfile
 import zipfile
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -129,6 +130,60 @@ class Moving(unittest.TestCase):
         self.assertFalse([n for n in names if 'keyring' in n or 'openclaw-before' in n or 'answer.json' in n or '.bak-' in n or '.pre-fix-' in n])
         self.assertIn('workspace/memory/fine.md', names)
         self.assertIn('data/notes.txt', names)
+
+    def key_databases(self):
+        """A linked Signal device's keys (signal-cli keeps them in a database) and a credential that is a database."""
+        found = []
+        for path in (self.data / 'signal/work/signal-keys/data/account.db', self.data / 'keyring/store.sqlite',
+                     self.data / 'tokens.sqlite'):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE identity(key TEXT)')
+            db.execute("INSERT INTO identity VALUES ('identity-key-example')")
+            db.commit()
+            db.close()
+            found.append(path)
+        config = json.loads(self.config.read_text())
+        config['credentials']['tokens'] = str(self.data / 'tokens.sqlite')
+        self.config.write_text(json.dumps(config))
+        return found
+
+    def test_a_key_kept_in_a_database_is_a_key(self):
+        found = self.key_databases()
+        kinds = {path: kind for kind, path, _ in moving.plan(self.config, self.space, self.claw)}
+        self.assertEqual([kinds[p] for p in found], ['secret', 'secret', 'secret'])
+        self.assertEqual(kinds[self.data / 'events.sqlite'], 'db')
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_key_database_leaves_only_with_the_keys(self):
+        self.key_databases()
+        path, _ = self.export()
+        self.assertFalse([n for n in self.names(path)[0] if n.endswith(('account.db', 'store.sqlite', 'tokens.sqlite'))])
+        self.assertNotIn(b'identity-key-example', b''.join(self.files(path).values()))
+        path, _ = self.export('a long example passphrase', keys=True)
+        self.assertIn('secrets/data/signal/work/signal-keys/data/account.db', self.names(path)[0])
+        config_path, space, claw = self.target()
+        moving.import_(path, config_path, passphrase='a long example passphrase', workspace=space, openclaw_home=claw)
+        with closing(sqlite3.connect(config_path.parent / 'signal/work/signal-keys/data/account.db')) as db:
+            self.assertEqual(db.execute('SELECT key FROM identity').fetchall(), [('identity-key-example',)])
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_the_copy_before_an_import_keeps_a_key_held_in_memory_off_the_disk(self):
+        path, _ = self.export()
+        config_path, space, claw = self.target()
+        config_path.parent.mkdir(parents=True)
+        config_path.write_text(json.dumps({'accounts': [{'id': 'mine'}]}))
+        memory = self.tmp / 'run/message-content.key'  # where a host or the keyring puts the key at each start
+        memory.parent.mkdir()
+        memory.write_bytes(base64.b64encode(b'k' * 32) + b'\n')
+        (config_path.parent / message_seal.KEY_NAME).symlink_to(memory)
+        moving.import_(path, config_path, passphrase=self.code, workspace=space, openclaw_home=claw, force=True)
+        keep, = config_path.parent.parent.glob('data.before-import-*')
+        self.assertTrue((keep / message_seal.KEY_NAME).is_symlink())
+        self.assertEqual(oct(keep.stat().st_mode & 0o777), '0o700')
+        for found in keep.rglob('*'):
+            if found.is_file() and not found.is_symlink():
+                self.assertNotIn(b'a2tr', found.read_bytes())  # the key's bytes in no file of the copy
 
     def test_rebuildable_folders_stay_out_and_are_listed(self):
         for folder in ('.venvs/x/lib', 'project/node_modules/pkg', 'project/.git/objects', 'scripts/__pycache__'):

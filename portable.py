@@ -121,6 +121,28 @@ def shred_tree(folder):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def drop_strays(folder, known, age=86400):
+    """Files in a folder of files named by their row's id (WhatsApp photos, files added to to-dos) that no row names:
+    left behind when their row went and the file could not (a crash in between). shred() each one older than `age`
+    seconds; a newer one may belong to a row about to be written. Hidden files (a write in progress) stay. Returns how
+    many went."""
+    gone = 0
+    try:
+        entries = list(os.scandir(folder))
+    except OSError:
+        return 0
+    for entry in entries:
+        try:
+            if entry.name.startswith('.') or entry.name in known or not entry.is_file(follow_symlinks=False) \
+                    or time.time() - entry.stat(follow_symlinks=False).st_mtime < age:
+                continue
+        except OSError:
+            continue
+        shred(entry.path)
+        gone += 1
+    return gone
+
+
 def private_dir(parent, prefix):
     """A new folder only this account can open (700), inside `parent`: on the same file system as what it is for."""
     import tempfile

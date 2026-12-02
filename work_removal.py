@@ -9,7 +9,9 @@ What goes:
 - the accounts the owner marked Work for that company themselves (onboarding.set_boundary), whatever their address;
   one they marked Personal never goes;
 - what they brought in: their messages and events, the cards and drafts made only from those, the promises, graph
-  entries, search entries and sync state that came from them, and their own secrets when no other account uses them;
+  entries, search entries and sync state that came from them, their WhatsApp photos, the files added to those cards
+  and their Do it jobs' attachments folders (off the disk too, so no export takes them), and their own secrets when
+  no other account uses them;
 - run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
@@ -44,6 +46,7 @@ import experience
 import fleet_log
 import grant_history
 import kept_lessons
+import portable
 import sources
 import timeutil
 from machine.store import entities, review_whys
@@ -194,6 +197,40 @@ def _leaving(db, account_ids):
     return tables, events, cards, decisions
 
 
+def _file_folders():
+    """{table: its files' folder(config)}: rows whose file, named by the row's id, the sweepers find only by that row."""
+    import chat_files  # noqa: PLC0415
+    import whatsapp_images  # noqa: PLC0415
+    return {'whatsapp_photos': whatsapp_images.folder, 'chat_files': chat_files.folder}
+
+
+def _file_rows(db, tables):
+    return {table: {r[0] for r in db.execute(f'SELECT id FROM {table}')} for table in _file_folders() if table in tables}
+
+
+def _drop_files(config, dropped, jobs):
+    """The files of the rows that went (WhatsApp photos, files added to to-dos) and the attachments folders of the
+    to-dos' Do it jobs: gone from the disk, so no export or backup takes them. One a crash leaves behind is a stray
+    their own sweep removes (portable.drop_strays)."""
+    import mail_attachments  # noqa: PLC0415
+    folders = _file_folders()
+    for table, ids in dropped.items():
+        root = folders[table](config)
+        for name in ids:
+            if _plain_name(name):
+                portable.shred(root / name)
+    root = mail_attachments.root(config)
+    for job in jobs:
+        if _plain_name(job) and (root / job).is_dir() and not (root / job).is_symlink():
+            portable.shred_tree(root / job)
+
+
+def _plain_name(name):
+    """An id that is one file name here, never a path out of its folder."""
+    name = str(name or '')
+    return bool(name) and name not in ('.', '..') and '/' not in name and '\\' not in name and '\0' not in name
+
+
 def _learned(db, tables, cards, decisions):
     """The ids of the facts and rules learned on these to-dos or from these decisions."""
     facts = set()
@@ -245,6 +282,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         db.execute('PRAGMA secure_delete=ON')  # nothing deleted stays readable in a free page
         db.execute('BEGIN IMMEDIATE')
         tables, events, cards, decisions = _leaving(db, account_ids)
+        held = _file_rows(db, tables)  # rows with a file of their own: what goes below is found by its row
         for name in ('action_jobs', 'draft_edits'):
             if name in tables and cards:
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
@@ -296,8 +334,10 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
             deletion_reach.gone(db, kind, values)
         change_log.prune(db)  # what the notes and promises that went said before (a lesson held back keeps its own)
+        dropped = {table: ids - _file_rows(db, tables).get(table, set()) for table, ids in held.items()}
         db.execute('COMMIT')
         counts['events'], counts['cards'] = len(events), len(cards)
+    _drop_files(config, dropped, jobs)
     if 'graph_nodes' in tables:
         before = counts['graph']
         try:
