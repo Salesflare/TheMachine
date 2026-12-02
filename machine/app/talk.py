@@ -184,13 +184,29 @@ class TalkApp:
         if len(to) == 1 and str(action.get('to_name') or '').strip():
             names[_address(to[0])] = chat_person(str(action['to_name']).strip())
         everyone = [chat_name(x, names, str(action.get('to_name') or '') if len(to) == 1 else '') for x in to]
+        person = chat_person(str(action.get('to_name') or '')).split()
+        if not to and person:   # a chat message names its person, not an address
+            everyone = person[:1]
         name = everyone[0] if everyone else ''
         return everyone, (name if len(to) <= 1 else name + ' and %d more' % (len(to) - 1))
 
     def talk_spoken(self, action, everyone):
-        """A draft as the voice reads it out."""
-        return {'to': everyone[:20], 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
-                'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else clamp(str(action.get('body') or action.get('message') or ''), 4000)}
+        """A draft as the voice reads it out: all of what goes out (every To, Cc and Bcc, the subject, the files it
+        attaches, the whole text), never cut short. talk_live.read_out checks it was said."""
+        copies = {k: [chat_name(str(x), {}) for x in action[k]] for k in ('cc', 'bcc') if action.get(k)}
+        files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
+        return {'to': everyone, **copies, 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
+                **({'files': files} if files else {}),
+                'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
+
+    def talk_too_long(self, action):
+        """Why a draft can't be read aloud in full (then the owner reviews it on the screen), else ''."""
+        spoken = self.talk_spoken(action, self.talk_who(action)[0])
+        if len(spoken['text']) > talk_live.READ_CHARS:
+            return 'too long to read aloud'
+        if sum(len(spoken.get(k) or ()) for k in ('to', 'cc', 'bcc')) > talk_live.READ_PEOPLE:
+            return 'going to too many people to read aloud'
+        return ''
 
     def talk_ask_send(self, args):
         """The voice asks to send this to-do's draft: the one the screen shows when it shows one (revision), else its
@@ -213,14 +229,14 @@ class TalkApp:
         action = self.talk_draft(sid, revision) if sid and revision else None
         if not action:
             return {'error': 'No draft ready to send by voice. Ask the chat to draft one first.'}
-        if action['kind'] == 'doc_write' and len(doc_writes.spoken(action)) > 4000:  # read in full, or not by voice
-            return {'error': 'This doc change is too long to read aloud. The owner reviews it on the screen.'}
         everyone, name = self.talk_who(action)
         at, d = int(time.time() * 1000), talk_live.digest(action)
         draft = self.talk_spoken(action, everyone)
         read = args.get('read') is True or not self.talk_seen(args.get('id'), sid, revision, action)
+        if read and (long := self.talk_too_long(action)):  # read in full, or not by voice
+            return {'error': 'This %s is %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long)}
         if read:
-            self.talk.reading(args.get('id'), sid, revision, d, draft['text'], at)
+            self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read}], talk_live.question(action, name), name, at, sid)
         if not read:
             return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k != 'text'},
@@ -241,16 +257,17 @@ class TalkApp:
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         for sid in ids:
             mine = self.talk_drafts(sid)
-            if len(mine) != 1 or (mine[0]['kind'] == 'doc_write' and len(doc_writes.spoken(mine[0])) > 4000):
+            read = len(mine) == 1 and not self.talk_seen(args.get('id'), sid, mine[0]['revision'], mine[0])
+            long = self.talk_too_long(mine[0]) if read else ''   # read in full, or not by voice
+            if len(mine) != 1 or long:
                 skipped.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120),
-                                'why': 'more than one draft' if len(mine) > 1 else 'no draft ready to send by voice'})
+                                'why': 'more than one draft' if len(mine) > 1 else long or 'no draft ready to send by voice'})
                 continue
             action = mine[0]
             everyone, name = self.talk_who(action)
             d, draft = talk_live.digest(action), self.talk_spoken(action, everyone)
-            read = not self.talk_seen(args.get('id'), sid, action['revision'], action)
             if read:
-                self.talk.reading(args.get('id'), sid, action['revision'], d, draft['text'], at)
+                self.talk.reading(args.get('id'), sid, action['revision'], d, draft, at)
             items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
             names.append(name)
             drafts.append({'id': sid, 'title': clamp(titles.get(sid) or '', 120), **(draft if read else {k: v for k, v in draft.items() if k != 'text'})})

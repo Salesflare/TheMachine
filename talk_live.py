@@ -9,7 +9,8 @@ The dashboard gives the voice model its own tools (TOOLS): two that read (this t
 can change the draft, snooze or mark done, never send), and two for approving a send by voice.
 
 A spoken yes approves exactly one draft, and only when the owner has heard it: the voice reads it out in full (who it
-goes to, the subject, the whole text), so it works with the phone in a pocket or on another page; the draft shows on
+goes to with every Cc and Bcc, the subject, the files it attaches, the whole text, each checked word for word by
+read_out; a text too long to read is reviewed on the screen), so it works with the phone in a pocket or on another page; the draft shows on
 screen too when it can. The Machine pins the revision it handed the voice (`ask_to_send`), the voice asks a confirm
 question naming who it goes to and how, and the owner's next utterance clearly means yes. A question expires after
 ASK_SECONDS and is dropped when the focus moves to another to-do. The
@@ -353,10 +354,11 @@ RELAY_NOTE = ('This request came from the owner by voice, through Talk live, and
               'or lists. Work only on this to-do: never look up, change or answer about the owner’s other to-dos.')
 SAY = {
     'ask': 'Ask exactly this, in the owner’s language, then stop and listen: ',
-    'read': 'First read the draft below out in full: who it goes to, the subject if there is one, and the whole text, word for word. ',
+    'read': ('First read the draft below out in full: who it goes to, the subject if there is one, and the whole text, word for word. '
+             'Say every name and address in to, cc and bcc, and every file in files. Nothing sends unless all of it was read exactly as written. '),
     'seen': 'The owner has already seen or heard this exact draft, so don’t read it again. ',
     'read_some': ('Read out in full, word for word, only the drafts below that have a text (the owner hasn’t seen those), '
-                  'saying who each goes to. Don’t read the others again. '),
+                  'saying who each goes to (to, cc and bcc) and every file it attaches. Don’t read the others again. '),
     # {n}: the seconds the outbox still holds it (the same count the Undo bar shows), never a fixed number
     'queued': 'Approved, not sent yet: it goes out in {n} seconds. Say only: "Sending in {n} seconds. Say undo to stop it."',
     'queued_all': 'Approved, not sent yet: they go out in {n} seconds. Say only: "Sending in {n} seconds. Say undo to stop it."',
@@ -787,7 +789,7 @@ def seen(db, sid, revision, digest_):
 def digest(action):
     """What a confirm question was about: who, how and what. Any change after the question means asking again."""
     keep = {k: action.get(k) for k in ('kind', 'to', 'cc', 'bcc', 'from', 'subject', 'body', 'message', 'thread_id', 'channel',
-                                       'op', 'title', 'file_id', 'version', 'changes')}
+                                       'op', 'title', 'file_id', 'version', 'changes', 'attachments')}
     return hashlib.sha256(json.dumps(keep, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -802,13 +804,33 @@ def question(action, name):
     return 'Send this %s to %s %s?' % (what, name, CHANNELS.get(action.get('kind'), ''))
 
 
-def read_out(text, said):
-    """Whether what the voice said holds the draft: at least 70% of its words (three letters or more) are in it."""
-    want = {w for w in answer_words(text) if len(w) >= 3}
-    if not want:
-        return True
-    got = set(answer_words(said))
-    return len(want & got) >= 0.7 * len(want)
+# What the voice may read aloud: a longer text, or more people, is reviewed on the screen instead (never cut short)
+READ_CHARS, READ_PEOPLE = 4000, 20
+# How an address sounds: "sam at example dot com" is sam@example.com
+SPOKEN_ADDRESS = {'at', 'dot'}
+
+
+def read_words(text):
+    """Words as read_out compares them: answer_words, with underscores apart ("q3_plan" is "q3 plan")."""
+    return [w for word in answer_words(text) for w in word.split('_') if w]
+
+
+def _within(want, got):
+    """Whether want is in got as one unbroken run of words: nothing left out, swapped or slipped in."""
+    return not want or any(got[n:n + len(want)] == want for n in range(len(got) - len(want) + 1))
+
+
+def read_out(draft, said):
+    """Whether what the voice said holds the whole draft it was handed (Assistant.talk_spoken) as it goes out: the text
+    and the subject each word for word in one piece, every To, Cc and Bcc by the name or address it was given, and every
+    attached file by its name. Only the voice's own lines count; the owner's yes is judged apart (clear_answer)."""
+    got = read_words(said)
+    plain = [w for w in got if w not in SPOKEN_ADDRESS]
+    parts = [(read_words(draft.get('text')), got), (read_words(draft.get('subject')), got)]
+    parts += [([w for w in read_words(who) if w not in SPOKEN_ADDRESS], plain)
+              for key in ('to', 'cc', 'bcc') for who in draft.get(key) or ()]
+    parts += [(read_words(name.rsplit('.', 1)[0] if '.' in name.strip('.') else name), got) for name in draft.get('files') or ()]
+    return all(_within(want, words) for want, words in parts)
 
 
 def log_word(value):
@@ -1009,7 +1031,7 @@ class Talk:
 
     def heard(self, db, talk_id, sid, revision, digest_, at=None):
         """Whether the owner heard this exact draft read out in this conversation: the voice's own lines since it was
-        handed over hold (nearly) all its words."""
+        handed over hold all of it, word for word (read_out)."""
         found = self.get(talk_id)
         kept = found['read'].get((sid, revision))
         if not kept or kept['digest'] != digest_:
@@ -1018,15 +1040,16 @@ class Talk:
             return True
         said = ' '.join(r['text'] for r in db.execute("SELECT text FROM talk_lines WHERE talk_id=? AND role='assistant' AND at>=? "
                                                       'ORDER BY at,id', (talk_id, kept['at'])))
-        if read_out(kept['text'], said):
+        if read_out(kept['draft'], said):
             kept['done'] = True
         return bool(kept.get('done'))
 
-    def reading(self, talk_id, sid, revision, digest_, text, at):
-        """The voice was handed this draft to read out (heard() checks it was)."""
+    def reading(self, talk_id, sid, revision, digest_, draft, at):
+        """The voice was handed this draft to read out (Assistant.talk_spoken: who, the subject, the files and the
+        text); heard() checks it was, all of it."""
         found = self.get(talk_id)
         with self.lock:
-            found['read'][(sid, revision)] = {'digest': digest_, 'text': text, 'at': at}
+            found['read'][(sid, revision)] = {'digest': digest_, 'draft': draft, 'at': at}
 
     def answer(self, db, talk_id, at, current):
         """The owner's answer to the open confirm question, from what this conversation recorded (talk_lines): the
