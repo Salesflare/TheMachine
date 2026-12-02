@@ -32,6 +32,7 @@ session transcripts, secrets only; every secret it takes out, this takes out too
 Transcripts)."""
 from __future__ import annotations
 
+import bisect
 import json
 import re
 
@@ -288,34 +289,82 @@ def _one_time(between):
     return not {w.casefold().strip('.,') for w in between.split()} & _NOT_ONE_TIME
 
 
-# "To sign in, enter this code: 482913", "Use 482913 to sign in", "Slack confirmation code: 482-913": digits only, as a
-# travel or order confirmation ("QX7Z29", or after a flight's, hotel's or booking's words) and "the code 4711 on the
-# invoice" are not sign-in codes. Enter and Use need a sign-in word near them (_SIGN_IN, 80 characters either side).
+# "Use 482913 to sign in", "Slack confirmation code: 482-913": digits only, as a travel or order confirmation ("QX7Z29",
+# or after a flight's, hotel's or booking's words) is not a sign-in code
 _DIGITS = r'(?<![\w-])(?:\d{3}[ -]\d{3}|\d{4,8})(?![\w-]|[ .,/:]\d)'
-_ENTER = re.compile(r'(?<!\w)((?:enter|type|input|use)\s+(?:this|the|your)?\s*(?:following\s+)?(?:one[ -]time\s+)?code\s*'
-                    r'(?:to\s+(?:sign[ -]?in|log[ -]?in|verify)\s*)?(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
 _USE_TO = re.compile(r'(?<!\w)((?:use|enter|type)\s+)(' + _DIGITS + r')(\s+to\s+(?:sign[ -]?in|log[ -]?in|verify))', re.I)
 _CONFIRM = re.compile(r'(?<![\w-])(confirmation[ -]code\s*(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
-# "Enter the code below to sign in:\n482913", Slack's "Your confirmation code is below ... signed in. 482-913"
-# (never a gift card's, promo's, referral's, building's, parking's or wifi's code: _NOT_BELOW in the words before it)
-_BELOW = re.compile(r'(?<![\w-])((?:[\w-]+\s+){0,3})(code\s+(?:is\s+)?below(?!\w)[^\d]{0,120}?)(' + _DIGITS + r')', re.I)
-_NOT_BELOW = (_NOT_ONE_TIME - {'confirmation'}) | {'building', 'parking', 'wifi', 'wi-fi', 'gate', 'entry', 'locker'}
-# "Use code 482913 to sign in", "Gebruik code N om in te loggen", "Geben Sie den Code N ein, um sich anzumelden",
-# "Saisissez le code N pour vous connecter": a sign-in word right after it; never near shop or travel words (_SHOP)
-_VERB_CODE = re.compile(r'(?<!\w)((?:use|enter|type|gebruik|voer|geef|geben\s+sie|gib|verwende|verwenden\s+sie|nutze|nutzen\s+sie|'
-                        r'saisissez|saisis|entrez|entre|utilisez|utilise|tapez)\s+(?:the|this|de|het|deze|den|diesen|le|ce)?\s*'
-                        r'code\s+)(' + _DIGITS + r')(?=[^\d]{0,60}?(?:sign[ -]?in|log[ -]?in|verif|in te loggen|aan te melden|'
-                        r'um\s+(?:[\w-]+\s+){0,3}?(?:anzumelden|einzuloggen)|zum\s+anmelden|connecter|connexion|identifier|vérifi))', re.I)
-_SHOP = re.compile(r'(?i)(?<!\w)(?:checkout|check-out|discount|off|korting|bestelling|rabatt|warenkorb|kiosk|coupon|voucher|'
-                   r'promo|gift|cart|basket|winkelmand|panier|réduction)(?!\w)|\d\s?%')
-_SIGN_IN = re.compile(r'(?i)sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|verif|account|two[ -](?:factor|step)|2fa|authenticat|'
-                      r'in te loggen|aan te melden|anzumelden|einzuloggen|connecter|connexion')
 _TRAVEL = re.compile(r'(?i)(?<!\w)(?:booking|booked|order|reservation|flight|hotel|trip|itinerary|airline|check-in|stay|ticket)s?(?!\w)')
+
+# "Use/enter the code N", "Gebruik code N", "Geben Sie den Code N ein", "Saisissez le code N": a sign-in code only when its
+# own sentence says so, right after the code ("to sign in", "om in te loggen", "um sich anzumelden", "zum Anmelden",
+# "pour vous connecter"), in its words ("use this code to log in: N") or before it ("To verify your identity, use the
+# following code: N"). A shop's, a kiosk's or a door's code with "Log in to your account" in the next sentence is not one.
+_ENTER = re.compile(r'(?<!\w)((?:enter|type|input|use|gebruik|voer|geef|geben\s+sie|gib|verwende|verwenden\s+sie|nutze|'
+                    r'nutzen\s+sie|saisissez|saisis|entrez|entre|utilisez|utilise|tapez)\s+'
+                    r'(?:(?:this|the|your|de|het|deze|je|uw|den|diesen|le|ce|votre)\s+)?(?:following\s+)?(?:one[ -]time\s+)?code\s*'
+                    r'(?:to\s+(?:sign[ -]?in|log[ -]?in|verify)\s*)?(?:is|:|-)?\s*)(' + _DIGITS + r')', re.I)
+_PURPOSE = (r'to\s+(?:sign[ -]?in|log[ -]?in|verify)|om\s+(?:je\s+|u\s+)?(?:in\s+te\s+loggen|aan\s+te\s+melden|te\s+verifi\w*)|'
+            r'um\s+(?:[\w-]+\s+){0,3}?(?:anzumelden|einzuloggen|zu\s+verifizieren)|zum\s+anmelden|'
+            r'pour\s+(?:vous\s+|te\s+)?(?:connecter|vérifier|identifier)')
+_PURPOSE_AFTER = re.compile(r'[^\S\n]*(?:ein(?!\w)[^\S\n]*)?,?[^\S\n]*(?:' + _PURPOSE + r')(?!\w)', re.I)
+_PURPOSE_IN = re.compile(r'(?<!\w)(?:' + _PURPOSE + r')(?!\w)', re.I)
+_SENTENCE_END = re.compile(r'[.!?](?=\s)|\n')
+
+
+def _enter_codes(text):
+    """_ENTER's codes said for signing in: in its words, right after it, or earlier in its sentence ("To verify your
+    identity, use ..."; a "." inside "Booking.com" ends no sentence). Purposes and sentence ends are found once per
+    text, so a long page costs two scans, not one per code."""
+    if not _ENTER.search(text):
+        return text
+    purposes = [m.end() for m in _PURPOSE_IN.finditer(text)]
+    ends = [m.end() for m in _SENTENCE_END.finditer(text)]
+
+    def before(at):
+        i = bisect.bisect_right(purposes, at) - 1
+        if i < 0 or purposes[i] < at - 120:
+            return False
+        j = bisect.bisect_right(ends, purposes[i])
+        return j >= len(ends) or ends[j] > at
+
+    def said(m):
+        return (_PURPOSE_IN.search(m.group(1)) or _PURPOSE_AFTER.match(text, m.end())) is not None or before(m.start())
+
+    return _ENTER.sub(lambda m: m.group(1) + mark(CODE) if said(m) else m.group(0), text)
+
+
+# "Enter the code below to sign in:\n482913", Slack's "Your confirmation code is below ... 482-913": a sign-in code only
+# when the words before "code" name a one-time kind, or its sentence goes on "to sign in/verify". Never a raffle's, a
+# promo's or the office wifi's code below.
+_BELOW = re.compile(r'(?<!\w)(?:(sign[ -]?in|log[ -]?in|verification|verify|security|confirmation|one[ -]time|authentication|'
+                    r'2fa|otp)(?:[^\S\n]+[\w-]+)?[^\S\n]+code\s+(?:is\s+)?below(?!\w)|code\s+(?:is\s+)?below(?=' +
+                    _PURPOSE_AFTER.pattern + r'))', re.I)
+_BELOW_CODE = re.compile(_DIGITS)
+_A_DIGIT = re.compile(r'\d')
+
+
+def _below(text, m):
+    # _BELOW matched a one-time kind or a sign-in purpose; a flight's or a hotel's confirmation code below is not one
+    kind = m.group(1)
+    return not (kind and kind.lower() == 'confirmation' and _TRAVEL.search(text, max(m.start() - 80, 0), m.start()))
+
+
+def _below_codes(text):
+    """The first code within 120 characters after a one-time "code below" (_below), replaced"""
+    out, last = [], 0
+    for m in _BELOW.finditer(text):
+        if m.start() < last or not _below(text, m):
+            continue
+        digit = _A_DIGIT.search(text, m.end(), m.end() + 121)
+        code = digit and _BELOW_CODE.search(text, digit.start(), m.end() + 140)
+        if code and code.start() - m.end() <= 120:
+            out += [text[last:code.start()], mark(CODE)]
+            last = code.end()
+    return ''.join(out) + text[last:]
+
+
 _CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod', 'to sign', 'to log', 'to verif')  # a one-time code's name or its use has one of them
-
-
-def _near_words(pattern, text, start, end, reach=80):
-    return pattern.search(text[max(start - reach, 0):end + reach]) is not None
 
 # A meeting's passcode ("Meeting ID: 812 3344 5566 Passcode: 482913", or next to a zoom.us link) is not a sign-in code:
 # a connected AI reads the invite without it (without_meeting_passcodes), the rest as written
@@ -403,20 +452,10 @@ def _codes(part):
     part = _CODE_AFTER.sub(lambda m: m.group(1) + m.group(2) + mark(CODE), part)
     part = _CODE_BEFORE.sub(lambda m: mark(CODE) + m.group(2) if _one_time(m.group(3)) else m.group(0), part)
     part = _GENERIC.sub(lambda m: m.group(1) + mark(CODE) if _one_time(m.group(2)) else m.group(0), part)
-    part = _ENTER.sub(lambda m: m.group(1) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
-                      and not _shop(m) else m.group(0), part)
+    part = _enter_codes(part)
     part = _USE_TO.sub(lambda m: m.group(1) + mark(CODE) + m.group(3), part)  # its own words say what it is for
-    part = _VERB_CODE.sub(lambda m: m.group(0) if _shop(m) else m.group(1) + mark(CODE), part)
-    part = _BELOW.sub(lambda m: m.group(1) + m.group(2) + mark(CODE) if _near_words(_SIGN_IN, m.string, m.start(), m.end())
-                      and not {w.casefold().strip('.,') for w in m.group(1).split()} & _NOT_BELOW
-                      and not _TRAVEL.search(m.string[max(m.start() - 80, 0):m.end()]) else m.group(0), part)
+    part = _below_codes(part)
     return _CONFIRM.sub(lambda m: m.group(0) if _TRAVEL.search(m.string[max(m.start() - 80, 0):m.start()]) else m.group(1) + mark(CODE), part)
-
-
-def _shop(match, reach=80):
-    """Shop or travel words near a code (checkout, 10% off, a kiosk, a booking): a discount's or a door's code"""
-    around = match.string[max(match.start() - reach, 0):match.end() + reach]
-    return _SHOP.search(around) is not None or _TRAVEL.search(around) is not None
 
 
 def _near(text, words, before, after, step):

@@ -1745,7 +1745,14 @@ class Codes(unittest.TestCase):
                      'Gebruik code 482913 om in te loggen', 'Geben Sie den Code 482913 ein, um sich anzumelden',
                      'Saisissez le code 482913 pour vous connecter', 'Use this code to log in: 482913',
                      'Verwenden Sie den Code 482913 zum Anmelden',
-                     "Your confirmation code is below. Enter it in your open browser window and we'll help you get signed in.\n482-913"):
+                     "Your confirmation code is below. Enter it in your open browser window and we'll help you get signed in.\n482-913",
+                     # sign-in mails that also speak of a booking, "off", an order, a cart or a winkelmand
+                     'To sign in to Booking.com, enter this code: 482913',
+                     'Use code 482913 to sign in. Not you? Turn off sign-in alerts in settings.',
+                     'To verify your order, use the following code: 482913',
+                     'Your cart is saved. Use code 482913 to log in and check out.',
+                     'Gebruik code 482913 om in te loggen en je winkelmand te bekijken.',
+                     'Your Booking.com verification code is below. It expires in 10 minutes.\n482913'):
             self.assertTrue(ai_access.has_code(text), text)
             self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
         for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
@@ -1756,7 +1763,19 @@ class Codes(unittest.TestCase):
             self.assertFalse(ai_access.has_code(text), text)
 
     def test_shop_promo_and_door_codes_stay_readable(self):
-        # a sign-in word nearby ("Log in to your account") never makes a shop's, a promo's or a kiosk's code a sign-in code
+        # a sign-in word nearby ("Log in to your account") never makes a shop's, a promo's or a kiosk's code a sign-in code:
+        # only its own sentence saying it is for signing in does
+        for text in ('Happy birthday! Use code 2412 for a free coffee. Sign in to the app to see your rewards.',
+                     'Renew today: enter code 2026 at renewal. Log in to your account to renew.',
+                     'Dessert is on us: use code 4711 with your next meal. Log in to order.',
+                     'Free shipping this week: use code 1234 at checkout. Sign in for faster checkout.',
+                     'Your raffle code is below. Log in to your account to check the draw.\n48291234',
+                     'Join our webinar: enter the code 5566 when you join. Sign in with your work account.',
+                     'The code below is our office wifi, sign in with guest.\n48291234',
+                     'Building access: use code 4711 at the front door. Log in to the visitor portal'):
+            self.assertFalse(ai_access.has_code(text), text)
+            code = next(w for w in reversed(text.replace('\n', ' ').split()) if w.isdigit())
+            self.assertIn(code, ai_access.journal_scrub.text(text), 'the run journal keeps it too')
         for text in ('Use code 2025 at checkout for 25% off. Not you? Log in to your account',
                      'Use the code 4711 to get 10% off. Manage your account settings.',
                      'Gebruik code 4711 bij je volgende bestelling. Log in op je account.',
