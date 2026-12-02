@@ -38,23 +38,23 @@ final class PhoneQueue {
         return new File(c.getApplicationContext().getNoBackupFilesDir(), "phone-notifications.jsonl");
     }
 
-    /** Queues the line, then `then` (PhoneUpload.soon) once it is written. Returns at once. The link is checked again
-     *  when it is written, under the queue's lock: one that ended meanwhile (PhoneUpload.forget clears the link, then
-     *  the queue) never gets a line into the emptied queue. The line carries the pairing it was queued for
-     *  (Pairing.tag): an upload of another pairing never sends it. */
-    static void add(Context c, String line, Runnable then) {
+    /** Queues the line for `pairing`, the one it was accepted for (NotificationReader), then `then` (PhoneUpload.soon)
+     *  once it is written. Returns at once. The pairing is checked again when it is written, under the queue's lock: a
+     *  line accepted for a pairing that ended or changed meanwhile is never written, so it can't reach another one. The
+     *  line carries its pairing (Pairing.tag): an upload of another pairing never sends it. */
+    static void add(Context c, String pairing, String line, Runnable then) {
         Context app = c.getApplicationContext();
         WRITER.execute(() -> {
-            if (append(app, line, () -> PhoneUpload.notesPairing(app)) && then != null) then.run();
+            if (append(app, pairing, line, () -> PhoneUpload.notesPairing(app)) && then != null) then.run();
         });
     }
 
-    /** Appends the line for the pairing `pairing` names at write time: false when there is none and it was dropped. */
-    static boolean append(Context c, String line, Supplier<String> pairing) {
+    /** Appends the line for `pairing` only while it is still the one notifications go with (now): false when it was
+     *  dropped. */
+    static boolean append(Context c, String pairing, String line, Supplier<String> now) {
         synchronized (LOCK) {
-            String id = pairing.get();
-            if (id == null) return false;
-            append(c, Pairing.tag(id, line));
+            if (pairing == null || !pairing.equals(now.get())) return false;
+            append(c, Pairing.tag(pairing, line));
             return true;
         }
     }

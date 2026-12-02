@@ -403,36 +403,137 @@ test('inject: notification access asks the Machine for the phone\'s token with t
   assert.equal((await old.win.machinePhone.notificationAccess()).state, 'off');
 });
 
-test('inject: Sign out on the dashboard tells the app, which drops the phone\'s pairing', async () => {
+// A form's submit as the page sees it: the window's capture hooks, then the document's, then the form goes unless one
+// prevented it. requestSubmit submits again with the hooks; submit() goes without them, as in a browser.
+function submitting(p, extra = {}) {
+  const hooks = {window: [], document: []};
+  p.win.addEventListener = (type, f, capture) => { if (type === 'submit' && capture) hooks.window.push(f); };
+  p.win.document = {addEventListener: (type, f, capture) => { if (type === 'submit' && capture) hooks.document.push(f); }};
+  const form = sel => {
+    const f = {dataset: {}, matches: s => s === sel, sent: 0, submit() { this.sent++; }, requestSubmit() { dispatch(this); }};
+    return f;
+  };
+  const dispatch = f => {
+    let stopped = false, prevented = false;
+    const e = {target: f, preventDefault: () => { prevented = true; }, stopImmediatePropagation: () => { stopped = true; }};
+    for (const h of hooks.window) { if (!stopped) h(e); }
+    for (const h of hooks.document) { if (!stopped) h(e); }
+    if (!prevented) f.sent++;
+  };
+  // the dashboard's own Sign out hook, as it is (dashboard/shell-start.js): this device's cache goes first
+  const line = fs.readFileSync(path.join(__dirname, '..', '..', 'dashboard', 'shell-start.js'), 'utf8').split('\n')
+    .find(l => l.startsWith('document.addEventListener(\'submit\'') && l.includes('/_machine/logout'));
+  const wiped = [];
+  const localCache = {wipe: () => new Promise(resolve => wiped.push(resolve))};
+  vm.runInNewContext(line, {document: p.win.document, localCache, ...extra});
+  return {hooks, form, dispatch, wiped};
+}
+
+test('inject: Sign out in the app is one path: the app drops the pairing, then the dashboard wipes and signs out', async () => {
   const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
-  const p = page(base), submits = [];
-  p.win.document = {addEventListener: (type, f, capture) => { if (type === 'submit' && capture) submits.push(f); }};
-  const answers = {notes: {state: 'off'}};
+  const p = page(base), s = submitting(p);
   const asked = [], held = [];
   p.win.MachinePhone = {postMessage: m => {
     const q = JSON.parse(m);
     asked.push(q.ask);
-    const reply = () => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...(answers[q.ask] || {state: 'ok'})})});
+    const answer = q.ask === 'notes' ? {state: 'on', replaces: 'ph_00000000000000aa'} : {state: 'ok'};
+    const reply = () => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...answer})});
     if (q.ask === 'signedOut') held.push(reply); else setTimeout(reply, 0);
   }};
   // the push register never answers: the hook is there before this script waits on the network
   p.win.fetch = () => new Promise(() => {});
   p.run({base, device, push: {platform: 'fcm', token: 'f'.repeat(40), label: 'Moto G'}});
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(submits.length, 1);
-  const form = sel => ({matches: s => s === sel, sent: 0, submit() { this.sent++; }});
-  const other = form('form[action$="/_machine/search"]');
-  let stopped = 0;
-  submits.forEach(f => f({target: other, preventDefault: () => stopped++}));
-  assert.deepEqual([asked, stopped], [['notes'], 0]);
-  const out = form('form[action$="/_machine/logout"]');
-  submits.forEach(f => f({target: out, preventDefault: () => stopped++}));
-  assert.deepEqual([asked, stopped, out.sent], [['notes', 'signedOut'], 1, 0]);  // held until the app answers
+  assert.deepEqual([s.hooks.window.length, s.hooks.document.length], [1, 1]);
+  const other = s.form('form[action$="/_machine/search"]');
+  s.dispatch(other);
+  assert.deepEqual([asked, other.sent, s.wiped.length], [['notes'], 1, 0]);  // another form: left alone
+  const out = s.form('form[action$="/_machine/logout"]');
+  s.dispatch(out);
+  s.dispatch(out);  // tapped twice meanwhile: still one path
+  assert.deepEqual([asked, out.sent, s.wiped.length], [['notes', 'signedOut'], 0, 0]);  // the dashboard's hook never ran alongside
   held.forEach(reply => reply());
   await new Promise(r => setTimeout(r, 0));
-  assert.equal(out.sent, 1);  // the app dropped the pairing: now the sign-out goes, once
-  submits.forEach(f => f({target: out, preventDefault: () => stopped++}));
-  assert.deepEqual([asked.length, stopped], [2, 1]);
+  assert.deepEqual([out.sent, s.wiped.length], [0, 1]);  // the app dropped the pairing: now the dashboard's wipe
+  s.wiped[0]();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(out.sent, 1);  // then the sign-out, once
+  assert.equal(asked.filter(a => a === 'signedOut').length, 1);
+});
+
+test('inject: Sign out with an app that doesn\'t answer removes the phone on the Machine first', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const p = page(base), s = submitting(p);
+  p.win.setTimeout = (f, ms, ...a) => setTimeout(f, ms === 5000 ? 1 : ms, ...a);  // the 5 s wait, short
+  p.win.MachinePhone = {postMessage: m => {
+    const q = JSON.parse(m);
+    if (q.ask === 'notes') setTimeout(() => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, state: 'on', replaces: 'ph_00000000000000aa'})}), 0);
+  }};  // signedOut: never answered
+  await p.run({base, device});
+  await new Promise(r => setTimeout(r, 5));
+  const out = s.form('form[action$="/_machine/logout"]');
+  s.dispatch(out);
+  await new Promise(r => setTimeout(r, 20));
+  const removed = p.calls.find(c => c.method === 'POST' && c.body.action === 'phone_notifications_remove');
+  assert.deepEqual(removed.body.args, {id: 'ph_00000000000000aa'});
+  assert.equal(s.wiped.length, 1);
+  s.wiped[0]();
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(out.sent, 1);
+});
+
+test('Sign out in a computer\'s browser: the dashboard\'s own hook alone, no phone touched', async () => {
+  const p = page('https://sam.app.themachine.computer/'), s = submitting(p);
+  const out = s.form('form[action$="/_machine/logout"]');
+  s.dispatch(out);
+  assert.deepEqual([s.hooks.window.length, s.wiped.length, out.sent], [0, 1, 0]);
+  s.wiped[0]();
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual([out.sent, p.calls.length], [1, 0]);
+});
+
+test('inject: a hosted Machine\'s token goes to the app with its slug only when the cloud named the same one before and after', async () => {
+  const base = 'https://sam.app.themachine.computer/', device = {platform: 'fcm', label: 'Moto G'};
+  const run = async hosts => {
+    const p = page(base), handed = [];
+    p.win.MachinePhone = {postMessage: m => {
+      const q = JSON.parse(m);
+      if (q.ask === 'notesToken') handed.push(q);
+      // the app keeps a hosted Machine's token only with a slug
+      const answer = q.ask === 'notes' ? (q.show ? {state: 'token', replaces: null} : {state: 'off'}) : {state: q.host ? 'on' : 'off'};
+      setTimeout(() => p.win.MachinePhone.onmessage({data: JSON.stringify({id: q.id, ...answer})}), 0);
+    }};
+    const real = p.win.fetch, order = [];
+    p.win.fetch = async (url, opts = {}) => {
+      if (url.endsWith('/_machine/upload-host')) {
+        order.push('host');
+        assert.equal(opts.credentials, 'same-origin');
+        const host = hosts.shift();
+        return host ? {ok: true, status: 200, json: async () => ({host})} : {ok: false, status: 404};
+      }
+      if (url.includes('/api/action')) {
+        const body = JSON.parse(opts.body);
+        order.push(body.action);
+        p.calls.push({url, method: 'POST', body});
+        return {ok: true, status: 200, json: async () => ({id: 'ph_00000000000000bb', token: 'tmph1_' + 'a'.repeat(43)})};
+      }
+      return real(url, opts);
+    };
+    await p.run({base, device});
+    const said = (await p.win.machinePhone.notificationAccess()).state;
+    return {said, handed, order};
+  };
+  const slug = 'm7k2q9x4.app.themachine.computer';
+  const same = await run([slug, slug]);
+  assert.deepEqual([same.said, same.handed[0].host], ['on', slug]);
+  assert.deepEqual(same.order, ['host', 'phone_notifications_register', 'host']);
+  // the name moved to another Machine during the register: no slug, the app refuses, the token is taken back
+  const moved = await run([slug, 'q4w8e2r6.app.themachine.computer']);
+  assert.deepEqual([moved.said, moved.handed[0].host], ['off', null]);
+  assert.deepEqual(moved.order, ['host', 'phone_notifications_register', 'host', 'phone_notifications_remove']);
+  // a cloud without the route (or a Machine of the owner's own): no slug
+  const none = await run([null, null]);
+  assert.equal(none.handed[0].host, null);
 });
 
 test('inject: calls are their own connection: their own ask, the same token path, and blocked passed on', async () => {

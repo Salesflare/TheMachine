@@ -17,6 +17,5 @@
     <string name="calls_body">O número e o país de cada ligação, se quem ligou o ocultou, o nome do contato que o celular mostra, o horário e a duração, se foi recebida, feita, perdida ou recusada, e o app de ligação, se não for o do celular, vão para a sua Machine, que mostra suas ligações com cada pessoa. Em uma Machine hospedada, eles ficam nos servidores da The Machine. Primeiro chegam as ligações dos últimos 30 dias, depois as novas em segundo plano. Em seguida, permita o acesso aos registros de chamadas.</string>
     <string name="calls_agree">Concordo</string>
     <string name="sync_channel">Sincronização</string>
-    <string name="sync_signin">Entre para continuar sincronizando</string>
     <string name="sync_repair">Pareie este celular de novo</string>
 </resources>

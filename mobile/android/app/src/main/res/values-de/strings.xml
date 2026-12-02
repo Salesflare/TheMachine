@@ -17,6 +17,5 @@
     <string name="calls_body">Nummer und Land jedes Anrufs, ob der Anrufer die Nummer unterdrückt hat, der Kontaktname, den dein Telefon zeigt, Zeit und Dauer, ob er eingehend, ausgehend, verpasst oder abgelehnt war, und die Anruf-App, wenn es nicht die des Telefons ist, gehen an deine Machine, die deine Anrufe bei den Personen zeigt. Bei einer gehosteten Machine liegen sie auf den Servern von The Machine. Zuerst kommen die Anrufe der letzten 30 Tage, danach neue im Hintergrund. Erlaube als Nächstes den Zugriff auf Anruflisten.</string>
     <string name="calls_agree">Zustimmen</string>
     <string name="sync_channel">Synchronisierung</string>
-    <string name="sync_signin">Melde dich an, damit die Synchronisierung weiterläuft</string>
     <string name="sync_repair">Verbinde dieses Telefon erneut</string>
 </resources>

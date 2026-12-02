@@ -136,18 +136,36 @@
     if (android) {
       // One register at a time: the load's own ask and the page's (noteState, a tap) arriving together share it, so no
       // second phone row is left behind
-      let registering = null;
+      let registering = null, device = null;  // this phone's id on the Machine, for Sign out
       const state = r => ({state: r && (r.state === 'on' || r.state === 'blocked') ? r.state : 'off'});
       const token = (r, notes = true) => {
+        if (r && typeof r.replaces === 'string') device = r.replaces;
         if (!r || r.state !== 'token') return Promise.resolve(state(r));
         return registering || (registering = register(r, notes).finally(() => { registering = null; }));
       };
+      // A hosted Machine's slug host, from the cloud with this page's sign-in (GET /_machine/upload-host): the phone's
+      // uploads go only there, never to the name, which can pass to someone else. null for a Machine of the owner's own.
+      const uploadHost = async () => {
+        try {
+          const r = await fetch(api('_machine/upload-host'), {credentials: 'same-origin', cache: 'no-store', redirect: 'error'});
+          const host = r.ok ? (await r.json()).host : null;
+          return typeof host === 'string' ? host : null;
+        } catch (e) { return null; }
+      };
+      // The slug is asked before and after the register, and goes to the app only when both agree: the token was made
+      // by that Machine, so the phone is bound to it with nothing sent anywhere to prove it. The app keeps a hosted
+      // Machine's token only with its slug; one it didn't keep is taken back on the Machine.
       const register = async (r, notes) => {
         try {
+          const before = await uploadHost();
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
             replaces: typeof r.replaces === 'string' ? r.replaces : null, notes});
           if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
-          return state(await ask('notesToken', {token: got.token, device: got.id}));
+          const after = await uploadHost();
+          const kept = state(await ask('notesToken', {token: got.token, device: got.id, host: before && before === after ? before : null}));
+          if (kept.state === 'on') device = got.id;
+          else await action('phone_notifications_remove', {id: got.id}).catch(() => {});
+          return kept;
         } catch (e) { return {state: 'off'}; }
       };
       window.machinePhone.notificationAccess = async () => token(await ask('notes', {show: true}));
@@ -155,23 +173,29 @@
       window.machinePhone.callState = async () => (await ask('calls')).state === 'on' ? 'on' : 'off';
       window.machinePhone.noteState = async () => (await token(await ask('notes'))).state === 'on' ? 'on' : 'off';
       ask('notes').then(token).catch(() => {});
-      // Sign out on the dashboard: the phone's pairing goes with it (its token, upload host and the owner's yes), so
-      // whoever signs in next at this address sets the phone up afresh. Set before this script waits on the network
-      // (the push register below), and the sign-out goes only once the app said its pairing is gone (or after 10 s,
-      // so Sign out never hangs on a stuck app; the app holds its uploads at the next sign-in anyway).
-      if (typeof document !== 'undefined') document.addEventListener('submit', e => {
+      // Sign out in the app: the phone's pairing goes with it (its token, slug and the owner's yes), so whoever signs in
+      // next at this address sets the phone up afresh. One path: this hook comes first (the window, before the
+      // dashboard's own on the document), holds the sign-out until the app said its pairing is gone, then submits the
+      // form again for the dashboard's own hook, which wipes this device's cache and signs out. An app that doesn't
+      // answer in 5 s: the phone is removed on the Machine instead, so its token is no good anywhere. Only in the app:
+      // Sign out in a computer's browser leaves the phones alone. Set before this script waits on the network.
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms, false));
+      const signOut = async () => {
+        const unlinked = await Promise.race([ask('signedOut').then(r => !!r && r.state === 'ok', () => false), wait(5000)]);
+        if (!unlinked && device) await Promise.race([action('phone_notifications_remove', {id: device}).catch(() => {}), wait(5000)]);
+      };
+      if (typeof window.addEventListener === 'function') window.addEventListener('submit', e => {
         const f = e.target;
-        if (!f || !f.matches || !f.matches('form[action$="/_machine/logout"]') || f.__machineOut) return;
+        if (!f || !f.matches || !f.matches('form[action$="/_machine/logout"]') || f.__machineOut === 'done') return;
         e.preventDefault();
-        let gone = false;
-        const go = () => {
-          if (gone) return;
-          gone = true;
-          f.__machineOut = true;
-          (window.HTMLFormElement ? window.HTMLFormElement.prototype.submit : f.submit).call(f);
-        };
-        ask('signedOut').then(go, go);
-        setTimeout(go, 10000);
+        e.stopImmediatePropagation();  // never the dashboard's own sign-out alongside, nor a second one meanwhile
+        if (f.__machineOut) return;
+        f.__machineOut = 'going';
+        signOut().finally(() => {
+          f.__machineOut = 'done';
+          if (typeof f.requestSubmit === 'function') f.requestSubmit();
+          else (window.HTMLFormElement ? window.HTMLFormElement.prototype.submit : f.submit).call(f);
+        });
       }, true);
     }
     try { window.dispatchEvent(new Event('machinephone')); } catch (e) { /* a page that doesn't listen */ }  // Settings shows it

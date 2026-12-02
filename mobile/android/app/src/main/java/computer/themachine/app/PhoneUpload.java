@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * (X-Phone-Token), both, as phone_app.accept checks them. A JobScheduler job that needs a network, so Android runs it
  * when it allows (Doze's windows) and backs off when the Machine can't be reached. Once an hour it says the phone is
  * still there, with an empty batch, and whether Android's notification access is off. Nothing it sends is logged.
- * A hosted Machine's uploads go only to its confirmed slug host, never its name (Pairing, UploadHost): until then
- * they wait on the phone.
+ * A hosted Machine's uploads go only to the slug host bound when the phone was paired, never its name (Pairing,
+ * UploadHost); a pairing made before slugs uploads to the name, as before, until the phone is paired again.
  *
  * One run at a time (RUNNING): the jobs can start together (after Doze, or when the network is back), and a second
  * run asks the first to go on (AGAIN) instead of sending the same lines. Sent lines leave the queue by their content.
@@ -109,17 +109,33 @@ public class PhoneUpload extends JobService {
         if (machine != null) PhoneLink.put(c, "consent", machine, "ended", null);
     }
 
-    /** Keeps the token the Machine gave, only for the Machine the owner said yes to (notifications or calls): a new
-     *  pairing (Pairing.keep), whose slug the first upload, seconds from now with the owner's sign-in fresh, asks for. */
-    static boolean keep(Context c, String token, String device, String machine) {
-        String id = newId();
-        boolean kept = PhoneLink.edit(c, link -> {
-            if (!Pairing.linked(link, machine)) return false;
-            Pairing.keep(link, token, device, machine, id);
-            return true;
+    /** The owner said yes on the app's own screen just now (notes or calls): a pairing with another Machine may take it
+     *  (Pairing.said, keep). */
+    static void said(Context c, String kind) {
+        long time = System.currentTimeMillis();
+        PhoneLink.edit(c, link -> {
+            Pairing.said(link, kind, time);
+            return null;
         });
-        if (!kept) return false;
-        PhoneQueue.sweep(c); // lines of a pairing before the one before go; that one's wait for the slug (Pairing.keep)
+    }
+
+    /** Whether a yes said before may go straight on (Pairing.bound): else the app's own screen asks again. */
+    static boolean bound(Context c) {
+        return PhoneLink.edit(c, Pairing::bound);
+    }
+
+    /**
+     * Keeps the token the Machine gave, only for the Machine the owner said yes to (notifications or calls) and, for a
+     * hosted one, with the slug host the dashboard got from the cloud around the register (host): a new pairing bound to
+     * that Machine (Pairing.keep). Another Machine without a yes said just now ends the pairing before and asks again.
+     */
+    static boolean keep(Context c, String token, String device, String machine, String host) {
+        String id = newId();
+        long time = System.currentTimeMillis();
+        Pairing.Kept kept = PhoneLink.edit(c, link -> Pairing.keep(link, token, device, machine, host, id, time));
+        if (kept == Pairing.Kept.ASK_AGAIN) cleared(c);
+        if (kept != Pairing.Kept.SAME && kept != Pairing.Kept.OTHER) return false;
+        PhoneQueue.sweep(c); // another Machine's: the lines queued before never go to it
         SyncNotice.cancel(c);
         heartbeat(c);
         now(c);
@@ -127,16 +143,15 @@ public class PhoneUpload extends JobService {
     }
 
     /** The saved hosted Machine's page loaded at another hosted name (MachineShellPlugin.onMachinePage): the owner's yes
-     *  follows; the pairing uploads nothing there until the cloud shows the same slug (Pairing.moved). */
+     *  follows; a pairing bound to a slug goes on there; a legacy one ends and asks to be paired again (Pairing.moved). */
     static void moved(Context c, String from, String to) {
-        PhoneLink.edit(c, link -> {
-            Pairing.moved(link, from, to);
-            return null;
-        });
+        if (!PhoneLink.edit(c, link -> Pairing.moved(link, from, to))) return;
+        cleared(c);
+        SyncNotice.repair(c);
     }
 
-    /** A sign-in started on the phone (MachineShellPlugin.startSignIn): nothing is asked or sent until the dashboard
-     *  loads with it (opened), and a lookup on its way counts for nothing (Pairing.signingIn). */
+    /** A sign-in started on the phone (MachineShellPlugin.startSignIn): nothing is sent until the dashboard loads with
+     *  it (opened), and a run on its way stops at its next request (Pairing.signingIn). */
     static void signingIn(Context c) {
         PhoneLink.edit(c, link -> {
             Pairing.signingIn(link);
@@ -144,75 +159,9 @@ public class PhoneUpload extends JobService {
         });
     }
 
-    /** The owner signed in again on the phone: the pairing waits for the cloud to show the same slug for this sign-in,
-     *  asked once the dashboard loads (opened), past the hourly wait. */
-    static void signedIn(Context c) {
-        PhoneLink.edit(c, link -> {
-            Pairing.signedIn(link);
-            return null;
-        });
-    }
-
-    /** The Machine's dashboard loaded with the owner's sign-in: a pairing that still needs its slug asks now. */
+    /** The Machine's dashboard loaded with the owner's sign-in: uploads held for a sign-in go now. */
     static void opened(Context c) {
-        String machine = MachinePushService.machine(c), id = newId();
-        long time = System.currentTimeMillis();
-        if (PhoneLink.edit(c, link -> Pairing.opened(link, machine, id, time))) now(c);
-    }
-
-    /**
-     * Asks the cloud for this pairing's slug host (GET /_machine/upload-host with the WebView's sign-in, Pairing.ask:
-     * at most hourly while no host comes) and keeps the answer only while the pairing is still p. True when it
-     * confirmed the slug this pairing has, or named one for the probe. A sign-in that ran out says so once
-     * (SyncNotice); another slug there ends the pairing.
-     */
-    private static boolean lookup(Context c, Pairing p) {
-        long time = System.currentTimeMillis();
-        if (!PhoneLink.edit(c, link -> Pairing.ask(link, p, time))) return false;
-        String[] got = call(UploadHost.askUrl(p.machine), null, null);
-        Pairing.Lookup said = PhoneLink.edit(c, link -> {
-            Pairing.Lookup a = Pairing.answer(link, p, Integer.parseInt(got[0]), got[1]);
-            if (a == Pairing.Lookup.OTHER_MACHINE) Pairing.unlink(link); // only while p is current (answer checked)
-            return a;
-        });
-        switch (said) {
-            case SAVED:
-                SyncNotice.cancel(c);
-                return true;
-            case CANDIDATE:
-                return true;
-            case SIGNED_OUT:
-                SyncNotice.show(c);
-                return false;
-            case OTHER_MACHINE:
-                cleared(c); // unlinked above, once: the queue's lines, the notice and the jobs follow
-                return false;
-            default:
-                return false;
-        }
-    }
-
-    /**
-     * The token-only probe of the slug the dashboard named (Pairing.probed): an upload with nothing queued in it, to
-     * that slug host only. True once the Machine there took the token: the slug is this pairing's. A token it doesn't
-     * know holds everything and asks for the phone to be paired again (SyncNotice.repair); nothing is cleared.
-     */
-    private static boolean probe(Context c, Pairing p) {
-        String url = p.probe(UPLOAD);
-        if (url == null) return false;
-        String[] got = call(url, p.token, PhoneCalls.said(PhoneNotes.batch(new ArrayList<>(), 0, access(c)), CallLogReader.on(c)));
-        Pairing.Probe said = PhoneLink.edit(c, link -> Pairing.probed(link, p, Integer.parseInt(got[0]), got[1]));
-        switch (said) {
-            case CONFIRMED:
-                SyncNotice.cancel(c);
-                PhoneQueue.sweep(c); // the pairing before's lines: kept for this one, or gone (another Machine's)
-                return true;
-            case REPAIR:
-                SyncNotice.repair(c);
-                return false;
-            default:
-                return false;
-        }
+        if (PhoneLink.edit(c, Pairing::opened)) now(c);
     }
 
     /** The token and the waiting notifications go (the phone removed on the Machine, or Android turned off there), and
@@ -328,11 +277,7 @@ public class PhoneUpload extends JobService {
     private static boolean send(Context c) {
         Pairing p = pairing(c); // one look: the token and where it goes, together
         if (p == null) return false;
-        if (p.needsLookup()) {
-            // a hosted Machine without its confirmed slug: nothing goes, the queue stays until it is known
-            if (p.candidate == null && (!lookup(c, p) || (p = pairing(c)) == null)) return false;
-            if (p.candidate != null && (!probe(c, p) || (p = pairing(c)) == null)) return false;
-        }
+        if (PhoneLink.edit(c, link -> Pairing.repairDue(link, p))) SyncNotice.repair(c); // a legacy pairing: once
         return upload(c, p);
     }
 
@@ -398,7 +343,7 @@ public class PhoneUpload extends JobService {
             if (STOP.get()) return true;
             // read while the pairing is still p, under the link's lock: never the calls of a pairing that came after
             int size = max;
-            CallLogReader.Read read = PhoneLink.edit(c, link -> p.current(link) ? CallLogReader.next(c, size) : null);
+            CallLogReader.Read read = PhoneLink.edit(c, link -> p.fresh(link) ? CallLogReader.next(c, size) : null);
             if (read == null) return false;
             if (read.last < 0) return null; // nothing since the last call taken
             if (read.lines.isEmpty()) { // only calls that never go (voicemail, blocked): past them
@@ -439,27 +384,27 @@ public class PhoneUpload extends JobService {
         return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";
     }
 
-    /** An upload with pairing p: its answer, or null when the pairing changed before it went or while it was on its
-     *  way (then nothing it answered counts: no line acknowledged, nothing cleared). */
+    /** An upload with pairing p: its answer, or null when the pairing, the sign-in or the address changed before it
+     *  went or while it was on its way (Pairing.fresh: then nothing it answered counts, no line acknowledged, nothing
+     *  cleared, and the run ends). */
     private static String[] post(Context c, Pairing p, String url, String body) {
-        if (!PhoneLink.edit(c, p::current)) return null;
+        if (!PhoneLink.edit(c, p::fresh) || !url.equals(p.target(UPLOAD))) return null;
         String[] answer = call(url, p.token, body);
-        return PhoneLink.edit(c, p::current) ? answer : null;
+        return PhoneLink.edit(c, p::fresh) ? answer : null;
     }
 
     /** Where reading the call log stands moves past `last`, only while the pairing is still p: false otherwise. */
     private static boolean taken(Context c, Pairing p, long last) {
         return PhoneLink.edit(c, link -> {
-            if (!p.current(link)) return false;
+            if (!p.fresh(link)) return false;
             PhoneCalls.taken(Pairing.calls(link), last);
             return true;
         });
     }
 
-    /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). With a body, a
-     *  POST with the phone's token; without, a GET with the WebView's sign-in alone (the upload host's ask). */
+    /** {status, body}: "0" when the Machine couldn't be reached. Never follows a redirect (signed out). A POST with the
+     *  phone's token. */
     private static String[] call(String url, String token, String body) {
-        if (url == null) return new String[] {"0", ""};
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
@@ -468,12 +413,10 @@ public class PhoneUpload extends JobService {
             conn.setReadTimeout(TIMEOUT);
             conn.setUseCaches(false);
             conn.setRequestProperty("Accept", "application/json");
-            if (body != null) {
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("X-Phone-Token", token);
-            }
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("X-Phone-Token", token);
             String cookies = null;
             try {
                 cookies = CookieManager.getInstance().getCookie(url);
@@ -481,12 +424,10 @@ public class PhoneUpload extends JobService {
                 // no WebView right now: a Machine of their own still answers over Tailscale
             }
             if (cookies != null && !cookies.isEmpty()) conn.setRequestProperty("Cookie", cookies);
-            if (body != null) {
-                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-                conn.setFixedLengthStreamingMode(bytes.length);
-                try (OutputStream out = conn.getOutputStream()) {
-                    out.write(bytes);
-                }
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            conn.setFixedLengthStreamingMode(bytes.length);
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(bytes);
             }
             int status = conn.getResponseCode();
             InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();

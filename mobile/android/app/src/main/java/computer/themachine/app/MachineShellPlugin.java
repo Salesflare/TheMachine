@@ -219,18 +219,20 @@ public class MachineShellPlugin extends Plugin {
             case "calls": // the call log (CallLogReader), its own connection: with show, the app's own screen, then Android's question
                 calls(reply, id, m.optBoolean("show", false));
                 break;
-            case "signedOut": // the dashboard's Sign out (www/inject.js): this phone's pairing, its slug and the owner's yes go
+            case "signedOut": // Sign out in the app (www/inject.js): this phone's pairing, its slug and the owner's yes go
                 PhoneUpload.unlink(getContext());
                 answer(reply, id, "ok", null);
                 break;
             case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
                 String token = m.optString("token", ""), device = m.optString("device", ""), saved = MachinePushService.machine(getContext());
+                String host = m.isNull("host") ? null : m.optString("host", null); // the slug host, from the cloud around the register
                 if (!PhoneNotes.TOKEN.matcher(token).matches() || !PhoneNotes.DEVICE.matcher(device).matches() || saved == null) {
                     answer(reply, id, "off", null);
                     break;
                 }
-                // only for the Machine the owner said yes to on the app's own screen (notifications or calls)
-                answer(reply, id, PhoneUpload.keep(getContext(), token, device, saved) ? "on" : "off", null);
+                // only for the Machine the owner said yes to on the app's own screen (notifications or calls), and for
+                // a hosted one only with its slug: "off" and the page takes the token back on the Machine
+                answer(reply, id, PhoneUpload.keep(getContext(), token, device, saved, host) ? "on" : "off", null);
                 break;
             case "tailscale": // the offline bar's Open Tailscale: the Tailscale app (queried in AndroidManifest.xml); "off" when it isn't on the phone
                 Intent ts = getContext().getPackageManager().getLaunchIntentForPackage("com.tailscale.ipn");
@@ -284,7 +286,9 @@ public class MachineShellPlugin extends Plugin {
             else answer(reply, id, "off", null);
             return;
         }
-        if (PhoneUpload.consented(c)) { // the owner saw the app's screen for this Machine: straight on
+        // the owner saw the app's screen for this Machine, and the phone's pairing is bound to it: straight on. A pairing
+        // made before slugs, or none yet, asks on the screen again: a new pairing with another Machine needs that yes
+        if (PhoneUpload.consented(c) && PhoneUpload.bound(c)) {
             PhoneUpload.consent(c);
             notesAllow(reply, id);
             return;
@@ -297,6 +301,7 @@ public class MachineShellPlugin extends Plugin {
                     .setMessage(R.string.notes_body)
                     .setPositiveButton(R.string.notes_continue, (d, w) -> {
                         PhoneUpload.consent(c);
+                        PhoneUpload.said(c, "notes");
                         notesAllow(reply, id);
                     })
                     .setNegativeButton(R.string.notes_later, (d, w) -> answer(reply, id, "off", null))
@@ -359,7 +364,7 @@ public class MachineShellPlugin extends Plugin {
             answer(reply, id, CallLogReader.on(c) ? "on" : "off", null);
             return;
         }
-        if (CallLogReader.consented(c)) { // the owner saw the calls screen for this Machine: straight to Android's question
+        if (CallLogReader.consented(c) && PhoneUpload.bound(c)) { // saw the calls screen for this Machine, bound to it: straight to Android's question
             callsAsk(reply, id);
             return;
         }
@@ -370,6 +375,7 @@ public class MachineShellPlugin extends Plugin {
                     .setMessage(R.string.calls_body)
                     .setPositiveButton(R.string.calls_agree, (d, w) -> {
                         CallLogReader.consent(c);
+                        PhoneUpload.said(c, "calls");
                         callsAsk(reply, id);
                     })
                     .setNegativeButton(R.string.notes_later, (d, w) -> answer(reply, id, "off", null))
@@ -416,7 +422,7 @@ public class MachineShellPlugin extends Plugin {
         if (PhoneUpload.token(c) != null) {
             CallLogReader.watch(c);
             PhoneUpload.soon(c);
-            answer(reply, id, "on", null);
+            answer(reply, id, "on", null, PhoneUpload.device(c)); // the page keeps it for Sign out (www/inject.js)
         } else answer(reply, id, "token", null, PhoneUpload.device(c));
     }
 
@@ -440,7 +446,7 @@ public class MachineShellPlugin extends Plugin {
     private void answerNotes(JavaScriptReplyProxy reply, String id, boolean tapped) {
         Context c = getContext();
         NotificationReader.reattach(c);
-        if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null);
+        if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null, PhoneUpload.device(c)); // kept for Sign out
         else if (!tapped && PhoneUpload.ended(c)) answer(reply, id, "off", null);
         else answer(reply, id, "token", null, PhoneUpload.device(c));
     }
@@ -782,8 +788,8 @@ public class MachineShellPlugin extends Plugin {
 
     /** Saves the Machine the app opens. Another Machine than before: the phone's notification token, queue and the
      *  owner's yes were for that one, so they go (PhoneUpload.unlink) before anything can reach the new one. Another
-     *  hosted name may be the same Machine renamed: the pairing and its queue stay, held until the cloud shows the
-     *  same slug there, and go only when it shows another (PhoneUpload.moved, Pairing.moved). */
+     *  hosted name may be the same Machine renamed: the owner's yes follows, and a pairing bound to a slug goes on
+     *  uploading there; a legacy one ends (PhoneUpload.moved, Pairing.moved). */
     private void saveMachine(String url, boolean newConnect) {
         String before = machine();
         if (before != null && !url.equals(before) && hostedHost(Uri.parse(before).getHost()) && hostedHost(Uri.parse(url).getHost())) {
@@ -1159,7 +1165,6 @@ public class MachineShellPlugin extends Plugin {
             return;
         }
         saveMachine("https://" + target.getHost() + "/", false);
-        PhoneUpload.signedIn(getContext()); // perhaps another account at the same address: its slug is confirmed first
         ensureFiles();
         Uri auth = target.buildUpon().appendQueryParameter("v", verifier).build();
         bridge.getWebView().loadUrl(auth.toString());
@@ -1280,13 +1285,13 @@ public class MachineShellPlugin extends Plugin {
             saved = "https://" + host + "/"; // the hosted Machine moved to its owner's name: follow it
             String before = machine();
             prefs().edit().putString("machine", saved).apply();
-            // perhaps the same Machine: the owner's yes follows, its pairing uploads nothing until the cloud shows the
-            // same slug there (Pairing.moved); another slug ends it
+            // perhaps the same Machine: the owner's yes follows; a pairing bound to a slug goes on there, a legacy one
+            // ends (Pairing.moved)
             PhoneUpload.moved(getContext(), before, saved);
             ensureFiles();
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;
-        PhoneUpload.opened(getContext()); // signed in on the dashboard: a pairing still without its slug asks now
+        PhoneUpload.opened(getContext()); // signed in on the dashboard: uploads held for a sign-in go now
         try {
             JSONObject payload = new JSONObject();
             payload.put("base", saved);
