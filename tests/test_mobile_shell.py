@@ -2,14 +2,64 @@
 break by accident: exact dependency pins, which sites the app's WebView may open, the iOS build only ever started by
 hand (macOS minutes cost 10x), and no sign-up or buying anywhere in the app's own pages."""
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MOBILE = ROOT / 'mobile'
+
+# The few JUnit 4 calls the app's pure unit tests use, and a runner for their @Test methods: the JDK alone runs them.
+JUNIT_SHIM = {
+    'org/junit/Test.java': '''package org.junit;
+import java.lang.annotation.*;
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) public @interface Test {}
+''',
+    'org/junit/Assert.java': '''package org.junit;
+import java.util.Objects;
+public final class Assert {
+    private Assert() {}
+    public static void fail(String m) { throw new AssertionError(m); }
+    public static void assertTrue(boolean v) { assertTrue(null, v); }
+    public static void assertTrue(String m, boolean v) { if (!v) fail(m == null ? "expected true" : m); }
+    public static void assertFalse(boolean v) { assertFalse(null, v); }
+    public static void assertFalse(String m, boolean v) { if (v) fail(m == null ? "expected false" : m); }
+    public static void assertNull(Object v) { assertNull(null, v); }
+    public static void assertNull(String m, Object v) { if (v != null) fail((m == null ? "" : m + ": ") + "expected null, got " + v); }
+    public static void assertNotNull(Object v) { if (v == null) fail("expected a value"); }
+    public static void assertEquals(Object a, Object b) { assertEquals(null, a, b); }
+    public static void assertEquals(String m, Object a, Object b) { if (!Objects.equals(a, b)) fail((m == null ? "" : m + ": ") + "expected <" + a + "> got <" + b + ">"); }
+    public static void assertEquals(long a, long b) { assertEquals(null, a, b); }
+    public static void assertEquals(String m, long a, long b) { if (a != b) fail((m == null ? "" : m + ": ") + "expected <" + a + "> got <" + b + ">"); }
+}
+''',
+    'ShimRunner.java': '''import java.lang.reflect.*;
+public final class ShimRunner {
+    public static void main(String[] args) throws Exception {
+        int ran = 0, failed = 0;
+        for (String name : args) {
+            Class<?> c = Class.forName(name);
+            for (Method m : c.getDeclaredMethods()) {
+                if (!m.isAnnotationPresent(org.junit.Test.class)) continue;
+                ran++;
+                try {
+                    m.invoke(c.getDeclaredConstructor().newInstance());
+                } catch (InvocationTargetException e) {
+                    failed++;
+                    System.out.println("FAIL " + name + "." + m.getName() + ": " + e.getCause());
+                }
+            }
+        }
+        System.out.println("ran " + ran + " tests, " + failed + " failed");
+        System.exit(failed == 0 && ran > 0 ? 0 : 1);
+    }
+}
+''',
+}
 
 
 class MobileShellTest(unittest.TestCase):
@@ -98,11 +148,14 @@ class MobileShellTest(unittest.TestCase):
         self.assertLess(check.index('if (PhoneUpload.token(c) != null)'), keep)
         self.assertLess(keep, drop)  # read while the yes still links the token
         self.assertIn('PhoneUpload.soon(c);', check[drop:])
-        linked = re.search(r'static boolean linked\(Context c, String machine\) \{(.*?)\n    \}', upload, re.S)[1]
-        self.assertIn('machine.equals(PhoneLink.get(c, "calls_off"))', linked)
-        forget = re.search(r'static void forget\(Context c, boolean ended\) \{(.*?)\n    \}', upload, re.S)[1]
-        self.assertIn('"calls_off", null', forget)
-        self.assertIn('if (from.equals(PhoneLink.get(c, "calls_off"))) PhoneLink.put(c, "calls_off", to);', upload)
+        pairing = (app / 'Pairing.java').read_text()
+        linked = re.search(r'static boolean linked\(Map<String, Object> link, String machine\) \{(.*?)\n    \}', pairing, re.S)[1]
+        self.assertIn('machine.equals(text(link, "calls_off"))', linked)
+        self.assertIn('return PhoneLink.edit(c, link -> Pairing.linked(link, machine));', upload)
+        forget = re.search(r'static void forget\(Map<String, Object> link, boolean ended\) \{(.*?)\n    \}', pairing, re.S)[1]
+        self.assertIn('"calls_off"', forget)
+        self.assertIn('private static final String[] YES = {"consent", "calls", "calls_machine", "calls_off"};', pairing)
+        self.assertIn('for (String key : YES) if (from.equals(text(link, key))) link.put(key, to);', pairing)
         on_boot = boot[boot.index('CallLogReader.revive(c);'):]
         self.assertIn('if (PhoneUpload.token(c) != null) {', on_boot)
         self.assertIn('PhoneUpload.heartbeat(c);', on_boot)
@@ -114,7 +167,14 @@ class MobileShellTest(unittest.TestCase):
         upload, reader = (app / 'PhoneUpload.java').read_text(), (app / 'CallLogReader.java').read_text()
         forget = re.search(r'static void forget\(Context c, boolean ended\) \{(.*?)\n    \}', upload, re.S)
         self.assertIsNotNone(forget)
-        self.assertIn('if (ended) CallLogReader.unlink(c);', forget[1])
+        self.assertIn('Pairing.forget(link, ended);', forget[1])
+        self.assertIn('cleared(c);', forget[1])
+        # in the same step as the token: Pairing.forget lets go of the yes to calls and where reading stood (CALLS)
+        pairing = (app / 'Pairing.java').read_text()
+        self.assertIn('private static final String[] CALLS = {"calls", "calls_machine", "calls_after", "calls_since"};', pairing)
+        self.assertIn('for (String key : CALLS) link.remove(key);', re.search(r'static void forget\(Map<String, Object> link, boolean ended\) \{(.*?)\n    \}', pairing, re.S)[1])
+        cleared = re.search(r'private static void cleared\(Context c\) \{(.*?)\n    \}', upload, re.S)[1]
+        self.assertIn('CallLogReader.stop(c);', cleared)
         check = re.search(r'static void check\(Context c\) \{(.*?)\n    \}', reader, re.S)
         self.assertIn('if (!consented(c) || allowed(c)) return;', check[1])
         self.assertIn('unlink(c);', check[1])
@@ -131,7 +191,7 @@ class MobileShellTest(unittest.TestCase):
         shell, upload = (app / 'MachineShellPlugin.java').read_text(), (app / 'PhoneUpload.java').read_text()
         method = lambda text, name: re.search(r'(?:private |static )*void ' + name + r'\((.*?)\n    \}', text, re.S)[1]
         answer = method(shell, 'answerNotes')
-        self.assertIn('if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null);', answer)
+        self.assertIn('if (!tapped && PhoneUpload.token(c) != null) answer(reply, id, "on", null, PhoneUpload.device(c));', answer)
         self.assertIn('else if (!tapped && PhoneUpload.ended(c)) answer(reply, id, "off", null);', answer)
         self.assertIn('else answer(reply, id, "token", null, PhoneUpload.device(c));', answer)
         self.assertIn('answerNotes(reply, id, true);', method(shell, 'notesAllow'))
@@ -142,8 +202,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertNotIn('soon(c);', keep)
         self.assertNotIn('setMinimumLatency', method(upload, 'now'))
         self.assertNotIn('forget(c, true);\n                    return false;', upload)
-        self.assertEqual(upload.count('ended(c, token);'), 2)
-        self.assertIn('if (token.equals(PhoneLink.get(c, "token"))) forget(c, true);', method(upload, 'ended'))
+        self.assertEqual(upload.count('ended(c, p);'), 2)
+        ended = re.search(r'private static void ended\(Context c, Pairing p\) \{(.*?)\n    \}', upload, re.S)[1]
+        self.assertIn('if (!p.current(link)) return false;', ended)  # the token and pairing it went with, only
 
     def test_notifications_and_calls_are_separate_connections(self):
         """Each starts from its own page in Connections with its own yes and its own Android permission: notification
@@ -168,17 +229,114 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('answer(reply, id, "token", null, PhoneUpload.device(c));', method('callsOn'))
         # the token kept for either yes; a calls-only phone says its notifications are off (card, tile, Needs you),
         # on every post, calls' too
-        self.assertIn('machine.equals(PhoneLink.get(c, "consent")) || machine.equals(PhoneLink.get(c, "calls"))', upload)
-        self.assertIn('if (!linked(c, machine)) return false;', upload)
+        pairing = (app / 'Pairing.java').read_text()
+        self.assertIn('machine.equals(text(link, "consent")) || machine.equals(text(link, "calls"))', pairing)
+        self.assertIn('if (!linked(link, machine)) return Kept.REFUSED;', pairing)
         # "none" (never said yes: shown off, never asked) apart from "off" (went off after the yes: asked in Needs you)
         self.assertIn('return !consented(c) ? "none" : NotificationReader.allowed(c) ? "on" : "off";', upload)
         self.assertEqual(upload.count(', access(c)), CallLogReader.on(c)));'), 2)
         # and whether it sends its calls now, on every post (the Machine's Android calls tile, phone_calls.state)
-        self.assertEqual(upload.count('post(url, token, PhoneCalls.said('), 2)
-        self.assertEqual(upload.count('post(url, token, '), 2)
+        self.assertEqual(upload.count('post(c, p, url, PhoneCalls.said('), 2)
+        self.assertEqual(upload.count('post(c, p, url, '), 2)
         # notifications said yes to with access already allowed (no new listener connect): the Machine hears it now
         self.assertEqual(method('notesAllow').count('notesOnNow();') + method('notesBack').count('notesOnNow();'), 2)
         self.assertIn('PhoneUpload.soon(c);', method('notesOnNow'))
+
+    @unittest.skipUnless(shutil.which('javac') or os.environ.get('CI'), 'needs a JDK (CI has one: setup-java in ci.yml)')
+    def test_the_apps_pure_java_unit_tests_pass(self):
+        """The Android unit tests of the app's pure classes (where uploads go, the pairing, notification and call lines),
+        with the JDK alone: no Android SDK, Gradle or emulator. JUnit's few calls they use come from a stand-in here, so
+        nothing is downloaded; Gradle's testDebugUnitTest runs the same files with JUnit itself."""
+        javac, java = shutil.which('javac'), shutil.which('java')
+        self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
+        src = MOBILE / 'android/app/src'
+        app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing']
+        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest']
+        for name in pure:  # pure: nothing of Android, so these run anywhere
+            self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)
+        with tempfile.TemporaryDirectory() as tmp:
+            shim = pathlib.Path(tmp) / 'shim'
+            for rel, text in JUNIT_SHIM.items():
+                (shim / rel).parent.mkdir(parents=True, exist_ok=True)
+                (shim / rel).write_text(text)
+            out = pathlib.Path(tmp) / 'out'
+            files = [str(p) for p in shim.rglob('*.java')] + [str(app / f'{n}.java') for n in pure] + [str(tests / f'{n}.java') for n in suites]
+            built = subprocess.run([javac, '-nowarn', '-d', str(out)] + files, capture_output=True, text=True, timeout=300)
+            self.assertEqual(built.returncode, 0, built.stderr[-4000:])
+            ran = subprocess.run([java, '-cp', str(out), 'ShimRunner'] + [f'computer.themachine.app.{s}' for s in suites],
+                                 capture_output=True, text=True, timeout=300)
+            self.assertEqual(ran.returncode, 0, (ran.stdout + ran.stderr)[-4000:])
+            self.assertRegex(ran.stdout, r'ran (\d{2,}) tests, 0 failed')
+
+    def test_uploads_go_only_where_the_pairing_says(self):
+        """A hosted Machine's name can pass to another account, its slug never: a pairing is bound to the slug host the
+        cloud named to the signed-in page around its register, and uploads only there (Pairing; PairingTest runs
+        above). A pairing made before slugs keeps its name and asks to be paired again; its token never goes anywhere
+        new: nothing probes or looks a slug up later. Every upload's address and token come from one snapshot of the
+        pairing (p.target, p.token); each request goes only while the pairing, the sign-in and the address are still the
+        snapshot's (p.fresh), else the run ends. Sign-in, sign-out, a rename and a new pairing reach it."""
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        upload = (app / 'PhoneUpload.java').read_text()
+        self.assertNotIn('PushText.route(', upload)
+        self.assertNotIn('MachinePushService.request(', upload)
+        self.assertNotIn('PhoneLink.get(c, "token")', upload)
+        for gone in ('probe', 'lookup', 'candidate', 'askUrl', 'upload-host'):
+            self.assertNotIn(gone, upload.lower().replace('uploadhost', ''), gone)
+        # one url per run, from the pairing's own snapshot; both kinds of upload use it, with that snapshot's token
+        self.assertEqual(re.findall(r'String url = [^;]+;', upload), ['String url = p.target(UPLOAD);'])
+        self.assertEqual(upload.count('post(c, p, url,'), 2)
+        self.assertEqual(re.findall(r'(?<![\w.])call\(([^;]*)\);', upload), ['url, p.token, body'])
+        post = re.search(r'private static String\[\] post\(.*?\n    \}', upload, re.S)[0]
+        self.assertIn('if (!PhoneLink.edit(c, p::fresh) || !url.equals(p.target(UPLOAD))) return null;', post)
+        self.assertLess(post.index('p::fresh'), post.index('call(url'))  # checked before it goes
+        self.assertIn('return PhoneLink.edit(c, p::fresh) ? answer : null;', post)
+        # only this pairing's queued lines; the calls read and moved on only while it is fresh
+        self.assertIn('if (!p.owns(kept)) continue;', upload)
+        self.assertIn('PhoneLink.edit(c, link -> p.fresh(link) ? CallLogReader.next(c, size) : null);', upload)
+        self.assertIn('if (!p.fresh(link)) return false;', re.search(r'private static boolean taken\(.*?\n    \}', upload, re.S)[0])
+        self.assertNotIn('CallLogReader.taken(', upload)
+        self.assertIn('PhoneLink.edit(c, link -> p.current(link) ? link.put("batch", size) : null);', upload)
+        self.assertNotIn('PhoneLink.put(c, "batch"', upload)
+        self.assertNotIn('PhoneQueue.clear(', upload)
+        self.assertEqual(upload.count('if (answer == null) return false;'), 2)
+        send = re.search(r'private static boolean send\(Context c\) \{.*?\n    \}', upload, re.S)[0]
+        self.assertIn('Pairing.repairDue(link, p)', send)
+        self.assertIn('return upload(c, p);', send)
+        self.assertIn('String url = p.target(UPLOAD);', re.search(r'private static boolean upload\(Context c, Pairing p\) \{.*?\n    \}', upload, re.S)[0])
+        call = re.search(r'private static String\[\] call\(.*?\n    \}', upload, re.S)[0]
+        self.assertIn('setInstanceFollowRedirects(false)', call)
+        # only the snapshot's pairing ends itself on unknown_phone or turned_off
+        self.assertEqual(upload.count('ended(c, p);'), 2)
+        pairing = (app / 'Pairing.java').read_text()
+        target = re.search(r'String target\(String path\) \{.*?\n    \}', pairing, re.S)[0]
+        self.assertEqual(target.count('return '), 3)
+        self.assertIn('if (auth || paused) return null;', target)
+        self.assertIn('return "https://" + host + "/" + path;', target)
+        # a notification is queued for the pairing it was accepted for, and only while that one still is (at write)
+        reader = (app / 'NotificationReader.java').read_text()
+        self.assertIn('String pairing = sbn == null ? null : PhoneUpload.notesPairing(this);', reader)
+        self.assertIn('PhoneQueue.add(app, pairing, ', reader)
+        queue = (app / 'PhoneQueue.java').read_text()
+        self.assertIn('if (pairing == null || !pairing.equals(now.get())) return false;', queue)
+        self.assertIn('append(c, Pairing.tag(pairing, line));', queue)
+        # where the pairing changes: a new token with its slug, sign-out, a sign-in, a rename and opening the dashboard
+        shell = (app / 'MachineShellPlugin.java').read_text()
+        self.assertIn('case "signedOut":', shell)
+        self.assertIn("ask('signedOut')", (MOBILE / 'www/inject.js').read_text())
+        self.assertNotIn('PhoneUpload.signedIn(', shell)
+        self.assertLess(shell.index('PhoneUpload.signingIn(getContext());'), shell.index('launchUrl(getActivity(), start)'))
+        self.assertIn('PhoneUpload.moved(getContext(), before, url);', shell)  # a sign-in at a renamed Machine's name
+        self.assertIn('PhoneUpload.moved(getContext(), before, saved);', shell)
+        self.assertIn('PhoneUpload.opened(getContext());', shell)
+        self.assertIn('PhoneUpload.keep(getContext(), token, device, saved, host)', shell)
+        self.assertIn('Pairing.keep(link, token, device, machine, host, id, time)', upload)
+        # another Machine needs the yes said on the app's own screen just now: only the screens' buttons say it
+        self.assertEqual(shell.count('PhoneUpload.said(c, "notes");'), 1)
+        self.assertEqual(shell.count('PhoneUpload.said(c, "calls");'), 1)
+        self.assertEqual(shell.count('&& PhoneUpload.bound(c)'), 2)
+        for name in ('PairingTest', 'UploadHostTest'):
+            self.assertTrue((MOBILE / f'android/app/src/test/java/computer/themachine/app/{name}.java').exists())
 
     def test_a_calls_only_phone_keeps_sending_after_a_restart(self):
         """The hourly run and the call log's watch don't outlive a restart of the phone. NotificationReader's reconnect
@@ -243,7 +401,10 @@ class MobileShellTest(unittest.TestCase):
         for method in methods:
             self.assertIn(f'public void {method}(PluginCall', java, method)
             self.assertIn(f'name: "{method}"', swift, method)
-        for side in (java, swift):
+        hosted = (MOBILE / 'android/app/src/main/java/computer/themachine/app/UploadHost.java').read_text()
+        self.assertIn('static final String HOSTED = UploadHost.HOSTED;', java)  # the hosted domain, said once
+        self.assertIn('static final String HOSTED = "app.themachine.computer";', hosted)
+        for side in (java + hosted, swift):
             self.assertIn('app.themachine.computer', side)
             self.assertIn('computer.themachine.app', side)
         project = (MOBILE / 'ios/App/App.xcodeproj/project.pbxproj').read_text()
@@ -482,11 +643,12 @@ class IOSNotifications(unittest.TestCase):
         self.assertRegex(manifest, r'android:name="\.NotificationReader"[^>]*android:permission="android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE"')
         self.assertRegex(manifest, r'android:name="\.PhoneUpload"\s+android:permission="android\.permission\.BIND_JOB_SERVICE"\s+android:exported="false"')
         self.assertIn('android:allowBackup="false"', manifest)
-        for name in ('NotificationReader', 'PhoneNotes', 'PhoneQueue', 'PhoneUpload', 'PhoneLink'):
+        for name in ('NotificationReader', 'PhoneNotes', 'PhoneQueue', 'PhoneUpload', 'PhoneLink', 'UploadHost', 'Pairing', 'SyncNotice'):
             java = (app / f'{name}.java').read_text()
             self.assertNotRegex(java, r'\bLog\.|printStackTrace|System\.(out|err)', name)
         upload = (app / 'PhoneUpload.java').read_text()
-        self.assertIn('PushText.route(MachinePushService.machine(c), "api/phone/notifications")', upload)
+        # the saved Machine's https address, or its slug host (test_uploads_go_only_where_the_pairing_says)
+        self.assertIn('if (host == null) return PushText.route(machine, path);', (app / 'Pairing.java').read_text())
         self.assertIn('setInstanceFollowRedirects(false)', upload)
         self.assertIn('"X-Phone-Token"', upload)
         # the token and the queue live where no backup or move to a new phone takes them; not in SharedPreferences
@@ -499,29 +661,31 @@ class IOSNotifications(unittest.TestCase):
         # the owner's yes is per Machine: another Machine or signing out takes it away, and nothing goes without it
         shell = (app / 'MachineShellPlugin.java').read_text()
         self.assertNotIn('PhoneUpload.forget(getContext(), false)', shell)
-        self.assertEqual(shell.count('PhoneUpload.unlink(getContext())'), 2)
+        self.assertEqual(shell.count('PhoneUpload.unlink(getContext())'), 3)  # another Machine, the start page's forget, Sign out
         # every way a Machine gets saved (typed, hosted sign-in, own Machine's sign-in) goes through saveMachine, which
         # unlinks first when it is another Machine; only the hosted Machine's move to its owner's name keeps the link
-        self.assertIn('if (!url.equals(machine())) PhoneUpload.unlink(getContext());', shell)
+        self.assertIn('} else if (!url.equals(before)) PhoneUpload.unlink(getContext());', shell)
         self.assertEqual(shell.count('putString("machine"'), 2)  # saveMachine and onMachinePage's move
         self.assertEqual(shell.count('saveMachine('), 4)  # defined, setMachine, signedIn, signedInOwn
-        moved = shell[shell.index('PhoneUpload.moved(') - 400:shell.index('PhoneUpload.moved(')]
+        moved = shell[shell.rindex('PhoneUpload.moved(') - 400:shell.rindex('PhoneUpload.moved(')]  # onMachinePage's
         self.assertIn('putString("machine", saved)', moved)
         # a line handed to the writer as the link ends never lands in the emptied queue: checked under the queue's lock
         queue = (app / 'PhoneQueue.java').read_text()
-        self.assertIn('append(app, line, () -> PhoneUpload.notesOn(app))', queue)
-        self.assertIn('if (!linked.getAsBoolean()) return false;', queue)
+        self.assertIn('append(app, pairing, line, () -> PhoneUpload.notesPairing(app))', queue)
+        self.assertIn('if (pairing == null || !pairing.equals(now.get())) return false;', queue)
         forget = upload[upload.index('static void forget('):]
-        self.assertLess(forget.index('PhoneLink.put('), forget.index('PhoneQueue.clear('))  # link first, then queue
+        self.assertLess(forget.index('PhoneLink.edit('), forget.index('cleared(c);'))  # link first, then queue
+        self.assertIn('PhoneQueue.sweep(c);', upload[upload.index('private static void cleared('):])
         # a notification during a running upload goes out in that run, not with the hourly heartbeat
         self.assertIn('if (SINGLE.poke()) return;', upload)
         # the consent screen names everything that is sent, the account line (subtext) too
         self.assertIn('app, account line, title and text', (MOBILE / 'android/app/src/main/res/values/strings.xml').read_text())
         self.assertIn('EXTRA_SUB_TEXT', (app / 'NotificationReader.java').read_text())
         # notifications go only with their own yes, also when the phone's token came from the calls page
-        self.assertIn('return consented(c) && token(c) != null;', upload)
+        self.assertIn('return p != null && consented(c) ? p.id : null;', upload)
         reader = (app / 'NotificationReader.java').read_text()
-        self.assertEqual(reader.count('PhoneUpload.notesOn(this)'), 2)  # connected, and each notification
+        self.assertEqual(reader.count('PhoneUpload.notesOn(this)'), 1)  # connected
+        self.assertEqual(reader.count('PhoneUpload.notesPairing(this)'), 1)  # each notification, with its pairing
         self.assertNotIn('PhoneUpload.token(', reader)
         # the app's own screen, in every language the app has
         res = MOBILE / 'android/app/src/main/res'
@@ -562,7 +726,7 @@ class AndroidStrings(unittest.TestCase):
         folders = sorted(p.name for p in self.RES.glob('values-*') if (p / 'strings.xml').exists())
         self.assertEqual(len(folders), 10, folders)
         needed = ('notes_title', 'notes_body', 'notes_continue', 'notes_later', 'notes_service', 'notes_battery',
-                  'notes_battery_how', 'notes_battery_open')
+                  'notes_battery_how', 'notes_battery_open', 'sync_channel', 'sync_repair')
         for name in needed:
             self.assertIn(name, english)
         for folder in folders:

@@ -14,12 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * The notifications waiting for the Machine, on the phone: one line each (PhoneNotes.item), oldest first, in the
  * app's own storage that is never backed up (noBackupFilesDir). It keeps them while the phone is offline or asleep
- * (Doze), up to PhoneNotes.QUEUE_MAX. Ending the phone's token empties it.
+ * (Doze), up to PhoneNotes.QUEUE_MAX. Each line carries the pairing it was queued for (Pairing.tag); ending a pairing
+ * takes its lines away (sweep).
  *
  * A new notification is appended on a background thread (never on Android's main thread, where the listener is
  * called), without reading the file: the count is kept in memory once read. A sent batch goes by its lines
@@ -37,22 +38,38 @@ final class PhoneQueue {
         return new File(c.getApplicationContext().getNoBackupFilesDir(), "phone-notifications.jsonl");
     }
 
-    /** Queues the line, then `then` (PhoneUpload.soon) once it is written. Returns at once. The link is checked again
-     *  when it is written, under the queue's lock: one that ended meanwhile (PhoneUpload.forget clears the link, then
-     *  the queue) never gets a line into the emptied queue. */
-    static void add(Context c, String line, Runnable then) {
+    /** Queues the line for `pairing`, the one it was accepted for (NotificationReader), then `then` (PhoneUpload.soon)
+     *  once it is written. Returns at once. The pairing is checked again when it is written, under the queue's lock: a
+     *  line accepted for a pairing that ended or changed meanwhile is never written, so it can't reach another one. The
+     *  line carries its pairing (Pairing.tag): an upload of another pairing never sends it. */
+    static void add(Context c, String pairing, String line, Runnable then) {
         Context app = c.getApplicationContext();
         WRITER.execute(() -> {
-            if (append(app, line, () -> PhoneUpload.notesOn(app)) && then != null) then.run();
+            if (append(app, pairing, line, () -> PhoneUpload.notesPairing(app)) && then != null) then.run();
         });
     }
 
-    /** Appends the line while `linked` holds at write time: false when it was dropped instead. */
-    static boolean append(Context c, String line, BooleanSupplier linked) {
+    /** Appends the line for `pairing` only while it is still the one notifications go with (now): false when it was
+     *  dropped. */
+    static boolean append(Context c, String pairing, String line, Supplier<String> now) {
         synchronized (LOCK) {
-            if (!linked.getAsBoolean()) return false;
-            append(c, line);
+            if (pairing == null || !pairing.equals(now.get())) return false;
+            append(c, Pairing.tag(pairing, line));
             return true;
+        }
+    }
+
+    /** Keeps only the lines the link still has a pairing for (Pairing.kept): the rest go. Under the queue's lock, then
+     *  the link's, as add takes them, so a line queued for a new pairing meanwhile stays. */
+    static void sweep(Context c) {
+        synchronized (LOCK) {
+            List<String> lines = read(c);
+            List<String> kept = PhoneLink.edit(c, link -> {
+                List<String> out = new ArrayList<>();
+                for (String line : lines) if (Pairing.kept(link, line)) out.add(line);
+                return out;
+            });
+            if (kept.size() != lines.size()) write(c, kept);
         }
     }
 
@@ -91,21 +108,13 @@ final class PhoneQueue {
         }
     }
 
-    static void clear(Context c) {
-        synchronized (LOCK) {
-            //noinspection ResultOfMethodCallIgnored
-            file(c).delete();
-            count = 0;
-        }
-    }
-
     private static List<String> read(Context c) {
         List<String> lines = new ArrayList<>();
         File f = file(c);
         if (!f.exists()) return lines;
         try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = in.readLine()) != null) if (line.startsWith("{") && line.endsWith("}")) lines.add(line);
+            while ((line = in.readLine()) != null) if (Pairing.wellFormed(line)) lines.add(line);
         } catch (IOException e) {
             // unreadable: start afresh
         }

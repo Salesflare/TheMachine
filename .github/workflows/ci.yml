@@ -264,6 +264,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.chromium.outputs.cache-primary-key }}
+      - name: A JDK for the phone app's Java unit tests
+        # tests/test_mobile_shell.py compiles and runs the Android app's pure Java unit tests with the JDK alone (no
+        # Android SDK, Gradle or emulator), only on the shard that runs it.
+        if: contains(fromJSON(needs.plan.outputs.files)[matrix.shard], 'test_mobile_shell.py')
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Record which functions each test runs
         # A full run records the test-impact map the pull requests pick their tests with (scripts/test_impact.py). Not in
         # the merge queue: the pull requests read main's map only.

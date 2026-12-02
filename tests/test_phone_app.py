@@ -11,6 +11,7 @@ import threading
 import time
 import types
 import unittest
+from unittest import mock
 
 from machine.app.phone_notifications import PhoneNotificationsApp
 import machine.main as machine_main
@@ -556,6 +557,20 @@ class Actions(unittest.TestCase):
             self.assertEqual(phone_app.phones(db), [])
         with self.assertRaises(ValueError):
             self.act('phone_notifications_remove', {'id': '../x'})
+
+    def test_the_app_ends_the_old_token_as_replaced_only_after_it_kept_the_new_one(self):
+        # the app registers without replaces, keeps the new token, then ends the old one: replaced keeps its unread rows
+        old = self.act('phone_notifications_register', {'label': 'Moto G'})
+        new = self.act('phone_notifications_register', {'label': 'Moto G', 'replaces': None})
+        with self.app.store.connect() as db:
+            self.assertEqual(len(phone_app.phones(db)), 2)  # both good until the app kept the new one
+        with mock.patch.object(self.app.store, 'phone_revoke', wraps=self.app.store.phone_revoke) as revoke:
+            self.act('phone_notifications_remove', {'id': old['id'], 'replaced': True})
+            self.act('phone_notifications_remove', {'id': new['id'], 'replaced': 'yes'})  # only True counts
+        self.assertEqual([c.kwargs['drop_unread'] for c in revoke.call_args_list if 'drop_unread' in c.kwargs], [False, True])
+        with self.app.store.connect() as db:
+            why = dict(db.execute('SELECT id, ended_why FROM phone_devices').fetchall())
+        self.assertEqual([why[old['id']], why[new['id']]], ['replaced', 'removed'])
 
     def test_the_running_app_reads_the_account_before_a_token_goes_out(self):
         # uploads are checked against the running config: a token for an account only in config.json gets 410

@@ -64,7 +64,9 @@ public class NotificationReader extends NotificationListenerService {
     }
 
     private void note(StatusBarNotification sbn, boolean removed) {
-        if (sbn == null || !PhoneUpload.notesOn(this)) return;
+        // the pairing this notification is for, taken now: it is queued only while that one is still the pairing
+        String pairing = sbn == null ? null : PhoneUpload.notesPairing(this);
+        if (pairing == null) return;
         Notification n = sbn.getNotification();
         if (n == null) return;
         Bundle extras = n.extras;
@@ -75,7 +77,7 @@ public class NotificationReader extends NotificationListenerService {
         if (PhoneNotes.skip(sbn.getPackageName(), getPackageName(), ongoing, summary, n.category, title, body, removed)) return;
         Context app = getApplicationContext();
         String sub = text(extras, Notification.EXTRA_SUB_TEXT);
-        PhoneQueue.add(app, PhoneNotes.item(sbn.getKey(), sbn.getPackageName(), sbn.getPostTime(), removed, title, body, sub, n.category),
+        PhoneQueue.add(app, pairing, PhoneNotes.item(sbn.getKey(), sbn.getPackageName(), sbn.getPostTime(), removed, title, body, sub, n.category),
             () -> PhoneUpload.soon(app));
     }
 

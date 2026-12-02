@@ -16,4 +16,6 @@
     <string name="calls_title">이 휴대폰의 통화 가져오기</string>
     <string name="calls_body">각 통화의 번호와 국가, 발신자가 번호를 숨겼는지, 휴대폰에 표시되는 연락처 이름, 시간과 길이, 수신·발신·부재중·거절 여부, 휴대폰 기본 앱이 아닌 경우 통화 앱이 내 Machine으로 전송되고, Machine이 사람별 통화를 보여 줘요. 호스팅 Machine에서는 The Machine 서버에 보관돼요. 최근 30일의 통화가 먼저 들어오고, 그다음 새 통화가 백그라운드에서 들어와요. 다음으로 통화 기록 접근을 허용하세요.</string>
     <string name="calls_agree">동의</string>
+    <string name="sync_channel">동기화</string>
+    <string name="sync_repair">이 휴대폰을 다시 연결하세요</string>
 </resources>
