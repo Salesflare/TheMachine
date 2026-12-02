@@ -8,6 +8,7 @@ never a deleted one; today's rules (events.message_check: an exclusion, someone 
 and knowledge.held for that area. Results are short and bounded: AROUND_MAX on each side, FILTER_MAX rows, a character
 cap per message and for the whole answer. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
+import json
 
 import follow_ups
 import graph
@@ -84,23 +85,51 @@ class MessageReadsApp:
         area = args.get('area') or None
         if area not in (None, 'work', 'personal'):
             raise ValueError('area is work or personal')
-        return sorted(i for i in set(map(str, selected)) if area is None or graph.account_side(accounts[i]) == area), area
+        ids = {i for i in map(str, selected) if area is None or graph.account_side(accounts[i]) == area}
+        scope = self.read_run_scope(args.get('_prep_run'))
+        if scope:  # a to-do's own run: its accounts, and its own messages' conversations wherever they are
+            own, sources = scope
+            ids &= own | {r['account_id'] for r in sources}
+            sides = {graph.account_side(accounts[i]) for i in own if i in accounts}
+            area = area or (sides.pop() if len(sides) == 1 else None)
+        return sorted(ids), area, scope
 
-    def read_rows(self, ids, area, event_ids):
-        """The rows among event_ids that pass every gate, as Store.events reads them (opened, deleted ones never)."""
+    def read_run_scope(self, run):
+        """A to-do's preparation run (the plugin's host-bound _prep_run): (its to-do's accounts, its to-do's own
+        messages), or None for any other caller (the owner's chat, Talk). A draft is made from what this reads, so it
+        reads no other area's messages than the threads the to-do came from."""
+        if not run:
+            return None
+        with self.store.connect() as db:
+            todo = db.execute('SELECT s.account_ids,s.event_ids FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id '
+                              'WHERE r.job_id=?', (str(run),)).fetchone()
+        if not todo:
+            raise ValueError('Unknown execution')
+        decode = lambda v: [x for x in (json.loads(v) if v else []) if x is not None]
+        accounts = set(map(str, decode(todo['account_ids'])))
+        event_ids = [int(i) for i in decode(todo['event_ids']) if str(i).lstrip('-').isdigit()]
+        sources = self.store.events(sorted({a['id'] for a in self.config.get('accounts', [])}), event_ids=event_ids) if event_ids else []
+        return accounts, [r for r in sources if r['kind'] in CHANNEL_KINDS]
+
+    def read_rows(self, ids, area, event_ids, scope=None):
+        """The rows among event_ids that pass every gate, as Store.events reads them (opened, deleted ones never);
+        in a to-do's run (scope) only its accounts' and its own messages' conversations."""
         if not ids or not event_ids:
             return []
         rows = self.store.events(ids, event_ids=list(dict.fromkeys(event_ids)))
+        if scope:
+            own, sources = scope
+            rows = [r for r in rows if r['account_id'] in own or any(same_conversation(x, r) for x in sources)]
         with self.store.connect() as db:
             check, held = event_store.message_check(db, self.config), knowledge.held_check(db, area)
             return [r for r in rows if r['kind'] in CHANNEL_KINDS and not check(r) and not held(r)]
 
-    def read_one(self, ids, area, given):
+    def read_one(self, ids, area, given, scope=None):
         try:
             event = int(given)
         except (TypeError, ValueError):
             raise ValueError('event_id is a message id from events or filter_messages') from None
-        found = self.read_rows(ids, area, [event])
+        found = self.read_rows(ids, area, [event], scope)
         if not found:
             raise ValueError('No such message here')
         return found[0]
@@ -125,10 +154,10 @@ class MessageReadsApp:
     def read_around_action(self, name, args, owner_dashboard=False):
         """event_id's message with up to `before` messages before it and `after` after it in the same conversation
         (a mail thread, a chat, a Slack thread or channel), oldest first. earlier/later: there are more that way."""
-        ids, area = self.read_accounts(args)
+        ids, area, scope = self.read_accounts(args)
         before = bounded(args.get('before'), AROUND_DEFAULT, AROUND_MAX, 'before')
         after = bounded(args.get('after'), AROUND_DEFAULT, AROUND_MAX, 'after')
-        first = self.read_one(ids, area, args.get('event_id'))
+        first = self.read_one(ids, area, args.get('event_id'), scope)
         at = dt.datetime.fromisoformat(str(first['occurred_at']).replace('Z', '+00:00'))
         start, end = (at - dt.timedelta(days=NEAR_DAYS)).isoformat(), (at + dt.timedelta(days=NEAR_DAYS)).isoformat()
         sides = {}
@@ -136,7 +165,7 @@ class MessageReadsApp:
             with self.store.connect() as db:
                 near = event_store.conversation_ids(db, first, start, end, NEAR_SCAN, side)
             order = {i: n for n, i in enumerate(near)}  # nearest first
-            rows = sorted((r for r in self.read_rows(ids, area, near) if same_conversation(first, r)), key=lambda r: order[r['id']])
+            rows = sorted((r for r in self.read_rows(ids, area, near, scope) if same_conversation(first, r)), key=lambda r: order[r['id']])
             sides[side] = rows
         up, down = sides['before'][:before], sides['after'][:after]
         rows = list(reversed(up)) + [first] + down
@@ -147,7 +176,7 @@ class MessageReadsApp:
         and number merged into them), sent_by (owner or others), after and before (days, YYYY-MM-DD, before not
         included), channel, kinds, same_conversation_as (a message id), words (all of them, as events' query); newest
         first, or oldest with order oldest; up to limit (FILTER_MAX). more: there are others, narrow it."""
-        ids, area = self.read_accounts(args)
+        ids, area, scope = self.read_accounts(args)
         kinds = list(CHANNEL_KINDS)
         if args.get('channel'):
             kinds = [k for k in kinds if CHANNEL_KINDS[k] == args['channel']]
@@ -191,7 +220,7 @@ class MessageReadsApp:
                     sql += " AND (instr(lower(json_extract(metadata,'$.from')),?) OR instr(lower(json_extract(metadata,'$.to')),?))"
                     values += [who.casefold()] * 2
         if args.get('same_conversation_as') not in (None, ''):
-            first = self.read_one(ids, area, args['same_conversation_as'])
+            first = self.read_one(ids, area, args['same_conversation_as'], scope)
             with self.store.connect() as db:
                 near = event_store.conversation_ids(db, first, '0000', '9999', PERSON_MESSAGES)
             sql += ' AND id IN (SELECT value FROM json_each(?))'
@@ -205,7 +234,7 @@ class MessageReadsApp:
         with self.store.connect() as db:
             found = [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*values, FILTER_SCAN))]
         place = {i: n for n, i in enumerate(found)}
-        rows = sorted(self.read_rows(ids, area, found), key=lambda r: place[r['id']])
+        rows = sorted(self.read_rows(ids, area, found, scope), key=lambda r: place[r['id']])
         if first:
             rows = [r for r in rows if same_conversation(first, r)]
         if sent_by:

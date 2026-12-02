@@ -779,7 +779,9 @@ differently, the same topic in another source, an answer that already came in.
   `sent_by` owner or others; `after`/`before` days; `channel`; `kinds`; `same_conversation_as`; `words`; `order`;
   `limit` up to 30), never SQL from a model. Both read message kinds only (never browser history), within the chosen
   `account_ids` and `area`, and pass each row through `events.message_check` and `knowledge.held`, as connected
-  AIs' reads do; texts are cut to fit 24,000 characters (`machine/app/message_reads.py`). Talk has both too.
+  AIs' reads do; texts are cut to fit 24,000 characters (`machine/app/message_reads.py`). In a to-do's own run (the
+  plugin binds its run, `_prep_run`) both read only that to-do's accounts and the conversations its own messages are in,
+  so a draft never carries another area's messages out. Talk has both too.
 - **Search on the dashboard.** The Cmd+K search covers all accounts by default, by meaning and words together, and
   labels each result with its account.
 - **When the server is down**, restarting or busy (`unreachable`, `timeout`), the service logs `embeddings waits` and

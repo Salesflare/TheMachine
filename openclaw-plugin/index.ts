@@ -252,6 +252,13 @@ export default definePluginEntry({
           // A to-do's own run reads each message once: a repeat comes back as a short note (machine/app/prep_reads.py).
           args._prep_run=currentReviewRun(key);  // host-bound, like the run of slack_read below
         }
+        if (['read_around', 'filter_messages'].includes(params.action) && /^agent:main:assistant-review-preparation-/.test(key)) {
+          // A to-do's own run reads only its to-do's accounts and the conversations it came from (MessageReadsApp.read_run_scope):
+          // a draft made from what it reads never carries another area's messages out.
+          const run=currentReviewRun(key);
+          if (!run) throw new Error('Messages are read for a to-do’s own run');
+          args._prep_run=run;  // host-bound, never model-supplied
+        }
         if (params.action==='slack_read') {
           // A to-do's own run reads a Slack conversation through the Slack connection (read-only, SyncApp.slack_read_action).
           const run=currentReviewRun(key);

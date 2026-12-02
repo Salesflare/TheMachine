@@ -1,5 +1,6 @@
 """read_around and filter_messages (machine/app/message_reads.py): the messages around one, and messages by fixed
 parameters, for the bridge's assistant_signals and Talk; every row through connected AIs' gates, bounded."""
+import json
 import re
 import tempfile
 import unittest
@@ -162,6 +163,35 @@ class MessageReads(unittest.TestCase):
         self.assertEqual(self.texts(named), ['saturday the 22nd, 8pm', 'we moved again. Veldstraat 3 now', 'my new address is Kerkstraat 14'])
         with self.assertRaisesRegex(ValueError, 'Not in the Graph here'):  # someone on the other side
             self.app.action('filter_messages', {'account_ids': 'all', 'area': 'personal', 'person': 'kim@initech.example'})
+
+    def test_a_todos_run_reads_only_its_accounts_and_the_conversations_it_came_from(self):
+        with self.store.connect() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS preparation_runs(job_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,'
+                       'session_job_id TEXT NOT NULL,status TEXT NOT NULL,started_at TEXT NOT NULL,finished_at TEXT,history_read INTEGER NOT NULL DEFAULT 0)')
+            for sid, accounts, events in (('home-todo', ['home'], [self.id('w3'), self.id('s1')]), ('work-todo', ['work'], [self.id('m3')])):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,'A to-do','',?,?,'open',?)",
+                           (sid, sid, json.dumps(events), json.dumps(accounts), timeutil.now()))
+                db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,'running',?)",
+                           ('run-' + sid, sid, 'run-' + sid, timeutil.now()))
+        read = lambda action, run, **more: self.app.action(action, {'account_ids': 'all', '_prep_run': run, 'limit': 30, **more})
+        work = read('filter_messages', 'run-work-todo')  # asked for every account: the Work to-do's own only
+        self.assertTrue(work['messages'])
+        self.assertEqual({m['area'] for m in work['messages']}, {'work'})
+        with self.assertRaisesRegex(ValueError, 'No such message here'):
+            read('read_around', 'run-work-todo', event_id=self.id('w3'))
+        home = read('filter_messages', 'run-home-todo')  # a Personal to-do that came from a Slack channel message: that channel too, no other Work
+        self.assertEqual(sorted(self.texts(home)), sorted(['my new address is Kerkstraat 14', 'noted', 'we moved again. Veldstraat 3 now',
+                                                           'housewarming?', 'saturday the 22nd, 8pm', 'Move the billing database on Sept 20.',
+                                                           'Rather wait until after quarter close.', 'fair, October 4 then',
+                                                           'tomorrow is postponed, vendor bug', 'new date: Oct 25']))
+        with self.assertRaisesRegex(ValueError, 'No such message here'):
+            read('read_around', 'run-home-todo', event_id=self.id('m3'))
+        with self.assertRaisesRegex(ValueError, 'Unknown execution'):
+            read('filter_messages', 'run-of-nothing')
+        plugin = (Path(__file__).resolve().parent.parent / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')
+        bound = plugin[plugin.index("['read_around', 'filter_messages'].includes(params.action)"):][:600]
+        self.assertIn('args._prep_run=run;', bound)  # host-bound: the model's own _prep_run is deleted above it
+        self.assertIn('delete args._prep_run', plugin)
 
     def test_answers_are_bounded(self):
         long = 'word ' * 4000
