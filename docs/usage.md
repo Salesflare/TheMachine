@@ -379,6 +379,8 @@ For developers: a feature adds its own entries with `actionAdd({id, group, label
 
 **Do it** queues a preparation: an isolated turn `agent:main:assistant-review-preparation-<job>` of your main agent with `USER.md`, `PREPARATION.md`, the to-do, your latest note and the full evidence.
 
+The button is named for what its next step writes (`doVerb` in `dashboard/todos-cards.js`): **Write reply** for a reply (an email with `in_reply_to` or `thread_id`, a Slack thread, a quoted chat message, an X reply, Intercom, a doc comment reply), **Write email** or **Write message** for a new one, **Write it** for a doc, and **Do it** for anything else, for steps of different kinds or when no step is known yet. Its hover text says it only prepares.
+
 - Up to `preparation_concurrency` run at once and share the OpenClaw browser through a lease.
 - A command the run waits for is stopped after 10 minutes (2 in a to-do prepared ahead and in a routine), so one that hangs doesn't hold the run. The run is told and carries on. A command given its own time (`timeoutSeconds`) keeps it, and setting `tools.exec.timeoutSeconds` in your OpenClaw config replaces this limit.
 - The agent does the work and saves a short result with `prepare` (longer output goes in `memory/assistant/` in the workspace), or records a plain-language blocker.

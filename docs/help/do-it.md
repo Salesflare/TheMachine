@@ -10,6 +10,8 @@ order: 2
 
 **Do it** asks your Machine to prepare the to-do: draft the reply, look things up, fill in a form. It uses your own accounts and its own browser, as you would.
 
+The button says what it writes: **Write reply** for a reply to an email or chat message, **Write email** or **Write message** for a new one, and **Write it** for a doc. Anything else, like a booking, a payment or a form, says **Do it**. Each only prepares: you check it before anything is sent.
+
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
 Before a follow-up or handoff, it checks for newer replies, also from a teammate. If it's already handled, the to-do says so. When it changed a document or page, the to-do links to it.

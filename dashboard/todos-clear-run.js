@@ -14,13 +14,13 @@ function crDraw(error=''){const d=crDialog(),s=crNow();
   setHTML(d,html`<div class="cr-end"><p class="cr-done">${cr.sent?t(['{} reply out in {}','{} replies out in {}'],cr.sent,took):done?t(['{} to-do cleared in {}','{} to-dos cleared in {}'],done,took):prep||t('Nothing cleared.')}</p>${prep&&(cr.sent||done)?html`<p>${prep}</p>`:''}<button type="button" class="primary" data-cr="close">${t('Back to the list')}</button></div>`);
   d.querySelector('[data-cr="close"]').focus();return}
  const kind=crKind(s),a=kind==='do'?null:crDraft(s),left=cr.ids.length;
- const go=t(kind==='do'?'Do it':CR_MSG.includes(a.kind)?'Send':sendLabel(a));
+ const go=t(kind==='do'?doVerb(s):CR_MSG.includes(a.kind)?'Send':sendLabel(a));
  const k=v=>html`<kbd class="cr-key" aria-hidden="true">${v}</kbd>`;
  setHTML(d,html`<div class="cr-top"><span class="cr-pos">${t('{} of {}',cr.at+1,left)}</span><button type="button" class="cr-x" data-cr="close" aria-label="${t('Close')}">×</button></div>
  <div class="cr-main"><h2 class="cr-title" translate="no">${s.title}</h2>${a?html`${a.still_owed&&s.needs_owner?html`<p class="draft-why">${s.needs_owner}</p>`:''}<div class="cr-draft">${draftBox(s,a,'')}</div>`:html`<div class="cr-body" translate="no">${format(bodyAfterTitle(s.title,s.body))}</div>`}</div>
  ${cr.asking?html`<div class="cr-ask"><textarea id="cr-ask" spellcheck="true" autocapitalize="sentences" data-keep="ask|${s.id}|" rows="3" placeholder="${t('Tell me what to change (Ctrl+Enter saves)')}" aria-label="${t('Ask for changes')}"></textarea><div class="cr-acts"><button type="button" class="primary" data-cr="ask-save">${t('Send changes')}</button><button type="button" data-cr="ask-back">${t('Back')}</button></div></div>`:''}
  <p class="cr-error" role="alert">${error}</p>
- <div class="cr-acts"${cr.asking?html` hidden`:''}><button type="button" class="primary" data-cr="go" data-id="${s.id}" data-rev="${a?.revision||''}">${go}${k('Enter')}</button><button type="button" data-cr="ask">${t('Ask for changes')}</button><button type="button" data-cr="snooze">${t('Snooze')}${k('S')}</button><button type="button" data-cr="skip">${t('Skip')}${k('→')}</button></div>`);
+ <div class="cr-acts"${cr.asking?html` hidden`:''}><button type="button" class="primary" data-cr="go" data-id="${s.id}" data-rev="${a?.revision||''}"${a?'':html` title="${t(DO_TIP)}"`}>${go}${k('Enter')}</button><button type="button" data-cr="ask">${t('Ask for changes')}</button><button type="button" data-cr="snooze">${t('Snooze')}${k('S')}</button><button type="button" data-cr="skip">${t('Skip')}${k('→')}</button></div>`);
  d.querySelector('.cr-main').scrollTop=0;if(cr.asking)$('#cr-ask').focus();else d.focus()}
 function crAfter(dialog,id,sent){$(dialog).addEventListener('close',async()=>{if(!cr)return;await refresh().catch(()=>{});
  if(crKind(state.suggestions.find(s=>s.id===id))){crDraw();return}sent?cr.sent++:cr.left.push(id);cr.at++;crDraw()},{once:true})}

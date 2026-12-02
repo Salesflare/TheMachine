@@ -100,7 +100,7 @@ It counts only mail to you. Your own replies are read for context and promises, 
 
 ## The buttons
 
-A to-do shows its next step, like **Do it** or **Review and send**, with **Snooze** beside it. See [Do it](do-it.md) and [Snooze](snooze.md).
+A to-do shows its next step, like **Do it**, **Write reply** or **Review and send**, with **Snooze** beside it. See [Do it](do-it.md) and [Snooze](snooze.md).
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
 

@@ -593,9 +593,11 @@ def build(profile):
                 **({'done_by': {'name': story['done_by'][0], 'minutes_ago': story['done_by'][1]}} if story.get('done_by') else {})}
         kind, body = story.get('draft') or (None, None)
         if kind == 'email':
-            last = story['thread'][-1][2]
+            last, n = story['thread'][-1][2], len(story['thread']) - 1
+            # a reply answers the thread's last email, as a saved result must (next_actions.unlinked_reply)
             card['next_action'] = {'kind': 'email', 'account_id': 'work-gmail', 'from': OWNER['email'], 'to': [to['email']], 'cc': [], 'bcc': [],
                                    'subject': last if last.startswith('Re: ') else 'Re: ' + last, 'label': 'Send to ' + to['name'].split()[0], 'to_name': to['name'],
+                                   'in_reply_to': f"<{thread}.{n}@{OWNER['domain'] if story['thread'][-1][1] else to['domain']}>",
                                    'body': body, 'revision': f'rev{i:04d}'}
         elif kind == 'slack':
             # A reply to the last ask, in the thread of #support it came from (next_actions.slack_thread)

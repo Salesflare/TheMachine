@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'write-buttons', 'date': '2026-12-02', 'weight': 1, 'title': 'Buttons that say what they write',
+     'text': 'A to-do’s button now says Write reply, Write email or Write message when that’s its next step. It only '
+             'prepares: you check it before anything is sent.',
+     'art': 'compose'},
     {'id': 'phone-desktop-push', 'date': '2026-12-02', 'weight': 2, 'title': 'Phone and desktop, each their own',
      'text': 'Notifications now has a Phone and a Desktop column. Pick what buzzes your phone and what shows on your computer.',
      'action': {'label': 'Open Notifications', 'run': 'go-settings-notify'}, 'art': 'desktop'},

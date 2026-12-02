@@ -50,7 +50,9 @@ try{
   await settled(shown,[['task-r1','change','Not quite right? Ask for changes tells me what to change. Not needed clears it.']]);
   // A list of decisions only: the first one's tip says Ask for changes
   cards.unshift(cards.pop());const ready=cards.shift();await page.evaluate(()=>refresh());
-  await settled(shown,[['task-p1','change','Not quite right? Ask for changes tells me what to change. Not needed clears it.']]);
+  // led by Do it: first that it only prepares, as the button's hover text says
+  await settled(shown,[['task-p1','change','Prepares it. You check it before anything is sent.Not quite right? Ask for changes tells me what to change. Not needed clears it.']]);
+  assert.equal(await page.locator('#task-p1 [data-choice="accept"]').getAttribute('title'),'Prepares it. You check it before anything is sent.');
   cards.push(ready);
   // Its button names work like the buttons: Ask for changes opens the editor, and the tip is gone for good
   assert.deepEqual(await callAfter(page,'tip_done',()=>page.locator('#task-p1 .first-tip [data-choice="change"]').click()),{action:'tip_done',args:{tip:'change'}});
