@@ -160,7 +160,7 @@ The Machine counts as on Included AI while the main model's provider is `include
 
 ### A model per job
 
-Some work may run on a model of its own (`JOBS` in models.py; today `drafts`, the to-dos prepared ahead). `job_models` in config.json names one per job, for example `{"drafts": "openai/gpt-6.1-sol"}`, used when OpenClaw's model allowlist allows it. Without an entry, drafts run as before (the background model, else the main model), except on Included AI, where they run on `included/gpt-6.1-terra` (`INCLUDED_JOBS`). A draft the owner asks for in a chat follows the chat's model.
+Some work may run on a model of its own (`JOBS` in models.py; today `drafts`, the to-dos prepared ahead). `job_models` in config.json names one per job, for example `{"drafts": "openai/gpt-6.1-sol"}`, used when OpenClaw's model allowlist allows it. Without an entry, drafts run as before (the background model, else the main model), except on Included AI, where they run on `included/gpt-6.1-terra` (`INCLUDED_JOBS`). A draft the owner asks for in a chat follows the chat's model. **Settings → Model** names each model at work and what it does: with drafts on a model of their own (`drafts` in the dashboard's `chat_model` view), one line for reading and to-dos and one for drafts; otherwise one line for all three.
 
 ## A provider of your own
 

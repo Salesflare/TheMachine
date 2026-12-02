@@ -17,6 +17,11 @@ const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,
  models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
 const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
  own:{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan:'plus',windows:[{label:'Weekly',used:31,reset:month}],checked_at:new Date().toISOString()}};
+// The dashboard's chat_model view (card_chat.chat_model_view): drafts on a model of their own (models.job_model) or not
+const chats={included:{known:false,models:[],background:'included/gpt-6-luna',drafts:'included/gpt-6.1-terra'},
+ own:{known:false,models:[],background:'openai/gpt-6.2-sol',drafts:null}};
+// Each row of the panel's head: the model's name, and its line (what it's for, then the source)
+const rows=page=>page.locator('#model-panel .settings-list').first().locator(':scope>div').evaluateAll(ds=>ds.map(d=>[d.querySelector('strong').textContent,d.querySelector('.grow small').textContent,!!d.querySelector('.model-checked')]));
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -26,7 +31,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/ai'&&req.method==='POST'){const source=JSON.parse(body).source;calls.push(source);ai={...ai,want:source};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
-  skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],
+  skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
   source_url:'https://github.com/Salesflare/TheMachine/tree/release-20261202-0900',meaning:{on:true},
   ...(hosted?{manage_url:'https://account.example/setup',account_url:'https://account.example/account'}:{})}));return}
  res.end('{}');
@@ -52,7 +57,9 @@ try{
   assert.ok((await box.innerText()).includes('Smaller models, fine for everyday use. No sign-in needed.'));
   assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used · resets in '));
   assert.equal(await box.locator('progress').getAttribute('value'),'42');
-  assert.ok((await page.locator('#model-panel').innerText()).includes('Included AI'));
+  // Two models at work: each with what it does, Updated only once
+  assert.deepEqual(await rows(page),[['GPT-6 Luna','Reading and to-dos · Included AI',true],['GPT-6.1 Terra','Drafts · Included AI',false]]);
+  assert.ok((await page.locator('#model-panel .model-checked').innerText()).startsWith('Updated '));
   assert.ok(!(await page.locator('#model-panel').innerText()).includes('No usage windows reported yet.'));
   assert.ok(await fits(page),tag);await shot(page,`model-included-${tag}`);
   // Your own, with nothing of one's own connected: one POST, then the way to the account's sign-ins (a hop to its AI step)
@@ -66,7 +73,8 @@ try{
   assert.ok((await box.innerText()).includes('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.'));
   assert.equal(await box.locator('.usage').count(),0);
   assert.equal(await box.locator('form button').innerText(),'Change sign-in');
-  assert.ok((await page.locator('#model-panel').innerText()).includes('Signed in with ChatGPT'));
+  // One model does it all: one row
+  assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · plan: plus',true]]);
   assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
   // And back to Included, any time
   calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();

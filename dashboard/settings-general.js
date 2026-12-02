@@ -87,7 +87,7 @@ $('#hours').addEventListener('click',e=>{const day=e.target.closest('[data-day]'
 $('#hours').addEventListener('submit',async e=>{e.preventDefault();const days=[...document.querySelectorAll('#hours-days [aria-pressed="true"]')].map(b=>Number(b.dataset.day));
  const args={days,start:$('#hours-start').value,end:$('#hours-end').value,morning:$('#hours-morning').value,digest_at:$('#hours-digest').value,evening_at:(v=>v===eveningAt($('#hours-end').value)?null:v||null)($('#hours-evening').value),timezone:$('#hours-zone').value};
  try{if(!days.length)throw Error('Pick at least one work day.');for(const k of['start','end','morning','digest_at'])if(!args[k])throw Error('Fill in every time.');
-  $('#hours-save').disabled=true;state.hours=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_work_hours',args})});
+  $('#hours-save').disabled=true;state.hours=await setPost('set_work_hours',args);
   hoursDirty=false;$('#hours-error').textContent='';renderHours();notice('Work hours saved.')}catch(err){errCaught(err);$('#hours-error').textContent=err.message}finally{$('#hours-save').disabled=!state.hours?.saveable}});
 // The morning digest follows Snoozes land at (timeutil.digest_floor): never before 5 minutes after it, unless that falls
 // past midnight or outside the hours. Snoozes moved later take the digest along, keeping its gap; set too early, the
@@ -110,7 +110,7 @@ const LOCALE_REGIONS='AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE B
 const regionName=(()=>{let n=null,lang='';return c=>{if(lang!==I18N.lang){lang=I18N.lang;try{n=new Intl.DisplayNames([lang||'en'],{type:'region'})}catch{n=null}}try{return n?.of(c)||c}catch{return c}}})();
 let localeGuessed=false;  // no region yet (self-hosted): the browser's, saved once on first load, as signup does
 function guessLocale(){localeGuessed=true;let zone='',language='';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';language=navigator.language||''}catch{}
- request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_locale',args:{browser:{zone,language}}})})
+ setPost('set_locale',{browser:{zone,language}})
   .then(l=>{if(l?.region){state.locale=l;render()}}).catch(()=>{})}
 function renderLocale(){const l=state.locale,box=$('#settings-locale');box.hidden=!l;if(!l)return;
  if(!l.region&&l.saveable&&!localeGuessed)guessLocale();
@@ -124,7 +124,7 @@ function renderLocale(){const l=state.locale,box=$('#settings-locale');box.hidde
  for(const el of [reg,clk,$('#locale-language')])el.disabled=!l.saveable}
 $('#settings-locale').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select')||!el.value)return;const l=state.locale||{};
  const args=el.id==='locale-language'?{language:el.value}:el.id==='locale-region'?{locale:(l.language||'en').split('-')[0]+'-'+el.value}:{clock:el.value};el.disabled=true;
- try{state.locale=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_locale',args})});await i18nLoad(state.locale.language);DL=state.locale.date_locale||DL;H12=!!state.locale.hour12;i18nRerender();notice(t('Saved.'))}
+ try{state.locale=await setPost('set_locale',args);await i18nLoad(state.locale.language);DL=state.locale.date_locale||DL;H12=!!state.locale.hour12;i18nRerender();notice(t('Saved.'))}
  catch(err){errCaught(err);notice(err.message);renderLocale()}finally{el.disabled=!state.locale?.saveable}});
 // Settings, General, Voice input (voice_input.py): where speech becomes text (this Machine, or OpenAI with the owner's
 // key when OpenClaw has one), how accurate the Machine's own model is, and the language (Detect picks among the app's).
@@ -135,7 +135,7 @@ const MIC_LANGS=SOURCE_KINDS.mic||[];  // [code, name, BCP-47 tag]: locale_prefs
 var dictation={busy:false,timer:null,open:false,checks:0};  // var: settingsSync may run before this line
 function dictationShown(on){if(!dictation)return;if(on&&!dictation.open){dictation.checks=0;loadDictation()}dictation.open=on;if(!on)clearTimeout(dictation.timer)}
 async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!state.dictation)renderDictation();let failed=true;
- try{state.dictation=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'voice_status',args:{settings:true}})});failed=false}catch{}
+ try{state.dictation=await setPost('voice_status',{settings:true});failed=false}catch{}
  finally{dictation.busy=false}renderDictation(failed)}
 // One short line: which engine is in use, and how this Machine's own is getting on
 function dictationNote(d){const l=d.local||{};
@@ -157,7 +157,7 @@ function renderDictation(failed){const d=state.dictation,box=$('#settings-dictat
   +(d.talk?.ready&&d.talk_voice?`<div><span class="grow"><strong>${esc(t('Talk live'))}</strong><small id="talk-note">${esc(t('Ready. Tap Talk in the menu, or the wave in a to-do’s chat.'))}</small></span><button type="button" class="quiet talk-sample" data-talk-sample aria-label="${esc(t('Play a sample'))}" title="${esc(t('Play a sample'))}">${PLAY}</button><select id="talk-voice" aria-label="${esc(t('Voice'))}">${TALK_VOICES.map(n=>`<option value="${n}" translate="no"${d.talk_voice===n?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select></div>`:'');
  let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready===false?t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.'):'';hint.hidden=!hint.textContent}
 $('#settings-dictation').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select'))return;const key={'dictation-engine':'engine','dictation-model':'model','dictation-language':'language','talk-voice':'talk_voice'}[el.id];if(!key)return;el.disabled=true;
- try{state.dictation=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'voice_prefs',args:{[key]:el.value}})}).then(r=>({talk:state.dictation?.talk,...r}));micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+ try{state.dictation=await setPost('voice_prefs',{[key]:el.value}).then(r=>({talk:state.dictation?.talk,...r}));micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // Talk live's voices (voice_input.TALK_VOICES): a few seconds of each, from the Machine itself (brand/voices)
 const TALK_VOICES=['cedar','marin','ash','ballad','coral','echo','sage','shimmer','verse','alloy'];
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
@@ -165,7 +165,7 @@ let talkSample=null;
 $('#settings-dictation').addEventListener('click',e=>{const b=e.target.closest('[data-talk-sample]');if(!b)return;const name=$('#talk-voice')?.value;if(!TALK_VOICES.includes(name))return;
  try{talkSample?.pause()}catch{}talkSample=new Audio('brand/voices/'+name+'.mp3');talkSample.play().catch(()=>toast(t('That sample couldn’t play.'),true))});
 $('#settings-dictation').addEventListener('change',e=>{if(e.target.id==='talk-voice')$('[data-talk-sample]')?.click()});  // hear the one just picked
-$('#settings-dictation').addEventListener('click',async e=>{if(!e.target.closest('[data-dictation-retry]'))return;try{state.dictation=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'voice_prepare',args:{}})})}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+$('#settings-dictation').addEventListener('click',async e=>{if(!e.target.closest('[data-dictation-retry]'))return;try{state.dictation=await setPost('voice_prepare',{})}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // What only Settings shows (SETTINGS_ONLY: Model's agents, Writing's signatures, the people lookup, Account's addresses)
 // comes from api/settings while Settings is open, at most every 15 seconds, not with every status. A status that still
 // carries them (an older Machine) wins. A failed fetch leaves Settings as it is; the next one tries again.
@@ -189,7 +189,7 @@ function renderAgents(){const f=$('#agents-settings'),a=state.agents_settings;f.
  $('#agents-error').textContent=a.saveable?(a.claude_session&&!a.on_network?'Claude results need The Machine Network.':''):CANT_SAVE;setHTML($('#agents-more'),a.saveable?'':cantSaveMore('agents'))}
 let agentsDirty=false;$('#agents-settings').addEventListener('input',()=>{agentsDirty=true;$('#agents-actions').hidden=false;$('#agents-error').textContent=''});
 $('#agents-settings').addEventListener('submit',async e=>{e.preventDefault();const a=state.agents_settings||{},args={claude_session:$('#agents-session').value.trim(),device:a.device||'',codex_env:$('#agents-env').value.trim(),codex_branch:$('#agents-branch').value.trim()};
- try{$('#agents-save').disabled=true;state.agents_settings=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_agents',args})});
+ try{$('#agents-save').disabled=true;state.agents_settings=await setPost('set_agents',args);
   agentsDirty=false;renderAgents();notice('Saved.')}catch(err){errCaught(err);$('#agents-error').textContent=err.message}finally{$('#agents-save').disabled=!state.agents_settings?.saveable}});
 // How you write: a few short lines per channel (All: everywhere), learned from your own messages, notes and edits.
 // Drafts on a channel follow its line. Edit, remove or add one here; an empty line removes it.
@@ -205,7 +205,7 @@ function renderVoices(){if(voiceDirty||editingIn($('#voices')))return;const list
 async function voiceSave(f,text){const out=f.querySelector('[role=status]'),channel=f.dataset.new!==undefined?f.querySelector('input').value.trim():f.dataset.channel;
  try{if(!channel)throw Error('Name the channel.');if(f.dataset.new!==undefined&&!text)throw Error('Say how you write there.');
   for(const b of f.querySelectorAll('button'))b.disabled=true;
-  const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_voice',args:{channel,text}})});
+  const r=await setPost('set_voice',{channel,text});
   const pending=[...$('#voices').querySelectorAll('.voice-form')].filter(form=>form!==f&&form.dataset.dirty==='1')
    .map(form=>({channel:form.dataset.channel,new:form.dataset.new!==undefined,text:form.querySelector('textarea').value,name:form.querySelector('input')?.value}));
   state.voices=r.voices;voiceDirty=false;renderVoices();if(learnEdit==null&&lazyIn('learning'))setHTML($('#facts'),learnedList());  // What I've learned shows the new line too
@@ -309,7 +309,7 @@ function renderAddresses(){const v=state.own_addresses,box=$('#settings-addresse
  const dom=(v.domains||[]).map(d=>`<div><span class="grow"><strong>${esc(d.domain)}</strong><small>${esc(d.added?t('Added by you'):t('From your addresses'))}</small></span>${d.added?`<span class="addr-acts"><button type="button" class="head-link" data-domain-remove="${esc(d.domain)}">Remove</button></span>`:''}</div>`).join('');
  const list=$('#addr-domain-list'),rows=[...list.children].filter(x=>x.tagName==='DIV');  // the add row stays, with what's typed in it
  if(rows.map(x=>x.outerHTML).join('')!==dom){rows.forEach(x=>x.remove());$('#addr-domain-form').insertAdjacentHTML('beforebegin',dom)}}
-async function ownDomain(domain,on){const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'own_domain',args:{domain,on}})});
+async function ownDomain(domain,on){const r=await setPost('own_domain',{domain,on});
  state.own_addresses=r.own_addresses;renderAddresses();return r}
 $('#addr-domain-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;
  try{await ownDomain(f.elements.domain.value.trim(),true);f.reset();notice('Added. People there are your colleagues now.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}});
@@ -323,7 +323,7 @@ $('#settings-addresses').addEventListener('click',async e=>{const o=e.target.clo
  if(b.getAttribute('aria-checked')==='true'){addrOpen.delete(address);renderAddresses();return}
  if(b.hasAttribute('data-addr-ask')&&!confirm(t('Remove {}? Mail from it won’t count as yours.',address)))return;
  for(const x of $('#settings-addresses').querySelectorAll(`[data-addr="${CSS.escape(address)}"]`))x.disabled=true;
- try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'own_address',args:{address,choice}})});
+ try{const r=await setPost('own_address',{address,choice});
   addrOpen.delete(address);state.own_addresses=r.own_addresses;renderAddresses();notice({confirm:'Added to your addresses.',team:'Marked as the team’s. No to-dos from it.'}[choice]||'Removed. It won’t count as yours.')}catch(err){errCaught(err);notice(err.message);renderAddresses()}});
 // Settings, Look up work contacts: there when this Machine can look people up (hosted, or a service with people_url).
 function renderLookups(){const l=state.lookups||{},box=$('#settings-lookups'),b=$('#lookup-people');box.hidden=!l.people_available;b.setAttribute('aria-checked',String(l.people!==false));b.disabled=!!l.required_off;
@@ -346,11 +346,11 @@ $('#settings-security').addEventListener('change',async e=>{const r=e.target.clo
  try{await secPost('security_level',{level:r.value})}catch(err){errCaught(err);notice(err.message);renderSecurity()}});
 $('#settings-security').addEventListener('click',async e=>{const b=e.target.closest('[data-sec]');
  if(e.target.closest('#sec-forget')){if(!confirm('Forget every saved sign-in? Your Machine asks again next time.'))return;
-  try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'browser_login_forget',args:{all:true}})});notice(r.forgotten?`Forgot ${r.forgotten} saved sign-in${r.forgotten===1?'':'s'}.`:'No saved sign-ins.')}catch(err){errCaught(err);notice(err.message)}return}
+  try{const r=await setPost('browser_login_forget',{all:true});notice(r.forgotten?`Forgot ${r.forgotten} saved sign-in${r.forgotten===1?'':'s'}.`:'No saved sign-ins.')}catch(err){errCaught(err);notice(err.message)}return}
  if(!b)return;const k=b.dataset.sec,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
  try{await secPost('security_setting',{key:k,value:on?'on':'off'})}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}});
 $('#lookup-people').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{state.lookups=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'set_people_lookup',args:{on}})});renderLookups();secLocal('people_lookup',on?'on':'off');notice(on?'Work contacts are looked up.':'Work contacts are no longer looked up.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
+ try{state.lookups=await setPost('set_people_lookup',{on});renderLookups();secLocal('people_lookup',on?'on':'off');notice(on?'Work contacts are looked up.':'Work contacts are no longer looked up.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
 function renderSignatures(){const list=state.signatures||[],box=$('#settings-signatures');box.hidden=!list.length;if(!list.length||sigDirty.size||sigEditing())return;
  // drawn again only when a signature changed: every refresh would load the frames again, under a cursor about to paste
  const key=JSON.stringify(list)+sigDark();if(key===sigKey&&$('#signatures .sig-form'))return;sigKey=key;
@@ -358,10 +358,11 @@ function renderSignatures(){const list=state.signatures||[],box=$('#settings-sig
  for(const f of $('#signatures').querySelectorAll('.sig-form'))sigLoad(f,list.find(s=>s.account_id===f.dataset.account)?.html);
  // Nothing kept yet: import the mailbox's own once, so the editor starts from the real signature.
  for(const s of list)if(!s.source&&s.saveable&&!sigImported.has(s.account_id)){sigImported.add(s.account_id);sigImport(s.account_id,true)}}
-const sigPost=(action,args)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args})});
+// One of Settings' own actions, posted (api/action); a function, so the lines above can call it too
+function setPost(action,args){return request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args})})}
 async function sigImport(id,auto){const form=()=>$(`#signatures .sig-form[data-account="${CSS.escape(id)}"]`),say=t=>{const o=form()?.querySelector('[role=status]');if(o)o.textContent=t};
  const button=form()?.querySelector('[data-sig-import]');if(button)button.disabled=true;
- try{const r=await sigPost('detect_signature',{account_id:id}),none=['outlook','imap'].includes(form()?.dataset.service)?'No signature repeats in your recent sent mail.':'Gmail has no signature for this address.';
+ try{const r=await setPost('detect_signature',{account_id:id}),none=['outlook','imap'].includes(form()?.dataset.service)?'No signature repeats in your recent sent mail.':'Gmail has no signature for this address.';
   if((state.signatures||[]).find(s=>s.account_id===id)?.source==='owner'){  // the owner's own stays until they save the imported one
    const f=form();if(!f)return;if(!r.found){say(none);return}const src=f.querySelector('.sig-source');if(src.hidden)sigLoad(f,r.html);else src.value=r.html;sigChanged(f);say('Imported. Save to use it.');return}
   const s=(r.signatures||[]).find(x=>x.account_id===id),f=form();if(s)state.signatures=(state.signatures||[]).map(x=>x.account_id===id?s:x);  /* only this one: imports run side by side */
@@ -382,11 +383,11 @@ $('#signatures').addEventListener('mousedown',e=>{if(e.target.closest('button[da
 $('#signatures').addEventListener('click',async e=>{const f=e.target.closest('.sig-form');if(!f)return;const t=e.target.closest('button[data-sig-tool]');if(t){sigTool(f,t.dataset.sigTool);return}
  if(e.target.closest('[data-sig-import]'))return sigImport(f.dataset.account);
  if(e.target.closest('[data-sig-cancel]')){sigDirty.delete(f.dataset.account);const s=(state.signatures||[]).find(x=>x.account_id===f.dataset.account);f.replaceWith(sigNode(s));sigLoad($(`#signatures .sig-form[data-account="${CSS.escape(s.account_id)}"]`),s.html);return}
- const m=e.target.closest('[data-sig-mailbox]');if(m){m.disabled=true;try{state.signatures=await sigPost('set_signature',{account_id:f.dataset.account,use_mailbox:true});sigDirty.delete(f.dataset.account);sigKey=null;if(!sigDirty.size)renderSignatures();notice('Using the mailbox signature.')}catch(err){errCaught(err);f.querySelector('[role=status]').textContent=err.message;m.disabled=false}}});
+ const m=e.target.closest('[data-sig-mailbox]');if(m){m.disabled=true;try{state.signatures=await setPost('set_signature',{account_id:f.dataset.account,use_mailbox:true});sigDirty.delete(f.dataset.account);sigKey=null;if(!sigDirty.size)renderSignatures();notice('Using the mailbox signature.')}catch(err){errCaught(err);f.querySelector('[role=status]').textContent=err.message;m.disabled=false}}});
 $('#signatures').addEventListener('input',e=>{const f=e.target.closest('.sig-form');if(!f)return;if(e.target.matches('[data-sig-tool="color"]'))sigTool(f,'color',e.target.value);else if(e.target.matches('.sig-source'))sigChanged(f)});
 $('#signatures').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,out=f.querySelector('[role=status]'),b=f.querySelector('.primary'),h=sigHtml(f);
  if(h.length>SIG_MAX){out.textContent=t('That signature is too long');return}b.disabled=true;
- try{state.signatures=await sigPost('set_signature',{account_id:f.dataset.account,html:h});
+ try{state.signatures=await setPost('set_signature',{account_id:f.dataset.account,html:h});
   sigDirty.delete(f.dataset.account);sigKey=null;if(!sigDirty.size)renderSignatures();notice('Signature saved.')}catch(err){errCaught(err);out.textContent=err.message}finally{b.disabled=false}});
 // Join the Network on a self-hosted Machine not paired yet: one-click pairing (settings-ai.js aiPairGo, pairing.py), the
 // account's own page in a new tab and back here by itself, no code to copy and no restart. The link to /start stays for

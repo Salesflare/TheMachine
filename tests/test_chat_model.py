@@ -204,6 +204,17 @@ class AppTest(unittest.TestCase):
         # Settings names the model background work uses apart from the one chats use
         self.assertEqual(self.app.chat_model_view()['background'], 'acme/lm-2')
 
+    def test_settings_names_the_drafts_model_when_drafts_have_their_own(self):
+        """Settings, Model draws a second row for drafts from `drafts` (models.job_model, the one preparation uses)."""
+        self.assertIsNone(self.app.chat_model_view()['drafts'])  # one model does it all
+        self.config['job_models'] = {'drafts': 'acme/lm-2-mini'}
+        self.assertEqual(self.app.chat_model_view()['drafts'], 'acme/lm-2-mini')
+        del self.config['job_models']
+        self.oc.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'included/gpt-6-luna'},
+                                                               'models': {'included/gpt-6-luna': {}, 'included/gpt-6.1-terra': {}}}}}))
+        view = self.app.chat_model_view()
+        self.assertEqual((view['background'], view['drafts']), ('included/gpt-6-luna', 'included/gpt-6.1-terra'))
+
     def test_help_gets_the_pick(self):
         seen = []
         self.app.help_model = lambda config, prompt, model=None, thinking=None: seen.append((model, thinking)) or 'Answer.'

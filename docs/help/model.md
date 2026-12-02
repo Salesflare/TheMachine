@@ -6,7 +6,7 @@ covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
 ---
-**Settings**, **Model** shows which AI model does your **Background work** and how you're signed in, like with ChatGPT.
+**Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all.
 
 ## Included AI or your own
 
