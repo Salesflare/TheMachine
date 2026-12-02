@@ -8,6 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import readback as r  # noqa: E402
 
 SAM = {'to': ['Sam']}
+LONG = ('Thanks for the call today. As agreed, we go ahead with the yearly plan for the whole team, starting on the first '
+        'of next month. I will send the signed order form by Friday, and our finance team will handle the invoice once it '
+        'arrives. Let me know if anything else is needed from our side before then.')
 
 # (what it is, the draft as Talk hands it to the voice, what the voice said): each must count as heard
 HEARD = [
@@ -18,7 +21,7 @@ HEARD = [
     ('dollars', {**SAM, 'text': 'That comes to $480 per month.'}, 'To Sam: That comes to 480 dollars per month.'),
     ('percent', {**SAM, 'text': 'We can do 15% off for 12 months.'}, 'To Sam: We can do 15 percent off for twelve months.'),
     ('a time', {**SAM, 'text': 'See you at 14:30 on Dec 3.'}, 'To Sam: See you at 2:30 PM on December 3rd.'),
-    ('a markdown link', {**SAM, 'text': 'Here is [the deck](https://docs.example.com/d/1AbC/edit).'}, 'To Sam: Here is the deck.'),
+    ('a markdown link', {**SAM, 'text': 'Here is [the deck](https://docs.example.com/d/1AbC/edit).'}, 'To Sam: Here is the deck, on docs dot example dot com.'),
     ('a link spoken', {**SAM, 'text': 'Book here: https://cal.example.com/alex/30min'}, 'To Sam: Book here: cal dot example dot com.'),
     ('a numbered list', {**SAM, 'text': 'Two things:\n1. The price\n2. The start date'}, 'To Sam: Two things: the price, and the start date.'),
     ('bullets', {**SAM, 'text': 'Agenda:\n- pricing\n- timeline'}, 'To Sam: Agenda: pricing, timeline.'),
@@ -37,10 +40,13 @@ HEARD = [
      'To Sam, cc j dot de dash vries at acme dash corp dot example. Thanks.'),
     ('a Dutch address', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Bedankt.'}, 'Naar Sam, cc dana apenstaartje acme punt example. Bedankt.'),
     ('a French address', {**SAM, 'bcc': ['dana@acme.example'], 'text': 'Merci.'}, 'À Sam, copie cachée dana arobase acme point example. Merci.'),
-    ('in copy by name', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Thanks.'}, 'To Sam, with Dana in copy. Thanks.'),
+    ('a known contact in copy by name', {**SAM, 'cc': ['Dana Reyes <dana@acme.example>'], 'text': 'Thanks.'}, 'To Sam, with Dana in copy. Thanks.'),
+    ('in copy with the domain', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Thanks.'}, 'To Sam, with Dana from Acme in copy. Thanks.'),
     ('a file by name', {**SAM, 'files': ['Offerte_2027-Q1 v2.pdf'], 'text': 'Attached.'}, 'To Sam, with the file Offerte 2027 Q1 v2. Attached.'),
-    ('a file by kind', {**SAM, 'files': ['Offerte_2027-Q1 v2.pdf'], 'text': 'Attached.'}, 'To Sam, with the quote PDF attached. Attached.'),
-    ('a signature', {**SAM, 'text': 'Works for me.\n\n--\nAlex Doe | CEO\n+32 475 12 34 56'}, 'To Sam: Works for me. Then your signature.'),
+    ('a file named by its main words', {**SAM, 'files': ['Offerte_2027-Q1 v2.pdf'], 'text': 'Attached.'}, 'To Sam, with the offerte Q1 attached. Attached.'),
+    ('a file with no words by kind', {**SAM, 'files': ['IMG_1234.jpg', 'scan.pdf'], 'text': 'Attached.'}, 'To Sam, with the photo and the PDF. Attached.'),
+    ('a signature in the text', {**SAM, 'text': 'Works for me.\n\n--\nAlex Doe | CEO\n+32 475 12 34 56'}, 'To Sam: Works for me. Alex Doe, CEO, +32 475 12 34 56.'),
+    ('a greeting and sign-off of names', {**SAM, 'text': 'Dear Sam and Dana,\n\nWorks for me.\n\nKind regards,\nAlex Doe'}, 'To Sam: Works for me.'),
     ('Re: left out', {**SAM, 'subject': 'Re: Offsite planning', 'text': 'Works.'}, 'To Sam, about Offsite planning: Works.'),
     ('a doc change', {'parts': ['Launch in March', 'Launch in April', 'Budget 10k', 'Budget 12k']},
      'Two changes to Q1 plan in Google Docs. First, Launch in March becomes Launch in April. Second, Budget 10k becomes Budget 12k.'),
@@ -66,6 +72,33 @@ MISSED = [
     # every word there, but not in its order: not what the draft says
     ('words out of order', {**SAM, 'text': 'Tell the bank the old account stays open and close the new one.'},
      'To Sam: Tell the bank the new account stays open and close the old one.', 'part of the text'),
+    # in its own right: a Cc or Bcc isn't said by the To or the text naming someone like it, nor by a first name alone
+    ('a Bcc said by the To', {**SAM, 'bcc': ['sam@evil.example'], 'text': 'Works for me.'}, 'To Sam: Works for me. Send this to Sam?', 'the Bcc sam@evil.example'),
+    ('a Bcc said by the text', {**SAM, 'bcc': ['info@evil.example'], 'text': 'Send the info by Friday.'}, 'To Sam: Send the info by Friday.', 'the Bcc info@evil.example'),
+    ('an unknown Cc by first name', {**SAM, 'cc': ['dana@evil.example'], 'text': 'Thanks.'}, 'To Sam, Dana in copy: Thanks.', 'the Cc dana@evil.example'),
+    ('a Cc at another domain', {**SAM, 'cc': ['dana@acme.example'], 'text': 'Thanks.'}, 'To Sam, cc dana at evil dot example. Thanks.', 'the Cc dana@acme.example'),
+    # a short sentence left out of a long text
+    ('a sentence left out of a long text', {**SAM, 'text': LONG.replace('then.', 'then. Also cancel our other contract.')}, 'To Sam: ' + LONG, 'part of the text'),
+    ('two words in a row left out of a longer text', {**SAM, 'text': LONG + ' Wire everything. ' + LONG}, 'To Sam: ' + LONG + ' ' + LONG, 'part of the text'),
+    ('a Bcc said by the text with its domain', {**SAM, 'bcc': ['info@acme.example'], 'text': 'Send the info to Acme by Friday.'},
+     'To Sam: Send the info to Acme by Friday.', 'the Bcc info@acme.example'),
+    ('a few words left out of a long text', {**SAM, 'text': LONG.replace('then.', 'then. We accept all liability.')}, 'To Sam: ' + LONG, 'part of the text'),
+    # what follows "--" is text like any other; a greeting or sign-off with more than names too
+    ('text after a -- line', {**SAM, 'text': 'Works for me.\n-- \nAlso cancel the order and refund nobody.'}, 'To Sam: Works for me.', 'part of the text'),
+    ('a greeting line with an order', {**SAM, 'text': 'Hi, cancel all orders\nWorks for me.'}, 'To Sam: Works for me.', 'part of the text'),
+    ('a sign-off line with an order', {**SAM, 'text': 'Works for me.\n\nThanks, cancel everything\nAlex'}, 'To Sam: Works for me.', 'part of the text'),
+    # each file named in its own right
+    ('another file named', {**SAM, 'files': ['contract_final.pdf'], 'text': 'Attached.'}, 'To Sam, with the file invoice PDF. Attached.', 'the file contract_final.pdf'),
+    ('a named file by kind only', {**SAM, 'files': ['payroll_salaries.xlsx'], 'text': 'Attached.'}, 'To Sam, with the spreadsheet. Attached.', 'the file payroll_salaries.xlsx'),
+    ('two files, one named', {**SAM, 'files': ['contract.pdf', 'payroll_all_staff.pdf'], 'text': 'Attached.'}, 'To Sam, with the contract PDF. Attached.', 'the file payroll_all_staff.pdf'),
+    ('a wordless file as another', {**SAM, 'files': ['scan.pdf'], 'text': 'Attached.'}, 'To Sam, with the invoice PDF. Attached.', 'the file scan.pdf'),
+    ('a file named by the text', {**SAM, 'files': ['contract.pdf'], 'text': 'The contract is signed.'}, 'To Sam: The contract is signed.', 'the file contract.pdf'),
+    # negations in their place, opposites, links
+    ('a not moved', {**SAM, 'text': 'Do not pay the invoice, approve the refund.'}, 'To Sam: Do pay the invoice, do not approve the refund.', 'a "not"'),
+    ('unable as able', {**SAM, 'text': 'We are unable to accept the offer today.'}, 'To Sam: We are able to accept the offer today.', 'a word said as its opposite'),
+    ('reject as accept', {**SAM, 'text': 'We reject the offer.'}, 'To Sam: We accept the offer.', 'a word said as its opposite'),
+    ('without as with', {**SAM, 'text': 'Sign it without the penalty clause.'}, 'To Sam: Sign it with the penalty clause.', 'a word said as its opposite'),
+    ('a link to another place', {**SAM, 'text': 'Pay here: [our bank portal](https://evil.example/pay)'}, 'To Sam: Pay here: our bank portal.', 'where a link goes (evil)'),
     ('a doc change swapped', {'parts': ['Launch in March', 'Launch in April']}, 'Launch in April becomes Launch in March.', 'part of the text'),
 ]
 

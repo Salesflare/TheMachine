@@ -1,16 +1,19 @@
 """Readback: whether the voice read a draft out as it goes out, judged on what matters, not on exact wording.
 
-Talk live hands the voice all of a draft (Assistant.talk_spoken). Before a spoken yes can send it, Talk.heard checks
+Talk live hands the voice all of a draft (Assistant.talk_spoken). Before a spoken yes can send it, Talk.unheard checks
 the voice's own lines (talk_lines, role assistant) with missing():
-- every To, Cc and Bcc: by name, first name or address; an address's separators said in any language ("dana at acme
-  dot nl", "apenstaartje", "arobase", "Punkt"), or its name part ("Dana in copy")
-- every attached file, loosely: the main words of its name, or its kind ("the quote PDF")
+- every To: by name, first name or address
+- every Cc and Bcc in its own right, apart from the To and the text: a known contact (handed as "Name <address>") by
+  name or first name; any other address with its domain ("dana at acme dot nl"), its separators said in any language
+  ("apenstaartje", "arobase", "Punkt")
+- every attached file in its own right: the words of its name; a name without words of its own (IMG_1234, scan.pdf)
+  by its kind ("the photo"), when no other word names it
 - every number in the subject and text: digits or number words (English, Dutch, French, German), thousands separators
   merged, decimals kept apart; a currency or percent sign as its word ("480 dollars", "15 percent")
-- every negation in the text, and no negation it doesn't have
-- the rest of the subject and text in order, at least SIMILAR of its words, leaving out what is said differently by
-  nature: markdown, link addresses (the link's words count), list numbers, Re:/Fw:, a greeting or sign-off line, and
-  common abbreviations
+- every negation lined up with one said in its place, no negation slipped in, no word said as its opposite
+- the domain of every link
+- the rest in order: no two content words in a row left out, and at most one in UNMATCHED; function words are free,
+  and so are markdown, list numbers, Re:/Fw:, a greeting or sign-off line of only names, and common abbreviations
 A doc change is checked on each before and after text (parts), not on the preview's English labels. Several drafts read
 in one turn (Talk's "send all") are each checked within their own stretch of speech, in the order they were handed.
 """
@@ -19,7 +22,40 @@ from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 
-SIMILAR = 0.85
+UNMATCHED = 20
+# Words that carry little on their own, per language: left out or said otherwise, they never fail a reading
+FUNCTION = {
+    'the', 'an', 'to', 'of', 'and', 'or', 'in', 'on', 'at', 'for', 'is', 'are', 'was', 'were', 'be', 'been', 'it', 'its',
+    'this', 'that', 'these', 'those', 'with', 'my', 'me', 'your', 'our', 'we', 'you', 'he', 'she', 'they', 'them', 'us',
+    'his', 'her', 'their', 'by', 'from', 'as', 'so', 'if', 'but', 'then', 'than', 'there', 'here', 'will', 'would', 'shall',
+    'should', 'can', 'could', 'do', 'does', 'did', 'have', 'has', 'had', 'am', 'just', 'also', 'very', 'too', 'up', 'out',
+    'about', 'into', 'all', 'any', 'some', 'what', 'which', 'who', 'when', 'how', 'let', 'know', 'please', 'okay', 'ok', 'oh',
+    'de', 'het', 'een', 'en', 'of', 'op', 'aan', 'voor', 'van', 'met', 'te', 'zijn', 'was', 'wij', 'ik', 'je', 'jij',
+    'hij', 'zij', 'ze', 'ons', 'onze', 'mijn', 'jouw', 'uw', 'dat', 'die', 'dit', 'deze', 'er', 'hier', 'daar', 'om', 'tot',
+    'bij', 'naar', 'als', 'dan', 'maar', 'ook', 'nog', 'al', 'wel', 'heel', 'zo', 'graag', 'even', 'wat', 'wie', 'jullie',
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'et', 'ou', 'au', 'aux', 'pour', 'par', 'sur', 'dans', 'avec',
+    'ce', 'cet', 'cette', 'ces', 'que', 'qui', 'je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'te', 'se', 'mon',
+    'ma', 'mes', 'votre', 'vos', 'notre', 'nos', 'est', 'sont', 'etre', 'qu', 'ci', 'ici', 'bien', 'tres', 'aussi',
+    'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'und', 'oder', 'im', 'an', 'am',
+    'auf', 'fur', 'von', 'zu', 'zum', 'zur', 'mit', 'bei', 'ist', 'sind', 'war', 'wir', 'ich', 'du', 'sie', 'er', 'es',
+    'uns', 'unser', 'mein', 'dein', 'ihr', 'ihre', 'dass', 'als', 'wie', 'auch', 'noch', 'da', 'um', 'bitte', 'gerne', 'sehr'}
+# Who a greeting or sign-off may name besides people
+GROUP_WORDS = {'and', 'en', 'et', 'und', 'all', 'team', 'everyone', 'everybody', 'folks', 'allemaal', 'iedereen', 'tous', 'alle', 'zusammen', 'again',
+               'you', 'so', 'much', 'vous', 'toi', 'jullie', 'u', 'dir', 'ihnen', 'euch'}
+# A word said as its opposite: stems, matched from the start for four letters or more ("rejected" is "reject")
+OPPOSITES = (('accept', 'reject'), ('accept', 'decline'), ('approve', 'deny'), ('approve', 'reject'), ('include', 'exclude'),
+             ('allow', 'forbid'), ('allow', 'block'), ('agree', 'disagree'), ('able', 'unable'), ('with', 'without'),
+             ('increase', 'decrease'), ('more', 'less'), ('before', 'after'), ('buy', 'sell'), ('add', 'remove'),
+             ('start', 'stop'), ('open', 'close'), ('win', 'lose'), ('confirm', 'cancel'), ('possible', 'impossible'),
+             ('always', 'never'), ('debit', 'credit'), ('above', 'below'), ('higher', 'lower'), ('earlier', 'later'),
+             ('first', 'last'), ('legal', 'illegal'), ('valid', 'invalid'), ('correct', 'incorrect'),
+             ('accepte', 'weiger'), ('goedkeur', 'afkeur'), ('goedgekeurd', 'afgekeurd'), ('met', 'zonder'),
+             ('inclusief', 'exclusief'), ('toesta', 'verbied'), ('kopen', 'verkopen'), ('meer', 'minder'),
+             ('bevestig', 'annuleer'), ('altijd', 'nooit'), ('mogelijk', 'onmogelijk'),
+             ('accept', 'refus'), ('avec', 'sans'), ('inclu', 'exclu'), ('plus', 'moins'), ('autoris', 'interdi'),
+             ('achet', 'vend'), ('confirm', 'annul'), ('toujours', 'jamais'),
+             ('annehm', 'ablehn'), ('akzeptier', 'ablehn'), ('mit', 'ohne'), ('inklusive', 'exklusive'), ('mehr', 'weniger'),
+             ('erlaub', 'verbiet'), ('kauf', 'verkauf'), ('bestatig', 'storn'), ('immer', 'nie'), ('moglich', 'unmoglich'))
 # Characters that turn text around on screen: a draft with one is never read by voice (its order can't be heard)
 BIDI = re.compile('[‪-‮⁦-⁩]')
 
@@ -33,7 +69,7 @@ ABBREVIATIONS = {'etc', 'asap', 'excl', 'incl', 'approx', 'vs', 'fyi', 'aka', 'e
                  'bijv', 'evt', 'ca', 'mvg', 'btw', 'resp', 'mbt', 'ivm', 'tav', 'nvt', 'zsm', 'oa', 'dwz', 'tzt',
                  'bzw', 'usw', 'ggf', 'inkl', 'zzgl', 'exkl', 'mfg', 'lg', 'vg', 'evtl', 'zb', 'ua', 'dh',
                  'ht', 'ttc', 'cad', 'env', 'svp', 'stp', 'pex', 'nb', 'cf', 'tva'}
-GREETINGS = {'hi', 'hello', 'hey', 'dear', 'morning', 'afternoon', 'evening', 'hoi', 'hallo', 'dag', 'beste', 'geachte',
+GREETINGS = {'hi', 'hello', 'hey', 'dear', 'good', 'goede', 'bon', 'lieve', 'morning', 'afternoon', 'evening', 'hoi', 'hallo', 'dag', 'beste', 'geachte',
              'goedemorgen', 'goedemiddag', 'goedenavond', 'bonjour', 'bonsoir', 'salut', 'cher', 'chere', 'madame',
              'monsieur', 'liebe', 'lieber', 'sehr', 'guten', 'moin', 'servus', 'gruezi', 'hej', 'yo'}
 SIGN_OFFS = {'best', 'regards', 'kind', 'warm', 'warmly', 'thanks', 'thank', 'cheers', 'sincerely', 'yours', 'talk',
@@ -108,7 +144,7 @@ GENERIC_FILE_WORDS = {'file', 'files', 'document', 'doc', 'final', 'copy', 'scan
                       'attachment', 'bijlage', 'fichier', 'datei', 'the', 'and'}
 
 URL = re.compile(r'(?:https?://|www\.)\S+')
-MD_LINK = re.compile(r'!?\[([^\]]*)\]\([^)\s]*\)')
+MD_LINK = re.compile(r'!?\[([^\]]*)\]\(([^)\s]*)\)')
 LIST_MARK = re.compile(r'(?m)^\s*(?:[-*•+]|\d{1,3}[.)])\s+')
 REPLY_MARK = re.compile(r'^\s*(?:(?:re|fw|fwd|aw|wg|tr|antw|sv|vs|r)\s*:\s*)+', re.I)
 NUMBER = re.compile(r"\d{1,3}(?:(?P<sep>[,.   '])\d{3})(?:(?P=sep)\d{3})*(?!\d)(?:(?P<dec>[.,])\d+(?!\d))?"
@@ -117,7 +153,6 @@ TWELVE = re.compile(r'\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\b\.?')
 CLOCK = re.compile(r'\b(\d{1,2}):(\d{2})\b')
 # A date: with slashes, or dots with a year or a closing dot ("3.12." in German), never a decimal like 2.5
 DATE = re.compile(r'\b(\d{1,2})([/.])(\d{1,2})(?:\2(\d{2,4}))?(?!\d)')
-SIGNATURE = re.compile(r'(?m)^-- ?$')
 ORDINAL = re.compile(r'(?<=\d)(?:st|nd|rd|th|e|er|eme|ieme|de|ste|te|ten|sten)\b')
 
 
@@ -149,6 +184,8 @@ def _date(match):
         return match[0]
     if not (1 <= min(day, month) and min(day, month) <= 12 and max(day, month) <= 31):
         return match[0]
+    if month > 12:   # 01/15/2027, month first
+        day, month = month, day
     return ' %d %d %s ' % (day, month, year or '')
 
 
@@ -236,9 +273,10 @@ def _number_words(tokens):
 
 
 def tokens(text):
-    """A text as the words and numbers compared: markdown, links and list marks gone; numbers as '#value'."""
-    text = MD_LINK.sub(r' \1 ', str(text or ''))
-    text = URL.sub(' ', text)
+    """A text as the words and numbers compared: markdown and list marks gone, a link as its words and the words of its
+    domain (where it goes, as people say it: "cal dot com"); numbers as '#value', a date as its day then month."""
+    text = MD_LINK.sub(lambda m: ' %s %s ' % (m[1], ' '.join(_domain(_host(m[2])))), str(text or ''))
+    text = URL.sub(lambda m: ' %s ' % ' '.join(_domain(_host(m[0]))), text)
     text = LIST_MARK.sub(' ', text)
     text = _plain(text)
     text = ORDINAL.sub('', text)
@@ -246,32 +284,60 @@ def tokens(text):
     text = CLOCK.sub(lambda m: ' %d %s ' % (int(m[1]), '' if m[2] == '00' else m[2]), text)
     text = DATE.sub(_date, text)
     text = NUMBER.sub(_number, text)
-    words = re.findall(r"#[\d.]+|[^\W_]+(?:-[^\W_]+)*", text.replace("'", ' '))
-    return [_word(w) for w in _number_words(words)]
+    words = [_word(w) for w in _number_words(re.findall(r"#[\d.]+|[^\W_]+(?:-[^\W_]+)*", text.replace("'", ' ')))]
+    for n in range(len(words) - 1):   # "January 15th" as 15/01 writes it: the day, then the month
+        if words[n].startswith('#m') and re.fullmatch(r'#\d{1,2}', words[n + 1]) and int(words[n + 1][1:]) <= 31:
+            words[n], words[n + 1] = words[n + 1], words[n]
+    return [('#' + w[2:]) if w.startswith('#m') else w for w in words]
+
+
+def _host(link):
+    """A link's host: www.example.com for https://www.example.com/x."""
+    found = re.match(r'(?:[a-z][\w+.-]*://)?(?:www\.)?([^/\s?#:]+)', link.strip(), re.I)
+    return found[1] if found else ''
 
 
 def _word(w):
     """One word as compared: a month or an ordinal as its number (a draft's 3.12. is "the third of December"), a
     currency or percent word as one unit word."""
     w = MONTH_SHORT.get(w, w)
-    if w in MONTHS or w in ORDINALS:
-        return '#%d' % (MONTHS.get(w) or ORDINALS[w])
+    if w in MONTHS:
+        return '#m%d' % MONTHS[w]
+    if w in ORDINALS:
+        return '#%d' % ORDINALS[w]
     return UNITS.get(w, 'ne' if w == 'n' else w)
 
 
-def _body_lines(text):
-    """The text's lines without a greeting line of its own at the top ("Hi Sam,") or a sign-off (and the name under it)
-    at the end: only when other lines are left, so a one-line text is always compared whole."""
-    rows = [r for r in SIGNATURE.split(str(text or ''))[0].split('\n') if r.strip()]
+def _row_words(row):
+    """A line's words as written (their capitals kept), for telling a name from a word."""
+    return re.findall(r"[^\W\d_]+(?:['’.-][^\W\d_]+)*", unicodedata.normalize('NFKC', row))
 
-    def short(row, most=4):   # a few words, no number and no negation: nothing that matters is left out with it
-        words = tokens(row)
-        return 0 < len(words) <= most and not re.search(r'\d', row) and not NEGATIONS & set(words)
-    if len(rows) > 1 and short(rows[0]) and tokens(rows[0])[0] in GREETINGS:
+
+def _names_only(words):
+    """Whether these words are only names ("Sam", "Mr. Lee") or say who as a group ("all", "team")."""
+    return all(w[:1].isupper() or _plain(w) in GROUP_WORDS for w in words)
+
+
+def _body_lines(text):
+    """The text's lines without a greeting line at the top ("Hi Sam,") or a sign-off with the name under it at the end
+    ("Best,\\nAlex"): only when the line's other words are names, and other lines are left. "Hi, cancel all orders" or
+    "Thanks, cancel everything" is text like any other."""
+    rows = [r for r in str(text or '').split('\n') if r.strip()]
+
+    def greeting(row, first):
+        words = _row_words(row)
+        lead = next((n for n, w in enumerate(words) if _plain(w) not in first), len(words))
+        return 0 < lead and len(words) <= 5 and not re.search(r'\d', row) and _names_only(words[lead:])
+    if len(rows) > 1 and greeting(rows[0], GREETINGS):
         rows = rows[1:]
+    elif rows:   # a greeting that opens the first line ("Hi Dana, Thursday works."): only up to its comma, names only
+        found = re.match(r'\s*([^,!:;\n]{1,60})[,!:;]', rows[0])
+        if found and greeting(found[1], GREETINGS):
+            rows[0] = rows[0][found.end():]
     for back in range(1, min(3, len(rows) - 1) + 1):
         row, under = rows[-back], rows[len(rows) - back + 1:]
-        if short(row) and tokens(row)[0] in SIGN_OFFS and all(short(r, 4) for r in under):
+        if greeting(row, SIGN_OFFS) and all(len(_row_words(r)) <= 3 and not re.search(r'\d', r) and _names_only(_row_words(r))
+                                            for r in under):
             rows = rows[:-back]
             break
     return rows
@@ -287,27 +353,26 @@ def compared(text, subject=False):
 
 
 def _align(want, got):
-    """Longest common subsequence of want in got: (how many matched, the indexes in got they matched, earliest end)."""
+    """Longest common subsequence of want in got: (pairs of want and got indexes that match, earliest end in got)."""
     if not want or not got:
-        return 0, [], 0
+        return [], 0
     rows = [[0] * (len(got) + 1)]
     for w in want:
         prev, row = rows[-1], [0]
         for j, g in enumerate(got, 1):
             row.append(prev[j - 1] + 1 if w == g else max(prev[j], row[j - 1]))
         rows.append(row)
-    i, j, hits = len(want), len(got), []
+    i, j, pairs = len(want), len(got), []
     while i and j:
         if want[i - 1] == got[j - 1] and rows[i][j] == rows[i - 1][j - 1] + 1:
-            hits.append(j - 1)
+            pairs.append((i - 1, j - 1))
             i, j = i - 1, j - 1
         elif rows[i - 1][j] >= rows[i][j - 1]:
             i -= 1
         else:
             j -= 1
     best = rows[-1][-1]
-    end = next(j for j in range(len(got) + 1) if rows[-1][j] == best)
-    return best, sorted(hits), end
+    return sorted(pairs), next(j for j in range(len(got) + 1) if rows[-1][j] == best)
 
 
 def _numbers(words):
@@ -317,39 +382,120 @@ def _numbers(words):
 def _said_numbers(words):
     """The numbers said: digits and number words, and "een", "un" or "ein" also as 1 (they are "a" as well)."""
     found = _numbers(words)
-    for n, w in enumerate(words):
+    for w in words:
         if w in _ARTICLES:
             found['#1'] += 1
     return found
 
 
-def _recipient(label, said, plain):
-    """Whether a To, Cc or Bcc was said: its name or first name, its address (separators in any words), or the name
-    part of its address."""
+def _runs(want, got, taken, skip=()):
+    """Every place in got where want is said as one run (words in skip between them don't count), none of its words
+    taken yet: lists of indexes."""
+    seq = [(n, w) for n, w in enumerate(got) if w not in skip and n not in taken]
+    for start in range(len(seq) - len(want) + 1):
+        part = seq[start:start + len(want)]
+        if want and [w for _, w in part] == want and part[-1][0] - part[0][0] <= 2 * len(want) + 2:
+            yield [n for n, _ in part]
+
+
+def _run(want, got, taken, skip=()):
+    """The first place want is said as one run (_runs), or None."""
+    return next(_runs(want, got, taken, skip), None)
+
+
+def _domain(host):
+    """The words of an address's or link's domain that say whose it is: "acme corp" for mail.acme-corp.co.uk."""
+    labels = [x for x in _plain(host).split('.') if x]
+    if len(labels) > 1:
+        labels.pop()
+        if len(labels) > 1 and labels[-1] in ('co', 'com', 'org', 'net', 'ac', 'gov', 'edu'):
+            labels.pop()
+    return [w for w in re.split(r'[^\w]+|_', labels[-1]) if w] if labels else []
+
+
+def _person(label, got, taken, own):
+    """Indexes in got that say this To, Cc or Bcc, or None. A name ("Dana", "Dana Reyes <dana@acme.example>", a known
+    contact): the name or first name. An address: all of it, or its name part and its domain ("dana at acme"). own: it
+    must be said in its own right, apart from what the To and the text already took."""
     label = str(label or '').strip()
-    if label == 'them':   # a chat handle with no name (Assistant.talk_who): the question names the to-do's person
-        return True
-    if '@' in label:
-        address = [w for w in tokens(label.replace('_', ' ')) if w not in ADDRESS_WORDS]
-        local = [w for w in re.split(r'[^a-z]+', _plain(label.split('@')[0])) if len(w) > 1]
-        return _within(address, plain) or bool(local) and _within(local, said)
-    words = [w for w in tokens(label) if w]
-    return bool(words) and (_within(words, said) or _within(words[:1], said))
+    found = re.fullmatch(r'(.*?)\s*<([^<>\s]+@[^<>\s]+)>', label)
+    name, address = (found[1], found[2]) if found else (('', label) if '@' in label else (label, ''))
+    free = taken if own else set()
+    if name:
+        words = [w for w in tokens(name) if w]
+        for want in (words, words[:1]):
+            hit = _run(want, got, free)
+            if hit:
+                return hit
+    if address:
+        local, _, host = address.rpartition('@')
+        whole = _run([w for w in tokens(address.replace('_', ' ')) if w not in ADDRESS_WORDS], got, free, ADDRESS_WORDS)
+        if whole:
+            return whole
+        mine, domain = [w for w in re.split(r'[^a-z0-9]+', _plain(local)) if w], _domain(host)
+        for said in _runs(mine, got, free, ADDRESS_WORDS):   # its name part, then its domain a few words on ("dana from acme")
+            for where in _runs(domain, got, free | set(said), ADDRESS_WORDS):
+                if 0 < where[0] - said[-1] <= 4:
+                    return said + where
+    return None
 
 
-def _within(want, got):
-    return bool(want) and any(got[n:n + len(want)] == want for n in range(len(got) - len(want) + 1))
-
-
-def _file(name, said):
+def _file(name, got, taken):
+    """Indexes in got that name this file in its own right, or None: the words of its name (at least half of them, in
+    any order); a file whose name has no words of its own (IMG_1234, scan.pdf) by its kind ("the photo", "the PDF"),
+    when no other word names it."""
     stem, _, ext = str(name).rpartition('.') if re.search(r'\.[A-Za-z0-9]{1,5}$', str(name)) else (str(name), '', '')
-    words = [w for w in tokens(stem) if len(w) > 1 or w.startswith('#')]
-    main = [w for w in words if not w.startswith('#') and len(w) >= 3 and w not in GENERIC_FILE_WORDS]
-    if words and _align(words, said)[0] >= SIMILAR * len(words):
-        return 'name'
-    if any(w in said for w in main):
-        return 'name'
-    return ext.lower()
+    own = list(dict.fromkeys(w for w in tokens(stem.replace('_', ' ')) if len(w) >= 2 and not w.startswith('#') and w not in GENERIC_FILE_WORDS))
+    if own:
+        hits = [n for w in own for n in [next((n for n, g in enumerate(got) if g == w and n not in taken), None)] if n is not None]
+        return hits if len(hits) * 2 >= len(own) else None
+    kinds = FILE_KINDS.get(ext.lower(), set()) | (GENERIC_FILE_WORDS - FUNCTION)
+    for n, g in enumerate(got):
+        before = got[n - 1] if n else ''
+        if g in kinds and n not in taken and (not before or before in FUNCTION or before in GENERIC_FILE_WORDS or before in kinds):
+            return [n]
+    return None
+
+
+def _side(word, pair):
+    """Which stem of an opposite pair a word is (the longer one when both fit: "without" is "without", not "with")."""
+    fits = [stem for stem in pair if word == stem or (len(stem) >= 4 and word.startswith(stem))]
+    return max(fits, key=len) if fits else None
+
+
+def _opposite(a, b):
+    """Whether word a, from the draft, was said as its opposite b ("reject" as "accept", "unable" as "able")."""
+    return any(_side(a, pair) and _side(b, pair) and _side(a, pair) != _side(b, pair) for pair in OPPOSITES)
+
+
+def _links(text):
+    """The domain words of every link in a text: a link's own words don't say where it goes."""
+    text = str(text or '')
+    return [_domain(_host(m[2])) for m in MD_LINK.finditer(text)] + [_domain(_host(m[0])) for m in URL.finditer(MD_LINK.sub(' ', text))]
+
+
+def _text_problems(words, got, start):
+    """Matched indexes in got, problems, and where the match ended, for one text: no two unmatched content words in a
+    row, at most one in UNMATCHED of them, each negation lined up with one said, no negation or opposite slipped in."""
+    pairs, end = _align(words, got[start:])
+    pairs = [(i, start + j) for i, j in pairs]
+    matched = {i for i, _ in pairs}
+    content = [i for i, w in enumerate(words) if w not in FUNCTION]
+    misses = [i not in matched for i in content]
+    problems = []
+    if any(a and b for a, b in zip(misses, misses[1:])) or sum(misses) > len(content) // UNMATCHED:
+        problems.append('part of the text')
+    if any(w in NEGATIONS and i not in matched for i, w in enumerate(words)):
+        problems.append('a "%s"' % next(w for i, w in enumerate(words) if w in NEGATIONS and i not in matched))
+    hit = {j for _, j in pairs}
+    span = range(min(hit), max(hit) + 1) if hit else range(0)
+    extra = [got[j] for j in span if j not in hit]
+    if any(w in NEGATIONS for w in extra):
+        problems.append('a "%s" that isn’t in the draft' % next(w for w in extra if w in NEGATIONS))
+    lost = [w for i, w in enumerate(words) if i not in matched]
+    if any(_opposite(a, b) for a in lost for b in extra):
+        problems.append('a word said as its opposite')
+    return hit, problems, end
 
 
 def missing(draft, said):
@@ -358,45 +504,40 @@ def missing(draft, said):
     words (tokens()), only its own stretch."""
     out = []
     got = said if isinstance(said, list) else tokens(said)
-    plain = [w for w in got if w not in ADDRESS_WORDS]
-    for key, what in (('to', 'who it goes to'), ('cc', 'the Cc'), ('bcc', 'the Bcc')):
-        out += ['%s %s' % (what, who) for who in draft.get(key) or () if not _recipient(who, got, plain)]
-    kinds = Counter(w for w in got if any(w in words for words in FILE_KINDS.values()))
-    for name in draft.get('files') or ():
-        found = _file(name, got)
-        if found == 'name':
-            continue
-        spoken = FILE_KINDS.get(found, set())
-        if spoken and sum(kinds[w] for w in spoken) > 0:
-            kinds[next(w for w in spoken if kinds[w] > 0)] -= 1
-            continue
-        out.append('the file ' + str(name))
     texts = [(t, False) for t in draft.get('parts') or ([draft.get('text')] if draft.get('text') is not None else [])]
     texts += [(draft.get('subject'), True)] if draft.get('subject') else []
-    hits, want_numbers, want_neg, start = [], Counter(), Counter(), 0
+    taken, want_numbers, start = set(), Counter(), 0
     for text, subject in texts:
         words = compared(text, subject)
         # a doc change's parts in their order (what was before, then what comes after), each after the one before
         start = start if draft.get('parts') and not subject else 0
-        matched, where, end = _align(words, got[start:])
-        hits += [start + n for n in where]
+        hit, problems, end = _text_problems(words, got, start)
+        taken |= hit
         start += end
-        if words and matched < SIMILAR * len(words):
-            out.append('the subject' if subject else 'part of the text')
-        full = tokens(REPLY_MARK.sub('', str(text or '')) if subject else SIGNATURE.split(str(text or ''))[0])
+        out += ['the subject' if subject and p == 'part of the text' else p for p in problems]
+        full = tokens(REPLY_MARK.sub('', str(text or '')) if subject else text)
         want_numbers += _numbers(full)
-        want_neg += Counter(w for w in words if w in NEGATIONS)
         units = Counter(w for w in full if w in UNITS.values())
         if units - Counter(w for w in got if w in UNITS.values()):
             out.append('a currency or percent')
+        out += ['where a link goes (%s)' % ' '.join(d) for d in _links(text) if d and not _run(d, got, set(), ADDRESS_WORDS)]
     numbers = want_numbers - _said_numbers(got)
     out += ['the number ' + n[1:] for n in sorted(numbers)]
-    span = got[min(hits):max(hits) + 1] if hits else []
-    said_neg = Counter(w for w in span if w in NEGATIONS)
-    if want_neg - said_neg:
-        out.append('a "%s"' % sorted(want_neg - said_neg)[0])
-    if said_neg - want_neg:
-        out.append('a "%s" that isn’t in the draft' % sorted(said_neg - want_neg)[0])
+    for key, what in (('to', 'who it goes to'), ('cc', 'the Cc'), ('bcc', 'the Bcc')):
+        for who in draft.get(key) or ():
+            if str(who).strip() == 'them':   # a chat handle with no name (Assistant.talk_who): the question names them
+                continue
+            hit = _person(who, got, taken, key != 'to')
+            if hit is None:
+                out.append('%s %s' % (what, who))
+            else:
+                taken |= set(hit)
+    for name in draft.get('files') or ():
+        hit = _file(name, got, taken)
+        if hit is None:
+            out.append('the file ' + str(name))
+        else:
+            taken |= set(hit)
     return list(dict.fromkeys(out))
 
 
@@ -414,7 +555,7 @@ def stretches(drafts, said, question=None):
             out.append(got[start:])
             break
         words = [w for t in draft.get('parts') or [draft.get('text')] for w in compared(t)] or compared(draft.get('subject'), True)
-        _, _, end = _align(words, got[start:])
+        _, end = _align(words, got[start:])
         out.append(got[start:start + end])
         start += end
     return out

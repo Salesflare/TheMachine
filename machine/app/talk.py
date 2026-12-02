@@ -195,12 +195,26 @@ class TalkApp:
         """A draft as the voice reads it out: all of what goes out (every To, Cc and Bcc, the subject, the files it
         attaches, the whole text), never cut short; a doc change also with its before and after texts (parts).
         readback.missing checks what matters was said."""
-        copies = {k: [chat_name(str(x), {}) for x in action[k]] for k in ('cc', 'bcc') if action.get(k)}
+        known = self.talk_contacts([*(action.get('cc') or ()), *(action.get('bcc') or ())])
+        copies = {k: [known.get(_address(str(x)) or '') or chat_name(str(x), {}) for x in action[k]] for k in ('cc', 'bcc') if action.get(k)}
         files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
         return {'to': everyone, **copies, 'how': talk_live.CHANNELS.get(action['kind'], ''), **({'subject': action['subject']} if action.get('subject') else {}),
                 **({'files': files} if files else {}),
                 **({'parts': doc_writes.spoken_parts(action)} if action['kind'] == 'doc_write' else {}),
                 'text': doc_writes.spoken(action) if action['kind'] == 'doc_write' else str(action.get('body') or action.get('message') or '')}
+
+    def talk_contacts(self, addresses):
+        """{address: "Name <address>"} for the addresses a Graph person has (graph.people_by_email): a known contact,
+        so the voice may name them in a Cc or Bcc by name (readback); any other address it says with its domain."""
+        wanted = {_address(str(x)) for x in addresses if _address(str(x))}
+        if not wanted:
+            return {}
+        with self.store.connect() as db:
+            people = graph.people_by_email(db, wanted)
+            names = {r['id']: r['name'] for r in db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))',
+                                                           (json.dumps([n for n, _ in people]),))}
+        return {address: '%s <%s>' % (chat_person(names[node]), address) for node, address in people
+                if str(names.get(node) or '').strip() and '@' not in names[node] and '<' not in names[node]}
 
     def talk_turned(self, action):
         """Why a draft is never sent by voice, seen or not: text that turns around on screen (bidi controls), so what

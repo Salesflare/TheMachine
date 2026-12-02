@@ -267,11 +267,15 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    voice reads the draft out word for word. It is handed all of what goes out (`Assistant.talk_spoken`): every To, Cc
    and Bcc, the subject, the attached files and the whole text, never cut short; a doc change also its before and
    after texts (`doc_writes.spoken_parts`). `readback.missing` checks the voice's own lines on what matters, not on
-   exact wording: every person (name, first name or address, its separators in any language: "at", "punt",
-   "arobase"), every file (main words of its name, or its kind: "the quote PDF"), every number (digits or number words
-   in English, Dutch, French and German; a currency or percent sign as its word; decimals kept apart), every negation,
-   and no negation the draft doesn't have. The rest needs 85% of its words in order, leaving out markdown, link
-   addresses, list numbers, Re:/Fw:, a greeting or sign-off line, a signature after "--" and common abbreviations.
+   exact wording: every To (name, first name or address, its separators in any language: "at", "punt", "arobase");
+   every Cc and Bcc in its own right, apart from the To and the text (a known Graph contact by name, handed as
+   "Name <address>" by `Assistant.talk_contacts`; any other address with its domain); every file in its own right (the
+   words of its name; only a name with no words of its own, like IMG_1234 or scan.pdf, by its kind); every number
+   (digits or number words in English, Dutch, French and German; a currency or percent sign as its word; decimals kept
+   apart); every negation in its place, none added and no word said as its opposite (`OPPOSITES`); and the domain of
+   every link. The rest may leave out function words, but no two content words in a row and at most one in 20
+   (`UNMATCHED`). Markdown, list numbers, Re:/Fw: and a greeting or sign-off of only names are skipped; what follows a
+   "--" line is text like any other.
    Drafts read in one turn are each checked on their own stretch of speech. A miss sends nothing (`not_read`, naming
    what was missing); a second miss of the same draft sends it to the screen (`to_screen`), and Talk won't read it
    again until it was seen there. A text over 4,000 characters (`READ_CHARS`) or more than 20 people (`READ_PEOPLE`)

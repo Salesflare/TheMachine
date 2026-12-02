@@ -1150,15 +1150,30 @@ class Api(unittest.TestCase):
         self.assertIn('Missing: the Cc sam@example.org; the Bcc', sent['say'])
         self.assertEqual(self.jobs(), [])
         for left_out, said in (('the Cc', 'Blind copy to audit at example dot net, with the quote PDF.'),
-                               ('the Bcc', 'With Sam in copy and the quote PDF.'),
-                               ('the file', 'With Sam in copy, blind copy to audit at example dot net.')):
+                               ('the Bcc', 'With Sam at example dot org in copy and the quote PDF.'),
+                               ('the file', 'With Sam at example dot org in copy, blind copy to audit at example dot net.')):
             with self.subTest(left_out=left_out):
                 missing = self.read_and_yes(self.READ + said, **self.EXTRA)[1]['missing']
                 self.assertEqual(len(missing), 1)
                 self.assertTrue(missing[0].startswith(left_out))
         self.assertEqual(self.jobs(), [])
-        said = self.READ + 'With Sam in copy, blind copy to audit apenstaartje example punt net, and the file Quote 2027 Q1.'
+        said = self.READ + 'With Sam at example dot org in copy, blind copy to audit apenstaartje example punt net, and the file Quote 2027 Q1.'
         self.assertEqual(self.read_and_yes(said, **self.EXTRA)[1]['status'], 'queued')
+
+    def test_a_copy_is_named_in_its_own_right(self):
+        # Not by the To or the text naming someone like it, and an unknown address with its domain
+        for said, left_out in (('With Dana in copy, blind copy to audit at example dot net, and the quote PDF.', 'the Cc sam@example.org'),
+                               ('With Sam in copy, blind copy to audit at example dot net, and the quote PDF.', 'the Cc sam@example.org')):
+            with self.subTest(said=said):
+                self.assertEqual(self.read_and_yes(self.READ + said, **self.EXTRA)[1]['missing'], [left_out])
+        self.assertEqual(self.jobs(), [])
+        # A known contact is named by name: the voice is handed who they are
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:sam@example.org','person','Sam Lane',1,1,?)",
+                       (json.dumps({'identifiers': ['email:sam@example.org']}),))
+        handed, sent = self.read_and_yes(self.READ + 'With Sam in copy, blind copy to audit at example dot net, and the quote PDF.', **self.EXTRA)
+        self.assertEqual(handed['draft']['cc'], ['Sam Lane <sam@example.org>'])
+        self.assertEqual(sent['status'], 'queued')
 
     def test_an_amount_or_a_not_must_be_said_as_written(self):
         body = 'Hi Dana, Thursday works. The deposit of €2,500 goes out tomorrow, not today. See you then.'
@@ -1181,7 +1196,7 @@ class Api(unittest.TestCase):
         talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
         for status in ('not_read', 'to_screen'):
             self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1', 'read': True})
-            self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': self.READ + 'With Sam in copy and the quote PDF. Send this reply to Dana by email?'})
+            self.act('talk_line', {'id': talk_id, 'role': 'assistant', 'text': self.READ + 'With Sam at example dot org in copy and the quote PDF. Send this reply to Dana by email?'})
             self.act('talk_line', {'id': talk_id, 'role': 'user', 'text': 'Yes.'})
             sent = self.act('talk_send', {'id': talk_id})
             self.assertEqual((sent['status'], sent['missing']), (status, ['the Bcc audit@example.net']))

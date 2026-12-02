@@ -357,7 +357,8 @@ RELAY_NOTE = ('This request came from the owner by voice, through Talk live, and
 SAY = {
     'ask': 'Ask exactly this, in the owner’s language, then stop and listen: ',
     'read': ('First read the draft below out in full: who it goes to, the subject if there is one, and the whole text, word for word. '
-             'Say every name and address in to, cc and bcc, and every file in files. Nothing sends unless all of it was read exactly as written. '),
+             'Name everyone in cc and bcc on their own, by name or by the address with its domain, every file by its name, '
+             'and every number, "not" and link as written. If any of that is left out, nothing is sent. '),
     'seen': 'The owner has already seen or heard this exact draft, so don’t read it again. ',
     'read_some': ('Read out in full, word for word, only the drafts below that have a text (the owner hasn’t seen those), '
                   'saying who each goes to (to, cc and bcc) and every file it attaches. Don’t read the others again. '),
