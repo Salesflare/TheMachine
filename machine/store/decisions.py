@@ -902,6 +902,7 @@ class DecisionsStore:
                 db.execute("UPDATE suggestions SET handled_hint=NULL,outcome=CASE WHEN ?='pending' AND ?='already_done' THEN NULL ELSE outcome END WHERE id=?",
                            (restored,previous_state or '',suggestion_id))
             todo_moves.transition(db, suggestion_id, restored, 'undo')
+            action_outcomes.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
             prior=previous.get('preparation') or {}
             if restored in todo_states.PREPARING and prior.get('status') == 'blocked' and db.execute(
@@ -964,6 +965,7 @@ class DecisionsStore:
                     db.execute("UPDATE suggestions SET completed_from='pending',outcome=NULL WHERE id=?",(suggestion_id,))
                 db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?',(suggestion_id,))
             todo_moves.transition(db, suggestion_id, restored, 'reopen')
+            action_outcomes.drop_done_elsewhere(db, suggestion_id)  # what was linked to its Mark done goes with it
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
             if restored in todo_states.PREPARING:
                 self.queue_preparation(db,suggestion_id,decision_id,resume_action=True)
@@ -1266,10 +1268,12 @@ class DecisionsStore:
             LOG.info('looks done closed=%s', len(closed))
         return closed
 
-    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24):
+    def close_handled(self, suggestion_id, reason, event_ids, undo_hours=24, seen=None):
         """An open to-do that newer messages show done already (handled_check.py: someone was already asked or told,
         or answered) closes by itself: Done, "Closed by itself: <reason>", with Undo for a day. Once for the same
-        messages: after an Undo it stays. Not while a send of its is under way. True when it closed."""
+        messages: after an Undo it stays. Not while a send of its is under way. seen: its newest decision (rowid) when
+        the check read it; a decision since (the owner's Mark done and Undo during the turn) stands, and it stays open.
+        True when it closed."""
         stamp = now()
         decision_id = 'handled:' + hashlib.sha256(f"{suggestion_id}:{sorted(int(i) for i in event_ids)}".encode()).hexdigest()[:32]
         with self.connect() as db:
@@ -1278,6 +1282,8 @@ class DecisionsStore:
                              (suggestion_id,)).fetchone()
             if not row or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                 return False
+            if seen is not None and db.execute('SELECT 1 FROM decisions WHERE suggestion_id=? AND rowid>?', (suggestion_id, int(seen))).fetchone():
+                return False  # decided on since the check read it
             if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (suggestion_id,)).fetchone():
                 return False  # a send on its way settles first
             prior_job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()

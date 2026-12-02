@@ -77,7 +77,7 @@ def read(db, todo_ids):
         'proposals': {},
         'actions': jobs,
         'states': {}, 'effects': {},
-        'outcomes': _rows(db, 'SELECT * FROM outcomes ORDER BY at,rowid'),
+        'outcomes': _rows(db, f'SELECT * FROM outcomes o WHERE NOT {action_outcomes.UNPROVEN_SQL} ORDER BY at,rowid'),
         'links': {},
         'changes': _rows(db, 'SELECT id,at,tbl,node_id,other_id,field,old,new,actor,why,event_id,old_event_id,run_id,run_attempt FROM changes ORDER BY at,id'),
     }
@@ -323,7 +323,10 @@ def rows(raw, todos, ref, held, leave, options, careful, targets, gone=frozenset
         row = {'id': 'outcome-' + str(o['id']), 'of': of, 'todo': todos.get(o['suggestion_id']), 'kind': o['kind'],
                'class': action_outcomes.KINDS.get(o['kind']), 'at': o['at'], 'latency_seconds': o['latency'], 'judged_by': o['judged_by'],
                'certainty': o['certainty'], 'note': o['note'], 'proof': proof,
-               'sources': [ref(int(l['id'])) for l in links if l['kind'] == 'event' and str(l['id']).isdigit() and ref(int(l['id']))]}
+               'sources': [ref(int(l['id'])) for l in links if l['kind'] == 'event' and str(l['id']).isdigit() and ref(int(l['id']))],
+               # the version of each message that was read when it was judged (a later edit is another version)
+               'source_versions': {ref(int(l['id'])): int(l['version']) for l in links if l['kind'] == 'event' and str(l['id']).isdigit()
+                                   and ref(int(l['id'])) and str(l['version'] or '').isdigit()}}
         out['outcomes'].append({k: v for k, v in row.items() if v not in (None, '', [])})
 
     # changes: what a value was before it was replaced, on records the export has

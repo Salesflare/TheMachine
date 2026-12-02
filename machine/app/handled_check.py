@@ -25,7 +25,7 @@ import graph
 import i18n
 import next_actions
 import preparation_state
-from machine.app.follow_ups import activity_who
+from machine.app.follow_ups import OWNER_WHO, WINDOW_ROWS, activity_who
 from machine.app.promise_checks import activity_since, newest_since
 from machine.config import LOG
 from machine.sources.calendar import company_domains
@@ -49,24 +49,31 @@ CHECKS_PER_TURN = 6
 
 def named_people(db, text, limit=2):
     """Graph people a to-do's or a promise's words name by first name ("inform Sam about covering chat"): for each
-    capitalized word, the closest person whose first name it is. Plain lookups, no model."""
+    capitalized word, the one person whose first name it is. A first name two people share names neither (Ana Ortiz or
+    Ana Lee: the other one's messages would count as theirs). Plain lookups, no model."""
     found = []
     for word in dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or ''))):
-        folded = graph.name_words(word)
-        if not folded:
-            continue
-        for row in graph.find(db, word, limit=4, kinds=('person',)):
-            words = graph.name_words(row['name'])
-            if words and words[0] == folded[0] and row['id'] not in found:
-                found.append(row['id'])
-                break
+        person = only_person(db, word)
+        if person and person not in found:
+            found.append(person)
         if len(found) >= limit:
             break
     return found
 
 
+def only_person(db, name):
+    """The one graph person this name (a first name, or a full one) fits, its words leading theirs; None when none or
+    more than one does."""
+    folded = graph.name_words(name)
+    if not folded:
+        return None
+    fits = {row['id'] for row in graph.find(db, name, limit=8, kinds=('person',))
+            if graph.name_words(row['name'])[:len(folded)] == folded}
+    return next(iter(fits)) if len(fits) == 1 else None
+
+
 def recipient_people(db, actions):
-    """Graph people the steps go to: their address, else their name."""
+    """Graph people the steps go to: their address, else their name when it fits one person."""
     emails, names = [], []
     for action in actions or ():
         if action.get('kind') not in REACHES:
@@ -77,10 +84,10 @@ def recipient_people(db, actions):
         if isinstance(action.get('to_name'), str):
             names.append(action['to_name'])
     found = [node for node, _ in graph.people_by_email(db, emails)]
-    for name in names:
-        row = next(iter(graph.find(db, name, limit=1, kinds=('person',))), None)
-        if row is not None:
-            found.append(row['id'])
+    for name in names:  # a name alone: only when it fits one person
+        person = only_person(db, name)
+        if person is not None:
+            found.append(person)
     return found
 
 
@@ -125,19 +132,31 @@ def group_handles(name):
 
 def shared_conversations(db, people, channels, days=DAYS, limit=CONVERSATIONS):
     """Recent Slack conversations with these people, all of them first: [(account id, channel id, how many of them)].
-    A direct message with one of them, a group DM named after them, and any conversation one of them wrote in lately
-    (their member id on a message: a group DM's messages tie nobody to them in the graph). channels: {account id:
-    the conversations its Slack checkpoint lists}. Plain lookups, no model."""
+    A direct message with one of them, a group DM named after them that they are a member of (a message there with
+    their member id: a first name in its name alone is anyone's, "mpdm-alex--jo-1" is not every Alex's), and any
+    conversation one of them wrote in lately (their member id on a message: a group DM's messages tie nobody to them in
+    the graph). A group whose members can't be told is left out. channels: {account id: the conversations its Slack
+    checkpoint lists}. Plain lookups, no model."""
     members = slack_members(db, people)
     firsts = {}
-    if people:
+    if people and members:
         firsts = {r['id']: (graph.name_words(r['name']) or [''])[0] for r in db.execute(
             f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(people))})", people)}
+    ids_of = {}
+    for member, person in members.items():
+        ids_of.setdefault(person, []).append(member)
+
+    def member_of(account_id, channel_id, person):  # their own member id on a message there
+        ids = ids_of.get(person) or []
+        return bool(ids) and bool(db.execute("SELECT 1 FROM events WHERE account_id=? AND kind='slack.message' AND json_extract(metadata,'$.channel_id')=? "
+                                             f"AND json_extract(metadata,'$.user_id') IN ({','.join('?' * len(ids))}) LIMIT 1",
+                                             (account_id, channel_id, *ids)).fetchone())
     found = {}
     for account_id, listed in channels.items():
         for c in listed or ():
             dm = graph.slack_dm_user({'channel_name': c.get('name')})
-            who = {members[dm]} if dm in members else {p for p, first in firsts.items() if first and first in group_handles(c.get('name'))}
+            who = {members[dm]} if dm in members else {p for p, first in firsts.items() if first and first in group_handles(c.get('name'))
+                                                       and member_of(account_id, c['id'], p)}
             if who:
                 found.setdefault((account_id, c['id']), set()).update(who)
     if members:
@@ -270,12 +289,14 @@ class HandledCheckApp:
         conversations = (own + others)[:CONVERSATIONS]
         return self.handled_reads(key, conversations, threads) if conversations else []
 
-    def handled_since(self, db, event_ids, people):
+    def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None, narrow=('', ())):
         """What came after a to-do's evidence with its people (activity_since), and in the Slack conversations it
         shares with them (shared_conversations): a group DM's messages tie nobody to them in the graph. In a channel
-        only their own messages count; a DM or group DM is one conversation. Newest last, at most 8."""
+        only their own messages count; a DM or group DM is one conversation. Newest last, at most `limit`. after, until,
+    keep, narrow: a window and filters applied before the limit (activity_since)."""
         teammates = {x['email']: x['name'] for x in self.teammate_addresses()}
-        found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=8, people=people)
+        found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=limit, people=people,
+                               after=after, until=until, keep=keep, narrow=narrow)
         ids = [i for i in event_ids or () if isinstance(i, int)]
         moments = evidence_moments.Moments(db, ids)
         channels = self.slack_channels()
@@ -286,17 +307,23 @@ class HandledCheckApp:
         seen = set(ids) | {x['id'] for x in found}
         for account_id, channel_id, _ in shared_conversations(db, people, channels):
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
-            latest = moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id)
-            for e in db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind='slack.message' AND deleted=0 "
-                                "AND occurred_at>? AND occurred_at<=? AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at DESC LIMIT 8",
-                                (account_id, latest, now(), channel_id)):
+            latest = max(moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id), after)
+            # in a channel only their messages are read: the channel's others crowd nothing out
+            theirs = f"AND json_extract(e.metadata,'$.user_id') IN ({','.join('?' * len(members))}) " if channel else ''
+            if channel and not members:
+                continue
+            for e in db.execute("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE e.account_id=? AND e.kind='slack.message' "
+                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{narrow[0]} "
+                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *narrow[1],
+                                                                        limit if keep is None else WINDOW_ROWS)):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
                     continue
                 seen.add(e['id'])
-                found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': 'slack', 'where': 'elsewhere',
-                              'who': activity_who(e, m, self.store.owner_user_ids, teammates, company_domains(self.config))})
-        return newest_since(found, 8)
+                who = activity_who(e, m, self.store.owner_user_ids, teammates, company_domains(self.config))
+                if keep is None or keep(e, who):
+                    found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': 'slack', 'where': 'elsewhere', 'who': who})
+        return newest_since(found, limit)
 
     def handled_gate(self, suggestion_id, job_id, actions, held=False):
         """Before a run's message or handoff for someone is saved for the owner: None to save, else what comes first.
@@ -521,7 +548,8 @@ class HandledCheckApp:
         pages = []
         with self.store.connect() as db:
             # Open, not looking done already, not waiting on someone else (the review reads their answer)
-            rows = db.execute(f"SELECT id,title,event_ids,next_action,created_at FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
+            # seen: its newest decision now, so an owner's tap during the turn (Mark done, then Undo) stands (close_handled)
+            rows = db.execute(f"SELECT id,title,event_ids,next_action,created_at,(SELECT COALESCE(MAX(rowid),0) FROM decisions d WHERE d.suggestion_id=suggestions.id) seen FROM suggestions WHERE status IN {todo_states.sql(todo_states.PENDING, todo_states.PREPARED, todo_states.SNOOZED)} "
                               "AND handled_hint IS NULL AND ifnull(json_extract(outcome,'$.state'),'') NOT IN ('waiting','already_done') "
                               'AND created_at>=? ORDER BY created_at DESC LIMIT 120', (since,)).fetchall()
             for row in rows:
@@ -540,7 +568,7 @@ class HandledCheckApp:
                                   (row['id'],)).fetchone()[0] or ''
                 found = [x for x in self.handled_since(db, ids, people) if x['at'] > last and x['id'] > judged.get(row['id'], 0)
                          # without a message to send: what came in its own conversation, or the owner's own word anywhere
-                         and (reaches or x['where'] == 'same conversation' or x['who'] == 'the owner')]
+                         and (reaches or x['where'] == 'same conversation' or x['who'] == OWNER_WHO)]
                 if found:
                     pages.append((dict(row), found))
                 if len(pages) >= CHECKS_PER_TURN:
@@ -608,7 +636,7 @@ class HandledCheckApp:
                 left_out.add(card['id'])
                 continue
             done = self.handled_answer(card, found, answers)
-            if done and self.store.close_handled(card['id'], done.reason, [done.event_id]):
+            if done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen')):
                 closed += 1
         LOG.info('handled check todos=%s closed=%s', len(pages), closed)
         return closed

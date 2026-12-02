@@ -13,7 +13,7 @@ import bounces
 import change_log
 import graph
 import i18n
-from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS
+from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WINDOW_ROWS
 from machine.config import LOG
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
@@ -102,6 +102,8 @@ ELSEWHERE_KINDS = NEWER_KINDS + ('calendar.event', 'meeting.notes', 'meeting.tra
                                  'zoom.summary', 'zoom.transcript', 'teams.notes', 'teams.transcript',
                                  'granola.notes', 'granola.transcript')
 
+MEETING_WHO, NOTES_WHO = 'a meeting with them', 'notes of a meeting with them'  # activity_since's who for those
+
 
 def newest_since(found, limit, own=None):
     """The newest `limit` of what activity_since found, oldest first. Its own conversations keep half: the answer in the
@@ -113,23 +115,27 @@ def newest_since(found, limit, own=None):
     return sorted(found, key=lambda x: x['at'])
 
 
-def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=()):
+def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, narrow=('', ())):
     """What happened after a to-do's or a promise's evidence, already synced: newer messages in its own conversations
     (newer_activity: each from its own evidence on), and elsewhere, since the newest message that is evidence
     (evidence_moments.py), the messages with the same people (the owner answering an email on WhatsApp, a teammate
     replying in Slack) and meetings with them that have started since, with their notes. Who, when and where only, no
     model call and no message text: the reader judges by meaning whether it is handled. Newest last, at most `limit`,
     each {'id', 'at', 'channel', 'who', 'where'}; where is 'same conversation' or 'elsewhere'. people: more graph people
-    it is about besides its evidence's, like the one a handoff goes to (handled_check.py)."""
+    it is about besides its evidence's, like the one a handoff goes to (handled_check.py). after, until: only what falls
+    between them (a window, done_elsewhere.py), else from the evidence up to now. keep(event, who): only what it keeps
+    counts, before the limit, so many others in the window crowd nothing out. narrow: an SQL condition on e and its
+    parameters, applied with the window (newer_activity)."""
     ids = [i for i in event_ids or [] if isinstance(i, int)]
     if not ids:
         return []
     moments = Moments(db, ids)
 
     def own(n):
-        return [{**x, 'where': 'same conversation'} for x in newer_activity(db, ids, owner_slack_ids, teammates, domains, limit=n, moments=moments)]
+        return [{**x, 'where': 'same conversation'} for x in newer_activity(db, ids, owner_slack_ids, teammates, domains, limit=n, moments=moments,
+                                                                              after=after, until=until or '9999', keep=keep, narrow=narrow)]
     found = own(limit)
-    latest = moments.everywhere
+    latest = moments.everywhere and max(moments.everywhere, after)
     try:
         people = list(dict.fromkeys([p['id'] for p in graph.card_people(db, ids, limit=3)[0]] + list(people or ())))
     except (sqlite3.Error, ValueError, TypeError):
@@ -138,10 +144,10 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
-    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
+    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
                       f"WHERE g.direct=1 AND g.node_id IN ({','.join('?' * len(people))}) AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? "
-                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) ORDER BY e.occurred_at DESC LIMIT ?",
-                      (*people, latest, now(), *ELSEWHERE_KINDS, limit * 3)).fetchall()
+                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
+                      (*people, latest, until or now(), *ELSEWHERE_KINDS, *narrow[1], limit * 3 if keep is None else WINDOW_ROWS)).fetchall()
     for e in rows:
         if e['id'] in seen:
             continue
@@ -150,11 +156,13 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         if e['kind'] == 'gmail.message' and bounces.system_sender(m.get('from')):
             continue
         if e['kind'] == 'calendar.event':
-            who = 'a meeting with them'
+            who = MEETING_WHO
         elif e['kind'] not in NEWER_KINDS:
-            who = 'notes of a meeting with them'
+            who = NOTES_WHO
         else:
             who = activity_who(e, m, owner_slack_ids, teammates, domains)
+        if keep is not None and not keep(e, who):
+            continue
         found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': e['kind'].split('.')[0], 'who': who, 'where': 'elsewhere'})
     return newest_since(found, limit, own(limit // 2) if len(found) > limit else ())
 
