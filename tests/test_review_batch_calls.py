@@ -1,4 +1,4 @@
-"""The batched signal review (review_worker batch, machine/app/batch_review.py): what a review run does as an agent turn
+"""The batched signal review (machine/app/batch_review.py, always on): what a review run does as an agent turn
 still happens when it goes as batched calls, through the same actions. The model is a fake that answers fixed JSON."""
 import datetime as dt
 import importlib.util
@@ -58,7 +58,7 @@ class BatchedReview(unittest.TestCase):
         self.app.quick_first_review = lambda db: 0
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'owner@example.com', 'boundary': 'work:Acme'},
                                         {'id': 'home', 'service': 'gmail', 'email': 'owner@home.example', 'boundary': 'personal'}],
-                           'review_worker': {'enabled': True, 'gap_seconds': 120, 'timeout_seconds': 1500, 'min_signals': 1, 'batch': True}}
+                           'review_worker': {'enabled': True, 'gap_seconds': 120, 'timeout_seconds': 1500, 'min_signals': 1}}
 
     def commit(self, *messages):
         self.store.commit_page('work', {}, list(messages))
@@ -78,14 +78,20 @@ class BatchedReview(unittest.TestCase):
     def run_id(self):
         return self.rows('SELECT run_id FROM review_runs ORDER BY started_at DESC LIMIT 1')[0]['run_id']
 
-    def test_flag_off_is_the_agent_turn_unchanged(self):
+    def test_an_old_batch_setting_changes_nothing_and_runs_are_batched_without_it(self):
+        for setting in (False, True, None):  # an old config.json's "batch": false or true, and none at all
+            with self.subTest(batch=setting):
+                self.app.__dict__.pop('_batch_agent_next', None)
+                self.app.config['review_worker'].pop('batch', None)
+                if setting is not None:
+                    self.app.config['review_worker']['batch'] = setting
+                self.assertTrue(self.app.batch_review_on())
         self.app.config['review_worker']['batch'] = False
-        self.commit(message('one', 'Contract', 'Can you sign the order form by Friday?'))
-        model = Model()
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
         result, runner = self.review(model, Runner('admitted'))
-        self.assertEqual(result, 'admitted')
-        self.assertEqual(len(runner.requests), 1)
-        self.assertEqual(model.prompts, [])
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertEqual(len(model.prompts), 1)
 
     def test_a_to_do_is_made_through_suggest_and_the_run_ends_reviewed_without_an_agent_turn(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form by Friday? Thanks, Sam'),

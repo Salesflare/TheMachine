@@ -41,6 +41,7 @@ class Rig(unittest.TestCase):
                                              'title': 'Quote', 'body': 'Please send the quote to Example Corp.', 'metadata': {}, 'deleted': False}])
         self.sid = self.store.suggest('task', 'Send the quote', 'I can draft this.', [1])['id']
         self.app = object.__new__(machine_main.App)
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.store = self.store
         self.app.config = {'accounts': [{'id': 'work', 'email': 'sam@example.com'}], 'review_worker': {'enabled': True},
                            'agent_db': str(self.dir / 'openclaw-agent.sqlite')}

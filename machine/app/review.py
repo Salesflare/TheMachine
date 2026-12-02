@@ -689,7 +689,7 @@ class ReviewApp:
                         extra.append(block.strip())
                 except Exception as error:
                     LOG.error('fleet teammates error=%s', type(error).__name__)
-            # Batched calls instead of an agent turn (review_worker batch): only a run with nothing to look up (batch_fits)
+            # Batched calls instead of an agent turn: every run with nothing to look up (batch_fits)
             if self.batch_review_on() and batch_fits(parts, offered_edits):
                 batch = '\n\n'.join(extra)
         # Offering learning context is not delivery: a Gateway outage must leave it eligible on retry.

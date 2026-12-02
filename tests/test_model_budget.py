@@ -82,6 +82,7 @@ class Checks(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = a.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(a.App); self.app.store = self.store
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail'}], 'review_worker': {'enabled': True}}
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f's{n}', 'kind': 'gmail.message', 'occurred_at': a.now(),
                                              'title': 'Question', 'body': 'Can you confirm?', 'metadata': {}, 'deleted': False} for n in range(3)])

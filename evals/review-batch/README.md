@@ -1,6 +1,6 @@
 # Batched signal review
 
-Does a signal review as batched, structured calls (`review_worker` `batch`, machine/app/batch_review.py) decide as well
+Does a signal review as batched, structured calls (machine/app/batch_review.py, always on since 2026-12) decide as well
 as today's agent turn, for fewer tokens or less time?
 
 ## The held-out set
@@ -25,7 +25,7 @@ Work and Personal 30 each; English, Dutch, French, German and Spanish 12 each; 1
 - **agent**: today's review. The run's prompt as App.review_step builds it, AGENTS.md as the instructions and the
   `assistant_signals` tool, called in a loop; each call goes through App.action with the session and run the plugin
   would add. Without OpenClaw's own system prompt and other tools, so its tokens are a floor.
-- **batched**: review_step with `batch` on: the same run, as batched calls.
+- **batched**: review_step as it runs: the same run, as batched calls (the agent arm turns them off in its App).
 - **control**: the batched arm again, unchanged: the noise between two identical runs.
 
 The same model and effort for every arm. A judge (another model) rates each to-do against what the item says would be

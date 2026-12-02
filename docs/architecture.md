@@ -146,7 +146,8 @@ dashboard in use, the kinds turned off, hidden text.
 ### How a review runs
 
 The service starts reviews itself (`review_worker.enabled`). When at least `min_signals` wait (40 by default), or the
-oldest signal from a person has waited `max_wait_minutes` (15), it starts one isolated turn of your main agent,
+oldest signal from a person has waited `max_wait_minutes` (15), it starts a review run: batched calls to the model
+(below), or, when the run has things to look up, one isolated turn of your main agent,
 `agent:main:assistant-review-signals-<run>`, with message delivery off.
 
 - **Automated signals wait for a batch.** Each review pays a large fixed start, so newsletters, notifications,
@@ -176,8 +177,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   CLI route only the same words stay out; `machine/app/same_item.py`;
   [intelligence](intelligence.md#keeps-learning)). Most saves make no call: only a note or message with removed items
   does, and never one of a connected AI.
-- **Batched calls instead of an agent turn (off by default).** With `review_worker.batch: true`, a review run with
-  nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
+- **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself (begin_analysis, every page, the light status, the rest of clipped
   bodies, and the signals a long first page left out) and asks the model once per 40 messages or about 90,000
   characters with a lean prompt (`machine/prompts/batch_review.py`) for one JSON answer. The answer goes through the
   actions an agent turn calls (suggest with done_check, looks_handled, promise with a refund, remember_fact,
@@ -195,7 +195,10 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts one is
   boards to sort, a board's look through the history, organizations or people with no role to check, unnamed work,
   possibly slipped mail, or drafts and notes on how to write goes to the agent turn as before, and so does the run
   after a batched one failed (its claim goes back unreviewed); once that agent turn ends, runs are batched again
-  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). Do it stays an agent turn. The run record has
+  (`machine/app/batch_review.py`; the eval is `evals/review-batch`). That fallback is per run, so a model that can't
+  give the JSON answer (a weaker self-hosted one) still reviews everything: every other run is an agent turn that
+  takes the claim back. There is no setting: `review_worker.batch` in an older config.json changes nothing. Do it
+  stays an agent turn. The run record has
   what the calls used, as for an agent turn (the model that answered, tokens in without cache reads, tokens out), from
   what the model helper or the sign-in service says each answered call used; a call through the CLI says nothing.
 

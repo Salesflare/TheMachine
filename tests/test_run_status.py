@@ -86,6 +86,7 @@ class Rig(unittest.TestCase):
         self.addCleanup(self.stop_helpers)
         self.store = machine_main.Store(self.temp / 'events.sqlite')
         self.app = object.__new__(machine_main.App)
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.store = self.store
         self.app.config = self.config()
         self.app.status_helper = True  # as App.serve sets it
@@ -427,6 +428,7 @@ class Reviews(Journeys):
         says before each step (given the run id), `_back` seconds the run is made older."""
         store = machine_main.Store(self.temp / f'{name}-{helper}.sqlite')
         app = object.__new__(machine_main.App)
+        app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         app.store, app.status_helper, app.quick_first_review = store, helper, lambda db: 0
         app.config = self.config(review_worker={'enabled': True, 'min_signals': 1, 'max_wait_minutes': 0, 'gap_seconds': 0, 'timeout_seconds': 1500})
         old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()
@@ -485,6 +487,7 @@ class Preparations(Journeys):
         draft queues the to-do again under a new job: the first run's row keeps how it ended."""
         store = machine_main.Store(self.temp / f'{name}-{helper}.sqlite')
         app = object.__new__(machine_main.App)
+        app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         app.store, app.status_helper, app.config = store, helper, self.config()
         store.code_version = 'release-test'
         store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': timeutil.now(),

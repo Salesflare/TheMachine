@@ -123,6 +123,7 @@ class Worker(unittest.TestCase):
         shutil.copytree(self.kept.name, temp.name, dirs_exist_ok=True)
         self.store = a.Store(Path(temp.name) / 'events.sqlite')
         self.app = object.__new__(a.App)
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.store = self.store
         self.app.quick_first_review = lambda db: 0
         self.app.config = {'accounts': [{'id': 'work'}], 'review_worker': {'enabled': True, 'min_signals': 40, 'max_wait_minutes': 15,

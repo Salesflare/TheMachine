@@ -40,6 +40,7 @@ class Preview(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(machine_main.App); self.app.store = self.store
+        self.app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         self.app.config = {'accounts': [{'id': 'work', 'boundary': 'work:Acme'}], 'review_worker': {'enabled': False},
                            'delivery_enabled': False, 'telegram_owner': 'owner', 'prepare_ahead': True}
         self.store.commit_page('work', {}, [signal('recent', 2), signal('old', 20, 'Old thread')])

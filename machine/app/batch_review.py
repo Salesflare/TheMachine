@@ -1,5 +1,6 @@
-"""A signal review as batched, structured single-shot calls (review_worker batch, off by default) instead of an agent
-turn. A mixin of assistant.App (APP_MIXINS); App.review_step calls batch_review in place of the Gateway's runner.
+"""A signal review as batched, structured single-shot calls instead of an agent turn: how every review run goes that
+fits (batch_fits), with no setting (review_worker batch was one until 2026-12; an old config.json that still has it
+changes nothing). A mixin of assistant.App (APP_MIXINS); App.review_step calls batch_review in place of the Gateway's runner.
 
 An agent turn carries a long agent prompt and pages through the batch with tool calls, each one a round trip that
 resends the whole conversation. Here the service claims the batch itself (begin_analysis, every analysis_page, the
@@ -194,8 +195,8 @@ class BatchReviewApp:
     ACTIONS = {}  # no actions: App.review_step runs it
 
     def batch_review_on(self):
-        settings = self.config.get('review_worker') or {}
-        return settings.get('batch') is True and not self.__dict__.get('_batch_agent_next')
+        """Batched, unless the last batched run failed: then one agent turn first, which resumes its claim."""
+        return not self.__dict__.get('_batch_agent_next')
 
     def batch_review_model(self, request):
         """(model ref, thinking) for the calls: a first look's fallback (App.first_look_model), the fallback that carries
