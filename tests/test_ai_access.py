@@ -225,7 +225,9 @@ class Authorize(Base):
         with self.db() as db:  # stored as an older release let it in
             db.execute("INSERT INTO ai_clients(id,name,redirect_uris,secret_hash,auth_method,created_at) VALUES(?,?,?,?,?,?)",
                        ('tmc_old', 'Old', json.dumps(['http://evil.example\\@127.0.0.1/cb', 'http://u@127.0.0.1/cb']), None, 'none', a.now()))
-        for uri in ('http://evil.example\\@127.0.0.1/cb', 'http://u@127.0.0.1/cb', 'http://u@127.0.0.1:9/cb', ''):
+        # the clean address too: a refused registration never lends its host to the loopback any-port match
+        for uri in ('http://evil.example\\@127.0.0.1/cb', 'http://u@127.0.0.1/cb', 'http://u@127.0.0.1:9/cb', '',
+                    'http://127.0.0.1/cb', 'http://127.0.0.1:9/cb'):
             status, _ = self.app.ai_consent_page(urllib.parse.urlencode(self.params({'client_id': 'tmc_old'}, redirect_uri=uri)), 'csrf')
             self.assertEqual(status, 400, uri)
 
@@ -1602,6 +1604,21 @@ class Http(Base):
         status, _, data = self.request(port, 'POST', '/oauth/register', json.dumps({'redirect_uris': [CLAUDE]}),
                                        {'Host': HOST, 'Content-Type': 'application/json'})
         self.assertEqual(status, 201)
+
+    def test_a_malformed_bracketed_host_is_a_clean_400(self):
+        port = self.serve()
+        _, client = self.register(('http://[::1]/cb',))
+        _, challenge = pkce()
+        for uri in ('http://[::1/cb', 'http://[evil.example]/cb', 'http://::1]/cb', 'http://[::1]x/cb', 'https://[v1.x]/cb'):
+            self.assertFalse(ai_access.redirect_ok(uri), uri)
+            status, _, data = self.request(port, 'POST', '/oauth/register', json.dumps({'redirect_uris': [uri]}),
+                                           {'Host': HOST, 'Content-Type': 'application/json'})
+            self.assertEqual((status, json.loads(data)['error']), (400, 'invalid_redirect_uri'), uri)
+            query = urllib.parse.urlencode({'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': uri,
+                                            'code_challenge': challenge, 'code_challenge_method': 'S256'})
+            status, headers, _ = self.request(port, 'GET', '/oauth/authorize?' + query, headers=OWNER)
+            self.assertEqual((status, headers['Content-Type'].split(';')[0]), (400, 'text/html'), uri)
+            self.assertNotIn('Location', headers)
 
 
 if __name__ == '__main__':
