@@ -41,23 +41,20 @@ SHOWN_NOTE = ('shown lists only showings that were proven. A version without it 
 NOTHING_YET = 'Nothing has come of it so far. That is not proof nothing will.'
 
 
-def coded(codes, title, body, meta):
-    """Whether a message carries a one-time code (codes: ai_access.SECURITY_CODE): its source said so when it stored
-    it, or its subject or text reads like one. Then its subject stays out with its text, as a code is often in it."""
-    return bool((meta or {}).get('security_code_omitted')) or bool(codes.search(f"{title or ''} {body or ''}"))
-
-
 class Rules:
     """What one call may show of a stored message: the connection's accounts and area, Messages on or off, and how
-    each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message)."""
+    each kind's text is marked (channels: kind -> its untrusted source; a kind not in it is not a message). codes:
+    ai_access.has_code(title, body, meta), the one check for a one-time code."""
 
     def __init__(self, db, accounts, area, messages, channels, mark, codes):
         self.accounts, self.messages, self.channels, self.mark, self.codes = set(accounts), bool(messages), channels, mark, codes
         self.held = knowledge.held_check(db, area)
 
-    def hidden(self, row):
-        """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None."""
-        if row['account_id'] not in self.accounts:
+    def hidden(self, row, by_account=True):
+        """Why this connection gets no words of a message (row: its id, kind, account and metadata), or None.
+        by_account False: a source of a to-do this connection already sees, judged by meaning only (knowledge.held:
+        Only you, sensitive, kept private, the owner's own life for Work only), not by the mailbox it came on."""
+        if by_account and row['account_id'] not in self.accounts:
             return 'It is outside what this connection may see.'
         try:
             return 'It is kept private.' if self.held({'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}) else None
@@ -65,11 +62,11 @@ class Rules:
             return 'It is kept private.'  # a check that cannot run hides
 
     def coded(self, title, body, meta):
-        return coded(self.codes, title, body, meta)
+        return self.codes(title, body, meta)
 
     def text(self, value, source, chars=TEXT_CHARS):
         value = ' '.join(str(value or '').split()) if chars <= TITLE_CHARS else str(value or '').strip()
-        if self.codes.search(value):
+        if self.codes(value):
             value = CODE
         value = value[:chars] + ('…' if len(value) > chars else '')
         return self.mark(value, source) if source and value else value
@@ -251,8 +248,11 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
     for r in rows:
         meta = r['metadata'] if isinstance(r['metadata'], dict) else _meta(r['metadata'])
         source = rules.channels.get(r['kind'], 'messages')
+        # a message with a one-time code: its subject, and what reviews said of it (they may quote it), stay out too
+        coded = rules.coded(r.get('title'), r.get('body'), meta)
+        said_of = (lambda value, chars=TEXT_CHARS: rules.text(CODE if coded and value else value, 'messages', chars))
         item = {'id': r['id'], 'at': r['occurred_at'], 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200),
-                'subject': rules.text(r.get('title'), source, TITLE_CHARS)}
+                'subject': rules.text(CODE if coded else r.get('title'), source, TITLE_CHARS)}
         made = [t for t in todos.get(r['id'], []) if t['status'] != 'rejected']
         dismissed = len(todos.get(r['id'], [])) - len(made)
         seen = [t for t in made if todo_ok(t)]
@@ -265,12 +265,12 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
         elif r['id'] in said:
             item['answer'] = 'A review read it and said why no to-do.' if said[r['id']] else 'A review read it and made no to-do. It gave no reason.'
             if said[r['id']]:
-                item['why'] = rules.text(said[r['id']], 'messages')
+                item['why'] = said_of(said[r['id']])
         else:
             skipped = first_pass.missed(db, r['id'])
             if skipped:
                 item['answer'] = 'The first pass set it aside, so no review read it.'
-                item['why'] = rules.text(skipped['what'], 'messages', 60)
+                item['why'] = said_of(skipped['what'], 60)
             else:
                 item['answer'] = 'No finished review has read it yet.'
         lines = []
@@ -280,8 +280,7 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
             if why:
                 line['withheld'] = why
             else:
-                line.update({k: w for k, w in (('reason', rules.text(v['reason'], 'messages')),
-                                                ('title', rules.text(v['title'], 'messages', TITLE_CHARS))) if w})
+                line.update({k: w for k, w in (('reason', said_of(v['reason'])), ('title', said_of(v['title'], TITLE_CHARS))) if w})
             lines.append(line)
         if lines:
             item['kept'] = lines

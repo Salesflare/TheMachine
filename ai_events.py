@@ -538,11 +538,15 @@ def collect(app, db, connections, at=None):
             args = None
         if not isinstance(args, dict) or (args.get('area') and connection['area'] not in ('both', args['area'])):
             _drop(db, [sub['id']])  # narrowed since it subscribed: what it asked for is out of its sight now
+            app.ai_event_line(db, sub['connection_id'], 'gone', {'name': sub['name'], 'todo_id': None}, '')
             continue
         try:
             made += _collect_one(app, db, sub, connection, args, at)
         except Exception as error:  # noqa: BLE001 - one subscription's fault never holds up the others
             logging.getLogger('personal-assistant').error('ai events collect sub=%s error=%s', sub['id'], type(error).__name__)
+            # its Activity line once, not every minute: the mark goes with the rest of ai_event_seen (prune, 2 days)
+            if db.execute("INSERT OR IGNORE INTO ai_event_seen(sub_id,item,at) VALUES(?,'collect_failed',?)", (sub['id'], _stamp(at))).rowcount:
+                app.ai_event_line(db, sub['connection_id'], 'failed', {'name': sub['name'], 'todo_id': None}, 'collect_failed')
     return made
 
 
@@ -579,18 +583,19 @@ def due(db, at):
 
 
 def _still(still, db, connection, row):
+    """True, False, or None when the check could not run (the event waits for the next round, never goes out)."""
     try:
         event = json.loads(row['body'])
         return bool(still(db, connection, event['name'], event['data']))
     except Exception as error:  # noqa: BLE001 - a check that cannot run never lets it out, nor stops the round
         logging.getLogger('personal-assistant').error('ai events check sub=%s error=%s', row['sub_id'], type(error).__name__)
-        return False
+        return None
 
 
 def deliver(db_open, transport, connections, log, at=None, still=None):
     """One round of the outbox. log(db, connection_id, outcome, row) writes its Activity line. Returns {state: n}.
     still(db, connection, name, data): whether what an event tells of is in the connection's area now (App.ai_event_still),
-    so one queued before the owner narrowed the connection is dropped, not sent; so is one whose check cannot run."""
+    so one queued before the owner narrowed the connection is dropped, not sent; one whose check cannot run waits."""
     at, counts = at or _now(), {}
     with db_open() as db:
         rows = [dict(r) for r in due(db, at)]
@@ -608,7 +613,12 @@ def deliver(db_open, transport, connections, log, at=None, still=None):
                 db.execute("UPDATE ai_event_outbox SET state='dropped',done_at=? WHERE sub_id=? AND id=?", (_stamp(at), row['sub_id'], row['id']))
                 counts['dropped'] = counts.get('dropped', 0) + 1
                 continue
-            if still is not None and not _still(still, db, connection, row):
+            ok = True if still is None else _still(still, db, connection, row)
+            if ok is None:  # waits, tried again in 5 minutes; past a day it is dropped as stale
+                db.execute('UPDATE ai_event_outbox SET next_at=? WHERE sub_id=? AND id=?', (_stamp(at + dt.timedelta(minutes=5)), row['sub_id'], row['id']))
+                counts['held'] = counts.get('held', 0) + 1
+                continue
+            if not ok:
                 db.execute("UPDATE ai_event_outbox SET state='dropped',done_at=? WHERE sub_id=? AND id=?", (_stamp(at), row['sub_id'], row['id']))
                 counts['dropped'] = counts.get('dropped', 0) + 1
                 continue

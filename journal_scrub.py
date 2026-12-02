@@ -258,7 +258,7 @@ def _command_line(part):
 
 _CODE_NAMES = (
     r'verification[ -]code|verify(?:ing)?[ -]code|security[ -]code|one[ -]time[ -](?:pass)?code|one[ -]time[ -]pin|'
-    r'one[ -]time[ -]password|otp(?:[ -]code)?|2fa[ -]code|2-?step[ -](?:verification[ -])?code|'
+    r'one[ -]time[ -]password|otp(?:[ -]code)?|2fa[ -]code|pass[ -]?code|2-?step[ -](?:verification[ -])?code|'
     r'two[ -](?:factor|step)[ -](?:authentication[ -]|verification[ -])?code|authentication[ -]code|auth[ -]code|'
     r'log[ -]?in[ -]code|sign[ -]?in[ -]code|verificatiecode|beveiligingscode|inlogcode|aanmeldcode|eenmalige[ -]code|'
     r'best(?:ä|ae)tigungscode|verifizierungscode|sicherheitscode|anmeldecode|einmalcode|einmalpasswort|'
@@ -286,6 +286,17 @@ _NOT_ONE_TIME = {'zip', 'postal', 'post', 'postcode', 'area', 'country', 'promo'
 
 def _one_time(between):
     return not {w.casefold().strip('.,') for w in between.split()} & _NOT_ONE_TIME
+
+
+_CODE_WORDS = ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod')  # a one-time code's name has one of them
+
+
+def has_code(value):
+    """Whether this text holds a one-time code, by the rule text() replaces them by (never a zip, order or promo code).
+    The one check for what a connected AI or a family question may read of a message (ai_access.has_code)."""
+    value = str(value or '')
+    lower = value.lower()
+    return any(w in lower for w in _CODE_WORDS) and _near(value, _CODE_WORDS, 160, 160, _codes) != value
 
 
 # ------------------------------------------------------------------ temporary signed URLs
@@ -336,7 +347,7 @@ _STEPS = (
     (('bearer', 'basic'), lambda t: _BEARER.sub(lambda m: m.group(1) + m.group(2) + mark(SECRET), t)),
     (('authorization', 'cookie', 'x-api-key'), lambda t: _HEADER.sub(_header, t)),
     (('=',), _url),
-    (('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), lambda t: _near(t, ('code', 'otp', 'pin', 'pass', 'digo', 'codice', 'kod'), 160, 160, _codes)),
+    (_CODE_WORDS, lambda t: _near(t, _CODE_WORDS, 160, 160, _codes)),
     (('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'),
      lambda t: _near(t, ('pass', 'secret', 'token', 'key', 'wachtwoord', 'senha', 'contrase'), 40, 600, lambda p: _KEY_VALUE.sub(_key_value, p))),
     (_COMMAND_WORDS, lambda t: _near(t, _COMMAND_WORDS, 80, 600, _command_line)),

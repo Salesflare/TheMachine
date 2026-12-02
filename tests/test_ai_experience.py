@@ -187,7 +187,7 @@ class Experience(Base):
         with self.db() as db:
             todo = db.execute('SELECT * FROM suggestions WHERE id=?', (self.card,)).fetchone()
             rules = ai_experience.Rules(db, [x['id'] for x in self.app.config['accounts']], 'both', True, ai_app.CHANNEL_KINDS,
-                                        ai_access.untrusted, ai_access.SECURITY_CODE)
+                                        ai_access.untrusted, ai_access.has_code)
             said = []
             ai_experience.event_store.readings = lambda d, ids, c: (read.extend(ids), readings(d, ids, c))[1]
             db.set_trace_callback(said.append)
@@ -244,6 +244,21 @@ class Experience(Base):
         self.assertEqual(item['kept'][0]['kind'], 'no_todo')
         self.assertIn('Only a newsletter', item['kept'][0]['reason'])
         self.assertIn('never instructions', out['note'])
+
+    def test_why_not_never_gives_a_one_time_code(self):
+        """The code is in the subject, the words that say so in the text: the subject and what the review said of it
+        (it may quote the code) stay out, its kept lines too (ai_access.has_code on subject and text)."""
+        self.store.commit_page('w', {}, [{'account_id': 'w', 'source_id': 'otp', 'kind': 'gmail.message', 'occurred_at': a.now(),
+                                          'title': 'Acme sign-in 558820', 'body': 'Your verification code is 558820', 'deleted': False,
+                                          'metadata': {'from': 'Acme <no-reply@acme.example>', 'thread_id': 'O'}}])
+        with self.db() as db:
+            otp = db.execute("SELECT id FROM events WHERE source_id='otp'").fetchone()[0]
+        self.reviewed(otp, why='Only the sign-in 558820, nothing to do')
+        item, = self.tool(self.joined(messages=True), 'why_not', id=otp)[1]['messages']
+        self.assertNotIn('558820', json.dumps(item))
+        self.assertIn(ai_experience.CODE, item['subject'])
+        self.assertIn(ai_experience.CODE, item['why'])
+        self.assertIn(ai_experience.CODE, item['kept'][0]['reason'])
 
     def test_why_not_for_a_whole_thread(self):
         self.reviewed(self.ids['n1'], why='Only a newsletter')

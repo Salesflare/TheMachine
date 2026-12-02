@@ -575,8 +575,11 @@ class AiApp:
             text = next_actions.draft_text(found)
         except (KeyError, TypeError, ValueError):
             text = str(found.get('body') or '')
-        return {'kind': found.get('kind'), 'to': [str(x) for x in to if x][:10], 'subject': mark(str(found.get('subject') or '')[:300], 'messages'),
-                'text': mark(str(text or '')[:8000], 'messages'), 'sent': False}
+        subject = str(found.get('subject') or '')  # a reply's subject repeats the message's: a code in it stays out
+        subject = ai_experience.CODE if ai_access.has_code(subject) else subject
+        text = ai_experience.CODE if ai_access.has_code(text) else str(text or '')
+        return {'kind': found.get('kind'), 'to': [str(x) for x in to if x][:10], 'subject': mark(subject[:300], 'messages'),
+                'text': mark(text[:8000], 'messages'), 'sent': False}
 
     def ai_tool_get_todo(self, connection, args):
         ids, want = self.ai_accounts(connection, None)
@@ -593,11 +596,12 @@ class AiApp:
             # its kept history, only when asked: off by default, so a plain get_todo reads nothing more
             history = ai_experience.history(db, self.config, r, rules, self.ai_todo_source(r)) if args.get('history') is True else None
             state = self.ai_states(db, [r])[r['id']]
-            # each message it came from by the rules its history follows (ai_experience.Rules): one from a mailbox
-            # outside this connection's area or kept private is only a kind and a time; one-time codes never go out
+            # each message it came from, judged by meaning as the to-do is (Work is work, whatever mailbox it came on):
+            # one held back (knowledge.held: Only you, sensitive, kept private, the owner's own life for Work only) is
+            # only a kind and a time; one-time codes never go out
             sources = []
             for e in rows:
-                why = rules.hidden(e)
+                why = rules.hidden(e, by_account=False)
                 if why:
                     sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'withheld': why})
                     continue
@@ -619,7 +623,7 @@ class AiApp:
     def ai_rules(self, db, connection, ids, want):
         """What a call may show of a stored message (ai_experience.Rules): this connection's accounts and area, and
         message text only with its Messages on."""
-        return ai_experience.Rules(db, ids, want, connection.get('messages'), CHANNEL_KINDS, mark, ai_access.SECURITY_CODE)
+        return ai_experience.Rules(db, ids, want, connection.get('messages'), CHANNEL_KINDS, mark, ai_access.has_code)
 
     def ai_tool_list_promises(self, connection, args):
         want = self.ai_accounts(connection, args.get('area'))[1]
@@ -972,7 +976,7 @@ class AiApp:
     def ai_message(self, r, size):
         m = r['metadata'] if isinstance(r['metadata'], dict) else {}
         title, body = str(r.get('title') or ''), str(r.get('body') or '')
-        if ai_experience.coded(ai_access.SECURITY_CODE, title, body, m):
+        if ai_access.has_code(title, body, m):
             title = body = ai_experience.CODE  # its subject too: a code is often in it
         sender = m.get('sender_display') or m.get('from') or ''
         to = graph.mail_senders.to_people(m)
@@ -992,7 +996,7 @@ class AiApp:
         threads = {}
         for r in rows:
             key = shared_graph.thread_of(r['kind'], r['metadata'], r['id'])
-            coded = ai_experience.coded(ai_access.SECURITY_CODE, r.get('title'), r.get('body'), r['metadata'] if isinstance(r['metadata'], dict) else {})
+            coded = ai_access.has_code(r.get('title'), r.get('body'), r['metadata'] if isinstance(r['metadata'], dict) else {})
             threads.setdefault(key, ai_experience.CODE if coded else ' '.join(str(r.get('title') or '').split())[:60] or i18n.t('(no subject)'))
         names = ', '.join(f'“{t}”' for t in threads.values())
         return i18n.t('{} messages read, from {}', len(rows), names)

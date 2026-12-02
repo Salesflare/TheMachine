@@ -77,7 +77,7 @@ def first(question, answer, rows, believed):
 def _ignored(row):
     """A message that says nothing on any matter: a sign-in code, the bin, a draft."""
     meta = fqs._meta(row)
-    return bool(fqs.LEFT_OUT & set(meta.get('labels') or ()) or meta.get('security_code_omitted') or fqs.ai_access.SECURITY_CODE.search(f"{row['title']} {row['body']}"))
+    return bool(fqs.LEFT_OUT & set(meta.get('labels') or ()) or fqs.ai_access.has_code(row['title'], row['body'], meta))
 
 
 def _has(words, row):

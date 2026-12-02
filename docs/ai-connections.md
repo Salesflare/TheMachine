@@ -155,7 +155,7 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `list_todos` | Read | Open (or snoozed, or done: looking done, then done in the last 30 days) to-dos: title, text, status as the dashboard shows it, due date, Work or Personal, project |
-| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). A source outside the connection's area or held back by the messages' rule (`knowledge.held`) shows only its kind and time, with `withheld`; a one-time code's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
+| `get_todo` | Read | One to-do, with its ready draft if it has one and where it came from (sender, subject, date; no message bodies). Its sources go by meaning, as the to-do does, not by the mailbox they came on: one held back by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or the owner's own life for Work only) shows only its kind and time, with `withheld`. A one-time code in a source's or the draft's subject is replaced. With `history` true, also its kept history ([Kept experience](#kept-experience)) |
 | `list_promises` | Read | Open promises: who promised what to whom, and by when |
 | `list_events` | Read | Off until `ai_calendar` is true ([Behind a flag](#behind-a-flag)). The owner's events from their synced calendars, from `day` (today) for `days` (1, at most 14), as the Calendar has them (`Store.calendar`): those on their own calendars, and on a calendar shared with them only the ones they organize or are invited to. Start and end in the owner's time zone (a day is the owner's day, 23 or 25 hours across a clock change; an all-day or multi-day event keeps its own dates; one running past midnight shows on both days), title, guests by their Graph name and id when the connection may see that record, else by the invite's own name, else the address, where, and the `join` link from the invite's call or location field. Titles and places as `meeting_titles` has them: without one-time codes, dial-in numbers, passcodes and links. An event a connected AI may not read by the messages' rule (`knowledge.held`: Only you, sensitive, kept private, or about the owner's own life for Work only) shows only its times, with `private`. Also the open to-dos due on those days (`due_todos`, up to 20). Never an invite's description, Messages on or off. Declined events and someone else's on a shared calendar stay out. Up to 60 events, with `more` when there are more |
 | `search_graph` | Read | People, organizations and projects that match a name, email or company |
@@ -334,7 +334,8 @@ in Settings, Apps (`ai_change` with `messages`). Without it `search_messages`, `
 through `Store.events` (never deleted messages), in the connection's area. Never returned, whoever asks:
 
 - anything that is not a message (calendar, transcripts, notices);
-- one-time codes and sign-in links (the text and the subject are replaced, as the chat sources do when they store one);
+- one-time codes and sign-in links, in the words and languages the run journal's scrubber knows (`ai_access.has_code`; never a
+  zip, order or promo code): the text and the subject are replaced, as the chat sources do when they store one;
 - messages of an Only you board or project (`graph.hidden_event_ids`);
 - threads the Shared Graph's review judged sensitive, or that the owner kept private by hand (`share_threads`);
 - for a Work-only connection, threads the review found are the owner's own life.
@@ -397,8 +398,9 @@ idle without subscriptions) queues new events in `ai_event_outbox` and sends the
 minute for a timeout, 408, 429 or 5xx, none after a 413, another 4xx or a redirect, and a 410 ends the subscription. At most 20 a connection an hour (ChatGPT
 runs at most 30 an hour); the rest wait, and an event older than a day is dropped, not sent late. Access is checked again
 before each send, the area too: after the owner narrows a connection, a waiting event about a to-do or promise outside
-it is dropped, and a subscription to an area it no longer sees ends. One subscription that fails never holds up the
-others. Each send, failure and end is an Activity line.
+it is dropped (if that check cannot run, the event waits), and a subscription to an area it no longer sees ends. One
+subscription that fails never holds up the others. Each send, failure and end is an Activity line; a subscription that
+keeps failing to collect says so once (again after two days, if it still fails).
 
 **Loops.** A to-do an AI added (`ai:` key) never fires, and no tool makes briefings or promises, so an AI's own work
 never wakes it.

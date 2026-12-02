@@ -41,6 +41,7 @@ import ai_events
 import fleet
 import grant_history
 import i18n
+import journal_scrub
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -77,6 +78,15 @@ PUBLIC_POST = ('/mcp', '/oauth/token', '/oauth/register', '/oauth/revoke')
 # (assistant.whatsapp_event and the like), applied to every message an AI or a family question reads, mail too
 SECURITY_CODE = re.compile(r'(?i)verification code|security code|login code|sign-in code|one.time (?:code|password)|\bOTP\b|'
                            r'verificatiecode|password reset|reset your password|magic link|sign-in link|login link')
+
+
+def has_code(title, body='', meta=None):
+    """Whether a message carries a one-time code or sign-in link: its source said so when it stored it, its subject or
+    text names one (SECURITY_CODE), or holds one as the journal's scrubber finds them in any language it knows (never a
+    zip, order or promo code: journal_scrub.has_code). Then its subject stays out with its text, as a code is often in
+    it. The one check for every message a connected AI or a family question reads."""
+    text = f"{title or ''}\n{body or ''}"
+    return bool((meta or {}).get('security_code_omitted')) or bool(SECURITY_CODE.search(text)) or journal_scrub.has_code(text)
 AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),

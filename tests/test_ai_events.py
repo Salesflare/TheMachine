@@ -397,21 +397,37 @@ class Delivery(Events):
         self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()], [card])
         with self.db() as db:
             self.assertEqual(ai_events.watching(db, narrowed), [])
+        self.assertIn((narrowed, 'unsubscribe', 'ok', 'New to-dos'),
+                      [(r['connection_id'], r['tool'], r['outcome'], r['detail']) for r in self.activity()], 'its end is an Activity line')
 
-    def test_one_failing_subscription_never_stops_the_others(self):
+    def test_one_failing_subscription_never_stops_the_others_and_says_so_once(self):
         self.ready()
+        broken = self.conn_id()
         self.another(self.hook.url('cb2'))
         card = self.todo('Send the quote')
         real = ai_events.SOURCES['todo.created']
 
-        def fails(*args):  # the first subscription's source breaks, the second's works
-            fails.calls += 1
-            if fails.calls == 1:
+        def fails(app, db, connection, *rest):  # the first connection's source breaks, the second's works
+            if connection['id'] == broken:
                 raise RuntimeError('a source that breaks')
-            yield from real(*args)
-        fails.calls = 0
+            yield from real(app, db, connection, *rest)
         with patch.dict(ai_events.SOURCES, {'todo.created': fails}):
             self.assertEqual(self.round(), {'sent': 1})
+            self.todo('Second one')
+            self.assertEqual(self.round(), {'sent': 1})
+        self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()][:1], [card])
+        failed = [r for r in self.activity() if r['connection_id'] == broken and r['outcome'] == 'error']
+        self.assertEqual([(r['tool'], r['detail']) for r in failed], [('event', 'New to-dos: collect_failed')], 'once, not every round')
+
+    def test_an_area_check_that_cannot_run_leaves_the_event_waiting(self):
+        self.ready(area='work')
+        card = self.todo('Send the quote')
+        with patch.object(self.app, 'ai_event_still', side_effect=RuntimeError('a check that breaks')):
+            self.assertEqual(self.round(), {'held': 1})
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT state FROM ai_event_outbox').fetchone()[0], 'wait')
+            db.execute("UPDATE ai_event_outbox SET next_at='2000-01-01T00:00:00+00:00'")
+        self.assertEqual(self.round(), {'sent': 1})
         self.assertEqual([g['body']['data']['todo_id'] for g in self.hook.deliveries()], [card])
 
     def test_transient_failures_retry_with_backoff_then_give_up(self):
