@@ -3,6 +3,7 @@ GETs on the allowlist; the one write is a PATCH of a Contact's title, phone or L
 details on, and only what crm_sync.py plans."""
 import json
 from pathlib import Path
+import re
 import tempfile
 import types
 import unittest
@@ -172,6 +173,51 @@ class SalesforceTests(OrgCase):
             self.assertEqual([r[0] for r in db.execute('SELECT p.name FROM projects p JOIN event_projects ep ON ep.project_id=p.id')], ['Globex rollout'])
         # The CRM's job title for the people on what was kept, as a record about them
         self.assertIn((['email:ann@globex.example'], {'title': 'CTO'}, 1), [(o['ids'], o['facts'], o['rank']) for o in self.offered])
+
+    def test_a_bulk_update_past_a_page_in_one_second_is_read_in_turn_and_the_window_moves_on(self):
+        # A bulk job stamps more rows than a page in the same second: from that second on, each run got the same first
+        # page again, for ever, and nothing newer was read
+        bulk = '2026-11-09T11:00:00.000+0000'
+        self.org.tasks = [{'Id': f'00T{i:012d}AAA', 'Subject': f'Task {i}', 'Status': 'Not Started', 'IsClosed': False, 'OwnerId': USER,
+                           'LastModifiedDate': bulk, 'SystemModstamp': bulk} for i in range(salesforce.PAGE + 50)]
+        self.org.tasks.append({'Id': '00T999999999999AAA', 'Subject': 'Later', 'Status': 'Not Started', 'IsClosed': False, 'OwnerId': USER,
+                               'LastModifiedDate': '2026-11-09T11:30:00.000+0000', 'SystemModstamp': '2026-11-09T11:30:00.000+0000'})
+        served = []
+
+        def query(soql):
+            """The rows a WHERE on SystemModstamp (and Id, for a stamp shared by many) picks, ordered and limited as asked."""
+            rows = {' FROM Opportunity ': self.org.opportunities, ' FROM Task ': self.org.tasks, ' FROM Event ': self.org.meetings}
+            rows = next(r for k, r in rows.items() if k in soql)
+            self.assertIn('ORDER BY SystemModstamp, Id LIMIT ', soql)
+            at = lambda r: salesforce.stamp(r['SystemModstamp'])
+            tie = re.search(r"\(SystemModstamp > (\S+) OR \(SystemModstamp = \1 AND Id > '(\w+)'\)\)", soql)
+            if tie:
+                mark = salesforce.stamp(tie.group(1))
+                rows = [r for r in rows if at(r) > mark or (at(r) == mark and r['Id'] > tie.group(2))]
+            else:
+                rows = [r for r in rows if at(r) >= salesforce.stamp(re.search(r'SystemModstamp >= (\S+)', soql).group(1))]
+            rows = sorted(rows, key=lambda r: (at(r), r['Id']))[:int(soql.rsplit('LIMIT ', 1)[1])]
+            served.extend(r['Id'] for r in rows if r in self.org.tasks)
+            return Response(json.dumps({'done': True, 'totalSize': len(rows), 'records': rows}).encode())
+
+        def respond(request, timeout):
+            url = urllib.parse.urlsplit(request.full_url)
+            if url.path == '/services/data/v62.0/query':
+                return query(urllib.parse.parse_qs(url.query)['q'][0])
+            return self.respond(request, timeout)
+        patch('urllib.request.urlopen', side_effect=respond).start()
+        runs = []
+        for _ in range(5):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, False])
+        self.assertEqual(sorted(served), sorted(t['Id'] for t in self.org.tasks))  # each task read once
+        self.assertEqual(len([s for s in self.rows() if s.startswith('task:')]), len(self.org.tasks))
+        checkpoint = self.store.checkpoint(ACCOUNT['id'])
+        self.assertTrue(checkpoint['coverage_complete'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertEqual(checkpoint['marks'], {})
 
     def test_stage_and_amount_changes_are_new_signals_and_replay_adds_nothing(self):
         self.sync()

@@ -683,7 +683,9 @@ def sync(store, config, account, helpers):
     start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else stamp(cycle['at']) - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
     seen, people = dict(state.get('seen') or {}), dict(state.get('people') or {})
     asked, tasks, edits = dict(state.get('asked') or {}), dict(state.get('tasks') or {}), dict(state.get('edits') or {})
-    found, cursor = source.pages(start, cycle.get('cursor'))
+    # A cycle whose search reached its end only works through what it left pending: searching again would bring back
+    # the pages already read and keep the queue full for ever
+    found, cursor = ([], None) if cycle.get('searched') else source.pages(start, cycle.get('cursor'))
     pending = list(cycle.get('pending') or []) + [p for p in found if plain_id(p['id']) not in {plain_id(q['id']) for q in cycle.get('pending') or []}]
     work, rest = pending[:MAX_PAGES], pending[MAX_PAGES:]
     schemas, events = {}, []
@@ -751,7 +753,7 @@ def sync(store, config, account, helpers):
                                  **({'from_email': email} if email else {}), 'to': account.get('member_email') or ''}))
     more = bool(rest or cursor)
     state.update(seen=trim(seen, SEEN_KEEP), people=trim(people, PEOPLE_KEEP), asked=trim(asked, 500), tasks=trim(tasks, 1000),
-                 edits=trim(edits, 500), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest} if more else None,
+                 edits=trim(edits, 500), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest, 'searched': not cursor} if more else None,
                  coverage_complete=not more, writes=sorted(writes_on(config, account, helpers)), replies=True,
                  coverage='Notion catching up.' if more else 'Notion caught up.')
     if not more:

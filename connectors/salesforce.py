@@ -60,6 +60,7 @@ CONTACT = re.compile(r'003[0-9A-Za-z]{12}(?:[0-9A-Za-z]{3})?')
 ID = re.compile(r'[0-9A-Za-z]{15}(?:[0-9A-Za-z]{3})?')
 WRITABLE = {'title': 'Title', 'phone': 'Phone'}  # plus the org's own LinkedIn field, when it has one (linkedin_field)
 PAGE = 200            # rows of each object a run reads; more waits for the next run (more)
+QUERY_PAGES = 20      # next pages one query follows, at most
 OVERLAP = dt.timedelta(minutes=10)
 DEALS_KEEP = 3000
 CONTACT_SYNC_HOURS = 6  # Update contact details looks at most this often
@@ -186,13 +187,15 @@ class Source:
         return self.send('GET', path, params)
 
     def query(self, soql, limit=PAGE):
-        """The rows of one SOQL query, following its next pages up to limit."""
-        found, page = [], self.get(API + '/query', {'q': soql})
+        """The rows of one SOQL query, following its next pages up to limit (and at most QUERY_PAGES pages, never one
+        twice: a broken answer can't keep it reading)."""
+        found, page, followed = [], self.get(API + '/query', {'q': soql}), set()
         while isinstance(page, dict):
             found += [r for r in page.get('records') or [] if isinstance(r, dict)]
             following = page.get('nextRecordsUrl')
-            if page.get('done', True) or not following or len(found) >= limit:
+            if page.get('done', True) or not following or len(found) >= limit or following in followed or len(followed) >= QUERY_PAGES:
                 break
+            followed.add(following)
             page = self.get(str(following))
         if not isinstance(page, dict):
             raise self.helpers.SourceError('salesforce_invalid_page')
@@ -342,23 +345,31 @@ def meeting_event(account, instance, row, me):
 OPPORTUNITIES = ('SELECT Id, Name, StageName, Amount, CloseDate, IsClosed, IsWon, Description, LastModifiedDate, SystemModstamp, '
                  'CreatedDate, AccountId, Account.Name, Account.Website, Owner.Name, Owner.Email, '
                  '(SELECT Role, Contact.Id, Contact.Name, Contact.Email, Contact.Title FROM OpportunityContactRoles LIMIT 10) '
-                 'FROM Opportunity WHERE SystemModstamp >= {since} ORDER BY SystemModstamp LIMIT {limit}')
+                 'FROM Opportunity WHERE {since} ORDER BY SystemModstamp, Id LIMIT {limit}')
 TASKS = ('SELECT Id, Subject, Description, Status, ActivityDate, IsClosed, TaskSubtype, CompletedDateTime, OwnerId, Owner.Name, '
          'WhoId, Who.Type, Who.Name, Who.Email, Who.Title, WhatId, What.Name, AccountId, Account.Name, Account.Website, '
-         'LastModifiedDate, SystemModstamp FROM Task WHERE SystemModstamp >= {since} ORDER BY SystemModstamp LIMIT {limit}')
+         'LastModifiedDate, SystemModstamp FROM Task WHERE {since} ORDER BY SystemModstamp, Id LIMIT {limit}')
 MEETINGS = ('SELECT Id, Subject, Description, StartDateTime, ActivityDateTime, OwnerId, Owner.Email, Who.Type, Who.Name, Who.Email, '
-            'Who.Title, AccountId, Account.Name, Account.Website, SystemModstamp FROM Event WHERE SystemModstamp >= {since} '
-            'ORDER BY SystemModstamp LIMIT {limit}')
+            'Who.Title, AccountId, Account.Name, Account.Website, SystemModstamp FROM Event WHERE {since} '
+            'ORDER BY SystemModstamp, Id LIMIT {limit}')
 CUSTOM_FIELD = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,79}__c')  # an org's own field, as the API names it: nothing else goes in a query
 CONTACTS = ('SELECT Id, Name, Email, Title, Phone, LastModifiedDate{extra} FROM Contact WHERE Email IN ({emails}) '
             'ORDER BY LastModifiedDate DESC LIMIT {limit}')
 
 
-def read(source, soql, since, limit=PAGE):
-    """Rows changed since `since`, oldest first, and the stamp of the last one when the page is full (more to read)."""
-    rows = source.query(soql.format(since=soql_time(since), limit=limit), limit)
-    last = stamp(rows[-1].get('SystemModstamp')) if len(rows) >= limit else None
-    return rows, last
+def read(source, soql, since, mark=None, limit=PAGE):
+    """Rows changed since `since`, oldest first (by stamp, then Id), and the (stamp, Id) of the last one when the page
+    is full (more to read). With `mark`, the [stamp, Id] where this object's last full page stopped, it goes on right
+    after that row: rows sharing one stamp (a bulk update) are read in turn instead of the same page again."""
+    at, after = (stamp(mark[0]), str(mark[1])) if isinstance(mark, list) and len(mark) == 2 else (None, '')
+    if at and at >= since and ID.fullmatch(after):
+        where = f'(SystemModstamp > {soql_time(at)} OR (SystemModstamp = {soql_time(at)} AND Id > {quoted(after)}))'
+    else:
+        where = f'SystemModstamp >= {soql_time(since)}'
+    rows = source.query(soql.format(since=where, limit=limit), limit)
+    last = rows[-1] if len(rows) >= limit else None
+    at = stamp(last.get('SystemModstamp')) if last else None
+    return rows, ([at, str(last.get('Id') or '')] if at else None)
 
 
 def linkedin_field(source, state, now):
@@ -483,8 +494,18 @@ def sync(store, config, account, helpers):
         else now - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
     skipped = helpers.Skips('salesforce_invalid_row')
     events, more, upto = [], False, now
+    # where each object's last full page stopped, [stamp, Id]: it goes on from there, past rows that share a stamp
+    marks = {} if state.get('coverage_complete', True) else dict(state.get('marks') or {})
+    kept = {}
+
+    def stop(name, last):
+        """Notes where a full page stopped: the window moves on to the earliest such stamp, and reads on next run."""
+        nonlocal upto, more
+        if last:
+            kept[name], upto, more = [last[0].isoformat(), last[1]], min(upto, last[0]), True
+
     deals = dict(state.get('deals') or {})
-    rows, last = read(source, OPPORTUNITIES, since)
+    rows, last = read(source, OPPORTUNITIES, since, marks.get('opportunity'))
     for row in rows:
         before = deals.get(str(row.get('Id')))
         created = stamp(row.get('CreatedDate'))
@@ -498,9 +519,9 @@ def sync(store, config, account, helpers):
         if ID.fullmatch(str(row.get('Id') or '')):
             deals.pop(row['Id'], None)  # changed again: the newest end, so the trim keeps it
             deals[row['Id']] = {'stage': str(row.get('StageName') or ''), 'amount': row.get('Amount')}
-    upto, more = (min(upto, last), True) if last else (upto, more)
+    stop('opportunity', last)
     open_tasks = set(state.get('open_tasks') or [])
-    rows, last = read(source, TASKS, since)
+    rows, last = read(source, TASKS, since, marks.get('task'))
     for row in rows:
         row['_was_open'] = str(row.get('Id')) in open_tasks
         event = skipped.take(task_event, account, instance, row, state['user_id'])
@@ -510,18 +531,18 @@ def sync(store, config, account, helpers):
             open_tasks.add(str(row.get('Id')))
         else:
             open_tasks.discard(str(row.get('Id')))
-    upto, more = (min(upto, last), True) if last else (upto, more)
-    rows, last = read(source, MEETINGS, since)
+    stop('task', last)
+    rows, last = read(source, MEETINGS, since, marks.get('meeting'))
     for row in rows:
         event = skipped.take(meeting_event, account, instance, row, state['user_id'])
         if event and event is not skipped.SKIPPED:
             events.append(event)
-    upto, more = (min(upto, last), True) if last else (upto, more)
+    stop('meeting', last)
     skipped.check().note(state)
     if len(deals) > DEALS_KEEP:
         deals = dict(list(deals.items())[-DEALS_KEEP:])
     state.update(deals=deals, open_tasks=sorted(open_tasks)[-1000:], since=upto.isoformat(), mode='incremental',
-                 instance=instance, coverage_complete=not more)
+                 instance=instance, coverage_complete=not more, marks=kept)
     store.commit_page(account['id'], state, events)
     label_projects(store, account, events, helpers)
     # What Salesforce keeps about the contacts on what was kept: their job title, as a record about them

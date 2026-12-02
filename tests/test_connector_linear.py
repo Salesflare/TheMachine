@@ -100,15 +100,21 @@ class Linear:
                 {'errors': [{'message': 'Authentication required, not authenticated', 'extensions': {'code': 'AUTHENTICATION_ERROR'}}]}).encode()))
         return Response(json.dumps(self.answer(name, body['variables'])).encode())
 
+    @staticmethod
+    def paged(nodes, v):
+        """One page of a connection, as Linear pages it: `first` nodes after the `after` cursor."""
+        at = int(v['after'] or 0)
+        more = at + v['first'] < len(nodes)
+        return {'nodes': nodes[at:at + v['first']], 'pageInfo': {'hasNextPage': more, 'endCursor': str(at + v['first']) if more else None}}
+
     def answer(self, name, v):
-        page = {'hasNextPage': False, 'endCursor': None}
         if name == 'Viewer':
             return {'data': {'viewer': {**PEOPLE[OWNER], 'organization': {'id': 'org-1', 'name': 'Example Team', 'urlKey': 'example'}}}}
         if name == 'Inbox':
-            return {'data': {'notifications': {'nodes': [n for n in self.notifications if n['createdAt'] > v['since']], 'pageInfo': page}}}
+            return {'data': {'notifications': self.paged([n for n in self.notifications if n['createdAt'] > v['since']], v)}}
         if name == 'Assigned':
             nodes = [i for i in self.issues.values() if (i['assignee'] or {}).get('id') == OWNER and i['updatedAt'] > v['since']]
-            return {'data': {'viewer': {'assignedIssues': {'nodes': nodes, 'pageInfo': page}}}}
+            return {'data': {'viewer': {'assignedIssues': self.paged(nodes, v)}}}
         if name == 'Issue':
             if v['id'] not in self.issues:
                 return {'data': None, 'errors': [{'message': 'Entity not found: Issue', 'extensions': {'code': 'INVALID_INPUT'}}]}
@@ -211,6 +217,30 @@ class LinearTests(unittest.TestCase):
         self.assertEqual(self.api.made, [])  # it only reads
         self.assertEqual(self.sync()['events'], 0)  # the same again is nothing new
         self.assertEqual(self.store.checkpoint(self.account['id'])['writes'], ['assign', 'comment', 'create', 'state'])
+
+    def test_more_issues_and_inbox_items_than_one_run_reads_go_on_from_linears_cursor(self):
+        # More than MAX_PAGES pages of both: each run read the same first pages again (no cursor kept), for ever
+        backlog = linear.PAGE * linear.MAX_PAGES + 30
+        for i in range(backlog):
+            iid = f'2b2b2b2b-0000-4000-8000-{i:012d}'
+            self.api.issues[iid] = issue(iid, f'ENG-{100 + i}', f'Issue {i}')
+        self.api.notifications += [note(f'm{i}', 'mentions', 'issueMention') for i in range(backlog * 2)]
+        runs = []
+        for _ in range(6):
+            runs.append(self.sync())
+            if not runs[-1]['more']:
+                break
+        self.assertEqual([r['more'] for r in runs], [True, True, False])
+        pages = [(name, v['after'], v['since']) for name, v in self.api.calls if name in ('Assigned', 'Inbox')]
+        self.assertEqual(len(pages), len(set(pages)))  # no page read twice
+        self.assertEqual(len({v['since'] for name, v in self.api.calls if name in ('Assigned', 'Inbox')}), 1)  # one window
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE kind='linear.issue'").fetchone()[0], backlog + 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE json_extract(metadata, '$.notification_id') GLOB 'm[0-9]*'").fetchone()[0], backlog * 2)
+        checkpoint = self.store.checkpoint(self.account['id'])
+        self.assertIsNone(checkpoint['cycle'])
+        self.assertEqual(checkpoint['since'], NOW)
+        self.assertTrue(checkpoint['coverage_complete'])
 
     def test_an_expired_sign_in_refreshes_through_the_control_plane_and_keeps_the_rotated_token(self):
         self.cred.write_text(json.dumps({**SIGNIN, 'expires_at': int(time.time()) - 10}))
