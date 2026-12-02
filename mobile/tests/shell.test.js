@@ -390,9 +390,12 @@ test('inject: notification access asks the Machine for the phone\'s token with t
   assert.equal((await p.win.machinePhone.notificationAccess()).state, 'on');
   const post = p.calls.find(c => c.method === 'POST');
   assert.equal(post.headers['X-CSRF-Token'], 'c1');
-  assert.deepEqual(post.body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa', notes: true}});
+  // the earlier token stays good during the register, and ends as replaced only once the app kept the new one
+  assert.deepEqual(post.body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: null, notes: true}});
   const handed = sent.find(q => q.ask === 'notesToken');
   assert.deepEqual([handed.token, handed.device], ['tmph1_' + 'a'.repeat(43), 'ph_00000000000000bb']);
+  assert.deepEqual(p.calls.filter(c => c.method === 'POST').map(c => c.body.action), ['phone_notifications_register', 'phone_notifications_remove']);
+  assert.deepEqual(p.calls.filter(c => c.method === 'POST')[1].body.args, {id: 'ph_00000000000000aa', replaced: true});
   assert.equal(sent.find(q => q.ask === 'notes' && q.show).show, true);
 
   // a Machine that can't give one (an older Machine, signed out): off, and nothing handed to the app
@@ -558,7 +561,7 @@ test('inject: calls are their own connection: their own ask, the same token path
   assert.equal(p.calls.length, 0);
   assert.equal((await p.win.machinePhone.callAccess()).state, 'on');
   // registered for its calls alone: the Machine shows its notifications as off from the start
-  assert.deepEqual(p.calls.find(c => c.method === 'POST').body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: 'ph_00000000000000aa', notes: false}});
+  assert.deepEqual(p.calls.find(c => c.method === 'POST').body, {action: 'phone_notifications_register', args: {label: 'Moto G', replaces: null, notes: false}});
   assert.ok(sent.find(q => q.ask === 'notesToken'));
   assert.equal(await p.win.machinePhone.noteState(), 'off');  // calls on never makes notifications on
   // asking for calls never asks for notification access, nor the other way round

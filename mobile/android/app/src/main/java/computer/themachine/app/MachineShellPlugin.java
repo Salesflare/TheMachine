@@ -788,8 +788,8 @@ public class MachineShellPlugin extends Plugin {
 
     /** Saves the Machine the app opens. Another Machine than before: the phone's notification token, queue and the
      *  owner's yes were for that one, so they go (PhoneUpload.unlink) before anything can reach the new one. Another
-     *  hosted name may be the same Machine renamed: the owner's yes follows, and a pairing bound to a slug goes on
-     *  uploading there; a legacy one ends (PhoneUpload.moved, Pairing.moved). */
+     *  hosted name may be the same Machine renamed, or not: the owner's yes follows, and uploads wait until the phone
+     *  is paired again there (PhoneUpload.moved, Pairing.moved). */
     private void saveMachine(String url, boolean newConnect) {
         String before = machine();
         if (before != null && !url.equals(before) && hostedHost(Uri.parse(before).getHost()) && hostedHost(Uri.parse(url).getHost())) {
@@ -1285,8 +1285,8 @@ public class MachineShellPlugin extends Plugin {
             saved = "https://" + host + "/"; // the hosted Machine moved to its owner's name: follow it
             String before = machine();
             prefs().edit().putString("machine", saved).apply();
-            // perhaps the same Machine: the owner's yes follows; a pairing bound to a slug goes on there, a legacy one
-            // ends (Pairing.moved)
+            // perhaps the same Machine, perhaps not: the owner's yes follows, uploads wait until the phone is paired
+            // again there (Pairing.moved)
             PhoneUpload.moved(getContext(), before, saved);
             ensureFiles();
         }

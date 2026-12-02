@@ -13,15 +13,17 @@ class PhoneNotificationsApp:
 
     def phone_notifications_action(self, name, args, owner_dashboard=False):
         """register: a token for this phone, once, and the Android account it feeds (made the first time and taken by the
-        running app, no restart). remove: that phone's token ends; the account and what it brought stay. Only the owner's
-        own dashboard origin (the app sends it with the page's sign-in and CSRF token), never an agent's call."""
+        running app, no restart). remove: that phone's token ends; the account and what it brought stay. With replaced
+        (the app kept a new token for the same phone first): what the old one sent that wasn't read yet stays too. Only
+        the owner's own dashboard origin (the app sends it with the page's sign-in and CSRF token), never an agent's call."""
         if not owner_dashboard:
             raise OwnerError('Only the owner adds a phone, from The Machine app')
         if name == 'phone_notifications_remove':
             device = str(args.get('id') or '')
             if not phone_app.DEVICE_ID.fullmatch(device):
                 raise ValueError('Invalid phone')
-            self.store.phone_revoke(device)
+            replaced = args.get('replaced') is True
+            self.store.phone_revoke(device, 'replaced' if replaced else 'removed', drop_unread=not replaced)
             LOG.info('phone notifications removed')
             return {'removed': True}
         path = getattr(self, 'config_path', None)

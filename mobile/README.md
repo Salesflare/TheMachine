@@ -202,14 +202,16 @@ Machine: `machine/sources/phone_app.py` and `docs/help/android.md`.
    never its name: a name can pass to another account, a slug never does. The slug is bound when the phone is paired:
    the dashboard asks the cloud (`GET /_machine/upload-host`) before and after it registers the phone and hands the
    token to the app with the slug only when both answers agree; the token is valid only on the Machine that made it,
-   so nothing is sent anywhere to prove it. A token the app doesn't keep is removed on the Machine again. Each new
+   so nothing is sent anywhere to prove it. A token the app doesn't keep is removed on the Machine again; the phone's
+   earlier token stays good until the app kept the new one, then ends as replaced (its unread rows stay). Each new
    token is a new pairing (`Pairing`: token, address, a random id and the slug, read together once per run), and each
    queued notification carries the id of the pairing it was accepted for, checked again when it is written. A new
    token for the same Machine keeps the owner's yes, where calls stand and the queue of its earlier pairings. Another
-   Machine (another slug, or a pairing without one) needs the yes said on the app's own screen just now: where calls
-   stand starts afresh, and the earlier queue never goes to it. A hosted phone paired by an earlier version (no slug)
-   keeps uploading to its name and says "Pair this phone again" once (`SyncNotice`); its token never goes anywhere new,
-   and a rename ends it. Each request checks the pairing, the sign-in and the address are still the ones its run
+   Machine (another slug or address than the one bound) needs the yes said on the app's own screen just now: where
+   calls stand starts afresh, and the earlier queue never goes to it. A hosted phone paired by an earlier version (no
+   slug) keeps uploading to its name and says "Pair this phone again" once (`SyncNotice`); paired again (the same
+   account), its backlog goes on to the new pairing. A sign-in or page at another hosted name isn't taken as a rename:
+   uploads pause and the app says "Pair this phone again"; the same slug then picks up the queue. Each request checks the pairing, the sign-in and the address are still the ones its run
    started with, else the run ends; while a sign-in is under way nothing is sent. Sign out in the app is one path: the
    app ends the pairing first (or, if it doesn't answer in 5 s, the page removes the phone on the Machine), then the
    dashboard wipes its cache and signs out. Sign out in a computer's browser leaves phones alone. A Machine of the

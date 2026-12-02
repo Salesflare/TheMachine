@@ -142,12 +142,10 @@ public class PhoneUpload extends JobService {
         return true;
     }
 
-    /** The saved hosted Machine's page loaded at another hosted name (MachineShellPlugin.onMachinePage): the owner's yes
-     *  follows; a pairing bound to a slug goes on there; a legacy one ends and asks to be paired again (Pairing.moved). */
+    /** The saved hosted Machine at another hosted name (a sign-in there, or MachineShellPlugin.onMachinePage): the
+     *  owner's yes follows; uploads wait until the phone is paired again there, said once (Pairing.moved). */
     static void moved(Context c, String from, String to) {
-        if (!PhoneLink.edit(c, link -> Pairing.moved(link, from, to))) return;
-        cleared(c);
-        SyncNotice.repair(c);
+        if (PhoneLink.edit(c, link -> Pairing.moved(link, from, to))) SyncNotice.repair(c);
     }
 
     /** A sign-in started on the phone (MachineShellPlugin.startSignIn): nothing is sent until the dashboard loads with

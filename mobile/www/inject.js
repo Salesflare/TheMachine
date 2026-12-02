@@ -154,17 +154,23 @@
       };
       // The slug is asked before and after the register, and goes to the app only when both agree: the token was made
       // by that Machine, so the phone is bound to it with nothing sent anywhere to prove it. The app keeps a hosted
-      // Machine's token only with its slug; one it didn't keep is taken back on the Machine.
+      // Machine's token only with its slug; one it didn't keep is taken back on the Machine. The phone's earlier token
+      // stays good until the app kept the new one, then ends as replaced (what it sent that wasn't read yet stays).
       const register = async (r, notes) => {
         try {
+          const earlier = typeof r.replaces === 'string' ? r.replaces : null;
           const before = await uploadHost();
           const got = await action('phone_notifications_register', {label: String(payload.device && payload.device.label || '').slice(0, 60),
-            replaces: typeof r.replaces === 'string' ? r.replaces : null, notes});
+            replaces: null, notes});
           if (!got || typeof got.token !== 'string' || typeof got.id !== 'string') return {state: 'off'};
           const after = await uploadHost();
           const kept = state(await ask('notesToken', {token: got.token, device: got.id, host: before && before === after ? before : null}));
-          if (kept.state === 'on') device = got.id;
-          else await action('phone_notifications_remove', {id: got.id}).catch(() => {});
+          if (kept.state !== 'on') {
+            await action('phone_notifications_remove', {id: got.id}).catch(() => {});
+            return kept;
+          }
+          device = got.id;
+          if (earlier && earlier !== got.id) await action('phone_notifications_remove', {id: earlier, replaced: true}).catch(() => {});
           return kept;
         } catch (e) { return {state: 'off'}; }
       };

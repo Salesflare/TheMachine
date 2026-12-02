@@ -77,29 +77,27 @@ public class PairingTest {
     }
 
     @Test
-    public void rePairingALegacyPhoneNeedsAFreshYesAndNeverTakesItsQueueOrCallsAlong() {
+    public void rePairingALegacyPhoneNeedsAFreshYesAndTakesItsBacklogAlong() {
         Map<String, Object> link = new HashMap<>();
         link.put("consent", NAME);
         link.put("token", TOKEN);
         link.put("machine", NAME);
-        link.put("calls", NAME);
-        link.put("calls_machine", NAME);
-        link.put("calls_after", "41");
         Pairing.of(link, NAME, ID1);
-        // a register without the app's screen just now: asked again, the old pairing and its yes go
+        // a register without the app's screen just now: asked again; the legacy pairing and its backlog stay
         assertEquals(Pairing.Kept.ASK_AGAIN, Pairing.keep(link, TOKEN2, DEVICE, NAME, SLUG, ID2, NOW));
-        assertNull(Pairing.text(link, Pairing.TOKEN));
         assertNull(Pairing.text(link, "consent"));
-        assertNull(Pairing.text(link, "calls"));
-        assertFalse(Pairing.kept(link, LINE));
-        // with the yes said on the screen: a new pairing; the legacy queue never goes to it
+        assertTrue(Pairing.kept(link, LINE));
+        // with the yes said on the screen: a new pairing, bound to the slug, and the backlog goes on to it (the same
+        // account; its Machine wasn't known to be another)
         link.put("consent", NAME);
         Pairing.said(link, "notes", NOW);
         assertEquals(Pairing.Kept.OTHER, Pairing.keep(link, TOKEN2, DEVICE, NAME, SLUG, ID2, NOW + 1000));
         Pairing p = Pairing.of(link, NAME, "unused");
-        assertFalse(p.owns(LINE));
-        assertFalse(Pairing.kept(link, LINE));
+        assertEquals("https://" + SLUG + "/" + UPLOAD, p.target(UPLOAD));
+        assertTrue(p.owns(LINE));
+        assertTrue(p.owns(Pairing.tag(ID1, LINE)));
         assertTrue(p.owns(Pairing.tag(ID2, LINE)));
+        assertTrue(Pairing.kept(link, LINE));
     }
 
     @Test
@@ -217,26 +215,30 @@ public class PairingTest {
     }
 
     @Test
-    public void aRenameKeepsASlugBoundPairingUploadingToItsSlug() {
+    public void aSignInAtAnotherNamePausesUntilThePhoneIsPairedAgainThere() {
         Map<String, Object> link = paired(NAME, SLUG, TOKEN, ID1);
-        assertFalse(Pairing.moved(link, NAME, RENAMED));
+        assertTrue(Pairing.moved(link, NAME, RENAMED)); // not taken as a rename: the caller says "pair again" once
         Pairing p = Pairing.of(link, RENAMED, "unused");
-        assertEquals("https://" + SLUG + "/" + UPLOAD, p.target(UPLOAD));
-        assertTrue(p.owns(Pairing.tag(ID1, LINE)));
+        assertNull(p.target(UPLOAD)); // nothing goes, not even to the slug
+        assertTrue(Pairing.kept(link, Pairing.tag(ID1, LINE))); // the queue stays
         assertEquals(RENAMED, Pairing.text(link, "consent"));
+        // paired again there: the same slug picks up where it stopped
+        assertEquals(Pairing.Kept.SAME, Pairing.keep(link, TOKEN2, DEVICE, RENAMED, SLUG, ID2, NOW));
+        Pairing q = Pairing.of(link, RENAMED, "unused");
+        assertEquals("https://" + SLUG + "/" + UPLOAD, q.target(UPLOAD));
+        assertTrue(q.owns(Pairing.tag(ID1, LINE)));
     }
 
     @Test
-    public void aRenameEndsALegacyPairingSoItsTokenNeverGoesToTheNewName() {
+    public void aSignInAtAnotherNamePausesALegacyPairingSoItsTokenNeverGoesThere() {
         Map<String, Object> link = new HashMap<>();
         link.put("consent", NAME);
         link.put("token", TOKEN);
         link.put("machine", NAME);
         Pairing.of(link, NAME, ID1);
         assertTrue(Pairing.moved(link, NAME, RENAMED));
-        assertNull(Pairing.text(link, Pairing.TOKEN));
-        assertNull(Pairing.of(link, RENAMED, "unused"));
-        assertEquals(RENAMED, Pairing.text(link, "consent"));
+        assertNull(Pairing.of(link, RENAMED, "unused").target(UPLOAD));
+        assertTrue(Pairing.kept(link, LINE));
     }
 
     @Test

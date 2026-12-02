@@ -311,7 +311,7 @@ class MobileShellTest(unittest.TestCase):
         pairing = (app / 'Pairing.java').read_text()
         target = re.search(r'String target\(String path\) \{.*?\n    \}', pairing, re.S)[0]
         self.assertEqual(target.count('return '), 3)
-        self.assertIn('if (auth) return null;', target)
+        self.assertIn('if (auth || paused) return null;', target)
         self.assertIn('return "https://" + host + "/" + path;', target)
         # a notification is queued for the pairing it was accepted for, and only while that one still is (at write)
         reader = (app / 'NotificationReader.java').read_text()

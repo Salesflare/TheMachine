@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 final class Pairing {
 
     static final String ID = "pairing", TOKEN = "token", DEVICE = "device", MACHINE = "machine", HOST = "upload_host",
-        BOUND = "upload_bound", AUTH = "upload_auth", EPOCH = "upload_epoch", REPAIR = "upload_repair",
+        BOUND = "upload_bound", PAUSED = "upload_paused", AUTH = "upload_auth", EPOCH = "upload_epoch", REPAIR = "upload_repair",
         LEGACY = "queue_legacy", OWN = "queue_own", SAID = "yes_said", SAID_AT = "yes_said_at";
     /** The owner's yes, per Machine address: these follow the same Machine to its new name. */
     private static final String[] YES = {"consent", "calls", "calls_machine", "calls_off"};
@@ -44,7 +44,7 @@ final class Pairing {
 
     final String id, token, machine, host, legacy;
     final Set<String> own;
-    final boolean auth;
+    final boolean auth, paused;
     final long epoch;
 
     private Pairing(Map<String, Object> link, String id, String token, String machine, String host) {
@@ -54,6 +54,7 @@ final class Pairing {
         this.host = host;
         this.own = new LinkedHashSet<>(words(link, OWN));
         this.auth = flag(link, AUTH);
+        this.paused = flag(link, PAUSED);
         this.epoch = time(link, EPOCH);
         this.legacy = text(link, LEGACY);
     }
@@ -127,10 +128,11 @@ final class Pairing {
         return hosted() && host == null;
     }
 
-    /** Where an upload to `path` goes, or null while a sign-in is under way. A hosted Machine: its slug host, bound when
-     *  paired (a legacy pairing: its name, as before); a Machine of the owner's own: its address, as given when paired. */
+    /** Where an upload to `path` goes, or null while a sign-in is under way or the pairing waits to be paired again
+     *  (paused). A hosted Machine: its slug host, bound when paired (a legacy pairing: its name, as before); a Machine of
+     *  the owner's own: its address, as given when paired. */
     String target(String path) {
-        if (auth) return null;
+        if (auth || paused) return null;
         if (host == null) return PushText.route(machine, path);
         return "https://" + host + "/" + path;
     }
@@ -144,7 +146,7 @@ final class Pairing {
      *  request; anything else ends the run, and the next one takes the link as it is then. */
     boolean fresh(Map<String, Object> link) {
         String nowHost = text(link, HOST);
-        return current(link) && !flag(link, AUTH) && epoch == time(link, EPOCH) && machine.equals(text(link, MACHINE))
+        return current(link) && !flag(link, AUTH) && !flag(link, PAUSED) && epoch == time(link, EPOCH) && machine.equals(text(link, MACHINE))
             && (host == null ? nowHost == null : host.equals(nowHost));
     }
 
@@ -219,43 +221,45 @@ final class Pairing {
     /**
      * A new token from the signed-in page, for `machine` and, for a hosted one, the slug host the cloud gave the page
      * (host). SAME: the Machine this phone was paired with: the yes, where calls stand and the queue of its pairings go
-     * on. OTHER: another Machine (or the first slug): only the yes said on the app's own screen just now goes with it,
-     * where calls stand starts afresh, and the earlier queue is never sent. ASK_AGAIN: another Machine with no yes said
-     * just now: nothing kept, the pairing before and the yes go, the app's screen asks again. REFUSED: no yes for this Machine at all, or a
-     * hosted Machine without a slug: nothing kept.
+     * on. OTHER: another Machine, or one not known yet (a legacy pairing, the first one): only the yes said on the app's
+     * own screen just now goes with it. Only a known other Machine (another slug or address than the one bound) starts
+     * where calls stand afresh and never gets the earlier queue; a legacy pairing's backlog goes on to the new one, as
+     * the owner pairs it again signed in to the same account. ASK_AGAIN: no yes said just now: nothing kept, the yes
+     * goes, the app's screen asks again (a known other Machine's pairing ends too). REFUSED: no yes for this Machine at
+     * all, or a hosted Machine without a slug: nothing kept.
      */
     static Kept keep(Map<String, Object> link, String token, String device, String machine, String host, String newId, long now) {
         boolean hosted = UploadHost.hosted(machine);
         if (hosted && !UploadHost.hostedHost(host)) return Kept.REFUSED;
         if (!linked(link, machine)) return Kept.REFUSED;
-        String bind = hosted ? host : machine;
-        boolean same = bind.equals(text(link, BOUND));
-        List<String> own;
-        if (same) {
-            own = words(link, OWN);
-            String before = text(link, ID);
-            if (before != null && !own.contains(before)) own.add(before);
-            own.add(newId);
-            while (own.size() > OWN_MAX) own.remove(0);
-        } else {
+        String bind = hosted ? host : machine, was = text(link, BOUND);
+        boolean same = bind.equals(was), other = was != null && !same;
+        if (!same) {
             List<String> kinds = saidNow(link, now);
-            if (kinds.isEmpty()) { // the pairing before ends too: its yes was for the Machine before
-                forget(link, true);
+            if (kinds.isEmpty()) {
+                if (other) forget(link, true); // the pairing before ends too (its yes was for the Machine before)
                 for (String key : YES) link.remove(key);
-                link.remove(BOUND);
                 return Kept.ASK_AGAIN;
             }
             if (!kinds.contains("notes")) link.remove("consent");
             if (kinds.contains("calls") && machine.equals(text(link, "calls"))) {
-                link.put("calls_machine", machine); // where reading stands starts afresh: none of the Machine before's
-                link.remove("calls_after");
-                link.put("calls_since", String.valueOf(PhoneCalls.since(now)));
+                if (other) { // where reading stands starts afresh: none of the Machine before's
+                    link.put("calls_machine", machine);
+                    link.remove("calls_after");
+                    link.put("calls_since", String.valueOf(PhoneCalls.since(now)));
+                }
             } else for (String key : CALLS) link.remove(key);
             link.remove("calls_off");
-            link.remove(LEGACY);
-            own = new ArrayList<>();
-            own.add(newId);
         }
+        List<String> own = new ArrayList<>();
+        if (other) link.remove(LEGACY);
+        else { // the same Machine, or one not known to be another: the backlog of its pairings goes on
+            own = words(link, OWN);
+            String before = text(link, ID);
+            if (before != null && !own.contains(before)) own.add(before);
+        }
+        own.add(newId);
+        while (own.size() > OWN_MAX) own.remove(0);
         link.put(TOKEN, token);
         link.put(DEVICE, device);
         link.put(MACHINE, machine);
@@ -264,7 +268,7 @@ final class Pairing {
         link.put(OWN, String.join(" ", own));
         if (hosted) link.put(HOST, host);
         else link.remove(HOST);
-        for (String key : new String[] {"ended", "batch", REPAIR, SAID, SAID_AT}) link.remove(key);
+        for (String key : new String[] {"ended", "batch", REPAIR, PAUSED, SAID, SAID_AT}) link.remove(key);
         return same ? Kept.SAME : Kept.OTHER;
     }
 
@@ -272,7 +276,7 @@ final class Pairing {
      *  queue with it; when ended, the yes to calls and where reading them stood too (the calls screen asks again). The
      *  Machine it was bound to stays: pairing that one again needs no new yes. */
     static void forget(Map<String, Object> link, boolean ended) {
-        for (String key : new String[] {TOKEN, MACHINE, "batch", "calls_off", ID, HOST, REPAIR, LEGACY, OWN}) link.remove(key);
+        for (String key : new String[] {TOKEN, MACHINE, "batch", "calls_off", ID, HOST, REPAIR, PAUSED, LEGACY, OWN}) link.remove(key);
         if (ended) {
             for (String key : CALLS) link.remove(key);
             link.put("ended", Boolean.TRUE);
@@ -286,17 +290,18 @@ final class Pairing {
     }
 
     /**
-     * The saved hosted Machine at another hosted name (its page loaded there, or a sign-in there). The owner's yes
-     * follows the address. A pairing bound to a slug goes on uploading there, whatever the name now shows. A legacy one,
-     * which uploads to its name, ends: its token never goes to the new name (true: the caller clears the rest).
+     * The saved hosted Machine at another hosted name (a sign-in there, or its page loaded there): perhaps a rename,
+     * perhaps another Machine, so it isn't taken as either. The owner's yes follows the address; the pairing and its
+     * queue stay, but nothing goes until the phone is paired again there (paused; true: the caller says so once). The
+     * same slug then picks up where it stopped (keep).
      */
     static boolean moved(Map<String, Object> link, String from, String to) {
         if (from == null || to == null || from.equals(to)) return false;
         for (String key : YES) if (from.equals(text(link, key))) link.put(key, to);
         if (!from.equals(text(link, MACHINE))) return false;
         link.put(MACHINE, to);
-        if (text(link, TOKEN) == null || text(link, HOST) != null) return false;
-        forget(link, false);
+        if (text(link, TOKEN) == null) return false;
+        link.put(PAUSED, Boolean.TRUE);
         link.put(REPAIR, Boolean.TRUE);
         return true;
     }
