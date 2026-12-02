@@ -203,7 +203,8 @@ SHARE_VERDICTS = ('client (a real conversation with a customer, prospect or part
 # follow-up") tells them nothing, and each teammate's Machine writes its own, so the clearest is the one shown.
 SHARE_LINE = ('line is one short line of what happened in it, for teammates reading that person\'s timeline: who did '
               'what, by first name, concretely ("Lee asked for the renewal quote", "Sam closed Lee\'s account recovery '
-              'request"), in your own words, never quoted text and never only what kind of conversation it is.')
+              'request"), in your own words, never quoted text and never only what kind of conversation it is. Name who '
+              'did it, the owner too; never "You".')
 
 
 def share_history_prompt(run_id, pages, share_groups=()):

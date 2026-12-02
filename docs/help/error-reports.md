@@ -14,12 +14,12 @@ When something in The Machine breaks, your Machine sends our team a short, anony
 
 Only this, per kind of error:
 
-- the kind of error, like `KeyError`;
-- its message with anything specific taken out: numbers, ids, quoted text, email addresses, links, file paths, keys and any word that could be a name;
+- the kind of error, like `KeyError`, and for an error in The Machine's own service the step that ran into it;
+- for a sync or the app's page, its message with anything specific taken out: numbers, ids, quoted text, email addresses, links, file paths, keys and any word that could be a name. An error in the service itself sends no message at all;
 - where in The Machine's own code it happened, never a folder on your computer;
 - the app version, how often it happened, and when first and last.
 
-For example: `IndexError`, `list index out of range`, at `machine/faults.py:fault_event:246`, version `05b17ee6ac79`, 1 time.
+For example: `IndexError.fault_event`, at `machine/faults.py:fault_event:246`, version `05b17ee6ac79`, 1 time.
 
 ## What never goes
 

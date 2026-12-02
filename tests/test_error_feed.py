@@ -356,7 +356,19 @@ class Sources(Base):
             log.record(error, 'review')
         with store.connect() as db:
             row = db.execute('SELECT source,kind,message,location,version FROM error_feed').fetchone()
-        self.assertEqual(tuple(row)[:3], ('service', 'KeyError', '"…"'))
+        # a fixed id: the step that caught it, never the error's words nor the log's
+        self.assertEqual(tuple(row)[:3], ('service', 'KeyError.test_service_errors_come_through_the_fault_log', ''))
+
+        def review_step():
+            try:
+                {}['Sam Lee']
+            except KeyError as error:
+                log.record(error, 'review Sam Lee')
+        review_step()
+        with store.connect() as db:
+            kinds = sorted(r[0] for r in db.execute('SELECT kind FROM error_feed'))
+            self.assertNotIn('Sam', json.dumps([list(r) for r in db.execute('SELECT * FROM error_feed')]))
+        self.assertEqual(kinds, ['KeyError.review_step', 'KeyError.test_service_errors_come_through_the_fault_log'])
         self.assertTrue(row['location'].startswith('tests/test_error_feed.py:test_service_errors_come_through_the_fault_log:'), row['location'])
 
     def test_a_failed_sync_names_the_service_only(self):

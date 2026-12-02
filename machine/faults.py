@@ -42,13 +42,15 @@ FAULT_STEPS = (3, 10, 30, 100, 300, 1000)
 EXTERNAL_ERRORS = (SourceError, OSError, subprocess.TimeoutExpired, sqlite3.OperationalError, KeyboardInterrupt, SystemExit)
 
 
-def fault_frames(tb, root=APP_ROOT):
+def fault_frames(tb, root=APP_ROOT, keep=8):
+    """This code's frames of a traceback, outermost first, the innermost `keep` of them (None: all): file, line and
+    function only, never values."""
     frames = []
     for frame in traceback.extract_tb(tb):
         path = Path(frame.filename).resolve()
         if path.is_relative_to(root) and 'site-packages' not in path.parts:
             frames.append({'file': str(path.relative_to(root)), 'line': frame.lineno, 'function': frame.name})
-    return frames[-8:]
+    return frames[-keep:] if keep else frames
 
 
 def fault_where(error):
@@ -207,6 +209,9 @@ class FaultLog(logging.Handler):
         self.record(error, re.sub(r'\s*\S*%[sdr]\S*', '', str(record.msg)).strip())
 
     def record(self, error, location):
+        """Keep an error of this code: here as a fault (location: where, in the log call's words), and in the error
+        reports as a fixed id only: its type and the step that caught it (the outermost of this code's frames), where
+        it was raised, never the error's text nor the log's (either can carry a message's or an answer's words)."""
         try:
             if error is None or isinstance(error, EXTERNAL_ERRORS):
                 return
@@ -217,7 +222,9 @@ class FaultLog(logging.Handler):
             fingerprint = hashlib.sha256(json.dumps([kind] + [[f['file'], f['function']] for f in frames[-3:]]).encode()).hexdigest()[:16]
             self.store.record_fault(fingerprint, kind, frames, location[:120], self.version, fault_message(error), fault_origin(error))
             if hasattr(self.store, 'record_error'):  # and a signature for the error reports (error_feed.py)
-                self.store.record_error('service', kind, str(error), frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
+                step = fault_frames(error.__traceback__, self.root, keep=None)[0]['function']
+                stepped = f'{kind}.{step}' if error_feed.KIND.fullmatch(f'{kind}.{step}') else kind
+                self.store.record_error('service', stepped, '', frames[-1]['file'], frames[-1]['function'], frames[-1]['line'])
         except Exception:
             pass  # recording an error must never cause one
 

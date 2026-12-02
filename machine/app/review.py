@@ -13,7 +13,6 @@ from pathlib import Path
 
 import embeddings
 import enrichment
-import error_feed
 import fleet
 import fleet_reviews
 import graph
@@ -708,6 +707,54 @@ class ReviewApp:
         result = receipt.get('status', 'unavailable')
         if result == 'admitted' and request.get('_memory'):  # what the admitted start read of what was learned
             memory_use.record(self.store, 'review', request['_memory'], run['run_id'])
+        # The run's record, log lines and error reports of its end (notes): after its state is saved and its claim given
+        # back, so none of them can leave the run starting or the claim running. One that fails is reported by its
+        # type and place only.
+        notes = []
+        result = self.review_end(run, result, receipt, batch, offered_edits, expired, action, stamp, notes)
+        for note in notes:  # only once the run's end is saved: review_end raising runs none of them
+            try:
+                note()
+            except Exception as error:  # noqa: BLE001 (best effort: the run's end is saved already)
+                self.review_note_failed(error)
+        return result
+
+    def review_note_failed(self, error):
+        """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""
+        self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
+
+    def review_read(self, read, default, notes):
+        """What a run's end reads to decide (the AI's health, a split, a count), or `default` when the read fails: a
+        read never keeps the run's end from being saved. Its failure is noted (review_note_failed)."""
+        try:
+            return read()
+        except Exception as error:  # noqa: BLE001
+            notes.append(lambda failed=error: self.review_note_failed(failed))  # `error` is gone after the except
+            return default
+
+    def review_agent_progress(self, db, run_id):
+        """An agent turn's end: batching comes back only when it made progress on a claim (finished one) or no claim is
+        left unfinished; a claim done is no longer counted as failing batched (batch_review_on)."""
+        done = {r[0] for r in db.execute("SELECT id FROM analyses WHERE owner_run=? AND status='complete'", (run_id,))}
+        open_ = {r[0] for r in db.execute("SELECT id FROM analyses WHERE status IN ('running','retryable')")}
+        fails = self.__dict__.get('_batch_fails', {})
+        for claim in [c for c in fails if c not in open_]:
+            fails.pop(claim)
+        if done or not open_:
+            self.__dict__.pop('_batch_agent_next', None)
+
+    def review_stamp(self, run_id, error):
+        with self.store.connect() as db:
+            run_stamp.models(db, run_id, REVIEW_SESSION_PREFIX + run_id, self.config.get('agent_db') or AGENT_DB, now())
+            run_stamp.failed(db, run_id, error)
+
+    def review_recheck(self):
+        with self.store.connect() as db:
+            model_check.ask_recheck(db)
+
+    def review_end(self, run, result, receipt, batch, offered_edits, expired, action, stamp, notes):
+        """review_step's end: the run's state as the receipt says, saved in one transaction; what to log and report
+        goes into notes, which review_step runs after it."""
         with self.store.connect() as db:
             if result == 'admitted':
                 self.background_started()
@@ -716,26 +763,26 @@ class ReviewApp:
                 db.execute("UPDATE review_runs SET status='running',updated_at=?,error=NULL,error_phase=NULL,retry_at=NULL,unavailable_since=NULL WHERE run_id=?", (now(), run['run_id']))
             elif result in REVIEW_TERMINAL:
                 getattr(self, 'model_usage_wake', threading.Event()).set()  # read the limits again after a run
-                if batch is None and result != 'ok' and batched_run(db, run['run_id']):
+                if batch is None and result != 'ok' and self.review_read(lambda: batched_run(db, run['run_id']), True, notes):
                     self._batch_agent_next = True  # a batched run lost mid-run (the service stopped): next, an agent turn
-                elif batch is None:  # an agent turn ended, as it went: the next run may be batched again (batch_review.py)
-                    self.__dict__.pop('_batch_agent_next', None)
+                elif batch is None:  # an agent turn ended: the next run may be batched again once it made progress
+                    self.review_read(lambda: self.review_agent_progress(db, run['run_id']), None, notes)
                 # A review that still ends with NO_REPLY (older instructions, or a model that says it anyway): on a CLI
                 # runtime (Claude Code) OpenClaw fails that silent ending as an empty response, after the work: a run
                 # whose batch finish_analysis saved is a finished review.
-                if result == 'error' and receipt.get('silent_end') and db.execute(
+                if result == 'error' and receipt.get('silent_end') and self.review_read(lambda: db.execute(
                         "SELECT 1 FROM analyses WHERE owner_run=? AND owner_session=? AND status='complete' LIMIT 1",
-                        (run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'])).fetchone():
+                        (run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'])).fetchone(), None, notes):
                     result = 'ok'
                 fallback = {'error':'runtime_error','timed_out':'runtime_timeout','aborted':'runtime_aborted','lost':'runtime_lost'}
                 error = (receipt.get('error') if receipt.get('error') in REVIEW_FAILURES else fallback.get(result)) if result!='ok' else None
                 phase = (receipt.get('error_phase') if receipt.get('error_phase') in REVIEW_FAILURE_PHASES else 'runtime') if error else None
                 # A first look's pass whose batch was saved is finished, whatever the runtime said after it (2026-10-27:
                 # a 9-hour first look). Its error code still goes to the error reports and the log.
-                status = 'ok' if error and self.store.first_look_run(run['run_id'], db) and self.store.review_batch_saved(db, run['run_id']) else result
+                status = 'ok' if error and self.review_read(lambda: self.store.first_look_run(run['run_id'], db) and self.store.review_batch_saved(db, run['run_id']), False, notes) else result
                 # A run lost in a Gateway restart whose review OpenClaw's restart recovery then finished in the same session
                 # (service_run): every batch it claimed is saved. The review didn't die: no failure, no error report.
-                resumed = result == 'lost' and self.store.review_batch_saved(db, run['run_id'])
+                resumed = result == 'lost' and self.review_read(lambda: self.store.review_batch_saved(db, run['run_id']), False, notes)
                 status = 'ok' if resumed else status
                 # Refused for its size (here or by the model's context): the next run, a minute or so later, is smaller
                 if error == 'prompt_too_long' or receipt.get('reason') == 'context_overflow':
@@ -744,43 +791,44 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one failed
-                run_stamp.models(db, run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'], self.config.get('agent_db') or AGENT_DB, now())
-                run_stamp.failed(db, run['run_id'], error)
+                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # failed; after the run's end is saved, like the reports below
+                notes.append(lambda: self.review_stamp(run['run_id'], error))
                 # Terminal runtime proof makes its unfinished claim immediately
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).
                 # Only while the AI answers its check: a failure while it doesn't (a sign-in gone) is the AI's, not the batch's.
                 reason = receipt.get('reason') if receipt.get('reason') in REVIEW_REASONS else None
-                on_batch = status != 'ok' and review_split.batch_failure(error, reason) and model_check.answering(db)
+                on_batch = status != 'ok' and review_split.batch_failure(error, reason) and self.review_read(lambda: model_check.answering(db), False, notes)
                 db.execute("UPDATE analyses SET status='retryable',last_error=coalesce(last_error,'run_interrupted'),error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
                            (now(), int(on_batch), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if resumed:
-                    LOG.info('review runtime outcome=lost resumed=ok')
+                    notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':
                     # The plan's usage limit: an expected state, not an error. Its batch goes back (above) and the next
                     # review waits for the reset (note_usage_limit, background_pause), like the rest of the background work.
-                    LOG.info('review paused for the usage limit')
+                    notes.append(lambda: LOG.info('review paused for the usage limit'))
                 elif error:
                     # The error reports: its error code with its reason, and its phase with what follows, all from fixed
                     # lists (error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing
                     # ("retry chunk": its next run takes half the batch; words error_words.py keeps, like the cloud's copy)
                     # A sign-in the AI can't use is the owner's to fix (SIGNIN_REASONS): left out, like the usage limit above.
-                    after = 'retry chunk' if on_batch and review_split.splitting(db.execute(
-                        'SELECT failures FROM analyses WHERE owner_run=? AND status=? LIMIT 1', (run['run_id'], 'retryable')).fetchone()) else 'retry'
+                    after = 'retry chunk' if on_batch and self.review_read(lambda: review_split.splitting(db.execute(
+                        'SELECT failures FROM analyses WHERE owner_run=? AND status=? LIMIT 1', (run['run_id'], 'retryable')).fetchone()), False, notes) else 'retry'
                     if reason not in SIGNIN_REASONS:
-                        error_feed.record(db, 'review', error + ('.' + reason if reason else ''), f'{phase or "runtime"} {after}', 'assistant.py', 'review_step',
-                                          None, self.store.code_version)
+                        kind = error + ('.' + reason if reason else '')
+                        notes.append(lambda: self.store.record_error('review', kind, f'{phase or "runtime"} {after}', 'assistant.py', 'review_step'))
                     # A generic runtime error may be a sign-in that lapsed since the AI's last check passed: checked again,
                     # so it shows with the provider's words, and its comeback restarts the reviews (model_check.py). A
                     # limit or a dropped connection says what it is already. A failure on the batch itself is checked too:
                     # only an AI that answers lets review_split set a signal aside.
                     if error == 'runtime_error' or on_batch:
-                        model_check.ask_recheck(db)
-                    saved = db.execute("SELECT count(*) FROM analyses WHERE owner_run=? AND owner_session=? AND status='complete'",
-                                       (run['run_id'],REVIEW_SESSION_PREFIX+run['run_id'])).fetchone()[0]
-                    LOG.warning('review runtime outcome=%s error=%s phase=%s saved_claims=%s' + (' reason=%s' if reason else '') + (' counted=ok' if status == 'ok' else ''),
-                                result, error, phase, saved, *([reason] if reason else []))
+                        notes.append(self.review_recheck)
+                    saved = self.review_read(lambda: db.execute("SELECT count(*) FROM analyses WHERE owner_run=? AND owner_session=? AND status='complete'",
+                                                                (run['run_id'], REVIEW_SESSION_PREFIX + run['run_id'])).fetchone()[0], None, notes)
+                    line = ('review runtime outcome=%s error=%s phase=%s saved_claims=%s' + (' reason=%s' if reason else '') + (' counted=ok' if status == 'ok' else ''),
+                            result, error, phase, saved, *([reason] if reason else []))
+                    notes.append(lambda: LOG.warning(*line))
                 result = status
             elif result == 'absent':
                 # Its turn is gone from its session and nothing else runs there: a Gateway restart. OpenClaw's restart

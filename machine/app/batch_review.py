@@ -10,8 +10,9 @@ suggest, looks_handled, promise (a refund too), remember_fact, handoff_on_it, gr
 finish_analysis, each under the run's stamp (run_stamp.bound), so dedupe, the newer-message and automated-mail checks,
 Work or Personal, Work Fleet sharing, the proposal log and the run record stay the one place they are. What a check
 told back goes to the model in at most FOLLOW_UPS short calls more, with the newer messages it names. An answer entry
-in the wrong shape is told back too, never a reason to fail the run; a team verdict shared_graph.judge can't take is
-left out (the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
+in the wrong shape is told back too, never a reason to fail the run, apart from moves and team entries (MalformedAnswer:
+the finish would mark their messages reviewed without them); a team verdict shared_graph.judge can't take is left out
+(the thread stays the owner's). A to-do still refused before its save when the follow-ups end defers its
 messages, never the batch's others; a failed save is held back by finish_analysis without a deferral. Signals the
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
@@ -44,6 +45,7 @@ import run_record
 import run_stamp
 import shared_graph
 from machine import model_reply
+from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import batch_prompt, follow_up, instructions
 from machine.store.review import REVIEW_SESSION_PREFIX
@@ -61,6 +63,7 @@ CALL_TIMEOUT = 300
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
 FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
+BATCH_FAILS = 2      # batched runs in a row that failed on one claim: that claim goes to agent turns until it is done
 clock = time.monotonic
 
 
@@ -73,6 +76,8 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
+# A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
+STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
@@ -160,6 +165,47 @@ def batch_spent(db, run_id, used, at):
         LOG.error('batch review error=%s at=tokens', type(error).__name__)
 
 
+def failed_at(error):
+    """Where a failed run's error was raised, as frames of The Machine's own code (fault_frames: file, line, function,
+    never values): (the innermost one, the deepest one in this file: the run's step that called it). None for one
+    that isn't there."""
+    try:
+        frames = fault_frames(error.__traceback__, keep=None)
+    except Exception:  # noqa: BLE001 (reporting a failure must never cause one)
+        return None, None
+    here = [f for f in frames if f['file'] == 'machine/app/batch_review.py']
+    return (frames[-1] if frames else None), (here[-1] if here else None)
+
+
+def place(frame):
+    return f"{frame['file']}:{frame['line']}:{frame['function']}" if frame else '-'
+
+
+class MalformedAnswer(ValueError):
+    """An answer whose moves (stages) or team entries are in a shape finish_analysis can't be trusted with: the run
+    fails (batch_failed) and the next run, an agent turn, reviews its claim, instead of a finish that would mark those
+    messages reviewed without them."""
+
+
+def message_id(value):
+    """A message id as an answer may give it: a number, or ASCII digits as text (str.isdigit() also passes "\u00b9")."""
+    return (isinstance(value, int) and not isinstance(value, bool) and value >= 0) or (
+        isinstance(value, str) and re.fullmatch(r'[0-9]{1,18}', value) is not None)
+
+
+def malformed(answer):
+    """The key of the answer's moves (stages) or team entries when they aren't a list of objects, each with a message
+    id and its text fields as text; None when they are (or are left out)."""
+    for key, text in (('stages', STAGE_TEXT), ('team', ('share', 'line', 'group'))):
+        value = answer.get(key)
+        if value is None or value == []:
+            continue
+        if not isinstance(value, list) or any(not isinstance(e, dict) or not message_id(e.get('event_id'))
+                                              or any(e.get(k) is not None and not isinstance(e[k], str) for k in text) for e in value):
+            return key
+    return None
+
+
 class Answers:
     """What a run's answers say for finish_analysis, gathered over its calls: later answers add to earlier ones."""
 
@@ -170,6 +216,8 @@ class Answers:
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
 
     def add(self, answer, batch):
+        if malformed(answer):  # before anything is left out: the key only, never the answer's text
+            raise MalformedAnswer(malformed(answer))
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
             for entry in entries(answer, key):
                 if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
@@ -206,8 +254,11 @@ class BatchReviewApp:
     ACTIONS = {}  # no actions: App.review_step runs it
 
     def batch_review_on(self):
-        """Batched, unless the last batched run failed: then one agent turn first, which resumes its claim."""
-        return not self.__dict__.get('_batch_agent_next')
+        """Batched, unless the last batched run failed: then agent turns, the first of which resumes its claim, until
+        one makes progress on a claim (review_end); and while a claim failed BATCH_FAILS batched runs in a row, until
+        it is done. Nothing is marked reviewed by this: the claim stays the agent turns' to finish."""
+        return not self.__dict__.get('_batch_agent_next') and all(
+            n < BATCH_FAILS for n in self.__dict__.get('_batch_fails', {}).values())
 
     def batch_review_model(self, request):
         """(model ref, thinking) for the calls: a first look's fallback (App.first_look_model), the fallback that carries
@@ -240,6 +291,7 @@ class BatchReviewApp:
         error that escaped would leave the run starting and its claim running, and the next run batched again."""
         run_id = run['run_id']
         sent, used = None, []  # what the calls used, also those of a run that failed after them
+        self.__dict__.pop('_batch_claim', None)
         try:
             model = self.batch_review_model(request)
             started = now()
@@ -259,20 +311,35 @@ class BatchReviewApp:
                     batch_spent(db, run_id, used, now())
         except Exception as error:  # noqa: BLE001 (the record failing must not leave the run starting)
             receipt = self.batch_failed(error)
+        if receipt.get('status') == 'ok':  # its claim finished batched: no failures in a row left on it
+            self.__dict__.get('_batch_fails', {}).pop(self.__dict__.pop('_batch_claim', None), None)
         return receipt
 
     def batch_failed(self, error):
-        """A batched run that failed: its error's type to the log and the error reports, the next run an agent turn
-        (which resumes the claim), and the error receipt review_step ends the run with."""
-        kind = type(error).__name__
-        LOG.warning('batch review error=%s', kind)
-        self._batch_agent_next = True
+        """A batched run that failed: its error's type and where it was raised (failed_at) to the log and the error
+        reports, the next run an agent turn (which resumes the claim), and the error receipt review_step ends the run
+        with. Never the error's message or arguments: they can carry a message's text or the model's answer."""
+        self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
+        claim = self.__dict__.pop('_batch_claim', None)
+        if claim:  # its claim's batched failures in a row (batch_review_on)
+            fails = self.__dict__.setdefault('_batch_fails', {})
+            fails[claim] = fails.get(claim, 0) + 1
         try:
+            kind = type(error).__name__
+            inner, step = failed_at(error)
+            LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
+            inner = inner or {'file': 'machine/app/batch_review.py', 'function': 'batch_review', 'line': None}
+            # the run's step that called it is in the signature (the kind): fixed names of this code, never values
+            kind = 'BatchReview.' + kind + ('.' + step['function'] if step else '')
             with self.store.connect() as db:
-                error_feed.record(db, 'review', 'BatchReview.' + kind, 'batched run failed, next run is an agent turn',
-                                  'machine/app/batch_review.py', 'batch_review', None, self.store.code_version)
+                error_feed.record(db, 'review', kind if error_feed.KIND.fullmatch(kind) else 'BatchReview.Error',
+                                  'batched run failed, next run is an agent turn', inner['file'], inner['function'],
+                                  inner['line'], self.store.code_version)
         except Exception as feed_error:  # noqa: BLE001 (the report is best effort; the receipt still ends the run)
-            LOG.warning('batch review error report failed error=%s', type(feed_error).__name__)
+            try:
+                LOG.warning('batch review error report failed error=%s', type(feed_error).__name__)
+            except Exception:  # noqa: BLE001 (a log that fails too: the receipt still ends the run)
+                pass
         return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
 
     def batch_review_claim(self, run_id, session, model, parts, extras, used=None):
@@ -283,6 +350,7 @@ class BatchReviewApp:
         claim = self.action('begin_analysis', {'account_ids': accounts, 'limit': 120, **host})
         if claim.get('busy') or not claim.get('analysis_id'):
             return {'status': 'ok'}  # nothing to claim, or another review's claim runs: as an agent turn ends then
+        self._batch_claim = claim['analysis_id']  # whose failure batch_failed counts
         views = list(claim.get('events') or ())
         for page in range(1, int(claim.get('pages') or 1)):
             offset = 0
