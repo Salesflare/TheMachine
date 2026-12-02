@@ -718,27 +718,63 @@ class Calls(Base):
                 db.execute(f"UPDATE ai_connections SET {', '.join(k + '=?' for k in narrower)}", tuple(narrower.values()))
             second, new = self.sign_in_at(back, level='draft', area='both')
             self.assertEqual(self.call(old['access_token'], 'ping')[0], 401, narrower)
-            self.assertIn(refresh(first, old), (400, 401), narrower)  # 401: its registration went with its last sign-in
+            self.assertEqual(refresh(first, old), 400, narrower)
             self.assertFalse(self.tool(new['access_token'], 'list_todos')[0])
             with self.db() as db:
-                self.assertIsNone(ai_access.client(db, first['client_id']), narrower)  # nothing left to keep it for
                 saved = json.loads(db.execute('SELECT saved FROM ai_folded ORDER BY rowid DESC LIMIT 1').fetchone()[0])
             self.assertEqual(len(saved['tokens']), 2, narrower)  # what it had is kept in ai_folded
+            # The account sends that AI account through the same registration forever: it can sign in again
+            again = self.sign_in_with(first, back)
+            self.assertFalse(self.tool(again['access_token'], 'list_todos')[0], narrower)
         on = {'level': 'draft', 'area': 'both', 'messages': 1, 'expires_at': '2999-01-01T00:00:00+00:00'}
         self.assertTrue(ai_access._covers(on, on))
         self.assertTrue(ai_access._covers(on, {**on, 'level': 'read', 'area': 'work', 'messages': 0}))
         for less in ({'messages': 0}, {'level': 'read'}, {'area': 'personal'}, {'level': 'off'}, {'expires_at': '2020-01-01'}):
             self.assertFalse(ai_access._covers({**on, **less}, on), less)
 
-    def test_a_folded_registration_goes_once_its_last_sign_in_ends(self):
+    def sign_in_with(self, client, uri, level='draft'):
+        """The consent and the token for a registration made earlier (the account reuses one per AI account)."""
+        verifier, challenge = pkce()
+        back = self.app.ai_consent_post({'client_id': client['client_id'], 'redirect_uri': uri, 'state': 'st', 'code_challenge': challenge,
+                                         'scope': 'read', 'level': level, 'area': 'both', 'expiry': '30d', 'choice': 'connect'})
+        code = urllib.parse.parse_qs(urllib.parse.urlsplit(back).query)['code'][0]
+        status, tokens = self.token({'grant_type': 'authorization_code', 'code': code, 'redirect_uri': uri,
+                                     'client_id': client['client_id'], 'code_verifier': verifier})
+        self.assertEqual(status, 200, tokens)
+        return tokens
+
+    def test_a_folded_registration_stays_while_its_app_has_a_connection(self):
         back = ai_access.OFFICIAL_CALLBACK + 'claude'
         first, old = self.sign_in_at(back)
-        self.sign_in_at(back)
+        second, _ = self.sign_in_at(back)
+        self.sign_in_at(ai_access.OFFICIAL_CALLBACK + 'chatgpt')  # another app's connection keeps nothing of Claude's
         with self.db() as db:
             self.assertIsNotNone(ai_access.client(db, first['client_id']))  # still signed in
         with patch.object(ai_access, '_now', return_value=ai_access._now() + dt.timedelta(days=31)), self.db() as db:
             ai_access.prune(db)  # its tokens ended with the 30-day connection
-            self.assertIsNone(ai_access.client(db, first['client_id']))
+            self.assertIsNotNone(ai_access.client(db, first['client_id']))  # the account still sends that AI account here
+        self.sign_in_with(first, back)  # and it signs in again: the earlier connection folds into this one
+        with self.db() as db:
+            self.assertIsNotNone(ai_access.client(db, second['client_id']))
+            ai_access.remove(db, db.execute("SELECT id FROM ai_connections WHERE name='Claude'").fetchone()[0])
+            self.assertIsNone(ai_access.client(db, first['client_id']))  # the app's last connection gone: all of them go
+            self.assertIsNone(ai_access.client(db, second['client_id']))
+            self.assertEqual(len(ai_access.connections(db)), 1)
+
+    def test_connections_set_to_off_before_now_lose_their_sign_ins_at_start(self):
+        client, tokens = self.signed_in()
+        with self.db() as db:  # as an older release left it: Off from Change kept its sign-ins
+            cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
+            db.execute("UPDATE ai_connections SET level='off' WHERE id=?", (cid,))
+            db.execute("INSERT INTO ai_codes(hash,connection_id,client_id,redirect_uri,challenge,expires_at) VALUES('h',?,'c','u','x','2999-01-01')", (cid,))
+            db.execute("INSERT INTO ai_event_subs(id,connection_id,name,args,url,secret,since,expires_at,created_at) VALUES('s',?,'todo.created','{}','https://hooks.example.test/cb','x',0,'2999-01-01','2026-01-01')", (cid,))
+            ai_access.ensure(db)
+            left = [db.execute(f'SELECT count(*) FROM {t} WHERE connection_id=?', (cid,)).fetchone()[0] for t in ('ai_tokens', 'ai_codes', 'ai_event_subs')]
+            ai_access.ensure(db)  # a second start finds nothing
+        self.assertEqual(left, [0, 0, 0])
+        self.app.action('ai_change', {'id': cid, 'level': 'draft'}, owner_dashboard=True)
+        self.assertEqual(self.call(tokens['access_token'], 'ping')[0], 401)
+        self.assertEqual(self.token({'grant_type': 'refresh_token', 'refresh_token': tokens['refresh_token'], 'client_id': client['client_id']})[0], 400)
 
     def test_direct_and_unverified_ais_are_never_folded(self):
         for uri in (CLAUDE, CLAUDE, ai_access.OFFICIAL_CALLBACK + 'other', ai_access.OFFICIAL_CALLBACK + 'other'):

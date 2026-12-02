@@ -89,7 +89,7 @@ It still can't send anything, and its changes show in **Activity** with **Undo**
 
 ## In Settings
 
-Open **Settings**, **Apps** to see each AI that connected, once, with its access, area, end date and last use. **Messages** turns on and off right there. Press **Change** to change its access, its area or how long it lasts. The next call uses it. Access **Off** also ends every sign-in, so the AI signs in again after you turn it back on.
+Open **Settings**, **Apps** to see each AI that connected, once, with its access, area, end date and last use. **Messages** turns on and off right there. Press **Change** to change its access, its area or how long it lasts. The next call uses it. Access **Off** also ends every sign-in, so the AI signs in again after you turn it back on. A key keeps working once it's on again.
 
 **Activity** lists every call, refused ones too. **Turn off now** pauses it: every sign-in ends, its history stays. **Remove** takes it away with its history.
 

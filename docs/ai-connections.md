@@ -80,8 +80,10 @@ your address** with **Set up** ([Pairing](#pairing)) or the address's state, whi
 Each AI that connects is one connection, with:
 
 - **Access**: Off, Read, or Read & edit (stored as `draft`, its old name). Changed in Settings at any time: the next
-  call uses it, nothing reconnects. Off also ends its sign-ins, codes and event subscriptions, as **Turn off now**
-  does: turned on again, the AI signs in again.
+  call uses it. Between Read and Read & edit nothing reconnects. Off ends its sign-ins, codes and event
+  subscriptions, as **Turn off now** does, so once turned on again the AI signs in again; the row says so
+  ("signs in again when turned on"). A key is kept on the connection itself and works again once it is on. Connections
+  set to Off before this rule have theirs ended at start (`ensure`).
 - **Area**: Work, Personal or both (the choice shows only when the Machine has both). As on to-dos
   (`suggestion_scope`): to-dos by their accounts, promises in the area the review placed them, else by their account
   (`row_sides.promise_side`, `App.ai_promise_ok`), people by their side in the Graph, organizations,
@@ -109,8 +111,9 @@ after what it had is kept in `ai_folded`. Its sign-ins keep working, now under t
 never past its end: the same app signed in from a second place (another account of it, another device) stays
 connected instead of dropping at its next refresh. That holds only when the earlier one was on, not expired, and
 allowed at least the approved access, area and Messages (`ai_access._covers`); otherwise its sign-ins and event
-subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go; its registration goes once its last sign-in
-has ended (`prune`, or **Remove**). **Turn off now** ends them all. The approved one keeps
+subscriptions end, so a fold never revives a revoked sign-in or widens one. Its unused codes go. Its registration stays while
+that app has a connection here (`_drop_unused_clients`): the account keeps sending the same AI account through the
+registration it made for it, so that account can sign in again; removing the app's last connection drops them all. **Turn off now** ends them all. The approved one keeps
 exactly the access, area, expiry and Messages the owner picked: a fold never widens or narrows it. Connections from
 before this fold once at start (`fold_duplicates`, from `ensure`): per app the one that still works and was approved
 last stays as it is. Direct and unverified AIs (`other`, the private address) never fold: two of them can be two

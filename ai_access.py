@@ -430,6 +430,12 @@ def ensure(db):
                    "CASE WHEN outcome IN (SELECT value FROM json_each(?)) THEN outcome ELSE 'other' END,id FROM ai_activity ORDER BY id",
                    (json.dumps(sorted({*TOOLS, *TOOL_WORDS})), json.dumps(sorted(OUTCOMES))))
     ai_events.ensure(db)
+    # Off ends a connection's sign-ins (change, turn_off); one set to Off before that still had them. Finds nothing
+    # once they are gone, so it runs at every start without a marker.
+    for (cid,) in db.execute("SELECT id FROM ai_connections c WHERE level='off' AND (EXISTS(SELECT 1 FROM ai_tokens t WHERE t.connection_id=c.id) "
+                             "OR EXISTS(SELECT 1 FROM ai_codes k WHERE k.connection_id=c.id) "
+                             "OR EXISTS(SELECT 1 FROM ai_event_subs s WHERE s.connection_id=c.id))").fetchall():
+        _end_sign_ins(db, cid)
     fold_duplicates(db)
 
 
@@ -697,7 +703,7 @@ def fold(db, connection_id, into_id):
     and with its access, when it allowed at least as much (_covers): the same app signed in elsewhere too (another
     account of the AI, another device) stays connected instead of dropping at its next refresh. One that was off,
     expired or narrower has its sign-ins and event subscriptions end instead, so a fold never brings a revoked session
-    back or gives one more than the owner granted it. Its registration stays while one of them lasts (prune); its
+    back or gives one more than the owner granted it. Its registration stays while the app has a connection (_drop_unused_clients); its
     unused codes go. What it had is kept in ai_folded first. The kept one's access stays exactly as approved: a fold
     never widens or narrows it."""
     row = _connection(db, connection_id)
@@ -736,9 +742,15 @@ def _covers(wide, narrow):
 
 
 def _drop_unused_clients(db):
-    """Registrations that were used once and now have no connection and no token left (folded or removed)."""
-    db.execute('DELETE FROM ai_clients WHERE used_at IS NOT NULL AND id NOT IN (SELECT client_id FROM ai_connections WHERE client_id IS NOT NULL) '
-               'AND id NOT IN (SELECT client_id FROM ai_tokens WHERE client_id IS NOT NULL)')
+    """Registrations that were used once and now have no connection and no token left (folded or removed). An official
+    app's registration stays while that app still has a connection here: the account keeps sending the same AI
+    account through the registration it made for it, so dropping it would leave that account "not registered" for
+    good. The app's last connection removed, they all go."""
+    apps = {app_key(db, r[0]) for r in db.execute("SELECT client_id FROM ai_connections WHERE kind='oauth' AND client_id IS NOT NULL")} - {None}
+    for (cid,) in db.execute('SELECT id FROM ai_clients WHERE used_at IS NOT NULL AND id NOT IN (SELECT client_id FROM ai_connections WHERE client_id IS NOT NULL) '
+                             'AND id NOT IN (SELECT client_id FROM ai_tokens WHERE client_id IS NOT NULL)').fetchall():
+        if app_key(db, cid) not in apps:
+            db.execute('DELETE FROM ai_clients WHERE id=?', (cid,))
 
 
 def fold_duplicates(db):
