@@ -15,7 +15,8 @@ from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 import model_budget
 import model_fallback
-from models import claude_plan_route, openclaw_model
+from machine.store.first_look import in_onboarding
+from models import INCLUDED, claude_plan_route, included as models_included, openclaw_model
 import pacing
 from timeutil import now
 
@@ -77,23 +78,44 @@ class ModelPacingApp:
 
     def fallback_covers(self):
         """The fallback that carries work past the main model's usage limits, when one is known to work
-        (model_fallback.py); None: the usage rules apply."""
+        (model_fallback.py); None: the usage rules apply. Included AI as a fallback is the stand-in the owner picked at a
+        limit during onboarding (the account's "Use Included AI"): it carries work only while that limit is reached
+        (limit_reached), so their own plan's rules hold as before the rest of the time."""
         try:
-            return self.fallback_health().working(self.fallback_models())
+            found = self.fallback_health().working(self.fallback_models())
         except Exception as error:  # noqa: BLE001 - the usage rules apply
             LOG.error('fallback check error=%s', type(error).__name__)
             return None
+        if found and model_budget.provider_of(found) == INCLUDED and not self.limit_reached():
+            return None
+        return found
+
+    def limit_reached(self, now_s=None):
+        """The main model's usage limit is reached now: a run ended on it (usage_limit, for this provider), or one of its
+        windows reads full."""
+        now_s, model = now_s or time.time(), openclaw_model(self.config)
+        limit = getattr(self, 'usage_limit', None)
+        return bool(limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model))) or \
+            bool(model_budget.full_windows(model_budget.for_model(getattr(self, 'model_usage', None), model), now_s))
+
+    def standin_offer(self):
+        """Whether the limit banner offers Included AI as a stand-in (the dashboard asks the account whether it offers
+        Included AI at all): a hosted Machine still onboarding (first_look.in_onboarding), its main model not Included
+        AI's, and no Included AI fallback set yet (one that is set but doesn't answer, its month's cap used, say, leaves
+        the banner as it was)."""
+        if not self.config.get('manage_url') or models_included(self.config):
+            return False
+        if any(model_budget.provider_of(m) == INCLUDED for m in self.fallback_models()):
+            return False
+        with self.store.connect() as db:
+            return in_onboarding(db)
 
     def limit_fallback(self):
         """The working fallback (a model ref) a background run goes on while the main model's usage limit is reached;
         None otherwise. OpenClaw moves only the main model to its fallbacks: a run that names a cheaper model on the
         same sign-in (background_model) has none, hit the limit again, and the next fallback check let the next one go
         (2026-11-22: reviews ended on the limit every few minutes)."""
-        now_s, model = time.time(), openclaw_model(self.config)
-        limit = getattr(self, 'usage_limit', None)
-        reached = bool(limit and limit['until'] > now_s and limit.get('provider') in (None, model_budget.provider_of(model))) or \
-            model_budget.full_windows(model_budget.for_model(getattr(self, 'model_usage', None), model), now_s)
-        return self.fallback_covers() if reached else None
+        return self.fallback_covers() if self.limit_reached() else None
 
     def paced_usage(self):
         """The main model's usage windows the usage rules go by (model_budget.for_model); None (no rules) while a
@@ -173,17 +195,24 @@ class ModelPacingApp:
 
     def model_pause(self):
         """What the dashboard's limit banner shows: a usage limit reached (which one, when it resets), else None. The
-        budget's own pauses are not shown: nothing is wrong then."""
+        budget's own pauses are not shown: nothing is wrong then. `standin`: the banner may offer Included AI until the
+        limit resets (standin_offer); `included`: Included AI is the fallback answering meanwhile."""
         found = self.background_pause(owner=True)
         if found:
-            return {'window': found['window'], 'until': found.get('until'), 'name': self.model_name()}
-        if not self.fallback_covers():
+            offer = found.get('limited') and self.standin_offer()
+            return {'window': found['window'], 'until': found.get('until'), 'name': self.model_name(), **({'standin': True} if offer else {})}
+        covered = self.fallback_covers()
+        if not covered:
             return None
         status = getattr(self, 'model_status', None) or {}
         limit = getattr(self, 'usage_limit', None)
-        if status.get('limit_reached') or (limit and limit['until'] > time.time()):  # the fallback answers meanwhile
-            return {'window': 'limit', 'until': status.get('limit_resets_at') or (limit or {}).get('until'),
-                    'name': self.model_name(), 'fallback': True}
+        included = model_budget.provider_of(covered) == INCLUDED  # it covers only while the limit is reached (fallback_covers)
+        if included or status.get('limit_reached') or (limit and limit['until'] > time.time()):  # the fallback answers meanwhile
+            until = status.get('limit_resets_at') or (limit or {}).get('until')
+            if included and not until:  # a full window, read from the plan's usage: its reset
+                until = max((w.get('reset') or 0 for w in model_budget.full_windows(model_budget.for_model(
+                    getattr(self, 'model_usage', None), openclaw_model(self.config)))), default=None) or None
+            return {'window': 'limit', 'until': until, 'name': self.model_name(), 'fallback': True, **({'included': True} if included else {})}
         return None
 
     def reset_nudge(self):

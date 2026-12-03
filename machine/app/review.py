@@ -53,7 +53,7 @@ from machine.store import review_backoff, review_pause, review_split, review_wai
 from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
-from machine.store.first_look import FIRST_ACTIONS, first_useful, first_value
+from machine.store.first_look import FIRST_ACTIONS, first_action, first_useful, first_value, in_onboarding
 from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
@@ -357,14 +357,13 @@ def first_cards_report(db, accounts=(), current=None):
     out['first_card_at'] = first[0] if first[0] and first[0] >= since else None
     shown = marks.get('first_card_shown')
     out['first_card_shown_at'] = shown and shown[0]
-    acted = rows("SELECT choice,created_at FROM decisions WHERE source IN ('dashboard','telegram') AND created_at>=? AND choice IN ("
-                 + ','.join('?' for _ in FIRST_ACTIONS) + ') ORDER BY created_at LIMIT 1', (since, *FIRST_ACTIONS))
-    out['first_action_at'], out['first_action'] = (acted[0][1], FIRST_ACTIONS[acted[0][0]]) if acted else (None, None)
+    acted = first_action(db, since)
+    out['first_action_at'], out['first_action'] = (acted[1], FIRST_ACTIONS[acted[0]]) if acted else (None, None)
+    # Still onboarding (first_look.in_onboarding): the account's setup page offers Included AI at a usage limit only then
+    out['onboarding'] = in_onboarding(db, current)
     # The first approved one (Do it, Send, Mark done): a Not needed before it doesn't count as getting something done
-    approved = [c for c, a in FIRST_ACTIONS.items() if a != 'dismiss']
-    acted = rows("SELECT choice,created_at FROM decisions WHERE source IN ('dashboard','telegram') AND created_at>=? AND choice IN ("
-                 + ','.join('?' for _ in approved) + ') ORDER BY created_at LIMIT 1', (since, *approved))
-    out['first_approved_at'], out['first_approved'] = (acted[0][1], FIRST_ACTIONS[acted[0][0]]) if acted else (None, None)
+    acted = first_action(db, since, tuple(c for c, a in FIRST_ACTIONS.items() if a != 'dismiss'))
+    out['first_approved_at'], out['first_approved'] = (acted[1], FIRST_ACTIONS[acted[0]]) if acted else (None, None)
     # When the first to-do the owner went on to approve showed up (first_useful): the "time to the first useful to-do"
     out['first_useful_at'] = first_useful(db, since) if out['first_approved_at'] else None
     out.update(first_value(db, marks, since))
