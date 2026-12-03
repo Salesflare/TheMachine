@@ -1,34 +1,46 @@
 ---
 title: ChatGPT
 area: connections
-summary: ChatGPTでログインしてChatGPTのプランでMachineを動かし、ChatGPTのスキルをインポートできます。
+summary: ChatGPTでログインすると、自分のChatGPTプランでMachineを使い、ChatGPTのスキルをインポートできます。
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT
-translated: fc97be60c0b68336
+site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Use Included AI
+translated: 91ad22266718bf77
 ---
-## 目的
+## 用途
 
-ChatGPTでログインすると、ご自身のChatGPTプランを使ってMachineが読み取りや下書きを行います。The Machine自体にAIはありません。リクエストはお使いのアカウントとOpenAIの利用規約に基づいて、直接OpenAIに送信されます。
+ChatGPTでログインすると、自分のChatGPTプランでChatGPTを使って情報を読み取り、下書きを作成できます。The Machineには独自のAIはありません。リクエストは自分のアカウントでOpenAIに直接送信され、OpenAIの利用規約が適用されます。
 
 ## ログイン
 
-ホスティング版のMachineでは、セットアップページで**ChatGPTでログイン**を押し、ChatGPTに表示されたコードを入力します。後でログアウトした場合は、**ChatGPTに再接続**を押してください。
+ホスティング版Machineでは、セットアップページで **ChatGPTでログイン** を押し、表示されたコードをChatGPTで入力します。あとでログアウトした場合は、**ChatGPTに再接続** を押してください。
 
-OpenAIでコードが拒否される場合は、[ChatGPTのセキュリティ設定](https://chatgpt.com/settings/security)を開いて一番下までスクロールし、「Codex、Excel、PowerPoint、Wordのデバイスコードログインを有効にする」をオンにしてください。その後、もう一度コードを入力します。
+OpenAIがコードを拒否した場合は、[ChatGPTのセキュリティ設定](https://chatgpt.com/settings/security)を開き、一番下までスクロールして「Codex、Excel、PowerPoint、Wordのデバイスコードログインを有効にする」をオンにしてください。その後、もう一度コードを入力します。
 
-このスイッチが表示されない場合、仕事用アカウント（Business、Enterprise、Edu）では、ChatGPTの管理者が[権限とロール](https://chatgpt.com/admin/permissions)の「CodexとWork Local」で有効にします。
+このスイッチが表示されない場合は、仕事用プランを利用しています。詳しくは以下をご覧ください。
 
-ご自身のコンピューターでは、ターミナルで`openclaw models auth login`を実行します。
+自分のコンピューターでは、ターミナルで `openclaw models auth login` を実行します。
 
-## 利用上限
+## 仕事用プラン
 
-ChatGPTのプランには、5時間単位と週単位の利用上限があります。**設定**の**モデル**で、それぞれの使用量とリセット時刻を確認できます。自分のチャットに使える余裕を残すため、バックグラウンドの処理は上限に達するかなり前に一時停止します。上限に達すると、ダッシュボードの上部にリセット時刻が表示されます。[モデル](model.md)をご覧ください。
+ChatGPT Business、Enterprise、Eduでは、メンバーがコードでログインできるかどうかはワークスペースの設定によって決まります。許可されていない間は、OpenAIのページにワークスペース管理者への問い合わせが表示され、セットアップページのコードは期限切れになります。
 
-## ChatGPTのスキルをインポートする
+ワークスペースのオーナーまたは管理者は、ChatGPTで次の設定をオンにします。
 
-**設定**の**スキル**で**インポート**を押し、**ChatGPTから**を選んで**自分のスキルを検索**を押します。インポートされるのは指示のみです。[スキル](skills.md)をご覧ください。
+1. [ワークスペースの設定、権限とロール](https://chatgpt.com/admin/permissions)を開きます。
+2. 「Codex Local」（一部のワークスペースでは「Codex and Work Local」）を探します。
+3. 「メンバーにCodexのローカル利用を許可する」（または「メンバーにCodexとWorkのローカル利用を許可する」）と「Codex CLIのデバイスコード認証を有効にする」をオンにします。
 
-## 連携を解除する
+その後、セットアップページで **新しいコードを取得** を押してください。管理者でない場合は、この手順を管理者に送ってください。その間、同じ手順にある **付属のAIを使う** を押せば、ログインせずに使い始められます。あとからChatGPTに切り替えられます。
 
-セットアップページで別のモデルを選びます（ご自身のコンピューターでは、同じ方法で別のプロバイダーにログインします）。OpenAI側でアクセスを取り消すには、ChatGPTのセキュリティ設定でセッションからログアウトしてください。
+## 使用量の上限
+
+ChatGPTのプランには、5時間ごとの上限と週ごとの上限があります。**設定** の **モデル** で、それぞれの使用量とリセット時刻を確認できます。自分のチャット用の余裕を残すため、バックグラウンド処理は上限に達するかなり前に一時停止します。上限に達すると、ダッシュボードの上部にリセット時刻が表示されます。[モデル](model.md)をご覧ください。
+
+## ChatGPTのスキルをインポート
+
+**設定** の **スキル** を開き、**インポート** を押して **ChatGPTから** を選び、**自分のスキルを検索** を押します。インポートされるのはスキルの指示だけです。[スキル](skills.md)をご覧ください。
+
+## 連携を解除
+
+セットアップページで別のモデルを選んでください（自分のコンピューターでは、同じ方法で別のプロバイダーにログインしてください）。OpenAI側のアクセスを停止するには、ChatGPTのセキュリティ設定でセッションからログアウトしてください。
