@@ -1,84 +1,86 @@
 ---
 title: Verbindungen
 area: connections
-summary: Alle deine Quellen an einem Ort: Status prüfen, neue Quellen hinzufügen oder Verbindungen trennen.
+summary: Alle deine Quellen an einem Ort: ihr Status, neue Quellen hinzufügen oder Verbindungen trennen.
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 0896d8f689ca9699
+translated: e7a2e62a69051081
 ---
-## Status deiner Quellen
+## So geht es ihnen
 
-Der Tab **Verbindungen** listet deine Quellen nach Art auf. Darunter findest du **Anmeldungen** und **Prüfungen**, abgetrennt durch eine Linie. Auf dem Handy tippst du auf eine Art, um sie zu öffnen, und auf **Verbindungen**, um zurückzugehen. Eine Art mit einer Quelle, die dich braucht, wird zuerst geöffnet. Jede Quelle wird als Zeile angezeigt: mit ihrem Status (Verbunden, wartet auf den ersten Sync, verbindet sich automatisch neu oder braucht deine Hilfe) und den zuletzt eingegangenen Daten. Tippe auf die Quelle, um ihre Karte und **Details** zu öffnen.
+Der Tab **Verbindungen** listet deine Quellen nach Art auf. Darunter stehen **Anmeldungen** und **Prüfungen**. Auf dem Handy tippst du auf eine Art, um sie zu öffnen, und auf **Verbindungen**, um zurückzugehen. Eine Art mit einer Quelle, die dich braucht, wird zuerst geöffnet. Jede Quelle erscheint als Zeile: mit ihrem Status (Verbunden, Wartet auf den ersten Sync, Verbindet automatisch erneut oder Braucht deine Hilfe) und den zuletzt eingegangenen Daten. Tippe auf eine Quelle, um ihre Karte und **Details** zu öffnen.
 
-Ein fehlgeschlagener Sync, den ein späterer Sync ausgeglichen hat, wird grau angezeigt. Nur ein Fehler, der weiterhin der neueste ist, wird als Problem angezeigt, zusammen mit dem Zeitpunkt des nächsten Versuchs.
+Ein fehlgeschlagener Sync, den ein späterer ausgeglichen hat, wird grau angezeigt. Nur ein Fehler, der weiterhin der letzte ist, wird als Problem angezeigt, zusammen mit dem Zeitpunkt des nächsten Versuchs.
 
-Die Zähler zeigen alles, was die Quelle eingebracht hat, auch ihren [Verlauf](history.md), was in den letzten 24 Stunden eingegangen ist und was noch nicht geprüft wurde. Bei einem Kalender zählen sie die Termine.
+Die Zähler zeigen alles, was die Quelle eingebracht hat, auch den [Verlauf](history.md), was in den letzten 24 Stunden eingegangen ist und was noch nicht geprüft wurde. Bei einem Kalender werden die Termine gezählt.
 
-Jede Quelle trägt den Namen ihres Kontos, so wie der jeweilige Dienst ihn angibt: deine Adresse, ein X-Profil, ein Slack-Arbeitsbereich oder die Person, zu der Signal oder Telegram gehört. Unter dem Namen steht zuerst **Arbeit** oder **Privat**. Dazu kommt die Adresse oder der Benutzername, wenn der Name das noch nicht erkennen lässt. Haben zwei Quellen derselben Art denselben Namen, wird außerdem angezeigt, woran du sie unterscheiden kannst, zum Beispiel Slack oder X, oder die Adresse des Arbeitsbereichs.
+Jede Quelle ist nach ihrem Konto benannt, so wie der jeweilige Dienst es benennt: deine Adresse, ein X-Profil, ein Slack-Arbeitsbereich oder die Person, zu der das Signal- oder Telegram-Konto gehört. Unter dem Namen steht zuerst **Arbeit** oder **Privat**, außerdem die Adresse oder der Handle, falls der Name das nicht bereits erkennen lässt. Bei zwei Quellen derselben Art mit gleichem Namen wird auch angegeben, woran du sie unterscheiden kannst, etwa an Slack oder X oder an der Adresse des Arbeitsbereichs.
 
-Zu jeder Quelle steht außerdem in einer Zeile, was sie einbringt und, falls sie Aktionen ausführen kann, dass sie erst handelt, wenn du auf **Senden** tippst oder die Aktion bestätigst.
+Bei jeder Quelle steht außerdem in einer Zeile, was sie einbringt und, falls sie Aktionen ausführen kann, dass sie erst nach deinem Klick auf **Senden** oder deiner Bestätigung handelt.
 
 ## Quelle hinzufügen
 
-Öffne eine Art (**E-Mail**, **Kalender**, **Chat**, **Meetings**, **Dokumente und Dateien**, **Kunden**, **Projekte und Code**, **Andere**) und wähle unter **Weitere hinzufügen** eine Quelle aus. Wenn noch keine Quelle verbunden ist, findest du die Auswahl unter der Liste. Am Ende steht jeweils eine Option für weitere Quellen: **Andere E-Mail** unter E-Mail sowie **Kalenderlink (ICS)** und **Anderer Kalender** unter Kalender. Exchange Server liest Termine und ist deshalb unter Kalender aufgeführt.
+Öffne eine Art (**E-Mail**, **Kalender**, **Chat**, **Meetings**, **Dokumente und Dateien**, **Kunden**, **Projekte und Code**, **Andere**) und wähle unter **Weitere hinzufügen** eine Quelle aus. Wenn noch keine verbunden ist, findest du die Quellen unter der Liste. Zuletzt kommt jeweils eine allgemeine Option: **Andere E-Mail** unter E-Mail sowie **Kalenderlink (ICS)** und **Anderer Kalender** unter Kalender. Exchange Server liest Meetings, deshalb findest du es unter Kalender.
 
-Wenn deine Machine einen Grund für eine Quelle erkennt, wird oben in **Verbindungen** der Bereich **Für dich vorgeschlagen** angezeigt. Der Grund steht jeweils in einer Zeile: E-Mails von Stripe, Zoom-Meetings in deinem Kalender, Nachrichten mit Links zu Google Docs oder eine nicht abgeschlossene Einrichtung. Die Quelle bleibt außerdem in ihrer eigenen Gruppe und ist dort als **Vorgeschlagen** markiert. Diese Daten werden auf deiner Machine gezählt und verlassen sie nicht. Eine verbundene Quelle wird nie vorgeschlagen.
+Jede Art bietet nur die dazugehörigen Quellen. Bei einer gehosteten Machine gibt es unter **E-Mail** außerdem **Google verbinden**, **Microsoft verbinden** und **Andere E-Mail verbinden**. Jede Art endet mit **Quelle fehlt? Sag uns Bescheid.** Wenn das Formular einer Quelle geöffnet ist, werden nur das Formular und **Zurück** angezeigt.
 
-Microsoft Teams wird zweimal angezeigt: unter **Chat** für Chats und unter **Meetings** als **Teams-Meetings** für Meeting-Notizen. Beide verwenden dieselbe Microsoft-Anmeldung. Wenn du eine verbindest, wird also auch die andere verbunden.
+**Für dich vorgeschlagen** steht oben in **Verbindungen**, wenn deine Machine einen Grund für eine Quelle sieht. Der Grund wird in einer Zeile angezeigt: E-Mails von Stripe, Zoom-Meetings in deinem Kalender, Nachrichten mit Links zu Google Docs oder eine Einrichtung, die nicht abgeschlossen wurde. Die Quelle bleibt außerdem in ihrer eigenen Gruppe und ist dort als **Vorgeschlagen** gekennzeichnet. Deine Machine zählt diese Signale, ohne dass etwas davon sie verlässt. Eine verbundene Quelle wird nie vorgeschlagen.
 
-Eine bereits verbundene Quelle ist in der Liste mit ihrem Konto gekennzeichnet. Wähle sie aus, um eine weitere Quelle desselben Typs hinzuzufügen. Im Formular steht das ebenfalls und es enthält einen Link zur bereits verbundenen Quelle.
+Microsoft Teams wird zweimal angezeigt: unter **Chat** für Chats und unter **Meetings** als **Teams-Meetings** für Meetingnotizen. Beide verwenden dieselbe Microsoft-Anmeldung. Wenn du also eine verbindest, wird auch die andere verbunden.
 
-Gib die erforderlichen Daten ein, etwa einen Schlüssel oder eine Adresse, wähle **Arbeit** mit dem Namen deines Unternehmens oder **Privat** und tippe auf **Verbinden**. Bei E-Mail-Adressen und Kalendern wird nur dann gefragt, wenn sich die Auswahl nicht aus der Adresse ergibt. Bei Websites wie LinkedIn oder X wird die Anmeldung im Browser deiner Machine geöffnet. Sobald du angemeldet bist, geht es automatisch weiter. GitHub, WhatsApp und Codex zeigen einen Code zum Eingeben an, Telegram-Chats und Signal-Chats einen QR-Code zum Scannen.
+In der Liste ist zu sehen, wenn du eine Quelle bereits verbunden hast, einschließlich ihres Kontos. Wähle sie aus, um eine weitere Quelle daneben hinzuzufügen. Im Formular steht, dass du eine weitere hinzufügst, und ein Link führt zu der bereits verbundenen Quelle.
 
-Mit **Abbrechen** beendest du das Hinzufügen. Hast du den Vorgang vor dem Abschluss verlassen? Öffne **Verbindungen** einfach wieder auf einem beliebigen Gerät. Der Vorgang wird an derselben Stelle fortgesetzt. Sobald die Quelle verbunden ist, beginnt deine Machine sofort, sie auszulesen, und zeigt den Status des ersten Syncs an.
+Gib die erforderlichen Angaben ein, etwa einen Schlüssel oder eine Adresse, wähle **Arbeit** mit dem Namen deines Unternehmens oder **Privat** (bei E-Mail und Kalendern wirst du nur gefragt, wenn die Adresse keine Zuordnung ermöglicht) und tippe auf **Verbinden**. Bei Diensten wie LinkedIn oder X öffnet sich die Anmeldung im Browser deiner Machine. Sobald du angemeldet bist, geht es automatisch weiter. Bei GitHub, WhatsApp und Codex wird ein Code angezeigt, den du eingeben musst. Für Telegram-Chats und Signal-Chats erscheint ein QR-Code zum Scannen.
 
-Auf einer gehosteten Machine meldest du dich direkt hier bei Quellen an, die eine eigene Anmeldung haben: Google, Microsoft (Outlook, OneDrive und Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce und Trello.
+Mit **Abbrechen** brichst du das Hinzufügen ab. Hast du die Ansicht verlassen, bevor es abgeschlossen war? Öffne **Verbindungen** erneut, auf einem beliebigen Gerät. Der Vorgang wird beim selben Schritt fortgesetzt. Sobald die Verbindung besteht, beginnt deine Machine sofort, die Quelle zu lesen, und zeigt dir den Status des ersten Syncs.
 
-Wähle **Arbeit** oder **Privat** und tippe auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Danach kehrst du zu diesem Formular zurück, das dir den Status anzeigt. GitHub, WhatsApp, Codex, Telegram-Chats und dein Android-Handy zeigen ihren Code ebenfalls hier an.
+Bei einer gehosteten Machine meldest du dich direkt hier bei Quellen an, die eine eigene Anmeldung haben: Google, Microsoft (Outlook, OneDrive und Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce und Trello.
 
-Auf deinem eigenen Computer meldest du dich bei denselben Quellen an, sobald deine Machine mit deinem Konto verbunden ist. Tippe beim ersten Mal auf **Diese Machine koppeln**. Bei einigen Quellen gibt es auch eine andere Möglichkeit, zum Beispiel eine eigene App oder einen Schlüssel.
+Wähle **Arbeit** oder **Privat** und tippe auf die Anmeldeschaltfläche, zum Beispiel **Mit Google anmelden**. Danach kehrst du zu diesem Formular zurück, das dir das Ergebnis anzeigt. Bei GitHub, WhatsApp, Codex, Telegram-Chats und deinem Android-Handy wird der Code ebenfalls hier angezeigt.
 
-**Neu verbinden** bei einer Quelle oder unter **Braucht dich** öffnet dasselbe Formular. Auf deinem eigenen Computer bewirkt `assistant connect` dasselbe in einem Terminal.
+Auf deinem eigenen Computer meldest du dich bei denselben Quellen an, sobald deine Machine mit deinem Konto gekoppelt ist. Tippe beim ersten Mal auf **Diese Machine koppeln**. Bei manchen Quellen gibt es auch eine andere Anmeldemethode, etwa eine eigene App oder einen Schlüssel.
+
+Mit **Neu verbinden** bei einer Quelle oder unter **Braucht dich** öffnest du dasselbe Formular. Auf deinem eigenen Computer erledigt `assistant connect` dasselbe im Terminal.
 
 ## Arbeit oder privat
 
-Jede Quelle wird als Arbeit (für ein Unternehmen, das du angibst) oder privat eingestuft. Du kannst das unter **Details** ändern. **Abgeleitet** bedeutet, dass deine Machine die Einstufung anhand der Adresse vorgenommen hat. Aufgaben für die Arbeit warten bis zu deinen Arbeitstagen.
+Jede Quelle gilt als beruflich (für ein Unternehmen, das du angibst) oder privat. Du kannst das unter **Details** ändern. **Vermutet** bedeutet, dass deine Machine die Zuordnung anhand der Adresse gewählt hat. Aufgaben für die Arbeit werden erst an deinen Arbeitstagen bearbeitet.
 
-Bei E-Mails und Kalendern von Google und Microsoft ergibt sich die Einstufung automatisch aus der Adresse, wenn sie eindeutig ist: Ein E-Mail-Anbieter wie Gmail oder Outlook.com bedeutet Privat, die Domain deines Teams bedeutet Arbeit. Andernfalls wirst du einmal direkt nach der Anmeldung gefragt. Mit **Ändern** legst du die Einstufung selbst fest. Falls eine spätere E-Mail auf die andere Einstufung hindeutet, fragt dich die Aufgabe **Hol mehr aus The Machine heraus** einmal, ob du sie ändern möchtest.
+Bei Google- und Microsoft-E-Mails und -Kalendern wird die Zuordnung anhand der Adresse vorgenommen, wenn sie eindeutig ist: Ein E-Mail-Anbieter wie Gmail oder Outlook.com gilt als privat, die Domain deines Teams als Arbeit. Andernfalls wirst du einmal direkt nach der Anmeldung gefragt. Mit **Ändern** legst du die Zuordnung selbst fest. Wenn deine E-Mails später auf die andere Zuordnung hindeuten, fragt dich die Aufgabe **Hol mehr aus The Machine heraus** einmal, ob du sie ändern möchtest.
 
 ## Funktionen
 
-Eine Quelle kann Signale einbringen, aus denen Aufgaben entstehen, Aktionen für deine Aufgaben ausführen (ein Dokument lesen oder nach deiner Bestätigung etwas senden, beantworten oder ändern) oder beides. Wenn beides möglich ist, gibt es unter **Details** jeweils einen Schalter: **Liefert Signale** und **Kann Dinge tun**. Einer der Schalter muss eingeschaltet bleiben. Wenn du beide ausschalten möchtest, trenne die Verbindung. Bei einem Chat gibt es nur **Kann Dinge tun**.
+Eine Quelle kann Signale einbringen (aus dem Eingangenen werden Aufgaben), Aktionen für deine Aufgaben ausführen (ein Dokument lesen oder nach deiner Bestätigung etwas senden, beantworten oder ändern) oder beides. Wenn sie beides kann, gibt es unter **Details** jeweils einen Schalter: **Liefert Signale** und **Kann Dinge tun**. Mindestens einer bleibt eingeschaltet. Wenn du beide ausschalten möchtest, trenne die Verbindung. Bei einem Chat gibt es nur **Kann Dinge tun**.
 
-Wenn **Liefert Signale** ausgeschaltet ist, wird die Quelle nicht synchronisiert. Wenn **Kann Dinge tun** ausgeschaltet ist, liest, entwirft oder ändert deine Machine damit nichts.
+Wenn **Liefert Signale** ausgeschaltet ist, wird die Quelle nicht synchronisiert. Wenn **Kann Dinge tun** ausgeschaltet ist, liest, entwirft oder ändert deine Machine dort nie etwas.
 
 ## Quelle entfernen
 
-Öffne die Quelle und dann **Details** und tippe auf **Trennen**. Die Quelle wird nicht mehr ausgelesen. Bereits eingegangene Daten bleiben erhalten. Auf einer gehosteten Machine wird bei einer Quelle, deren Anmeldung auf deiner Einrichtungsseite gespeichert ist (Google, Microsoft, Google Meet, Slack, Zoom, Stripe und Salesforce), **Trennen ↗** angezeigt. Damit öffnest du deine Einrichtungsseite.
+Öffne die Quelle und dann **Details** und tippe auf **Trennen**. Sie wird nicht mehr gelesen. Bereits eingegangene Daten bleiben erhalten. Bei einer gehosteten Machine wird für Quellen, deren Anmeldung auf deiner Einrichtungsseite verwaltet wird (Google, Microsoft, Google Meet, Slack, Zoom, Stripe und Salesforce), **Trennen ↗** angezeigt. Damit öffnest du deine Einrichtungsseite.
 
-Unter **Kürzlich getrennt** werden Google-, Microsoft-, Zoom-, Slack-, Stripe- und Salesforce-Konten aufgeführt, die du in den letzten 30 Tagen entfernt hast, zusammen mit dem jeweiligen Zeitpunkt. Bis der Dienst die Trennung bestätigt, steht dort „Ausstehend“ und es wird weiter versucht. Ein Google-Konto wird nur einmal angezeigt, auch wenn Google Meet oder Docs eine eigene Anmeldung hatte. Jedes Konto erscheint unter seiner jeweiligen Art: ein Google- oder Microsoft-Konto unter **E-Mail**, Slack unter **Chat**.
+Unter **Kürzlich getrennt** stehen die Google-, Microsoft-, Zoom-, Slack-, Stripe- und Salesforce-Konten, die du in den letzten 30 Tagen entfernt hast, mit dem jeweiligen Zeitpunkt. Bis der Dienst die Trennung bestätigt, steht dort „Ausstehend“ und es wird weiter versucht. Ein Google-Konto wird nur einmal angezeigt, auch wenn Google Meet oder Docs eine eigene Anmeldung hatte. Jede Quelle wird unter ihrer eigenen Art angezeigt: ein Google- oder Microsoft-Konto unter **E-Mail**, Slack unter **Chat**.
 
 ## Gespeicherte Anmeldungen
 
-Bei Websites wie LinkedIn oder X kannst du bei der Anmeldung **Für nächstes Mal speichern** aktivieren. Unter **Anmeldungen** werden sie dann aufgeführt. Wenn eine Website deine Machine abmeldet, kann sie sich mit einem Tippen wieder anmelden. Passwörter bleiben auf deiner Machine verschlüsselt. Mit **Vergessen** entfernst du eine Anmeldung.
+Bei Websites wie LinkedIn oder X kannst du bei der Anmeldung **Für nächstes Mal speichern** aktivieren. Danach werden sie unter **Anmeldungen** aufgelistet. Wenn eine Website deine Machine abmeldet, kannst du sie mit einem Tippen wieder anmelden. Passwörter bleiben auf deiner Machine verschlüsselt. Mit **Vergessen** entfernst du eine Anmeldung.
 
-Eine Website kann mehrere Konten haben, zum Beispiel **Arbeit** und **Privat**. **Speichern unter** übernimmt zunächst die Einstufung der Aufgabe. Mit **Anderer Name …** kannst du einen eigenen Namen vergeben. Eine Aufgabe meldet sich mit dem passenden Konto an. Wenn nicht klar ist, welches Konto passt, fragt der Dialog einmal nach und merkt sich die Auswahl für diese Aufgabe.
+Eine Website kann mehrere Konten haben, etwa **Arbeit** und **Privat**. **Speichern unter** übernimmt standardmäßig die Zuordnung der jeweiligen Aufgabe. Mit **Anderer Name …** kannst du einen eigenen Namen festlegen. Eine Aufgabe meldet sich mit dem passenden Konto an. Wenn das nicht eindeutig ist, fragt der Dialog einmal, welches Konto du verwenden möchtest, und merkt sich deine Auswahl für diese Aufgabe.
 
-Unter **Anmeldungen** wird jede Website einmal mit den zugehörigen Konten aufgeführt: mit dem Benutzernamen und einem Menü, in dem die Einstufung steht. Du kannst die Einstufung dort jederzeit ändern. Bei Anmeldungen, die gespeichert wurden, bevor es Konten gab, steht **Arbeit oder privat?**, bis du eine Auswahl triffst. Eine Aufgabe, die diese Anmeldung verwendet hat, wählt nach einer Änderung der Einstufung erneut ein Konto aus.
+Unter **Anmeldungen** wird jede Website einmal aufgeführt, mit den zugehörigen Konten darunter: dem Benutzernamen und einem Menü mit der jeweiligen Zuordnung. Du kannst sie dort jederzeit ändern. Bei gespeicherten Anmeldungen, die angelegt wurden, bevor es Konten gab, steht **Arbeit oder privat?**, bis du eine Zuordnung auswählst. Wenn du die Zuordnung änderst, wählt eine Aufgabe, die diese Anmeldung verwendet hat, erneut ein Konto aus.
 
-Mit **Importieren** importierst du Anmeldungen aus einem Passwortmanager. Wähle einen aus:
+Mit **Importieren** übernimmst du Anmeldungen aus einem Passwortmanager. Wähle einen aus:
 
-- **LastPass**, **Bitwarden** oder **Google Passwortmanager**: Die Exportseite des jeweiligen Dienstes wird im Browser deiner Machine geöffnet und direkt im Dialog angezeigt, wie bei **Ausführen** für eine Aufgabe. Melde dich dort an. Deine Machine klickt sich dann bis zum Export durch. In einer Zeile steht, was du noch tun musst, zum Beispiel dein Masterpasswort eingeben. LastPass schickt dir einen Link, um den Export zu bestätigen. Deine Machine startet den Export einmal und öffnet den Link selbst, wenn die E-Mail innerhalb von 10 Minuten in einem verbundenen Postfach ankommt. Andernfalls wirst du aufgefordert, den Export noch einmal zu bestätigen und zu starten. Auf einem Handy wird die Ansicht zu der Stelle vergrößert, an der du etwas eingeben musst. Sieht die Seite anders aus als erwartet, werden stattdessen die Schritte zum manuellen Abschluss angezeigt. Deine Machine übernimmt die Datei, liest sie einmal aus und löscht sie.
-- **1Password**: Exportiere eine CSV-Datei aus der 1Password-App auf einem Computer und wähle die Datei aus. Wenn `op` von 1Password auf deiner Machine angemeldet ist, wird die Datei stattdessen von dort eingelesen (auch `lpass` von LastPass).
+- **LastPass**, **Bitwarden** oder **Google Passwortmanager**: Die Exportseite des jeweiligen Dienstes wird im Browser deiner Machine geöffnet und direkt im Dialog angezeigt, wie bei **Ausführen** für eine Aufgabe. Melde dich dort an. Deine Machine klickt sich dann bis zum Export durch. In einer Zeile steht, was du noch tun musst, etwa dein Masterpasswort eingeben. LastPass sendet dir einen Link, um den Export zu bestätigen. Deine Machine startet den Export einmal und öffnet den Link selbst, wenn die E-Mail innerhalb von 10 Minuten in einem verbundenen Postfach eingeht. Andernfalls wirst du gebeten, die Bestätigung und den Export erneut durchzuführen. Auf dem Handy wird die Ansicht auf die Stelle vergrößert, an der du etwas eingeben musst. Wenn die Seite anders aussieht als erwartet, werden stattdessen die Schritte zum manuellen Abschluss angezeigt. Deine Machine übernimmt die Datei, liest sie einmal und löscht sie.
+- **1Password**: Exportiere in der 1Password-App auf einem Computer eine CSV-Datei und wähle sie dann aus. Wenn `op` von 1Password auf deiner Machine angemeldet ist, wird die Datei stattdessen von dort gelesen (bei `lpass` von LastPass ebenso).
 - **Aus einer Exportdatei**: eine CSV-Datei aus 1Password, LastPass, Bitwarden oder Chrome. Lösche sie, sobald du fertig bist.
 
-Wähle anschließend aus, welche Anmeldungen du behalten möchtest. Deine Machine meldet sich nie für dich bei deinem Passwortmanager an, gibt dein Masterpasswort nie ein und liest es nie aus. Sie zeigt der Assistentin auch nie die Seite. Du gibst das Passwort selbst auf der Seite ein.
+Wähle anschließend die Anmeldungen aus, die du behalten möchtest. Deine Machine meldet sich nie für dich bei deinem Passwortmanager an, gibt dessen Masterpasswort nie ein und liest es nie. Auch der Assistentin wird die Seite nie angezeigt. Du gibst das Passwort selbst auf der Seite ein.
 
-Eine gespeicherte Anmeldung wird nur für die zugehörige Webadresse verwendet: dieselbe Website, `https` und derselbe Port. Nicht für eine ähnlich aussehende Adresse und nicht für eine andere Subdomain.
+Eine gespeicherte Anmeldung wird nur für die zugehörige Webadresse verwendet: dieselbe Website, `https` und derselbe Port. Nicht für eine ähnlich aussehende Adresse oder eine andere Subdomain.
 
 ## Prüfungen
 
-Unter **Prüfungen** siehst du, wie deine Machine eingehende Daten ausliest: die letzten Prüfungen und was dabei gefunden wurde. Siehe [Keine neue Aufgabe](reviews-paused.md).
+Unter **Prüfungen** siehst du, wie deine Machine eingehende Daten liest: die letzten Prüfungen und die Ergebnisse der einzelnen Prüfungen. Weitere Informationen findest du unter [Keine neue Aufgabe](reviews-paused.md).
 
-Zu jeder Verbindung gibt es in diesem Abschnitt einen eigenen Artikel. Darin steht, was sie ausliest und was sie senden kann.
+Für jede Verbindung gibt es in diesem Abschnitt einen eigenen Artikel mit Angaben dazu, was sie liest und was sie senden kann.

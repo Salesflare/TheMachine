@@ -12,7 +12,7 @@ De mobiele app opent je eigen dashboard, ingelogd zoals op het web. Download de 
 
 De to-do **Haal meer uit The Machine** bovenaan bij To-do's verwijst naar de app. In de browser op een telefoon opent **Downloaden** de appstore. Op een telefoon die desktopsites toont, zie je links naar beide appstores. Op een computer zie je een QR-code die je met je telefoon kunt scannen en links naar beide appstores.
 
-Op elke telefoon opent [themachine.computer/app](https://themachine.computer/app) de juiste appstore. Bij **Instellingen**, **Apps** staan beide appstores bovenaan, of alleen de appstore van je telefoon als je op een telefoon zit. Op een computer staat hier ook de desktopapp voor Windows, Mac en Linux: zie [Desktopapp](desktop-app.md).
+Op elke telefoon opent [themachine.computer/app](https://themachine.computer/app) de juiste appstore. Bij **Instellingen**, **Apps** staan beide appstores bovenaan, of alleen de appstore van je telefoon als je op een telefoon zit. Op een computer staat hier ook de desktopapp voor Windows, Mac en Linux: zie [De desktopapp](desktop-app.md).
 
 ## Koppelen
 
