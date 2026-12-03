@@ -437,9 +437,40 @@ test('a Machine address: hosted, or their own https on 443 or 8443', () => {
   assert.equal(Sync.machineAddress('desk.tail1234.ts.net:8443/assistant').url, 'https://desk.tail1234.ts.net:8443/assistant/');
   assert.equal(Sync.machineAddress('sam.app.themachine.computer').hosted, true);
   for (const bad of ['http://desk.example.com', 'https://desk.example.com:8080', 'https://192.168.1.2', 'app.themachine.computer',
-    'https://a.b.app.themachine.computer', 'javascript:alert(1)', 'localhost', 'desk.themachine.computer']) {
+    'https://a.b.app.themachine.computer', 'javascript:alert(1)', 'localhost', 'themachine.computer', 'https://www.themachine.computer/',
+    'https://app.themachine.computer/assistant/', 'https://-x.app.themachine.computer', 'sam.app.themachine.computer:8443',
+    'my.themachine.computer:8080', 'http://my.themachine.computer']) {
     assert.equal(Sync.machineAddress(bad), null, bad);
   }
+});
+
+test("a self-hosted Machine's own name under themachine.computer is its own address, not a hosted one", () => {
+  assert.deepEqual(Sync.machineAddress('https://my.themachine.computer/'),
+    {url: 'https://my.themachine.computer/', origin: 'https://my.themachine.computer', host: 'my.themachine.computer', hosted: false});
+  assert.deepEqual(Sync.machineAddress('Desk.TheMachine.Computer:8443/assistant'),
+    {url: 'https://desk.themachine.computer:8443/assistant/', origin: 'https://desk.themachine.computer:8443',
+      host: 'desk.themachine.computer', hosted: false});
+});
+
+test('pairing with a self-hosted Machine under themachine.computer: no gate, its own address for the code and the uploads', async () => {
+  const {api, store, sent} = fake({stored: {link: null}, answers: [PAIRED]});
+  const done = await Sync.pair(api, 'https://my.themachine.computer/', 'ABCD-EFGH', 'Chrome on Linux');
+  assert.equal(done.link.token, TOKEN);
+  assert.deepEqual(sent.map(s => [s.url, s.method, s.redirect]), [['https://my.themachine.computer/api/browser/pair', 'POST', 'error']]);
+  assert.equal(store.link.machine, 'https://my.themachine.computer/');
+  assert.equal(store.link.upload, 'https://my.themachine.computer/');
+  // Its address permission is kept while paired, and given back once nothing needs it
+  const granted = ['https://my.themachine.computer/*', 'https://*.app.themachine.computer/*'];
+  const paired = {link: store.link, revokes: {}};
+  assert.deepEqual(Sync.neededOrigins(paired), ['https://my.themachine.computer/*']);
+  assert.deepEqual(Sync.releasable(granted, paired), []);
+  assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}), ['https://my.themachine.computer/*']);
+  // Uploads go there, with the token and no cookies
+  api.clock = NOW + 1000;
+  await Sync.flush(api);
+  const upload = sent[sent.length - 1];
+  assert.deepEqual([upload.url, upload.credentials, upload.redirect, upload.headers['X-Browser-Token']],
+    ['https://my.themachine.computer/api/browser/history', 'omit', 'error', TOKEN]);
 });
 
 test("the browser's name on the Machine's card", () => {

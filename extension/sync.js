@@ -47,6 +47,9 @@
     'status', 'dropped', 'revokes', 'reconciled', 'quarantined'];
   const MANIFEST_ORIGINS = ['https://*.app.themachine.computer/*'];
   const HOSTED = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.themachine\.computer$/;
+  // The site's and the account's own hosts, never a Machine's. Another name under themachine.computer can be a
+  // self-hosted Machine's own address (my.themachine.computer), as any domain can.
+  const SITE_HOSTS = ['themachine.computer', 'www.themachine.computer', 'app.themachine.computer'];
   const bytes = text => new TextEncoder().encode(text).length;
 
   async function load(api) {
@@ -275,7 +278,8 @@
   }
 
   // The Machine's address the person typed (as mobile/www/machine-url.js reads one): a hosted Machine
-  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path. {url, origin,
+  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path (also a name
+  // under themachine.computer, except the site's and account's hosts and app.themachine.computer's). {url, origin,
   // hosted} or null.
   function machineAddress(input) {
     let text = String(input || '').trim();
@@ -287,7 +291,7 @@
     const host = url.hostname.toLowerCase();
     const labels = host.split('.');
     if (HOSTED.test(host)) return url.port ? null : {url: 'https://' + host + '/', origin: 'https://' + host, host, hosted: true};
-    if (host === 'app.themachine.computer' || host.endsWith('.themachine.computer') || labels.length < 2 ||
+    if (SITE_HOSTS.includes(host) || host.endsWith('.app.themachine.computer') || labels.length < 2 ||
         !labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) || !/^[a-z]{2,63}$/.test(labels[labels.length - 1])) return null;
     let path = url.pathname || '/';
     if (!path.endsWith('/')) path += '/';
