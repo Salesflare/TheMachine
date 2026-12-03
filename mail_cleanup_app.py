@@ -325,33 +325,33 @@ class CleanupTemplate(routine_templates.Template):
 
     def cleanup_auto(self, run, items):
         """Mail from senders the owner said Spam about on a to-do before (mail_cleanup.moved_before), moved to spam
-        without asking, where this Machine may move mail (cleanup_mark), each kept as evidence (record_auto). Returns
+        without asking, where this Machine may move mail (cleanup_mark), each move kept before it is made (auto_intent) and then how it went. Returns
         (how many moved, the rest): mail it may not or could not move goes on the to-do as before, for the owner."""
-        moved, back, done = 0, [], []
+        moved, back = 0, []
         if items:
             with self.store.connect() as db:
                 mail_cleanup.ensure(db)
                 before = mail_cleanup.auto_moved(db, [i['event'] for i in items])
-            items = [i for i in items if i['event'] not in before]  # moved by an earlier run; the sync hasn't seen it yet
-        for item in items:
+            back = [i for i in items if i['event'] in before and before[i['event']] != 'done']  # tried before: the owner's now
+            items = [i for i in items if i['event'] not in before]  # done before: the sync hasn't seen it in spam yet
+        for n, item in enumerate(items):
             account = self.cleanup_account(item['account'])
             if not account or not self.cleanup_can_mark(account):
                 back.append(item)
                 continue
+            with self.store.connect() as db:  # the move it is about to make, kept before it is made
+                mail_cleanup.auto_intent(db, run['id'], n, item, self.routines_stamp())
             try:
                 state, how, _ = self.cleanup_mark(account, item)
-            except Exception as error:
+            except Exception as error:  # it may have gone through: unknown, never tried again by itself
                 LOG.warning('spam move failed error=%s', type(error).__name__)
-                state, how = 'failed', None
-            done.append((item, state, how))
+                state, how = 'unknown', None
+            with self.store.connect() as db:
+                mail_cleanup.auto_done(db, run['id'], n, state, how, self.routines_stamp())
             if state == 'done':
                 moved += 1
             else:
                 back.append(item)
-        if done:
-            with self.store.connect() as db:
-                mail_cleanup.ensure(db)
-                mail_cleanup.record_auto(db, run['id'], done, self.routines_stamp())
         return moved, back
 
     def cleanup_found(self, db, key, routine_id):
@@ -716,7 +716,6 @@ class CleanupTemplate(routine_templates.Template):
         if next_actions.outlook(account):
             ms_graph.call(self.config, credential, account, 'messages.move', {'id': item['message']}, body={'destinationId': 'junkemail'}, write=True)
             return 'done', 'junk', None
-        thread = item.get('thread') or item['message']
-        next_actions.ThreadSnooze(self.config, credential, gog_read).write(
-            account, 'gmail.users.threads.modify', {'userId': 'me', 'id': thread}, {'addLabelIds': ['SPAM'], 'removeLabelIds': ['INBOX']})
+        next_actions.ThreadSnooze(self.config, credential, gog_read).write(  # this mail only, never the rest of its thread
+            account, 'gmail.users.messages.modify', {'userId': 'me', 'id': item['message']}, {'addLabelIds': ['SPAM'], 'removeLabelIds': ['INBOX']})
         return 'done', 'spam', None

@@ -35,7 +35,9 @@ Gmail connected read-only, as on a hosted Machine, can’t move mail to spam. Th
 
 Unknown means you never wrote to them, and a “Re:” only counts as a conversation in a thread you wrote in. Mail that came through a group address, like a Google Group, counts under who wrote it, never the group.
 
-A sender you picked **Not spam** for isn’t asked about again. When a sender you picked **Spam** for on a to-do writes again, their mail moves to spam without asking, and the routine’s history says so. Where it can’t move mail, it’s on the next to-do as **Marked as spam before**, as is mail from a sender you moved to spam yourself in your mailbox. What you moved to spam yourself also helps it spot similar mail.
+A sender you picked **Not spam** for isn’t asked about again. When a sender you picked **Spam** for on a to-do writes again, that email moves to spam without asking, and the routine’s history says so. Only that email moves, never the rest of its conversation.
+
+Both only hold when your mail service confirmed the email came from that sender’s address. Other mail, and mail through a group, is looked at fresh each time. Where it can’t move or confirm an email, it’s on the next to-do as **Marked as spam before**, as is mail from a sender you moved to spam yourself. What you moved to spam yourself also helps it spot similar mail.
 
 Apart from those senders, nothing changes until you confirm on the to-do. Tap a sender to read the email first: it stays unread and nothing changes. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened. Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
 

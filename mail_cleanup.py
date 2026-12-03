@@ -19,12 +19,15 @@ outcome is unknown is never sent again.
 A sender the owner kept (or unsubscribed from) is never asked about again: mail_cleanup_senders. Spam is the other way
 round. Who the owner never wrote to is unknown, even when the Graph has them from mail they sent (known_senders), and a
 reply counts as a conversation only in a thread the owner wrote in: a made-up "Re:" from a stranger is still read. Spam
-picks are kept under the mail's real sender (spam_sender), never a list that relayed it. A sender the owner said Not
-spam about is never read again. A sender the owner said Spam about on a to-do (gone) has their next mail moved to spam
-without asking (moved_before, cleanup_auto: a line in the run's result, each move kept in mail_cleanup_items under
-'auto:<run id>'); where this Machine may not move mail, it is on the to-do without a model. A sender whose mail the
-owner moved to spam themselves (learn_marks: an earlier reading of that mail shows it was not in spam when it came in)
-is on the to-do without a model, never moved by itself: the mail filter fills that folder too. The owner's newest own
+picks are kept under the mail's real sender (spam_sender), never a list that relayed it, and only when that mail was
+trusted: the owner's mail service checked its From address (DMARC, or DKIM of its own domain) and no list relayed it
+(trusted). Mail from anyone else is judged on its own each time. A trusted sender the owner said Not spam about is
+never read again while their mail stays trusted. A trusted sender the owner said Spam about on a to-do (gone) has their
+next trusted mail moved to spam without asking, that mail only, never its thread (moved_before, cleanup_auto: each move
+kept in mail_cleanup_items under 'auto:<run id>' before it is made, then how it went; a line in the run's result).
+Their untrusted mail, and any where this Machine may not move mail, is on the to-do without a model. A trusted sender
+whose mail the owner moved to spam themselves (learn_marks: an earlier reading of that mail shows it was not in spam
+when it came in) is on the to-do without a model, never moved by itself: the mail filter fills that folder too. The owner's newest own
 marks go with the spam pass as examples of what they call spam (marked_examples). A newer Not spam wins.
 
 Tables (this module owns them): mail_cleanup_items (one row per item of a to-do: its pick and how it went; the
@@ -44,6 +47,7 @@ from machine.store.review_wait import People, mail_wait
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
+import verified_sender
 
 KINDS = ('newsletters', 'spam')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message')
@@ -73,8 +77,15 @@ def ensure(db):
       CREATE TABLE IF NOT EXISTS mail_cleanup_senders(
         kind TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(kind,address));
     ''')
-    if 'event_id' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}:
-        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN event_id INTEGER')  # the mail a run moved by itself (record_auto)
+    have = {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}
+    if 'event_id' not in have:  # the mail a run moved by itself, and its mail service's id for it (auto_intent)
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN event_id INTEGER')
+    if 'message_id' not in have:
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN message_id TEXT')
+    if 'trusted' not in have:  # see trusted()
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN trusted INTEGER')
+    if 'trusted' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_senders)')}:
+        db.execute('ALTER TABLE mail_cleanup_senders ADD COLUMN trusted INTEGER')  # a spam pick saved on a trusted mail: 1
 
 
 def _rows(db, accounts, since, lag=False):
@@ -204,8 +215,16 @@ def spam_sender(m, own=()):
 
 
 def auto_key(key):
-    """A key that names a real address (not a name through a list): only these may be moved without asking."""
-    return bool(re.fullmatch(r'[^@\s]+@[^@\s]+', key or ''))
+    """A key that names a real address (not a name through a list, nor a list's placeholder)."""
+    return bool(re.fullmatch(r'[^@\s]+@[^@\s]+', key or '')) and not key.endswith('.invalid')
+
+
+def trusted(m, key, via):
+    """May a Spam cleanup pick be saved for this mail's sender, or a saved one act on it? Only when the owner's own mail
+    service checked that the From address is really the sender's (verified_sender: DMARC, or DKIM of its own domain),
+    the mail came straight from them (no list relayed it: the list's check says nothing of who wrote it) and the key is
+    that address. Anything else is judged on its own each time: no pick is saved for it, and none skips or moves it."""
+    return m.get(verified_sender.KEY) is True and not via and auto_key(key) and key == sender(m)[1]
 
 
 def header_meta(headers):
@@ -299,12 +318,9 @@ def unsubscribe_ways_of(headers, via='', own=()):
 
 
 def asked(db, kind):
-    """Senders not to ask about: the owner's earlier picks (spam: only Not spam), and those on an item still open on
-    another to-do."""
-    out = {r[0] for r in db.execute('SELECT address FROM mail_cleanup_senders WHERE kind=?' + (" AND choice='keep'" if kind == 'spam' else ''), (kind,))}
-    out |= {r[0] for r in db.execute("SELECT i.address FROM mail_cleanup_items i JOIN suggestions s ON s.id=i.suggestion_id "
-                                     f"WHERE i.kind=? AND i.state='open' AND s.status NOT IN {todo_states.sql(todo_states.CLOSED)}", (kind,))}
-    return out
+    """Newsletter senders not to ask about: the owner's earlier picks, and those on an item still open on another to-do.
+    (Spam judges each mail's trust as well: spam_candidates.)"""
+    return {r[0] for r in db.execute('SELECT address FROM mail_cleanup_senders WHERE kind=?', (kind,))} | _open_items(db, kind)
 
 
 def _item(r, m, name, address, count=1, via=''):
@@ -435,11 +451,11 @@ def learn_marks(db, accounts, stamp, own=()):
     rows = _marked_rows(db, accounts)
     known, n = Known(db), 0
     for r, m in reversed(rows):  # oldest first: the newest mark is the one kept
-        _, address, _ = spam_sender(m, own)
-        if not address or known.wrote_to(address):
-            continue
-        n += db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES('spam',?,'mark',?) "
-                        "ON CONFLICT(kind,address) DO UPDATE SET choice='mark',at=excluded.at WHERE excluded.at>mail_cleanup_senders.at "
+        _, address, via = spam_sender(m, own)
+        if not address or not trusted(m, address, via) or known.wrote_to(address):
+            continue  # a mark is saved only for a sender whose address the mail service checked
+        n += db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at,trusted) VALUES('spam',?,'mark',?,1) "
+                        "ON CONFLICT(kind,address) DO UPDATE SET choice='mark',at=excluded.at,trusted=1 WHERE excluded.at>mail_cleanup_senders.at "
                         "AND mail_cleanup_senders.choice IN ('keep','marked')", (address, r['ingested_at'] or stamp)).rowcount
     return n
 
@@ -473,12 +489,16 @@ def spam_candidates(db, accounts, since, own=()):
     real sender's (spam_sender): mail a list relayed is never judged by the list's address. A sender the owner said Spam
     about before is marked with how (spammed: gone, Spam on a to-do; mark, their own move to spam in the mailbox): it
     never goes to the model. Newest first, at most SPAM_LOOK."""
-    known, skip, out, seen = Known(db), asked(db, 'spam'), [], set()
-    spammed = {r[0]: r[1] for r in db.execute(f"SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam' AND choice IN ({','.join('?' * len(SPAM_SENDERS))})", SPAM_SENDERS)}
+    known, open_now, out, seen = Known(db), _open_items(db, 'spam'), [], set()
+    picks = {r[0]: (r[1], r[2] == 1) for r in db.execute("SELECT address,choice,trusted FROM mail_cleanup_senders WHERE kind='spam'")}
     for r, m in _rows(db, accounts, since, lag=True):
         name, address, via = spam_sender(m, own)
-        if not address or address in skip or address in seen:
+        if not address or address in open_now or address in seen:
             continue
+        sure = trusted(m, address, via)
+        choice, saved = picks.get(address, (None, False))
+        if sure and saved and choice == 'keep':
+            continue  # Not spam, picked on a trusted mail from them, and this one is trusted too
         reply = bool(m.get('in-reply-to'))
         if (reply and known.wrote_in(r['account_id'], m.get('thread_id'))) or known.wrote_to(address):
             continue  # a conversation the owner is in, or someone they wrote to
@@ -487,36 +507,52 @@ def spam_candidates(db, accounts, since, own=()):
         if mail_wait({k: v for k, v in m.items() if k != 'in-reply-to'}, r['title'] or '', None) in ('system', 'automated', 'precedence'):
             continue  # receipts, notifications and the owner's own services: not spam
         seen.add(address)
+        # Spam before: moved without asking (gone) only when both the pick's mail and this one are trusted; else on the
+        # to-do (review), as is a pick from before trust was checked and the owner's own moves in the mailbox (mark)
+        spammed = ('gone' if sure and saved and choice == 'gone' else 'review') if choice == 'gone' or (saved and choice == 'mark') else None
         out.append({**_item(r, m, name, address, via=via), 'snippet': ' '.join(str(r['body'] or '').split())[:SNIPPET],
-                    **({'reply': True} if reply else {}), **({'spammed': spammed[address]} if address in spammed else {})})
+                    **({'reply': True} if reply else {}), **({'spammed': spammed} if spammed else {}), **({'trusted': True} if sure else {})})
         if len(out) >= SPAM_LOOK:
             break
     return out
 
 
 def moved_before(candidates):
-    """(to move now, the rest): mail from a sender the owner said Spam about on a to-do before, under a real address
-    (auto_key), is moved to spam without asking again. Only the owner's own pick on a to-do counts: never their mailbox's
-    spam folder (mark), which the mail filter also fills."""
-    auto = [c for c in candidates if c.get('spammed') == 'gone' and auto_key(c['address'])]
+    """(to move now, the rest): mail from a sender the owner said Spam about on a to-do before is moved to spam without
+    asking again, only when both that pick's mail and this one are trusted (spam_candidates: spammed gone). Never their
+    mailbox's spam folder (mark), which the mail filter also fills."""
+    auto = [c for c in candidates if c.get('spammed') == 'gone' and c.get('trusted')]
     return auto, [c for c in candidates if c not in auto]
 
 
 def auto_moved(db, events):
-    """Of these mails' event ids, the ones a run already moved to spam by itself (record_auto)."""
+    """{event id: state} of these mails that a run already tried to move by itself (auto_intent): done, or working,
+    failed or unknown (never tried again by itself: on the to-do)."""
     ids = [e for e in events if isinstance(e, int)][:500]
     if not ids:
-        return set()
-    return {r[0] for r in db.execute(f"SELECT event_id FROM mail_cleanup_items WHERE suggestion_id LIKE 'auto:%' AND state='done' "
-                                     f"AND event_id IN ({','.join('?' * len(ids))})", ids)}
+        return {}
+    return {r[0]: r[1] for r in db.execute(f"SELECT event_id,state FROM mail_cleanup_items WHERE suggestion_id LIKE 'auto:%' "
+                                           f"AND event_id IN ({','.join('?' * len(ids))})", ids)}
 
 
-def record_auto(db, run_id, items, stamp):
-    """What a run moved to spam by itself, kept as the evidence of it: one mail_cleanup_items row per mail under
-    'auto:<run id>' (no to-do), with its sender, its mail's event id, the pick it followed (go) and how it went."""
-    for n, (item, state, how) in enumerate(items):
-        db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,choice,state,how,updated_at,event_id) '
-                   "VALUES(?,?,'spam',?,?,'go',?,?,?,?)", (AUTO_PREFIX + str(run_id), n, item['account'], item['address'], state, how, stamp, item.get('event')))
+def auto_intent(db, run_id, n, item, stamp):
+    """Before a run moves a mail to spam by itself: the move it is about to make, kept first (state working), with its
+    sender, its mail's event id and its mail service's own message id, under 'auto:<run id>' (no to-do). auto_done
+    then says how it went; a row left working is a move whose outcome is unknown."""
+    db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,choice,state,updated_at,event_id,message_id,trusted) '
+               "VALUES(?,?,'spam',?,?,'go','working',?,?,?,1)",
+               (AUTO_PREFIX + str(run_id), n, item['account'], item['address'], stamp, item.get('event'), str(item.get('message') or '')))
+
+
+def auto_done(db, run_id, n, state, how, stamp):
+    db.execute("UPDATE mail_cleanup_items SET state=?,how=?,updated_at=? WHERE suggestion_id=? AND item=? AND state='working'",
+               (state, how, stamp, AUTO_PREFIX + str(run_id), n))
+
+
+def _open_items(db, kind):
+    """Senders on an item still open on a to-do: not asked about twice."""
+    return {r[0] for r in db.execute("SELECT i.address FROM mail_cleanup_items i JOIN suggestions s ON s.id=i.suggestion_id "
+                                     f"WHERE i.kind=? AND i.state='open' AND s.status NOT IN {todo_states.sql(todo_states.CLOSED)}", (kind,))}
 
 
 def for_model(candidates):
@@ -564,8 +600,9 @@ def record(db, suggestion_id, kind, items, stamp, start=0):
     with no pick (yours, how: group), and its sender is not asked about again."""
     for n, item in enumerate(items, start):
         hand = item.get('how') == 'hand'
-        db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,state,how,updated_at) VALUES(?,?,?,?,?,?,?,?)',
-                   (suggestion_id, n, kind, item['account'], item['address'], 'yours' if hand else 'open', 'group' if hand else None, stamp))
+        db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,state,how,updated_at,trusted) VALUES(?,?,?,?,?,?,?,?,?)',
+                   (suggestion_id, n, kind, item['account'], item['address'], 'yours' if hand else 'open', 'group' if hand else None, stamp,
+                    1 if item.get('trusted') else None))
         if hand:
             remember(db, kind, item['address'], 'gone', stamp)
 
@@ -612,7 +649,7 @@ def pick(db, suggestion_id, picks, stamp):
             continue
         if choice == 'keep':
             db.execute("UPDATE mail_cleanup_items SET choice='keep',state='kept',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, suggestion_id, n))
-            remember(db, row['kind'], row['address'], 'keep', stamp)
+            remember(db, row['kind'], row['address'], 'keep', stamp, row.get('trusted'))
         else:
             db.execute("UPDATE mail_cleanup_items SET choice='go',state='working',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, suggestion_id, n))
             todo.append(n)
@@ -625,13 +662,18 @@ def settle(db, suggestion_id, n, state, stamp, how=None, link=None):
     state = state if state in SETTLED else 'failed'
     db.execute("UPDATE mail_cleanup_items SET state=?,how=?,link=?,updated_at=? WHERE suggestion_id=? AND item=? AND state='working'",
                (state, how, link, stamp, suggestion_id, n))
-    row = db.execute('SELECT kind,address FROM mail_cleanup_items WHERE suggestion_id=? AND item=?', (suggestion_id, n)).fetchone()
+    row = db.execute('SELECT kind,address,trusted FROM mail_cleanup_items WHERE suggestion_id=? AND item=?', (suggestion_id, n)).fetchone()
     if row and state in ('done', 'yours', 'unknown'):
-        remember(db, row['kind'], row['address'], 'gone', stamp)
+        remember(db, row['kind'], row['address'], 'gone', stamp, row['trusted'])
 
 
-def remember(db, kind, address, choice, stamp):
-    db.execute('INSERT OR REPLACE INTO mail_cleanup_senders(kind,address,choice,at) VALUES(?,?,?,?)', (kind, address, choice, stamp))
+def remember(db, kind, address, choice, stamp, trust=None):
+    """A sender's pick, never asked about again. Spam: only a pick made on a trusted mail (trusted) is saved; any other is
+    for that mail alone."""
+    if kind == 'spam' and trust != 1:
+        return
+    db.execute('INSERT OR REPLACE INTO mail_cleanup_senders(kind,address,choice,at,trusted) VALUES(?,?,?,?,?)',
+               (kind, address, choice, stamp, 1 if kind == 'spam' else None))
 
 
 def all_settled(db, suggestion_id):
