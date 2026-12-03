@@ -1,54 +1,56 @@
 ---
 title: デスクトップアプリ
 area: getting-started
-summary: Windows、Mac、Linuxで使えるThe Machine：独立したウィンドウで開くダッシュボードと、画面の隅に表示されるロボット。
+summary: Windows、Mac、Linuxで使えるThe Machine。ダッシュボードが専用ウィンドウで開き、画面の隅にはロボットが表示されます。
 code: desktop/README.md, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
-keywords: desktop, computer, windows, mac, macos, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
-translated: 9bce7571aa3475f5
+keywords: desktop, computer, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
+translated: 243c118765b25640
 ---
-デスクトップアプリは、ダッシュボードを独立したウィンドウで開きます。画面の隅には小さなロボットが表示されます。クリックするとToDoを追加したり、メッセージについて質問したり、自分向けの情報を確認したりできます。プロトタイプです。
+デスクトップアプリを開くと、ダッシュボードが専用ウィンドウに表示されます。画面の隅にいる小さなロボットをクリックすると、ToDoを追加したり、メッセージについて質問したり、自分向けの内容を確認したりできます。これはプロトタイプです。
 
 ## ダウンロード
 
-リンク先には常に最新バージョンがあります。
+各リンクから、いつでも最新バージョンをダウンロードできます。
 
 - Windows 10または11、64ビット：[the-machine-desktop-setup.exe](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-setup.exe)
-- macOS 13以降のMac：[the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
+- macOS 14以降のMac：[Mac App Store](https://apps.apple.com/app/id6829875215)。macOS 13の場合、またはストアを使わない場合は、[the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
 - Linux、64ビット：[AppImage](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-x86_64.AppImage)、UbuntuとDebian用の[.deb](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-amd64.deb)、またはArchとOmarchy用の[PKGBUILD](https://github.com/Salesflare/TheMachine/releases/latest/download/PKGBUILD)
 
-ダッシュボードにもリンクがあります。コンピューターでは、**設定**の**アプリ**に3つすべてが表示され、使用中のコンピューターには**このコンピューター**と表示されます。**The Machineをもっと活用する**ToDoには**デスクトップアプリをダウンロード**があり、使用中のコンピューター用アプリをダウンロードするか、Linuxの場合は以下の手順が開きます。Machineでアプリにログインすると、このToDoは表示されなくなります。スマートフォンやデスクトップアプリ内には、どちらも表示されません。
+ダッシュボードからもダウンロードできます。コンピューターで **設定** の **アプリ** を開くと、3つすべてが表示され、自分のコンピューターには **このコンピューター** と表示されます。Macでは、Mac App Storeが開きます。**The Machineをもっと活用する** ToDoには **デスクトップアプリをダウンロード** があり、使っているコンピューター向けのアプリをダウンロードできます。Linuxの場合は、下記の手順が開きます。アプリでMachineにログインすると、このToDoは表示されなくなります。スマートフォンやデスクトップアプリ内には表示されません。
 
 ## Windows
 
-インストーラーを開きます。管理者権限なしで自分のユーザーにのみインストールされ、Salesflareによって署名されています。WebView2を使ったことがないコンピューターでは、準備に数秒ほど余分にかかります。完了すると、アプリがすぐに起動します。アプリは自動更新され、新しいバージョンが準備できると「設定」に表示されます。
+インストーラーを開いてください。管理者権限は必要なく、自分だけが使えるようにインストールされます。Salesflareの署名付きです。WebView2を使ったことがないコンピューターでは、準備に数秒ほど余分にかかります。完了すると、アプリがすぐに起動します。アプリは自動で更新され、新しいバージョンが準備できると、アプリの設定に表示されます。
 
 ## Mac
 
-zipを解凍し、The Machineを「アプリケーション」に移動して、そこから開きます。macOSでは、インターネットからダウンロードしたアプリを開くかどうかを一度確認されます。「開く」を選択してください。署名と公証が済んでおり、自動更新されます。
+AppleシリコンまたはIntel搭載のMacで、macOS 14以降をお使いの場合は、Mac App Storeからダウンロードできます。アプリはストアを通じて最新の状態に保たれます。
+
+zipファイルからは、macOS 13以降で同じアプリを使えます。解凍してThe Machineを「アプリケーション」に移動し、そこから開いてください。macOSからインターネットで入手したアプリを開くか確認されたら、「開く」を選びます。署名と公証を受けており、自動で更新されます。
 
 ## Linux
 
-- どのディストリビューションでも使えます。`chmod +x`でAppImageに実行権限を付けて起動します。FUSEがないというメッセージが表示された場合は、`fuse3`をインストールしてください。
-- Ubuntu 22.04、Debian 12以降：`sudo apt install ./the-machine-desktop-amd64.deb`。WebKitGTKとgtk-layer-shellも一緒にインストールされます。
-- ArchとOmarchy：PKGBUILDを空のフォルダーに置き、そこで`makepkg -si`を実行します。該当バージョンをダウンロードし、ファイル内のチェックサムと照合してからインストールします。OmarchyのようなHyprland環境では、ロボットは独立したウィンドウを持たず、ほかのウィンドウより前面に表示されます。
+- どのディストリビューションでも使えます：`chmod +x`でAppImageに実行権限を付けて起動してください。FUSEがないと表示された場合は、`fuse3`をインストールしてください。
+- Ubuntu 22.04、Debian 12以降：`sudo apt install ./the-machine-desktop-amd64.deb`を実行してください。WebKitGTKとgtk-layer-shellも一緒にインストールされます。
+- ArchとOmarchy：PKGBUILDを空のフォルダーに置き、そのフォルダーで`makepkg -si`を実行してください。該当バージョンをダウンロードし、ファイル内のチェックサムと照合してからインストールします。Omarchyの標準設定のようにHyprlandを使っている場合、ロボットは専用ウィンドウを使わず、ほかのウィンドウより前面に表示されます。
 
-AppImageを~/Applicationsなど自分のフォルダーに置くと、自動更新されます。新しいバージョンが準備できると、「設定」に表示されます。.debとArchのパッケージはaptとpacmanで管理されます。「設定」には新しいバージョンが公開されたことが表示され、.debまたはPKGBUILDをダウンロードできます。フォルダーに展開したAppImageは自動更新されません。AppImageは展開せず、そのまま使ってください。
+AppImageを自分のフォルダー（~/Applicationsなど）に置くと、自動で更新されます。新しいバージョンが準備できると、アプリの設定に表示されます。.debとArchパッケージはaptとpacmanで管理されます。新しいバージョンが公開されると、設定に表示されます。.debの場合は「ダウンロード」、Archの場合はPKGBUILDが表示されます。フォルダーに展開したAppImageは自動更新されません。AppImageは展開せず、そのまま使ってください。
 
 ## ダウンロードを確認する
 
-すべてのファイルにGitHubのビルド来歴情報が付いています。The Machineのコードから、The Machine自身のワークフローでビルドされたことを確認できます。[GitHub CLI](https://cli.github.com)を使う場合：`gh attestation verify <file> -R Salesflare/TheMachine`。
+すべてのファイルにはGitHubのビルド来歴情報が付いており、The Machineのコードから独自のワークフローでビルドされたことを確認できます。[GitHub CLI](https://cli.github.com)を使う場合：`gh attestation verify <file> -R Salesflare/TheMachine`。
 
 ## ログイン
 
-初回は、ログイン画面がウィンドウに表示されます。ホスティング版MachineまたはThe Machine Network上のMachineでは、ブラウザーでアカウントが開き、アプリに戻ります。セルフホスト版Machineでは、Tailscaleネットワーク内のコンピューターからアクセスできる、そのMachine固有のアドレスを入力します。
+初回は、ログイン画面がウィンドウに表示されます。ホスティング版MachineまたはThe Machine Network上のMachineの場合、ブラウザーでアカウントが開き、ログイン後にアプリに戻ります。セルフホスト版Machineでは、Tailscaleネットワーク上のコンピューターから、そのMachineのアドレスを入力します。
 
-Machineのページにある専用リンクから、アプリを前面に表示できます。`computer.themachine.desktop://open`。リンクはアプリを開くだけで、情報は引き継ぎません。
+Machineのページから、専用リンク`computer.themachine.desktop://open`を使ってアプリを前面に表示できます。このリンクはアプリを開くだけで、情報は含まれません。
 
-ChromeまたはEdgeのアプリとしてダッシュボードを使う場合は、[アプリをインストール](phone-app.md)をご覧ください。
+ChromeまたはEdgeのアプリとしてダッシュボードを使う方法については、[アプリをインストールする](phone-app.md)をご覧ください。
 
 ## ロボット
 
-アプリのウィンドウが前面にある間はロボットが隠れ、別のウィンドウが前面になるか、アプリを最小化または閉じると再び表示されます。モニターが複数ある場合、ロボットはアプリのウィンドウがあるモニターに表示されます。別の場所にドラッグすると移動します（Hyprland、Sway、KDEではメインモニターに表示されます）。表示を切り替えるには、「設定」（Ctrl+カンマ、MacではCommand+カンマ）を開き、「ロボットを表示」を選びます。
+アプリのウィンドウが前面にある間、ロボットは表示されません。別のウィンドウが前面に来るか、アプリを最小化または閉じると、再び表示されます。モニターが複数ある場合、ロボットはアプリのウィンドウがあるモニターに表示されます。ドラッグして別のモニターに移動することもできます（Hyprland、Sway、KDEではメインモニターに表示されます）。ロボットの表示を切り替えるには、設定（Ctrl+comma、MacではCommand-comma）で **ロボットを表示** を選びます。
 
-アプリの通知は、ダッシュボードの**設定**にある**通知**の**デスクトップ**列に従います。[通知](notifications.md)をご覧ください。
+アプリの通知は、ダッシュボードの **設定** の **通知** にある **デスクトップ** 列の設定に従います。[通知](notifications.md)をご覧ください。

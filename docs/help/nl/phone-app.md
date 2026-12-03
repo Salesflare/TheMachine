@@ -9,7 +9,7 @@ translated: e4aaf9f64fe014d0
 ---
 Installeer The Machine als app op je telefoon of computer om voor elke to-do, elk resultaat en elke herinnering een melding te ontvangen, tijdens je [werkuren](work-hours.md). Kies wat de app verstuurt bij [Meldingen](notifications.md).
 
-De to-do **Haal meer uit The Machine** bovenaan To-do's bevat een regel voor elk van deze opties: **Download de app voor je telefoon** (zie [De mobiele app](mobile-app.md)), **Download de desktopapp** (zie [Desktopapp](desktop-app.md)), **Meldingen aanzetten** en **Installeren op deze computer**. Je ziet alleen wat er nog niet op dat apparaat staat. Klik op × om een regel te sluiten. Je vindt dezelfde opties ook bij **Instellingen**, **Algemeen**, **Dit apparaat**.
+De to-do **Haal meer uit The Machine** bovenaan To-do's bevat een regel voor elk van deze opties: **Download de app voor je telefoon** (zie [De mobiele app](mobile-app.md)), **Download de desktopapp** (zie [De desktopapp](desktop-app.md)), **Meldingen aanzetten** en **Installeren op deze computer**. Je ziet alleen wat er nog niet op dat apparaat staat. Klik op × om een regel te sluiten. Je vindt dezelfde opties ook bij **Instellingen**, **Algemeen**, **Dit apparaat**.
 
 **Installeren op deze computer** wordt alleen getoond op een computer zonder desktopapp, zoals een Chromebook.
 

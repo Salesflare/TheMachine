@@ -1,84 +1,86 @@
 ---
 title: Conexões
 area: connections
-summary: Veja todas as suas fontes em um só lugar: confira como estão, adicione uma nova ou desconecte uma.
+summary: Veja todas as suas fontes em um só lugar: confira como cada uma está, adicione uma nova ou desconecte uma fonte.
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 0896d8f689ca9699
+translated: e7a2e62a69051081
 ---
 ## Como estão
 
-A guia **Conexões** lista suas fontes por tipo, com **Logins** e **Verificações** abaixo de uma linha. No celular, toque em um tipo para abrir e em **Conexões** para voltar. Se alguma fonte precisar de você, o tipo dela aparece primeiro. Cada fonte é exibida em uma linha com o status (Conectada, Aguardando a primeira sincronização, Reconectando automaticamente ou Precisa da sua ajuda) e o que chegou recentemente. Toque nela para ver a fonte e **Detalhes**.
+A aba **Conexões** lista suas fontes por tipo, com **Logins** e **Verificações** abaixo de uma linha. No celular, toque em um tipo para abri-lo e em **Conexões** para voltar. Um tipo com uma fonte que precisa de você aparece primeiro. Cada fonte ocupa uma linha com o status (Conectada, Aguardando a primeira sincronização, Reconectando automaticamente ou Precisa da sua ajuda) e o que chegou recentemente. Toque nela para abrir o cartão e ver **Detalhes**.
 
-Uma sincronização com falha que foi corrigida por uma sincronização posterior aparece em cinza. Só uma falha que ainda seja a mais recente aparece como problema, com a informação de quando haverá uma nova tentativa.
+Uma sincronização que falhou, mas foi compensada pela seguinte, aparece em cinza. Só uma falha que ainda é a mais recente aparece como problema, com a data da próxima tentativa.
 
-As contagens mostram tudo o que a fonte trouxe, incluindo o [histórico](history.md), o que chegou nas últimas 24 horas e o que ainda não foi verificado. No caso de calendários, a contagem mostra os eventos.
+As contagens mostram tudo o que a fonte trouxe, incluindo o [histórico](history.md), o que chegou nas últimas 24 horas e o que ainda não foi verificado. Um calendário conta os eventos.
 
-Cada fonte recebe o nome da conta, da forma como o serviço a identifica: seu endereço, um perfil no X, um espaço de trabalho do Slack ou de quem é a conta do Signal ou do Telegram. Abaixo do nome, aparece primeiro **Trabalho** ou **Pessoal**, além do endereço ou nome de usuário quando o próprio nome não deixa isso claro. Se houver duas fontes do mesmo tipo com o mesmo nome, também aparece uma informação que as diferencia, como Slack ou X, ou o endereço do espaço de trabalho.
+O nome de cada fonte vem da conta, conforme o serviço a identifica: seu endereço, um perfil no X, um espaço de trabalho do Slack ou a pessoa responsável pela conta no Signal ou no Telegram. Abaixo do nome aparecem primeiro **Trabalho** ou **Pessoal**, além do endereço ou nome de usuário, quando o nome ainda não os informa. Se duas fontes do mesmo tipo tiverem o mesmo nome, também aparece algo que as diferencia, como Slack ou X, ou o endereço do espaço de trabalho.
 
-Cada fonte também informa em uma linha o que traz e, se puder realizar ações, que só age depois que você toca em **Enviar** ou aprova a ação.
+Cada fonte também informa, em uma linha, o que traz e, se puder realizar ações, que só age depois que você toca em **Enviar** ou aprova a ação.
 
 ## Adicionar uma fonte
 
-Abra um tipo (**E-mail**, **Calendário**, **Chat**, **Reuniões**, **Documentos e arquivos**, **Clientes**, **Projetos e código**, **Outras**) e escolha uma fonte em **Adicionar outro** ou abaixo da lista, se ainda não houver nenhuma conectada. As opções genéricas aparecem no fim: **Outro e-mail** em E-mail, **Link de calendário (ICS)** e **Outro calendário** em Calendário. O Exchange Server lê reuniões, por isso aparece em Calendário.
+Abra um tipo (**E-mail**, **Calendário**, **Chat**, **Reuniões**, **Documentos e arquivos**, **Clientes**, **Projetos e código**, **Outras**) e escolha uma fonte em **Adicionar outro** ou abaixo da lista, se ainda não houver nenhuma conectada. As opções genéricas aparecem por último: **Outro e-mail** em E-mail, **Link de calendário (ICS)** e **Outro calendário** em Calendário. O Exchange Server importa reuniões, por isso fica em Calendário.
 
-**Sugerido para você** aparece no topo de **Conexões** quando sua Machine identifica um motivo para adicionar uma fonte. O motivo é explicado em uma linha, como e-mails do Stripe, reuniões do Zoom na sua agenda, mensagens com links para o Google Docs ou uma configuração que não foi concluída. A fonte também continua no grupo correspondente, marcada como **Sugerido**. Essa informação é calculada na sua Machine, nada é enviado para fora dela. Uma fonte conectada nunca aparece como sugestão.
+Cada tipo mostra apenas as fontes correspondentes. Em uma Machine hospedada, **E-mail** também tem **Conectar Google**, **Conectar Microsoft** e **Conectar outro e-mail**, e todos os tipos terminam com **Falta uma fonte? Peça para adicioná-la.** Enquanto o formulário de uma fonte está aberto, só aparecem o formulário e **Voltar**.
 
-O Microsoft Teams aparece duas vezes: em **Chat**, para as conversas, e em **Reuniões**, como **Reuniões do Teams**, para as anotações das reuniões. As duas opções usam o mesmo login da Microsoft. Então, ao conectar uma, você conecta a outra também.
+**Sugerido para você** aparece no topo de **Conexões** quando sua Machine identifica um motivo para adicionar uma fonte, explicado em uma linha: e-mails da Stripe, reuniões do Zoom no seu calendário, mensagens com links para o Google Docs ou uma configuração que não foi concluída. A fonte também continua no próprio grupo, marcada como **Sugerido**. Essas informações são contabilizadas na sua Machine. Nada sai dela. Uma fonte conectada nunca aparece como sugestão.
 
-Se uma fonte já estiver conectada, isso aparece na lista junto com a conta. Selecione-a para adicionar outra ao lado: o formulário indica que você está adicionando outra e inclui um link para a que já está conectada.
+O Microsoft Teams aparece duas vezes: em **Chat**, para as conversas, e em **Reuniões**, como **Reuniões do Teams**, para as notas das reuniões. Os dois usam o mesmo login da Microsoft. Por isso, ao conectar um, você conecta o outro também.
 
-Preencha as informações necessárias, como uma chave ou um endereço, escolha **Trabalho** e o nome da empresa ou **Pessoal**. Para e-mails e calendários, essa escolha só aparece quando o endereço não deixa a categoria clara. Depois, toque em **Conectar**. Sites como LinkedIn ou X abrem a página de login no navegador da sua Machine e continuam automaticamente quando você entra. GitHub, WhatsApp e Codex mostram um código para inserir. As conversas do Telegram e do Signal mostram um código QR para ler.
+Uma fonte que você já conectou aparece na lista com a conta correspondente. Escolha essa fonte para adicionar outra ao lado dela. O formulário informa isso e inclui um link para a fonte já conectada.
 
-**Cancelar** interrompe a conexão. Saiu antes de terminar? Abra **Conexões** de novo, em qualquer dispositivo, e o processo continua de onde parou. Depois de conectada, sua Machine começa a ler a fonte imediatamente e mostra o andamento da primeira sincronização.
+Preencha as informações necessárias, como uma chave ou um endereço, escolha **Trabalho** e o nome da empresa ou **Pessoal** (para e-mails e calendários, essa pergunta só aparece quando o endereço não deixa isso claro) e toque em **Conectar**. Um site como LinkedIn ou X abre a página de login no navegador da sua Machine e continua sozinho depois que você entra. GitHub, WhatsApp e Codex mostram um código para inserir. Os chats do Telegram e do Signal mostram um QR code para escanear.
 
-Em uma Machine hospedada, você entra diretamente por aqui nas fontes que têm login próprio: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
+**Cancelar** interrompe a adição. Saiu antes de terminar? Abra **Conexões** novamente, em qualquer dispositivo, para continuar de onde parou. Depois de conectar, sua Machine começa a ler a fonte na hora e mostra o andamento da primeira sincronização.
 
-Escolha **Trabalho** ou **Pessoal** e toque no botão de login, como **Entrar com o Google**. Você volta ao formulário, que mostra o resultado. GitHub, WhatsApp, Codex, as conversas do Telegram e seu celular Android também mostram os códigos aqui.
+Em uma Machine hospedada, as fontes com login próprio permitem que você entre por aqui: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-No seu próprio computador, você entra nas mesmas fontes depois que sua Machine é pareada com sua conta: na primeira vez, toque em **Parear esta Machine**. Algumas fontes também oferecem outra opção, como usar seu próprio aplicativo ou uma chave.
+Escolha **Trabalho** ou **Pessoal** e toque no botão de login, como **Fazer login com Google**. Você volta ao formulário, que mostra o resultado. GitHub, WhatsApp, Codex, os chats do Telegram e seu celular Android também mostram o código aqui.
 
-**Reconectar**, em uma fonte ou em **Precisa de você**, abre o mesmo formulário. No seu próprio computador, `assistant connect` faz o mesmo no terminal.
+No seu computador, as mesmas fontes permitem fazer login depois que sua Machine é pareada com a sua conta. Na primeira vez, toque em **Parear esta Machine**. Algumas fontes também oferecem outra opção, como seu próprio app ou uma chave.
+
+**Reconectar**, em uma fonte ou em **Precisa de você**, abre o mesmo formulário. No seu computador, `assistant connect` faz a mesma coisa no terminal.
 
 ## Trabalho ou pessoal
 
-Cada fonte é classificada como de trabalho, para uma empresa que você identifica, ou pessoal. Altere essa opção em **Detalhes**. **Estimado** significa que sua Machine identificou a categoria pelo endereço. As tarefas de trabalho aguardam seus dias úteis.
+Cada fonte é classificada como de trabalho, para uma empresa que você informa, ou pessoal. Altere essa opção em **Detalhes**. **Adivinhado** significa que sua Machine identificou a categoria pelo endereço. As tarefas de trabalho aguardam seus dias úteis.
 
-O Google e a Microsoft identificam se e-mails e calendários são de trabalho ou pessoais pelo endereço, quando isso fica claro: um provedor de e-mail, como Gmail ou Outlook.com, indica uso pessoal; o domínio da sua equipe indica uso profissional. Se não der para saber, sua Machine pergunta uma vez, logo depois que você entra. Toque em **Mudar** para definir a categoria. Se os e-mails indicarem outra categoria mais tarde, a tarefa **Aproveite mais a The Machine** perguntará uma vez se você quer alterá-la.
+O Gmail e o Microsoft Mail e Calendar identificam a categoria pelo endereço quando ela fica clara: um provedor de e-mail como Gmail ou Outlook.com indica uso pessoal; o domínio da sua equipe indica trabalho. Caso contrário, a pergunta aparece uma vez, logo depois do login. **Mudar** permite escolher a categoria. Se os e-mails da fonte indicarem depois a outra categoria, a tarefa **Aproveite mais a The Machine** pergunta uma vez se você quer alterá-la.
 
 ## Recursos
 
-Uma fonte pode trazer sinais, que se tornam tarefas, realizar ações para suas tarefas, como ler um documento, enviar ou responder algo ou fazer uma alteração depois da sua aprovação, ou fazer as duas coisas. Se puder fazer as duas coisas, **Detalhes** mostra uma opção para cada recurso: **Traz sinais** e **Pode fazer coisas**. Pelo menos uma opção precisa ficar ativada. Para desativar as duas, desconecte a fonte. Uma conversa só tem a opção **Pode fazer coisas**.
+Uma fonte pode trazer sinais (o que chega vira tarefa), realizar ações para suas tarefas (ler um documento, enviar, responder ou alterar algo depois da sua aprovação) ou fazer as duas coisas. Quando faz as duas coisas, **Detalhes** mostra um controle para cada opção: **Traz sinais** e **Pode fazer coisas**. Uma das opções precisa ficar ativada. Para desativar as duas, desconecte a fonte. Um chat só tem a opção **Pode fazer coisas**.
 
-Com **Traz sinais** desativado, a fonte não sincroniza. Com **Pode fazer coisas** desativado, sua Machine não lê, cria rascunhos nem altera nada nessa fonte.
+Com **Traz sinais** desativado, a fonte não sincroniza. Com **Pode fazer coisas** desativado, sua Machine nunca lê, cria rascunhos nem altera nada nessa fonte.
 
 ## Remover uma fonte
 
-Abra a fonte, toque em **Detalhes** e depois em **Desconectar**. Ela para de ser lida. O que já foi importado continua na sua Machine. Em uma Machine hospedada, fontes cujo login fica salvo na sua página de configuração (Google, Microsoft, Google Meet, Slack, Zoom, Stripe e Salesforce) mostram **Desconectar ↗**, que abre essa página.
+Abra a fonte, toque em **Detalhes** e depois em **Desconectar**. Ela para de ser lida. O que já trouxe continua disponível. Em uma Machine hospedada, uma fonte cujo login fica salvo na página de configuração (Google, Microsoft, Google Meet, Slack, Zoom, Stripe e Salesforce) mostra **Desconectar ↗**, que abre essa página.
 
-**Desconectado recentemente** lista as contas do Google, Microsoft, Zoom, Slack, Stripe e Salesforce que você removeu nos últimos 30 dias, além da data da remoção. Até que o serviço confirme, o status fica como Pendente e a Machine continua tentando. Uma conta do Google aparece uma só vez, mesmo quando o Google Meet ou o Docs tinha um login próprio. Cada conta aparece no tipo correspondente: uma conta do Google ou da Microsoft em **E-mail**, e uma conta do Slack em **Chat**.
+**Desconectado recentemente** lista as contas do Google, Microsoft, Zoom, Slack, Stripe e Salesforce que você removeu nos últimos 30 dias, com as respectivas datas. Até o serviço confirmar, o status fica como Pendente e a Machine continua tentando. Uma conta do Google aparece uma só vez, mesmo quando o Google Meet ou o Google Docs tinham um login próprio. Cada conta aparece no tipo correspondente: uma conta do Google ou da Microsoft em **E-mail**, e uma conta do Slack em **Chat**.
 
 ## Logins salvos
 
-Para sites como LinkedIn ou X, marque **Salvar para a próxima vez** ao entrar. Depois, o site aparece em **Logins** e, quando desconectar sua Machine, basta tocar uma vez para entrar de novo. As senhas ficam criptografadas na sua Machine. Toque em **Esquecer** para remover um login.
+Em sites como LinkedIn ou X, marque **Salvar para a próxima vez** ao entrar. Os logins aparecem em **Logins**. Se o site desconectar sua Machine, ela entra de novo com um toque. As senhas ficam criptografadas na sua Machine. **Esquecer** remove um login.
 
-Um site pode ter várias contas, como **Trabalho** e **Pessoal**. **Salvar como** começa com a categoria da própria tarefa, e **Outro nome…** permite escolher um nome. A tarefa usa o login correspondente à categoria. Se não der para saber qual é, uma caixa de diálogo pergunta qual conta usar e memoriza sua escolha para aquela tarefa.
+Um site pode ter várias contas, como **Trabalho** e **Pessoal**. **Salvar como** começa pela categoria da própria tarefa, e **Outro nome…** permite escolher um nome. A tarefa entra com a conta correspondente. Se não der para saber qual usar, uma janela pergunta uma vez e guarda a escolha para essa tarefa.
 
-**Logins** lista cada site uma vez, com as contas abaixo: o nome de usuário e um menu com a categoria. Você pode alterá-la ali quando quiser. Os logins salvos antes da criação das categorias mostram **Trabalho ou pessoal?** até você escolher uma. Depois que você altera a categoria, uma tarefa que usava aquele login pergunta novamente qual conta usar.
+**Logins** lista cada site uma vez, com as contas abaixo: o nome de usuário e um menu com a categoria da conta. Você pode mudar a categoria pelo menu a qualquer momento. Os logins salvos antes da criação das categorias mostram **Trabalho ou pessoal?** até você escolher uma. Se você mudar a categoria de um login usado por uma tarefa, a tarefa pede para escolher uma conta novamente.
 
-**Importar** adiciona logins de um gerenciador de senhas. Escolha uma opção:
+**Importar** traz logins de um gerenciador de senhas. Escolha um:
 
-- **LastPass**, **Bitwarden** ou **Gerenciador de senhas do Google**: a página de exportação abre no navegador da sua Machine, dentro da caixa de diálogo, como acontece com a opção **Fazer** de uma tarefa. Entre na página e sua Machine continua até a exportação. Uma linha indica o que falta fazer, como digitar sua senha mestra. O LastPass envia um link por e-mail para confirmar a exportação. Sua Machine inicia o processo uma vez e abre o link quando o e-mail chega a uma caixa de entrada conectada, dentro de 10 minutos. Caso contrário, pede que você confirme e exporte de novo. No celular, a visualização aumenta o zoom até o campo de digitação. Se a página estiver diferente do esperado, aparecem instruções para concluir o processo manualmente. Sua Machine pega o arquivo, lê e o exclui.
-- **1Password**: exporte um CSV pelo aplicativo 1Password no computador e escolha o arquivo. Se `op` do 1Password estiver conectado à sua Machine, ela importa os dados de lá. O mesmo vale para `lpass` do LastPass.
-- **De um arquivo de exportação**: use um CSV do 1Password, LastPass, Bitwarden ou Chrome. Exclua o arquivo quando terminar.
+- **LastPass**, **Bitwarden** ou **Gerenciador de senhas do Google**: a página de exportação do serviço abre no navegador da sua Machine, diretamente na janela, como acontece com a opção **Fazer** de uma tarefa. Entre na página e sua Machine avança até a exportação. Uma linha informa o que falta fazer, como digitar a senha mestra. O LastPass envia por e-mail um link para confirmar a exportação: sua Machine inicia o processo uma vez e abre o link automaticamente se o e-mail chegar a uma caixa conectada em até 10 minutos. Caso contrário, pede para você confirmar e exportar de novo. No celular, a visualização aproxima o trecho em que você precisa digitar. Se a página estiver diferente do esperado, aparecem instruções para concluir o processo manualmente. Sua Machine localiza o arquivo, lê o conteúdo uma vez e o exclui.
+- **1Password**: exporte um arquivo CSV pelo app do 1Password em um computador e escolha o arquivo. Se o `op` do 1Password estiver conectado à sua Machine, ela importa os dados de lá. O mesmo vale para o `lpass` do LastPass.
+- **De um arquivo de exportação**: use um arquivo CSV do 1Password, LastPass, Bitwarden ou Chrome. Exclua o arquivo quando terminar.
 
-Depois, marque os logins que quer manter. Sua Machine nunca entra no gerenciador de senhas por você, nunca digita nem lê sua senha mestra e nunca mostra a página à assistente: você mesmo digita a senha na página.
+Depois, marque quais logins quer manter. Sua Machine nunca entra no gerenciador de senhas por você, nunca digita nem lê a senha mestra e nunca mostra a página para a assistente. Você digita a senha na página.
 
-Um login salvo só é usado no endereço web ao qual pertence: no mesmo site, `https` e porta. Ele não é usado em um endereço parecido nem em outro subdomínio.
+Um login salvo só é usado no próprio endereço da Web: o mesmo site, `https` e a mesma porta. Não é usado em um endereço parecido nem em outro subdomínio.
 
 ## Verificações
 
 **Verificações** mostra como sua Machine lê o que chega: as verificações recentes e o que cada uma encontrou. Consulte [Nenhuma tarefa nova](reviews-paused.md).
 
-Cada conexão tem um artigo nesta seção com informações sobre o que ela lê e o que pode enviar.
+Cada conexão tem um artigo próprio nesta seção, com informações sobre o que ela lê e o que pode enviar.
