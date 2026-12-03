@@ -59,6 +59,12 @@ def wsl():
         return False
 
 
+def source_unit(account):
+    """The unit a source's own process runs as (the Telegram and Signal chat mirrors), named after its account id:
+    the-machine-personal-signal.service."""
+    return f"the-machine-{re.sub(r'[^A-Za-z0-9_-]', '-', str(account['id']))}.service"
+
+
 def label(unit=UNIT_NAME):
     """The launchd label for a unit name: personal-assistant.service is computer.themachine.assistant,
     the-machine-wacli-x.service is computer.themachine.wacli-x."""

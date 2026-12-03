@@ -4,7 +4,6 @@ mirror and deletes the store with the linked device's keys; the phone lists the 
 
 Kept apart from onboarding.py, which it uses for the shared setup helpers (loaded when a step runs)."""
 import json
-import re
 import shlex
 import shutil
 import subprocess
@@ -52,7 +51,8 @@ def state(account):
 
 def unit(account):
     """the-machine-personal-signal.service: the account id already says Signal."""
-    return f"the-machine-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"
+    import service
+    return service.source_unit(account)
 
 
 def install(config):

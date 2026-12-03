@@ -1839,7 +1839,7 @@ def telegram_resend_failed(event):
 
 def telegram_unit(account):
     """the-machine-personal-telegram.service: the account id already says Telegram."""
-    return f"the-machine-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"
+    return service.source_unit(account)
 
 
 def telegram_old_units(account):

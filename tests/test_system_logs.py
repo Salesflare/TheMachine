@@ -406,6 +406,49 @@ class ToDos(unittest.TestCase):
                        ((NOW - s.QUIET - dt.timedelta(days=300)).isoformat(),))
         self.assertEqual(self.store.system_log_cards(GATEWAY['id'], [self.finding()], per_day=10), 1)
 
+    def test_a_source_of_the_machines_own_is_named_as_the_owner_knows_it_never_by_its_unit(self):
+        import onboarding
+        import service
+        import signal_setup
+        from machine import services
+        signal = {'id': 'personal-signal', 'service': 'signal'}
+        self.assertEqual(signal_setup.unit(signal), onboarding.telegram_unit(signal))  # one unit name for both mirrors
+        loop = [restart('the-machine-personal-signal.service', m) for m in (55, 45, 30, 20, 10)]
+        config = {'accounts': [GATEWAY, signal]}
+        [found] = s.named(detect(loop), config)
+        self.assertEqual(found['key'], 'crash_loop:the-machine-personal-signal')  # a to-do raised before stays deduped
+        title, body, _ = s.card(found)
+        self.assertEqual(title, 'Signal keeps restarting')
+        self.assertNotIn('journalctl', body)  # the to-do's chat looks into it; no terminal command
+        self.assertIn('Ask in this to-do’s chat', body)
+        self.assertEqual(s.named(detect(loop), {'accounts': [GATEWAY]})[0]['name'], 'the-machine-personal-signal')  # no account: as before
+        # every service a source unit can run for: no unit name or account id reaches the title, for any kind of finding
+        for key, row in services.SERVICES.items():
+            if not row['name']:
+                continue
+            account = {'id': f'work-{key}-2', 'service': key}
+            unit = service.source_unit(account)
+            for kind in ('crash_loop', 'gave_up', 'out_of_memory', 'repeated_failures', 'stays_failed'):
+                [finding] = s.named([self.finding(kind=kind, name=s.unit_name(unit), unit=unit)], {'accounts': [account]})
+                title = s.card(finding)[0]
+                self.assertIn(row['name'], title)
+                for technical in (unit, 'the-machine', '.service', account['id']):
+                    self.assertNotIn(technical, title, (key, kind))
+        [line] = s.doctor(config, scan_logs=lambda: {'supported': True, 'omarchy': False, 'findings': detect(loop)})
+        self.assertIn('Signal keeps restarting', line[1])
+
+    def test_the_gateway_source_names_the_machines_own_units_in_its_todos(self):
+        class NoJournal:
+            def read(self, cursor=None, since=None):
+                return []
+        signal = {'id': 'personal-signal', 'service': 'signal'}
+        loop = [restart('the-machine-personal-signal.service', m) for m in (55, 45, 30, 20, 10)]
+        with mock.patch('machine.sources.gateway.GatewayJournal', return_value=NoJournal()):
+            a.sync_gateway(self.store, {'accounts': [GATEWAY, signal]}, GATEWAY, scan_logs=lambda: {'supported': True, 'findings': detect(loop)})
+        [todo] = self.todos()
+        self.assertEqual(todo['title'], 'Signal keeps restarting')
+        self.assertNotIn('journalctl', todo['body'])
+
     def test_the_gateway_source_reads_them_at_most_every_half_hour_and_can_be_off(self):
         class NoJournal:
             def read(self, cursor=None, since=None):

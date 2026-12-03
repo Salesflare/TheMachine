@@ -146,7 +146,7 @@ def sync_gateway(store, config, account, source=None, scan_logs=None):
         state['computer_logs_at'] = now()
         try:
             scanned = scan_logs()
-            found, failed = scanned['findings'], scanned.get('failed') if scanned.get('supported') else None
+            found, failed = system_logs.named(scanned['findings'], config), scanned.get('failed') if scanned.get('supported') else None
         except Exception as error:  # a bug here never stops the Gateway's own log; it becomes a fault to fix
             LOG.error('computer logs error=%s', type(error).__name__, exc_info=True)
     # Only the last two windows can still grow; older ones are final.

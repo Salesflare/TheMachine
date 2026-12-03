@@ -21,11 +21,11 @@ A single restart or a single failed run is normal and stays quiet. So does a ser
 
 Browsers that tests and agents drive (headless, Playwright, Puppeteer, CI) stay quiet, and so does a program that stops while its service is being stopped or restarted. So do developer runs: what a coding agent runs, tests, and programs run from a temporary or cache folder. A program that crashes again and again makes one to-do that says how often and when.
 
-A script is named by its own name, like backup.py, not by python3 or node.
+A script is named by its own name, like backup.py, not by python3 or node. A service your Machine runs for one of your connections is named after it, like Signal.
 
 ## What you get
 
-A to-do that says what happened in plain words, why it matters and what you can do. The commands that show why are under Show more. Ask in its chat and The Machine looks into it. Anything it changes waits for your OK, as with Do it.
+A to-do that says what happened in plain words, why it matters and what you can do. The commands that show why are under Show more, except for a service that keeps restarting: its chat looks into that for you. Ask in its chat and The Machine looks into it. Anything it changes waits for your OK, as with Do it.
 
 When there is a safe fix, the to-do has Do it. For a service of yours that stays down it starts it again, and on Omarchy it brings the bar back. Do it runs only that command, and the result shows in the to-do's chat. It never touches The Machine's own services or the OpenClaw Gateway.
 

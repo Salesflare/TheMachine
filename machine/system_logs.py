@@ -150,6 +150,20 @@ def unit_name(unit):
     return re.sub(r'\.service$', '', unit)
 
 
+def named(findings, config):
+    """The findings with The Machine's own source units named as the owner knows the source: 'Signal' for
+    the-machine-personal-signal.service (service.source_unit, machine/services.py's name), never the unit. The key
+    stays as detect made it, so a to-do raised before keeps its place in the quiet time."""
+    import service
+    from machine import services
+    names = {}
+    for account in config.get('accounts') or ():
+        name = (services.SERVICES.get(account.get('service')) or {}).get('name') if isinstance(account, dict) else None
+        if name and account.get('id'):
+            names[service.source_unit(account)] = name
+    return [dict(f, name=names[f['unit']]) if f.get('unit') in names else f for f in findings]
+
+
 def _text(value):
     if isinstance(value, list):  # journald writes non-UTF-8 values as bytes
         return bytes(value).decode('utf-8', 'replace')
@@ -636,9 +650,10 @@ def card(finding, which=shutil.which):
         does = i18n.t('Do it restarts the bar.') if finding.get('fix') == 'restart_bar' else i18n.t('Do it restarts {}.', finding['name'])
         body = '\n\n'.join((cause, does, see_why(finding, which)))
     else:
+        # a restart loop's command stays out: the chat reads its journal when asked (the doctor still prints it)
         body = '\n\n'.join(filter(None, (cause, next_step(finding),
                                          i18n.t('Ask in this to-do’s chat and The Machine looks into it. Anything it changes on this computer waits for your OK.'),
-                                         detail)))
+                                         None if finding['kind'] == 'crash_loop' else detail)))
     # what was seen is the signal, what it means and what to do is the to-do: the open to-do shows each once
     facts = [f'Unit: {finding["unit"]}'] if finding.get('unit') else []
     facts += [f'Program: {finding["program"]}'] if finding.get('program') else []
@@ -652,7 +667,8 @@ def doctor(config, scan_logs=None):
     """`assistant doctor`'s lines for the computer's own logs; none when they are off ("computer_logs": false)."""
     if config.get('computer_logs', True) is False:
         return []
-    return doctor_lines((scan_logs or scan)())
+    result = (scan_logs or scan)()
+    return doctor_lines(dict(result, findings=named(result.get('findings') or [], config)))
 
 
 def doctor_lines(result, names=()):
