@@ -66,7 +66,7 @@ _BY_PART = {
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops preparations preparation_runs preparation_calls
-        recurring_cards recurring_offers recurring_series routines routine_offers routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos task_pages follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos task_pages follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns run_imports prompt_parts result_files
@@ -269,6 +269,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     learning_signals message:ref/kind=miss
     mail_cleanup_items todo:suggestion_id account:account_id person:address@
     mail_cleanup_senders person:address@
+    mail_cleanup_spam account:account_id person:address@
     mail_hidden person:identifier
     mail_shown person:identifier
     manual_nodes person:identifier

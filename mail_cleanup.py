@@ -20,15 +20,17 @@ A sender the owner kept (or unsubscribed from) is never asked about again: mail_
 round. Who the owner never wrote to is unknown, even when the Graph has them from mail they sent (known_senders), and a
 reply counts as a conversation only in a thread the owner wrote in: a made-up "Re:" from a stranger is still read. Spam
 picks are judged under the mail's real sender (spam_sender), never a list that relayed it, and saved only for mail
-straight from an exact address (exact): mail a list relayed, a list's placeholder or a name never gets one. A Not spam
-holds in the mailbox it was picked in, for mail from that exact address that no list relayed. A sender the owner said
-Spam about on a to-do (gone), or whose mail they moved to spam themselves (learn_marks: an earlier reading of that mail
-shows it was not in spam when it came in, so never the mail filter's own guess), is on the next to-do without a model,
-as Marked as spam before, with Spam already picked (pick). Nothing moves before the owner confirms. The owner's newest
+straight from an exact address (exact): mail a list relayed or sent (List-Id), a list's placeholder or a name never
+gets one. Picks are kept per mailbox (mail_cleanup_spam: the newest per mailbox and address), so a pick in one mailbox
+never counts in another. A Not spam holds for mail from that exact address. A sender the owner said Spam about on a
+to-do (gone), or whose mail they moved to spam themselves (mark, learn_marks: an earlier reading of that mail shows it
+was not in spam when it came in, so never the mail filter's own guess), is on the next to-do in that mailbox without a
+model, as Marked as spam before, with Spam already picked (pick). Nothing moves before the owner confirms. A Spam pick
+from before picks were per mailbox (mail_cleanup_senders gone) is said, never picked. The owner's newest
 own marks go with the spam pass as examples of what they call spam (marked_examples). The newest pick wins.
 
 Tables (this module owns them): mail_cleanup_items (one row per item of a to-do: its pick and how it went; the
-unsubscribe page's link, sealed, while the owner still has to open it) and mail_cleanup_senders."""
+unsubscribe page's link, sealed, while the owner still has to open it), mail_cleanup_senders and mail_cleanup_spam."""
 import datetime as dt
 import html
 import json
@@ -71,6 +73,8 @@ def ensure(db):
         choice TEXT,state TEXT NOT NULL DEFAULT 'open',how TEXT,link TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(suggestion_id,item));
       CREATE TABLE IF NOT EXISTS mail_cleanup_senders(
         kind TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(kind,address));
+      CREATE TABLE IF NOT EXISTS mail_cleanup_spam(
+        account_id TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(account_id,address));
     ''')
     if 'exact' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}:
         db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN exact INTEGER')  # 1: a spam item straight from its address (exact)
@@ -201,11 +205,11 @@ def spam_sender(m, own=()):
     return original_name or name, f'{" ".join((original_name or name).lower().split())} via {via}' if (original_name or name) else via, via
 
 
-def exact(key, via):
-    """May a Spam cleanup pick be saved for, or hold for, this sender? Only for mail no list relayed (a list rewrites who
-    it is from, and one pick would count for everyone writing through it), under a real address: never a name through a
-    list, nor a list's placeholder (list.invalid)."""
-    return not via and bool(re.fullmatch(r'[^@\s]+@[^@\s]+', key or '')) and not key.endswith('.invalid')
+def exact(key, via, listed=False):
+    """May a Spam cleanup pick be saved for, or hold for, this sender? Only for mail no list relayed or sent (listed: it
+    has a List-Id, even from the list's own address: a list speaks for everyone writing through it), under a real
+    address: never a name through a list, nor a list's placeholder (list.invalid)."""
+    return not via and not listed and bool(re.fullmatch(r'[^@\s]+@[^@\s]+', key or '')) and not key.endswith('.invalid')
 
 
 def header_meta(headers):
@@ -425,7 +429,7 @@ def _marked_rows(db, accounts, days=MARKS_DAYS):
 
 
 def learn_marks(db, accounts, stamp, own=()):
-    """Remember the senders of the owner's own spam marks (mail_cleanup_senders 'mark', under spam_sender's key), never
+    """Remember the senders of the owner's own spam marks (mail_cleanup_spam 'mark', in that mailbox), never
     someone the owner wrote to. A newer pick wins: Not spam on a later to-do, or a mark after an earlier Not spam. A
     sender the owner said Spam about on a to-do (gone) stays so: their move to spam in the mailbox says the same. Plain
     code, each run; returns how many were new."""
@@ -433,11 +437,11 @@ def learn_marks(db, accounts, stamp, own=()):
     known, n = Known(db), 0
     for r, m in reversed(rows):  # oldest first: the newest mark is the one kept
         _, address, via = spam_sender(m, own)
-        if not address or not exact(address, via) or known.wrote_to(address):
+        if not address or not exact(address, via, bool(m.get('list_id'))) or known.wrote_to(address):
             continue
-        n += db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES('spam',?,'mark',?) "
-                        "ON CONFLICT(kind,address) DO UPDATE SET choice='mark',at=excluded.at WHERE excluded.at>mail_cleanup_senders.at "
-                        "AND mail_cleanup_senders.choice IN ('keep','marked')", (address, r['ingested_at'] or stamp)).rowcount
+        n += db.execute("INSERT INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,'mark',?) "
+                        "ON CONFLICT(account_id,address) DO UPDATE SET choice='mark',at=excluded.at WHERE excluded.at>mail_cleanup_spam.at "
+                        "AND mail_cleanup_spam.choice='keep'", (r['account_id'], address, r['ingested_at'] or stamp)).rowcount
     return n
 
 
@@ -471,15 +475,15 @@ def spam_candidates(db, accounts, since, own=()):
     straight from that address (exact). A sender the owner said Spam about before (spammed) never goes to the model and
     has Spam picked already (pick), when that pick was made on their exact address. Newest first, at most SPAM_LOOK."""
     known, open_now, out, seen = Known(db), _open_items(db, 'spam'), [], set()
-    picks = dict(db.execute("SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam'").fetchall())
-    kept = {tuple(r) for r in db.execute("SELECT account_id,address FROM mail_cleanup_items WHERE kind='spam' AND exact=1 AND state='kept'")}
-    went = {r[0] for r in db.execute("SELECT address FROM mail_cleanup_items WHERE kind='spam' AND exact=1 AND choice='go'")}
+    picks = {(r[0], r[1]): r[2] for r in db.execute('SELECT account_id,address,choice FROM mail_cleanup_spam')}
+    before = {r[0] for r in db.execute("SELECT address FROM mail_cleanup_senders WHERE kind='spam' AND choice='gone'")}  # not per mailbox
     for r, m in _rows(db, accounts, since, lag=True):
         name, address, via = spam_sender(m, own)
         if not address or address in open_now or address in seen:
             continue
-        sure, choice = exact(address, via), picks.get(address)
-        if sure and choice == 'keep' and (r['account_id'], address) in kept:
+        sure = exact(address, via, bool(m.get('list_id')))
+        choice = picks.get((r['account_id'], address)) if sure else None
+        if choice == 'keep':
             continue  # Not spam in this mailbox, for mail straight from them
         reply = bool(m.get('in-reply-to'))
         if (reply and known.wrote_in(r['account_id'], m.get('thread_id'))) or known.wrote_to(address):
@@ -489,12 +493,13 @@ def spam_candidates(db, accounts, since, own=()):
         if mail_wait({k: v for k, v in m.items() if k != 'in-reply-to'}, r['title'] or '', None) in ('system', 'automated', 'precedence'):
             continue  # receipts, notifications and the owner's own services: not spam
         seen.add(address)
-        # Spam before: on the to-do as such; Spam picked already when the pick was the owner's own on this exact address
-        # (a gone from before picks were exact may be a list's: said, never picked)
-        spammed = choice in SPAM_SENDERS
-        picked = spammed and sure and (choice == 'mark' or address in went)
+        # Spam before in this mailbox: on the to-do with Spam picked already; a gone from before picks were per mailbox
+        # and exact may be a list's: said, never picked
+        picked = choice in SPAM_SENDERS
+        spammed = picked or (choice is None and address in before)
         out.append({**_item(r, m, name, address, via=via), 'snippet': ' '.join(str(r['body'] or '').split())[:SNIPPET],
-                    **({'reply': True} if reply else {}), **({'spammed': True} if spammed else {}), **({'pick': 'go'} if picked else {})})
+                    **({'reply': True} if reply else {}), **({'spammed': True} if spammed else {}), **({'pick': 'go'} if picked else {}),
+                    **({'listed': True} if m.get('list_id') else {})})
         if len(out) >= SPAM_LOOK:
             break
     return out
@@ -553,7 +558,7 @@ def record(db, suggestion_id, kind, items, stamp, start=0):
         hand = item.get('how') == 'hand'
         db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,state,how,updated_at,exact) VALUES(?,?,?,?,?,?,?,?,?)',
                    (suggestion_id, n, kind, item['account'], item['address'], 'yours' if hand else 'open', 'group' if hand else None, stamp,
-                    1 if kind == 'spam' and exact(item['address'], item.get('via')) else None))
+                    1 if kind == 'spam' and exact(item['address'], item.get('via'), item.get('listed')) else None))
         if hand:
             remember(db, kind, item['address'], 'gone', stamp)
 
@@ -600,7 +605,7 @@ def pick(db, suggestion_id, picks, stamp):
             continue
         if choice == 'keep':
             db.execute("UPDATE mail_cleanup_items SET choice='keep',state='kept',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, suggestion_id, n))
-            remember(db, row['kind'], row['address'], 'keep', stamp, row.get('exact'))
+            remember(db, row['kind'], row['address'], 'keep', stamp, row.get('exact'), row['account_id'])
         else:
             db.execute("UPDATE mail_cleanup_items SET choice='go',state='working',updated_at=? WHERE suggestion_id=? AND item=?", (stamp, suggestion_id, n))
             todo.append(n)
@@ -613,15 +618,17 @@ def settle(db, suggestion_id, n, state, stamp, how=None, link=None):
     state = state if state in SETTLED else 'failed'
     db.execute("UPDATE mail_cleanup_items SET state=?,how=?,link=?,updated_at=? WHERE suggestion_id=? AND item=? AND state='working'",
                (state, how, link, stamp, suggestion_id, n))
-    row = db.execute('SELECT kind,address,exact FROM mail_cleanup_items WHERE suggestion_id=? AND item=?', (suggestion_id, n)).fetchone()
+    row = db.execute('SELECT kind,account_id,address,exact FROM mail_cleanup_items WHERE suggestion_id=? AND item=?', (suggestion_id, n)).fetchone()
     if row and state in ('done', 'yours', 'unknown'):
-        remember(db, row['kind'], row['address'], 'gone', stamp, row['exact'])
+        remember(db, row['kind'], row['address'], 'gone', stamp, row['exact'], row['account_id'])
 
 
-def remember(db, kind, address, choice, stamp, sure=None):
-    """A sender's pick. Spam: saved only for an item straight from an exact address (sure: its exact); any other is for
-    that mail alone."""
-    if kind == 'spam' and sure != 1:
+def remember(db, kind, address, choice, stamp, sure=None, account=None):
+    """A sender's pick. Spam: saved in that mailbox (mail_cleanup_spam), the newest per mailbox and address, only for an
+    item straight from an exact address (sure: its exact); any other is for that mail alone."""
+    if kind == 'spam':
+        if sure == 1 and account:
+            db.execute('INSERT OR REPLACE INTO mail_cleanup_spam(account_id,address,choice,at) VALUES(?,?,?,?)', (account, address, choice, stamp))
         return
     db.execute('INSERT OR REPLACE INTO mail_cleanup_senders(kind,address,choice,at) VALUES(?,?,?,?)', (kind, address, choice, stamp))
 
