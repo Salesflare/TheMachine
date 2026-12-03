@@ -73,7 +73,6 @@ WAITS = {
     'tests/test_connection_kinds_dashboard.mjs': 1,
     'tests/test_connections_history_dashboard.mjs': 1,
     'tests/test_connections_machine_health_dashboard.mjs': 1,
-    'tests/test_connections_row_calendar_dashboard.mjs': 1,
     'tests/test_decide_toast_dashboard.mjs': 1,
     'tests/test_desktop_layout_dashboard.mjs': 1,
     'tests/test_digest_card_link_dashboard.mjs': 1,
