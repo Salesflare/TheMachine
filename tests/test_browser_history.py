@@ -332,6 +332,60 @@ class Machine(unittest.TestCase):
         self.assertEqual({r['kind'] for r in rows}, {'browser.visit'})
         self.assertEqual(SearchAskApp.search_ask_browsing(app, 'hiking trail', ['mail']), [])  # not in the area asked about
 
+    def owners_app(self):
+        """The owner's own Search, Ask and Talk over this sealed database; the events action (connected AIs, the agent)
+        finds nothing here, as it never reads Browser history."""
+        from machine.app.search_ask import SearchAskApp
+        from machine.app.talk import TalkApp
+
+        class App(SearchAskApp, TalkApp):
+            def action(self, name, args, owner_dashboard=False):
+                return []
+
+            def graph_fleet_marks(self, db):
+                return {}
+        app = object.__new__(App)
+        app.config, app.store = CONFIG, self.store
+        return app
+
+    def test_a_sealed_visit_is_found_by_the_owners_search_ask_and_talk(self):
+        import contextlib
+        import sqlite3
+        from machine.app import search_ask as app_ask
+        self.send(batch(visit('https://shop.example.com/trail-shoes', title='Trail running shoes compared'),
+                        visit('https://www.google.com/search?q=best+trail+running+shoes', at=AT_MS + 1000)))
+        self.sync()
+        with contextlib.closing(sqlite3.connect(self.store.path)) as raw:  # at rest: blobs, never the words
+            stored = raw.execute("SELECT title,body,metadata FROM events WHERE kind='browser.visit'").fetchone()
+        self.assertTrue(isinstance(stored[0], bytes) and isinstance(stored[1], bytes))
+        self.assertNotIn('trail', json.dumps(stored[2]).lower())
+        app = self.owners_app()
+        found = app.search_browsing('running shoes')  # the palette and the results page (api/events with every account)
+        self.assertEqual({(r['kind'], r['title']) for r in found},
+                         {('browser.visit', 'Trail running shoes compared'), ('browser.search', 'best trail running shoes')})
+        self.assertLessEqual(len(app.search_browsing('trail')), app_ask.SEARCH_BROWSING)
+        rows = app.search_ask_rows('running shoes', None)  # Ask: no message matches, the pages still go in
+        self.assertEqual({r['kind'] for r in rows}, {'browser.visit', 'browser.search'})
+        said = app.talk_machine_tool('search', {'words': 'running shoes', 'kind': 'message'})  # Talk
+        self.assertEqual(sorted(f['kind'] for f in said['found']), ['web page', 'web search'])
+        self.assertIn('Trail running shoes compared', [f['title'] for f in said['found']])
+
+    def test_a_question_about_some_days_reads_their_browsing_without_its_words(self):
+        self.send(batch(*[visit(f'https://shop.example.com/kettles/{i}', title=f'Kettle model {i}', at=AT_MS + i * 1000) for i in range(6)],
+                        visit('https://www.google.com/search?q=quiet+kettle', at=AT_MS + 9000),
+                        visit('https://news.example.com/old', title='An older page', at=AT_MS - 5 * 86_400_000)))
+        self.sync()
+        app = self.owners_app()
+        days = ('2026-11-30T00:00:00+00:00', '2026-12-01T00:00:00+00:00')
+        rows = app.search_ask_browsing('what did I research before buying', ['browser'], days)  # none of its words in a title
+        from machine.app.search_ask import BROWSING
+        self.assertEqual(len(rows), BROWSING)
+        self.assertEqual(rows[0]['kind'], 'browser.search')  # what they searched first
+        self.assertTrue(all(r['title'] != 'An older page' for r in rows))  # only those days
+        self.assertEqual(app.search_ask_browsing('what did I research before buying', ['browser']), [])  # no days: only by its words
+        self.assertTrue(all('kettle' in r['title'].lower() for r in app.search_ask_browsing('kettle', ['browser'], days)))  # its words first
+        self.assertEqual(app.search_ask_browsing('kettle', ['mail'], days), [])
+
 
     def test_browsing_reaches_no_model_outside_search_ask_and_talk(self):
         import embeddings

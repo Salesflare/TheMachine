@@ -207,7 +207,9 @@ MAIN_TOOLS = [
      'description': ('Look something up in the owner’s Machine: people, organizations and projects (their Graph), messages '
                      'and meetings (Events), or promises. Each result has an id for open_record. For messages with or from '
                      'someone ("did Ann text me?", "the latest from Acme"): kind message with person, and their latest '
-                     'messages come back, newest first, from every channel, the same ones their Graph page shows.'),
+                     'messages come back, newest first, from every channel, the same ones their Graph page shows. With '
+                     'Browser history connected, kind message also finds web pages the owner opened and web searches they '
+                     'made: use it for what they looked up or read online.'),
      'parameters': {'type': 'object', 'properties': {
          'words': {'type': 'string', 'description': 'A name or a few words to look for.'},
          'kind': {'type': 'string', 'enum': ['anything', 'person', 'organization', 'project', 'message', 'meeting', 'promise'],

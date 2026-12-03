@@ -30,6 +30,10 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   // "ac" answers late (when the test lets it): its answer must not replace the newer "acme" one
   if(q==='ac')await lateAnswer;
   res.end(JSON.stringify({found:NODES.filter(n=>n.name.toLowerCase().includes(q.toLowerCase())||(q==='ac'&&n.kind==='person'))}));return}
+ // the owner's search: a message, then their own browsing (search_browsing), for "kettle"
+ if(url.pathname==='/api/events'){const at=new Date(Date.now()-36e5).toISOString(),q=url.searchParams.get('q');
+  res.end(JSON.stringify(q!=='kettle'?[]:[{id:71,kind:'gmail.message',account_id:'mail',title:'Your kettle order',body:'Shipped',occurred_at:at,metadata:{from:'Shop <orders@shop.example>'}},
+   {id:72,kind:'browser.visit',account_id:'browser',title:'Quiet kettles compared',body:'https://shop.example/kettles',occurred_at:at,metadata:{host:'shop.example'}}]));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='card_chat')actions.push(r);
   if(r.action==='decide'){const c=cards.find(x=>x.id===r.args.suggestion_id);if(r.args.choice==='complete')c.status='completed';res.end(JSON.stringify({status:c.status}));return}
   res.end(JSON.stringify(r.action==='card_chat'?{session:true,status:'ok',active:false,cursor:'k1',items:[]}:{}));return}
@@ -102,6 +106,12 @@ try{
   assert.ok((await labels(page)).includes('Send Sam the signed contract'));
   // a Later to-do is found while Later is folded, its rows not drawn yet (they are as it opens)
   assert.deepEqual(await page.evaluate(i=>[document.querySelector('#later-list').open,!!document.getElementById('task-'+i)],id(4)),[false,false]);
+  // the owner's pages and searches in a group of their own, never among the messages
+  await page.locator('#pal-q').fill('kettle');await page.locator('#pal-list .pal-group',{hasText:'Browser history'}).waitFor();
+  await page.locator('#pal-list .pal-group',{hasText:'Messages'}).waitFor();
+  assert.deepEqual((await groups(page)).filter(g=>['Browser history','Messages'].includes(g)),['Browser history','Messages']);
+  assert.deepEqual((await labels(page)).filter(l=>/kettle/i.test(l)).slice(0,2),['Quiet kettles compared','Your kettle order']);
+  assert.match(await page.locator('#pal-list .pal-item',{hasText:'Quiet kettles compared'}).textContent(),/shop\.example/);
   await page.locator('#pal-q').fill('kayak');await page.locator('#pal-list .pal-item',{hasText:'Renew the kayak permit'}).waitFor();
   await page.locator('#pal-q').fill('pat');await page.locator('#pal-list .pal-group',{hasText:'People'}).waitFor();
   await page.locator('#pal-list .pal-item',{hasText:'Pat Doe'}).click();assert.ok(!(await isOpen(page)));

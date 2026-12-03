@@ -229,6 +229,20 @@ class Browsing(unittest.TestCase):
         for guide in re.findall(r'Pilot training guide (\d)', prompt):
             self.assertEqual(int(guide) % 2, 0)  # the odd ones are from two days ago
 
+    def test_a_question_about_some_days_without_matching_words_reads_those_days_pages(self):
+        self.plan = {'question': True, 'person': None, 'said_by': 'both', 'from': '2026-10-15', 'to': '2026-10-15', 'about': 'research before buying'}
+        self.reply = 'You looked at pilot training guides [1].'
+        self.ask('what did I research before buying yesterday?', 'all')
+        prompt = self.prompts[-1]
+        self.assertTrue(re.search(r'^\[\d+\] web page they opened, ', prompt, re.M))
+        self.assertNotIn('pilot license cost', prompt)  # nine days ago
+        self.plan = {**self.plan, 'about': ''}  # only the days
+        self.ask('what did I look at yesterday?', 'all')
+        self.assertTrue(re.search(r'^\[\d+\] web page they opened, ', self.prompts[-1], re.M))
+        self.app.config = CONFIG  # without Browser history: the days' messages, as before
+        self.ask('what did I look at yesterday?', 'all')
+        self.assertNotIn('web page they opened', self.prompts[-1])
+
     def test_messages_only_without_browser_history(self):
         self.app.config = CONFIG
         self.ask('what did I read about the pilot?', 'all')

@@ -68,6 +68,9 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
   const read=ak?.state==='done'&&Array.isArray(ak.messages),holding=ak&&ak.state==='wait'&&(ak.mark||ak.plan);
   const msgs=read?ak.messages.map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}))
    :holding?[]:(pal.msgs||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||t('Message'),sub:msgSub(m)}));
+  // The owner's own pages and searches with those words (Browser history), from the same search
+  const web=holding?[]:(pal.web||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.body,sub:[m.metadata?.host,humanTime(m.occurred_at)].filter(Boolean).join(' · ')}));
+  if(q.length>=2&&web.length)groups.push(['Browser history',web]);
   if(q.length>=2)groups.push([msgs.length?'Messages':'',[...msgs,  /* no heading over See all results alone */
    {a:{id:'msg-all',run:()=>msgSearch(q),entity:true},label:t('See all results for “{}”',q),sub:(pal.msgs===null||pal.msgs.early)&&!holding&&!read?t('Looking…'):''}]])}
  // From the sidebar's Search box: the to-dos first (before typing, the first open ones)
@@ -97,14 +100,15 @@ function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const
 function palPaint(scroll=true){const d=$('#palette');if(!d)return;const q=d.querySelector('#pal-q');
  for(const o of d.querySelectorAll('[data-pal]'))o.setAttribute('aria-selected',String(+o.dataset.pal===pal.sel));
  const on=d.querySelector(`#pal-o-${pal.sel}`);if(on){q.setAttribute('aria-activedescendant',on.id);if(scroll)on.scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
+const palWeb=m=>/^browser\./.test(m.kind);  // Browser history's rows in api/events (search_browsing), shown apart
 // People, organizations and projects come from the Graph's own search (api/graph?q=), a moment after typing stops;
 // an answer to an older query is dropped.
 // Messages come from the results page's search (api/events: by meaning and words, every account) on their own, as
 // it can take longer: the rest shows first.
-function palFind(){clearTimeout(pal.timer);const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
+function palFind(){clearTimeout(pal.timer);const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
  pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q);
   // Two steps, as search() does; the keyboard stays on its row. The keyword step waits for the owner's date format.
-  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open)then(rows)});let last=false;
+  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
   ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(rows.slice(0,4),{early:true});pal.keep=true;palRender()}},localeIn());
   ask('',rows=>{last=true;const top=rows.slice(0,4),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));
    pal.msgs=[...shown,...top.filter(m=>!shown.some(x=>x.id===m.id))];pal.keep=true;palRender()});
