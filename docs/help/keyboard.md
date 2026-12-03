@@ -16,6 +16,8 @@ On a phone, tap the search icon in the top bar.
 
 Type a question, like “what did Kim say about the pilot?”, and a short answer from your own mail and messages shows above the results, with a link to each message it used. It answers in the language you ask in, only from the area you're viewing (All, Work or Personal). A name or a few keywords just search.
 
+When your words read like a question, the first result is **Ask:** with them. Press Enter, or tap it, and it asks right away, with the other results under it.
+
 Ask about someone and a time, like “what did Kim say last week?”, and it reads only the messages from or with that person on those days, in your time zone. If they sent nothing then, it says so and gives their latest message with its date.
 
 Ask about one of your own mailboxes or chat accounts, like “what's new in my personal mail?”, its address, or “what did Kim send on WhatsApp?”, and it reads only the messages from there, the newest if you ask for nothing more. It knows how that connection is doing, like Needs your help on Connections, when it was last read, and whether that read got to the end. It doesn't read it anew.

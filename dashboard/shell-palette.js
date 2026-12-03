@@ -75,6 +75,9 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
   else groups.sort((x,y)=>['To-dos','Done'].includes(y[0])-['To-dos','Done'].includes(x[0]))}
  // A question's answer on top, its messages under it (palAsk)
  const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a]);
+ // Words shaped like a question (a question mark, or a sentence of a few words) and no answer yet: Ask on top, so Enter
+ // asks and shows it working; whether it is a question stays the model's call (a 'none' takes the row away)
+ else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||q.split(/\s+/).length>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
  return groups}
 // What the answer used besides messages (ask_memory.py), each named as what it is and opening where it lives: a
 // promise its page, a fact Learning, a person, project or organization its record, meeting notes the notes
@@ -116,24 +119,27 @@ function palFind(){clearTimeout(pal.timer);const q=pal.q.trim(),seq=++pal.seq;pa
 // Whether they ask something is the model's call from what they mean: a name or a few keywords get nothing back and
 // the results stay as they are. It never holds the results up: it asks once typing rests, and an older answer is
 // dropped. Nothing shows when no model is connected. A question mark shows Looking… while it works.
-const ASK_REST=800;
-function palAsk(q,seq){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)pal.ask=null;
+// Ask (the row above, or Enter on it): asked at once, its dots showing, and a 'none' says Nothing found.
+const ASK_REST=800,PAL_SENTENCE=4;
+function palAskNow(){const q=pal.q.trim(),a=pal.ask;if(a?.q===q&&a.state==='wait'){a.mark=a.asked=true;palRender();return}pal.ask=null;palAsk(q,pal.seq,true)}
+function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)pal.ask=null;
  const plan=pal.tried?.q===q?pal.tried.plan:null;  // the suggested question, as offered: at once, with its person and days
- if(pal.askOff||pal.ask||!plan&&q.split(/\s+/).length<3)return;
+ if(pal.askOff||pal.ask||!plan&&!now&&q.split(/\s+/).length<3)return;
  pal.askTimer=setTimeout(async()=>{if(seq!==pal.seq||!$('#palette')?.open)return;
-  const area=palArea(),a=pal.ask={q,state:'wait',text:'',sources:[],shown:0,mark:/[?？¿؟]\s*$/.test(q),plan:!!plan};
+  const area=palArea(),a=pal.ask={q,state:'wait',text:'',sources:[],shown:0,mark:!!now||/[?？¿؟]\s*$/.test(q),asked:!!now,plan:!!plan};
   if(a.mark||a.plan){pal.keep=true;palRender()}
   let r;try{r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'search_ask',args:{query:q,area,...(plan?{plan}:{})}})})}catch{r={error:true}}
   if(pal.ask!==a)return;
   if(r?.off){pal.askOff=true;pal.ask=null}
   else if(typeof r?.answer==='string'&&r.answer.trim())Object.assign(a,{state:'done',text:r.answer.trim(),sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],...(Array.isArray(r.messages)?{messages:r.messages}:{})});
   else if(r?.error)Object.assign(a,{state:'error',why:typeof r.message==='string'?r.message:''});  // what went wrong and what to do (ask_error)
+  else if(a.asked)Object.assign(a,{state:'error',why:t('Nothing found.')});
   else a.state='none';  // not a question, or nothing found: the results stay as they are
-  if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan?0:ASK_REST)}
+  if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan||now?0:ASK_REST)}
 // The answer comes in a few words at a time, as it is read
 function palReveal(a){const step=()=>{if(pal.ask!==a)return;a.shown=Math.min(a.text.length,(a.text.indexOf(' ',a.shown+4)+1||a.text.length));
  const p=$('#pal-answer');if(p)p.textContent=a.text.slice(0,a.shown);if(a.shown<a.text.length)setTimeout(step,28)};step()}
-function palPick(i){const x=pal.items[i];if(!x)return;const ctx=pal.ctx;palClose();if(!x.a.entity)palRemember(x.a.id);actRun(x.a,ctx)}
+function palPick(i){const x=pal.items[i];if(!x)return;if(x.a.ask){palAskNow();return}const ctx=pal.ctx;palClose();if(!x.a.entity)palRemember(x.a.id);actRun(x.a,ctx)}
 
 // The shortcut sheet (?), from the same registry.
 function keysShow(){let d=$('#keys-sheet');for(const x of document.querySelectorAll('dialog[open]'))if(x!==d)return;

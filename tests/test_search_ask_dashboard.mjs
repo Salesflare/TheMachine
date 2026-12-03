@@ -10,6 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // keywords get nothing; it asks for the area in view; a failure says so in one line; without a model it stops asking.
 // The question to try is only one the Machine said it can answer (search_ask_examples), and picking it asks at once
 // with its person and days; while it works, three dots; a question about someone lists their messages under it.
+// Words shaped like a question have Ask as their first row, and Enter on it asks at once.
 // What the answer used besides messages (a promise, a fact, a summary, meeting notes) shows under it, each named as
 // what it is and opening where it lives.
 // SEARCH_ASK_SHOTS=dir saves shots at 390 and 1440, light and dark.
@@ -83,6 +84,25 @@ try{
   await settled(()=>asks.length===1,true,'keywords are asked once typing rests');
   await page.evaluate(()=>new Promise(r=>setTimeout(r,50)));
   assert.ok(!(await groups(page)).includes('Answer'),'no answer for keywords');
+  assert.ok(!(await labels(page)).some(l=>l.startsWith('Ask:')),'a few keywords: no Ask row');
+  // A sentence without a question mark: Ask is the first row at once; Enter asks right away and shows the dots,
+  // then the answer, with the word results still under it
+  {let go;release=new Promise(r=>go=r);const n=asks.length,s='what did I research before buying in the last 2 weeks';
+   await page.locator('#pal-q').fill(s);
+   await page.locator('#pal-list .pal-item',{hasText:'Ask: '+s}).waitFor();assert.equal((await labels(page))[0],'Ask: '+s);
+   assert.ok((await labels(page)).some(l=>l.startsWith('See all results')),'the word results follow');
+   await page.keyboard.press('Enter');await page.locator('#pal-answer .pal-dots').waitFor();
+   assert.ok(await page.locator('#palette').evaluate(d=>d.open),'Ask keeps the palette open');
+   assert.ok(!(await labels(page)).some(l=>l.startsWith('Ask:')),'the dots take the row\'s place');
+   await settled(()=>asks.length===n+1,true,'asked once, not again after typing rests');
+   go();await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);
+   await page.evaluate(()=>new Promise(r=>setTimeout(r,1000)));assert.equal(asks.length,n+1,'asked once')}
+  // Not a question to the model: the row goes once it says so; asked anyway with Enter, it says Nothing found.
+  {const s='pilot march kickoff budget notes';await page.locator('#pal-q').fill(s);
+   await page.locator('#pal-list .pal-item',{hasText:'Ask: '+s}).waitFor();
+   await page.waitForFunction(()=>![...document.querySelectorAll('#pal-list .pal-label')].some(l=>l.textContent.startsWith('Ask:')));
+   await page.locator('#pal-q').fill(s+' again');await page.locator('#pal-list .pal-item',{hasText:'Ask: '+s}).waitFor();
+   await page.keyboard.press('Enter');await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor()}
   // A question: the results first, Looking… (it ends in ?), then the answer above them, a few words at a time
   let go;release=new Promise(r=>go=r);
   await page.locator('#pal-q').fill('what did kim say about the pilot?');
@@ -151,6 +171,14 @@ try{
  for(const colorScheme of ['light','dark'])for(const [w,h] of [[390,844],[1440,900]]){
   const {context,page}=await open(w,h,colorScheme);await palOpenNow(page,w);
   await page.locator('#pal-hint').waitFor();if(shots)await page.screenshot({path:`${shots}/search-try-${w}-${colorScheme}.png`});
+  // The Ask row on top, then Enter: the dots in its place
+  {let go;release=new Promise(r=>go=r);const s='what did I research before buying in the last 2 weeks';await page.locator('#pal-q').fill(s);
+   await page.locator('#pal-list .pal-item',{hasText:'Ask: '+s}).waitFor();await page.locator('#pal-list .pal-item',{hasText:'Pilot timing'}).waitFor();
+   const row=await page.locator('#pal-list .pal-item').first().boundingBox();assert.ok(row.x>=0&&row.x+row.width<=w,'the Ask row fits '+w);
+   if(shots)await page.screenshot({path:`${shots}/search-ask-row-${w}-${colorScheme}.png`});
+   if(w<600)await page.locator('#pal-list .pal-item').first().click();else await page.keyboard.press('Enter');
+   await page.locator('#pal-answer .pal-dots').waitFor();if(shots)await page.screenshot({path:`${shots}/search-ask-asked-${w}-${colorScheme}.png`});
+   go();await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);await page.locator('#pal-q').fill('')}
   await page.keyboard.type('what did kim say about the pilot?');
   await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);
   // the answer reads in full and fits the palette, never wider than the screen

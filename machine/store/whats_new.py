@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'search-ask-row', 'date': '2026-12-03', 'weight': 2, 'title': 'Ask straight from Search',
+     'text': 'Type a question in Search and Ask is the first result. Press Enter for a short answer from your own messages.',
+     'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'mail'},
     {'id': 'write-buttons', 'date': '2026-12-02', 'weight': 1, 'title': 'Buttons that say what they write',
      'text': 'A to-do’s button now says Write reply, Write email or Write message when that’s its next step. It only '
              'prepares: you check it before anything is sent.',
