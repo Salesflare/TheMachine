@@ -67,6 +67,10 @@ def list_headers(headers):
     original = (headers.get('x-original-from') or headers.get('x-original-sender') or '').strip()
     if original:
         found['original_from'] = ' '.join(original.split())[:300]  # who wrote it, when a list relayed it (a Google Group)
+    # that a group or list relayed it, though it kept the writer's From or rewrote it to its own (mail_cleanup.relay_of)
+    for key, header, size in (('google_group', 'x-google-group-id', 40), ('mailing_list', 'mailing-list', 200), ('mailman', 'x-mailman-version', 40)):
+        if headers.get(header, '').strip():
+            found[key] = ' '.join(headers[header].split())[:size]
     if headers.get('auto-submitted', '').partition(';')[0].strip().lower() not in ('', 'no'):  # "no" may carry parameters
         found['auto_submitted'] = True  # an auto-reply or other mail a program sent (RFC 3834)
     if headers.get(NOTICE_HEADER, '').strip():

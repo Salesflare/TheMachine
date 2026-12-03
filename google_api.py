@@ -70,6 +70,8 @@ WRITE = {
     'gmail.users.messages.send': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send'),
     'gmail.users.labels.create': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/labels'),
     'gmail.users.threads.modify': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}/modify'),
+    # Spam cleanup's Spam: one mail to spam, never the rest of its thread (mail_cleanup_app.cleanup_mark)
+    'gmail.users.messages.modify': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/modify'),
     # Owner-approved calendar changes (calendar_writes.py); a sign-in without calendar write access is refused by Google.
     'calendar.events.insert': ('POST', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events'),
     'calendar.events.patch': ('PATCH', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}'),

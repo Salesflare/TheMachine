@@ -14,6 +14,7 @@ spec = importlib.util.spec_from_file_location('offers_assistant', Path(__file__)
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import mail_cleanup_app  # noqa: E402
 import routine_offers as ro  # noqa: E402
+from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 
 ACCOUNTS = [{'id': 'w', 'email': 'owner@acme.example', 'boundary': 'work:acme.example'}]
@@ -48,8 +49,15 @@ class Offers(unittest.TestCase):
         self.n += 1
         meta = {'from': sender, 'labels': ['INBOX'], 'thread_id': f't{self.n}', **metadata}
         with self.store.connect() as db:
-            db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                       ('w', f'm{self.n}', 'gmail.message', stamp(hours_ago), title, '', json.dumps(meta), 'h', stamp(hours_ago), version))
+            if version > 1:  # it changed since: the reading before, as the sync keeps it, was in the inbox
+                db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           ('w', f'm{self.n}', 'gmail.message', stamp(hours_ago), title, '', json.dumps({**meta, 'labels': ['INBOX']}), 'h', stamp(hours_ago), 1))
+                event = db.execute('SELECT id FROM events WHERE source_id=?', (f'm{self.n}',)).fetchone()[0]
+                event_versions.keep(db, event, stamp(hours_ago))
+                db.execute('UPDATE events SET metadata=?,version=? WHERE id=?', (json.dumps(meta), version, event))
+            else:
+                db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at,version) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           ('w', f'm{self.n}', 'gmail.message', stamp(hours_ago), title, '', json.dumps(meta), 'h', stamp(hours_ago), version))
         return f'm{self.n}'
 
     def newsletters(self, senders, each, hours_ago=3):

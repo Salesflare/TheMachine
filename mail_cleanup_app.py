@@ -183,10 +183,11 @@ class CleanupTemplate(routine_templates.Template):
         ids = self.cleanup_spam_accounts()
         with self.store.connect() as db:
             mail_cleanup.ensure(db)
-            mail_cleanup.learn_marks(db, ids, self.routines_stamp())  # the owner's own spam marks: plain code, no model
+            own = mail_cleanup.own_sites(db, self.config)
+            mail_cleanup.learn_marks(db, ids, self.routines_stamp(), own)  # the owner's own spam marks: plain code, no model
             since = self.cleanup_since(db, run['routine_id'])
-            found = mail_cleanup.spam_candidates(db, ids, since) if ids else []
-            examples = mail_cleanup.marked_examples(db, ids) if mail_cleanup.for_model(found) else []
+            found = mail_cleanup.spam_candidates(db, ids, since, own) if ids else []
+            examples = mail_cleanup.marked_examples(db, ids, own) if mail_cleanup.for_model(found) else []
         if not mail_cleanup.for_model(found):  # the check before any model: nothing new for it to read
             self.cleanup_finish_run(run, key, mail_cleanup.picked_spam(found, []))  # senders said Spam about before: no model
             return True
@@ -287,7 +288,8 @@ class CleanupTemplate(routine_templates.Template):
         what routine_result answers."""
         ids = self.cleanup_spam_accounts()
         mail_cleanup.ensure(db)
-        picked = mail_cleanup.picked_spam(mail_cleanup.spam_candidates(db, ids, self.cleanup_since(db, mine['id'])), args.get('spam'))
+        picked = mail_cleanup.picked_spam(mail_cleanup.spam_candidates(db, ids, self.cleanup_since(db, mine['id']), mail_cleanup.own_sites(db, self.config)),
+                                          args.get('spam'))
         if picked:
             routines.report(db, run_id, text=self.cleanup_said('spam', len(picked)), stamp=stamp)
         else:
@@ -316,7 +318,7 @@ class CleanupTemplate(routine_templates.Template):
         if key == 'newsletters':
             return mail_cleanup.newsletters(db, [a['id'] for a in self.cleanup_accounts()], since, mail_cleanup.own_sites(db, self.config))
         ids = self.cleanup_spam_accounts()
-        return mail_cleanup.spam_candidates(db, ids, since) if ids else []
+        return mail_cleanup.spam_candidates(db, ids, since, mail_cleanup.own_sites(db, self.config)) if ids else []
 
     def routine_cleanup_lines(self, run):
         """An edited Newsletter or Spam cleanup's turn (routines_app.routine_prompt): the mail its template would list,
@@ -671,7 +673,6 @@ class CleanupTemplate(routine_templates.Template):
         if next_actions.outlook(account):
             ms_graph.call(self.config, credential, account, 'messages.move', {'id': item['message']}, body={'destinationId': 'junkemail'}, write=True)
             return 'done', 'junk', None
-        thread = item.get('thread') or item['message']
-        next_actions.ThreadSnooze(self.config, credential, gog_read).write(
-            account, 'gmail.users.threads.modify', {'userId': 'me', 'id': thread}, {'addLabelIds': ['SPAM'], 'removeLabelIds': ['INBOX']})
+        next_actions.ThreadSnooze(self.config, credential, gog_read).write(  # this mail only, never the rest of its thread
+            account, 'gmail.users.messages.modify', {'userId': 'me', 'id': item['message']}, {'addLabelIds': ['SPAM'], 'removeLabelIds': ['INBOX']})
         return 'done', 'spam', None

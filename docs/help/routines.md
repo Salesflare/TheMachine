@@ -33,7 +33,11 @@ Receipts, orders and payment notices are left out. Mail that came through a grou
 
 Gmail connected read-only, as on a hosted Machine, can’t move mail to spam. There, **Spam** gives a link to mark it in Gmail, and The Machine remembers the sender as spam. With no mail account connected, the template shows **Connect mail** in place of **Add**.
 
-Unknown means you never wrote to them, and a “Re:” only counts as a conversation in a thread you wrote in. When mail from a sender you marked as spam, on the to-do or in your mailbox, gets through again, it’s on the next to-do as **Marked as spam before**. What you moved to spam yourself also helps it spot similar mail.
+Unknown means you never wrote to them, and a “Re:” only counts as a conversation in a thread you wrote in. Mail that came through a group address, like a Google Group, counts under who wrote it, never the group.
+
+A sender you picked **Not spam** for isn’t asked about again in that mailbox. When a sender you marked as spam, on the to-do or in your mailbox, gets through to that mailbox again, it’s on the next to-do as **Marked as spam before**, with **Spam** already picked. One tap confirms it.
+
+**Spam** moves only that email, never the rest of its conversation. Mail through a group or mailing list is looked at fresh each time. What you moved to spam yourself also helps it spot similar mail.
 
 Nothing changes until you confirm on the to-do. Tap a sender to read the email first: it stays unread and nothing changes. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened. Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
 
