@@ -23,6 +23,7 @@ import journal_scrub
 import knowledge
 import missed_work
 from machine.export import experience_records
+from machine.kinds import BROWSING
 from machine.store import action_outcomes
 from machine.store import decision_rows
 from machine.store import events as event_store
@@ -57,6 +58,8 @@ class Rules:
         you, sensitive, kept private, the owner's own life for Work only, a client's or the team's for Personal only),
         not by the mailbox it came on; for Personal only, a Work mailbox's message only when the review judged its
         thread the owner's own life."""
+        if row['kind'] in BROWSING:  # the owner's browsing: never a connected AI's, whatever it is attached to
+            return 'It is outside what this connection may see.'
         if by_account and row['account_id'] not in self.accounts:
             return 'It is outside what this connection may see.'
         found = {'id': row['id'], 'kind': row['kind'], 'metadata': row['metadata']}

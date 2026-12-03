@@ -64,7 +64,7 @@ import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import stamps, todo_states
-from machine.kinds import KINDS, of
+from machine.kinds import BROWSING, KINDS, of
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
@@ -3048,10 +3048,18 @@ def project_id(db, name, now):
 
 
 def label(db, event_ids, name, source, now):
-    pid = project_id(db, name, now)
+    """The project's id, with these events on it; never the owner's browsing (BROWSING), whoever names it."""
+    pid, browsing = project_id(db, name, now), browsing_ids(db, event_ids)
     db.executemany('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)',
-                   [(int(e), pid, source, now) for e in event_ids])
+                   [(int(e), pid, source, now) for e in event_ids if int(e) not in browsing])
     return pid
+
+
+def browsing_ids(db, event_ids):
+    """Of these event ids, the owner's browsing's (machine/kinds.py BROWSING): read only in their own Search, Ask and Talk."""
+    ids = [int(e) for e in event_ids if str(e).lstrip('-').isdigit()]
+    return {r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))}) AND kind IN ({','.join('?' * len(BROWSING))})",
+                                     (*ids, *BROWSING))} if ids else set()
 
 
 def active_projects(db, limit=40):

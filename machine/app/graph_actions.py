@@ -41,6 +41,8 @@ from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import calendar_room, calendar_rooms
 from machine.store.cards import source_line, source_text
 from machine.store.facts import FILLER, fact_words, merge_originals, NEGATIONS, replaced_facts
+from machine.kinds import BROWSING_REFUSED
+from machine.sources import browser_history
 from machine.sources.gmail import machine_notice, MAIL_KINDS
 from machine.store.review import bulk_kind, own_message
 from machine.store.views import address_names
@@ -336,6 +338,8 @@ class GraphActionsApp:
                 if db.execute('SELECT count(*) FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in args['event_ids']) + ')',
                               [int(i) for i in args['event_ids']]).fetchone()[0] != len(set(args['event_ids'])):
                     raise OwnerError('Every event must exist and be live')
+                if graph.browsing_ids(db, args['event_ids']):
+                    raise OwnerError(BROWSING_REFUSED)
                 if args.get('_review_session'):  # a review's: through the catch-all guard (project_spread.py); the chat's is the owner's word
                     project_spread.label(db, {args['project']: args['event_ids']}, graph.Owner(self.config, db), now(), 'agent')
                 else:
@@ -349,6 +353,8 @@ class GraphActionsApp:
                 ids = {int(i) for x in parts for i in x['event_ids']}
                 if db.execute(f"SELECT count(*) FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(ids))})", list(ids)).fetchone()[0] != len(ids):
                     raise OwnerError('Every event must exist and be live')
+                if graph.browsing_ids(db, ids):
+                    raise OwnerError(BROWSING_REFUSED)
                 for x in parts:
                     graph.label(db, [int(i) for i in x['event_ids']], str(x['project']).strip(), 'agent', now())
                 split = [{'project': str(x['project']).strip(), 'events': len(x['event_ids'])} for x in parts]
@@ -710,7 +716,8 @@ class GraphActionsApp:
         """One line per signal, newest first (keep_order: in the order given): "<id> (<account>) <what, from whom, when> ·
         <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page."""
         event_ids = list(event_ids)
-        rows = self.store.events([a['id'] for a in self.config['accounts']], event_ids=event_ids) if event_ids else []
+        # never the owner's browsing, even when a project or person has it (browser_history.readable): this is the agent's view
+        rows = self.store.events(browser_history.readable(self.config['accounts']), event_ids=event_ids) if event_ids else []
         lines = []
         place = {e: i for i, e in enumerate(event_ids)}
         for r in sorted(rows, key=lambda r: place.get(r['id'], 0)) if keep_order else sorted(rows, key=lambda r: str(r['occurred_at'] or ''), reverse=True):

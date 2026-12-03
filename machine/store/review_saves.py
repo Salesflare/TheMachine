@@ -4,6 +4,7 @@ review tries them again (finish_analysis) instead of marking them done with no t
 import json
 import re
 
+from machine.kinds import BROWSING, BROWSING_REFUSED
 from timeutil import now
 
 
@@ -63,9 +64,11 @@ def ready(db, args):
     if missing:
         hint = ' Put the to-do in title and body, not in suggestion.' if 'suggestion' in args else ''
         raise ValueError(f"suggest needs {' and '.join(missing)}: a short title and a body of about three sentences.{hint}")
-    known = {r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
-    if set(ids) - known:
-        raise ValueError(f'Unknown event_ids {sorted(set(ids) - known)}: use the ids begin_analysis or events gave you')
+    known = {r[0]: r[1] for r in db.execute(f"SELECT id,kind FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
+    if set(ids) - set(known):
+        raise ValueError(f'Unknown event_ids {sorted(set(ids) - set(known))}: use the ids begin_analysis or events gave you')
+    if any(kind in BROWSING for kind in known.values()):
+        raise ValueError(BROWSING_REFUSED)
     if isinstance(args.get('dedupe_key'), str) and args['dedupe_key'].strip():
         return args
     return {**args, 'dedupe_key': derived_key(db, ids, args['title'])}

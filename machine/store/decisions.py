@@ -18,6 +18,7 @@ import doc_writes
 import fleet
 import follow_ups
 import grant_history
+import graph
 import i18n
 import locale_prefs
 import meeting_prep
@@ -1955,5 +1956,7 @@ class DecisionsStore:
             row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not row:
                 raise ValueError('Unknown suggestion')
+            ids = [int(i) for i in json.loads(row['event_ids'])[:20]]
+            browsing = graph.browsing_ids(db, ids)  # never the owner's browsing: the agent's brief reads these too
         # The reviewer lists the event that matters first; newest-first put side context on top.
-        return self.event_views(json.loads(row['event_ids'])[:20])[:5]
+        return self.event_views([i for i in ids if i not in browsing])[:5]

@@ -20,6 +20,7 @@ import contact_facts
 import corrections
 import fleet_reviews
 import grant_history
+import graph
 import i18n
 import meeting_prep
 from machine import action_basis, names as display_names
@@ -318,6 +319,8 @@ class CardChatApp:
             ids = [int(i) for i in json.loads(row['event_ids'])[:20]]
         except (ValueError, TypeError):
             ids = []
+        browsing = graph.browsing_ids(db, ids)  # the owner's browsing is never a card's source (machine/kinds.py BROWSING)
+        ids = [i for i in ids if i not in browsing]
         names, owner, kinds, metas = {}, [], {}, {}
         card = db.execute('SELECT title,owner_step,origin,done_when FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         own_files = chat_files.of_cards(db, [suggestion_id])

@@ -148,3 +148,10 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
     want = {'family': family, 'view': view, 'timeline': timeline, 'service': service, 'send': send}
     return tuple(kind for kind, row in KINDS.items()
                  if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row[flag]))
+
+
+# The owner's own browsing (machine/sources/browser_history.py): read only in their own Search, Ask and Talk. Never a
+# to-do's evidence or a project's message, so never in what an agent, a Fleet or a connected AI reads through those.
+BROWSING = of(service='browser')
+BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
+                    'message. Use the messages it is about.')

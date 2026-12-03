@@ -24,7 +24,7 @@ from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_owned, expiry_moment
-from machine.kinds import KINDS
+from machine.kinds import BROWSING, BROWSING_REFUSED, KINDS
 from machine.sources.connectors import connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
@@ -583,6 +583,8 @@ class CardsStore:
             rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchall()
             if {r['id'] for r in rows} != set(event_ids):
                 raise OwnerError('Every evidence event must exist and be live')
+            if any(r['kind'] in BROWSING for r in rows):
+                raise OwnerError(BROWSING_REFUSED)
             expiry = expiry_moment(expires_at, expires_what, sorted(rows, key=lambda r: event_ids.index(r["id"]))) \
                 if expires_at is not None or expires_what is not None else None
             if all(r['kind'] == 'calendar.event' and not calendar_owned(json.loads(r['metadata'])) for r in rows):
@@ -1177,7 +1179,8 @@ class CardsStore:
             asked = json.loads(row['use_events'] or '[]') if row['prep'] == 'blocked' and not row['error'] else []
             if not asked or row['status'] not in todo_states.RUN_CAN_ASK:  # pending: a prepared-ahead run's blocker
                 raise OwnerError('Nothing is waiting for that on this to-do')
-            live = [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(asked)) + ')', asked)]
+            live = [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(asked)) + ') '
+                                                f"AND kind NOT IN ({','.join('?' * len(BROWSING))})", (*asked, *BROWSING))]  # never browsing
             if not live:
                 raise OwnerError('Those messages are gone')
             view = use_view(db, encoded(live))
