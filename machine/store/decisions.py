@@ -263,7 +263,7 @@ def reply_lead(db, suggestion_id, next_action):
                  and str(json.loads(rows[i]['metadata'] or '{}').get('message-id') or '').strip() == target.strip()), None)
     if lead is None or ids[0] == lead:
         return
-    ids = [lead] + [i for i in ids if i != lead]
+    ids = [lead] + [i for i in browsing_refs.kept(db, ids) if i != lead]  # one kept before the rule goes
     db.execute('UPDATE suggestions SET event_ids=?,source_line=? WHERE id=?', (encoded(ids), source_line([rows[i] for i in ids if i in rows]), suggestion_id))
 
 

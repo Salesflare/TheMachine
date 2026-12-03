@@ -5,12 +5,14 @@ keep it out of the tables that hold one event id. All data is made up."""
 import json
 import sqlite3
 import urllib.parse
+from unittest.mock import patch
 
 import graph
+import project_success
 from machine.app import prep_reads, preparation
 from machine.kinds import BROWSING_REFUSED
 from machine.owner_error import OwnerError
-from machine.store import browsing_refs, result_checks, review_saves, views
+from machine.store import browsing_refs, done_checks, result_checks, review_saves, views
 from machine.text import encoded
 from test_ai_access import ACCOUNTS, CLAUDE, Base, a, pkce
 
@@ -131,8 +133,31 @@ class KeptBefore(Browsing):
             db.execute('INSERT INTO proposal_evidence(proposal_id,suggestion_id,revision,event_id) VALUES(?,?,?,?)',
                        (proposal, self.work_card, 1, self.search))
             db.execute('UPDATE projects SET stage=?,stage_event_id=?,next_step_event_id=? WHERE id=?', ('Talking', self.search, self.page, pid))
-        self.store = a.Store(self.store.path)
+        with patch.object(a.Store, 'record_error') as recorded:
+            self.store = a.Store(self.store.path)
+        self.recorded = recorded.call_args_list
         self.app.store = self.store
+
+    def test_the_next_start_reports_it_counts_only(self):
+        with self.db() as db:
+            left = browsing_refs.legacy(db)
+        self.assertEqual(left, 2 + 2 + 2 + 1 + 1)  # the to-do's list ("12" and 12.0), links, graph events, kept version, the project
+        self.assertEqual([c.args[:3] for c in self.recorded], [('service', 'OwnerError', f'legacy browsing references: {left}')])
+
+    def test_a_later_update_drops_it_and_still_refuses_a_new_one(self):
+        self.store.suggest('w:again', 'Send the contract', 'Sam asked again.', [self.mail], when='now', work=True, match=True, card_id=self.work_card)
+        with self.db() as db:
+            self.assertEqual(json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (self.work_card,)).fetchone()[0]), [self.mail])
+        with self.assertRaises(OwnerError):
+            self.store.suggest('w:task', 'Send the contract', 'Sam asked again.', [self.mail, self.page], when='now', work=True, match=True, card_id=self.work_card)
+
+    def test_no_page_from_browsing_is_opened_as_proof(self):
+        opened = []
+        with self.assertRaises(OwnerError):
+            project_success.check_links(self.store.connect, self.app.config['accounts'], [{'url': PAGE_URL, 'event_id': self.page}], fetch=opened.append)
+        self.assertEqual(opened, [])
+        with self.db() as db:
+            self.assertFalse(done_checks.in_evidence(PAGE_URL, done_checks.evidence_texts(db, self.work_card)))
 
     def test_nothing_stored_is_rewritten(self):
         with self.db() as db:

@@ -85,6 +85,28 @@ def ensure(db):
     proposals.keep_out(db, EVIDENCE_TRIGGER, _IN)
 
 
+_B = 'SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?1))'
+LEGACY = {  # what a Machine kept before the rule, counted the way the triggers match: reported, never rewritten
+    'suggestions': "SELECT count(*) FROM suggestions s, json_each(CASE WHEN json_valid(s.event_ids) THEN s.event_ids ELSE '[]' END) j "
+                   'WHERE j.value IN (' + _B + ')',
+    'card_uses': "SELECT count(*) FROM card_uses c, json_each(CASE WHEN json_valid(c.event_ids) THEN c.event_ids ELSE '[]' END) j "
+                 'WHERE j.value IN (' + _B + ')',
+    'event_projects': 'SELECT count(*) FROM event_projects WHERE event_id IN (' + _B + ')',
+    'graph_events': 'SELECT count(*) FROM graph_events WHERE event_id IN (' + _B + ')',
+    'graph_history_events': 'SELECT count(*) FROM graph_history_events WHERE event_id IN (' + _B + ')',
+    'project_moves': 'SELECT count(*) FROM project_moves WHERE event_id IN (' + _B + ')',
+    'graph_relations': 'SELECT count(*) FROM graph_relations WHERE event_id IN (' + _B + ')',
+    'projects': 'SELECT count(*) FROM projects WHERE stage_event_id IN (' + _B + ') OR next_step_event_id IN (' + _B + ')',
+}
+
+
+def legacy(db):
+    """How many references to the owner's browsing the evidence and link tables hold from before the rule."""
+    tables = _tables(db)
+    from machine.store import proposals  # a kept version's evidence: its own module counts it
+    return sum(db.execute(sql, (_KINDS,)).fetchone()[0] for table, sql in LEGACY.items() if table in tables) + proposals.evidence_on(db, BROWSING)
+
+
 def drop(db):
     """Takes the triggers away, for a rebuild of the events table they read (ensure puts them back)."""
     for name in TRIGGER_NAMES:

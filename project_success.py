@@ -31,6 +31,7 @@ import sqlite3
 import change_log
 import graph
 from machine.owner_error import OwnerError
+from machine.store import browsing_refs
 
 PROOFS = ('link', 'message')
 NO_REPLY_DAYS = graph.STUCK_DAYS
@@ -194,6 +195,7 @@ def check_links(connect, accounts, entries, fetch=None):
         return {}
     out = {}
     with connect() as db:
+        browsing_refs.refuse(db, [e for _, e in wanted])  # a page from the owner's browsing is never opened as proof
         domains = _owner_domains(db, accounts)
         said = {url: _in_text(url, _text(db, event_id)) for url, event_id in wanted}
     for url, _ in wanted[:MAX_LINKS]:

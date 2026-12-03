@@ -761,7 +761,7 @@ class CardsStore:
         stamp, sid = now(), card['id']
         # The review's title; while the owner's own title holds (a rename) it waits in title_suggested for Reset.
         suggested, title = title, current_title(card, title)
-        old_ids = json.loads(card['event_ids'] or '[]')
+        old_ids = browsing_refs.kept(db, json.loads(card['event_ids'] or '[]'))  # one kept before the rule goes; a new one is refused
         ids = [*event_ids, *[i for i in old_ids if i not in event_ids]]  # the newest evidence leads the source line
         evidence = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
         accounts = sorted(set(json.loads(card['account_ids'] or '[]')) | {r['account_id'] for r in rows})

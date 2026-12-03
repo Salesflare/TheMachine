@@ -705,6 +705,11 @@ class StoreCore:
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)
             corrections.drop_quotes(db)
+        with self.connect() as db:
+            left = browsing_refs.legacy(db)
+        if left:  # kept before the rule: readers leave it out; counted for the error reports, never rewritten
+            LOG.warning('Legacy browsing references: %d', left)
+            self.record_error('service', 'OwnerError', f'legacy browsing references: {left}', 'machine/store/browsing_refs.py', 'legacy')
         restored = self.restore_ahead_blockers()
         if restored:
             LOG.info('Showed the blocker again on %d prepared-ahead to-do(s)', restored)
