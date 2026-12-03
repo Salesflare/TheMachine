@@ -20,7 +20,8 @@ Only a run with nothing that needs lookups goes this way (batch_fits): boards to
 through the history, project organizations to check, roles to find, unnamed work, possibly slipped mail and drafts to
 learn from go to the agent turn as before. Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
-reports: its claim goes back, unreviewed, and the next run is an agent turn, which resumes it. So does a batched run
+reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the
+next run is an agent turn, which resumes it. So does a batched run
 lost when the service stopped mid-run (batched_run). Once an agent turn ended (App.review_step), runs are batched again. Bounded: one claim per run (at
 most 120 messages), at most MAX_CHUNKS calls of messages, each with at most FOLLOW_UPS more, each asked once more when
 unreadable (model_reply.ask); no call, re-asks and follow-ups included, starts after the run's deadline
@@ -48,7 +49,7 @@ from machine import model_reply
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import batch_prompt, follow_up, instructions
-from machine.store.review import REVIEW_SESSION_PREFIX
+from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded
 from models import background_model
 from timeutil import now
@@ -325,6 +326,9 @@ class BatchReviewApp:
             fails = self.__dict__.setdefault('_batch_fails', {})
             fails[claim] = fails.get(claim, 0) + 1
         try:
+            if isinstance(error, NotFinished):  # a finish still refused after its told-back round: handed over as meant
+                LOG.info('batch review handed over: finish still refused')
+                return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
             kind = type(error).__name__
             inner, step = failed_at(error)
             LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
