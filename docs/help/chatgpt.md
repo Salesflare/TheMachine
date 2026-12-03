@@ -4,7 +4,7 @@ area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Use Included AI
+site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Use Included AI, Use Included AI instead
 ---
 ## What it is for
 
@@ -30,7 +30,7 @@ A workspace owner or admin turns it on in ChatGPT:
 2. Find "Codex Local" (on some workspaces "Codex and Work Local").
 3. Turn on "Allow members to use Codex locally" (or "Allow members to use Codex and Work Locally") and "Enable device code authentication for Codex CLI".
 
-Then press **Get a new code** on your setup page. Not an admin? Send them these steps. Meanwhile, press **Use Included AI** on the same step to get going without a sign-in, and switch to ChatGPT later.
+Then press **Get a new code** on your setup page. Not an admin? Send them these steps. Meanwhile, press **Use Included AI instead** below the code (or **Use Included AI** once it ran out) to get going without a sign-in, and switch to ChatGPT later.
 
 ## Usage limits
 
