@@ -20,7 +20,6 @@ import contact_facts
 import corrections
 import fleet_reviews
 import grant_history
-import graph
 import i18n
 import meeting_prep
 from machine import action_basis, names as display_names
@@ -63,7 +62,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_model, claude_plan_route, job_model
-from machine.store import done_checks, message_view, outcomes, promises, result_checks
+from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks
 import recurring
 import run_record
 import talk_live
@@ -319,8 +318,7 @@ class CardChatApp:
             ids = [int(i) for i in json.loads(row['event_ids'])[:20]]
         except (ValueError, TypeError):
             ids = []
-        browsing = graph.browsing_ids(db, ids)  # the owner's browsing is never a card's source (machine/kinds.py BROWSING)
-        ids = [i for i in ids if i not in browsing]
+        ids = browsing_refs.kept(db, ids)  # the owner's browsing is never a card's source
         names, owner, kinds, metas = {}, [], {}, {}
         card = db.execute('SELECT title,owner_step,origin,done_when FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         own_files = chat_files.of_cards(db, [suggestion_id])

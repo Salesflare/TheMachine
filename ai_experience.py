@@ -24,7 +24,7 @@ import knowledge
 import missed_work
 from machine.export import experience_records
 from machine.kinds import BROWSING
-from machine.store import action_outcomes
+from machine.store import action_outcomes, browsing_refs
 from machine.store import decision_rows
 from machine.store import events as event_store
 from machine.store import first_pass
@@ -141,7 +141,7 @@ def _version(rules, todo_source, v, current, readings, rows):
     why = v['withheld'] or ('What it rested on was deleted, so its words went with it.' if v['gap'] else None)
     why = why or next((rules.hidden(rows[e]) for e, _ in v['evidence'] if e in rows and rules.hidden(rows[e])), None)
     if why:
-        return {**item, 'withheld': why, 'rested_on': [e for e, _ in v['evidence']]}
+        return {**item, 'withheld': why, 'rested_on': [e for e, _ in v['evidence'] if e not in rows or rows[e]['kind'] not in BROWSING]}
     source = None if v['said_by'] == 'owner' and todo_source is None else (todo_source or 'messages')
     item.update(title=rules.text(v['title'], source, TITLE_CHARS), text=rules.text(v['body'], source), drafts=len(v['drafts']))
     if v['shown']:
@@ -170,7 +170,7 @@ def history(db, config, todo, rules, todo_source):
         items = {v['revision']: _version(rules, todo_source, v, current, readings, rows) for v in [made[0], *made[-(VERSIONS - 1):]]}
         first = items[made[0]['revision']]
         out['made'].update({'why': first['text']} if first.get('text') else {'withheld': first['withheld']} if first.get('withheld') else {})
-        out['made']['rested_on'] = [e for e, _ in made[0]['evidence']]
+        out['made']['rested_on'] = browsing_refs.kept(db, [e for e, _ in made[0]['evidence']])
         chosen, size = [first], len(json.dumps(first, ensure_ascii=False))
         for number in sorted(items, reverse=True):  # the newest first, while they fit
             if number == made[0]['revision']:

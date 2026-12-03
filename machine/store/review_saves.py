@@ -4,7 +4,7 @@ review tries them again (finish_analysis) instead of marking them done with no t
 import json
 import re
 
-from machine.kinds import BROWSING, BROWSING_REFUSED
+from machine.store import browsing_refs
 from timeutil import now
 
 
@@ -67,8 +67,7 @@ def ready(db, args):
     known = {r[0]: r[1] for r in db.execute(f"SELECT id,kind FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
     if set(ids) - set(known):
         raise ValueError(f'Unknown event_ids {sorted(set(ids) - set(known))}: use the ids begin_analysis or events gave you')
-    if any(kind in BROWSING for kind in known.values()):
-        raise ValueError(BROWSING_REFUSED)
+    browsing_refs.refuse(db, ids, ValueError)
     if isinstance(args.get('dedupe_key'), str) and args['dedupe_key'].strip():
         return args
     return {**args, 'dedupe_key': derived_key(db, ids, args['title'])}

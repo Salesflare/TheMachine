@@ -28,7 +28,7 @@ import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.prompts.result_check import verdict as kept_verdict
-from machine.store import decision_rows, done_checks, message_view, outcomes, todo_moves
+from machine.store import browsing_refs, decision_rows, done_checks, message_view, outcomes, todo_moves
 from machine.text import encoded
 
 LEASE = dt.timedelta(minutes=15)
@@ -55,7 +55,7 @@ def request(db, row, source, reason, decision_id, stamp, event_ids=(), url=None,
     """Instead of closing: keep what came, to be checked against what was agreed first. Returns 'checking'."""
     came = ' '.join(' '.join(lines or []).split())[:CAME_CHARS] if source == 'page' else None
     check = {'source': source, 'reason': ' '.join(str(reason).split())[:200], 'decision_id': decision_id, 'at': stamp,
-             'episode': _episode(row), 'attempts': 0, 'event_ids': [int(i) for i in event_ids][:10], 'url': url, 'came': came}
+             'episode': _episode(row), 'attempts': 0, 'event_ids': browsing_refs.kept(db, [int(i) for i in event_ids])[:10], 'url': url, 'came': came}
     db.execute('UPDATE suggestions SET result_check=? WHERE id=?', (encoded(check), row['id']))
     return 'checking'
 
@@ -137,7 +137,7 @@ def claim(db, stamp, limit=1, mine=None):
         db.execute('UPDATE suggestions SET result_check=? WHERE id=?', (encoded(check), row['id']))
         came = check.get('came')
         if check['source'] == 'message':
-            ids = check.get('event_ids') or []
+            ids = browsing_refs.kept(db, check.get('event_ids') or [])  # one kept before the rule: never read
             came = '\n'.join(f"{r['title'] or ''}\n{r['body'] or ''}" for r in db.execute(
                 'SELECT title,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)))[:CAME_CHARS]
         out.append({'id': row['id'], 'token': token, 'done_when': row['done_when'], 'source': check['source'], 'url': check.get('url'),

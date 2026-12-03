@@ -18,7 +18,6 @@ import doc_writes
 import fleet
 import follow_ups
 import grant_history
-import graph
 import i18n
 import locale_prefs
 import meeting_prep
@@ -40,6 +39,7 @@ from machine.cards import (
     undated_card,
 )
 from machine.config import LOG
+from machine.store import browsing_refs
 from machine.store.cards import return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
@@ -591,6 +591,7 @@ class DecisionsStore:
             found = db.execute('SELECT count(*) FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
             if found != len(set(event_ids)):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, event_ids)  # a result never rests on the owner's browsing
             # The owner said Not done: only a signal that came in after that can say it is handled after all
             said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice='not_done'", (suggestion_id,)).fetchone()[0]
             newest = db.execute('SELECT max(ingested_at) FROM events WHERE id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
@@ -1957,6 +1958,6 @@ class DecisionsStore:
             if not row:
                 raise ValueError('Unknown suggestion')
             ids = [int(i) for i in json.loads(row['event_ids'])[:20]]
-            browsing = graph.browsing_ids(db, ids)  # never the owner's browsing: the agent's brief reads these too
+            ids = browsing_refs.kept(db, ids)  # never the owner's browsing: the agent's brief reads these too
         # The reviewer lists the event that matters first; newest-first put side context on top.
-        return self.event_views([i for i in ids if i not in browsing])[:5]
+        return self.event_views(ids)[:5]

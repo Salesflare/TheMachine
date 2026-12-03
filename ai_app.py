@@ -38,13 +38,12 @@ import pairing
 import person_summary
 import shared_graph
 from machine import todo_states
-from machine.kinds import BROWSING
 from machine.cards import looks_done, todo_state
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import row_sides
+from machine.store import browsing_refs, row_sides
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -598,10 +597,10 @@ class AiApp:
             if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()) \
                     or not self.ai_visible(r['account_ids'], ids, want, r['area']):
                 raise ValueError('No such to-do here')
-            events = [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20]
-            # never the owner's browsing (machine/kinds.py BROWSING), not even as a kind and a time
-            rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'}) "
-                              f"AND kind NOT IN ({','.join('?' * len(BROWSING))})", (*events, *BROWSING)).fetchall()
+            # never the owner's browsing (browsing_refs), not even as a kind and a time
+            events = browsing_refs.kept(db, [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20])
+            rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
+                              events).fetchall()
             rules = self.ai_rules(db, connection, ids, want)
             # its kept history, only when asked: off by default, so a plain get_todo reads nothing more
             history = ai_experience.history(db, self.config, r, rules, self.ai_todo_source(r)) if args.get('history') is True else None

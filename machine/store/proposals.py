@@ -82,6 +82,20 @@ def ensure(db):
                'WHERE id=old.proposal_id AND gap_state IS NULL; END')
 
 
+def keep_out(db, name, kinds_in):
+    """Evidence on a message of these kinds (kinds_in: an SQL list of literals, machine/store/browsing_refs.py) is
+    never written: a trigger by this name leaves the row out, whoever writes it."""
+    db.execute(f'CREATE TRIGGER IF NOT EXISTS {name} BEFORE INSERT ON proposal_evidence '
+               f'WHEN (SELECT kind FROM events WHERE id=new.event_id) IN {kinds_in} BEGIN SELECT RAISE(IGNORE); END')
+
+
+def evidence_on(db, kinds_in, drop=False):
+    """The evidence rows on a message of these kinds: counted, or (drop) deleted, which redacts what rested on them
+    (proposal_evidence_gone). Returns how many."""
+    where = f'FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN {kinds_in})'
+    return db.execute('DELETE ' + where).rowcount if drop else db.execute('SELECT count(*) ' + where).fetchone()[0]
+
+
 def on(db):
     """Whether this Machine keeps proposals (config keep_proposals, on unless false; StoreCore._connect sets it)."""
     return getattr(db, 'keep_proposals', True) is not False

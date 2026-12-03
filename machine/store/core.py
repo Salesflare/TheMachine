@@ -40,7 +40,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
-from machine.store import action_outcomes, list_refs, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, list_refs, proposals, row_sides, schema_version
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
@@ -700,10 +700,14 @@ class StoreCore:
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
+            browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)
             corrections.drop_quotes(db)
+        unlinked = self.unlink_browsing()
+        if unlinked:
+            LOG.info("Took the owner's browsing out of stored evidence and links: %s", unlinked)
         restored = self.restore_ahead_blockers()
         if restored:
             LOG.info('Showed the blocker again on %d prepared-ahead to-do(s)', restored)
@@ -1097,6 +1101,25 @@ class StoreCore:
         with contextlib.closing(sqlite3.connect(self.path, timeout=60)) as source, contextlib.closing(sqlite3.connect(copy)) as target:
             source.backup(target)  # a consistent copy while the service keeps writing
         return copy
+
+    def unlink_browsing(self):
+        """Once (store_fixes): every stored reference to the owner's browsing (to-do and result evidence, Graph links,
+        stage moves, kept versions' evidence) taken out (browsing_refs.unlink), after a copy of the database when there
+        is any. Returns {table: rows}."""
+        name = 'browsing-unlinked'
+        if self.fix_done(name):
+            return {}
+        with self.connect() as db:
+            any_found = browsing_refs.found(db)
+        if any_found:
+            self.copy_before(name)
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
+                return {}
+            done = browsing_refs.unlink(db) if any_found else {}
+            db.execute('INSERT INTO store_fixes(name,at) VALUES(?,?)', (name, now()))
+        return done
 
     def restore_ahead_blockers(self):
         """Once: settle_ahead used to cancel the blocker of a prepared-ahead run it sent out as a new to-do, so the owner

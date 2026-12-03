@@ -41,7 +41,6 @@ from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import calendar_room, calendar_rooms
 from machine.store.cards import source_line, source_text
 from machine.store.facts import FILLER, fact_words, merge_originals, NEGATIONS, replaced_facts
-from machine.kinds import BROWSING_REFUSED
 from machine.sources import browser_history
 from machine.sources.gmail import machine_notice, MAIL_KINDS
 from machine.store.review import bulk_kind, own_message
@@ -50,7 +49,7 @@ from machine.text import clamp
 from machine.web.handler import event_glance
 import meeting_notes
 import memory_use
-from machine.store import proposals
+from machine.store import browsing_refs, proposals
 import own_addresses
 import person_birthday
 import project_split
@@ -338,8 +337,7 @@ class GraphActionsApp:
                 if db.execute('SELECT count(*) FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in args['event_ids']) + ')',
                               [int(i) for i in args['event_ids']]).fetchone()[0] != len(set(args['event_ids'])):
                     raise OwnerError('Every event must exist and be live')
-                if graph.browsing_ids(db, args['event_ids']):
-                    raise OwnerError(BROWSING_REFUSED)
+                browsing_refs.refuse(db, args['event_ids'])
                 if args.get('_review_session'):  # a review's: through the catch-all guard (project_spread.py); the chat's is the owner's word
                     project_spread.label(db, {args['project']: args['event_ids']}, graph.Owner(self.config, db), now(), 'agent')
                 else:
@@ -353,8 +351,7 @@ class GraphActionsApp:
                 ids = {int(i) for x in parts for i in x['event_ids']}
                 if db.execute(f"SELECT count(*) FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(ids))})", list(ids)).fetchone()[0] != len(ids):
                     raise OwnerError('Every event must exist and be live')
-                if graph.browsing_ids(db, ids):
-                    raise OwnerError(BROWSING_REFUSED)
+                browsing_refs.refuse(db, ids)
                 for x in parts:
                     graph.label(db, [int(i) for i in x['event_ids']], str(x['project']).strip(), 'agent', now())
                 split = [{'project': str(x['project']).strip(), 'events': len(x['event_ids'])} for x in parts]
