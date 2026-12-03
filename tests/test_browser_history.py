@@ -17,6 +17,7 @@ import machine.main as machine_main
 from machine.owner_error import OwnerError
 from machine.sources import browser_history as bh
 from machine.web.handler import make_handler
+import retention
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((ROOT / 'extension/tests/sanitize-cases.json').read_text())
@@ -283,25 +284,29 @@ class Machine(unittest.TestCase):
         self.assertEqual([e['deleted'] for e in self.events()], [1, 1, 0])
         self.never_reviewed()
 
-    def test_visits_past_a_year_expire_at_night_also_once_disconnected(self):
-        self.send(batch(visit(), visit('https://www.example.org/b', at=AT_MS + 1000)))
-        bh.sync(self.store, CONFIG, ACCOUNT, clock=lambda: AT_MS / 1000 + 100)
-        self.assertEqual(bh.expire(self.store, clock=lambda: AT_MS / 1000 + 100), 0)
-        self.assertEqual([e['deleted'] for e in self.events()], [0, 0])
-        bh.revoke(self.store, why='turned_off')  # disconnected: no sync reads this account again
-        later = AT_MS / 1000 + bh.RETENTION_DAYS * 86400 + 500
-        with unittest.mock.patch.object(bh, 'FORGET_ROWS', 1):
-            self.assertEqual(bh.expire(self.store, clock=lambda: later), 2)
-        self.assertEqual([e['deleted'] for e in self.events()], [1, 1])
-        self.assertEqual([(e['title'], e['body']) for e in self.events()], [('', ''), ('', '')])
+    def test_old_visits_stay_until_removed_and_remove_and_clear_still_delete(self):
+        old = AT_MS - 2 * 365 * 86400 * 1000  # two years back
+        self.send(batch(visit(at=old), visit('https://www.example.org/b', at=old + 1000), visit('https://www.example.org/c')))
+        self.sync()
+        retention.run(self.store.connect, str(self.store.path), rotate=False)  # the nightly retention keeps them
+        bh.revoke(self.store, why='turned_off')  # Disconnect ends the token; what it brought in stays
+        self.assertEqual([(e['deleted'], e['title']) for e in self.events()], [(0, 'Forty-two')] * 3)
+        token = self.paired('Edge')[1]
+        self.send(self.removed('https://www.example.com/articles/42'), token=token)
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0, 0])
+        self.send(batch(visit(at=old)), token=token)  # the removed page sent again, as a backfill: never back
+        self.sync()
+        self.assertEqual([e['deleted'] for e in self.events()], [1, 0, 0])
+        self.send(batch(clear()), token=token)
+        self.sync()
+        self.assertEqual([(e['deleted'], e['title'], e['body']) for e in self.events()], [(1, '', '')] * 3)
         self.never_reviewed()
-        self.send(batch(visit(at=AT_MS + 2000)), token=self.paired('Edge')[1])
-        bh.sync(self.store, CONFIG, ACCOUNT, clock=lambda: later)
-        self.assertEqual(len(self.events()), 2)  # a visit that comes in already past it is never kept
 
-    def test_the_nightly_retention_runs_the_expiry(self):
+    def test_the_nightly_retention_leaves_browser_history_alone(self):
         source = (ROOT / 'machine/app/workers.py').read_text()
-        self.assertIn('browser_history.expire(self.store)', source.split('def retention_worker', 1)[1].split('def ', 1)[0])
+        self.assertNotIn('browser_history', source.split('def retention_worker', 1)[1].split('def ', 1)[0])
+        self.assertFalse(hasattr(bh, 'expire'))
 
     def test_the_inbox_leaves_only_with_its_events(self):
         self.send(batch(visit()))

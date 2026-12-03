@@ -25,7 +25,7 @@ from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
-from machine.sources import browser_history, phone_app
+from machine.sources import phone_app
 from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
@@ -302,7 +302,7 @@ class WorkersApp:
         return openclaw_model(getattr(self, 'config', None) or {})
 
     def retention_worker(self):
-        """Once a day at a quiet hour: old sync history, preparation logs and Browser history past a year go, the space goes back to the disk and
+        """Once a day at a quiet hour: old sync history and preparation logs go, the space goes back to the disk and
         local copies of the database rotate (retention.py). Also the morning's What's new pick. Checks every ten
         minutes; never stops the service."""
         while not self.stop.wait(600):
@@ -323,12 +323,7 @@ class WorkersApp:
                 LOG.error('backup error=%s', type(error).__name__)
             try:
                 if retention.due(self.store.connect, timeutil.clock(), local_tz()):
-                    try:  # Browser history past a year, by kind: every account's, also a disconnected one (browser_history.expire)
-                        browser_expired = browser_history.expire(self.store)
-                    except Exception as error:  # noqa: BLE001 - tried again the next night
-                        browser_expired = {'failed': type(error).__name__}
                     report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
-                    report['browser_history'] = browser_expired
                     LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)

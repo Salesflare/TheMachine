@@ -38,6 +38,8 @@ Each desktop release's GitHub release carries the Chrome and Edge zip, built fro
     turned off.
   - Your history is sent to your Machine, over HTTPS. Your Machine uses it with the AI provider you chose only when you
     search, Ask or Talk. On hosted Machines it passes through our servers in the EU. It is never sold or used for ads.
+  - Your Machine keeps it, sealed, until you remove it. A page you remove from the extension or delete from your
+    browser's history goes from your Machine too.
 
   You need a Machine: https://themachine.computer
 
@@ -74,7 +76,8 @@ extension: it pairs with a code the user types). `incognito` is `not_allowed`.
   - I do not use or transfer user data to determine creditworthiness or for lending purposes. (Yes)
 - **Where it goes:** sent to the user's Machine (the server they pair the extension with), over HTTPS. Their Machine
   uses it with the AI provider they chose for it only when they search, Ask or Talk. On hosted Machines it passes
-  through our servers in the EU. Not sold, not used for ads, not shared with anyone else.
+  through our servers in the EU. Not sold, not used for ads, not shared with anyone else. Kept on their Machine, sealed,
+  until they remove it (a page removed in the extension or deleted from the browser's history goes there too).
 - **Remote code:** No, I am not using remote code.
 - **Limited Use:** the use of information received from Google APIs adheres to the Chrome Web Store User Data Policy,
   including the Limited Use requirements.
