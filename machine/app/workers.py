@@ -5,6 +5,7 @@ assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 from pathlib import Path
+import sqlite3
 import threading
 import time
 
@@ -30,6 +31,7 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.store import plain_keys
+from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
 import message_seal
@@ -461,8 +463,26 @@ class WorkersApp:
                 # a changed title or company shows with the graph worker's next timed rebuild (GRAPH_EVERY_SECONDS)
 
     def background_spaced(self):
-        """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS."""
+        """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS. While one of The Machine's own
+        turns waits for the gap (profile, voices, roles: profile_step), the gap is its: other background work waits
+        behind it (2026-12-03: a booking-mail read every ten minutes took each gap as it opened, and a new install's How
+        you write stayed empty for over an hour after its first look)."""
+        return self.background_gap() and not self.own_turn_waits()
+
+    def background_gap(self):
+        """The gap since the last background turn has passed (profile_step's own check)."""
         return time.time() - getattr(self, 'background_at', 0) >= BACKGROUND_GAP_SECONDS
+
+    def own_turn_waits(self):
+        store = getattr(self, 'store', None)
+        if store is None:
+            return False
+        try:
+            with store.connect() as db:
+                return own_turns_waiting(db)
+        except sqlite3.Error as error:  # unknown: the other work goes, as before
+            LOG.info('own turn check error=%s', type(error).__name__)
+            return False
 
     def help_topics_send(self):
         """Now and then: the finished days of Help topics to the control plane (help_topics.send), when sharing is on."""

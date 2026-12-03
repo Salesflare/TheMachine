@@ -287,6 +287,29 @@ class Profile(unittest.TestCase):
         self.assertNotIn('- Tone: (for example', text)
         self.assertIsNone(self.app.first_profile_step())  # says how they write now: never again by itself
 
+    def test_the_first_voice_study_goes_before_other_background_work(self):
+        # A new install's first voice study waited behind a background read that came every ten minutes and took each
+        # gap as it opened: How you write stayed empty long after the first look.
+        import time
+        import machine.app.workers as machine_app_workers
+        self.first_profile_app()
+        self.store.commit_page('work', {}, [signal(f'more{i}', 20 + i, body=f'Sounds good, I will send it over on day {i}', labels=['SENT'],
+                                                   to=f'person{i}@globex.test', **{'from': 'Alex <alex@acme.test>'}) for i in range(3)])
+        self.assertTrue(self.store.voice_study_due()['run_id'])
+        self.app.background_at = time.time() - machine_app_workers.BACKGROUND_GAP_SECONDS - 1  # the gap is open
+        self.assertTrue(self.app.background_spaced())  # before the first card the first look comes first: others as before
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (timeutil.now(),))
+        self.assertFalse(self.app.background_spaced())  # the queued voice study has this gap: other work waits
+        runner = Runner('admitted')
+        self.assertEqual(self.app.profile_step(runner), 'admitted')
+        self.assertEqual(runner.requests[0]['action'], 'start')
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute("SELECT kind,status FROM profile_runs")], [('voices', 'running')])
+        self.assertFalse(self.app.background_spaced())  # it just went: the gap starts again
+        self.app.background_at = time.time() - machine_app_workers.BACKGROUND_GAP_SECONDS - 1
+        self.assertTrue(self.app.background_spaced())  # nothing of its own waits: the next gap is for the others
+
     def test_a_turn_that_waited_long_in_line_still_starts_and_its_time_runs_from_then(self):
         # The first look took long: the onboarding profile waited in line past a turn's own time limit. It used to be
         # stopped before it ever went out ("lost"), and nothing was learned.

@@ -487,6 +487,8 @@ remove them.
 - A voice study reads a sample of your own sent messages per channel (a few dozen emails across languages) and writes
   each block: greetings and sign-offs per language, length and structure, tone per kind of person, habits, with your
   style notes worked in. It runs once on its own and again every 30 days, and never touches a block you wrote yourself.
+  The first one is queued once reviews are on and, like the onboarding profile and roles, takes the next free slot
+  for background turns after the first to-dos: other background work (booking mail, summaries) waits behind it.
 - A style note that holds beyond one to-do (length, greeting, sign-off, language, capitals, punctuation, links) is
   worked into that channel's block instead of piling up next to it.
 - A review compares drafts you edited, or answered yourself instead of tapping Send, with what you wrote, and folds

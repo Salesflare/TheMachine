@@ -164,8 +164,9 @@ class ProfileApp:
         run, stamp = dict(run), dt.datetime.fromisoformat(now())
         if run['status'] == 'starting':
             # One usage check before every background turn (model_budget); The Machine's own turns (profile, voices, roles,
-            # organizations) wait for the first card and start one per BACKGROUND_GAP_SECONDS. A usage limit holds all.
-            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or (run['auto'] and not (ready and self.background_spaced())):
+            # organizations) wait for the first card and start one per BACKGROUND_GAP_SECONDS; other background work waits
+            # behind them (background_spaced). A usage limit holds all.
+            if self.background_pause(owner=not run['auto'], job='profile:' + run['run_id']) or (run['auto'] and not (ready and self.background_gap())):
                 return None
         age = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds()
         if run['status'] == 'starting' and run['attempts'] and run['updated_at'] > (stamp - dt.timedelta(minutes=1)).isoformat():
