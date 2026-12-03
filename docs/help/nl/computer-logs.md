@@ -1,36 +1,36 @@
 ---
 title: Problemen op je computer
 area: troubleshooting
-summary: Je Machine leest de logboeken van je computer en vertelt je over echte problemen, met de oorzaak en een oplossing. Een oplossing wordt alleen uitgevoerd als je op Doe het tikt.
+summary: Je Machine leest de eigen logboeken van je computer en vertelt je over echte problemen, met de oorzaak en een oplossing. Een oplossing wordt alleen uitgevoerd als je op **Doe het** tikt.
 covers: computer-logs
 code: machine/system_logs.py, machine/sources/gateway.py, onboarding.py
 keywords: logs, journal, journalctl, crash, coredump, systemd, Hyprland, Omarchy, bar
 order: 3
-translated: b18e5f4989d6baff
+translated: 527cddec92cef746
 ---
-## Wat hij leest
+## Wat er wordt gelezen
 
-Op Linux met systemd leest je Machine het logboek van je eigen gebruikerssessie: je eigen services en de crashrapporten van je eigen programma's. Op Omarchy controleert hij ook Hyprland en de balk. Hij leest nooit het logboek van het hele systeem en vraagt nooit om extra toegang.
+Op Linux met systemd leest je Machine het logboek van je eigen gebruikerssessie: je eigen services en de crashrapporten van je eigen programma's. Op Omarchy controleert hij ook Hyprland en de balk. Hij leest nooit het volledige systeemlogboek en vraagt nooit om extra toegang.
 
-Hij leest welke service is gestopt, hoe dat is gebeurd en welk programma is gecrasht. Hij leest nooit wat er in een logregel staat, zodat er geen logtekst wordt bewaard of van je computer wordt verstuurd.
+Hij leest welke service is gestopt, hoe dat is gebeurd en welk programma is gecrasht. Nooit wat er in een logregel staat, dus er wordt geen logtekst bewaard of van je computer verstuurd.
 
 ## Wat als een probleem telt
 
-Een service die steeds opnieuw start, een service die meerdere keren op een dag is mislukt of uitgevallen blijft, een service die geen geheugen meer had en een programma dat is gecrasht. Op Omarchy gaat het ook om een crash van Hyprland of de balk, en om fouten in je Hyprland-instellingen.
+Een service die steeds opnieuw start, meerdere keren op een dag uitvalt of uit blijft staan, een service die geen geheugen meer heeft en een programma dat is gecrasht. Op Omarchy ook een crash van Hyprland of de balk, en fouten in je Hyprland-instellingen.
 
-Eén keer opnieuw starten of één mislukte uitvoering is normaal en blijft buiten beeld. Dat geldt ook voor een service die een paar keer is mislukt en daarna weer goed draaide, en voor een mislukte service die door niets wordt gestart: hij staat niet ingeschakeld en geen andere service of timer start hem.
+Eén keer opnieuw starten of één mislukte start is normaal en blijft onopgemerkt. Dat geldt ook voor een service die een paar keer uitviel en daarna weer goed draaide, en een mislukte service die niet hoeft te starten: een service die niet is ingeschakeld en die geen andere service of timer start.
 
-Browsers die door tests en agents worden aangestuurd (headless, Playwright, Puppeteer, CI) blijven buiten beeld. Dat geldt ook voor een programma dat stopt terwijl de bijbehorende service wordt gestopt of opnieuw gestart. Ontwikkelaarsprocessen blijven ook buiten beeld: wat een codeeragent uitvoert, tests en programma's die vanuit een tijdelijke map of cachemap worden gestart. Een programma dat steeds opnieuw crasht, maakt één to-do met hoe vaak en wanneer dat gebeurde.
+Browsers die door tests en agents worden aangestuurd (headless, Playwright, Puppeteer, CI) blijven onopgemerkt. Dat geldt ook voor een programma dat stopt terwijl de bijbehorende service wordt gestopt of opnieuw gestart. Ontwikkelaarsruns blijven ook onopgemerkt: wat een codeeragent uitvoert, tests en programma's die vanuit een tijdelijke map of cachemap worden uitgevoerd. Een programma dat steeds opnieuw crasht, levert één to-do op met hoe vaak en wanneer dat is gebeurd.
 
-Een script wordt bij de eigen naam genoemd, zoals backup.py, niet als python3 of node.
+Een script wordt genoemd bij zijn eigen naam, zoals backup.py, niet als python3 of node. Een service die je Machine voor een van je Koppelingen uitvoert, wordt genoemd naar die koppeling, zoals Signal.
 
 ## Wat je krijgt
 
-Een to-do die in gewone taal vertelt wat er is gebeurd, waarom dat belangrijk is en wat je kunt doen. De opdrachten die laten zien waarom, vind je onder **Meer tonen**. Vraag ernaar in de bijbehorende chat en The Machine onderzoekt het. Alles wat hij wil veranderen, wacht op je akkoord, net als bij **Doe het**.
+Een to-do waarin in gewone woorden staat wat er is gebeurd, waarom het belangrijk is en wat je kunt doen. De opdrachten die laten zien waarom staan onder **Meer weergeven**, behalve bij een service die steeds opnieuw start: de chat onderzoekt dat voor je. Vraag ernaar in de chat en The Machine onderzoekt het. Alles wat hij wijzigt, wacht op je akkoord, net als bij **Doe het**.
 
-Als er een veilige oplossing is, staat er **Doe het** bij de to-do. Voor een service van jou die uitgevallen blijft, start hij die opnieuw. Op Omarchy brengt hij ook de balk weer terug. **Doe het** voert alleen die opdracht uit en het resultaat verschijnt in de chat van de to-do. Hij raakt nooit de eigen services van The Machine of de OpenClaw Gateway aan.
+Als er een veilige oplossing is, staat **Doe het** bij de to-do. Voor een service van jou die uit blijft staan, start hij de service opnieuw. Op Omarchy zet hij de balk weer aan. **Doe het** voert alleen die opdracht uit en het resultaat verschijnt in de chat bij de to-do. Hij komt nooit aan de eigen services van The Machine of de OpenClaw Gateway.
 
-Voor hetzelfde probleem krijg je hooguit eens per twee weken een to-do, en nooit zolang de bijbehorende to-do nog openstaat. Er komen hooguit twee nieuwe to-do's per dag bij. Een to-do over een uitgevallen service wordt vanzelf gesloten zodra die weer draait of het probleem is opgelost.
+Voor hetzelfde probleem verschijnt hoogstens één to-do per twee weken, en nooit zolang de bijbehorende to-do nog openstaat. Er verschijnen hoogstens twee nieuwe to-do's per dag. Een to-do over een service die uitstaat, wordt automatisch gesloten zodra die service weer draait of het probleem is opgelost.
 
 ## In een terminal
 
@@ -38,10 +38,10 @@ Voor hetzelfde probleem krijg je hooguit eens per twee weken een to-do, en nooit
 
 ## Andere computers
 
-Op macOS, Windows en computers zonder systemd leest hij niets en meldt hij dat in `assistant doctor`.
+Op macOS, Windows en computers zonder systemd leest hij niets. Dat staat ook in `assistant doctor`.
 
-Bij een gehoste Machine zorgen wij ervoor dat de server blijft draaien. Problemen daarmee gaan naar het team van The Machine, niet naar jou als to-do's.
+Bij een gehoste Machine zorgen wij ervoor dat de server blijft draaien. Problemen ermee gaan naar het team van The Machine, niet naar jou als to-do's.
 
 ## Uitschakelen
 
-Stel `"computer_logs": false` in config.json in en start de service opnieuw op.
+Stel `"computer_logs": false` in config.json in en start de service opnieuw.
