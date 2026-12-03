@@ -386,6 +386,24 @@ class Machine(unittest.TestCase):
         self.assertTrue(all('kettle' in r['title'].lower() for r in app.search_ask_browsing('kettle', ['browser'], days)))  # its words first
         self.assertEqual(app.search_ask_browsing('kettle', ['mail'], days), [])
 
+    def test_a_question_about_their_searches_reads_the_sealed_searches_and_the_pages_after_them(self):
+        import search_ask
+        self.send(batch(visit('https://www.google.com/search?q=quiet+kettle', at=AT_MS),
+                        visit('https://shop.example.com/kettles/1', title='Quiet kettle review', at=AT_MS + 60_000),
+                        *[visit('https://cloud.example.com/cli/done', title='Example Cloud: signed in to the CLI', at=AT_MS - 3_600_000 - n * 3_600_000)
+                          for n in range(3)]))
+        self.sync()
+        app = self.owners_app()
+        days = ('2026-11-30T00:00:00+00:00', '2026-12-04T00:00:00+00:00')
+        rows, nomatch = app.search_ask_web('searches', 'Google', ['browser'], days)  # the engine kept as the subject: still the searches
+        self.assertTrue(nomatch)
+        self.assertEqual([(r['kind'], r['title']) for r in rows], [('browser.search', 'quiet kettle'), ('browser.visit', 'Quiet kettle review')])
+        self.assertEqual(search_ask.sources(rows, browsing=search_ask.WEB_SOURCES)[0]['engine'], 'Google')
+        self.assertEqual(app.search_ask_web('searches', '', ['mail'], days), ([], False))  # only Browser history's
+        pages, _ = app.search_ask_web('pages', '', ['browser'], days)
+        self.assertEqual([len(r.get('times', [1])) for r in pages if 'CLI' in r['title']], [3])  # one, with each time
+        self.assertEqual([r['title'] for r in app.search_browsing('signed in CLI')], ['Example Cloud: signed in to the CLI'])  # the palette too
+
 
     def test_browsing_reaches_no_model_outside_search_ask_and_talk(self):
         import embeddings

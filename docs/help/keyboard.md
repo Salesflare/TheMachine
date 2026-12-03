@@ -26,6 +26,8 @@ Ask about what just came in, like “an email came in 8 minutes ago on my work m
 
 If nothing there is about your subject, it also looks in the rest of the area you're viewing, and says where it found it.
 
+With Browser history connected, ask about your own browsing, like “what did I research on Google this week?”, and it reads only your searches from those days, each with the pages you opened right after it, and answers with the topics you looked into. Ask which pages you read and it reads those. A page you opened more than once counts once, here and in search.
+
 An address you haven't connected, it says so: add it in Connections. A mailbox that is Personal isn't in view with Work picked, and the other way around.
 
 It also reads what the Machine already keeps on the question: promises (open, or closed in the last 30 days), what it learned, the summary of the person, project or organization you ask about, and meeting notes. Each one the answer used shows under it, named as what it is (like Promise, Learned, Summary or Meeting notes), and opens where it lives. Only what matches is read, from the area you're viewing.
