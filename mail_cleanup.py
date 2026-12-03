@@ -18,11 +18,14 @@ outcome is unknown is never sent again.
 
 A sender the owner kept (or unsubscribed from) is never asked about again: mail_cleanup_senders. Spam is the other way
 round. Who the owner never wrote to is unknown, even when the Graph has them from mail they sent (known_senders), and a
-reply counts as a conversation only in a thread the owner wrote in: a made-up "Re:" from a stranger is still read. A
-sender the owner said Spam about, on the to-do or by moving their mail to spam themselves (learn_marks: mail that went
-to spam after it came in), is remembered as such: their next mail that gets through is on the to-do without a model, and
-the owner's newest own marks go with the spam pass as examples of what they call spam (marked_examples). Not spam on a
-later to-do wins.
+reply counts as a conversation only in a thread the owner wrote in: a made-up "Re:" from a stranger is still read. Spam
+picks are kept under the mail's real sender (spam_sender), never a list that relayed it. A sender the owner said Not
+spam about is never read again. A sender the owner said Spam about on a to-do (gone) has their next mail moved to spam
+without asking (moved_before, cleanup_auto: a line in the run's result, each move kept in mail_cleanup_items under
+'auto:<run id>'); where this Machine may not move mail, it is on the to-do without a model. A sender whose mail the
+owner moved to spam themselves (learn_marks: an earlier reading of that mail shows it was not in spam when it came in)
+is on the to-do without a model, never moved by itself: the mail filter fills that folder too. The owner's newest own
+marks go with the spam pass as examples of what they call spam (marked_examples). A newer Not spam wins.
 
 Tables (this module owns them): mail_cleanup_items (one row per item of a to-do: its pick and how it went; the
 unsubscribe page's link, sealed, while the owner still has to open it) and mail_cleanup_senders."""
@@ -36,7 +39,7 @@ import graph
 import i18n
 from machine.cards import group_sender
 from machine.sources.gmail import gmail_link
-from machine.store import first_pass
+from machine.store import events as event_store, first_pass
 from machine.store.review_wait import People, mail_wait
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -51,7 +54,11 @@ SNIPPET = 120  # the start of a mail's text the spam pass reads: enough to tell 
 MARKS_DAYS = 30  # how far back the owner's own spam marks are read
 EXAMPLES = 6  # the owner's newest own spam marks the spam pass sees as examples
 EXAMPLE_TITLE = 70
-SPAM_SENDERS = ('gone', 'marked')  # mail_cleanup_senders choices that say spam: Spam on a to-do, or the owner's own mark
+# mail_cleanup_senders choices that say spam: Spam on a to-do (gone), or the owner's own move to spam in their mailbox
+# (mark: learn_marks). 'marked' rows from before learn_marks needed proof of the move stay as history and count for nothing:
+# most were the mail filter's own guesses.
+SPAM_SENDERS = ('gone', 'mark')
+AUTO_PREFIX = 'auto:'  # mail_cleanup_items' suggestion_id for spam a run moved by itself (no to-do): 'auto:<run id>'
 # An item's state: open (no pick yet), working (being done now), done, kept, yours (the owner finishes it: open the
 # list's unsubscribe page), failed (with why), unknown (a send that may have gone out: never sent again)
 STATES = ('open', 'working', 'done', 'kept', 'yours', 'failed', 'unknown')
@@ -66,6 +73,8 @@ def ensure(db):
       CREATE TABLE IF NOT EXISTS mail_cleanup_senders(
         kind TEXT NOT NULL,address TEXT NOT NULL,choice TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(kind,address));
     ''')
+    if 'event_id' not in {r[1] for r in db.execute('PRAGMA table_info(mail_cleanup_items)')}:
+        db.execute('ALTER TABLE mail_cleanup_items ADD COLUMN event_id INTEGER')  # the mail a run moved by itself (record_auto)
 
 
 def _rows(db, accounts, since, lag=False):
@@ -176,6 +185,27 @@ def original_sender(m, own=()):
     name = _address_of(m.get('from'))[0]
     via = name.lower().find(' via ')
     return (name[:via].strip(' \'"') if via > 0 else name), ''
+
+
+def spam_sender(m, own=()):
+    """(name, key, via) of who a mail is from, for Spam cleanup: what the owner's picks are remembered under. A mail a
+    list relayed (a Google Group like info@) is its original sender's (original_sender), never the list's: one pick on
+    the list's address would count for everyone who writes through it. When the list kept no original address, the key
+    is the sender's name with the list ('ann via info@acme.example'): a pick then holds only for that name, and never
+    moves mail by itself (auto_key)."""
+    name, address = sender(m)
+    via = relay_of(m, own) if address else ''
+    if not via:
+        return name, address, ''
+    original_name, original = original_sender(m, own)
+    if original:
+        return original_name, original.lower(), via
+    return original_name or name, f'{" ".join((original_name or name).lower().split())} via {via}' if (original_name or name) else via, via
+
+
+def auto_key(key):
+    """A key that names a real address (not a name through a list): only these may be moved without asking."""
+    return bool(re.fullmatch(r'[^@\s]+@[^@\s]+', key or ''))
 
 
 def header_meta(headers):
@@ -377,52 +407,56 @@ def known_senders(db, addresses):
 
 
 def _marked_rows(db, accounts, days=MARKS_DAYS):
-    """The owner's own spam marks of the past days: their mail that went to spam after it came in (labels SPAM,
-    changed since its first sync), newest first."""
+    """The owner's own spam marks of the past days: their mail that went to spam after it came in, newest first. Proof
+    of the move is an earlier reading of the same mail without SPAM (event_store.once_without): a mail the filter put
+    in spam on arrival, whose row only changed for another reason later (read, a label), is the filter's guess, never
+    the owner's."""
     if not accounts:
         return []
     start = (timeutil.clock() - dt.timedelta(days=days)).isoformat()
     rows = db.execute(f"SELECT id,account_id,kind,title,metadata,ingested_at FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
                       f"AND account_id IN ({','.join('?' * len(accounts))}) AND deleted=0 AND occurred_at>=? AND version>1 "
                       "AND instr(json_extract(metadata,'$.labels'),'\"SPAM\"')>0 ORDER BY ingested_at DESC LIMIT 500",
-                      (*MAIL_KINDS, *accounts, start))
+                      (*MAIL_KINDS, *accounts, start)).fetchall()
+    proven = event_store.once_without(db, [r['id'] for r in rows], 'SPAM')
     out = []
     for r in rows:
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-        if not m.get('from_me') and 'SENT' not in set(m.get('labels') or ()):
+        if r['id'] in proven and not m.get('from_me') and 'SENT' not in set(m.get('labels') or ()):
             out.append((r, m))
     return out
 
 
-def learn_marks(db, accounts, stamp):
-    """Remember the senders of the owner's own spam marks (mail_cleanup_senders 'marked'), never someone the owner wrote
-    to. A newer pick wins either way: Not spam on a later to-do, or a mark after an earlier Not spam. Plain code, each
-    run; returns how many were new."""
+def learn_marks(db, accounts, stamp, own=()):
+    """Remember the senders of the owner's own spam marks (mail_cleanup_senders 'mark', under spam_sender's key), never
+    someone the owner wrote to. A newer pick wins: Not spam on a later to-do, or a mark after an earlier Not spam. A
+    sender the owner said Spam about on a to-do (gone) stays so: their move to spam in the mailbox says the same. Plain
+    code, each run; returns how many were new."""
     rows = _marked_rows(db, accounts)
     known, n = Known(db), 0
     for r, m in reversed(rows):  # oldest first: the newest mark is the one kept
-        _, address = sender(m)
+        _, address, _ = spam_sender(m, own)
         if not address or known.wrote_to(address):
             continue
-        n += db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES('spam',?,'marked',?) "
-                        "ON CONFLICT(kind,address) DO UPDATE SET choice='marked',at=excluded.at WHERE excluded.at>mail_cleanup_senders.at "
-                        "AND mail_cleanup_senders.choice!='marked'", (address, r['ingested_at'] or stamp)).rowcount
+        n += db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES('spam',?,'mark',?) "
+                        "ON CONFLICT(kind,address) DO UPDATE SET choice='mark',at=excluded.at WHERE excluded.at>mail_cleanup_senders.at "
+                        "AND mail_cleanup_senders.choice IN ('keep','marked')", (address, r['ingested_at'] or stamp)).rowcount
     return n
 
 
-def marks_count(db, accounts, days):
+def marks_count(db, accounts, days, own=()):
     """How many mails the owner moved to spam themselves in the past days (_marked_rows), never counting mail from
     someone they wrote to (routine_offers.py). Plain code, no model."""
     known = Known(db)
-    return sum(1 for _, m in _marked_rows(db, accounts, days) if (address := sender(m)[1]) and not known.wrote_to(address))
+    return sum(1 for _, m in _marked_rows(db, accounts, days) if (address := spam_sender(m, own)[1]) and not known.wrote_to(address))
 
 
-def marked_examples(db, accounts):
+def marked_examples(db, accounts, own=()):
     """The owner's newest own spam marks, as examples for the spam pass: subject and the sender's domain only, never
     mail from someone the owner wrote to."""
     out, known = [], Known(db)
     for r, m in _marked_rows(db, accounts):
-        _, address = sender(m)
+        _, address, _ = spam_sender(m, own)
         if not address or known.wrote_to(address):
             continue
         line = f'{" ".join(str(r["title"] or "").split())[:EXAMPLE_TITLE]} · {address.rpartition("@")[2]}'
@@ -433,15 +467,16 @@ def marked_examples(db, accounts):
     return out
 
 
-def spam_candidates(db, accounts, since):
+def spam_candidates(db, accounts, since, own=()):
     """Mail since then that could be spam that got through: in the inbox, from a sender the owner never wrote to, not a
-    reply in a thread the owner wrote in, not a calendar's; senders the owner said Not spam about left out. A sender the
-    owner said Spam about before is marked (spammed): it goes on the to-do without the model. Newest first, at most
-    SPAM_LOOK."""
+    reply in a thread the owner wrote in, not a calendar's; senders the owner said Not spam about left out. Each is its
+    real sender's (spam_sender): mail a list relayed is never judged by the list's address. A sender the owner said Spam
+    about before is marked with how (spammed: gone, Spam on a to-do; mark, their own move to spam in the mailbox): it
+    never goes to the model. Newest first, at most SPAM_LOOK."""
     known, skip, out, seen = Known(db), asked(db, 'spam'), [], set()
-    spammed = {r[0] for r in db.execute(f"SELECT address FROM mail_cleanup_senders WHERE kind='spam' AND choice IN ({','.join('?' * len(SPAM_SENDERS))})", SPAM_SENDERS)}
+    spammed = {r[0]: r[1] for r in db.execute(f"SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam' AND choice IN ({','.join('?' * len(SPAM_SENDERS))})", SPAM_SENDERS)}
     for r, m in _rows(db, accounts, since, lag=True):
-        name, address = sender(m)
+        name, address, via = spam_sender(m, own)
         if not address or address in skip or address in seen:
             continue
         reply = bool(m.get('in-reply-to'))
@@ -452,11 +487,36 @@ def spam_candidates(db, accounts, since):
         if mail_wait({k: v for k, v in m.items() if k != 'in-reply-to'}, r['title'] or '', None) in ('system', 'automated', 'precedence'):
             continue  # receipts, notifications and the owner's own services: not spam
         seen.add(address)
-        out.append({**_item(r, m, name, address), 'snippet': ' '.join(str(r['body'] or '').split())[:SNIPPET],
-                    **({'reply': True} if reply else {}), **({'spammed': True} if address in spammed else {})})
+        out.append({**_item(r, m, name, address, via=via), 'snippet': ' '.join(str(r['body'] or '').split())[:SNIPPET],
+                    **({'reply': True} if reply else {}), **({'spammed': spammed[address]} if address in spammed else {})})
         if len(out) >= SPAM_LOOK:
             break
     return out
+
+
+def moved_before(candidates):
+    """(to move now, the rest): mail from a sender the owner said Spam about on a to-do before, under a real address
+    (auto_key), is moved to spam without asking again. Only the owner's own pick on a to-do counts: never their mailbox's
+    spam folder (mark), which the mail filter also fills."""
+    auto = [c for c in candidates if c.get('spammed') == 'gone' and auto_key(c['address'])]
+    return auto, [c for c in candidates if c not in auto]
+
+
+def auto_moved(db, events):
+    """Of these mails' event ids, the ones a run already moved to spam by itself (record_auto)."""
+    ids = [e for e in events if isinstance(e, int)][:500]
+    if not ids:
+        return set()
+    return {r[0] for r in db.execute(f"SELECT event_id FROM mail_cleanup_items WHERE suggestion_id LIKE 'auto:%' AND state='done' "
+                                     f"AND event_id IN ({','.join('?' * len(ids))})", ids)}
+
+
+def record_auto(db, run_id, items, stamp):
+    """What a run moved to spam by itself, kept as the evidence of it: one mail_cleanup_items row per mail under
+    'auto:<run id>' (no to-do), with its sender, its mail's event id, the pick it followed (go) and how it went."""
+    for n, (item, state, how) in enumerate(items):
+        db.execute('INSERT OR IGNORE INTO mail_cleanup_items(suggestion_id,item,kind,account_id,address,choice,state,how,updated_at,event_id) '
+                   "VALUES(?,?,'spam',?,?,'go',?,?,?,?)", (AUTO_PREFIX + str(run_id), n, item['account'], item['address'], state, how, stamp, item.get('event')))
 
 
 def for_model(candidates):

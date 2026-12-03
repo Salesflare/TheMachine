@@ -45,6 +45,18 @@ import verified_sender
 from machine.owner_error import OwnerError
 
 
+def once_without(db, event_ids, label):
+    """Of these events, the ones with an earlier reading (event_versions) whose labels lacked this label: a mail that
+    was not in spam when it came in, and is now (mail_cleanup's proof of the owner's own move). Labels only, kept in the
+    clear: no reading's words leave the store."""
+    ids = [e for e in event_ids if isinstance(e, int)][:500]
+    if not ids:
+        return set()
+    return {r[0] for r in db.execute(f"SELECT DISTINCT event_id FROM event_versions WHERE event_id IN ({','.join('?' * len(ids))}) "
+                                     "AND state IN ('kept','text_cleared') AND instr(coalesce(json_extract(metadata,'$.labels'),''),?)=0",
+                                     (*ids, json.dumps(label)))}
+
+
 def message_check(db, config):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),

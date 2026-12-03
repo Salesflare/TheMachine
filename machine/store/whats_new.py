@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'spam-picks-stick', 'date': '2026-12-03', 'weight': 1, 'title': 'Spam cleanup remembers your picks',
+     'text': 'A sender you picked Not spam for isn’t asked about again. Mail from one you picked Spam for moves to spam '
+             'without a to-do.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'mail'},
     {'id': 'mac-app-store', 'date': '2026-12-03', 'weight': 1, 'title': 'The Mac app is in the Mac App Store',
      'text': 'Get The Machine for your Mac from the Mac App Store. The store keeps it up to date.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'desktop'},

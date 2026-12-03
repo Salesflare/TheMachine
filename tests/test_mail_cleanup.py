@@ -16,6 +16,7 @@ import mail_cleanup as mc  # noqa: E402
 import mail_cleanup_app  # noqa: E402
 import routine_templates  # noqa: E402
 import routines  # noqa: E402
+from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 from machine.cards import controls  # noqa: E402
 
@@ -816,8 +817,18 @@ class Cleanup(unittest.TestCase):
     def moved_to_spam(self, source_id, hours_ago=0):
         """The owner moves a mail to spam in their mailbox: the next sync brings its new labels (a changed row)."""
         with self.store.connect() as db:
-            row = db.execute('SELECT metadata FROM events WHERE source_id=?', (source_id,)).fetchone()
-            meta = json.loads(row[0]); meta['labels'] = ['SPAM']
+            row = db.execute('SELECT id,metadata FROM events WHERE source_id=?', (source_id,)).fetchone()
+            meta = json.loads(row[1]); meta['labels'] = ['SPAM']
+            event_versions.keep(db, row[0], stamp(hours_ago))  # the sync keeps the reading it replaces, as in production
+            db.execute('UPDATE events SET metadata=?,version=version+1,ingested_at=? WHERE source_id=?', (json.dumps(meta), stamp(hours_ago), source_id))
+
+    def filter_touched(self, source_id, hours_ago=0):
+        """A mail the filter put in spam when it came in changes later for another reason (read): a changed row in spam,
+        whose earlier reading was in spam too."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT id,metadata FROM events WHERE source_id=?', (source_id,)).fetchone()
+            meta = json.loads(row[1]); meta['labels'] = ['SPAM', 'READ']
+            event_versions.keep(db, row[0], stamp(hours_ago))
             db.execute('UPDATE events SET metadata=?,version=version+1,ingested_at=? WHERE source_id=?', (json.dumps(meta), stamp(hours_ago), source_id))
 
     def test_the_owners_own_spam_marks_are_learned_and_their_next_mail_is_caught(self):
@@ -833,7 +844,7 @@ class Cleanup(unittest.TestCase):
         self.add('spam')
         with self.store.connect() as db:
             self.assertEqual({r[0]: r[1] for r in db.execute("SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam'")},
-                             {'sales@leads.example': 'marked'})
+                             {'sales@leads.example': 'mark'})
         # their next mail that gets through: on the to-do without a model
         self.mail('Lead Lists <sales@leads.example>', 'Last chance: 10,000 leads', hours_ago=-0.01)
         self.assertIsNone(self.spam_run())
@@ -854,6 +865,100 @@ class Cleanup(unittest.TestCase):
         self.assertEqual([(i['address'], i['state']) for i in extra['cleanup']['items']],
                          [('sales@leads.example', 'kept'), ('hi@lists.example', 'open')])
         with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT choice FROM mail_cleanup_senders WHERE address='sales@leads.example'").fetchone()[0], 'keep')
+
+    def items(self, sid):
+        return [(i['address'], i['why'], i['state']) for i in self.view(sid)[1]['cleanup']['items']]
+
+    def test_a_relayed_senders_picks_are_theirs_never_the_groups(self):
+        self.marks = True
+        group = "\"'{}' via hello@team.example\" <hello@team.example>"
+        alerts = self.mail(group.format('Build Alerts'), 'Build failed', hours_ago=-0.01, original_from='Build Alerts <alerts@ci.example>')
+        pitch = self.mail(group.format('Growth Team'), 'Page one on Google', hours_ago=-0.01, **{'reply-to': 'Growth Team <seo@ranks.example>'})
+        self.add('spam')
+        self.spam_run([self.event(alerts), self.event(pitch)])
+        [todo] = self.todos()
+        shown = [i[0] for i in self.items(todo['id'])]
+        self.assertEqual(sorted(shown), ['alerts@ci.example', 'seo@ranks.example'])  # never hello@team.example
+        with patch.object(a.next_actions.ThreadSnooze, 'write', lambda s, account, method, params, body: {}):
+            self.act('routine_cleanup', suggestion_id=todo['id'], picks={str(shown.index('alerts@ci.example')): 'keep', str(shown.index('seo@ranks.example')): 'go'})
+        with self.store.connect() as db:
+            self.assertEqual(dict(db.execute("SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam'").fetchall()),
+                             {'alerts@ci.example': 'keep', 'seo@ranks.example': 'gone'})
+        # the next mail from the alerts through the same group: never read, never "Marked as spam before"
+        self.mail(group.format('Build Alerts'), 'Build failed again', hours_ago=-0.01, original_from='Build Alerts <alerts@ci.example>')
+        with patch.object(a.next_actions.ThreadSnooze, 'write', lambda s, account, method, params, body: {}):
+            self.assertIsNone(self.spam_run())
+        self.assertEqual(len(self.todos()), 1)
+        # a group that kept no address: the pick holds for that name through that group only
+        with self.store.connect() as db:
+            self.assertEqual(mc.spam_sender({'from': group.format('Someone')}), ('Someone', 'someone via hello@team.example', 'hello@team.example'))
+        self.assertFalse(mc.auto_key('someone via hello@team.example'))
+
+    def test_a_sender_marked_spam_on_a_todo_is_moved_without_asking_and_no_todo_is_made(self):
+        self.marks = True
+        writes = []
+        with patch.object(a.next_actions.ThreadSnooze, 'write', lambda s, account, method, params, body: writes.append(params['id']) or {}):
+            first = self.mail('Lead Lists <sales@leads.example>', '10,000 verified leads', hours_ago=-0.01)
+            kept = self.mail('Build Alerts <alerts@ci.example>', 'Build failed', hours_ago=-0.01)
+            self.add('spam')
+            self.spam_run([self.event(first), self.event(kept)])
+            [todo] = self.todos()
+            self.act('routine_cleanup', suggestion_id=todo['id'], picks={'0': 'go', '1': 'keep'})
+            self.assertEqual(self.view(todo['id'])[0]['status'], 'completed')
+            writes.clear()
+            again = self.mail('Lead Lists <sales@leads.example>', 'Last chance: leads', hours_ago=-0.01)
+            self.mail('Build Alerts <alerts@ci.example>', 'Build failed again', hours_ago=-0.01)
+            self.assertIsNone(self.spam_run())  # every mail decided by a past pick: no model
+        self.assertEqual(len(self.todos()), 1)  # and no to-do
+        self.assertEqual(writes, [json.loads(self.cleanup_meta(again))['thread_id']])
+        run = self.runs()[-1]
+        self.assertEqual((run['state'], run['result']), ('ready', 'Moved 1 email from a sender you marked as spam before.'))
+        self.assertFalse(run['result'].startswith('You'))
+        with self.store.connect() as db:  # the move is kept as evidence: which mail, whose, under which run, how it went
+            self.assertEqual([tuple(r) for r in db.execute("SELECT suggestion_id,address,choice,state,how,event_id FROM mail_cleanup_items "
+                                                           "WHERE suggestion_id LIKE 'auto:%'")],
+                             [('auto:' + run['id'], 'sales@leads.example', 'go', 'done', 'spam', self.event(again))])
+        with self.store.connect() as db:  # a run before the sync saw the move: never moved twice
+            mc.ensure(db)
+            self.assertEqual(mc.auto_moved(db, [self.event(again), self.event(first)]), {self.event(again)})
+        # where the Machine may not move mail, it is on a to-do as before, as Marked as spam before
+        self.marks = False
+        self.mail('Lead Lists <sales@leads.example>', 'Leads, one more time', hours_ago=-0.01)
+        self.assertIsNone(self.spam_run())
+        self.assertEqual(self.items(self.todos()[-1]['id']), [('sales@leads.example', 'Marked as spam before', 'open')])
+
+    def cleanup_meta(self, source_id):
+        with self.store.connect() as db:
+            return db.execute('SELECT metadata FROM events WHERE source_id=?', (source_id,)).fetchone()[0]
+
+    def test_only_the_owners_own_moves_to_spam_count_never_the_filters(self):
+        self.marks = True
+        filtered = self.mail('Kim Vale <kim@vale.example>', 'Quick question', hours_ago=20, labels=['SPAM'])
+        self.filter_touched(filtered, hours_ago=10)  # in spam since it came in: the filter's guess
+        moved = self.mail('Lead Lists <sales@leads.example>', '10,000 verified leads', hours_ago=20)
+        self.moved_to_spam(moved, hours_ago=10)  # was in the inbox, then in spam: the owner's own move
+        with self.store.connect() as db:
+            mc.ensure(db)
+            db.execute("INSERT INTO mail_cleanup_senders(kind,address,choice,at) VALUES('spam','old@guess.example','marked',?)", (stamp(30),))
+        self.add('spam')
+        with self.store.connect() as db:
+            self.assertEqual(dict(db.execute("SELECT address,choice FROM mail_cleanup_senders WHERE kind='spam'").fetchall()),
+                             {'sales@leads.example': 'mark', 'old@guess.example': 'marked'})
+            self.assertEqual(mc.marks_count(db, ['w'], 7), 1)
+        self.mail('Kim Vale <kim@vale.example>', 'Following up', hours_ago=-0.01)
+        self.mail('Old Guess <old@guess.example>', 'Hello', hours_ago=-0.01)
+        leads = self.mail('Lead Lists <sales@leads.example>', 'More leads', hours_ago=-0.01)
+        message = self.spam_run()
+        self.assertIn('kim@vale.example', message)  # the filter's guess and an old unproven mark: read like any mail
+        self.assertIn('old@guess.example', message)
+        self.assertNotIn('sales@leads.example', message)
+        self.assertEqual(self.items(self.todos()[0]['id']), [('sales@leads.example', 'Marked as spam before', 'open')])  # asked, not moved
+        self.assertIn(self.event(leads), [i['event'] for i in self.view(self.todos()[0]['id'])[1]['cleanup']['items']])
+        # a Not spam after the move wins over it
+        with self.store.connect() as db:
+            mc.remember(db, 'spam', 'sales@leads.example', 'keep', stamp(0))
+            self.assertEqual(mc.learn_marks(db, ['w'], stamp(0)), 0)
             self.assertEqual(db.execute("SELECT choice FROM mail_cleanup_senders WHERE address='sales@leads.example'").fetchone()[0], 'keep')
 
     def test_spam_is_marked_where_the_machine_may(self):
