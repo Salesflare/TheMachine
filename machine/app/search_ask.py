@@ -59,10 +59,21 @@ MAILBOX_WORDS = 4     # of the subject's words
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
 DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looked at when too few match its words
 SEARCH_BROWSING = 5  # pages and searches the owner's own search (palette, results page) lists beside the messages
+# A question about their own web searches or pages (the first turn's "web") reads only Browser history, at most
+WEB_SEARCHES = 12    # searches, its subject's first, then spread over its days
+FOLLOW = 2           # pages opened after each of those, within
+FOLLOW_MINUTES = 10  # of it, before their next search
+WEB_PAGES = 20       # pages, for one about the pages they opened
+WEB_WINDOW = 5000    # of its days, the newest searches or pages it spreads those over (ids only)
 
 
 def _meta(r):
     return r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+
+
+def browsers(config, accounts):
+    """Of these account ids, Browser history's."""
+    return [a['id'] for a in config.get('accounts', []) if a.get('service') == browser_history.SERVICE and a.get('id') in accounts]
 
 
 def spread(rows, limit):
@@ -192,19 +203,19 @@ class SearchAskApp:
         match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts).
         A question about some days ("what did I look up last week?") also reads what they searched and opened in those
         days when too few match its words: their searches first, spread over the days, then pages the same way."""
-        browsing = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == browser_history.SERVICE and a.get('id') in accounts]
+        browsing = browsers(self.config, accounts)
         if not browsing:
             return []
         kinds = list(browser_history.KINDS)
         with self.store.connect() as db:
-            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit)
+            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3)  # room for pages that repeat
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
                 f"SELECT id,kind FROM events WHERE account_id IN ({','.join('?' * len(browsing))}) AND kind IN ({','.join('?' * len(kinds))}) "
                 'AND deleted=0 AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
                 (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days else []
         rows = self.store.events(browsing, event_ids=ids, kinds=kinds) if ids else []
         place = {e: n for n, e in enumerate(ids)}
-        found = sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place)))[:limit]
+        found = search_ask.collapse(sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place))))[:limit]
         if days and len(found) < limit:
             have = {r['id'] for r in found}
             searches = spread([i for i, kind in days_rows if kind == 'browser.search' and i not in have], limit - len(found))
@@ -212,12 +223,52 @@ class SearchAskApp:
             pages = spread([i for i, kind in days_rows if kind != 'browser.search' and i not in have], room) if room > 0 else []
             more = {r['id']: r for r in self.store.events(browsing, event_ids=searches + pages, kinds=kinds)} if searches or pages else {}
             found += [more[i] for i in searches + pages if i in more]
-        return found
+        return search_ask.collapse(found)
+
+    def search_ask_web(self, what, about, browsers, days=None):
+        """(rows, nomatch) for a question about the owner's own web searches or pages (what: 'searches' or 'pages',
+        search_ask.WEB), from Browser history only (browsers: its accounts in view), in the days asked about. Those
+        about its subject first (by their words), then the rest of the days, spread over them (without days, over the
+        newest); a page or search that repeats is one (search_ask.collapse). With searches, each one's pages opened after
+        it come too: at most FOLLOW, within FOLLOW_MINUTES and before the next one. nomatch: none is about the subject."""
+        kind, cap = ('browser.search', WEB_SEARCHES) if what == 'searches' else ('browser.visit', WEB_PAGES)
+        marks = ','.join('?' * len(browsers))
+        sql, args = f'SELECT id FROM events WHERE account_id IN ({marks}) AND kind=? AND deleted=0', [*browsers, kind]
+        if days:
+            sql, args = sql + ' AND occurred_at>=? AND occurred_at<?', [*args, days[0], days[1] or now()]
+        with self.store.connect() as db:
+            matched = embeddings.fts_ids(db, browsers, about, cap * 10) if about else []
+            newest = [r[0] for r in db.execute(sql + ' ORDER BY occurred_at DESC LIMIT ?', (*args, WEB_WINDOW))]
+        place = {e: n for n, e in enumerate(matched)}
+        rows = search_ask.collapse(sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=[kind]) if not days or self.search_ask_in(r, days)),
+                                          key=lambda r: place[r['id']]) if matched else [])[:cap]
+        nomatch = bool(about) and not rows
+        if len(rows) < cap:
+            have = {r['id'] for r in rows}
+            rest = spread([i for i in newest if i not in have], 3 * (cap - len(rows)))  # ids only, nothing opened; room for repeats
+            more = sorted(self.store.events(browsers, event_ids=rest, kinds=[kind]) if rest else [], key=lambda r: r['occurred_at'], reverse=True)
+            rows += spread(search_ask.collapse(more), cap - len(rows))
+        if what != 'searches' or not rows:
+            return rows, nomatch
+        times = sorted({r['occurred_at'] for r in rows})
+        after = {}
+        with self.store.connect() as db:
+            for r in rows:
+                start = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
+                until = min([(start + dt.timedelta(minutes=FOLLOW_MINUTES)).isoformat(), *(t for t in times if t > r['occurred_at'])])
+                after[r['id']] = [x[0] for x in db.execute(
+                    f"SELECT id FROM events WHERE account_id IN ({marks}) AND kind='browser.visit' AND deleted=0 AND occurred_at>? AND occurred_at<? "
+                    'ORDER BY occurred_at LIMIT ?', (*browsers, r['occurred_at'], until, FOLLOW * 3))]
+        pages = {p['id']: p for p in self.store.events(browsers, event_ids=[i for ids in after.values() for i in ids], kinds=['browser.visit'])} \
+            if any(after.values()) else {}
+        followed = [p for r in rows for p in search_ask.collapse([pages[i] for i in after[r['id']] if i in pages])[:FOLLOW]]
+        return rows + followed, nomatch
 
     def search_browsing(self, query):
         """The pages and searches of Browser history that the owner's own search lists after the messages (api/events
-        for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words.
-        Only the owner's dashboard asks: the events action that connected AIs, the agent and Fleets read leaves them out."""
+        for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words; a page
+        that repeats is listed once (search_ask.collapse). Only the owner's dashboard asks: the events action that
+        connected AIs, the agent and Fleets read leaves them out."""
         return self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
 
     @staticmethod
@@ -386,6 +437,11 @@ class SearchAskApp:
         if got and not only:  # not connected, or not in view: nothing to read
             return [], scope
         about = plan.get('about') or ''
+        web_in = browsers(self.config, self.search_ask_accounts(area)) if plan.get('web') and not got else []
+        if web_in and not plan.get('person') and not plan.get('node'):  # about their own web searches or pages: those only
+            rows, nomatch = self.search_ask_web(plan['web'], about, web_in, days)
+            scope.update(web=plan['web'], web_about=about, web_nomatch=nomatch, none=not rows)
+            return rows, scope
         if not plan.get('person') and not plan.get('node'):
             if not days and not got:
                 return None, None
@@ -544,7 +600,7 @@ class SearchAskApp:
         listed = ask_connections.listed(self, area) if read is None else []
         try:
             if read is None:
-                read = search_ask.plan(question, plan_run, today, lang, listed, before)
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, bool(browsers(self.config, self.search_ask_accounts(area))))
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -565,7 +621,7 @@ class SearchAskApp:
             kept, tags, about = '', {}, None
             days = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None  # also when no message is of those days
             # what the Machine keeps that matches it: on the question's records, or on what the search found for it
-            if not (scope and scope.get('connections')):  # one about their own mailbox is answered from its messages alone
+            if not (scope and (scope.get('connections') or scope.get('web'))):  # one about their own mailbox or browsing is answered from it alone
                 about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                            [r['id'] for r in rows or ()])
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
@@ -573,7 +629,7 @@ class SearchAskApp:
                                 memory=kept, kept=tags, before=before)
             failed = []
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
-            if short and read and not (scope and (scope.get('connections') or scope.get('ago'))):  # nothing kept here answers it, or not all of it
+            if short and read and not (scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))):  # nothing kept here answers it, or not all of it
                 more, failed = self.search_ask_mailbox(question, read, area, scope, rows or [])
                 then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
                 if then:
@@ -592,7 +648,8 @@ class SearchAskApp:
             return ask_error('answered', error)
         if found and scope:
             cited = {s['id'] for s in found['sources']}
-            rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine) if s['id'] not in cited),
+            rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
+                                                         search_ask.WEB_SOURCES if scope.get('web') else search_ask.BROWSING) if s['id'] not in cited),
                           key=lambda s: s['at'], reverse=True)
             found['messages'] = [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in rest[:4]]
         if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched

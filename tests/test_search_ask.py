@@ -250,6 +250,126 @@ class Browsing(unittest.TestCase):
         self.assertNotIn('from their own browser', self.prompts[-1])
 
 
+def web(source, kind, minutes_ago, title, url='', engine=None):
+    """A page or search from Browser history, minutes before tg.NOW (Friday 2026-10-16 12:00 UTC)."""
+    meta = {'from_me': True, **({'engine': engine} if engine else {})}
+    return {'account_id': 'browser', 'source_id': source, 'kind': kind, 'occurred_at': (tg.NOW - tg.dt.timedelta(minutes=minutes_ago)).isoformat(),
+            'title': title, 'body': url, 'metadata': meta, 'deleted': False}
+
+
+class WebHistory(unittest.TestCase):
+    """A question about the owner's own web searches or pages ("what did I research on the search engine this week?")
+    reads their searches, each with the pages opened right after it, in the days asked, never mail that only names the
+    search engine; a page opened again is one; the answer gives topics."""
+    add, ask = tg.Graph.add, SearchAsk.ask
+    BROWSER = Browsing.BROWSER
+    THIS_WEEK = {'from': '2026-10-12', 'to': '2026-10-16'}
+    DAY = 24 * 60
+
+    def setUp(self):
+        SearchAsk.setUp(self)
+        self.app.config = {'accounts': [*CONFIG['accounts'], self.BROWSER]}
+        self.add(*[work_mail(1, f'Search Engine <news{i}@engine.example>', f'Engine Cloud news {i}', 'Engine Cloud has a new console.') for i in range(6)])
+        self.add(web('s1', 'browser.search', 2 * self.DAY, 'quiet kettle', engine='Engine'),
+                 web('v1', 'browser.visit', 2 * self.DAY - 2, 'Ten quiet kettles compared', 'https://reviews.example.com/kettles'),
+                 web('v2', 'browser.visit', 2 * self.DAY - 4, 'Kettle buying guide', 'https://shop.example.com/guide'),
+                 web('v3', 'browser.visit', 2 * self.DAY - 60, 'Unrelated later page', 'https://news.example.com/x'),  # an hour on
+                 web('s2', 'browser.search', self.DAY, 'train tickets to the coast', engine='Engine'),
+                 web('v4', 'browser.visit', self.DAY - 1, 'Coast line timetable', 'https://rail.example.com/coast'),
+                 web('s0', 'browser.search', 9 * self.DAY, 'old search', engine='Engine'))  # last week
+        self.add(*[web(f'a{d}', 'browser.visit', d * self.DAY + 30, 'Engine Cloud: you are now signed in to the CLI', 'https://cloud.engine.example/cli/done')
+                   for d in (1, 2, 3)])
+        self.prompts.clear()
+
+    def asked(self, about='', what='searches', reply='You looked into quiet kettles [1] and train tickets to the coast [4].'):
+        self.plan = {'question': True, 'person': None, 'said_by': 'both', **self.THIS_WEEK, 'about': about, 'web': what}
+        self.reply = reply
+        return self.ask('what things did I research on the search engine this week?', 'all')
+
+    def test_searches_and_the_pages_after_them_not_mail_about_the_engine(self):
+        found = self.asked()
+        prompt = self.prompts[-1]
+        self.assertIn('Below is what their own browser history has for it.', prompt)
+        self.assertIn('the web searches they made from Mon 2026-10-12 to Fri 2026-10-16, each followed by the pages they opened right after it', prompt)
+        self.assertEqual(re.findall(r'^\[\d+\] web search they made on Engine, \w{3} [\d-]{10} \d\d:\d\d: (.+)$', prompt, re.M), ['quiet kettle', 'train tickets to the coast'])
+        for page in ('Ten quiet kettles compared', 'Kettle buying guide', 'Coast line timetable'):
+            self.assertIn(page, prompt)
+        self.assertNotIn('Unrelated later page', prompt)  # an hour after: not what followed the search
+        self.assertNotIn('old search', prompt)  # last week
+        self.assertNotIn('Engine Cloud news', prompt)  # mail that only names the engine
+        self.assertNotIn('signed in to the CLI', prompt)  # a page with no search before it
+        self.assertIn('as a few topics', prompt)
+        self.assertIn('never list every page', prompt)
+        self.assertEqual([s['title'] for s in found['sources']], ['quiet kettle', 'train tickets to the coast'])
+        self.assertEqual(self.lookups, [])  # never their mailboxes
+
+    def test_the_engine_kept_as_its_subject_still_reads_the_weeks_searches(self):
+        self.asked(about='Engine')
+        prompt = self.prompts[-1]
+        self.assertIn('quiet kettle', prompt)
+        self.assertIn('train tickets to the coast', prompt)
+        self.assertIn('None of them is about “Engine”: say so first', prompt)
+        self.assertNotIn('Engine Cloud news', prompt)
+
+    def test_a_subject_reads_its_searches_first(self):
+        self.asked(about='kettle')
+        prompt = self.prompts[-1]
+        self.assertIn('Those about “kettle” come first', prompt)
+        self.assertNotIn('None of them', prompt)
+
+    def test_pages_opened_again_are_one_with_each_time(self):
+        self.asked(what='pages')
+        prompt = self.prompts[-1]
+        self.assertIn('web pages they opened from Mon 2026-10-12', prompt)
+        self.assertEqual(prompt.count('signed in to the CLI'), 1)
+        self.assertRegex(prompt, r'web page they opened 3 times, Tue 2026-10-13 \d\d:\d\d, Wed 2026-10-14 \d\d:\d\d, Thu 2026-10-15 \d\d:\d\d: Engine Cloud')
+        self.assertNotIn('quiet kettle\n', prompt)  # searches are not pages
+
+    def test_no_searches_in_those_days_says_so(self):
+        self.THIS_WEEK = {'from': '2026-10-16', 'to': '2026-10-16'}
+        found = self.asked(reply='You made no web searches today.')
+        self.assertIn('Their browser history has no web searches from Fri 2026-10-16 to Fri 2026-10-16. Say that plainly', self.prompts[-1])
+        self.assertEqual(found['answer'], 'You made no web searches today.')
+
+    def test_without_browser_history_it_reads_messages_as_before(self):
+        self.app.config = CONFIG
+        self.plan = {'question': True, 'person': None, 'said_by': 'both', **self.THIS_WEEK, 'about': 'Engine', 'web': 'searches'}
+        self.ask('what did I research on the search engine this week?', 'all')
+        self.assertIn('Engine Cloud news', self.prompts[-1])
+        self.assertNotIn('browser history', self.prompts[-1])
+        self.assertNotIn('"web"', self.plans[-1])  # nor does the first turn ask about it
+
+    def test_the_first_turn_asks_about_web_only_with_browser_history(self):
+        self.asked()
+        self.assertIn('"web": "searches" or "pages" or null', self.plans[-1])
+        self.assertIn('never the search engine, browser or website it was on', self.plans[-1])
+        day = search_ask.dt.date(2026, 10, 16)
+        self.assertNotIn('web', search_ask.plan_prompt('a question', day).split('Typed:')[0].replace('website', ''))
+        self.assertEqual(search_ask.parse_plan('{"web": "searches"}')['web'], 'searches')
+        self.assertIsNone(search_ask.parse_plan('{"web": "mail"}')['web'])
+        self.assertIsNone(search_ask.plan('what did I look up?', lambda p: '{"web": "pages"}', day)['web'])  # not in view: never
+
+    def test_a_busy_week_is_bounded_and_spread_over_its_days(self):
+        long = 'https://docs.example.com/' + 'a/' * 150
+        self.add(*[web(f'many{i}', 'browser.search', i * 90 + 10, f'topic number {i}', engine='Engine') for i in range(60)],
+                 *[web(f'after{i}', 'browser.visit', i * 90 + 9, f'Page after topic {i}', long + str(i)) for i in range(60)])
+        self.asked()
+        prompt = self.prompts[-1]
+        searched = re.findall(r'^\[\d+\] web search they made on Engine, (\w{3}) ', prompt, re.M)
+        self.assertLessEqual(len(searched), app_ask.WEB_SEARCHES)
+        self.assertGreater(len(set(searched)), 2)  # over the week, not only its last afternoon
+        self.assertLessEqual(len(prompt), search_ask.PROMPT_CHARS + 400)
+
+    def test_collapse_keeps_messages_and_the_first_place(self):
+        rows = [{'id': 1, 'kind': 'browser.visit', 'title': 'A', 'body': 'https://a.example', 'occurred_at': '1'},
+                {'id': 2, 'kind': 'gmail.message', 'title': 'A', 'body': 'https://a.example', 'occurred_at': '2'},
+                {'id': 3, 'kind': 'browser.visit', 'title': ' a ', 'body': 'https://a.example', 'occurred_at': '3'},
+                {'id': 4, 'kind': 'browser.search', 'title': 'A', 'body': 'https://a.example', 'occurred_at': '4'}]
+        got = search_ask.collapse(rows)
+        self.assertEqual([(r['id'], r.get('times')) for r in got], [(1, ['1', '3']), (2, None), (4, None)])
+        self.assertNotIn('times', rows[0])  # the rows given stay as they were
+
+
 class PersonAndDays(unittest.TestCase):
     """A question about someone and some days ("what did Andrea say last week?") reads that person's messages from those
     days, found through the Graph, never any text with the name in it or messages from another time."""
