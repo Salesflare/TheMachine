@@ -40,25 +40,13 @@ FIRST_TIPS_UNTIL = 10  # to-dos decided: past their first to-dos, every tip is g
 
 
 FIRST_ACTIONS = {'accept': 'approve', 'other': 'approve', 'prepare_next': 'approve', 'send': 'send', 'complete': 'done', 'reject': 'dismiss'}
-ONBOARDING_DAYS = 7  # setup, the first look and the first to-dos (onboarding): at most this long from tracking_since
 
 
 def first_action(db, since, choices=tuple(FIRST_ACTIONS)):
     """(choice, created_at) of the owner's first decision on a to-do from the dashboard or Telegram since `since`, one of
-    `choices`; None before it. first_cards_report's first_action and first_approved, and in_onboarding."""
+    `choices`; None before it. first_cards_report's first_action and first_approved."""
     return db.execute("SELECT choice,created_at FROM decisions WHERE source IN ('dashboard','telegram') AND created_at>=? AND choice IN ("
                       + ','.join('?' for _ in choices) + ') ORDER BY created_at LIMIT 1', (since, *choices)).fetchone()
-
-
-def in_onboarding(db, current=None):
-    """Whether this install is still in its onboarding (setup, the first look, the first to-dos): tracked from setup on
-    (tracking_since, under ONBOARDING_DAYS ago) and no to-do acted on yet (first_action). The hosted health report says
-    it too (first_cards_report), so the account's setup page goes by the same answer."""
-    found = db.execute("SELECT at FROM milestones WHERE name='tracking_since'").fetchone()
-    current = current or dt.datetime.fromisoformat(now())
-    if not found or found[0] < (current - dt.timedelta(days=ONBOARDING_DAYS)).isoformat():
-        return False
-    return first_action(db, found[0]) is None
 
 
 FIRST_MAGIC_SETTLE_SECONDS = 900  # no card shown yet: a finished review counts as the first look after this long

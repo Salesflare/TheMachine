@@ -23,7 +23,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai,panel=$('#model-panel');if
 async function aiSourceCall(body){try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   if(!r.ok)throw Error(r.status===401?'Can’t reach your account right now. Try again.':'Can’t reach your Machine right now. Try again in a moment.');
   const v=await r.json();if(acct.data&&!acct.data.error)acct.data.ai=v}catch(e){errCaught(e);if(body)notice(t(e.message))}aiSourceDraw()}
-// The limit banner while onboarding (state.model_pause: `standin`, model_pacing.standin_offer; `included`, standing in).
+// The limit banner (state.model_pause: `standin`, model_pacing.standin_offer; `included`, standing in).
 // Use Included AI is the owner's choice for this limit only: the account adds it as the fallback until the limit resets,
 // and their own model stays the main one. Shown only where the account offers it (GET /_machine/ai, at most once a minute).
 var sti={v:null,at:0};

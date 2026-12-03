@@ -176,8 +176,8 @@ class App(unittest.TestCase):
 
 
 class StandIn(unittest.TestCase):
-    """Included AI standing in at a usage limit during onboarding (the owner's Use Included AI on the limit banner): the
-    banner offers it on a hosted Machine still onboarding; once the account set it as the fallback, it carries work only
+    """Included AI standing in at a usage limit (the owner's Use Included AI on the limit banner): the banner offers it
+    on a hosted Machine, onboarding or long after; once the account set it as the fallback, it carries work only
     while the owner's own limit is reached, and their own model takes over again at the reset. Fake data, no model call."""
     def setUp(self):
         import assistant
@@ -196,30 +196,25 @@ class StandIn(unittest.TestCase):
     def fallbacks(self, models):
         self.path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-6.2-sol', 'fallbacks': models}}}}))
 
-    def test_a_limit_while_onboarding_offers_included_ai(self):
+    def test_a_limit_offers_included_ai_onboarding_or_not(self):
+        from datetime import timedelta
         self.app.model_usage = usage(100)
+        self.assertEqual(self.app.model_pause()['standin'], True)
+        with self.app.store.connect() as db:  # a to-do acted on, setup weeks ago: still offered
+            db.execute('PRAGMA foreign_keys=OFF')  # the decision alone; its to-do doesn't matter here
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d1','s1','accept','','dashboard',?)",
+                       (f_now(),))
+            db.execute("INSERT OR REPLACE INTO milestones(name,at) VALUES('tracking_since',?)",
+                       ((dt_now() - timedelta(days=30)).isoformat(),))
         self.assertEqual(self.app.model_pause()['standin'], True)
         self.app.model_usage = usage(70)  # not reached: no banner, no offer
         self.assertIsNone(self.app.model_pause())
 
-    def test_no_offer_off_hosted_on_included_ai_or_after_onboarding(self):
+    def test_no_offer_off_hosted(self):
         self.app.model_usage = usage(100)
-        hosted = self.app.config.pop('manage_url')
+        self.app.config.pop('manage_url')
         self.assertNotIn('standin', self.app.model_pause())  # self-hosted: nothing to offer
-        self.app.config['manage_url'] = hosted
-        with self.app.store.connect() as db:  # a to-do acted on: onboarding is over
-            db.execute('PRAGMA foreign_keys=OFF')  # the decision alone; its to-do doesn't matter here
-            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d1','s1','accept','','dashboard',?)",
-                       (f_now(),))
-        self.assertNotIn('standin', self.app.model_pause())
         self.assertEqual(self.app.model_pause()['window'], '5h')  # the banner as today
-
-    def test_onboarding_ends_after_its_days(self):
-        from machine.store import first_look
-        with self.app.store.connect() as db:
-            self.assertTrue(first_look.in_onboarding(db))
-            later = dt_now() + first_look.dt.timedelta(days=first_look.ONBOARDING_DAYS, minutes=1)
-            self.assertFalse(first_look.in_onboarding(db, later))
 
     def test_stand_in_carries_work_only_while_the_limit_is_reached_then_own_again(self):
         self.fallbacks(['included/gpt-6-luna'])
