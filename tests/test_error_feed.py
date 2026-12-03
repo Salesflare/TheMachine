@@ -380,6 +380,29 @@ class Sources(Base):
         self.assertEqual(rows, [('sync', 'SourceError', 'Token for <email> expired', 'sync:gmail'),
                                 ('sync', 'SourceError', 'trello_http: HTTP forbidden', 'sync:trello')])  # never the id's company
 
+    def test_a_mirror_the_owner_must_link_again_is_reported_once_each_time_it_stops(self):
+        # 2026-12-04: a Signal link Signal ended failed every sync round, and each round went to the feed again
+        store = machine_main.Store(self.path)
+        unlinked = lambda: sources.SourceError('signal_unlinked')
+
+        def counts():
+            with store.connect() as db:
+                return [tuple(r) for r in db.execute('SELECT location,message,count FROM error_feed ORDER BY location,message')]
+        for _ in range(10):  # ten sync rounds: one report, and its count never grows, so a sent batch has nothing to resend
+            store.failed('signal', unlinked(), 'signal')
+        self.assertEqual(counts(), [('sync:signal', 'signal_unlinked', 1)])
+        store.failed('signal', sources.SourceError('signal_outdated'), 'signal')  # another stop: its own report, once
+        store.failed('signal', sources.SourceError('signal_outdated'), 'signal')
+        store.signed_in_again(['signal'])  # linked again; later Signal ends the link once more
+        store.failed('signal', unlinked(), 'signal')
+        store.failed('signal', unlinked(), 'signal')
+        self.assertEqual(counts(), [('sync:signal', 'signal_outdated', 1), ('sync:signal', 'signal_unlinked', 2)])
+        with store.connect() as db:  # the connection's card still says so at every round
+            self.assertEqual(db.execute("SELECT error,failures FROM checkpoints WHERE account_id='signal'").fetchone()[0], 'signal_unlinked')
+        for _ in range(3):  # anything else is still counted at every failure
+            store.failed('work-slack', sources.SourceError('slack_http', 401), 'slack')
+        self.assertIn(('sync:slack', 'slack_http: HTTP unauthorized', 3), counts())
+
     def test_a_sync_report_names_a_shipped_service_never_the_account(self):
         import machine.sources.connectors as connectors
         from unittest import mock

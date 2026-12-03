@@ -80,6 +80,9 @@ def outage_backoff(error, delay, failures, poll):
 # computer, or not where the service looks). A label is '<service>:not_set_up'.
 NOT_SET_UP, NOT_INSTALLED = ':not_set_up', ':not_installed'
 NO_PROGRAM = (FileNotFoundError, NotADirectoryError, PermissionError)  # what running a program that isn't there raises
+# A chat app's mirror that stopped until the owner links or connects it again on Connections (the card says so,
+# ask_connections.STOPS words it): the owner's to fix, not a bug. The error reports get it once each time it starts.
+OWNER_STOPS = frozenset({'signal_unlinked', 'signal_outdated', 'whatsapp_unlinked', 'telegram_logged_out', 'telegram_app_blocked'})
 
 
 class SourceError(Exception):
