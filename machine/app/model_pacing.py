@@ -15,7 +15,6 @@ from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 import model_budget
 import model_fallback
-from machine.store.first_look import in_onboarding
 from models import INCLUDED, claude_plan_route, included as models_included, openclaw_model
 import pacing
 from timeutil import now
@@ -79,7 +78,7 @@ class ModelPacingApp:
     def fallback_covers(self):
         """The fallback that carries work past the main model's usage limits, when one is known to work
         (model_fallback.py); None: the usage rules apply. Included AI as a fallback is the stand-in the owner picked at a
-        limit during onboarding (the account's "Use Included AI"): it carries work only while that limit is reached
+        limit (the account's "Use Included AI"): it carries work only while that limit is reached
         (limit_reached), so their own plan's rules hold as before the rest of the time."""
         try:
             found = self.fallback_health().working(self.fallback_models())
@@ -100,15 +99,11 @@ class ModelPacingApp:
 
     def standin_offer(self):
         """Whether the limit banner offers Included AI as a stand-in (the dashboard asks the account whether it offers
-        Included AI at all): a hosted Machine still onboarding (first_look.in_onboarding), its main model not Included
-        AI's, and no Included AI fallback set yet (one that is set but doesn't answer, its month's cap used, say, leaves
-        the banner as it was)."""
+        Included AI at all): a hosted Machine, any time, its main model not Included AI's, and no Included AI fallback
+        set yet (one that is set but doesn't answer, its month's cap used, say, leaves the banner as it was)."""
         if not self.config.get('manage_url') or models_included(self.config):
             return False
-        if any(model_budget.provider_of(m) == INCLUDED for m in self.fallback_models()):
-            return False
-        with self.store.connect() as db:
-            return in_onboarding(db)
+        return not any(model_budget.provider_of(m) == INCLUDED for m in self.fallback_models())
 
     def limit_fallback(self):
         """The working fallback (a model ref) a background run goes on while the main model's usage limit is reached;

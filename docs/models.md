@@ -158,8 +158,7 @@ A hosted account can include its AI, so the owner needs no sign-in of their own.
 
 The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, a fallback model of the owner's own takes over if there is one, and Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
 
-**Standing in at a usage limit.** While a hosted Machine is still onboarding (`first_look.in_onboarding`: under
-`ONBOARDING_DAYS` since setup and no to-do acted on yet; the health report's `first_cards.onboarding`), its main model's
+**Standing in at a usage limit.** On a hosted Machine, at any time, its main model's
 usage limit makes the limit banner offer Included AI (`model_pause` `standin`, from `standin_offer`), once the
 dashboard's `GET /_machine/ai` says the account offers it and its month isn't used up. **Use Included AI** posts
 `{"source": "standin", "until": <reset>}`: the owner's choice for this limit only. The control plane adds `included` without

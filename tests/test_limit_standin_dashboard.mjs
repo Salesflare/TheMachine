@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Included AI standing in at a usage limit while a hosted Machine is onboarding (state.model_pause `standin`, from
+// Included AI standing in at a hosted Machine's usage limit, any time (state.model_pause `standin`, from
 // model_pacing.standin_offer): where the account offers Included AI (GET /_machine/ai) and its month isn't used up, the
 // limit banner asks in one line, with Use Included AI, which posts {source:'standin', until} once; then it says it is
 // setting up, and once Included AI answers (`included`), until when it stands in. Not offered, used up, on Included AI
