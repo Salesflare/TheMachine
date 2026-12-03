@@ -188,7 +188,7 @@
  "A rule in Salesforce refused it": "A rule in Salesforce refused it",
  "A rule is about an address or a domain": "A rule is about an address or a domain",
  "A rule is {}": "A rule is {}",
- "A sender you picked Not spam for isn’t asked about again. Mail from one you picked Spam for moves to spam without a to-do.": "A sender you picked Not spam for isn’t asked about again. Mail from one you picked Spam for moves to spam without a to-do.",
+ "A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam already picked, so one tap confirms it.": "A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam already picked, so one tap confirms it.",
  "A setting": "A setting",
  "A shared inbox": "A shared inbox",
  "A shared inbox, like support@. No to-dos from it. Its mail still fills in the Graph.": "A shared inbox, like support@. No to-dos from it. Its mail still fills in the Graph.",
@@ -3328,10 +3328,6 @@
  "Moved to {}": "Moved to {}",
  "Moved to {} by hand": "Moved to {} by hand",
  "Moved to {}: {}": "Moved to {}: {}",
- "Moved {} emails from senders you marked as spam before.": {
-  "one": "Moved {} email from a sender you marked as spam before.",
-  "other": "Moved {} emails from senders you marked as spam before."
- },
  "Moves": "Moves",
  "Moves come from the owner’s controls": "Moves come from the owner’s controls",
  "Mute": "Mute",

@@ -31,7 +31,8 @@ const PAGES={3:{state:'yours',how:'login',link:'https://parcelly.example/unsubsc
 const spam=()=>({id:'cl2',title:'2 emails look like spam',status:'pending',scope:'work',created_at:now,event_ids:[2],
  body:'Pick Spam or Not spam for each one, then confirm. Nothing changes before that.',
  cleanup:{kind:'spam',items:[
-  {n:1,from:'Prize Desk',address:'win@prize.example',title:'You have been selected',event:21,why:'Prize claim from a sender never seen',count:1,state:'open',plan:'junk'},
+  // a sender the owner said Spam about before: Spam comes picked (mail_cleanup.spam_candidates), one tap confirms it
+  {n:1,from:'Prize Desk',address:'win@prize.example',title:'You have been selected',event:21,why:'Marked as spam before',pick:'go',count:1,state:'open',plan:'junk'},
   {n:2,from:'Crypto Gains',address:'x@gains.example',title:'Double your money',why:'Investment pitch from an unknown sender',count:1,state:'open',plan:'junk'}]}});
 // Spam in Gmail connected read-only (in_mail): Spam is the owner's own step, a link to the mail in Gmail (mail_cleanup.mail_link)
 const GMAIL='https://mail.google.com/mail/u/?authuser=owner%40example.com#all/18c0ffee00000031';
@@ -122,6 +123,11 @@ try{
   // Spam (only where mail can move to spam): Mark all as spam picks every row
   const sp=page.locator('#task-cl2');await sp.scrollIntoViewIfNeeded();
   assert.equal(await text(sp.locator('.cl-fine')),'Spam moves it to your spam folder.');
+  assert.equal(await sp.locator('[data-cl-n="1"][data-cl-to="go"]').getAttribute('aria-pressed'),'true','Spam before: picked already');
+  assert.equal(await text(sp.locator('[data-cl-go]')),'Mark 1 as spam');
+  await sp.locator('[data-cl-n="1"][data-cl-to="go"]').click();  // unpicked: stays so, the owner's to change
+  assert.equal(await sp.locator('[data-cl-n="1"][data-cl-to="go"]').getAttribute('aria-pressed'),'false');
+  assert.equal(await sp.locator('[data-cl-go]').isDisabled(),true);
   // a row's sender and subject open its mail in the viewer; nothing is posted and the picks stay; no kept mail, no link
   assert.equal(await sp.locator('.cl-row').nth(1).locator('[data-cl-open]').count(),0);
   assert.equal(await text(sp.locator('.cl-row').nth(1).locator('.cl-what')),'Crypto Gains Investment pitch from an unknown sender');

@@ -188,27 +188,20 @@ class CleanupTemplate(routine_templates.Template):
             since = self.cleanup_since(db, run['routine_id'])
             found = mail_cleanup.spam_candidates(db, ids, since, own) if ids else []
             examples = mail_cleanup.marked_examples(db, ids, own) if mail_cleanup.for_model(found) else []
-        auto, found = mail_cleanup.moved_before(found) if not routines.is_test(run) else ([], found)
         if not mail_cleanup.for_model(found):  # the check before any model: nothing new for it to read
-            picked = mail_cleanup.picked_spam(found, [])  # senders said Spam about before: no model
-            if auto:  # moving mail is network: in a thread of its own, never under the lock
-                self.routine_spawn(lambda _: self.cleanup_finish_run(run, key, picked, auto), run['id'])
-            else:
-                self.cleanup_finish_run(run, key, picked)
+            self.cleanup_finish_run(run, key, mail_cleanup.picked_spam(found, []))  # senders said Spam about before: no model
             return True
         now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it: only the usage limit holds it
         if self.background_pause(owner=now_run, job='routine') or not (now_run or self.background_spaced()):
             return True  # a next step
         self.background_started()
-        self.routine_spawn(lambda _: self.cleanup_spam_pass(run, found, since, examples, auto), run['id'])
+        self.routine_spawn(lambda _: self.cleanup_spam_pass(run, found, since, examples), run['id'])
         return True
 
-    def cleanup_spam_pass(self, run, found, since, examples=(), auto=()):
+    def cleanup_spam_pass(self, run, found, since, examples=()):
         """The spam pass: one model call with only the new mail by unknown senders (no agent, no tools), its picks kept
         only from that mail. They become one to-do per area after the run is settled; none, or a reply that isn't one,
-        settles the run as nothing new or didn't work. Mail it didn't settle is read again by the next run. auto: mail
-        from senders the owner said Spam about on a to-do before, moved first (cleanup_auto)."""
-        moved, back = self.cleanup_auto(run, auto)
+        settles the run as nothing new or didn't work. Mail it didn't settle is read again by the next run."""
         ask = getattr(self, 'cleanup_spam_model', None)  # tests and the sandbox: (prompt) -> reply
         prompt = self.cleanup_spam_prompt(found, since, examples)
         try:
@@ -226,20 +219,17 @@ class CleanupTemplate(routine_templates.Template):
             if picks is None:
                 routines.finish(db, run['id'], 'failed', stamp, error='no_result' if reply else 'runtime_error')
                 return
-            picked = mail_cleanup.picked_spam(back + list(found), picks)
-            if picked or moved:
-                routines.report(db, run['id'], text=self.cleanup_said('spam', len(picked), moved=moved), stamp=stamp)
+            picked = mail_cleanup.picked_spam(found, picks)
+            if picked:
+                routines.report(db, run['id'], text=self.cleanup_said('spam', len(picked)), stamp=stamp)
             else:
                 routines.report(db, run['id'], nothing=True, why=i18n.t('No spam'), stamp=stamp)
         if picked and not routines.is_test(run):  # what each Spam will do is asked after the transaction: no network inside it
-            self.cleanup_spam_todos(run, run['id'], picked, moved)
+            self.cleanup_spam_todos(run, run['id'], picked)
 
-    def cleanup_finish_run(self, run, key, found=(), auto=()):
+    def cleanup_finish_run(self, run, key, found=()):
         """A run with nothing for a turn: Newsletter cleanup's, or Spam cleanup's with no mail to read (found: only mail
-        from senders the owner said Spam about before, on its to-do without a model; auto: those moved first, without
-        asking, cleanup_auto)."""
-        moved, back = self.cleanup_auto(run, auto)
-        found = [*found, *mail_cleanup.picked_spam(back, [])]
+        from senders the owner said Spam about before, on its to-do without a model)."""
         stamp = self.routines_stamp()
         found = self.cleanup_spam_ways(found) if found else []
         if key == 'newsletters':
@@ -252,9 +242,9 @@ class CleanupTemplate(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if missed:  # some found mail is on no to-do: said, and the next run reads it again
-                routines.finish(db, run['id'], 'failed', stamp, why=self.cleanup_said(key, listed, made, missed, added, moved))
-            elif listed or moved:  # what the to-dos list, never what was found before them
-                routines.report(db, run['id'], text=self.cleanup_said(key, listed, made, added=added, moved=moved), stamp=stamp)
+                routines.finish(db, run['id'], 'failed', stamp, why=self.cleanup_said(key, listed, made, missed, added))
+            elif listed:  # what the to-dos list, never what was found before them
+                routines.report(db, run['id'], text=self.cleanup_said(key, listed, made, added=added), stamp=stamp)
             elif found and routines.is_test(run) and key == 'newsletters':  # Try it: what a real run would list, no to-do
                 routines.report(db, run['id'], text=i18n.t('Found {} newsletters.', len(found)), stamp=stamp)
             elif found and routines.is_test(run):
@@ -264,13 +254,11 @@ class CleanupTemplate(routine_templates.Template):
         return True
 
     @staticmethod
-    def cleanup_said(key, n, todos=1, missed=0, added=0, moved=0):
+    def cleanup_said(key, n, todos=1, missed=0, added=0):
         """The run's result: how many its to-dos list (one per area), and how many more it couldn't put on one. added:
-        how many of them went on a spam to-do that was still open (all of them: said so). moved: spam it moved by itself,
-        from senders the owner said Spam about before (cleanup_auto): a quiet line in the run's history, never a to-do."""
+        how many of them went on a spam to-do that was still open (all of them: said so)."""
         news = key == 'newsletters'
-        said = [i18n.t('Moved {} emails from senders you marked as spam before.', moved)] if moved else []
-        said += [] if not n else [i18n.t('Added {} emails that look like spam to the open to-do.', n)] if added == n and not news else [
+        said = [] if not n else [i18n.t('Added {} emails that look like spam to the open to-do.', n)] if added == n and not news else [
             (i18n.t('Made a to-do with {} newsletters.', n) if news else i18n.t('Made a to-do with {} emails that look like spam.', n))
             if todos <= 1 else
             (i18n.t('Made {} to-dos with {} newsletters.', todos, n) if news else i18n.t('Made {} to-dos with {} emails that look like spam.', todos, n))]
@@ -311,48 +299,17 @@ class CleanupTemplate(routine_templates.Template):
             self.cleanup_spam_todos(mine, run_id, picked)
         return {'saved': True, 'next': 'End your turn now with: Done.'}
 
-    def cleanup_spam_todos(self, routine, run_id, picked, moved=0):
+    def cleanup_spam_todos(self, routine, run_id, picked):
         """A settled spam run's to-dos, one per area; the result then says what they list, and mail on none fails the
-        run so the next run reads it again. moved: what the run moved by itself before (cleanup_auto), said too."""
+        run so the next run reads it again."""
         items = self.cleanup_spam_ways(picked)
         listed, missed, made, added = self.cleanup_todos(routine, 'spam', items, run_id) if items else (0, 0, 0, 0)
         if listed != len(picked) or missed or made > 1 or added:
             with self.store.connect() as db:
-                if missed or listed or moved:
-                    routines.restate(db, run_id, 'failed' if missed else 'ready', self.cleanup_said('spam', listed, made, missed, added, moved))
+                if missed or listed:
+                    routines.restate(db, run_id, 'failed' if missed else 'ready', self.cleanup_said('spam', listed, made, missed, added))
                 else:  # none in an account it may move mail in after all
                     routines.restate(db, run_id, 'nothing', i18n.t('No spam'))
-
-    def cleanup_auto(self, run, items):
-        """Mail from senders the owner said Spam about on a to-do before (mail_cleanup.moved_before), moved to spam
-        without asking, where this Machine may move mail (cleanup_mark), each move kept before it is made (auto_intent) and then how it went. Returns
-        (how many moved, the rest): mail it may not or could not move goes on the to-do as before, for the owner."""
-        moved, back = 0, []
-        if items:
-            with self.store.connect() as db:
-                mail_cleanup.ensure(db)
-                before = mail_cleanup.auto_moved(db, [i['event'] for i in items])
-            back = [i for i in items if i['event'] in before and before[i['event']] != 'done']  # tried before: the owner's now
-            items = [i for i in items if i['event'] not in before]  # done before: the sync hasn't seen it in spam yet
-        for n, item in enumerate(items):
-            account = self.cleanup_account(item['account'])
-            if not account or not self.cleanup_can_mark(account):
-                back.append(item)
-                continue
-            with self.store.connect() as db:  # the move it is about to make, kept before it is made
-                mail_cleanup.auto_intent(db, run['id'], n, item, self.routines_stamp())
-            try:
-                state, how, _ = self.cleanup_mark(account, item)
-            except Exception as error:  # it may have gone through: unknown, never tried again by itself
-                LOG.warning('spam move failed error=%s', type(error).__name__)
-                state, how = 'unknown', None
-            with self.store.connect() as db:
-                mail_cleanup.auto_done(db, run['id'], n, state, how, self.routines_stamp())
-            if state == 'done':
-                moved += 1
-            else:
-                back.append(item)
-        return moved, back
 
     def cleanup_found(self, db, key, routine_id):
         """The mail a cleanup run of this routine would list now: newsletters, or spam candidates where mail can move."""
