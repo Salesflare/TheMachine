@@ -32,7 +32,7 @@ When you connect, the last 7 days come first, then new visits every few minutes.
 
 Visits and searches are context: they show up in search, Ask and Talk, and nowhere else. They never make a to-do or a review, and no background job reads them.
 
-They are kept on your Machine, sealed, for a year. On a hosted Machine they pass through our servers in the EU on the way.
+They are kept on your Machine, sealed, until you remove them: **Remove** in the extension, or delete them from your browser's history (see below). On a hosted Machine they pass through our servers in the EU on the way.
 
 Your Machine uses them with the AI provider you chose only when you search, Ask or Talk. They never go to your team's Shared Graph or a Work Fleet, your family or friends, or a connected AI. They stay out of the Knowledge export and out of a move to another Machine: connect the extension to the new Machine instead.
 

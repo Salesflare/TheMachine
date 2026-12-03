@@ -25,8 +25,9 @@ as The Machine app's phone feed is (phone_app.py), with its own token and tables
   it comes in, so no backfill after pairing again, other browser or batch sent again brings it back, and a visit
   after it stays; a removal the Machine counted outlives the browser's token (revoke keeps it). The inbox is applied
   in its order and leaves with its events in one transaction (_apply, commit_page's consumed). A deleted visit keeps
-  no address, title or metadata (_tombstone). Visits older than RETENTION_DAYS are deleted by
-  the nightly retention (expire), in every account.
+  no address, title or metadata (_tombstone). Visits and searches are kept like every other source's events, with no
+  age limit, until the owner removes them; a removal stays in browser_forgotten for good (one row per address), so
+  a backfill of an old visit never brings a removed page back.
 - Bounded: a batch is at most BATCH_BYTES and OPS_MAX operations; a browser at most PER_HOUR visits
   and REQUESTS_PER_MINUTE requests; the inbox at most INBOX_MAX rows; BROWSERS_MAX live browsers per Machine. Nothing a
   visit says is logged."""
@@ -65,7 +66,6 @@ BROWSERS_MAX = 10
 URL_MAX, TITLE_MAX, QUERY_MAX, LABEL_MAX = 2048, 300, 300, 60
 READ_ROWS = 500  # inbox rows a read takes; the rest the next one, at once
 FORGET_ROWS = 1000  # visits one read deletes for a cleared history; the rest the next one, at once
-RETENTION_DAYS = 365  # visits and searches older than this are deleted
 HEARTBEAT_SECONDS = 3600
 READ_SECONDS = 600  # the browsers push and each upload wakes the read (App.collector_wake): no 15-second polling
 
@@ -517,13 +517,13 @@ def _stored(db, account, sql, args):
             for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND ' + sql, (account['id'], *args))]
 
 
-def _apply(db, account, opened, labels, clock):
+def _apply(db, account, opened, labels):
     """The inbox rows in their order into the events to keep. A removal forgets its address up to its time, and all
     history cleared everything up to then (browser_forgotten, written when they came in): a visit from then or before
     is never kept, whenever it arrives (a backfill after pairing again, another browser's copy, a batch sent again),
     and one kept before is deleted (FORGET_ROWS at a time for a clear: a row it didn't finish stays, with every row
-    after it); a later visit of it stays. A visit that comes in already past RETENTION_DAYS is never kept (the stored
-    ones expire in the nightly retention, expire). (events by source_id, the inbox ids done, whether more waits)."""
+    after it); a later visit of it stays. An old visit is kept like a new one: no age limit. (events by source_id,
+    the inbox ids done, whether more waits)."""
     final, done = {}, []
 
     def until(key):
@@ -554,36 +554,10 @@ def _apply(db, account, opened, labels, clock):
             if len(found) > FORGET_ROWS:
                 return final, done, True
         done.append(inbox_id)
-    cutoff = _iso(int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000)
-    for sid, event in list(final.items()):  # a visit this read brought that is already past it
-        if not event['deleted'] and event['occurred_at'] < cutoff:
-            del final[sid]
     return final, done, False
 
 
-def expire(store, clock=time.time, rounds=20):
-    """The nightly retention's part (workers.retention_worker): visits and searches older than RETENTION_DAYS are
-    deleted by their kind, in every account, also one disconnected or set aside since, FORGET_ROWS at a time and at
-    most `rounds` times a night (the rest the next night). Returns how many."""
-    cutoff, marks, done = _iso(int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000), ','.join('?' * len(KINDS)), 0
-    for _ in range(rounds):
-        with store.connect() as db:
-            rows = db.execute(f'SELECT account_id,source_id,kind,occurred_at FROM events WHERE kind IN ({marks}) AND deleted=0 '
-                              'AND occurred_at<? ORDER BY occurred_at LIMIT ?', (*KINDS, cutoff, FORGET_ROWS)).fetchall()
-        by_account = {}
-        for r in rows:
-            by_account.setdefault(r['account_id'], []).append(_tombstone({'id': r['account_id']}, r['source_id'], r['kind'], r['occurred_at']))
-        for account, gone in by_account.items():
-            store.commit_page(account, None, gone, record_sync=False)
-        done += len(rows)
-        if len(rows) < FORGET_ROWS:
-            break
-    with store.connect() as db:  # what was removed before then: nothing that old comes in any more
-        db.execute('DELETE FROM browser_forgotten WHERE until_ms<?', (int(clock() * 1000) - RETENTION_DAYS * 86400 * 1000,))
-    return done
-
-
-def sync(store, config, account, clock=time.time):
+def sync(store, config, account):
     """The browsers' visits and removals into events, READ_ROWS inbox rows at a time, in their order (_apply). The
     rows read leave the inbox in the same transaction as their events (commit_page's consumed): a read cut off keeps
     both, and reads them again."""
@@ -591,7 +565,7 @@ def sync(store, config, account, clock=time.time):
         rows = db.execute('SELECT id,device,payload FROM browser_inbox WHERE account_id=? ORDER BY id LIMIT ?', (account['id'], READ_ROWS)).fetchall()
         labels = {r['id']: r['label'] for r in db.execute('SELECT id,label FROM browser_devices')}
         live = browsers(db, account['id'])
-        final, done, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels, clock)
+        final, done, unfinished = _apply(db, account, [(r['id'], r['device'], _opened(store, r['payload'])) for r in rows], labels)
     state = store.checkpoint(account['id']) or {}
     state.update(mode='incremental', transport=TRANSPORT, browsers=len(live),
                  coverage='Pages and searches in the browsers that run The Machine extension, after its own filters. Incognito stays out.')
