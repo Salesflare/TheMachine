@@ -22,6 +22,8 @@ Each source also says in one line what it brings in and, if it can act, that it 
 
 Open a kind (**Email**, **Calendar**, **Chat**, **Meetings**, **Docs and files**, **Customers**, **Projects and code**, **Other**) and pick a source under **Add another**, or below the list when none is connected yet. A catch-all comes last: **Other email** under Email, **Calendar link (ICS)** and **Other calendar** under Calendar. Exchange Server reads meetings, so it's under Calendar.
 
+Each kind offers only its own sources. On a hosted Machine, **Email** also has **Connect Google**, **Connect Microsoft** and **Connect other email**, and every kind ends with **Missing a source? Ask for it.** While a source's form is open, only the form and **Back** show.
+
 **Suggested for you** sits on top of **Connections** when your Machine sees a reason for a source, with that reason in one line: mail from Stripe, Zoom meetings on your calendar, messages that link to Google Docs, or a setup that didn't finish. The source also stays in its own group, marked **Suggested**. It counts these on your Machine; nothing leaves it. A connected source is never suggested.
 
 Microsoft Teams shows twice: under **Chat** for its chats and under **Meetings** as **Teams meetings** for its meeting notes. Both use the same Microsoft sign-in, so connecting one connects the other.

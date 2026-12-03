@@ -39,6 +39,9 @@ function connDraw(){const cs=state.connectors||[],of=g=>cs.filter(c=>healthGroup
  const h=$('#health');h.classList.add('conn-split');h.classList.toggle('conn-index',index);pageMarks();
  setHTML($('#health-tabs'),html`<div class="conn-cats" role="tablist" aria-label="${t('Connections')}" aria-orientation="vertical"><div class="conn-cats-part">${cats.map(c=>item(c,true))}</div><hr class="conn-cats-line"><div class="conn-cats-part">${extra.map(c=>item(c,false))}</div></div>`);
  for(const el of h.querySelectorAll('[data-health-for]')){const f=el.dataset.healthFor.split(' ');el.hidden=!(f.includes(current)||f.includes('cat')&&isCat)}
+ // the row under the list: a kind's own quick ways in only, by the group of the source each opens (Connect Google opens
+ // Gmail: Email), and none of it while a setup shows, where Back and its form are the way out
+ $('#connect-more').hidden||=!!flow;for(const a of h.querySelectorAll('[data-of]'))a.hidden=SERVICE_ROWS[a.dataset.of]?.group!==current;
  const have=of(current).length;$('#connectors').hidden=!!flow||!isCat;for(const a of document.querySelectorAll('#connectors>article'))a.hidden=a.dataset.group!==current;
  h.querySelector('.conn-counts').hidden=!!flow||!isCat||!have||of(current).every(c=>c.signals===false);
  // the pane's head: a way back (a phone) and the open kind's name, drawn here so the first load doesn't carry it
