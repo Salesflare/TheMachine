@@ -175,6 +175,90 @@ class App(unittest.TestCase):
         self.assertEqual(self.app.background_pause()['window'], '5h')
 
 
+class StandIn(unittest.TestCase):
+    """Included AI standing in at a usage limit during onboarding (the owner's Use Included AI on the limit banner): the
+    banner offers it on a hosted Machine still onboarding; once the account set it as the fallback, it carries work only
+    while the owner's own limit is reached, and their own model takes over again at the reset. Fake data, no model call."""
+    def setUp(self):
+        import assistant
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name, 'openclaw.json')
+        self.fallbacks([])
+        self.app = object.__new__(machine_main.App)
+        self.app.store = assistant.Store(Path(self.tmp.name) / 'events.sqlite')
+        self.app.config = {'openclaw_config': str(self.path), 'review_worker': {'enabled': True},
+                           'manage_url': 'https://app.example.test/setup', 'model': 'openai/gpt-6.2-sol'}
+        self.app.usage_limit = None
+        self.answer = True
+        self.app._fallback_health = f.Health(lambda config, model: self.answer)
+
+    def fallbacks(self, models):
+        self.path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt-6.2-sol', 'fallbacks': models}}}}))
+
+    def test_a_limit_while_onboarding_offers_included_ai(self):
+        self.app.model_usage = usage(100)
+        self.assertEqual(self.app.model_pause()['standin'], True)
+        self.app.model_usage = usage(70)  # not reached: no banner, no offer
+        self.assertIsNone(self.app.model_pause())
+
+    def test_no_offer_off_hosted_on_included_ai_or_after_onboarding(self):
+        self.app.model_usage = usage(100)
+        hosted = self.app.config.pop('manage_url')
+        self.assertNotIn('standin', self.app.model_pause())  # self-hosted: nothing to offer
+        self.app.config['manage_url'] = hosted
+        with self.app.store.connect() as db:  # a to-do acted on: onboarding is over
+            db.execute('PRAGMA foreign_keys=OFF')  # the decision alone; its to-do doesn't matter here
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d1','s1','accept','','dashboard',?)",
+                       (f_now(),))
+        self.assertNotIn('standin', self.app.model_pause())
+        self.assertEqual(self.app.model_pause()['window'], '5h')  # the banner as today
+
+    def test_onboarding_ends_after_its_days(self):
+        from machine.store import first_look
+        with self.app.store.connect() as db:
+            self.assertTrue(first_look.in_onboarding(db))
+            later = dt_now() + first_look.dt.timedelta(days=first_look.ONBOARDING_DAYS, minutes=1)
+            self.assertFalse(first_look.in_onboarding(db, later))
+
+    def test_stand_in_carries_work_only_while_the_limit_is_reached_then_own_again(self):
+        self.fallbacks(['included/gpt-6-luna'])
+        self.app.model_usage = usage(100)
+        self.assertNotIn('standin', self.app.model_pause())  # set already: no second offer
+        self.assertEqual(self.app.check_fallback(), 'included/gpt-6-luna')
+        self.assertIsNone(self.app.background_pause(owner=True))  # work goes on, on Included AI
+        self.assertEqual(self.app.limit_fallback(), 'included/gpt-6-luna')
+        pause = self.app.model_pause()
+        self.assertEqual((pause['included'], pause['fallback'], pause['name']), (True, True, 'ChatGPT'))
+        self.assertEqual(pause['until'], self.app.model_usage[0]['windows'][0]['reset'])  # the line's reset time
+        # The window reset: their own model again, and its usual pacing (65% holds background work, as before)
+        self.app.model_usage = usage(70)
+        self.assertIsNone(self.app.fallback_covers())
+        self.assertIsNone(self.app.limit_fallback())
+        self.assertIsNone(self.app.model_pause())
+        self.assertEqual(self.app.background_pause()['window'], '5h')
+
+    def test_cap_reached_leaves_the_limit_as_today(self):
+        self.fallbacks(['included/gpt-6-luna'])
+        self.app.model_usage = usage(100)
+        self.answer = False  # Included AI answers 429 past its month's cap: its check fails
+        self.assertIsNone(self.app.check_fallback())
+        self.assertTrue(self.app.background_pause(owner=True)['limited'])
+        self.assertEqual(self.app.model_pause()['window'], '5h')
+        self.assertNotIn('included', self.app.model_pause())
+        self.assertNotIn('standin', self.app.model_pause())
+
+
+def f_now():
+    from timeutil import now
+    return now()
+
+
+def dt_now():
+    import datetime
+    return datetime.datetime.fromisoformat(f_now())
+
+
 def model_fallback_gap():
     return f.CHECK_GAP + 1
 

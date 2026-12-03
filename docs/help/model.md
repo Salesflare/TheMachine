@@ -56,6 +56,10 @@ The top of the dashboard says which limit was reached and when it resets. Work w
 
 If the limit is reached before your first look, To-dos says so, and the first look starts by itself once the limit resets. If an API key's account is out of credits, add credits with your provider; the first look then starts by itself within minutes.
 
+While you're setting up, until your first to-dos, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your setup go on right away. The same line shows on your setup page's AI step.
+
+Your own model stays your main one: Included AI only stands in while the limit lasts, and the dashboard says "Using Included AI until your ChatGPT limit resets at 18:30." After the reset, your own model takes over again by itself. Once the month's included use is gone, the limit waits as before.
+
 ## With a fallback
 
 If your Machine has a fallback model on another plan or provider, it takes over when a limit is reached, and nothing waits. The top of the dashboard says "ChatGPT limit reached, using your fallback." If the fallback stops working, the pauses come back.
