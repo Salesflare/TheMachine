@@ -4,7 +4,7 @@ area: getting-started
 summary: The Machine on Windows, Mac and Linux: your dashboard in a window of its own, and a robot in a corner of the screen.
 code: desktop/README.md, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
-keywords: desktop, computer, windows, mac, macos, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
+keywords: desktop, computer, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
 ---
 The desktop app opens your dashboard in a window of its own. A small robot stands in a corner of the screen: click it to add a to-do, ask about your messages, or see what is for you. It is a prototype.
 
@@ -13,10 +13,10 @@ The desktop app opens your dashboard in a window of its own. A small robot stand
 Each link always has the newest version:
 
 - Windows 10 or 11, 64-bit: [the-machine-desktop-setup.exe](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-setup.exe)
-- Mac with macOS 13 or newer: [the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
+- Mac with macOS 14 or newer: the [Mac App Store](https://apps.apple.com/app/id6829875215). For macOS 13, or without the store: [the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
 - Linux, 64-bit: the [AppImage](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-x86_64.AppImage), the [.deb](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-amd64.deb) for Ubuntu and Debian, or the [PKGBUILD](https://github.com/Salesflare/TheMachine/releases/latest/download/PKGBUILD) for Arch and Omarchy
 
-Your dashboard has them too. On a computer, **Settings**, **Apps** lists all three, with **This computer** on yours. The **Get more out of The Machine** to-do has **Get the desktop app**, which downloads the one for your computer, or opens the Linux steps below. It goes once the app is signed in to your Machine. Neither shows on a phone or inside the desktop app.
+Your dashboard has them too. On a computer, **Settings**, **Apps** lists all three, with **This computer** on yours; the Mac's opens the Mac App Store. The **Get more out of The Machine** to-do has **Get the desktop app**, which gets the one for your computer, or opens the Linux steps below. It goes once the app is signed in to your Machine. Neither shows on a phone or inside the desktop app.
 
 ## Windows
 
@@ -24,7 +24,9 @@ Open the installer. It installs for you alone, without an administrator, and is 
 
 ## Mac
 
-Unpack the zip, move The Machine to Applications and open it there. macOS asks once whether to open an app from the internet: choose Open. It is signed and notarized, and updates itself.
+Get it from the Mac App Store, on macOS 14 or newer with Apple silicon or Intel. The store keeps it up to date.
+
+The zip is the same app for macOS 13 or newer. Unpack it, move The Machine to Applications and open it there. macOS asks once whether to open an app from the internet: choose Open. It is signed and notarized, and updates itself.
 
 ## Linux
 

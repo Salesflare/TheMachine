@@ -53,7 +53,9 @@ Windows (10 or 11, 64-bit): `the-machine-desktop-setup.exe`, signed by Salesflar
 administrator, in `%LOCALAPPDATA%\The Machine`, and updates itself. On a computer where nothing used WebView2 before, the
 installer takes a few seconds more to get it ready, so the app's first start is as quick as the next ones.
 
-Mac (macOS 13 or newer, Apple silicon or Intel): `the-machine-desktop-mac.zip`, signed and notarized. Unpack it, move
+Mac: the [Mac App Store](https://apps.apple.com/app/id6829875215) on macOS 14 or newer (see [Mac App Store](#mac-app-store)),
+which the site, the help and Settings, Apps point to. Directly (macOS 13 or newer, Apple silicon or Intel):
+`the-machine-desktop-mac.zip`, signed and notarized. Unpack it, move
 **The Machine** to Applications and open it there. macOS asks once whether you want to open an app from the internet:
 **Open**. Its window opens to sign in, and the robot stands in its corner when another program is in front. It updates itself.
 
