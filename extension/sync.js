@@ -47,9 +47,10 @@
     'status', 'dropped', 'revokes', 'reconciled', 'quarantined'];
   const MANIFEST_ORIGINS = ['https://*.app.themachine.computer/*'];
   const HOSTED = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.themachine\.computer$/;
-  // The site's and the account's own hosts, never a Machine's. Another name under themachine.computer can be a
-  // self-hosted Machine's own address (my.themachine.computer), as any domain can.
-  const SITE_HOSTS = ['themachine.computer', 'www.themachine.computer', 'app.themachine.computer'];
+  // Every name under themachine.computer is the cloud's (the site, the account, the Network) or a tenant's that is no
+  // dashboard: <name>.mcp.themachine.computer ends TLS on that tenant's own Machine (docs/ai-connections.md, "Where it
+  // runs"). A Machine's dashboard there is only a hosted one (HOSTED); a Machine of the person's own is never there.
+  const ZONE = 'themachine.computer';
   const bytes = text => new TextEncoder().encode(text).length;
 
   async function load(api) {
@@ -96,6 +97,11 @@
 
   function ready(state) {
     return paired(state) && !state.settings.paused;
+  }
+
+  // A pairing whose dashboard and upload addresses are both still ones machineAddress takes
+  function allowedLink(link) {
+    return !!(link && machineAddress(link.machine) && machineAddress(link.upload));
   }
 
   function hostOf(url) {
@@ -278,9 +284,8 @@
   }
 
   // The Machine's address the person typed (as mobile/www/machine-url.js reads one): a hosted Machine
-  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path (also a name
-  // under themachine.computer, except the site's and account's hosts and app.themachine.computer's). {url, origin,
-  // hosted} or null.
+  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path (never another
+  // name under themachine.computer: ZONE). {url, origin, hosted} or null.
   function machineAddress(input) {
     let text = String(input || '').trim();
     if (!text) return null;
@@ -291,7 +296,7 @@
     const host = url.hostname.toLowerCase();
     const labels = host.split('.');
     if (HOSTED.test(host)) return url.port ? null : {url: 'https://' + host + '/', origin: 'https://' + host, host, hosted: true};
-    if (SITE_HOSTS.includes(host) || host.endsWith('.app.themachine.computer') || labels.length < 2 ||
+    if (host === ZONE || host.endsWith('.' + ZONE) || labels.length < 2 ||
         !labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) || !/^[a-z]{2,63}$/.test(labels[labels.length - 1])) return null;
     let path = url.pathname || '/';
     if (!path.endsWith('/')) path += '/';
@@ -416,6 +421,7 @@
     const state = await load(api);
     for (const [device, first] of Object.entries(state.revokes)) {
       let revoke = first;
+      if (!machineAddress(revoke.upload)) { await keepRevoke(api, device, null); continue; }  // an address refused now: never again
       for (let round = 0; round < BATCHES_PER_FLUSH * 4; round++) {
         const ops = revoke.ops || [];
         const body = ops.length ? pack({ops, settings: {}}, BATCH_MAX) : {ops: [], end: true};
@@ -485,6 +491,13 @@
       const state = await load(api);
       if (!paired(state)) return state.status;
       const now = api.now();
+      if (!allowedLink(state.link)) {
+        // Paired before an address like this was refused (machineAddress): forgotten here, and nothing goes there again,
+        // not even the ending (whoever answers there may not be the person's Machine)
+        const status = {ended: 'address', ended_at: now};
+        await api.storage.set({link: null, ops: [], cursor: null, recent: [], seen: {}, status});
+        return status;
+      }
       if (state.status.wait_until && state.status.wait_until > now) return state.status;
       const ops = state.ops.filter(o => o.op !== 'visit' || allowed(o, state.settings));
       if (ops.length !== state.ops.length) {

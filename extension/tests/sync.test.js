@@ -444,33 +444,66 @@ test('a Machine address: hosted, or their own https on 443 or 8443', () => {
   }
 });
 
-test("a self-hosted Machine's own name under themachine.computer is its own address, not a hosted one", () => {
-  assert.deepEqual(Sync.machineAddress('https://my.themachine.computer/'),
-    {url: 'https://my.themachine.computer/', origin: 'https://my.themachine.computer', host: 'my.themachine.computer', hosted: false});
-  assert.deepEqual(Sync.machineAddress('Desk.TheMachine.Computer:8443/assistant'),
-    {url: 'https://desk.themachine.computer:8443/assistant/', origin: 'https://desk.themachine.computer:8443',
-      host: 'desk.themachine.computer', hosted: false});
+// Under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on that
+// tenant's own Machine, so a look-alike there would get the pairing code and the history. The rest is the cloud's.
+const TENANT_OR_CLOUD = ['https://sam.mcp.themachine.computer/', 'Sam.MCP.TheMachine.Computer:8443/assistant',
+  'https://mcp.themachine.computer/', 'https://network.themachine.computer/', 'https://relay.themachine.computer/',
+  'https://my.themachine.computer/', 'https://a.b.themachine.computer/', 'https://sam.mcp.themachine.computer./'];
+
+test('no address under themachine.computer but a hosted dashboard is a Machine', () => {
+  for (const bad of TENANT_OR_CLOUD) assert.equal(Sync.machineAddress(bad), null, bad);
+  assert.equal(Sync.machineAddress('https://sam.app.themachine.computer/').hosted, true);
+  assert.equal(Sync.machineAddress('https://themachine.computer.example.net/').host, 'themachine.computer.example.net');
 });
 
-test('pairing with a self-hosted Machine under themachine.computer: no gate, its own address for the code and the uploads', async () => {
+test('pairing is refused at a tenant-controlled address: no code goes there', async () => {
+  for (const bad of TENANT_OR_CLOUD) {
+    const {api, store, sent} = fake({stored: {link: null}, answers: [PAIRED]});
+    assert.deepEqual(await Sync.pair(api, bad, 'ABCD-EFGH', 'Chrome on Linux'), {error: 'address'}, bad);
+    assert.deepEqual([sent, store.link], [[], null]);
+  }
+});
+
+test('a pairing made before to an address refused now ends on the next sync, and nothing goes there again', async () => {
+  for (const machine of ['https://sam.mcp.themachine.computer/', 'https://my.themachine.computer/']) {
+    const link = {...LINK, machine, upload: machine};
+    const {api, store, sent} = fake({stored: {link, ops: queued(3), recent: [{url: WIKI, title: '', at_ms: NOW}]}});
+    const status = await Sync.flush(api);
+    assert.deepEqual([sent, store.link, store.ops, store.recent], [[], null, [], []], machine);
+    assert.equal(status.ended, 'address');
+    assert.equal(Sync.paired(store), false);
+  }
+  // A hosted dashboard whose upload host is a tenant's: the same
+  const {api, store, sent} = fake({stored: {link: {...LINK, upload: 'https://m-4f2a9c.mcp.themachine.computer/'}, ops: queued()}});
+  await Sync.flush(api);
+  assert.deepEqual([sent, store.link], [[], null]);
+  // An ending still to tell such an address is dropped, never sent; one to an allowed address still goes
+  const ended = fake({stored: {link: null, revokes: {
+    br_1: {upload: 'https://sam.mcp.themachine.computer/', token: TOKEN, ops: []},
+    br_2: {upload: 'https://desk.example.net/', token: TOKEN, ops: []}}}});
+  assert.equal(await Sync.retryRevoke(ended.api), true);
+  assert.deepEqual(ended.sent.map(s => s.url), ['https://desk.example.net/api/browser/history']);
+});
+
+test('pairing with a Machine of their own: no gate, its own address for the code and the uploads', async () => {
   const {api, store, sent} = fake({stored: {link: null}, answers: [PAIRED]});
-  const done = await Sync.pair(api, 'https://my.themachine.computer/', 'ABCD-EFGH', 'Chrome on Linux');
+  const done = await Sync.pair(api, 'https://desk.example.net/', 'ABCD-EFGH', 'Chrome on Linux');
   assert.equal(done.link.token, TOKEN);
-  assert.deepEqual(sent.map(s => [s.url, s.method, s.redirect]), [['https://my.themachine.computer/api/browser/pair', 'POST', 'error']]);
-  assert.equal(store.link.machine, 'https://my.themachine.computer/');
-  assert.equal(store.link.upload, 'https://my.themachine.computer/');
+  assert.deepEqual(sent.map(s => [s.url, s.method, s.redirect]), [['https://desk.example.net/api/browser/pair', 'POST', 'error']]);
+  assert.equal(store.link.machine, 'https://desk.example.net/');
+  assert.equal(store.link.upload, 'https://desk.example.net/');
   // Its address permission is kept while paired, and given back once nothing needs it
-  const granted = ['https://my.themachine.computer/*', 'https://*.app.themachine.computer/*'];
+  const granted = ['https://desk.example.net/*', 'https://*.app.themachine.computer/*'];
   const paired = {link: store.link, revokes: {}};
-  assert.deepEqual(Sync.neededOrigins(paired), ['https://my.themachine.computer/*']);
+  assert.deepEqual(Sync.neededOrigins(paired), ['https://desk.example.net/*']);
   assert.deepEqual(Sync.releasable(granted, paired), []);
-  assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}), ['https://my.themachine.computer/*']);
+  assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}), ['https://desk.example.net/*']);
   // Uploads go there, with the token and no cookies
   api.clock = NOW + 1000;
   await Sync.flush(api);
   const upload = sent[sent.length - 1];
   assert.deepEqual([upload.url, upload.credentials, upload.redirect, upload.headers['X-Browser-Token']],
-    ['https://my.themachine.computer/api/browser/history', 'omit', 'error', TOKEN]);
+    ['https://desk.example.net/api/browser/history', 'omit', 'error', TOKEN]);
 });
 
 test("the browser's name on the Machine's card", () => {
