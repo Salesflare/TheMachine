@@ -388,6 +388,16 @@ class Releases(unittest.TestCase):
         with mock.patch.object(release.subprocess, 'run', side_effect=gh):
             release.desktop_release('release-20261024-1200')
         self.assertIn(['workflow', 'run'], calls)
+        # and so do the browser extension's (its zip to load by hand)
+        (self.origin / 'extension').mkdir()
+        (self.origin / 'extension' / 'manifest.json').write_text('{"version": "0.1.0"}')
+        self.commit('only the browser extension changes')
+        self.tag('release-20261025-1200')
+        run('git', 'fetch', '-q', '--tags', 'origin', cwd=self.app)
+        latest[0], calls[:] = 'release-20261024-1200', []
+        with mock.patch.object(release.subprocess, 'run', side_effect=gh):
+            release.desktop_release('release-20261025-1200')
+        self.assertIn(['workflow', 'run'], calls)
 
     def test_cut_refuses_a_commit_with_translations_missing(self):
         # the commit's own translator decides, run on its own files: here one that finds a help article missing
@@ -620,6 +630,21 @@ class Skill(unittest.TestCase):
         self.assertIn('python3 src/scripts/skill_package.py out', workflow)
         settings = HERE.joinpath('dashboard/settings-ai.js').read_text(encoding='utf-8')
         self.assertIn('releases/latest/download/' + skill_package.NAMES['claude'], settings)
+
+    def test_each_release_carries_the_browser_extension_to_load_by_hand(self):
+        """Until the stores list it, the Chrome and Edge zip goes on each desktop release (docs/help/browser.md)."""
+        workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
+        self.assertIn('python3 src/extension/package.py extension', workflow)
+        self.assertIn('extension/the-machine-browser-history-chrome-*.zip "out/the-machine-browser-extension-', workflow)
+        spec = importlib.util.spec_from_file_location('extension_package', HERE / 'extension' / 'package.py')
+        package = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(package)
+        with tempfile.TemporaryDirectory() as out:  # exactly one Chrome zip for that glob, manifest.json at its top
+            chrome = [p for p in package.build(Path(out)) if '-chrome-' in p.name]
+            self.assertEqual(len(chrome), 1)
+            with zipfile.ZipFile(chrome[0]) as box:
+                self.assertIn('manifest.json', box.namelist())
+        self.assertIn('github.com/Salesflare/TheMachine/releases', HERE.joinpath('docs/help/browser.md').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':
