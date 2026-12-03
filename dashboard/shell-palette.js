@@ -23,7 +23,8 @@ function palDialog(){let d=$('#palette');if(d)return d;d=document.createElement(
  q.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=pal.items.length;if(n){pal.sel=(pal.sel+(e.key==='ArrowDown'?1:-1)+n)%n;palPaint()}return}
   if(e.key==='Enter'){e.preventDefault();palPick(pal.sel);return}
-  if(e.key==='Tab'){e.preventDefault();return}  // focus stays in the field while it is open
+  // Tab: focus stays in the field while it is open
+  if(e.key==='Tab'){e.preventDefault();return}
   if(e.key==='Escape'){e.preventDefault();palClose()}});
  d.addEventListener('cancel',e=>{e.preventDefault();palClose()});
  d.addEventListener('click',e=>{if(e.target===d){palClose();return}if(e.target.closest('#pal-hint')){palTry();return}const o=e.target.closest('[data-pal]');if(o)palPick(+o.dataset.pal)});
@@ -103,7 +104,8 @@ function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const
 function palPaint(scroll=true){const d=$('#palette');if(!d)return;const q=d.querySelector('#pal-q');
  for(const o of d.querySelectorAll('[data-pal]'))o.setAttribute('aria-selected',String(+o.dataset.pal===pal.sel));
  const on=d.querySelector(`#pal-o-${pal.sel}`);if(on){q.setAttribute('aria-activedescendant',on.id);if(scroll)on.scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
-const palWeb=m=>/^browser\./.test(m.kind);  // Browser history's rows in api/events (search_browsing), shown apart
+// Browser history's rows in api/events (search_browsing), shown apart
+const palWeb=m=>/^browser\./.test(m.kind);
 // People, organizations and projects come from the Graph's own search (api/graph?q=), a moment after typing stops;
 // an answer to an older query is dropped.
 // Messages come from the results page's search (api/events: by meaning and words, every account) on their own, as
@@ -127,7 +129,8 @@ function palFind(){clearTimeout(pal.timer);const q=pal.q.trim(),seq=++pal.seq;pa
 const ASK_REST=800,PAL_SENTENCE=4;
 function palAskNow(){const q=pal.q.trim(),a=pal.ask;if(a?.q===q&&a.state==='wait'){a.mark=a.asked=true;palRender();return}pal.ask=null;palAsk(q,pal.seq,true)}
 function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)pal.ask=null;
- const plan=pal.tried?.q===q?pal.tried.plan:null;  // the suggested question, as offered: at once, with its person and days
+ // the suggested question, as offered: at once, with its person and days
+ const plan=pal.tried?.q===q?pal.tried.plan:null;
  if(pal.askOff||pal.ask||!plan&&!now&&q.split(/\s+/).length<3)return;
  pal.askTimer=setTimeout(async()=>{if(seq!==pal.seq||!$('#palette')?.open)return;
   const area=palArea(),a=pal.ask={q,state:'wait',text:'',sources:[],shown:0,mark:!!now||/[?？¿؟]\s*$/.test(q),asked:!!now,plan:!!plan};
@@ -136,9 +139,10 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   if(pal.ask!==a)return;
   if(r?.off){pal.askOff=true;pal.ask=null}
   else if(typeof r?.answer==='string'&&r.answer.trim())Object.assign(a,{state:'done',text:r.answer.trim(),sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],...(Array.isArray(r.messages)?{messages:r.messages}:{})});
-  else if(r?.error)Object.assign(a,{state:'error',why:typeof r.message==='string'?r.message:''});  // what went wrong and what to do (ask_error)
+  // an error says what went wrong and what to do (ask_error); not a question, or nothing found: the results stay as they are
+  else if(r?.error)Object.assign(a,{state:'error',why:typeof r.message==='string'?r.message:''});
   else if(a.asked)Object.assign(a,{state:'error',why:t('Nothing found.')});
-  else a.state='none';  // not a question, or nothing found: the results stay as they are
+  else a.state='none';
   if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan||now?0:ASK_REST)}
 // The answer comes in a few words at a time, as it is read
 function palReveal(a){const step=()=>{if(pal.ask!==a)return;a.shown=Math.min(a.text.length,(a.text.indexOf(' ',a.shown+4)+1||a.text.length));
