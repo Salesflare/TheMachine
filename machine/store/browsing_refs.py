@@ -19,7 +19,7 @@ from machine.kinds import BROWSING, BROWSING_REFUSED
 from machine.owner_error import OwnerError
 
 if not all(re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in BROWSING):  # written into the triggers below as they are
-    raise ValueError('A browsing kind the triggers cannot hold')
+    raise ValueError(BROWSING)
 _IN = '(' + ','.join(f"'{k}'" for k in BROWSING) + ')'
 _LIST = ("EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(new.{col}) THEN new.{col} ELSE '[]' END) j "
          "JOIN events e ON e.id=j.value WHERE e.kind IN " + _IN + ")")
