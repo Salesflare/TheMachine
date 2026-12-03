@@ -583,6 +583,27 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(finishes[-1]['replies'], [{'event_id': ids['one'], 'why': 'A thanks'}])
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
 
+    def test_a_finish_still_refused_hands_over_without_an_error_report(self):
+        # the store refusing a review that left a step undone works as meant: the claim goes to an agent turn, logged,
+        # never a BatchReview error report (2026-12: one hosted Machine's waiting to-do refusal showed as a fault)
+        from machine.store.review import NotFinished
+        ids = self.commit(message('one', 'Re: Proposal', 'Thanks, all clear'))
+        original = self.app.action
+
+        def apply(name, args, owner_dashboard=False):
+            if name == 'finish_analysis':
+                raise NotFinished(f'Not finished yet. These messages are with the people an open to-do waits on: event_ids [{ids["one"]}]')
+            return original(name, args, owner_dashboard)
+        self.app.action = apply
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'A thanks'}]}, {'no_todo': [{'event_id': ids['one'], 'why': 'A thanks'}]})
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('error', 2))  # told back once, then handed over
+        self.assertIn('batch review handed over: finish still refused', '\n'.join(logs.output))
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
+        self.assertFalse(self.app.batch_review_on())  # the next run is an agent turn, which resumes the claim
+        self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
+
     def board(self):
         import graph
         with self.store.connect() as db:

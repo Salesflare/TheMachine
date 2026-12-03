@@ -413,6 +413,11 @@ def review_pages(views, budget=REVIEW_PAGE_CHARS - 4000):
 REVIEW_SESSION_PREFIX = 'agent:main:assistant-review-signals-'
 
 
+class NotFinished(ValueError):
+    """finish_analysis refusing a review that left a step undone (a board reply or a waiting to-do): told back to the
+    reviewer, who finishes again. A refusal that works as meant, never a fault (batch_review.batch_failed)."""
+
+
 SERVICE_RUN_ID = re.compile(r'[a-f0-9]{32}')
 
 
@@ -1469,7 +1474,7 @@ class ReviewStore:
             waiting = [w for w in board_replies_waiting(db, [i['id'] for i in items if i['id'] in reviewed and not i.get('excluded')], self.owner_user_ids)
                        if w['id'] not in answered]
             if waiting:
-                raise ValueError('Not finished yet. These replies from the other side, on a project on a board, have no open to-do: '
+                raise NotFinished('Not finished yet. These replies from the other side, on a project on a board, have no open to-do: '
                                  + '; '.join(f"{w['id']} \"{w['title']}\" ({w['project']})" for w in waiting)
                                  + '. When one asks the owner something or proposes terms (a price or fee, a counteroffer, a condition, a date), '
                                    'save a to-do with suggest and prepare_ahead:true so the answer comes drafted, also when you expect the owner '
@@ -1480,7 +1485,7 @@ class ReviewStore:
             # follow-up is the latest check-in it waits on, their answer brings it back or shows it done.
             unmoved = waiting_cards_unmoved(db, items, reviewed, answered)
             if unmoved:
-                raise ValueError('Not finished yet. These messages are with the people an open to-do waits on, and the to-do still says what it '
+                raise NotFinished('Not finished yet. These messages are with the people an open to-do waits on, and the to-do still says what it '
                                  'said before them: ' + '; '.join(f"to-do {u['card_id']} \"{u['title']}\": event_ids {u['event_ids']}" for u in unmoved)
                                  + '. When the owner followed up again and it still waits on them, suggest with its card_id, the newest message '
                                    'in event_ids and waiting_on naming that latest follow-up. When they answered, suggest with its card_id '

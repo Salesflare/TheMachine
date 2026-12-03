@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from machine.store import review_whys
+from machine.store.review import NotFinished
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('board_replies_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -83,7 +84,7 @@ class BoardReplies(unittest.TestCase):
             graph.set_stage(db, 'Listings: Pat', 'Contacted', 'review', NOW.isoformat(), board='Listings', reason='asked', event_id=thanks - 1)
             graph.label(db, [thanks], 'Listings: Pat', 'review', NOW.isoformat())
         claim = self.store.begin_analysis(['work'], 120)
-        with self.assertRaisesRegex(ValueError, 'Not finished yet'):
+        with self.assertRaisesRegex(NotFinished, 'Not finished yet'):  # a refusal as meant, never a fault (batch_failed)
             self.store.finish_analysis(claim['analysis_id'], 'Nothing new')
         for bad in ([{'event_id': thanks}], [{'event_id': 999999, 'why': 'x'}], {'event_id': thanks, 'why': 'x'}):
             with self.assertRaises(ValueError):

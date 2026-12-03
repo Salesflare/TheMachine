@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from seams import patch_everywhere  # noqa: E402
+from machine.store.review import NotFinished  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('waiting_followup_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -87,7 +88,7 @@ class WaitingFollowUp(unittest.TestCase):
         self.build()
         claim = self.store.begin_analysis(['chat'], 120)
         self.assertFalse(next(e for e in claim['events'] if e['id'] == answer)['waiting_card']['yours'])
-        with self.assertRaisesRegex(ValueError, 'Not finished yet'):
+        with self.assertRaisesRegex(NotFinished, 'Not finished yet'):  # a refusal as meant, never a fault (batch_failed)
             self.store.finish_analysis(claim['analysis_id'], 'Nothing new')
         self.store.suggest('chat:kim-look', 'Kim will try Friday', 'Kim had a busy week and plans to try Friday.', [answer], match=True, card_id=self.card)
         self.store.finish_analysis(claim['analysis_id'], 'Kim answered')
