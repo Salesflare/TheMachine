@@ -1004,6 +1004,7 @@ class ReviewApp:
             try:
                 # The first look's next batch as soon as one ended, not a tick later (review_tick)
                 if self.review_step() in REVIEW_TERMINAL and self.review_tick() < REVIEW_TICK_SECONDS:
+                    self.fresh_usage()  # by what the batch that just ended used (ModelPacingApp.fresh_usage)
                     self.review_step()
             except Exception as error:loop_failed(LOG,'review worker',error)
             if time.monotonic() - others < REVIEW_TICK_SECONDS:

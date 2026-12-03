@@ -20,6 +20,7 @@ import pacing
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
+USAGE_FRESH = 30  # seconds: a usage reading this young still counts before the first look's next batch (fresh_usage)
 
 
 class ModelPacingApp:
@@ -318,7 +319,22 @@ class ModelPacingApp:
             return None
         self.model_usage = model_usage(self.config, reply=reply) or getattr(self, 'model_usage', None)
         self.model_usage_reply = reply
+        self.model_usage_read_at = time.monotonic()
         return reply
+
+    def fresh_usage(self):
+        """Before the first look's next batch: the plan's usage read again, unless the last reading is under USAGE_FRESH
+        seconds old. Its stop (FIRST_DIG_USAGE) and pause (FIRST_PAUSE) then go by what the batch that just ended used,
+        not by a reading from before it: the worker's own reading comes a minute or more after a run, while the next
+        batch starts at once (2026-12-03: batches back to back went past both and used up a new owner's whole 5-hour
+        window). One `usage.status` call, no model call; skipped while another `openclaw` command runs."""
+        if time.monotonic() - getattr(self, 'model_usage_read_at', -USAGE_FRESH) < USAGE_FRESH:
+            return None
+        try:
+            return self.read_model_usage()
+        except Exception as error:  # noqa: BLE001 - the last reading counts
+            LOG.error('usage reading error=%s', type(error).__name__)
+            return None
 
     def refresh_model_usage(self):
         on_claude, reply = claude_plan_route(self.config), self.read_model_usage()

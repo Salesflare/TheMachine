@@ -15,7 +15,7 @@ import time
 
 import claude_print
 import model_budget
-from models import claude_plan_route, openclaw_model
+from models import INCLUDED, claude_plan_route, openclaw_model
 import portable
 from timeutil import now
 from machine.owner_error import OwnerError
@@ -267,7 +267,8 @@ def model_status(config, reply, usage, resets, checked_at=None, claude_plan=None
     windows = [w for p in model_budget.for_model(usage, model) or [] for w in p['windows']]
     now_s = time.time()
     full = [w for w in windows if w['used'] >= 100 and (w['reset'] or now_s + 1) > now_s]
-    reached = bool(full) or (resets or {}).get('allowed') is False
+    # The resets are ChatGPT's: its "no ordinary usage" never holds a main model on Included AI
+    reached = bool(full) or ((resets or {}).get('allowed') is False and model_budget.provider_of(model) != INCLUDED)
     return {'model': model, 'provider': (model or '').split('/')[0] or (entry or {}).get('provider'),
             'chatgpt': bool(entry and entry.get('accountEmail')), 'claude_plan': on_claude,
             'plan': re.sub(r'^self_serve_', '', str((entry or {}).get('plan') or claude_plan or ''))[:40].replace('_', ' ') or None,

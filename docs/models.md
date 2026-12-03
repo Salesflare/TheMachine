@@ -203,14 +203,16 @@ weekly window, depending on the plan), **Settings → Model** shows the model in
 when it resets.
 
 - It asks OpenClaw's running Gateway (`usage.status`) every five minutes and a minute after a review run ends, and keeps
-  only the percentages and reset times. Reading it never costs model usage. `openclaw status --usage` shows the same.
+  only the percentages and reset times. Before the first look's next batch it asks again at once (unless the last
+  reading is under 30 seconds old), so that batch's stop and pause go by what the last one used. Reading it never
+  costs model usage. `openclaw status --usage` shows the same.
+- Only the main model's provider counts: a ChatGPT sign-in OpenClaw also has doesn't show while a Claude plan is the
+  main model, and on Included AI (no windows of its own) a full ChatGPT or Claude window holds nothing.
 - OpenClaw reads no usage for a Claude plan through Claude Code, so then The Machine asks Claude Code itself, as often:
   its `get_usage` control request (the numbers behind its `/usage`), in a short `claude -p` with no prompt, no model
   call, no tools and no saved session. Claude Code uses its own sign-in; The Machine never reads it. Anthropic marks
   that request experimental: if a Claude Code update drops it, the bars and the pacing go quiet until it's back.
   `"claude": false` in config.json never asks it.
-- Only the main model's provider counts: a ChatGPT sign-in OpenClaw also has doesn't show while a Claude plan is the
-  main model.
 - When a review run stops on the limit, Connections says so next to the run, with when it lifts. That is a pause, not
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
   it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its

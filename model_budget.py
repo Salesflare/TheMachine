@@ -44,10 +44,16 @@ def provider_of(model):
 
 def for_model(usage, model):
     """Only the selected runtime's quota. An unknown selection, or one whose provider reports no usage under a name
-    we recognize, keeps all of it: pacing on the wrong quota only waits, no pacing at all could use up the plan."""
+    we recognize, keeps all of it: pacing on the wrong quota only waits, no pacing at all could use up the plan.
+    Included AI (models.INCLUDED) is the exception: it has no windows (its monthly cap answers on its own), so the full
+    windows of a ChatGPT or Claude sign-in still connected never hold it (2026-12-03: a new owner switched to it after
+    their plan's limit and their setup still waited hours for that plan's reset)."""
+    import models  # imported here so this module stays a leaf
     provider = provider_of(model)
     if not provider:
         return usage
+    if provider == models.INCLUDED:
+        return []
     return [p for p in usage or [] if provider_of(str(p.get('provider') or '') + '/') == provider] or usage
 
 
