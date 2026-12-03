@@ -64,7 +64,8 @@ import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import stamps, todo_states
-from machine.kinds import KINDS, of
+from machine.kinds import BROWSING, KINDS, of
+from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides
@@ -1102,7 +1103,8 @@ def _metadata(text):
 
 def _signals(db, horizon):
     # Signals only: history comes in apart (machine/store/graph_history.py), for people and organizations only
-    rows = db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? ORDER BY occurred_at", (horizon,)).fetchall()
+    rows = db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
+                      f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at", (horizon, *BROWSING)).fetchall()  # never browsing
     signals = []
     for r in rows:
         try:
@@ -2446,6 +2448,7 @@ def relate(db, a, b, relation, source, now, event_id=None):
     found = {r['id'] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (?,?)", (a, b))}
     if a == b or found != {a, b}:
         raise ValueError('related_to needs two different person node_ids from graph results')
+    browsing_refs.refuse(db, [event_id], ValueError)  # never resting on the owner's browsing
     relation = ' '.join(str(relation or '').split())
     if len(relation) > 40 or (not relation and source != 'owner'):
         raise ValueError('A relation reads "<node_id> is <relation> <related_to>", in a few words: "assistant of", "sister of", "introduced by"')
@@ -3048,9 +3051,10 @@ def project_id(db, name, now):
 
 
 def label(db, event_ids, name, source, now):
-    pid = project_id(db, name, now)
+    """The project's id, with these events on it; never the owner's browsing (BROWSING), whoever names it."""
+    pid, browsing = project_id(db, name, now), browsing_refs.ids(db, event_ids)
     db.executemany('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)',
-                   [(int(e), pid, source, now) for e in event_ids])
+                   [(int(e), pid, source, now) for e in event_ids if int(e) not in browsing])
     return pid
 
 
@@ -3134,6 +3138,7 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
             if str(event_id or '').isdigit() else None
         if not found:
             raise ValueError('A move gives the event_id of the message that shows it')
+        browsing_refs.refuse(db, [event_id])
         reason = one_line(reason, 160)
         if not reason:
             raise ValueError('reason: what happened, one short clause (up to 160 characters), like "Sam signed the order form"')

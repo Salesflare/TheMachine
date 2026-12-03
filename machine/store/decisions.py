@@ -39,6 +39,7 @@ from machine.cards import (
     undated_card,
 )
 from machine.config import LOG
+from machine.store import browsing_refs
 from machine.store.cards import return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
@@ -262,7 +263,7 @@ def reply_lead(db, suggestion_id, next_action):
                  and str(json.loads(rows[i]['metadata'] or '{}').get('message-id') or '').strip() == target.strip()), None)
     if lead is None or ids[0] == lead:
         return
-    ids = [lead] + [i for i in ids if i != lead]
+    ids = [lead] + [i for i in browsing_refs.kept(db, ids) if i != lead]  # one kept before the rule goes
     db.execute('UPDATE suggestions SET event_ids=?,source_line=? WHERE id=?', (encoded(ids), source_line([rows[i] for i in ids if i in rows]), suggestion_id))
 
 
@@ -590,6 +591,7 @@ class DecisionsStore:
             found = db.execute('SELECT count(*) FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
             if found != len(set(event_ids)):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, event_ids)  # a result never rests on the owner's browsing
             # The owner said Not done: only a signal that came in after that can say it is handled after all
             said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice='not_done'", (suggestion_id,)).fetchone()[0]
             newest = db.execute('SELECT max(ingested_at) FROM events WHERE id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchone()[0]
@@ -620,6 +622,7 @@ class DecisionsStore:
             found = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE deleted=0 AND id IN ({marks})', ids).fetchone()
             if found[0] != len(ids):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, ids)  # never closed on the owner's browsing
             newest = found[1] or ''
             said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram')", (suggestion_id,)).fetchone()[0]
             decision_id = 'paid:' + hashlib.sha256(f'{suggestion_id}:{ids}'.encode()).hexdigest()[:32]
@@ -653,6 +656,7 @@ class DecisionsStore:
             found = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE deleted=0 AND id IN ({marks})', ids).fetchone()
             if found[0] != len(ids):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, ids)  # never closed on the owner's browsing
             newest = found[1] or ''
             if newest <= row['created_at']:
                 return {'skipped': 'the to-do was made after these messages: update it with suggest and card_id instead'}
@@ -1955,5 +1959,7 @@ class DecisionsStore:
             row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not row:
                 raise ValueError('Unknown suggestion')
+            ids = [int(i) for i in json.loads(row['event_ids'])[:20]]
+            ids = browsing_refs.kept(db, ids)  # never the owner's browsing: the agent's brief reads these too
         # The reviewer lists the event that matters first; newest-first put side context on top.
-        return self.event_views(json.loads(row['event_ids'])[:20])[:5]
+        return self.event_views(ids)[:5]

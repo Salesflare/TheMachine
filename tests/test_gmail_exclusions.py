@@ -11,6 +11,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 assistant = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(assistant)
+from machine.store import browsing_refs  # noqa: E402
 WORK = {'id': 'work-gmail', 'email': 'owner@example.com', 'excluded_terms': ['zq7wx']}
 
 
@@ -94,6 +95,7 @@ class GmailExclusions(unittest.TestCase):
         with self.store.connect() as db:
             for trigger in ['search_insert', 'search_update', 'search_delete']:
                 db.execute('DROP TRIGGER ' + trigger)
+            browsing_refs.drop(db)  # newer than this schema
             schema = db.execute("SELECT sql FROM sqlite_master WHERE name='events'").fetchone()[0]
             db.execute(schema.replace('"events"', 'events_legacy').replace('CREATE TABLE events(', 'CREATE TABLE events_legacy(').replace(' AUTOINCREMENT', ''))
             db.execute('DROP TABLE events')

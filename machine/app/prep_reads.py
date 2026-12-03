@@ -18,6 +18,7 @@ import threading
 import time
 
 from mail_senders import recipients, to_people
+from machine.store import browsing_refs
 from machine.store.review import local_when
 from machine.text import clamp
 
@@ -70,7 +71,7 @@ def review_brief(db, suggestion_id):
         return ''
     row = dict(row)
     try:
-        ids = [int(i) for i in json.loads(row.get('event_ids') or '[]')][:SOURCES]
+        ids = [int(i) for i in browsing_refs.kept(db, json.loads(row.get('event_ids') or '[]'))][:SOURCES]  # never the owner's browsing
     except (TypeError, ValueError):
         ids = []
     found = {r['id']: r for r in db.execute(

@@ -40,7 +40,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, decision_rows, review_whys, send_later, todo_moves
-from machine.store import action_outcomes, list_refs, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, list_refs, proposals, row_sides, schema_version
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
@@ -700,10 +700,16 @@ class StoreCore:
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
+            browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)
             corrections.drop_quotes(db)
+        with self.connect() as db:
+            left = browsing_refs.legacy(db)
+        if left:  # kept before the rule: readers leave it out; counted for the error reports, never rewritten
+            LOG.warning('Legacy browsing references: %d', left)
+            self.record_error('service', 'OwnerError', f'legacy browsing references: {left}', 'machine/store/browsing_refs.py', 'legacy')
         restored = self.restore_ahead_blockers()
         if restored:
             LOG.info('Showed the blocker again on %d prepared-ahead to-do(s)', restored)
@@ -840,8 +846,10 @@ class StoreCore:
                 migration = re.sub(r'^CREATE TABLE\s+"?events"?', 'CREATE TABLE events_monotonic', schema, count=1)
                 db.execute(migration.replace('id INTEGER PRIMARY KEY,', 'id INTEGER PRIMARY KEY AUTOINCREMENT,', 1))
                 db.execute('INSERT INTO events_monotonic SELECT * FROM events')
+                browsing_refs.drop(db)  # they read events: a rename with them in place fails
                 db.execute('DROP TABLE events')
                 db.execute('ALTER TABLE events_monotonic RENAME TO events')
+                browsing_refs.ensure(db)
                 db.execute('CREATE INDEX events_pending ON events(analyzed_version,version)')
                 db.execute('CREATE INDEX events_account_time ON events(account_id,occurred_at)')
                 db.execute('''CREATE TRIGGER search_insert AFTER INSERT ON events BEGIN

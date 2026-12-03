@@ -43,7 +43,7 @@ from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import row_sides
+from machine.store import browsing_refs, row_sides
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -597,7 +597,8 @@ class AiApp:
             if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()) \
                     or not self.ai_visible(r['account_ids'], ids, want, r['area']):
                 raise ValueError('No such to-do here')
-            events = [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20]
+            # never the owner's browsing (browsing_refs), not even as a kind and a time
+            events = browsing_refs.kept(db, [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20])
             rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
                               events).fetchall()
             rules = self.ai_rules(db, connection, ids, want)

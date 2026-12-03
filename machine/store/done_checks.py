@@ -39,7 +39,7 @@ import i18n
 from connectors import web_page
 from machine import todo_states
 from machine.text import encoded
-from machine.store import decision_rows, outcomes
+from machine.store import browsing_refs, decision_rows, outcomes
 from timeutil import local_tz
 
 KIND = 'page'
@@ -84,7 +84,7 @@ def evidence_texts(db, suggestion_id):
     if not row:
         return []
     try:
-        ids = [int(i) for i in json.loads(row['event_ids'] or '[]')][:50]
+        ids = [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))][:50]  # never a page from the owner's browsing
     except (TypeError, ValueError):
         ids = []
     texts = [row['owner_words'] or '']

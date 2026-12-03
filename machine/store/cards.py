@@ -25,6 +25,7 @@ from machine.config import LOG
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_owned, expiry_moment
 from machine.kinds import KINDS
+from machine.store import browsing_refs
 from machine.sources.connectors import connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
@@ -583,6 +584,7 @@ class CardsStore:
             rows = db.execute('SELECT id,account_id,kind,occurred_at,ingested_at,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' for _ in event_ids) + ')', event_ids).fetchall()
             if {r['id'] for r in rows} != set(event_ids):
                 raise OwnerError('Every evidence event must exist and be live')
+            browsing_refs.refuse(db, event_ids)
             expiry = expiry_moment(expires_at, expires_what, sorted(rows, key=lambda r: event_ids.index(r["id"]))) \
                 if expires_at is not None or expires_what is not None else None
             if all(r['kind'] == 'calendar.event' and not calendar_owned(json.loads(r['metadata'])) for r in rows):
@@ -759,7 +761,7 @@ class CardsStore:
         stamp, sid = now(), card['id']
         # The review's title; while the owner's own title holds (a rename) it waits in title_suggested for Reset.
         suggested, title = title, current_title(card, title)
-        old_ids = json.loads(card['event_ids'] or '[]')
+        old_ids = browsing_refs.kept(db, json.loads(card['event_ids'] or '[]'))  # one kept before the rule goes; a new one is refused
         ids = [*event_ids, *[i for i in old_ids if i not in event_ids]]  # the newest evidence leads the source line
         evidence = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
         accounts = sorted(set(json.loads(card['account_ids'] or '[]')) | {r['account_id'] for r in rows})
@@ -1177,7 +1179,7 @@ class CardsStore:
             asked = json.loads(row['use_events'] or '[]') if row['prep'] == 'blocked' and not row['error'] else []
             if not asked or row['status'] not in todo_states.RUN_CAN_ASK:  # pending: a prepared-ahead run's blocker
                 raise OwnerError('Nothing is waiting for that on this to-do')
-            live = [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(asked)) + ')', asked)]
+            live = browsing_refs.kept(db, [r['id'] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(asked)) + ')', asked)])
             if not live:
                 raise OwnerError('Those messages are gone')
             view = use_view(db, encoded(live))

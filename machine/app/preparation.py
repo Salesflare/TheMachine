@@ -66,6 +66,7 @@ import todo_areas
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine.store import browsing_refs
 from machine.dashboard_link import dashboard_link
 
 
@@ -162,7 +163,7 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
 def card_sources(db, suggestion_id):
     """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    ids = [int(i) for i in json.loads(row['event_ids'] or '[]')][:20] if row else []
+    ids = [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))][:20] if row else []  # never the owner's browsing
     where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
