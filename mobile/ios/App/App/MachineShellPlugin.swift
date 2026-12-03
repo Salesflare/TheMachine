@@ -29,8 +29,8 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
     ]
 
-    static let hosted = "app.themachine.computer"
-    static let zone = "themachine.computer"
+    static let hosted = MachineAddress.hosted
+    static let zone = MachineAddress.zone
     static let scheme = "computer.themachine.app"
     static let appGroup = "group.computer.themachine.app"
     private let store = UserDefaults.standard
@@ -130,51 +130,13 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
 
     // MARK: which pages the WebView opens
 
-    static func label(_ s: Substring) -> Bool {
-        s.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil
-    }
-
-    static func hostedHost(_ host: String?) -> Bool {
-        guard let host = host, host.hasSuffix("." + hosted) else { return false }
-        let name = host.dropLast(hosted.count + 1)
-        return !name.contains(".") && label(name)
-    }
-
-    static func tailnetHost(_ host: String?) -> Bool {
-        guard let host = host, host.hasSuffix(".ts.net") else { return false }
-        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
-        return parts.count >= 4 && parts.allSatisfy(label)
-    }
-
-    /// A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
-    /// so never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through
-    /// sign-in, and the rest are the cloud's or a tenant's (<name>.mcp.themachine.computer). Same as www/machine-url.js.
-    static func ownHost(_ host: String?) -> Bool {
-        guard let host = host else { return false }
-        if host.hasSuffix(".ts.net") { return tailnetHost(host) }
-        guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }
-        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count >= 2, let top = parts.last, top.range(of: "^[a-z]{2,63}$", options: .regularExpression) != nil else { return false }
-        return parts.allSatisfy(label)
-    }
-
-    /// A self-hosted Machine's default port; besides it only 443.
-    static let ownPort = 8443
-
-    /// A Machine address the app may save: https and no user, a hosted Machine's root on 443, or a self-hosted one
-    /// (ownHost) on 443 or 8443. No other port.
-    static func normalMachine(_ text: String?) -> String? {
-        guard let text = text, let u = URLComponents(string: text), u.scheme == "https", u.user == nil,
-              let host = u.host?.lowercased() else { return nil }
-        let port = u.port ?? 443
-        if hostedHost(host) { return port == 443 ? "https://\(host)/" : nil }
-        guard ownHost(host), port == 443 || port == ownPort else { return nil }
-        let authority = port == ownPort ? "\(host):\(ownPort)" : host
-        var path = u.percentEncodedPath.isEmpty ? "/" : u.percentEncodedPath
-        if !path.hasSuffix("/") { path += "/" }
-        guard path.range(of: "^/(?:[A-Za-z0-9._~-]+/)*$", options: .regularExpression) != nil else { return nil }
-        return "https://\(authority)\(path)"
-    }
+    // The address checks are the notification extension's too (Shared/MachineNotice.swift MachineAddress)
+    static func label(_ s: Substring) -> Bool { MachineAddress.label(s) }
+    static func hostedHost(_ host: String?) -> Bool { MachineAddress.hostedHost(host) }
+    static func tailnetHost(_ host: String?) -> Bool { MachineAddress.tailnetHost(host) }
+    static func ownHost(_ host: String?) -> Bool { MachineAddress.ownHost(host) }
+    static let ownPort = MachineAddress.ownPort
+    static func normalMachine(_ text: String?) -> String? { MachineAddress.normalMachine(text) }
 
     private var machine: String? { MachineShellPlugin.normalMachine(store.string(forKey: "machine")) }
 

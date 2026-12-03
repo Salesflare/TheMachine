@@ -394,7 +394,7 @@ class MobileShellTest(unittest.TestCase):
 
     def test_native_sides_agree(self):
         java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
-        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text() + (MOBILE / 'ios/App/Shared/MachineNotice.swift').read_text()  # MachineAddress: the app's and the extension's
         js = (MOBILE / 'www/app.js').read_text()
         methods = sorted(set(re.findall(r'shell\.(\w+)\(', js)))
         self.assertGreater(len(methods), 4, 'the calls app.js makes')
@@ -426,7 +426,7 @@ class MobileShellTest(unittest.TestCase):
     def test_native_sides_take_only_443_and_8443(self):
         # The JavaScript side is tested in mobile/tests; the native checks must allow the same two ports, no others.
         java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
-        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text() + (MOBILE / 'ios/App/Shared/MachineNotice.swift').read_text()  # MachineAddress: the app's and the extension's
         self.assertIn('static final int OWN_PORT = 8443;', java)
         self.assertIn('(port != 443 && port != OWN_PORT)) return null;', java)
         self.assertIn('static let ownPort = 8443', swift)
@@ -439,7 +439,7 @@ class MobileShellTest(unittest.TestCase):
         # www/machine-url.js (ownHost), its JVM test (android/app/src/test), and a manifest check before it is saved
         # that follows no redirects (www/app.js check, machine-url.js isMachine).
         java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
-        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text() + (MOBILE / 'ios/App/Shared/MachineNotice.swift').read_text()  # MachineAddress: the app's and the extension's
         js = (MOBILE / 'www/machine-url.js').read_text()
         self.assertIn('if (!ownHost(host) || (port != 443 && port != OWN_PORT)) return null;', java)
         self.assertIn('guard ownHost(host), port == 443 || port == ownPort else { return nil }', swift)
@@ -526,6 +526,25 @@ class IOSNotifications(unittest.TestCase):
         plugin = (self.IOS / 'App/MachineShellPlugin.swift').read_text()
         for call in ('MachineActions.shared.install()', 'MachineNotice.sweep()', 'MachineNotice.forget()', 'keepSignIn(saved)', '"fetch": true'):
             self.assertIn(call, plugin)
+
+    def test_a_refused_saved_address_gets_no_request(self):
+        # An older build may have kept a tenant's address (under themachine.computer) and its cookies in the app group's
+        # keychain. The extension, Siri and the buttons read it through saved(), which takes only an address the app's
+        # own check (MachineAddress, shared) still takes as it is: otherwise no request is built and no cookie sent.
+        shared = (self.IOS / 'Shared/MachineNotice.swift').read_text()
+        saved = shared[shared.index('static func saved()'):shared.index('static func forget()')]
+        self.assertIn('MachineAddress.normalMachine(machine) == machine else { return nil }', saved)
+        self.assertNotIn('hasPrefix("https://")', saved)
+        self.assertIn('guard MachineAddress.normalMachine(machine) == machine else { return forget() }', shared)
+        call = shared[shared.index('private static func call('):shared.index('/// An action on the owner')]
+        self.assertIn('guard let s = saved(), let url = URL(string: s.machine + path)', call)
+        self.assertLess(call.index('saved()'), call.index('Cookie'))
+        self.assertIn('guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }', shared)
+        plugin = (self.IOS / 'App/MachineShellPlugin.swift').read_text()
+        self.assertIn('static func normalMachine(_ text: String?) -> String? { MachineAddress.normalMachine(text) }', plugin)
+        self.assertNotIn('!host.hasSuffix("." + zone)', plugin)  # one check, not two copies
+        siri = (self.IOS / 'App/MachineSiri.swift').read_text()
+        self.assertIn('MachineNotice.saved() != nil', siri)
 
     def test_ios_never_stays_blank_after_sleep(self):
         # The page's process ended or hangs after the computer or phone slept: the WebView stays white until the app is
