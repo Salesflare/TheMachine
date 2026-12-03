@@ -1201,6 +1201,14 @@ class ModelResets(unittest.TestCase):
         self.assertTrue(status['limit_reached'])
         self.assertIsNone(status['reset_setup'])  # a self-hosted Machine: only ChatGPT's own page
 
+    def test_included_ai_is_not_limited_by_the_chatgpt_sign_in_beside_it(self):
+        """Included AI runs the main model while the ChatGPT sign-in is still there, full: neither its windows nor its
+        "no ordinary usage" say Included AI's limit is reached."""
+        Path(self.config['openclaw_config']).write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'included/gpt-6-luna'}}}}))
+        usage = machine_model_usage.model_usage({}, reply=self.reply)
+        status = machine_model_usage.model_status(self.config, self.reply, usage, {'available': 0, 'credits': [], 'allowed': False})
+        self.assertEqual((status['provider'], status['windows'], status['limit_reached'], status['limit_resets_at']), ('included', [], False, None))
+
     def test_a_hosted_machine_without_the_same_codex_sign_in_links_to_its_setup_page(self):
         """OpenClaw's sign-in can't be handed to the Codex CLI: a hosted Machine's resets need the Codex CLI's own
         sign-in, on its setup page's Codex step. Once it is the same account, it reads them like any other."""

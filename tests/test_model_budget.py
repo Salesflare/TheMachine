@@ -442,6 +442,53 @@ class ProviderIsolation(unittest.TestCase):
         with patch_everywhere(a, 'openclaw_model', return_value='claude-cli/opus'):
             self.assertTrue(app.background_pause(owner=True)['limited'])
 
+    def test_the_first_looks_next_batch_reads_the_usage_unless_it_was_just_read(self):
+        """The usage the batch that just ended used decides the next one: read again unless under USAGE_FRESH seconds old,
+        so the first look's 60% stop and 85% pause see it. A failed reading keeps the last one."""
+        app = object.__new__(a.App); app.config = {}
+        reads = []
+        reply = {'providers': [{'provider': 'openai-codex', 'windows': [{'label': '5h', 'usedPercent': 90}]}]}
+
+        def read():
+            reads.append(1)
+            app.model_usage_read_at = time.monotonic()
+            return reply
+        app.read_model_usage = read
+        self.assertEqual(app.fresh_usage(), reply)  # never read yet
+        self.assertIsNone(app.fresh_usage())  # just read: not again
+        app.model_usage_read_at = time.monotonic() - model_pacing.USAGE_FRESH - 1
+        self.assertEqual(app.fresh_usage(), reply)
+        self.assertEqual(len(reads), 2)
+        app.model_usage_read_at = -1e9
+        app.read_model_usage = lambda: (_ for _ in ()).throw(OSError())
+        self.assertIsNone(app.fresh_usage())
+        with patch.object(model_pacing, 'usage_status', return_value=None):  # the real reader stamps only a reading
+            del app.read_model_usage
+            app.model_usage_read_at = -1e9
+            self.assertIsNone(app.fresh_usage())
+            self.assertEqual(app.model_usage_read_at, -1e9)
+
+    def test_included_ai_is_never_held_by_a_full_sign_in_still_connected(self):
+        """Switched to Included AI after the ChatGPT plan's limit: the plan's full 5-hour window (OpenClaw still reports
+        it) holds nothing, and the limit the ChatGPT run hit doesn't either. Back on ChatGPT, both hold again."""
+        full = [{'provider': 'openai-codex', 'windows': [{'label': '5h', 'used': 100, 'reset': time.time() + 3600}]}]
+        self.assertEqual(b.for_model(full, 'included/gpt-6-luna'), [])
+        self.assertEqual(b.for_model(full, 'other-provider/model'), full)  # an unknown provider still keeps all of it
+        app = object.__new__(a.App); app.config = {}; app.model_usage = full
+        app.usage_limit = {'provider': 'openai', 'until': time.time() + 3600}
+        app.plan_read_at = time.monotonic()
+        app.pacing = None
+        with patch_everywhere(a, 'openclaw_model', return_value='included/gpt-6-luna'), patch.object(app, 'fallback_covers', return_value=None):
+            self.assertIsNone(app.background_pause(owner=True))
+            self.assertIsNone(app.background_pause(first=True))
+            self.assertIsNone(app.model_pause())
+            self.assertFalse(app.plan_full())
+            receipt = {'status': 'error', 'error': 'rate_limited'}  # Included AI's own per-minute limit stays what it is
+            self.assertIsNone(app.note_usage_limit(receipt))
+            self.assertEqual(receipt['error'], 'rate_limited')
+        with patch_everywhere(a, 'openclaw_model', return_value='openai/gpt-6-astra'), patch.object(app, 'fallback_covers', return_value=None):
+            self.assertTrue(app.background_pause(owner=True)['limited'])
+
 
 if __name__ == '__main__':
     unittest.main()

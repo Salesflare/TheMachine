@@ -200,12 +200,14 @@ class FirstReviewDig(unittest.TestCase):
                 return len(waits) > 2
         self.app.stop = Stop()
         results = iter(['ok', 'admitted', 'running'])
-        self.app.review_step = lambda: steps.append(1) or next(results)
+        self.app.review_step = lambda: steps.append('step') or next(results)
+        self.app.fresh_usage = lambda: steps.append('usage')
         for name in ('profile_step', 'first_profile_step', 'orgs_backfill_step', 'share_history_step', 'recap_step'):
             setattr(self.app, name, lambda name=name: others.append(name))
         self.app.review_worker()
         self.assertEqual(waits[:2], [a.FIRST_LOOK_TICK_SECONDS] * 2)
-        self.assertEqual(len(steps), 3)  # a batch ended: the next one started in the same round, then checked a tick later
+        # a batch ended: the usage read again, the next one started in the same round, then checked a tick later
+        self.assertEqual(steps, ['step', 'usage', 'step', 'step'])
         self.assertEqual(others.count('profile_step'), 1)  # the other steps keep their own 15 s
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'cards')", (a.now(),))
