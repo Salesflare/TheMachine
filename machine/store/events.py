@@ -39,7 +39,7 @@ from machine import kinds as event_kinds
 from machine.text import encoded, in_order, same_text
 import meeting_notes
 import message_seal
-from sources import NOT_SET_UP, transient
+from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 import verified_sender
 from machine.owner_error import OwnerError
@@ -776,9 +776,13 @@ class EventsStore:
                 # A rate limit, the service's own 503 or a dropped connection is the service or the network saying
                 # "later": the sync waits and reads on. Only one that keeps a source from reading for a long run of
                 # tries is worth a report; a sign-in or permission error (401, 403) is reported at once.
-                row = db.execute('SELECT failures FROM checkpoints WHERE account_id=?', (account,)).fetchone()
+                # A mirror the owner must link again (OWNER_STOPS) fails every round until they do: reported once when
+                # it starts, not every round (a Signal link Signal ended reported every 5 minutes, 2026-12-04).
+                row = db.execute('SELECT failures,error FROM checkpoints WHERE account_id=?', (account,)).fetchone()
                 streak = (row[0] if row and row[0] else 0) + 1
                 if not service_name or (transient(error) and streak < TRANSIENT_REPORT_AFTER):
+                    pass
+                elif getattr(error, 'category', None) in OWNER_STOPS and row and row[1] == str(error):
                     pass
                 elif service_name == 'own' or service_name.startswith('own:'):
                     error_feed.record(db, 'sync', type(error).__name__, error_feed.own_message(error), 'sync', 'own',

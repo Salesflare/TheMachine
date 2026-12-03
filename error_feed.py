@@ -16,7 +16,8 @@ passed on by the page), failed API calls the dashboard saw (source api: the endp
 timeout, never the query or what was sent), failed reviews, preparations and coding-agent jobs (their error codes), syncs that
 fail (the source's service and the error type; an owner's own connector as sync:own:<service> with its error's label,
 own_message) and the AI's check when it fails (ModelCheckFailed, machine/app/first_look.py). Not the owner's own states:
-a usage limit, or a sign-in to the AI that lapsed (preparation_state.SIGNIN_REASONS, claude_signin.said_signed_out).
+a usage limit, or a sign-in to the AI that lapsed (preparation_state.SIGNIN_REASONS, claude_signin.said_signed_out). A
+chat app the owner must link again (sources.OWNER_STOPS) is counted once each time it stops, not at every sync.
 
 Locally deduplicated by signature (a repeat only counts), at most MAX_SIGNATURES kept, at most BATCH sent at a time and
 SEND_EVERY apart, DAY_CAP a day; what was sent goes again only when its count grew. Kept 30 days. Sent over the Network

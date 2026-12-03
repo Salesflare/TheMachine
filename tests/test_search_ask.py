@@ -1103,6 +1103,8 @@ class OwnConnections(unittest.TestCase):
         stops = (root / 'dashboard' / 'todos-cards.js').read_text(encoding='utf-8')
         stops = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'TELEGRAM_STOP=\{(.*?)\}', stops)[1]))
         self.assertEqual({k: word(lambda text: text) for k, word in ask_connections.STOPS.items()}, stops)
+        import sources
+        self.assertEqual(set(ask_connections.STOPS), set(sources.OWNER_STOPS))  # the stops the error reports count once
 
     def test_an_unknown_person_is_said_simply(self):
         prompt = self.about('what did Zephyr Quill say about the pilot?', person='Zephyr Quill', about='pilot')
