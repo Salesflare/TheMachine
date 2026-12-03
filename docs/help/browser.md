@@ -44,13 +44,23 @@ Nothing in your browser. It only reads your history.
 
 ## Connect it
 
-1. Install The Machine's browser extension in Chrome, Edge or Firefox. Its first page says what it reads. Nothing is read until you agree, and only then does it ask your browser for access to your history.
+1. Install The Machine's browser extension in Chrome, Edge or Firefox (until it's in the store, see "Before it's in the store" below). Its first page says what it reads. Nothing is read until you agree, and only then does it ask your browser for access to your history.
 2. In the dashboard, open **Connections**, then **Other**, and pick Browser history. It shows your Machine's address and a code.
 3. In the extension, enter the address and the code. The code works for 10 minutes, once.
 
 The extension shows which Machine your history will go to before you connect. A browser sends to one Machine. To switch, disconnect first.
 
 A Machine on your own computer needs an `https` address. The extension asks for access to that address when you connect.
+
+## Before it's in the store
+
+Until the extension is in the Chrome Web Store, load it by hand in Chrome or Edge:
+
+1. Download `the-machine-browser-extension-<version>.zip` from the newest release on [GitHub](https://github.com/Salesflare/TheMachine/releases), and unzip it.
+2. Open `chrome://extensions` (in Edge, `edge://extensions`) and turn on Developer mode.
+3. Click Load unpacked and pick the unzipped folder.
+
+It won't update by itself, so switch to the store version once it's out. Firefox only installs signed extensions, so there it comes from the store only.
 
 ## In the extension
 

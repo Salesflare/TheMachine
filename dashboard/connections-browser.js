@@ -12,7 +12,7 @@ function browserBody(back,s){const card=browserCard(),live=card?.browsers||[];
  const fresh=browserCode&&Date.now()-browserCode.at<(browserCode.expires_in||600)*1000-30e3;
  if(!fresh){browserAsk();return html`<p class="muted">${t('Making a code…')}</p><div class="actions">${back}</div>`}
  return html`${live.length?html`<p class="note sent-ok">${t('Connected: {}',live.map(b=>b.label).join(', '))}</p>`:''}
-<ol class="browser-steps"><li>${t('Install The Machine’s browser extension.')}</li><li>${t('In the extension, enter this address and code:')}</li></ol>
+<ol class="browser-steps"><li><a href="https://themachine.computer/help/browser#before-it-s-in-the-store" target="_blank" rel="noopener">${t('Install The Machine’s browser extension.')}</a></li><li>${t('In the extension, enter this address and code:')}</li></ol>
 ${browserCode.address?html`<p class="browser-address" translate="no">${browserCode.address}</p>`:''}<p class="browser-code" translate="no">${browserCode.code}</p>
 <div class="actions browser-actions"><button type="button" data-copy-command="${browserCode.code}">${t('Copy code')}</button>${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}${back}</div>
 <p class="muted">${t('It works for 10 minutes, once. Personal by default: switch it to Work on its card.')}</p>`}

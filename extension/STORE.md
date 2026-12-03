@@ -13,6 +13,9 @@ cd extension && npm test && npm run package
 `dist/the-machine-browser-history-firefox-<version>.zip` (`manifest.firefox.json` as its `manifest.json`). The code is
 plain and unminified, with no build step, no remote code and no `eval`, so the zip is the source.
 
+Each desktop release's GitHub release carries the Chrome and Edge zip, built from its signed tag, as
+`the-machine-browser-extension-<version>.zip` (desktop/README.md, Releases): to load unpacked until the stores list it.
+
 ## Listing
 
 - **Name:** The Machine: Browser history
