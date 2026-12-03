@@ -24,6 +24,7 @@ const ERRORS = {
 const ENDED = {
   unknown_browser: 'Your Machine no longer knows this browser. Connect it again.',
   turned_off: 'Browser history was disconnected on your Machine. Connect it again.',
+  address: "That address can't be a Machine's, so this browser was disconnected. Connect it to your Machine's address.",
 };
 
 function when(ms) {
