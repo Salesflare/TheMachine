@@ -89,11 +89,14 @@ def keep_out(db, name, kinds_in):
                f'WHEN (SELECT kind FROM events WHERE id=new.event_id) IN {kinds_in} BEGIN SELECT RAISE(IGNORE); END')
 
 
-def evidence_on(db, kinds_in, drop=False):
+def evidence_on(db, kinds, drop=False):
     """The evidence rows on a message of these kinds: counted, or (drop) deleted, which redacts what rested on them
     (proposal_evidence_gone). Returns how many."""
-    where = f'FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN {kinds_in})'
-    return db.execute('DELETE ' + where).rowcount if drop else db.execute('SELECT count(*) ' + where).fetchone()[0]
+    if drop:
+        return db.execute('DELETE FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN '
+                          '(SELECT value FROM json_each(?)))', (json.dumps(list(kinds)),)).rowcount
+    return db.execute('SELECT count(*) FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN '
+                      '(SELECT value FROM json_each(?)))', (json.dumps(list(kinds)),)).fetchone()[0]
 
 
 def on(db):

@@ -18,7 +18,8 @@ import re
 from machine.kinds import BROWSING, BROWSING_REFUSED
 from machine.owner_error import OwnerError
 
-assert all(re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in BROWSING)  # written into the triggers below as they are
+if not all(re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in BROWSING):  # written into the triggers below as they are
+    raise ValueError('A browsing kind the triggers cannot hold')
 _IN = '(' + ','.join(f"'{k}'" for k in BROWSING) + ')'
 _LIST = ("EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(new.{col}) THEN new.{col} ELSE '[]' END) j "
          "JOIN events e ON e.id=j.value WHERE e.kind IN " + _IN + ")")
@@ -55,8 +56,8 @@ def ids(db, event_ids):
     found = sorted(set(_numbers(event_ids)))
     if not found:
         return set()
-    marks = ','.join('?' * len(found))
-    return {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN ({marks}) AND kind IN {_IN}', found)}
+    return {r[0] for r in db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) '
+                                     'AND kind IN (SELECT value FROM json_each(?))', (json.dumps(found), json.dumps(list(BROWSING))))}
 
 
 def kept(db, event_ids):
@@ -86,6 +87,12 @@ def ensure(db):
     proposals.keep_out(db, EVIDENCE_TRIGGER, _IN)
 
 
+def drop(db):
+    """Takes the triggers away, for a rebuild of the events table they read (ensure puts them back)."""
+    for name in TRIGGER_NAMES:
+        db.execute(f'DROP TRIGGER IF EXISTS {name}')
+
+
 FOUND = {  # what unlink changes, counted first: whether a copy of the database is due
     'suggestions': f'SELECT count(DISTINCT suggestion_id) FROM ref_suggestion_events WHERE ref IN (SELECT id FROM events WHERE kind IN {_IN})',
     'card_uses': f'SELECT count(DISTINCT decision_id) FROM ref_card_use_events WHERE ref IN (SELECT id FROM events WHERE kind IN {_IN})',
@@ -107,25 +114,29 @@ def found(db):
             if n:
                 out[table] = n
     from machine.store import proposals
-    if proposals.evidence_on(db, _IN):
-        out['kept versions'] = proposals.evidence_on(db, _IN)
+    if proposals.evidence_on(db, BROWSING):
+        out['kept versions'] = proposals.evidence_on(db, BROWSING)
     return out
 
 
-def _lists(db, table, keys, browsing):
+_LISTS = {table: (f'SELECT rowid,event_ids FROM {table} WHERE event_ids IS NOT NULL', f'UPDATE {table} SET event_ids=? WHERE rowid=?')
+          for table in ('suggestions', 'card_uses', 'graph_unnamed', 'board_backfill_asks')}  # fixed names only
+
+
+def _lists(db, table, browsing):
     """Every list of this table that holds browsing, written again without it."""
-    rows = db.execute(f"SELECT {','.join(keys)},event_ids FROM {table} WHERE event_ids IS NOT NULL").fetchall()
+    read, write = _LISTS[table]
     changed = 0
-    for row in rows:
+    for rowid, value in db.execute(read).fetchall():
         try:
-            listed = json.loads(row['event_ids'])
+            listed = json.loads(value)
         except (TypeError, ValueError):
             continue
         if not isinstance(listed, list):
             continue
         left = [e for e in listed if not (isinstance(e, int) and not isinstance(e, bool) and e in browsing)]
         if len(left) != len(listed):
-            db.execute(f"UPDATE {table} SET event_ids=? WHERE {' AND '.join(k + '=?' for k in keys)}", (json.dumps(left), *[row[k] for k in keys]))
+            db.execute(write, (json.dumps(left), rowid))
             changed += 1
     return changed
 
@@ -133,21 +144,20 @@ def _lists(db, table, keys, browsing):
 def unlink(db):
     """Once: every stored reference to the owner's browsing removed, in the caller's write. Returns {table: rows}."""
     tables = _tables(db)
-    browsing = {r[0] for r in db.execute(f'SELECT id FROM events WHERE kind IN {_IN}')}
+    browsing = {r[0] for r in db.execute('SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?))', (json.dumps(list(BROWSING)),))}
     if not browsing:
         return {}
     done = {}
-    for table, keys in (('suggestions', ['id']), ('card_uses', ['decision_id']), ('graph_unnamed', ['key']),
-                        ('board_backfill_asks', ['board_id', 'key'])):
+    for table in _LISTS:
         if table in tables:
-            done[table] = _lists(db, table, keys, browsing)
+            done[table] = _lists(db, table, browsing)
     for table in (*_LINKS, 'project_moves'):
         if table in tables:
             # a move keeps its stage; only the message (and its words) that showed it go
             done[table] = db.execute(f'UPDATE project_moves SET event_id=NULL,reason=NULL WHERE event_id IN (SELECT id FROM events WHERE kind IN {_IN})').rowcount \
                 if table == 'project_moves' else db.execute(f'DELETE FROM {table} WHERE event_id IN (SELECT id FROM events WHERE kind IN {_IN})').rowcount
     from machine.store import proposals
-    done['kept versions'] = proposals.evidence_on(db, _IN, drop=True)  # what rested on one is redacted with it
+    done['kept versions'] = proposals.evidence_on(db, BROWSING, drop=True)  # what rested on one is redacted with it
     if 'projects' in tables:
         done['projects'] = db.execute(f'UPDATE projects SET stage_event_id=NULL,stage_reason=NULL WHERE stage_event_id IN (SELECT id FROM events WHERE kind IN {_IN})').rowcount + \
             db.execute(f'UPDATE projects SET next_step_event_id=NULL WHERE next_step_event_id IN (SELECT id FROM events WHERE kind IN {_IN})').rowcount
