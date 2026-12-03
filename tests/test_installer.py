@@ -1598,6 +1598,20 @@ exit 0
         self.assertIn('Unsupported sources', result.stderr)
         self.assertEqual(self.config.read_text(), before)
 
+    def test_every_registry_source_survives_a_reinstall(self):
+        # Browser history (service 'browser') was missing from a hand-kept list, so ./install.sh refused it.
+        self.assertEqual(self.install('--no-start').returncode, 0)
+        config = json.loads(self.config.read_text())
+        config['accounts'].append({'id':'browser','service':'browser','transport':'extension','boundary':'personal'})
+        self.config.write_text(json.dumps(config))
+        result = self.install('--no-start')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('Unsupported sources', result.stderr)
+        self.assertIn('browser', [a['id'] for a in json.loads(self.config.read_text())['accounts']])
+        from machine.services import SERVICES
+        self.assertEqual({key for key, row in SERVICES.items() if row['name']} - installer.supported_services(), set())
+        self.assertNotIn('google_docs', installer.supported_services())  # a Docs connection's provider, no service of its own
+
     def test_a_self_hosted_install_updates_itself_daily_from_signed_releases_only(self):
         units = self.home / '.config/systemd/user'
         self.assertEqual(self.install('--no-start').returncode, 0)

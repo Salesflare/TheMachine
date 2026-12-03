@@ -41,7 +41,6 @@ SERVICE_LISTS = {
     'enrichment.py': 1,
     'fleet.py': 1,
     'follow_ups.py': 1,
-    'installer.py': 1,
     'machine/app/fleet.py': 1,
     'machine/app/setup_card.py': 2,
     'machine/app/workers.py': 1,

@@ -50,7 +50,7 @@ import message_seal
 import onboarding
 import openclaw_pin
 import service
-from machine import bridge_wait
+from machine import bridge_wait, services
 from machine.dashboard_link import dashboard_link
 from onboarding import CONNECTORS, expand, write_private
 
@@ -592,6 +592,14 @@ def refresh_install_paths(config, facts, paths):
     return config
 
 
+def supported_services():
+    """The services an account in config.json may name: every service in the registry (machine/services.py) that is
+    a service of its own (a name; not google_docs, a Docs connection's provider), plus connector plugins
+    (connectors/<service>.py, see docs/adding-a-source.md), so a new source is never refused on the next install."""
+    return set(services.field('name')) | {
+        p.stem for p in (ROOT / 'connectors').glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem)}
+
+
 def setup_config(interactive, facts, paths):
     if paths.config.exists():
         config = json.loads(paths.config.read_text())
@@ -611,10 +619,7 @@ def setup_config(interactive, facts, paths):
         config = new_config(answers(interactive, facts), facts, paths)
         say(f'Writing {paths.config}')
     refresh_install_paths(config, facts, paths)
-    # Built-in sources plus connector plugins (connectors/<service>.py, see docs/adding-a-source.md).
-    supported = {'gmail', 'calendar', 'outlook', 'outlook_calendar', 'imap', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange', 'slack', 'salesflare', 'android', 'whatsapp', 'telegram', 'signal', 'gateway'} | {
-        p.stem for p in (ROOT / 'connectors').glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem)}
-    unsupported = [a['id'] for a in config.get('accounts', []) if a.get('service', 'gmail') not in supported]
+    unsupported = [a['id'] for a in config.get('accounts', []) if a.get('service', 'gmail') not in supported_services()]
     if unsupported:
         raise SystemExit('Unsupported sources in existing config: ' + ', '.join(unsupported)
                          + '. Remove those accounts and unused credentials from config.json; database history is kept.')
