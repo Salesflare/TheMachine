@@ -29,7 +29,9 @@ const LINUX_CHROME='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
 // The desktop app as the Machine hands it to a browser with this User-Agent (desk.app), once per agent
 const deskFor=new Map(),desktopApp=ua=>{if(!deskFor.has(ua))deskFor.set(ua,JSON.parse(execFileSync('python3',['-c','import json,sys;from machine.delivery import desk;print(json.dumps(desk.app(sys.argv[1])))',ua||''],{cwd:new URL('..',import.meta.url)}).toString()));return deskFor.get(ua)};
 const DL='https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-';
-const DESK_FILES={windows:DL+'setup.exe',mac:DL+'mac.zip',linux:DL+'x86_64.AppImage'};
+// A Mac's is the Mac App Store (desk.APP mac_store), with its badge; the others download
+const DESK_FILES={windows:DL+'setup.exe',mac:'https://apps.apple.com/app/id6829875215',linux:DL+'x86_64.AppImage'};
+const DESK_LABEL={windows:'Download',mac:'Mac App Store',linux:'Download'};
 const STORE={published:true,ios:IOS,android:PLAY,phones:0};
 const OWN='https://machine.example.ts.net/',OWN_LINK='computer.themachine.app://connect?u='+encodeURIComponent(OWN);
 // A real code for the connect link (qr.py, as push.phone_app makes it)
@@ -93,7 +95,7 @@ try{
    // a computer (a Linux one by its User-Agent): the three systems, Linux its own
    assert.deepEqual(await desks(page),['computer','narrow'].includes(name)?['windows','mac','linux']:[],name+': desktop app');
    if(['computer','narrow'].includes(name)){
-    assert.deepEqual((await deskRows(page)).map(r=>r.slice(0,6)),[['windows','Windows',[],'Download',DESK_FILES.windows,false],['mac','Mac',[],'Download',DESK_FILES.mac,false],
+    assert.deepEqual((await deskRows(page)).map(r=>r.slice(0,6)),[['windows','Windows',[],'Download',DESK_FILES.windows,false],['mac','Mac',[],'Mac App Store',DESK_FILES.mac,false],
      ['linux','Linux',['This computer','Also a .deb and a PKGBUILD. Learn more'],'Download',DESK_FILES.linux,true]],name);
     assert.equal(await page.locator('#apps-list [data-app-desk="linux"] a.learn').getAttribute('href'),'https://themachine.computer/help/desktop-app#linux');
     for(const box of await page.locator('#apps-list [data-app-desk] a.store-badge').evaluateAll(as=>as.map(a=>a.getBoundingClientRect().toJSON())))assert.ok(box.x>=0&&box.right<=width,`${name}: Download inside the screen`)}
@@ -186,7 +188,7 @@ try{
    assert.deepEqual(await stores(page),['ios','android'],name);
    const rows=await deskRows(page);
    assert.deepEqual(rows.map(r=>[r[0],r[2],r[5]]),[['windows',mine==='windows'?MARK:[],mine==='windows'],['mac',mine==='mac'?MARK:[],mine==='mac'],['linux',mine==='linux'?[...MARK,MORE]:[MORE],mine==='linux']],name);
-   for(const r of rows){assert.equal(r[4],DESK_FILES[r[0]]);assert.equal(r[3],'Download');assert.equal(r[6],'_blank');assert.match(r[7],/noopener/)}
+   for(const r of rows){assert.equal(r[4],DESK_FILES[r[0]]);assert.equal(r[3],DESK_LABEL[r[0]]);assert.equal(r[6],'_blank');assert.match(r[7],/noopener/)}
    for(const box of await page.locator('#apps-list [data-app-desk] a.store-badge').evaluateAll(as=>as.map(a=>a.getBoundingClientRect().toJSON())))assert.ok(box.x>=0&&box.right<=width,`${name} ${width}: Download inside the screen`);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name} ${width}: no sideways scroll`);
    if(shots)await page.locator('#settings-apps').screenshot({path:`${shots}/apps-desktop-${name}-${width}-${scheme}.png`})}

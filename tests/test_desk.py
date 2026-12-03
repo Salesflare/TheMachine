@@ -310,18 +310,20 @@ class Desk(unittest.TestCase):
     def test_the_desktop_app_for_each_computer(self):
         # api/status desktop_app: every system's file, this one's, and Linux's help (three ways to install)
         file = 'https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-'
-        files = {'windows': file + 'setup.exe', 'mac': file + 'mac.zip', 'linux': file + 'x86_64.AppImage'}
+        # a Mac: the Mac App Store (the same listing as the phone app), not the zip
+        store = 'https://apps.apple.com/app/id6829875215'
+        files = {'windows': file + 'setup.exe', 'mac': store, 'linux': file + 'x86_64.AppImage'}
         help_page = 'https://themachine.computer/help/desktop-app'
         for agent, on, get in (('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'windows', files['windows']),
                                ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'mac', files['mac']),
                                ('Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', 'linux', help_page + '#linux'),
                                ('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)', None, None), ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', None, None),
                                ('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)', None, None), ('', None, None), (None, None, None)):
-            self.assertEqual(desk.app(agent), {**files, 'help': help_page, 'mac_store': '', 'on': on, 'get': get}, agent)
-        # once the Mac App Store has it: a Mac gets the store
-        with patch.dict(desk.APP, mac_store='https://apps.apple.com/app/id1'):
+            self.assertEqual(desk.app(agent), {**files, 'help': help_page, 'mac_store': store, 'on': on, 'get': get}, agent)
+        # without a store link a Mac gets the signed zip again
+        with patch.dict(desk.APP, mac_store=''):
             got = desk.app('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
-        self.assertEqual((got['mac'], got['get']), ('https://apps.apple.com/app/id1', 'https://apps.apple.com/app/id1'))
+        self.assertEqual((got['mac'], got['get']), (file + 'mac.zip', file + 'mac.zip'))
 
 
 if __name__ == '__main__':

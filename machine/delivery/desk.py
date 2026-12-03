@@ -62,11 +62,11 @@ def computer(agent):
 
 
 # Getting the desktop app: each system's file from the newest signed release on GitHub (docs/help/desktop-app.md says how
-# to install each; the site's How it works links the same files). mac_store: the Mac App Store's https link once Apple
-# approves the app; Mac then gets the store instead of the zip, with its badge in Settings, Apps.
+# to install each; the site's How it works links the same files). mac_store: the Mac App Store's listing (one with the
+# phone app); a Mac gets the store instead of the zip, with its badge in Settings, Apps. The help keeps the zip for macOS 13.
 FILE = 'https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-'
 APP = {'windows': FILE + 'setup.exe', 'mac': FILE + 'mac.zip', 'linux': FILE + 'x86_64.AppImage',
-       'help': 'https://themachine.computer/help/desktop-app', 'mac_store': ''}
+       'help': 'https://themachine.computer/help/desktop-app', 'mac_store': 'https://apps.apple.com/app/id6829875215'}
 
 
 def app(agent):

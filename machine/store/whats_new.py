@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'mac-app-store', 'date': '2026-12-03', 'weight': 1, 'title': 'The Mac app is in the Mac App Store',
+     'text': 'Get The Machine for your Mac from the Mac App Store. The store keeps it up to date.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'desktop'},
     {'id': 'search-ask-row', 'date': '2026-12-03', 'weight': 2, 'title': 'Ask straight from Search',
      'text': 'Type a question in Search and Ask is the first result. Press Enter for a short answer from your own messages.',
      'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'mail'},
