@@ -23,10 +23,24 @@ public class MachineAddressTest {
     public void aMachineOfTheirOwnIsATailnetOrItsOwnHttpsAddress() {
         assertEquals("https://machine.tail1234.ts.net/", MachineShellPlugin.normalMachine("https://machine.tail1234.ts.net"));
         assertEquals("https://machine.tail1234.ts.net:8443/assistant/", MachineShellPlugin.normalMachine("https://machine.tail1234.ts.net:8443/assistant"));
-        assertEquals("https://my.themachine.computer/", MachineShellPlugin.normalMachine("https://my.themachine.computer/"));
         assertEquals("https://desk.example.co.uk:8443/a/", MachineShellPlugin.normalMachine("https://Desk.Example.co.uk:8443/a"));
-        assertTrue(MachineShellPlugin.ownHost("my.themachine.computer"));
+        assertTrue(MachineShellPlugin.ownHost("desk.example.co.uk"));
         assertFalse(MachineShellPlugin.ownHost("sam.app.themachine.computer"));
+    }
+
+    @Test
+    public void noNameUnderTheMachineComputerButAHostedOne() {
+        // <name>.mcp.themachine.computer ends TLS on that tenant's own Machine; the rest is the cloud's
+        String[] bad = {
+            "https://sam.mcp.themachine.computer/", "https://sam.mcp.themachine.computer:8443/assistant/",
+            "https://mcp.themachine.computer/", "https://network.themachine.computer/", "https://my.themachine.computer/",
+            "https://a.b.themachine.computer/", "https://themachine.computer/", "https://www.themachine.computer/",
+        };
+        for (String url : bad) assertNull(url, MachineShellPlugin.normalMachine(url));
+        assertFalse(MachineShellPlugin.ownHost("sam.mcp.themachine.computer"));
+        assertFalse(MachineShellPlugin.ownHost("themachine.computer"));
+        assertTrue(MachineShellPlugin.ownHost("themachine.computer.example.net"));
+        assertEquals("https://sam.app.themachine.computer/", MachineShellPlugin.normalMachine("https://sam.app.themachine.computer/"));
     }
 
     @Test

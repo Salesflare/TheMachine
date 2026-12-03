@@ -51,6 +51,7 @@ enum MachineNotice {
     }
 
     static func save(machine: String, cookies: String) {
+        guard MachineAddress.normalMachine(machine) == machine else { return forget() }  // a refused address keeps no sign-in
         guard let data = try? JSONSerialization.data(withJSONObject: ["machine": machine, "cookies": cookies]) else { return }
         if let old = saved(), old.machine == machine, old.cookies == cookies { return }
         SecItemDelete(query() as CFDictionary)
@@ -67,7 +68,7 @@ enum MachineNotice {
         var found: CFTypeRef?
         guard SecItemCopyMatching(item as CFDictionary, &found) == errSecSuccess, let data = found as? Data,
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-              let machine = o["machine"], machine.hasPrefix("https://"), machine.hasSuffix("/") else { return nil }
+              let machine = o["machine"], MachineAddress.normalMachine(machine) == machine else { return nil }  // refused: no request, no cookies
         return (machine, o["cookies"] ?? "")
     }
 
@@ -220,5 +221,59 @@ enum MachineNotice {
                 fetch(tag) { notice in if notice?.gone == true { clear(tag) } }
             }
         }
+    }
+}
+
+/// Which Machine addresses the app opens and keeps a sign-in for, shared by the app (MachineShellPlugin.swift) and
+/// the Notification Service extension, so a saved address the app refuses (one under themachine.computer but a
+/// hosted dashboard, saved by an older build) never gets a request, nor the kept cookies. Same as www/machine-url.js.
+enum MachineAddress {
+    static let hosted = "app.themachine.computer"
+    static let zone = "themachine.computer"
+
+    static func label(_ s: Substring) -> Bool {
+        s.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil
+    }
+
+    static func hostedHost(_ host: String?) -> Bool {
+        guard let host = host, host.hasSuffix("." + hosted) else { return false }
+        let name = host.dropLast(hosted.count + 1)
+        return !name.contains(".") && label(name)
+    }
+
+    static func tailnetHost(_ host: String?) -> Bool {
+        guard let host = host, host.hasSuffix(".ts.net") else { return false }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count >= 4 && parts.allSatisfy(label)
+    }
+
+    /// A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
+    /// so never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through
+    /// sign-in, and the rest are the cloud's or a tenant's (<name>.mcp.themachine.computer). Same as www/machine-url.js.
+    static func ownHost(_ host: String?) -> Bool {
+        guard let host = host else { return false }
+        if host.hasSuffix(".ts.net") { return tailnetHost(host) }
+        guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count >= 2, let top = parts.last, top.range(of: "^[a-z]{2,63}$", options: .regularExpression) != nil else { return false }
+        return parts.allSatisfy(label)
+    }
+
+    /// A self-hosted Machine's default port; besides it only 443.
+    static let ownPort = 8443
+
+    /// A Machine address the app may save: https and no user, a hosted Machine's root on 443, or a self-hosted one
+    /// (ownHost) on 443 or 8443. No other port.
+    static func normalMachine(_ text: String?) -> String? {
+        guard let text = text, let u = URLComponents(string: text), u.scheme == "https", u.user == nil,
+              let host = u.host?.lowercased() else { return nil }
+        let port = u.port ?? 443
+        if hostedHost(host) { return port == 443 ? "https://\(host)/" : nil }
+        guard ownHost(host), port == 443 || port == ownPort else { return nil }
+        let authority = port == ownPort ? "\(host):\(ownPort)" : host
+        var path = u.percentEncodedPath.isEmpty ? "/" : u.percentEncodedPath
+        if !path.hasSuffix("/") { path += "/" }
+        guard path.range(of: "^/(?:[A-Za-z0-9._~-]+/)*$", options: .regularExpression) != nil else { return nil }
+        return "https://\(authority)\(path)"
     }
 }
