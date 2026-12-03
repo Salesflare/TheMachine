@@ -201,6 +201,7 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
         load_recurring(store, config, base)
         if not fresh:  # a fresh Machine has no routines yet: the page's empty state
             load_routines(store, base)
+            load_devices(store, base)
         if 'notes' in states:  # never part of `all`: the site's demo is recorded from `all` and shows no notes to bring in
             load_notes(store, config, directory)
         if not fresh:  # a fresh Machine has no profile yet
@@ -562,6 +563,16 @@ def load_outdated(store, base):
                                                          'why': 'You sent your booking link instead, three times.'}, {'keys': keys})
         learning_loop.mark_outdated(db, 'sandbox-tune', {'target': fact, 'by': newer,
                                                          'why': 'A newer fact says Thibault handles them.'}, {'keys': keys})
+
+
+def load_devices(store, base):
+    """An owner in use has the apps: a phone with the mobile app (only its row: its token lives with the control plane,
+    so nothing is ever woken) and the desktop app, which has looked once. Settings, Notifications then has a Phone and a
+    Desktop column to switch, and the setup to-do's two app rows are done."""
+    import notify
+    with store.connect() as db:
+        notify.app_device_add(db, 'sandbox-phone', 'fcm', 'Pixel 10 Pro', stamp(9 * 24 * 60, base))
+    store.note_desktop_app()
 
 
 def load_share(db):
