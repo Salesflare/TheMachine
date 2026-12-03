@@ -4,31 +4,43 @@ area: connections
 summary: Inicia sesión con ChatGPT para usar tu Machine con tu plan de ChatGPT e importar tus habilidades de ChatGPT.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT
-translated: fc97be60c0b68336
+site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Use Included AI
+translated: 91ad22266718bf77
 ---
 ## Para qué sirve
 
-Inicia sesión con ChatGPT y tu Machine leerá y redactará con ChatGPT usando tu propio plan. The Machine no tiene una IA propia: las solicitudes van directamente a OpenAI, con tu cuenta y según sus condiciones.
+Inicia sesión con ChatGPT para que tu Machine lea y redacte con ChatGPT usando tu propio plan. La Machine no tiene una IA propia: las solicitudes van directamente a OpenAI, con tu cuenta y según sus condiciones.
 
 ## Iniciar sesión
 
-En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración e introduce en ChatGPT el código que aparece. ¿Se cierra tu sesión más adelante? Pulsa **Reconectar ChatGPT**.
+En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración e introduce en ChatGPT el código que aparece. ¿Has cerrado la sesión? Pulsa **Volver a conectar ChatGPT**.
 
-¿OpenAI rechaza el código? Abre tus [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security), desplázate hasta el final y activa la opción «**Habilitar el inicio de sesión con código de dispositivo para Codex, Excel, PowerPoint y Word**». Después, vuelve a introducir el código.
+¿OpenAI rechaza el código? Abre [los ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security), desplázate hasta el final y activa el interruptor «Permitir iniciar sesión con un código de dispositivo en Codex, Excel, PowerPoint y Word». Después, vuelve a introducir el código.
 
-¿No ves esa opción? Si usas una cuenta de trabajo (Business, Enterprise o Edu), el administrador de ChatGPT puede activarla en [Permisos y roles](https://chatgpt.com/admin/permissions), en «**Codex y Work Local**».
+¿No ves ese interruptor? Tienes un plan de trabajo. Consulta la sección de abajo.
 
-En tu propio ordenador, ejecuta `openclaw models auth login` en una terminal.
+En tu propio ordenador, ejecuta `openclaw models auth login` en un terminal.
+
+## Planes de trabajo
+
+En ChatGPT Business, Enterprise o Edu, el espacio de trabajo decide si sus miembros pueden iniciar sesión con un código. Hasta que lo permita, la página de OpenAI te pedirá que contactes con el administrador del espacio de trabajo y el código de la página de configuración caducará.
+
+El propietario o el administrador del espacio de trabajo puede activar esta opción en ChatGPT:
+
+1. Abre [Ajustes del espacio de trabajo, Permisos y roles](https://chatgpt.com/admin/permissions).
+2. Busca «Codex Local» (en algunos espacios de trabajo, «Codex and Work Local»).
+3. Activa «Permitir que los miembros usen Codex localmente» (o «Permitir que los miembros usen Codex y Work localmente») y «Activar la autenticación con código de dispositivo para Codex CLI».
+
+Después, pulsa **Generar un código nuevo** en la página de configuración. ¿No eres administrador? Envíale estos pasos. Mientras tanto, pulsa **Usar la IA incluida** en el mismo paso para empezar sin iniciar sesión y cambiar a ChatGPT más adelante.
 
 ## Límites de uso
 
-Los planes de ChatGPT tienen un límite de 5 horas y otro semanal. En **Ajustes**, **Modelo** puedes ver cuánto has usado de cada uno y cuándo se restablece. El trabajo en segundo plano se pausa bastante antes de alcanzar un límite para dejar espacio para tus chats. Cuando alcanzas un límite, la parte superior del panel indica cuándo se restablece. Consulta [Modelo](model.md).
+Los planes de ChatGPT tienen un límite de 5 horas y otro semanal. En **Ajustes**, **Modelo** puedes ver cuánto has usado de cada uno y cuándo se restablecen. El trabajo en segundo plano se pausa bastante antes de alcanzar un límite para dejar margen a tus propios chats. Cuando se alcanza un límite, en la parte superior del panel se indica cuándo se restablece. Consulta [Modelo](model.md).
 
 ## Importar tus habilidades de ChatGPT
 
-En **Ajustes**, **Habilidades**, pulsa **Importar**, elige **De ChatGPT** y pulsa **Buscar mis habilidades**. Solo se importan las instrucciones. Consulta [Habilidades](skills.md).
+En **Ajustes**, **Habilidades**, pulsa **Importar**, elige **De ChatGPT** y pulsa **Buscar mis habilidades**. Solo se importan sus instrucciones. Consulta [Habilidades](skills.md).
 
-## Desconectar ChatGPT
+## Quitar ChatGPT
 
-Elige otro modelo en la página de configuración (o, si usas tu propio ordenador, inicia sesión con otro proveedor de la misma manera). Para revocar el acceso desde OpenAI, cierra la sesión en tus ajustes de seguridad de ChatGPT.
+Elige otro modelo en la página de configuración o, si usas tu propio ordenador, inicia sesión con otro proveedor del mismo modo. Para revocar el acceso desde OpenAI, cierra la sesión en los ajustes de seguridad de ChatGPT.
