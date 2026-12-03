@@ -22,8 +22,7 @@ test('a Machine of their own is a Tailscale or its own https address', () => {
   // 443 and 8443 (a self-hosted Machine's default port) only
   assert.deepEqual(MachineUrl.parse('machine.tail1234.ts.net:8443'), {url: 'https://machine.tail1234.ts.net:8443/', kind: 'own'});
   assert.deepEqual(MachineUrl.parse('https://machine.tail1234.ts.net:443/'), {url: 'https://machine.tail1234.ts.net/', kind: 'own'});
-  // A dashboard on its own https domain (one the cloud knows, or one the owner set up), on 443 or 8443
-  assert.deepEqual(MachineUrl.parse('my.themachine.computer'), {url: 'https://my.themachine.computer/', kind: 'own'});
+  // A dashboard on its own https domain, on 443 or 8443
   assert.deepEqual(MachineUrl.parse('example.com'), {url: 'https://example.com/', kind: 'own'});
   assert.deepEqual(MachineUrl.parse('https://Desk.Example.co.uk:8443/assistant'), {url: 'https://desk.example.co.uk:8443/assistant/', kind: 'own'});
   assert.deepEqual(MachineUrl.parse('localhost'), {error: 'address'});
@@ -51,8 +50,24 @@ test('only a Machine\'s own manifest (or its refusal) counts as a Machine', () =
   }
 });
 
+// Under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on that
+// tenant's own Machine, so a look-alike there would get the owner's sign-in. The rest is the cloud's.
+const TENANT_OR_CLOUD = ['https://sam.mcp.themachine.computer/', 'Sam.MCP.TheMachine.Computer:8443/assistant',
+  'https://mcp.themachine.computer/', 'https://network.themachine.computer/', 'https://relay.themachine.computer/',
+  'https://my.themachine.computer/', 'https://a.b.themachine.computer/', 'https://themachine.computer/',
+  'https://www.themachine.computer/', 'https://sam.mcp.themachine.computer./'];
+
+test('no address under themachine.computer but a hosted dashboard is a Machine, typed or saved', () => {
+  for (const bad of TENANT_OR_CLOUD) {
+    assert.deepEqual(MachineUrl.parse(bad), {error: 'address'}, bad);
+    assert.ok(!MachineUrl.valid(bad), bad);  // one saved before no longer opens
+  }
+  assert.ok(!MachineUrl.ownHost('sam.mcp.themachine.computer'));
+  assert.ok(MachineUrl.valid('https://sam.app.themachine.computer/'));
+  assert.deepEqual(MachineUrl.parse('themachine.computer.example.net'), {url: 'https://themachine.computer.example.net/', kind: 'own'});
+});
+
 test('only a normal saved address opens', () => {
-  assert.ok(MachineUrl.valid('https://my.themachine.computer/'));
   assert.ok(MachineUrl.valid('https://my.example.com:8443/assistant/'));
   assert.ok(!MachineUrl.valid('https://my.example.com'));
   assert.ok(MachineUrl.valid('https://sam.app.themachine.computer/'));

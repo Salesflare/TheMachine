@@ -30,6 +30,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     ]
 
     static let hosted = "app.themachine.computer"
+    static let zone = "themachine.computer"
     static let scheme = "computer.themachine.app"
     static let appGroup = "group.computer.themachine.app"
     private let store = UserDefaults.standard
@@ -146,11 +147,12 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     }
 
     /// A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
-    /// so never an IP address or a bare name). Never a hosted Machine's: those come through sign-in. Same as www/machine-url.js.
+    /// so never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through
+    /// sign-in, and the rest are the cloud's or a tenant's (<name>.mcp.themachine.computer). Same as www/machine-url.js.
     static func ownHost(_ host: String?) -> Bool {
         guard let host = host else { return false }
         if host.hasSuffix(".ts.net") { return tailnetHost(host) }
-        guard host.count <= 253, host != hosted, !host.hasSuffix("." + hosted) else { return false }
+        guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count >= 2, let top = parts.last, top.range(of: "^[a-z]{2,63}$", options: .regularExpression) != nil else { return false }
         return parts.allSatisfy(label)

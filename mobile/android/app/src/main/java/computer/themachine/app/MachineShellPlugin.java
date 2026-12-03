@@ -75,6 +75,7 @@ import org.json.JSONObject;
 public class MachineShellPlugin extends Plugin {
 
     static final String HOSTED = UploadHost.HOSTED;
+    static final String ZONE = "themachine.computer";
     static final int OWN_PORT = 8443;
     static final String SCHEME = "computer.themachine.app";
     static final String GMAIL_HOST = "mail.google.com", GMAIL_APP = "com.google.android.gm";
@@ -700,12 +701,13 @@ public class MachineShellPlugin extends Plugin {
 
     /**
      * A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters, so
-     * never an IP address or a bare name). Never a hosted Machine's: those come through sign-in. Same as www/machine-url.js.
+     * never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through sign-in,
+     * and the rest are the cloud's or a tenant's (&lt;name&gt;.mcp.themachine.computer). Same as www/machine-url.js.
      */
     static boolean ownHost(String host) {
         if (host == null) return false;
         if (host.endsWith(".ts.net")) return tailnetHost(host);
-        if (host.length() > 253 || host.equals(HOSTED) || host.endsWith("." + HOSTED)) return false;
+        if (host.length() > 253 || host.equals(ZONE) || host.endsWith("." + ZONE)) return false;
         String[] parts = host.split("\\.", -1);
         if (parts.length < 2 || !parts[parts.length - 1].matches("[a-z]{2,63}")) return false;
         for (String p : parts) if (!LABEL.matcher(p).matches()) return false;

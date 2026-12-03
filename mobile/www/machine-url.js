@@ -2,11 +2,14 @@
 // tests (mobile/tests). The native side (MachineShellPlugin) checks the same rules again before it saves or loads one.
 //  - hosted: https://<name>.app.themachine.computer/ (reached through the account's sign-in, never typed)
 //  - self-hosted: https://<machine>.<tailnet>.ts.net[/path/] on the owner's Tailscale network, or the dashboard's own
-//    https domain (https://my.example.com[/path/]), on 443 or 8443. Before one is saved the app asks it for its
+//    https domain (https://my.example.com[/path/], never under themachine.computer), on 443 or 8443. Before one is saved the app asks it for its
 //    manifest (isMachine), so a typo or another site is told apart from a Machine.
 (function (root) {
   'use strict';
   const HOSTED = 'app.themachine.computer';
+  // Every other name under themachine.computer is the cloud's (the site, the Network) or a tenant's that is no dashboard:
+  // <name>.mcp.themachine.computer ends TLS on that tenant's own Machine (docs/ai-connections.md, "Where it runs").
+  const ZONE = 'themachine.computer';
   const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
   function labels(host) {
@@ -28,12 +31,13 @@
   }
 
   // A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
-  // so never an IP address or a bare name like localhost). Never a hosted Machine's: those come through sign-in.
+  // so never an IP address or a bare name like localhost). Never a name under themachine.computer (ZONE): a hosted
+  // Machine's come through sign-in, and the rest are no Machine's.
   function ownHost(host) {
     if (host.endsWith('.ts.net')) return tailnetHost(host);
     const parts = host.length <= 253 && labels(host);
     return !!parts && parts.length >= 2 && /^[a-z]{2,63}$/.test(parts[parts.length - 1]) &&
-      host !== HOSTED && !host.endsWith('.' + HOSTED);
+      host !== ZONE && !host.endsWith('.' + ZONE);
   }
 
   // Whether what an address answered for <address>manifest.webmanifest is a Machine's dashboard: its manifest, or
