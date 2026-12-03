@@ -89,16 +89,6 @@ def keep_out(db, name, kinds_in):
                f'WHEN (SELECT kind FROM events WHERE id=new.event_id) IN {kinds_in} BEGIN SELECT RAISE(IGNORE); END')
 
 
-def evidence_on(db, kinds, drop=False):
-    """The evidence rows on a message of these kinds: counted, or (drop) deleted, which redacts what rested on them
-    (proposal_evidence_gone). Returns how many."""
-    if drop:
-        return db.execute('DELETE FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN '
-                          '(SELECT value FROM json_each(?)))', (json.dumps(list(kinds)),)).rowcount
-    return db.execute('SELECT count(*) FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN '
-                      '(SELECT value FROM json_each(?)))', (json.dumps(list(kinds)),)).fetchone()[0]
-
-
 def on(db):
     """Whether this Machine keeps proposals (config keep_proposals, on unless false; StoreCore._connect sets it)."""
     return getattr(db, 'keep_proposals', True) is not False

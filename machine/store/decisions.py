@@ -622,6 +622,7 @@ class DecisionsStore:
             found = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE deleted=0 AND id IN ({marks})', ids).fetchone()
             if found[0] != len(ids):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, ids)  # never closed on the owner's browsing
             newest = found[1] or ''
             said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram')", (suggestion_id,)).fetchone()[0]
             decision_id = 'paid:' + hashlib.sha256(f'{suggestion_id}:{ids}'.encode()).hexdigest()[:32]
@@ -655,6 +656,7 @@ class DecisionsStore:
             found = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE deleted=0 AND id IN ({marks})', ids).fetchone()
             if found[0] != len(ids):
                 raise OwnerError('Every event must exist and be live')
+            browsing_refs.refuse(db, ids)  # never closed on the owner's browsing
             newest = found[1] or ''
             if newest <= row['created_at']:
                 return {'skipped': 'the to-do was made after these messages: update it with suggest and card_id instead'}

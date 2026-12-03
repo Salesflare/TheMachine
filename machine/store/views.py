@@ -66,7 +66,7 @@ from machine.store.decisions import checking_in, handoff_wait, handoffs_of, owne
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view
-from machine.store import proposals, review_last_look, send_later
+from machine.store import browsing_refs, proposals, review_last_look, send_later
 from machine.store.review import own_message, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
@@ -484,7 +484,7 @@ def card_reads(db, cards):
             events.update(json.loads(card['event_ids'] or '[]'))
         except (ValueError, TypeError):
             pass
-    pre = {'events': {r['id']: r['metadata'] for r in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(events, key=str)),))},
+    pre = {'events': {r['id']: r['metadata'] for r in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(browsing_refs.kept(db, sorted(events, key=str))),))},  # never the owner's browsing
            'clusters': {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM skill_clusters WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))},
            'jobs': {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM action_jobs WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))},
            'later': {r[0] for r in db.execute("SELECT DISTINCT suggestion_id FROM scheduled_sends WHERE state IN ('waiting','queued') AND suggestion_id IN (SELECT value FROM json_each(?))", (ids,))},
@@ -587,6 +587,7 @@ class ViewsStore(ConversationStore):
             elif result_files.missing(WORKSPACE,relative) and candidate.suffix.lower() in ('.md','.txt') and result_files.has(db,suggestion['id'],relative):
                 files.append({'name':candidate.name,'path':relative})  # gone from the workspace: its kept version (result_files.py)
         ids=json.loads(suggestion['event_ids'])
+        ids=ids if pre else browsing_refs.kept(db,ids)  # never the owner's browsing (pre: left out when read)
         originals=[]
         rows=[{'id':i,'metadata':pre['events'][i]} for i in dict.fromkeys(ids) if i in pre['events']] if pre else \
             sorted(db.execute('SELECT id,metadata FROM events WHERE id IN ('+','.join('?' for _ in ids)+')',ids).fetchall() if ids else [],key=lambda r:ids.index(r['id']))

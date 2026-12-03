@@ -187,7 +187,7 @@ def settle(db, job, answer, stamp):
         else:
             db.execute('UPDATE suggestions SET result_check=? WHERE id=?', (encoded({**check, 'verdict': 'matches', 'checked': found['checked']}), row['id']))
             outcomes.close_handled(db, row, check['decision_id'], ', '.join(x for x in (check['reason'], found['checked']) if x), stamp,
-                                   proof=('result', 'model:result_check', 'likely', check.get('event_ids') or ()))
+                                   proof=('result', 'model:result_check', 'likely', browsing_refs.kept(db, check.get('event_ids') or ())))
             db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?', (row['id'],))
             return 'closed'
     if state == 'differs':

@@ -2448,6 +2448,7 @@ def relate(db, a, b, relation, source, now, event_id=None):
     found = {r['id'] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (?,?)", (a, b))}
     if a == b or found != {a, b}:
         raise ValueError('related_to needs two different person node_ids from graph results')
+    browsing_refs.refuse(db, [event_id], ValueError)  # never resting on the owner's browsing
     relation = ' '.join(str(relation or '').split())
     if len(relation) > 40 or (not relation and source != 'owner'):
         raise ValueError('A relation reads "<node_id> is <relation> <related_to>", in a few words: "assistant of", "sister of", "introduced by"')

@@ -411,9 +411,9 @@ OTHER_WRITERS = {
                      'preparation_state.py'},
     'profile_runs': {'fleet_learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'skills_app.py', 'team_learnings.py'},
-    'project_moves': {'crm_import.py', 'follow_ups.py', 'machine/store/browsing_refs.py'},  # browsing_refs: its trigger and the one-time cleanup of moves resting on browsing (graph.py is at its line budget)
+    'project_moves': {'crm_import.py', 'follow_ups.py'},
     'project_people': {'project_split.py'},  # Split up moves people between projects (graph.py is at its line budget)
-    'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/store/browsing_refs.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py'},  # project_about: only its about_* columns; project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py'},  # project_about: only its about_* columns; project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'graph.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py'},
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
     'recap_items': {'machine/app/recap.py'},
