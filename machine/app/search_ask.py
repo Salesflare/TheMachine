@@ -57,6 +57,8 @@ MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
+DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looked at when too few match its words
+SEARCH_BROWSING = 5  # pages and searches the owner's own search (palette, results page) lists beside the messages
 
 
 def _meta(r):
@@ -171,8 +173,8 @@ class SearchAskApp:
         if days or not order:
             with self.store.connect() as db:
                 order += [i for i in embeddings.fts_ids(db, accounts, question, FOUND_IN_DAYS if days else FOUND) if i not in order]
-        if not order:
-            return []
+        if not order:  # no message matches: the pages and searches still may
+            return self.search_ask_browsing(question, accounts, days)
         if hits is not None:
             hits.update(ids=order[:FOUND if not days else FOUND_IN_DAYS], starts=starts)
         rows = self.store.events(accounts, event_ids=order, kinds=list(graph.MESSAGE_KINDS))
@@ -185,18 +187,38 @@ class SearchAskApp:
         rows.sort(key=lambda r: place.get(r['id'], len(place)))
         return self.search_ask_keep(rows, area)[:FOUND if not days else search_ask.SCOPED_SOURCES] + self.search_ask_browsing(question, accounts, days)
 
-    def search_ask_browsing(self, question, accounts, days=None):
-        """The owner's own Ask reads Browser history too, a little: at most BROWSING pages and searches whose words
-        match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts)."""
+    def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING):
+        """The owner's own Ask reads Browser history too, a little: at most `limit` pages and searches whose words
+        match, after the messages (the Ask action is owner-only; connected AIs and Friends never get these accounts).
+        A question about some days ("what did I look up last week?") also reads what they searched and opened in those
+        days when too few match its words: their searches first, spread over the days, then pages the same way."""
         browsing = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == browser_history.SERVICE and a.get('id') in accounts]
         if not browsing:
             return []
+        kinds = list(browser_history.KINDS)
         with self.store.connect() as db:
-            ids = embeddings.fts_ids(db, browsing, question, BROWSING * 10 if days else BROWSING)
-        rows = self.store.events(browsing, event_ids=ids, kinds=list(browser_history.KINDS)) if ids else []
+            ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit)
+            days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
+                f"SELECT id,kind FROM events WHERE account_id IN ({','.join('?' * len(browsing))}) AND kind IN ({','.join('?' * len(kinds))}) "
+                'AND deleted=0 AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
+                (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days else []
+        rows = self.store.events(browsing, event_ids=ids, kinds=kinds) if ids else []
         place = {e: n for n, e in enumerate(ids)}
-        rows = sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place)))
-        return rows[:BROWSING]
+        found = sorted((r for r in rows if not days or self.search_ask_in(r, days)), key=lambda r: place.get(r['id'], len(place)))[:limit]
+        if days and len(found) < limit:
+            have = {r['id'] for r in found}
+            searches = spread([i for i, kind in days_rows if kind == 'browser.search' and i not in have], limit - len(found))
+            room = limit - len(found) - len(searches)
+            pages = spread([i for i, kind in days_rows if kind != 'browser.search' and i not in have], room) if room > 0 else []
+            more = {r['id']: r for r in self.store.events(browsing, event_ids=searches + pages, kinds=kinds)} if searches or pages else {}
+            found += [more[i] for i in searches + pages if i in more]
+        return found
+
+    def search_browsing(self, query):
+        """The pages and searches of Browser history that the owner's own search lists after the messages (api/events
+        for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words.
+        Only the owner's dashboard asks: the events action that connected AIs, the agent and Fleets read leaves them out."""
+        return self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
 
     @staticmethod
     def search_ask_in(row, days):
@@ -374,13 +396,17 @@ class SearchAskApp:
                 scope['none'] = not rows
                 return rows, scope
             rows = self.search_ask_rows(about, area, days, hits, only) if about else []
-            if not rows:
+            browsing = [r for r in rows if r['kind'] in browser_history.KINDS]
+            if len(browsing) == len(rows):  # no message matches (pages may): those days' messages, or the newest
                 rows = self.search_ask_days_rows(area, days, only) if days else self.search_ask_newest(area, only, mine, plan['said_by'])
+                if days and not browsing:  # and what they searched and opened in those days
+                    browsing = self.search_ask_browsing(about, self.search_ask_within(area, only), days)
                 scope['newest'] = not days
-                scope['none'] = not rows
+                scope['none'] = not rows and not browsing
                 if got:
                     scope['nomatch'] = about
                     rows = self.search_ask_beyond(scope, rows, about and readable, area, only, lambda others: self.search_ask_rows(about, area, days, None, others))
+                rows = rows + browsing
             return rows, scope
         accounts = self.search_ask_within(area, only)
         recent = self.search_ask_recent(area, only, days)

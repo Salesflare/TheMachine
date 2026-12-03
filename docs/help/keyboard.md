@@ -8,7 +8,7 @@ order: 5
 ---
 ## The palette
 
-Press `⌘K` on a Mac, `Ctrl K` on Windows and Linux, or `/` to open **Search and commands**. Type part of a name: an action, a page, a to-do, a person, an organization, a project or a message. Use the arrow keys and Enter, or Esc to close. Recent commands come first, and **See all results** opens every matching message.
+Press `⌘K` on a Mac, `Ctrl K` on Windows and Linux, or `/` to open **Search and commands**. Type part of a name: an action, a page, a to-do, a person, an organization, a project or a message. With Browser history connected, pages you visited and your searches show under Browser history. Use the arrow keys and Enter, or Esc to close. Recent commands come first, and **See all results** opens every matching message.
 
 On a phone, tap the search icon in the top bar.
 
