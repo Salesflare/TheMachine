@@ -14,6 +14,8 @@ this Machine; the mirror talks to it over JSON-RPC on stdin and stdout and keeps
 How it treats the account:
 - One fixed device name ("The Machine"), so the phone shows one linked device that stays. Unlinked on the phone, it
   stops and says so (state `error`), and the owner links it again from Connections. It never links by itself again.
+  That holds whether signal-cli says so while it runs (a receive error) or at its start (it marked the account no
+  longer registered and refuses to run, NOT_REGISTERED), so an ended link never restarts the service in a loop.
 - Signal gives a newly linked device no older messages: it reads from the moment of linking, nothing before.
 - People's chats and groups, as the phone shows them. Never stories, Note to Self, reactions, calls or typing.
 - Attachments are never downloaded: a message says what was sent ("Sent a photo"), and view-once media says only that.
@@ -21,12 +23,16 @@ How it treats the account:
   when its timer is up, as on the phone.
 - Never sends read receipts or typing: the owner's own apps show what they read.
 - Sends only what the outbox holds, which the app writes for a message the owner approved with Send; one at a time, at
-  least SEND_GAP seconds apart. A send that may have gone out is never sent again (status `sending` stays)."""
+  least SEND_GAP seconds apart. A send that may have gone out is never sent again (status `sending` stays).
+- When signal-cli stops, its last stderr lines go to the journal with its exit code (STDERR_LINES, numbers and IDs
+  redacted), so a stop explains itself."""
 import argparse
+import collections
 import datetime as dt
 import json
 import queue
 import random
+import re
 import subprocess
 import sys
 import threading
@@ -49,6 +55,20 @@ TEMPORARY = 75           # exit code: try again later (the service restarts it)
 # signal-cli's receive errors that end this linked device, or this signal-cli version, for good
 UNLINKED = ('AuthorizationFailedException', 'NotRegisteredException', 'UnregisteredUserException', 'DeviceNotFoundException')
 OUTDATED = ('DeprecatedVersionException',)
+# What signal-cli says at its start (exit code 1) once Signal ended this linked device: it marked the account no
+# longer registered and will not run for it again
+NOT_REGISTERED = re.compile(r'^User .+ is not registered\.?$')
+STDERR_LINES = 20        # signal-cli's last stderr lines kept, for the journal when it stops
+STDERR_WIDTH = 300       # characters kept of each
+# Redacted before a stderr line reaches the journal: phone numbers and other long digit runs, account and group IDs,
+# link codes, email addresses
+_SECRET = re.compile(r'sgnl://\S+|[\w.+-]+@[\w-]+\.[\w.-]+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+                     r'|\+?\d[\d ().-]{4,}\d|(?=[A-Za-z0-9+/_-]*\d)[A-Za-z0-9+/_-]{20,}={0,2}')
+
+
+def redact(line):
+    """One stderr line of signal-cli as the journal may keep it: no numbers, IDs or addresses, at most STDERR_WIDTH."""
+    return _SECRET.sub('<redacted>', str(line).rstrip())[:STDERR_WIDTH]
 IGNORE = ('--ignore-attachments', '--ignore-stories', '--ignore-avatars', '--ignore-stickers')
 
 
@@ -64,13 +84,16 @@ class RpcError(Exception):
 
 class Rpc:
     """signal-cli's JSON-RPC over the child's stdin and stdout: call() waits for its answer, notifications() yields what
-    signal-cli sends by itself (received messages). The child's stderr is read and dropped (it may name numbers)."""
+    signal-cli sends by itself (received messages). Of the child's stderr only the last STDERR_LINES are kept, redacted
+    (it may name numbers), for stopped(). Once its output ends, calls waiting for an answer fail at once."""
 
     def __init__(self, command):
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
-        self.answers, self.events, self.next_id, self.lock = {}, queue.Queue(), 0, threading.Lock()
+        self.answers, self.events, self.next_id, self.lock, self.ended = {}, queue.Queue(), 0, threading.Lock(), False
+        self.stderr = collections.deque(maxlen=STDERR_LINES)
         threading.Thread(target=self._read, daemon=True).start()
-        threading.Thread(target=lambda: [None for _ in self.process.stderr], daemon=True).start()
+        self.stderr_reader = threading.Thread(target=lambda: [self.stderr.append(redact(line)) for line in self.process.stderr], daemon=True)
+        self.stderr_reader.start()
 
     def _read(self):
         for line in self.process.stdout:
@@ -82,7 +105,20 @@ class Rpc:
                 self.answers[data['id']].put(data)
             elif isinstance(data, dict) and data.get('method'):
                 self.events.put(data)
+        with self.lock:
+            self.ended = True
+            for box in list(self.answers.values()):
+                box.put({'error': {'message': 'signal-cli stopped', 'code': 'stopped'}})
         self.events.put(None)
+
+    def stopped(self, wait=5):
+        """(signal-cli's exit code, or None while it still runs, and its last stderr lines, redacted) once its output ended."""
+        try:
+            code = self.process.wait(wait)
+        except subprocess.TimeoutExpired:
+            code = None
+        self.stderr_reader.join(wait)
+        return code, list(self.stderr)
 
     def alive(self):
         return self.process.poll() is None
@@ -91,6 +127,8 @@ class Rpc:
         with self.lock:
             self.next_id += 1
             ident = self.next_id
+            if self.ended:
+                raise RpcError({'message': 'signal-cli stopped', 'code': 'stopped'})
             box = self.answers[ident] = queue.Queue()
             try:
                 self.process.stdin.write(json.dumps({'jsonrpc': '2.0', 'method': method, 'id': ident, **({'params': params} if params else {})}) + '\n')
@@ -374,7 +412,8 @@ def link(rpc, store, seal, wait=LINK_WAIT, clock=time.monotonic):
 
 
 def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
-    """Keeps the store in step until Signal ends this linked device, or signal-cli stops (then the service restarts it)."""
+    """Keeps the store in step until Signal ends this linked device, or signal-cli stops (then the service restarts it,
+    unless signal-cli stopped because Signal ended the device)."""
     db = mirror.db
     try:  # the owner's own account ID, so Note to Self stays out
         own = [s for s in rpc.call('getUserStatus', {'recipient': [mirror.account]}) or () if isinstance(s, dict)]
@@ -411,6 +450,12 @@ def follow(rpc, mirror, refresh=REFRESH, clock=time.monotonic):
         if clock() - beat > 60:
             ss.set_state(db, last_ok=ss.now())
             beat = clock()
+    code, lines = rpc.stopped()
+    print(f'signal-cli stopped (exit code {code}); its last lines:' if lines else f'signal-cli stopped (exit code {code}), saying nothing',
+          *lines, sep='\n  ', file=sys.stderr, flush=True)
+    if code == 1 and any(NOT_REGISTERED.match(line) for line in lines):
+        ss.set_state(db, error='unlinked')  # Signal ended this linked device: the owner links it again, no restarts
+        return 0
     return TEMPORARY
 
 
