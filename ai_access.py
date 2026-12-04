@@ -275,6 +275,7 @@ CHANGES = ('update_record',)
 # mark_done is no Graph change: it applies at once, Messages on or off (docs/ai-connections.md), with its own daily
 # limit (DONES_PER_DAY)
 IDEMPOTENT = ('mark_done',)
+LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_answer): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
 INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
@@ -1591,20 +1592,22 @@ def _call(db_open, ident, connection, name, args, refused, answer):
         with db_open() as db:
             log(db, connection['id'], name, 'refused', i18n.t(REFUSED[refused]))
         return _ok(ident, {'content': [{'type': 'text', 'text': refusal(refused)}], 'isError': True})
-    write_id, said = None, None
+    write_id, said, logged = None, None, False
     try:
         result, summary, *more = answer(connection, name, args, again['todo_id']) if again else answer(connection, name, args)
         write_id = more[0] if more else None
+        logged = more[1:] == [LOGGED]  # its line went in with what it did (mark_done: ai_app.ai_done_line)
         outcome, summary = ('again', again['detail']) if again else ('ok', summary)
     except Refused as error:  # outside its area: refused, in the owner's words in the log, the AI told only what it may know
         result, summary, said, outcome = None, str(error)[:200], error.said, 'refused'
     except ValueError as error:
         result, summary, outcome = None, str(error)[:ERROR_CHARS], 'error'
     todo = result.get('id') if name in TODO_TOOLS and isinstance(result, dict) else None
-    with db_open() as db:
-        log(db, connection['id'], name, outcome, said or summary, write=write_id, size=READ_DETAIL if name in MESSAGE_TOOLS else 200,
-            todo=todo, args=key if outcome == 'ok' else None)
-        used(db, connection['id'])
+    if not logged:
+        with db_open() as db:
+            log(db, connection['id'], name, outcome, said or summary, write=write_id, size=READ_DETAIL if name in MESSAGE_TOOLS else 200,
+                todo=todo, args=key if outcome == 'ok' else None)
+            used(db, connection['id'])
     if result is None:
         return _ok(ident, {'content': [{'type': 'text', 'text': summary}], 'isError': True})
     reply = {'content': [{'type': 'text', 'text': json.dumps(result, ensure_ascii=False)}], 'isError': False}

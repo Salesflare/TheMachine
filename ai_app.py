@@ -41,11 +41,12 @@ import person_summary
 import shared_graph
 from machine import todo_states
 from machine.cards import looks_done, todo_state
+from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, row_sides, send_later
+from machine.store import browsing_refs, decision_rows, row_sides, send_later
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -554,22 +555,26 @@ class AiApp:
 
     def ai_marks(self, db, rows):
         """Where each to-do's title, text and project come from now, as untrusted's source ({id: {'title', 'text',
-        'project'}}, None: the owner's own words, unmarked). A card the owner made keeps its words unmarked only until
-        the review fills it in from what came in (fill_owner_card's update row, or any other not by the owner): from then
-        on its title (unless the owner renamed it since: title_source user) and text are marked. A project is the owner's
-        only when they picked it (project_by owner, or none set on their own card)."""
+        'project'}}, None: the owner's own words, unmarked). Only text the owner typed is unmarked, by what each field
+        holds now, whoever wrote it last: a card they made keeps its title and text unmarked while they are still the words
+        they typed (its owner.card signal, as Store.owner_card stored them). Once the review, a preparation (Store.prepare)
+        or anything else rewrote one, it is marked. A project only when they set it (project_by owner)."""
         rows = list(rows)
-        owned = [r['id'] for r in rows if self.ai_todo_source(r) is None]
-        filled = {x[0] for x in db.execute(
-            "SELECT DISTINCT suggestion_id FROM decisions WHERE choice='update' AND source NOT IN ('dashboard','telegram') "
-            'AND suggestion_id IN (SELECT value FROM json_each(?))', (json.dumps(owned),))} if owned else set()
+        keys = {r['dedupe_key'] for r in rows if self.ai_todo_source(r) is None}
+        typed = {e['source_id']: (e['title'], e['body']) for e in db.execute(
+            "SELECT source_id,title,body FROM events WHERE kind='owner.card' AND source_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(sorted(keys)),))} if keys else {}
         out = {}
         for r in rows:
-            keys, source = r.keys(), self.ai_todo_source(r)
-            renamed = 'title_source' in keys and r['title_source'] == 'user'
-            title, text = (None if renamed else 'messages', 'messages') if source is None and r['id'] in filled else (source, source)
-            by = r['project_by'] if 'project_by' in keys else 'review'
-            out[r['id']] = {'title': title, 'text': text, 'project': source if by in (None, 'owner') else 'messages'}
+            fields, source = r.keys(), self.ai_todo_source(r)
+            title = text = source or 'messages'
+            said, words = typed.get(r['dedupe_key'], (None, None)) if source is None else (None, None)
+            if words:  # typed by the owner (not a file's name standing in for a title)
+                body = body_after_title(said, words) or words
+                title = None if 'title' in fields and r['title'] == said else 'messages'
+                text = None if 'body' in fields and (r['body'] or '') in (body, clamp(body, 699)) else 'messages'
+            by = r['project_by'] if 'project_by' in fields else None
+            out[r['id']] = {'title': title, 'text': text, 'project': None if by == 'owner' else source or 'messages'}
         return out
 
     def ai_todo(self, r, full=False, state=None, marks=None):
@@ -901,6 +906,15 @@ class AiApp:
             raise ValueError('Keep the note under 300 characters')
         decision = 'ai-done:' + uuid.uuid4().hex
         found = {}
+        with self.store.connect() as db:  # its own Mark done whose Activity line never came: put it there now
+            db.execute('BEGIN IMMEDIATE')
+            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+            r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
+            lost = self.ai_done_lost(db, connection, r)
+            if lost:
+                write = self.ai_done_line(db, connection, r, lost[0], lost[1], r['completed_from'] or todo_states.PENDING)
+        if lost:
+            return self.ai_done_answer(r, write)
 
         def check(db):
             # its grant as it is now (signed out, Off, Read, a narrower area since the call began: refused)
@@ -921,13 +935,43 @@ class AiApp:
             move = db.execute("SELECT max(id) FROM todo_moves WHERE suggestion_id=? AND to_status='completed'", (found['todo']['id'],)).fetchone()[0]
             if result.get('duplicate') or not move:
                 raise ValueError('That to-do is done already')
-            found['write'] = ai_access.note_write(db, connection['id'], 'mark_done', found['todo']['id'], [
-                {'part': 'todo', 'before': {'status': found['todo']['status']}, 'after': {'decision': decision, 'move': move}}])
+            found['write'] = self.ai_done_line(db, connection, found['todo'], decision, move, found['todo']['status'])
         self.decide_action('decide', {'suggestion_id': str(args.get('id') or ''), 'choice': 'complete', 'feedback': note,
                                       'decision_id': decision}, ai=connection['id'], check=check, then=then)
-        r, write = found['todo'], found['write']
+        return self.ai_done_answer(found['todo'], found['write'])
+
+    def ai_done_answer(self, r, write):
+        # its Activity line is written already, with the completion (ai_done_line): ai_access._call adds none
         return {'id': r['id'], 'status': 'done', 'link': self.ai_link(r['id']),
-                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), write
+                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+
+    def ai_done_line(self, db, connection, r, decision, move, before):
+        """A Mark done's Undo (ai_writes, bound to its move into Done) and its Activity line linked to it, in the
+        completion's own transaction: a to-do never ends up Done by an AI with no line or Undo in Activity."""
+        write = ai_access.note_write(db, connection['id'], 'mark_done', r['id'], [
+            {'part': 'todo', 'before': {'status': before}, 'after': {'decision': decision, 'move': move}}])
+        ai_access.log(db, connection['id'], 'mark_done', 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
+        ai_access.used(db, connection['id'])
+        return write
+
+    @staticmethod
+    def ai_done_lost(db, connection, r):
+        """(decision, move) of this connection's own Mark done of to-do r that has no Undo in Activity (one from before
+        the line went with it), while that Mark done is still what holds it in Done: its decision closed it and its move
+        into Done is the only move since. Else None."""
+        if r['status'] != todo_states.COMPLETED or not str(r['closed_decision_id'] or '').startswith('ai-done:'):
+            return None
+        made = db.execute('SELECT id,created_at FROM decisions WHERE id=? AND source=?',
+                          (r['closed_decision_id'], decision_rows.AI + str(connection['id']))).fetchone()
+        if not made:
+            return None
+        first, last = db.execute('SELECT min(id),max(id) FROM todo_moves WHERE suggestion_id=? AND at>=?', (r['id'], made['created_at'])).fetchone()
+        if not first or first != last or db.execute('SELECT to_status FROM todo_moves WHERE id=?', (last,)).fetchone()[0] != todo_states.COMPLETED:
+            return None
+        for w in db.execute("SELECT id FROM ai_writes WHERE tool='mark_done' AND node_id=?", (r['id'],)).fetchall():
+            if (ai_access.written(db, w['id']) or {}).get('changes', [{}])[0].get('after', {}).get('decision') == made['id']:
+                return None
+        return made['id'], last
 
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
@@ -958,7 +1002,7 @@ class AiApp:
         with self.store.connect() as db:
             titles = meeting_titles.shown(db, {m['id']: m['title'] for m in parts['meetings'] if m.get('id')}, want)
             sources = {i: m['title'] for i, m in self.ai_marks(db, db.execute(
-                'SELECT id,dedupe_key,title_source FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(todos)),))).items()}
+                'SELECT id,dedupe_key,title FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(todos)),))).items()}
         meetings = [{**m, 'title': titles.get(m.get('id'))} for m in parts['meetings']]
 
         def said(kind, item, text):
@@ -1023,7 +1067,7 @@ class AiApp:
             at = last or (timeutil.clock() - dt.timedelta(days=ai_learnings.FIRST_DAYS)).isoformat(timespec='seconds')
             rules, facts = ai_learnings.rows(db, self.config.get('accounts', []), want)
             said = ai_learnings.voices(db)
-            todos = db.execute(f"SELECT id,status,title,title_source,dedupe_key,account_ids,area,deliver_after,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
+            todos = db.execute(f"SELECT id,status,title,dedupe_key,account_ids,area,deliver_after,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
                                'AND created_at>? ORDER BY created_at DESC LIMIT ?', (*OPEN, at, ai_learnings.SCAN)).fetchall()
             todos = [t for t in todos if not looks_done(dict(t))]  # in Done on the dashboard (machine/cards.py)
             marks = self.ai_marks(db, todos)
