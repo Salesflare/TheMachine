@@ -10,7 +10,7 @@ site: Sign in with Microsoft, More sources, Remove
 
 Connect Microsoft To Do to bring in the open tasks from your own lists. You don't need to export them first. Their titles and due dates come with them. Shared lists stay out. Recently completed tasks are kept for context and don't become to-dos.
 
-Large lists may take a few passes. **Activity** shows how many to-dos came in when the import is done. After that, new tasks and tasks due today or recently overdue come in as they matter. A flagged email links back to Outlook. If the same conversation already has a to-do from your connected Outlook mailbox, the task joins it.
+Large lists may take a few passes. **Activity** shows how many to-dos came in when the import is done. After that, new tasks and tasks due today or recently overdue come in as they matter. A flagged email links back to Outlook. If the same conversation already has an open to-do from your connected Outlook mailbox, the task joins it.
 
 ## What stays in sync
 

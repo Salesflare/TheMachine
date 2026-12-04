@@ -117,31 +117,6 @@ def checkpoint(db, account):
     return json.loads(row[0]) if row else None
 
 
-def count_ms_todo_import(db, account):
-    """Count the new to-do in the same transaction that ties it to its source."""
-    db.execute("UPDATE checkpoints SET state=json_set(state,'$.migrate_count',coalesce(json_extract(state,'$.migrate_count'),0)+1) "
-               "WHERE account_id=? AND json_extract(state,'$.migrate_until') IS NOT NULL", (account,))
-
-
-def finish_ms_todo_import(db, account, stamp):
-    """Record one receipt after the first read and the last adoption. Status is readable with message protection."""
-    db.execute("UPDATE checkpoints SET state=json_remove(json_set(state,'$.ms_todo_import',"
-               "json_object('at',?,'count',coalesce(json_extract(state,'$.migrate_count'),0))),"
-               "'$.migrate_until','$.migrate_count') WHERE account_id=? AND json_extract(state,'$.migrate_until') IS NOT NULL "
-               "AND json_extract(state,'$.coverage_complete')=1 AND NOT EXISTS (SELECT 1 FROM events e WHERE e.account_id=? "
-               "AND e.kind='ms_todo.task' AND e.deleted=0 AND json_extract(e.metadata,'$.status')!='completed' "
-               "AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.service='ms_todo' AND l.account_id=e.account_id "
-               "AND e.source_id=?||l.external_id))", (stamp, account, account, task_sync.SOURCE))
-
-
-def clear_disconnected_ms_todo(db, accounts):
-    """The account's Graph cursors go when it does; keep its import receipt and the identity of its evidence."""
-    db.execute("UPDATE checkpoints SET state=json_remove(state,'$.delta_links','$.round','$.machine_list_id','$.caught_up',"
-               "'$.coverage_complete') WHERE json_extract(state,'$.provider')='ms_todo' "
-               "AND json_extract(state,'$.delta_links') IS NOT NULL AND account_id NOT IN (SELECT value FROM json_each(?))",
-               (json.dumps([a['id'] for a in accounts if a.get('service') == 'ms_todo']),))
-
-
 def fix_done(db, name):
     """A one-time fix by this name already ran (store_fixes)."""
     db.execute('CREATE TABLE IF NOT EXISTS store_fixes(name TEXT PRIMARY KEY,at TEXT NOT NULL)')

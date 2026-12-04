@@ -8,7 +8,6 @@ import ical
 import ms_graph
 import task_sync
 from machine import kinds
-from machine.store.core import checkpoint
 from machine.text import plain_html
 from sources import MICROSOFT_SERVICES
 
@@ -196,6 +195,18 @@ def previous(store, aid):
     return events, links
 
 
+def imported(store, aid):
+    """How many tasks the import tied to to-dos, or None while an open task still waits for one (adopt_tasks)."""
+    with store.connect() as db:
+        if db.execute("SELECT 1 FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
+                      "AND json_extract(e.metadata,'$.status') IS NOT 'completed' AND NOT EXISTS (SELECT 1 FROM task_links l "
+                      "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id) LIMIT 1",
+                      (aid, KIND, SERVICE, task_sync.SOURCE)).fetchone():
+            return None
+        return db.execute("SELECT count(*) FROM task_links WHERE service=? AND account_id=? AND origin='owner'",
+                          (SERVICE, aid)).fetchone()[0]
+
+
 def stable_key(item, lid, links, refs):
     for resource in item.get('linkedResources') or ():
         if isinstance(resource, dict) and resource.get('applicationName') == 'The Machine':
@@ -262,6 +273,12 @@ def sync_round(store, source):
         raise source.helpers.SourceError('account_identity_mismatch')
     if 'member_id' not in state:
         state.update(member_id=uid, migrate_until=now.isoformat())
+    elif state.get('migrate_until') and state.get('caught_up') and not state.get('round'):
+        # The first round was read and every open task since has its to-do: the import is done.
+        count = imported(store, aid)
+        if count is not None:
+            state.pop('migrate_until')
+            state['ms_todo_import'] = {'at': now.isoformat(), 'count': count}
     known, links = previous(store, aid)
     refs = {(meta.get('project_id'), meta.get('remote_id')): key for key, meta in known.items()}
     cursors = state.setdefault('delta_links', {})
@@ -282,19 +299,7 @@ def sync_round(store, source):
         if not more:
             state.pop('round', None)
             state['caught_up'] = True
-
-        def keep_migration(db):
-            # Adoption can finish while the next Graph page is in flight.
-            latest = checkpoint(db, aid) or {}
-            if 'ms_todo_import' in latest:
-                state['ms_todo_import'] = latest['ms_todo_import']
-                state.pop('migrate_until', None)
-                state.pop('migrate_count', None)
-            elif 'migrate_count' in latest:
-                state['migrate_count'] = latest['migrate_count']
-            return True
-
-        store.commit_page(aid, state, events, empty_receipt=False, guard=keep_migration)
+        store.commit_page(aid, state, events, empty_receipt=False)
 
     count, mode = 0, 'incremental' if state.get('caught_up') else 'full'
     for n in range(MAX_PAGES):

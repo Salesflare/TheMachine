@@ -444,11 +444,11 @@ Connect it with **Sign in with Todoist** (OAuth on the control plane, scope `dat
 
 ## Microsoft To Do
 
-The [Microsoft To Do connection](help/ms_todo.md) reads up to 200 lists through Microsoft Graph and keeps a delta cursor per owned, unshared list. It skips The Machine's own list. An expired cursor rereads just that list. The first sync makes all open tasks eligible for import, up to 25 to-dos per worker pass. Completed tasks from the last 30 days come in as context only. Later tasks follow the normal rule for new, due, or recently overdue tasks.
+The [Microsoft To Do connection](help/ms_todo.md) reads up to 200 lists through Microsoft Graph and keeps a delta cursor per owned, unshared list. It skips The Machine's own list. An expired cursor rereads just that list. The first sync makes all open tasks eligible for import, up to 25 to-dos per worker pass. The next read after every open task has its to-do records the import's count for **Activity**. Completed tasks from the last 30 days come in as context only. Later tasks follow the normal rule for new, due, or recently overdue tasks.
 
-Task evidence is stored as `ms_todo.task`. The first Graph ID is the stable key; the last known Graph ID and list are in the event. A recognized Machine link lets a task keep its to-do across a list move. A deletion ends the tie. The shared task layer follows completion, reopening, titles and deadlines. The connector only reads. A flagged Outlook message can link to a to-do on the same mailbox thread.
+Task evidence is stored as `ms_todo.task`. The first Graph ID is the stable key; the last known Graph ID and list are in the event. A recognized Machine link lets a task keep its to-do across a list move. A deletion ends the tie. The shared task layer follows completion, reopening, titles and deadlines. The connector only reads. A flagged Outlook message can link to an open to-do on the same mailbox thread.
 
-To Do has its own Microsoft consent (`microsoft_todo`), including `Tasks.ReadWrite` for work and personal accounts. Removing it on a paired Machine drops that scope when Outlook, Docs, or Teams still uses the sign-in. The delta cursors belong to the account and go away when it is removed.
+To Do has its own Microsoft consent (`microsoft_todo`), including `Tasks.ReadWrite` for work and personal accounts. Removing it on a paired Machine drops that scope when Outlook, Docs, or Teams still uses the sign-in.
 
 ### History
 

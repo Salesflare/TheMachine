@@ -13,7 +13,6 @@ from unittest.mock import Mock, patch
 import activity_log
 from connectors import ms_todo
 from machine.main import App, Store
-from machine.store.core import clear_disconnected_ms_todo
 import ms_graph
 import onboarding
 from pinned import pinned
@@ -60,7 +59,8 @@ class MicrosoftToDo(unittest.TestCase):
         self.store.accounts = self.config['accounts']
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, credential=Mock(), now=lambda: NOW)
         self.graph_calls, self.broker_calls = [], []
-        self.responses = {('A', ''): page('A', [], 'a'), ('B', ''): page('B', [], 'b'), ('F', ''): page('F', [], 'f')}
+        self.responses = {('A', ''): page('A', [], 'a'), ('B', ''): page('B', [], 'b'), ('F', ''): page('F', [], 'f'),
+                          ('A', 'a'): page('A', [], 'a'), ('B', 'b'): page('B', [], 'b'), ('F', 'f'): page('F', [], 'f')}
         self.mail_result = None
         self.owner = 'owner-uuid'
         self.enterContext(pinned(NOW))
@@ -128,10 +128,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertFalse(self.sync()['more'])
         self.assertEqual(self.app.task_sync_step(), len(open_rows) - 10)
         self.assertEqual(self.app.task_sync_step(), 0)
-        saved = self.store.checkpoint(self.account['id'])
-        self.assertNotIn('migrate_until', saved)
-        self.assertEqual(saved['ms_todo_import']['count'], len(open_rows))
-        self.assertEqual(set(saved['delta_links']), {'A', 'B', 'F'})
+        self.assertIn('migrate_until', self.store.checkpoint(self.account['id']))  # the next read records the import
         self.assertIsNone(self.card('recent'))
         self.assertIsNotNone(self.row('recent'))
         self.assertIsNone(self.row('old'))
@@ -145,6 +142,10 @@ class MicrosoftToDo(unittest.TestCase):
         self.change('B', 'b', [], 'b2')
         self.change('F', 'f', [], 'f2')
         self.sync()
+        saved = self.store.checkpoint(self.account['id'])
+        self.assertNotIn('migrate_until', saved)
+        self.assertEqual(saved['ms_todo_import']['count'], len(open_rows))
+        self.assertEqual(set(saved['delta_links']), {'A', 'B', 'F'})
         self.assertEqual(self.app.task_sync_step(), 1)
         self.assertIsNone(self.card('stale'))
         self.assertIsNotNone(self.card('new'))
@@ -159,6 +160,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(self.app.task_sync_step(), task_sync.ADOPT_MAX)
         self.assertIn('migrate_until', self.store.checkpoint(self.account['id']))
         self.assertEqual(self.app.task_sync_step(), 2)
+        self.sync()
         self.assertEqual(self.store.checkpoint(self.account['id'])['ms_todo_import']['count'], task_sync.ADOPT_MAX + 2)
 
     def test_move_across_passes_keeps_original_then_a_real_deletion_unlinks(self):
@@ -223,7 +225,24 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(self.card('flag')['id'], sid)
         self.assertIn(self.row('flag')['id'], json.loads(self.card('flag')['event_ids']))
         self.assertEqual(json.loads(self.row('flag')['metadata'])['source_url'], url)
-        self.assertEqual(self.store.checkpoint(self.account['id'])['ms_todo_import']['count'], 0)
+
+    def test_flagged_email_never_joins_a_closed_thread_todo(self):
+        mail = {'id': 'outlook', 'service': 'outlook', 'transport': 'broker', 'email': EMAIL, 'boundary': 'work:Example'}
+        self.config['accounts'].append(mail)
+        self.store.commit_page('outlook', None, [{'account_id': 'outlook', 'kind': 'gmail.message', 'source_id': 'same-thread',
+                                                 'title': 'Another message in the thread', 'body': '', 'occurred_at': NOW,
+                                                 'metadata': {'thread_id': 'thread'}, 'deleted': False}])
+        with self.store.connect() as db:
+            eid = db.execute("SELECT id FROM events WHERE source_id='same-thread'").fetchone()[0]
+        done = self.store.owner_card('Reply about the permit', 'outlook', work=True, attach=[eid])['id']
+        self.store.decide(done, 'complete', '', 'done-earlier', 'dashboard')
+        self.mail_result = {'id': 'message-immutable', 'conversationId': 'thread'}
+        url = 'https://outlook.office.com/mail/deeplink/read/message'
+        self.change('F', '', [task('flag', linkedResources=[{'applicationName': 'Outlook', 'webUrl': url}])], 'f')
+        self.sync()
+        self.assertEqual(self.app.task_sync_step(), 1)
+        self.assertNotEqual(self.card('flag')['id'], done)
+        self.assertIn(self.card('flag')['status'], ('pending', 'accepted'))
 
     def test_inbound_recurring_done_and_undo_stay_local(self):
         recurring = {'pattern': {'type': 'weekly'}}
@@ -278,17 +297,6 @@ class MicrosoftToDo(unittest.TestCase):
         self.app.task_sync_step()
         card = self.card('permit')
         self.assertEqual((card['status'], card['title'], card['due']), ('pending', 'Bring the permit', '2026-12-10'))
-
-    def test_disconnect_drops_cursors_and_keeps_imported_todos(self):
-        self.change('A', '', [task('keep')], 'a')
-        self.sync()
-        self.app.task_sync_step()
-        with self.store.connect() as db:
-            clear_disconnected_ms_todo(db, [])
-        state = self.store.checkpoint(self.account['id'])
-        self.assertNotIn('delta_links', state)
-        self.assertEqual(state['ms_todo_import']['count'], 1)
-        self.assertEqual(self.card('keep')['status'], 'pending')
 
     def test_paired_setup_requires_todo_scope_then_removal_forgets_only_that_scope(self):
         config = copy.deepcopy(self.config)

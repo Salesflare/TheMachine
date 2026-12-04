@@ -232,7 +232,7 @@ class WorkersApp:
         imap_mail.forget(account)  # its kept IMAP connection closes: connected again, it signs in afresh
         self.collector_wake(account_id)  # its rest (or its wait for a push) ends now: it sees it is retired and stops
         if store is not None:
-            self.note_connections(clean_cursors=account.get('service') == 'ms_todo')
+            self.note_connections()
         LOG.info('account removed without a restart account=%s', account_id)
         return True
 

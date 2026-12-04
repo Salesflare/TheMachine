@@ -1042,11 +1042,12 @@ class CardsStore:
             return True
 
     def attach_flagged_task(self, row, then):
-        """Tie a flagged task to an existing to-do for its Outlook thread, adding the task as evidence."""
+        """Tie a flagged task to an open to-do for its Outlook thread, adding the task as evidence. A closed one stays
+        closed: the open task gets a to-do of its own."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             card = same_thread_card(db, [row])
-            if not card:
+            if not card or card['status'] not in todo_states.OPEN:
                 return False
             then(db, card['id'])
             ids = json.loads(card['event_ids'] or '[]')
