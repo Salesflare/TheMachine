@@ -115,10 +115,13 @@ class Reads(unittest.TestCase):
         after = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         self.assertEqual(after, {p: b for p, b in before.items() if p.name != 'Plan.md'})  # read only
 
-    def test_a_partial_read_sends_no_deletes(self):
+    def test_a_partial_read_or_an_empty_folder_sends_no_deletes(self):
         local.sync(self.app.store, self.app.config, self.account)
         with mock.patch.object(local, 'scan', return_value=([], False)):
             local.sync(self.app.store, self.app.config, self.account)
+        empty = self.root.parent / 'unmounted'
+        empty.mkdir()  # a drive not mounted leaves its folder empty
+        local.sync(self.app.store, self.app.config, {**self.account, 'path': str(empty)})
         self.assertEqual(len(self.known()), 2)
 
     def test_a_missing_folder_is_an_error_not_an_empty_vault(self):
@@ -201,10 +204,20 @@ class Setup(unittest.TestCase):
         with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'):
             made = onboarding.connect(self.config_path, 'obsidian', ui)
         self.assertEqual((made['transport'], made['path'], made['display_name']), (local.SYNC, str(self.root.resolve()), 'Workspace'))
+        self.assertTrue(made['adopted'])
         self.assertNotIn('managed', made)
         self.assertTrue(any('stop that other sync first' in line for line in ui.lines))
-        self.assertEqual([c[0][0] for c in calls], ['sync-status', 'sync-config'])  # no login, no setup, no move
-        self.assertEqual(calls[-1][0][-2:], ('--mode', 'pull-only'))
+        self.assertEqual([c[0][0] for c in calls], ['sync-status'])  # no login, no setup, no move, its mode kept
+        with mock.patch.object(local, 'ob') as ran:  # Disconnect leaves the owner's own setup alone
+            local.unlink(json.loads(self.config_path.read_text()), made)
+        ran.assert_not_called()
+
+    def test_a_new_sync_on_a_folder_with_files_is_refused(self):
+        calls, run = self.fake_ob(logged_in=True)
+        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'), self.assertRaises(onboarding.SetupError):
+            onboarding.connect(self.config_path, 'obsidian', UI(How='sync', **{'Vault folder': str(self.root)}))
+        self.assertNotIn('sync-setup', [c[0][0] for c in calls])  # pull-only never replaces the owner's files
+        self.assertEqual(self.saved(), [])
 
     def test_a_new_sync_signs_in_with_secrets_on_stdin_only(self):
         calls, run = self.fake_ob()
@@ -221,6 +234,13 @@ class Setup(unittest.TestCase):
         self.assertEqual([stdin for args, stdin in calls if args[0] in ('login', 'sync-setup')], ['pw-1', 'e2e-2'])
         self.assertEqual(calls[-1][0][-2:], ('--mode', 'pull-only'))
         self.assertNotIn('pw-1', json.dumps(self.saved()))
+        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'), self.assertRaises(onboarding.SetupError):
+            onboarding.connect(self.config_path, 'obsidian', UI(How='sync', Which='Life'))  # the same vault twice
+        ui = UI()  # Reconnect keeps the account: a sign-in again, nothing new
+        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'):
+            self.assertEqual(onboarding.connect(self.config_path, 'obsidian', ui, account_id=made['id'])['id'], made['id'])
+        self.assertEqual(len(self.saved()), 1)
+        self.assertEqual(ui.asked, [])  # signed in still: nothing asked
 
     def test_unlink_removes_only_a_folder_the_machine_made(self):
         config = json.loads(self.config_path.read_text())

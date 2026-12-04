@@ -2157,6 +2157,7 @@
  "Give a file in the attachments folder (data/assistant-attachments/<job id>/)": "Give a file in the attachments folder (data/assistant-attachments/<job id>/)",
  "Give a note id from note-find or the to-do’s notes": "Give a note id from note-find or the to-do’s notes",
  "Give a short, specific blocker": "Give a short, specific blocker",
+ "Give an empty or new folder: for a vault already on this computer, pick A folder on this computer": "Give an empty or new folder: for a vault already on this computer, pick A folder on this computer",
  "Give attachments a plain file name of at most 150 characters": "Give attachments a plain file name of at most 150 characters",
  "Give each new project a name": "Give each new project a name",
  "Give each new project a name.": "Give each new project a name.",

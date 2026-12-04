@@ -2188,7 +2188,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     config = load(config_path)
     service = SERVICES.get(name, name)
     if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
-        return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui)
+        return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
     same = siblings(config, service)

@@ -49,7 +49,7 @@ The desktop app for the Mac App Store can't read a vault yet. Use the one from t
 
 ### Obsidian Sync
 
-With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. In **Connections**, select **+ Add**, **Obsidian**, then **Other ways**, and pick **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one.
+With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. In **Connections**, select **+ Add**, **Obsidian**, then **Other ways**, and pick **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one. On a Machine you run yourself, give an empty or new folder for it.
 
 Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. It looks for changes every 5 minutes.
 
