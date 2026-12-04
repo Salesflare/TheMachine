@@ -113,12 +113,12 @@ class Groups(unittest.TestCase):
 
     def test_every_source_is_in_the_list_where_it_can_be_added(self):
         # nothing drops out of + Add between the sources and the catalog: each one is listed once, in a known group.
-        # Teams is the one gated source: listed where its sign-in is offered (teams_consent, a hosted Machine).
+        # Teams and To Do are gated: listed where their sign-in is offered (teams_consent, todo_consent on a hosted Machine).
         everything = set(onboarding.sources())
-        offered = onboarding.catalog({'teams_consent': True})
+        offered = onboarding.catalog({'teams_consent': True, 'todo_consent': True})
         self.assertEqual(sorted(s['name'] for s in offered), sorted(everything))
         self.assertTrue(all(s['group'] in groups.GROUPS for s in offered))
-        self.assertEqual({s['name'] for s in onboarding.catalog({})}, everything - {'teams'})
+        self.assertEqual({s['name'] for s in onboarding.catalog({})}, everything - {'teams', 'ms_todo'})
 
     def test_a_catch_all_source_says_it_goes_last(self):
         # Other email (any other mail provider) closes its group in + Add and on Connections: the flag, never its name

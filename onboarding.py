@@ -2360,8 +2360,8 @@ def connect_delivered(config_path, args, team_domains=()):
     if source in ('microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', 'microsoft_todo'):
         import sys
         import microsoft_grants
-        connect = {'microsoft_teams': microsoft_grants.teams, 'microsoft_todo': microsoft_grants.todo}.get(source, microsoft_grants.docs)
-        return connect(sys.modules[__name__], config_path, args)
+        grant = {'microsoft_teams': microsoft_grants.teams, 'microsoft_todo': microsoft_grants.todo}.get(source, microsoft_grants.docs)
+        return grant(sys.modules[__name__], config_path, args)
     service = SERVICES.get(source, source)
     if source not in DELIVERED or not setup_of(service).get('secret'):
         raise SetupError('That source is not connected this way')
