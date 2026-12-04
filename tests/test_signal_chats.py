@@ -15,6 +15,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -213,37 +214,29 @@ class Linking(unittest.TestCase):
         script = Path(self.tmp.name) / 'fake_signal_cli.py'
         script.write_text(f'import sys\nsys.stderr.write({stderr!r})\nsys.exit({code})\n')
         rpc = sm.Rpc([sys.executable, str(script)])
-        m.call = rpc.call
         err = io.StringIO()
         try:
-            with contextlib.redirect_stderr(err):
+            rpc.process.wait(timeout=5)  # exercise startup with the child already gone
+            with contextlib.redirect_stderr(err), mock.patch.object(rpc, 'call') as call:
+                m.call = call
                 result = sm.follow(rpc, m, clock=itertools.count(0, 0.01).__next__)
+                call.assert_not_called()
         finally:
             rpc.close()
         return result, ss.get_state(m.db).get('error'), err.getvalue()
 
     def test_a_device_signal_cli_no_longer_runs_for_stops_for_good_instead_of_restarting(self):
-        result, error, journal = self.follow_cli(f'User {NUMBER} is not registered.\n', 1)
+        result, error, journal = self.follow_cli(f'User {NUMBER} is not registered.\n' + 'More diagnostics\n' * 25, 1)
         self.assertEqual((result, error), (0, 'unlinked'))  # the service stays down; Connections asks to link again
-        self.assertIn('signal-cli stopped (exit code 1)', journal)
-        self.assertIn('User <redacted> is not registered.', journal)
-        self.assertNotIn('5555550100', journal)
+        self.assertEqual(journal, 'signal-cli stopped (exit code 1): account is not registered\n')
 
-    def test_any_other_stop_is_retried_and_says_why_without_numbers_or_ids(self):
-        lines = (f'WARN Receive failed for {NUMBER} from {PAT} in group {GROUP}9f, mail pat@example.com\n'
-                 'ERROR org.example.AuthorizationFailedException: Connection closed unexpectedly\n')
-        result, error, journal = self.follow_cli(lines, 3)
-        self.assertEqual((result, error), (sm.TEMPORARY, None))
-        self.assertIn('signal-cli stopped (exit code 3)', journal)
-        self.assertIn('AuthorizationFailedException: Connection closed unexpectedly', journal)
-        for secret in ('5555550100', PAT, GROUP, 'pat@example.com'):
-            self.assertNotIn(secret, journal)
-        self.assertEqual(len(sm.redact('x' * 1000)), sm.STDERR_WIDTH)
-
-    def test_a_signal_cli_that_says_nothing_is_still_logged_and_retried(self):
-        result, error, journal = self.follow_cli('', 2)
-        self.assertEqual((result, error), (sm.TEMPORARY, None))
-        self.assertIn('signal-cli stopped (exit code 2), saying nothing', journal)
+    def test_other_stops_are_retried_and_log_only_the_exit_code(self):
+        cases = ((1, f'WARN Receive failed for {NUMBER}\n'), (3, f'User {NUMBER} is not registered.\n'), (2, ''))
+        for code, stderr in cases:
+            with self.subTest(code=code):
+                result, error, journal = self.follow_cli(stderr, code)
+                self.assertEqual((result, error), (sm.TEMPORARY, None))
+                self.assertEqual(journal, f'signal-cli stopped (exit code {code})\n')
 
 
 # ---------------------------------------------------------------- what arrives
