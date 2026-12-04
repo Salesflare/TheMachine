@@ -1207,7 +1207,8 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             found = ai_experience.why_not(db, self.config, rows, self.ai_rules(db, connection, ids, want),
-                                          lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']), self.ai_todo_source,
+                                          lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']),
+                                          lambda t: self.ai_marks(db, [t])[t['id']]['title'],  # its title as get_todo marks it
                                           ai_access.stamp())
         if not found:
             raise ValueError('No such message here')
