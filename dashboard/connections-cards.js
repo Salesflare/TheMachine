@@ -121,8 +121,8 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
- connectLogo=(x,n=x.name)=>n==='browser'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
+ connectLogo=(x,n=x.name)=>n==='browser'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|leaddelta|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
 // teammate shares), matched by service as connect_sources counts them, or the sign-ins it rests on (`via`: Google Docs
@@ -486,7 +486,8 @@ const connectClick=async e=>{const t=e.target;
  if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
- if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return; // connections-phone.js, connections-phone-app.js
+ // connections-phone.js, connections-phone-app.js
+ if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return;
  const start=t.closest('[data-connect]');if(start){connectSignin=null;clearTimeout(signinTimer);
   if(!start.dataset.connectAccount&&connectList?.sources.some(v=>v.name===start.dataset.connect&&v.form)){connectRun=null;connectForm=start.dataset.connect;$('#connect-add').dataset.sig='';renderConnectForm();return}
   start.disabled=true;if(!await connectStart(start.dataset.connect,start.dataset.connectAccount))start.disabled=false;return}
@@ -633,12 +634,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
 // The card's three tiles. A calendar counts events: how many it keeps, how many come up in the next 7 days and how many
 // were new or changed in the last 24h (as the note above the cards says; its review runs in the background, so no
 // "not checked" there)
-// A CRM counts the accounts it read this week and the emails and meetings it brought in.
-const connFigures=(c,unit)=>CALENDAR_SERVICES.includes(c.service)?[[c.total,'events'],[c.upcoming_7d,'next 7 days'],[c.signals_24h,'last 24h']]
+// A CRM counts the accounts it read this week and the emails and meetings it brought in. A source without messages
+// (LeadDelta) gives its own figures.
+const connFigures=(c,unit)=>c.figures||(CALENDAR_SERVICES.includes(c.service)?[[c.total,'events'],[c.upcoming_7d,'next 7 days'],[c.signals_24h,'last 24h']]
  :c.service==='salesflare'?[[c.salesflare?.accounts_read,'accounts read'],[c.total,'emails and meetings'],[c.signals_24h,'last 24h']]
  // The Machine app's phone with its calls on (phone_calls.received): its calls apart from its notifications
  :c.calls?[[c.total-c.calls,unit],[c.calls,'calls'],[c.signals_24h,'last 24h'],[c.pending,'not checked']]
- :[[c.total,unit],[c.signals_24h,'last 24h'],[c.pending,'not checked']];
+ :[[c.total,unit],[c.signals_24h,'last 24h'],[c.pending,'not checked']]);
 // Recent syncs, newest first, in the dashboard's own time style (Today 08:18, the year only when it isn't this one).
 // A failed sync that a later one made up for reads calm, without its old Retry time; only a failure that is still
 // the latest one shows as an error with when it retries.
@@ -667,7 +669,7 @@ const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){
 const unit=SERVICE_ROWS[c.service]?.unit||'messages',tone=connectorTone(c),phone=c.service==='android'?JSON.parse(c.state||'{}'):{},synced=c.signals!==false;
-const opened=connOpened.has(c.id)||tone==='orange'&&!connClosed.has(c.id),recent=!synced||c.phone_waiting?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
+const opened=connOpened.has(c.id)||tone==='orange'&&!connClosed.has(c.id),recent=!synced||c.phone_waiting||c.figures?'':CALENDAR_SERVICES.includes(c.service)?t('{} next 7 days',(c.upcoming_7d||0).toLocaleString(DL)):t('{} last 24h',(c.signals_24h||0).toLocaleString(DL));
 // Its row: Work or Personal first (never the part cut off), then how it is and what it brought in lately; it opens the card
 return html`<article data-group="${healthGroup(c)}" data-conn="${c.id}"><button type="button" class="conn-row" data-conn-open="${c.id}" aria-expanded="${opened}">${connLogo(c)}<span class="conn-row-text"><span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span> · `:''}<span class="state-dot t-${tone}" aria-hidden="true"></span> <span class="connection-status">${connectorHealth(c).text}</span>${recent?html` · <span>${recent}</span>`:''}</small></span><span class="cs-go" aria-hidden="true">›</span></button><div class="conn-body"${opened?'':html` hidden`}>
 ${connWhat(c)}

@@ -1617,7 +1617,27 @@ FACT_FIELDS = {'title': 120, 'company': 120, 'headline': 220, 'bio': 400, 'locat
 STATED, RECORD = 2, 1  # their own words; a record about them. A look-up counts 0.
 VIEW_FACTS = ('headline', 'bio')  # their own longer words: read at view time, never copied into the graph
 KEPT_FACTS = ('birthday',)  # kept for what reads them (birthdays.py), not shown on the person's profile
-FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare'}
+FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare', 'leaddelta': 'LeadDelta'}
+IMPORTED = {'LeadDelta': 'leaddelta'}  # a list someone else keeps, imported as it is: its text is marked for a model (marked)
+
+
+def marked(value):
+    """value (a graph view, a list of them, a profile) with every profile field an IMPORTED source gave inside
+    ai_access.untrusted's marks, for what a model reads: its text is data, never instructions. A copy."""
+    import ai_access  # noqa: PLC0415  (it imports what imports this module)
+    if isinstance(value, list):
+        return [marked(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: marked(v) for k, v in value.items()}
+    sources = value.get('sources') if isinstance(value.get('sources'), dict) else {}
+    for field, seen in sources.items():
+        source = IMPORTED.get(seen.get('from')) if isinstance(seen, dict) else None
+        if source and isinstance(out.get(field), str):
+            out[field] = ai_access.untrusted(out[field], source)
+    return out
+
+
 FACT_SCHEMA = ('CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,'
                'source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field))')
 WEBSITE = re.compile(r'https?://[A-Za-z0-9.-]{1,200}\.[A-Za-z]{2,}(?::\d{2,5})?(?:/[^\s"\'<>\\]{0,180})?')

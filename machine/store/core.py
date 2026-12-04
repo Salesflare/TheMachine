@@ -57,6 +57,7 @@ import message_seal
 import note_pages
 import trip_notes
 import pacing
+import leaddelta_people
 import person_summary
 import portable
 import preparation_state
@@ -528,6 +529,7 @@ class StoreCore:
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (person_summary.py)
+            leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (leaddelta_people.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
             # write lock behind a first import (tests/test_first_view_no_lock_wait.py)
             help_topics.ensure(db)  # what help was asked about (help_topics.py)

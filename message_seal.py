@@ -87,7 +87,9 @@ PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_k
 DERIVED = {'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
                            'source_line'),  # the line may name a meeting (machine/store/cards.py)
            'feedback_prompts': ('title',),
-           'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',), 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
+           'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
+           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
+'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
            'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
            'preparation_runs': ('held', 'held_note'),  # a save held for Slack's reads: its draft, and what its run is handed back (handled_check.py)

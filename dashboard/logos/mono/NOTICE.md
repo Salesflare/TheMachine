@@ -109,6 +109,7 @@ service.
 | `gateway.svg` | The Machine (its own health) |
 | `gbrain.svg` | GBrain |
 | `granola.svg` | Granola (its spiral, as thin lines) |
+| `leaddelta.svg` | LeadDelta (its delta, as thin lines) |
 | `outlook.svg` | Outlook (its "O" beside an envelope) |
 | `outlook_calendar.svg` | Outlook Calendar (its "O" beside a calendar) |
 | `phone.svg` | A phone call (a handset) |
