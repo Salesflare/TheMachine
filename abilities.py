@@ -13,6 +13,7 @@ keeps what it did (no migration step). A connection with signals off is action-o
 sync counts."""
 from __future__ import annotations
 from machine.owner_error import OwnerError
+import task_sync
 from timeutil import now
 
 SIGNALS, ACTIONS = 'signals', 'actions'
@@ -30,18 +31,19 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or service in ('linear', 'todoist') or service == 'intercom' and next_actions.intercom_replies_on(account))
+                or service in DOC_SERVICES or service == 'linear' or service in task_sync.SERVICES
+                or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 
 def switchable(account):
     """The abilities the owner can turn off on this connection's card: none with one ability; with both, both, except
-    where its actions answer what it brings in (chat and Intercom replies, Todoist's copies and closes, which follow its
-    sync), which keep signals on."""
+    where its actions answer what it brings in (chat and Intercom replies, and task apps' copies and closes, which
+    follow their sync), which keep signals on."""
     has = capable(account)
     if len(has) < 2:
         return []
     service = account.get('service', 'gmail')
-    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', 'todoist') else list(ABILITIES)
+    return [ACTIONS] if service in REPLY_SERVICES or service == 'intercom' or service in task_sync.SERVICES else list(ABILITIES)
 
 
 def capable(account):
@@ -73,7 +75,7 @@ def view(account):
 def check(account, values):
     """The owner's switches for this account, checked: {signals: bool, actions: bool}, both of the abilities it has,
     at least one on. Returns the account's new fields (False where off, None to drop the key: on). Raises ValueError.
-    Turning Can do things on for Todoist keeps when (writes_since): only what is decided from then on goes there."""
+    Turning Can do things on for a task app keeps when (writes_since): only what is decided from then on goes there."""
     switches = switchable(account)
     if not switches:
         raise OwnerError('This connection has one ability. To stop it, disconnect it.')
@@ -84,7 +86,7 @@ def check(account, values):
     if any(not values[a] for a in ABILITIES if a not in switches):
         raise OwnerError('Its replies answer what it brings in, so Brings in signals stays on')
     out = {a: None if values[a] else False for a in ABILITIES}
-    if account.get('service') == 'todoist' and values[ACTIONS] and not actions_on(account):
+    if account.get('service') in task_sync.SERVICES and values[ACTIONS] and not actions_on(account):
         out['writes_since'] = now()
     return out
 

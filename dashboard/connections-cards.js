@@ -277,7 +277,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  // selfAbout: a self-hosted Machine's sign-in reads chats only (no channels or meeting notes step there yet)
  microsoft_teams:{label:'Microsoft',title:'Microsoft Teams',about:'Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.',
   selfAbout:'Your chats and meeting chats. Replies only after you press Send.'},
- microsoft_todo:{many:1,label:'Microsoft',title:'Microsoft To Do',about:'Bring in your open Microsoft To Do tasks. Done there is done here too.'},
+ microsoft_todo:{many:1,label:'Microsoft',title:'Microsoft To Do',about:'Bring in your open tasks, and sync to-dos both ways, Done included.'},
  google_docs:{label:'Google',title:'Google Docs',about:'Reads and edits the docs you point it to, and makes new ones. Edits wait for your OK.'},
  google_docs_files:{label:'Google',title:'Google Docs',about:'Reads the Sheets and Slides your to-dos link to. Never changes them.'},
  google_docs_files_write:{label:'Google',title:'Google Docs',about:'Reads and edits the Sheets and Slides your to-dos link to. Edits wait for your OK.'},

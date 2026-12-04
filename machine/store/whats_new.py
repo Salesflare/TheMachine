@@ -34,7 +34,7 @@ from timeutil import local_day, local_tz, now
 
 ENTRIES = [
     {'id': 'ms-todo-import', 'date': '2026-12-04', 'weight': 2, 'title': 'Move your Microsoft To Do tasks',
-     'text': 'Connect Microsoft To Do to bring in your open tasks. When you mark one done there, it closes here too.',
+     'text': 'Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'todoist', 'date': '2026-12-04', 'weight': 2, 'title': 'Todoist',
      'text': 'Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.',

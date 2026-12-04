@@ -1,22 +1,42 @@
-"""Microsoft To Do through its own broker consent. Read only, with a delta cursor per owned list."""
+"""Microsoft To Do through its own broker consent.
+
+What comes in (delta cursor per owned, unshared list):
+- All open tasks on first sync (migrate_until), then tasks that surface (task_sync.surfaces); completed tasks from the
+  last 30 days as context only. Shared and unowned lists stay out. In The Machine's own list, only its tracked copies
+  are followed (never brought in as owner tasks).
+
+What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
+- One copy of each new open to-do whose area is known for sure to be the connection's (from the area's oldest Microsoft
+  To Do connection), in an owned, unshared "The Machine" list made once (recreated if deleted; skipped if shared).
+  Copies carry only title, due date and a Machine linkedResource back to the to-do (never message text), so moving a
+  copy between owned lists keeps its tie and a lost create response settles on the next read without duplicating.
+- Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
+  wait for Undo); Undo reopens it. Nothing is deleted there. Only decisions since writes were enabled go out.
+
+Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
+import contextlib
 import datetime as dt
 import json
 import re
 from urllib.parse import unquote, urlsplit
 
+import abilities
 import ical
 import ms_graph
 import task_sync
 from machine import kinds
+from machine.dashboard_link import dashboard_link
 from machine.text import plain_html
 from sources import MICROSOFT_SERVICES
+import todo_areas
 
 APP = 'Microsoft To Do'
 SERVICE = 'ms_todo'
+MACHINE_LIST = 'The Machine'
 KIND = task_sync.kind_of(SERVICE)
 KINDS = {KIND: kinds.KINDS[KIND]['name']}
 VIEWS = {KIND: 'card'}
-WHAT = 'Bring in your open Microsoft To Do tasks. Done there is done here too.'
+WHAT = 'Bring in your open tasks, and sync to-dos both ways, Done included.'
 SETUP = {
     'label': APP, 'what': WHAT, 'broker': True,
     'account': {'id': 'ms-todo', 'service': SERVICE, 'transport': 'broker', 'boundary': 'personal', 'poll_seconds': 300},
@@ -33,6 +53,8 @@ PAGE_SIZE = 50
 MAX_PAGE_ITEMS = 500
 MAX_TEXT = 4000
 COMPLETED_DAYS = 30
+PUSH_MAX = 50
+STATUSES = {'close': 'completed', 'reopen': 'notStarted'}  # task_sync.to_push's asks, as Graph task statuses
 ID = re.compile(r'[A-Za-z0-9_+=/.-]{1,512}')
 
 
@@ -69,9 +91,10 @@ class Source:
         if account.get('transport') != 'broker' or not account.get('email') or account.get('shared'):
             raise helpers.SourceError('ms_todo_not_connected')
 
-    def call(self, method, params, account=None):
+    def call(self, method, params=None, account=None, body=None, write=False):
         try:
-            return ms_graph.call(self.config, self.helpers.credential, account or self.account, method, params, timeout=30)
+            return ms_graph.call(self.config, self.helpers.credential, account or self.account, method, params,
+                                 body=body, write=write, timeout=30)
         except ms_graph.GraphError as error:
             category = error.category
             if category in ('outlook:microsoft_signin_pending', 'microsoft_broker_busy'):
@@ -99,6 +122,8 @@ class Source:
         return page
 
     def lists(self, machine_list):
+        """Every list of this account: {list_id: {'kind', 'owner', 'shared', 'machine'}} (list names are not kept,
+        except whether one is The Machine's own list)."""
         found, seen, link, count = {}, set(), None, 0
         for _ in range(MAX_LIST_PAGES):
             page = self.page('todo.lists', {'$link': link} if link else {'$top': PAGE_SIZE})
@@ -108,9 +133,13 @@ class Source:
                 count += 1
                 if count > MAX_LISTS:
                     raise self.helpers.SourceError('ms_todo_too_many_lists')
-                if row.get('isOwner') is True and row.get('isShared') is False and row['id'] != machine_list \
-                        and row.get('displayName') != 'The Machine':
-                    found[row['id']] = str(row.get('wellknownListName') or 'none')
+                name = ' '.join(str(row.get('displayName') or '').split())
+                found[row['id']] = {
+                    'kind': str(row.get('wellknownListName') or 'none'),
+                    'owner': row.get('isOwner') is True,
+                    'shared': row.get('isShared') is not False,
+                    'machine': row['id'] == machine_list or name == MACHINE_LIST,
+                }
             link = page.get('@odata.nextLink')
             if not link:
                 return found
@@ -155,8 +184,14 @@ class Source:
         return None, None
 
 
-def event_of(source, item, lid, list_kind, key, before, now):
-    """Keep only the task's title as its owner's words. Pasted descriptions stay in sealed evidence."""
+def private(info):
+    """Whether a list is owned by the account's owner and unshared (safe to read and write)."""
+    return bool(info) and info.get('owner') is True and info.get('shared') is False
+
+
+def event_of(source, item, lid, list_kind, key, before, now, copy=False):
+    """Keep only the task's title as its owner's words. Pasted descriptions stay in sealed evidence. copy: one The
+    Machine made (never brought in as the owner's)."""
     day, due_at = due_of(item)
     completed = moment(item.get('completedDateTime'))
     if completed and completed.tzinfo is None:
@@ -165,10 +200,10 @@ def event_of(source, item, lid, list_kind, key, before, now):
     if status not in ('notStarted', 'inProgress', 'completed', 'waitingOnOthers', 'deferred'):
         raise source.helpers.SourceError('ms_todo_invalid_page')
     done = status == 'completed'
-    if done and not before and (not completed or completed < now - dt.timedelta(days=COMPLETED_DAYS)):
+    if not copy and done and not before and (not completed or completed < now - dt.timedelta(days=COMPLETED_DAYS)):
         return None
     resources = item.get('linkedResources') or ()
-    url, thread = source.flagged_mail(resources, before) if list_kind == 'flaggedEmails' else (None, None)
+    url, thread = source.flagged_mail(resources, before) if list_kind == 'flaggedEmails' and not copy else (None, None)
     recurring = bool(item.get('recurrence'))
     count = int(before.get('completions') or 0) + int(recurring and before.get('done', False) and not done)
     body = item.get('body') or {}
@@ -180,7 +215,8 @@ def event_of(source, item, lid, list_kind, key, before, now):
             'added_at': added, 'status': status, 'done': done, 'recurring': recurring, 'completions': count, 'due': day,
             'importance': item.get('importance'), 'categories': item.get('categories') or [],
             'source_url': url or 'https://to-do.office.com/tasks',
-            **({'due_at': due_at} if due_at else {}), **({'mail_thread': thread} if thread else {})}
+            **({'due_at': due_at} if due_at else {}), **({'mail_thread': thread} if thread else {}),
+            **({'machine': True} if copy else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': changed.isoformat(), 'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Microsoft To Do task',
             'body': text[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
@@ -198,25 +234,27 @@ def previous(store, aid):
 def imported(store, aid):
     """How many tasks the import tied to to-dos, or None while an open task still waits for one (adopt_tasks)."""
     with store.connect() as db:
-        if db.execute("SELECT 1 FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
-                      "AND json_extract(e.metadata,'$.status') IS NOT 'completed' AND NOT EXISTS (SELECT 1 FROM task_links l "
-                      "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id) LIMIT 1",
-                      (aid, KIND, SERVICE, task_sync.SOURCE)).fetchone():
-            return None
+        for row in db.execute("SELECT e.metadata FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
+                              "AND json_extract(e.metadata,'$.status') IS NOT 'completed' AND NOT EXISTS (SELECT 1 FROM task_links l "
+                              "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id)",
+                              (aid, KIND, SERVICE, task_sync.SOURCE)):
+            if not json.loads(row['metadata'] or '{}').get('machine'):
+                return None
         return db.execute("SELECT count(*) FROM task_links WHERE service=? AND account_id=? AND origin='owner'",
                           (SERVICE, aid)).fetchone()[0]
 
 
-def stable_key(item, lid, links, refs):
+def machine_marker(item):
+    """The key inside a Machine linkedResource ('tm:<key>'), or None."""
     for resource in item.get('linkedResources') or ():
-        if isinstance(resource, dict) and resource.get('applicationName') == 'The Machine':
+        if isinstance(resource, dict) and resource.get('applicationName') == MACHINE_LIST:
             value = str(resource.get('externalId') or '')
-            if value.startswith('tm:') and value[3:] in links:
+            if value.startswith('tm:') and len(value) > 3:
                 return value[3:]
-    return refs.get((lid, item['id']), item['id'])
+    return None
 
 
-def read_page(source, lid, list_kind, cursor, known, links, refs, round_, now):
+def read_page(source, lid, list_info, cursor, known, links, refs, round_, now, settled):
     start = {'id': lid, '$expand': 'linkedResources', '$top': PAGE_SIZE}
     if not cursor:
         round_['removed'][lid] = sorted(remote for (where, remote) in refs if where == lid)
@@ -234,6 +272,8 @@ def read_page(source, lid, list_kind, cursor, known, links, refs, round_, now):
         raise source.helpers.SourceError('ms_todo_invalid_page')
     removed = set(round_['removed'].get(lid) or ())
     events = {}
+    is_machine_list = bool(list_info.get('machine'))
+    list_kind = str(list_info.get('kind') or 'none')
     for item in page['value']:
         if not isinstance(item, dict) or not identifier(item.get('id')):
             raise source.helpers.SourceError('ms_todo_invalid_page')
@@ -243,11 +283,26 @@ def read_page(source, lid, list_kind, cursor, known, links, refs, round_, now):
                 removed.add(remote)
             continue
         removed.discard(remote)
-        key = stable_key(item, lid, links, refs)
-        if (links.get(key) or {}).get('origin') == 'machine':
-            continue
+        marker = machine_marker(item)
+        if marker and task_sync.NEW + marker in links:
+            # Lost create response: settle the outbox row to its key so it is never created a second time.
+            key, copy = marker, True
+            settled.append(key)
+            links[key] = {**links.pop(task_sync.NEW + key), 'external_id': key}
+        elif marker and marker in links:
+            key, copy = marker, links[marker].get('origin') == 'machine'
+        elif marker:
+            continue  # unrecognized or unlinked Machine marker: never adopt as an owner task
+        elif is_machine_list:
+            key = refs.get((lid, remote))
+            if not key or (links.get(key) or {}).get('origin') != 'machine':
+                continue  # in The Machine's own list, follow only tracked copies
+            copy = True
+        else:
+            key = refs.get((lid, remote), remote)
+            copy = (links.get(key) or {}).get('origin') == 'machine'
         before = known.get(key) or {}
-        event = event_of(source, item, lid, list_kind, key, before, now)
+        event = event_of(source, item, lid, list_kind, key, before, now, copy=copy)
         if event:
             refs.pop((before.get('project_id'), before.get('remote_id')), None)
             refs[lid, remote], known[key] = key, event['metadata']
@@ -257,6 +312,18 @@ def read_page(source, lid, list_kind, cursor, known, links, refs, round_, now):
     else:
         round_['removed'].pop(lid, None)
     return list(events.values()), next_link, delta
+
+
+def unlink_shared(store, aid, all_lists, known, links, at):
+    """End ties whose list became shared or unowned: nothing is read or written there again, and open to-dos stay."""
+    drop = [key for key, link in links.items() if not key.startswith(task_sync.NEW)
+            and (lid := (known.get(key) or {}).get('project_id') or link.get('list_id'))
+            and lid in all_lists and not private(all_lists[lid])]
+    if drop:
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for key in drop:
+                task_sync.unlink(db, SERVICE, aid, key, at=at)
 
 
 def sync(store, config, account, helpers):
@@ -284,30 +351,45 @@ def sync_round(store, source):
     cursors = state.setdefault('delta_links', {})
     round_ = state.get('round')
     if not round_:
-        found = source.lists(state.get('machine_list_id'))
+        all_lists = source.lists(state.get('machine_list_id'))
+        state['lists'] = all_lists
+        readable = {lid: info for lid, info in all_lists.items() if private(info)}
         removed = {}
         for lid, remote in refs:
-            if lid not in found:
+            if lid not in all_lists:
                 removed.setdefault(lid, []).append(remote)
-        round_ = state['round'] = {'lists': list(found.items()), 'next': None, 'removed': removed}
-        for lid in cursors.keys() - found.keys():
+        round_ = state['round'] = {'lists': [[lid, info] for lid, info in readable.items()], 'next': None, 'removed': removed}
+        for lid in cursors.keys() - readable.keys():
             del cursors[lid]
 
-    def save(events, more):
+    writing = abilities.actions_on(source.account)
+
+    def save(events, more, settled):
+        if settled:
+            with store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                for key in settled:
+                    task_sync.made(db, SERVICE, aid, key, key, at=now.isoformat())
         state.update(provider=SERVICE, writes=[], mode='incremental' if not more or state.get('caught_up') else 'full',
                      coverage_complete=not more)
         if not more:
             state.pop('round', None)
             state['caught_up'] = True
+            if writing:  # only what is decided from then on goes out (turned on again: abilities.check keeps when)
+                state.setdefault('writes_since', now.isoformat())
         store.commit_page(aid, state, events, empty_receipt=False)
 
     count, mode = 0, 'incremental' if state.get('caught_up') else 'full'
     for n in range(MAX_PAGES):
         if n and ms_graph.left() < 5:
             break
+        settled = []
         if round_['lists']:
-            lid, list_kind = round_['lists'][0]
-            events, next_link, delta = read_page(source, lid, list_kind, round_['next'] or cursors.get(lid), known, links, refs, round_, now)
+            lid, raw_info = round_['lists'][0]
+            list_info = (raw_info if isinstance(raw_info, dict)
+                         else {'kind': raw_info, 'owner': True, 'shared': False, 'machine': lid == state.get('machine_list_id')})
+            events, next_link, delta = read_page(source, lid, list_info, round_['next'] or cursors.get(lid),
+                                                 known, links, refs, round_, now, settled)
             round_['next'] = next_link
             if delta:
                 cursors[lid] = delta
@@ -333,8 +415,14 @@ def sync_round(store, source):
                     break
         more = bool(round_['lists'] or round_['removed'])
         count += len(events)
-        save(events, more)
+        save(events, more, settled)
         if not more:
+            all_lists = state.get('lists')
+            if not isinstance(all_lists, dict):
+                all_lists = state['lists'] = source.lists(state.get('machine_list_id'))
+            unlink_shared(store, aid, all_lists, known, links, now.isoformat())
+            if writing:
+                write(source, store, state, all_lists)
             return {'mode': mode, 'events': count, 'more': False}
     return {'mode': mode, 'events': count, 'more': True}
 
@@ -346,4 +434,153 @@ def check(config, account, helpers):
 
 
 def writes_on(config, account, helpers, source=None):
+    """No drafts for a run to write to Microsoft To Do: what goes there is write's, by itself."""
     return set()
+
+
+# ------------------------------------------------------------------------------------------- The Machine's side
+
+def list_blocked(state, lists):
+    """True when The Machine's list exists and is shared or not owned: no copies go there."""
+    own = state.get('machine_list_id')
+    if own and own in lists:
+        return not private(lists[own])
+    return any(info.get('machine') and info.get('owner') and not private(info) for info in lists.values())
+
+
+def destination(source, state, lists):
+    """Where copies go: an owned, unshared 'The Machine' list, created once and recreated if deleted. None when the
+    list is shared or creation was refused."""
+    own = state.get('machine_list_id')
+    if own and own in lists:
+        return own if private(lists[own]) else None
+    found = next((lid for lid, info in lists.items() if info.get('machine') and private(info)), None)
+    if found:
+        state['machine_list_id'] = found
+        return found
+    if list_blocked(state, lists):
+        return None
+    try:
+        created = source.call('todo.lists.create', body={'displayName': MACHINE_LIST}, write=True)
+    except source.helpers.SourceError as error:
+        if refused(error):
+            return None
+        raise
+    if not isinstance(created, dict) or not identifier(created.get('id')):
+        raise source.helpers.SourceError('ms_todo_invalid_page')
+    if created.get('isOwner', True) is not True or created.get('isShared', False) is not False:
+        return None
+    lid = created['id']
+    state['machine_list_id'] = lid
+    lists[lid] = {'kind': str(created.get('wellknownListName') or 'none'), 'owner': True, 'shared': False, 'machine': True}
+    return lid
+
+
+def due_body(link):
+    """Graph dateTimeTimeZone in UTC for a to-do's due date (or None)."""
+    if link['due_at']:
+        with contextlib.suppress(ValueError):
+            when = dt.datetime.fromisoformat(str(link['due_at']).replace('Z', '+00:00')).astimezone(dt.timezone.utc)
+            return {'dateTime': when.strftime('%Y-%m-%dT%H:%M:%S'), 'timeZone': 'UTC'}
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(link['due'] or '')):
+        return {'dateTime': f"{link['due']}T00:00:00", 'timeZone': 'UTC'}
+    return None
+
+
+def adding(config, link):
+    """One copy for Microsoft To Do: its title, due date and a Machine linkedResource back to the to-do. No message text."""
+    key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
+    body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do'}
+    due = due_body(link)
+    if due:
+        body['dueDateTime'] = due
+    root = dashboard_link(config)
+    resource = {'applicationName': MACHINE_LIST, 'displayName': 'Open in The Machine', 'externalId': f'tm:{key}'}
+    if root:
+        resource['webUrl'] = f'{root}#card={sid}'
+    body['linkedResources'] = [resource]
+    return body
+
+
+def refused(error):
+    """A 4xx Graph refusal that isn't auth or a rate limit: don't retry the same write forever."""
+    return isinstance(error.status, int) and 400 <= error.status < 500 and error.status not in (401, 403, 429)
+
+
+def write(source, store, state, lists):
+    """One pass of what The Machine says in Microsoft To Do (task_sync.to_copy and to_push), through the client that
+    just read it: copies of new to-dos (only from the area's oldest Microsoft To Do connection), then closes and
+    reopens. Returns how many writes went."""
+    config, account = source.config, source.account
+    when, mine, area = timestamp(source.helpers.now()), account['id'], todo_areas.area_of_account(account)
+    at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
+    first = next((a for a in config.get('accounts', []) if a.get('service') == SERVICE
+                  and abilities.actions_on(a) and todo_areas.area_of_account(a) == area), None)
+    blocked = list_blocked(state, lists)
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        if (first or {}).get('id') == mine and not blocked:
+            copy_since = (dt.datetime.fromisoformat(since) - dt.timedelta(days=task_sync.COPY_DAYS)).isoformat()
+            for sid in task_sync.to_copy(db, area, config.get('accounts', []), copy_since):
+                task_sync.reserve(db, SERVICE, mine, sid, at=at)
+        news = [] if blocked else task_sync.pending(db, SERVICE, mine)[:task_sync.COPY_MAX]
+        pushes = []
+        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
+            meta = json.loads(link['task_meta'] or '{}')
+            lid, remote = meta.get('project_id'), meta.get('remote_id')
+            if not private(lists.get(lid)) or not identifier(remote):
+                task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # list is shared or gone: never written to
+            else:
+                pushes.append((link, lid, remote, ask, mark))
+    pushes = pushes[:PUSH_MAX]
+    if not news and not pushes:
+        return 0
+    written, created_events = 0, []
+    before_list = state.get('machine_list_id')
+    try:
+        target = destination(source, state, lists) if news else None
+        if not target:
+            news = []
+        for link in news:
+            if ms_graph.left() is not None and ms_graph.left() < 5:
+                break
+            key = link['external_id'][len(task_sync.NEW):]
+            payload = adding(config, link)
+            try:
+                created = source.call('todo.tasks.create', {'id': target}, body=payload, write=True)
+            except source.helpers.SourceError as error:
+                if error.status == 404:
+                    # The Machine list was deleted after the read: drop its id and recreate it on the next pass.
+                    state.pop('machine_list_id', None)
+                    lists.pop(target, None)
+                    break
+                if refused(error):
+                    with store.connect() as db:
+                        task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)
+                    continue
+                raise
+            if not isinstance(created, dict) or not identifier(created.get('id')):
+                raise source.helpers.SourceError('ms_todo_invalid_page')
+            with store.connect() as db:
+                task_sync.made(db, SERVICE, mine, key, key, at=at)
+            created_events.append(event_of(source, {**payload, 'status': 'notStarted', **created},
+                                           target, 'machine', key, {}, when, copy=True))
+            written += 1
+        for link, lid, remote, ask, mark in pushes:
+            if ms_graph.left() is not None and ms_graph.left() < 5:
+                break
+            try:
+                source.call('todo.tasks.update', {'id': lid, 'task': remote}, body={'status': STATUSES[ask]}, write=True)
+            except source.helpers.SourceError as error:
+                if refused(error):
+                    with store.connect() as db:
+                        task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+                    continue
+                raise
+            with store.connect() as db:
+                task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+            written += 1
+    finally:
+        if created_events or state.get('machine_list_id') != before_list:
+            store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)
+    return written
