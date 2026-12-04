@@ -28,7 +28,8 @@ class Writes(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
-        self.account = {'id': 'obsidian', 'service': 'obsidian', 'transport': 'obsidian-desktop', 'boundary': 'personal:obsidian'}
+        self.account = {'id': 'obsidian', 'service': 'obsidian', 'transport': 'obsidian-desktop', 'boundary': 'personal:obsidian',
+                        'connection': 'a' * 32}
         self.config = {'database': str(self.store.path), 'accounts': [self.account]}
         obsidian_writes._STORES[str(self.store.path)] = self.store
         self.addCleanup(obsidian_writes._STORES.clear)
@@ -56,6 +57,9 @@ class Writes(unittest.TestCase):
         self.assertEqual(obsidian_writes.writes_on(self.config, self.account), set())
         self.assertEqual(doc_writes.targets(self.config, self.docs, connectors.CONNECTOR_HELPERS), {})
         self.assertEqual(abilities.check(self.account, {'signals': True, 'actions': True}), {'signals': None, 'actions': True})
+        self.assertEqual(abilities.switchable(self.account), ['actions'])  # its writes are read back by its sync: signals stay on
+        with self.assertRaises(abilities.OwnerError):
+            abilities.check(self.account, {'signals': False, 'actions': True})
         self.account['actions'] = True
         self.assertEqual(obsidian_writes.writes_on(self.config, self.account), {'create', 'edit'})
         self.assertEqual(doc_writes.targets(self.config, self.docs, connectors.CONNECTOR_HELPERS)['obsidian']['provider'], 'obsidian')
@@ -99,6 +103,21 @@ class Writes(unittest.TestCase):
         self.assertEqual((write['path'], write['base'], write['text']), ('The Machine/Agenda- May-June.md', None, '# Agenda\n\nHall\n\n- Chairs\n'))
         self.send(note(write['path'], 'someone else\n'))  # a note of that name was there first: never overwritten
         self.assertEqual(self.transport.reconcile(action, {}), {'rejected': 409})
+
+    def test_another_vault_picked_since_never_gets_the_write(self):
+        self.account['actions'] = True
+        action = self.approved({'kind': 'doc_write', 'op': 'create', 'account_id': 'obsidian', 'title': 'Agenda', 'body': 'Hall'})
+        self.queue(action)
+        self.account['connection'] = 'b' * 32  # the same account id, another vault
+        self.assertEqual(obsidian_writes.pending(self.store, self.config, self.account), [])
+        self.assertEqual(self.transport.reconcile(action, {}), {'rejected': 404})
+
+    def test_the_base_is_the_version_approved(self):
+        self.account['actions'] = True
+        action = self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'append': 'More'}]})
+        self.send(note('Plan.md', PLAN + 'typed meanwhile\n'))  # synced after the OK, before the send
+        with self.assertRaises(connectors.SourceError):
+            obsidian_writes.Writer(self.config, self.account, connectors.CONNECTOR_HELPERS).proof(action)
 
     def test_turned_off_after_the_ok_nothing_is_handed_out(self):
         self.account['actions'] = True

@@ -110,16 +110,20 @@ class Writer:
         return {'version': version, 'title': path.rsplit('/', 1)[-1][:-3], 'paragraphs': [{'text': line} for line in text.split('\n')]}
 
     def proof(self, action):
-        """Before the write: where it goes, the hash it will have and the one it replaces (None: a new note)."""
+        """Before the write: the vault (its connection), where it goes, the hash it will have and the one it replaces
+        (None: a new note), which is the version approved."""
+        vault = self.account.get('connection')
         if action['op'] == 'create':
             path = note_path(action['title'])
-            return {'path': path, 'hash': hash_of(markdown(action['body'])), 'base': None}
+            return {'connection': vault, 'path': path, 'hash': hash_of(markdown(action['body'])), 'base': None}
         text, version = note(store_of(self.config), self.account['id'], action['file_id'])
+        if text is None or version != action.get('version'):
+            raise self.helpers.SourceError('docs_changed')
         try:
-            new = apply(text or '', action['changes'])
+            new = apply(text, action['changes'])
         except ValueError:
             raise self.helpers.SourceError('docs_changed') from None
-        return {'path': action['file_id'], 'hash': hash_of(new), 'base': version}
+        return {'connection': vault, 'path': action['file_id'], 'hash': hash_of(new), 'base': version}
 
     def outcome(self, action):
         """What the manifest says of an approved write: written ({message_id}), refused (409: the note was there or
@@ -127,6 +131,8 @@ class Writer:
         proof = action.get('proof') or {}
         if not proof.get('path') or not proof.get('hash'):
             return {}
+        if proof.get('connection') != self.account.get('connection'):
+            return {'rejected': 404}  # another vault picked since: never written there
         with store_of(self.config).connect() as db:
             have = db.execute('SELECT hash FROM obsidian_notes WHERE account_id=? AND key=?',
                               (self.account['id'], obsidian.key_of(proof['path']))).fetchone()
@@ -151,7 +157,7 @@ def pending(store, config, account):
             continue
         proof = action.get('proof') or {}
         if (action.get('kind') != 'doc_write' or action.get('provider') != Writer.provider or action.get('account_id') != account['id']
-                or not proof.get('path') or not proof.get('hash')):
+                or not proof.get('path') or not proof.get('hash') or proof.get('connection') != account.get('connection')):
             continue
         if action['op'] == 'create':
             text = markdown(action['body'])

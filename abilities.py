@@ -39,12 +39,12 @@ def can_act(account):
 def switchable(account):
     """The abilities the owner can turn off on this connection's card: none with one ability; with both, both, except
     where its actions answer what it brings in (chat and Intercom replies, and task apps' copies and closes, which
-    follow their sync), which keep signals on."""
+    follow their sync), and an Obsidian vault (its writes are read back by its sync), which keep signals on."""
     has = capable(account)
     if len(has) < 2:
         return []
     service = account.get('service', 'gmail')
-    return [ACTIONS] if service in REPLY_SERVICES or service == 'intercom' or service in task_sync.SERVICES else list(ABILITIES)
+    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', *OPT_IN) or service in task_sync.SERVICES else list(ABILITIES)
 
 
 def capable(account):
