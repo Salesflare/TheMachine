@@ -43,12 +43,11 @@ def included_room(budget, drafts, idle_days, now_s):
     """Drafts ahead a day on Included AI, paced so they never use up the month: INCLUDED_SHARE of what is left of it,
     spread over the days left, at the drafts' own cost per draft (drafts_used over this month's drafts ahead, follow-ups
     too, once MEASURED; DRAFT_USD before). So a day's drafts never take more than INCLUDED_SHARE of what is left. Under
-    one a day, one every so many days (idle_days: since the last draft ahead started). budget: GET /api/included-ai/budget's answer, None when unknown: none then. None: no cap (0)."""
+    one a day, one every so many days (idle_days: since the last draft ahead started). budget: GET
+    /api/included-ai/budget's answer; None (unknown) or a cap of 0 (the control plane lets no call through): none."""
     if not budget:
         return 0
     cap, used, spent = (float(budget.get(k) or 0) for k in ('cap', 'used', 'drafts_used'))
-    if cap <= 0:
-        return None
     left = cap - used
     if left <= 0:
         return 0

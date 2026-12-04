@@ -56,7 +56,7 @@ class IncludedRoom(unittest.TestCase):
         self.assertEqual(room(self.budget(10.0)), 0)                   # used up
         self.assertEqual(room(self.budget(12.0)), 0)
         self.assertEqual(room(None), 0)                                # not known: none
-        self.assertIsNone(room(self.budget(5.0, cap=0)))               # no cap: the usual room
+        self.assertEqual(room(self.budget(0.0, cap=0)), 0)             # a cap of 0: the control plane lets nothing through
         self.assertEqual(room(self.budget(0, days=0)), 5)              # the last day counts as one
 
     def test_drafts_ahead_never_use_up_the_month(self):

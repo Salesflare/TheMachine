@@ -37,7 +37,7 @@ class AheadHoldApp:
         month = current.astimezone(dt.timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
         with self.store.connect() as db:
             room = ahead_budget.included_room(budget, ahead_budget.drafts_since(db, month), ahead_budget.idle_days(db, current), current.timestamp())
-        return (per_day, 'cap') if room is None else (min(per_day, room), 'included_budget')
+        return min(per_day, room), 'included_budget'
 
     def included_budget(self):
         """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker
