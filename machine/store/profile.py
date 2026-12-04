@@ -14,6 +14,7 @@ import crm_import
 import enrichment
 import fleet_learnings
 import graph
+import graph_board_reviews
 import learning_loop
 import locale_prefs
 import mail_senders
@@ -24,6 +25,7 @@ from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
 from machine.store.voices import OWN_KINDS, PROFILE_SKIP, sentences, similar, voice_block, voice_channel, VOICE_MAX
 from machine.text import clamp, encoded, unquoted, without_forward
+import project_org_checks
 import shared_graph
 import team_learnings
 import journal_scrub
@@ -312,8 +314,8 @@ class ProfileStore:
             return fleet_learnings.page(evidence)
         if evidence.get('tune'):  # a learning pass (learning_loop.py): one short page
             return learning_loop.page(evidence)
-        if 'role_asks' in evidence:  # a roles run for who no review asked about: its prompt has it all, one page
-            return {'page': 1, 'pages': 1, 'roles': evidence['role_asks']}
+        if 'role_asks' in evidence:  # a backlog run (roles, fits, project organizations): its prompt has it all, one page
+            return {'page': 1, 'pages': 1, 'roles': evidence['role_asks'], 'fitting': evidence.get('fit_asks') or '', 'orgs': evidence.get('org_asks') or ''}
         if 'people' in evidence:  # a roles or organizations run
             extra = {k: evidence[k] for k in ('organisations', 'corrections') if evidence.get(k)}
             split = evidence_pages(evidence['people'], first=len(encoded(extra)))
@@ -486,6 +488,14 @@ class ProfileStore:
                 return team_learnings.save_votes(db, run_id, profile, {'accounts': self.accounts})
         if kind and kind['kind'] == 'import':
             return self.save_import_check(profile, run_id)
+        if kind and kind['kind'] == 'roles_backlog':  # the backlog run's fits and project organizations, as a review's finish_analysis gives them
+            try:
+                with self.connect() as db:
+                    fits = graph_board_reviews.fit_answer(db, run_id, profile.get('fits'))
+                    dropped = project_org_checks.org_check_answer(db, run_id, profile.get('orgs'))
+            except ValueError as error:  # what is left, said as this run answers it
+                raise ValueError(str(error).replace('finish_analysis', 'save_profile profile')) from None
+            return {'saved': True, 'fits': fits, 'orgs_dropped': dropped}
         if kind and kind['kind'] != 'profile':
             raise ValueError('This roles run has no draft: set roles with graph node_id and role')
         counts = collections.Counter({('Email' if k == 'email' else k): v

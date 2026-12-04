@@ -120,7 +120,7 @@ class RolesBacklog(unittest.TestCase):
         self.assertTrue({'email:ann@initech.com', 'email:kim@client.com'}.isdisjoint(self.asked(run_id)))
         message = self.runner.requests[0]['message']
         self.assertEqual((self.runner.requests[0]['job_id'], self.runner.requests[0]['action'], self.runner.requests[0]['kind']), (run_id, 'start', 'profile'))
-        self.assertIn(f'roles run {run_id}', message)
+        self.assertIn(f'backlog run {run_id}', message)
         self.assertIn(machine_prompts_review.ROLES_STEP, message)  # the same text a review gets
         self.assertIn('- Pat Doe (node_id email:pat@globex.com;', message)
         self.assertIn('Organizations with no role yet', message)

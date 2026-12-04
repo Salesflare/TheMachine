@@ -650,8 +650,12 @@ def owner_wrote_in(db, account_id, metadata):
         (account_id, metadata['thread_id'])).fetchone())
 
 
-def fit_text(db, run_id):
-    """Open projects on no board, for this review to check against the boards (graph_board_reviews.fit_brief)."""
+def fit_text(db, run_id, fresh=False):
+    """Open projects on no board, for this run to check against the boards (graph_board_reviews.fit_brief). fresh: only
+    while a board was just saved (fit_due), which is when a review gets them; the backlog run gets the rest
+    (App.roles_backlog_step)."""
+    if fresh and not graph_board_reviews.fit_due(db, now()):
+        return ''
     return graph_board_reviews.fit_brief(db, run_id, now())
 
 
@@ -661,7 +665,8 @@ def sort_text(db, run_id):
 
 
 def org_check_text(db, run_id):
-    """Project organizations the Machine filled in from people, for this review to keep or drop (graph.org_check_brief)."""
+    """Project organizations the Machine filled in from people, for the backlog run to keep or drop
+    (project_org_checks.org_check_brief; App.roles_backlog_step)."""
     return project_org_checks.org_check_brief(db, run_id)
 
 
@@ -1218,17 +1223,13 @@ class ReviewStore:
                 db.execute('INSERT OR REPLACE INTO graph_offers(key,size,run_id,offered_at) VALUES(?,?,?,?)', (r['key'], r['size'], run_id, now()))
         return '\n'.join(lines)
 
-    def fit_text(self, run_id):
+    def fit_text(self, run_id, fresh=False):
         with self.connect() as db:
-            return fit_text(db, run_id)
+            return fit_text(db, run_id, fresh)
 
     def sort_text(self, run_id):
         with self.connect() as db:
             return sort_text(db, run_id)
-
-    def org_check_text(self, run_id):
-        with self.connect() as db:
-            return org_check_text(db, run_id)
 
     def boards_text(self, run_id, every_hours=24, limit=300, per=12, chars=BOARDS_CHARS):
         """Open projects on no board (and in no open suggestion), for one review a day to look over for board

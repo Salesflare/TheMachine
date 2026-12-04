@@ -597,9 +597,9 @@ class ReviewApp:
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
                          notes=self.store.notes_to_learn(), handoffs=self.waiting_handoffs_text(),
                          sorting=self.store.sort_text(run['run_id']), sources=source_notes(account_services(self.config)) + companies_prompt(self.config),
-                         fitting=self.store.fit_text(run['run_id']), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
-                         batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))),  # both differ per batch
-                         orgs=self.store.org_check_text(run['run_id']))
+                         # a board just saved: its fits now; the rest of the fits and project organizations wait for the backlog run (roles_backlog_step)
+                         fitting=self.store.fit_text(run['run_id'], fresh=True), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
+                         batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))))  # both differ per batch
             build = lambda parts: review_prompt(run['run_id'], [a['id'] for a in self.config['accounts']], **parts)
             # Every block within one budget (smaller after a run refused for its size): what can go goes first, then a
             # board's look through the history and the once-a-day board check take the room left, as they record what

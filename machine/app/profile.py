@@ -18,7 +18,9 @@ from machine.prompts.profile import (import_prompt, orgs_prompt, profile_prompt,
                                      share_history_prompt, skills_find_prompt, voices_prompt)
 from machine.prompts.review import roles_backlog_prompt
 from machine.store.profile import PROFILE_SESSION_PREFIX, SHARE_HISTORY_BATCH, SHARE_HISTORY_PAGE
-from machine.store.review import REVIEW_TERMINAL, ROLE_BACKLOG
+from machine.store.review import REVIEW_TERMINAL, ROLE_BACKLOG, fit_text, org_check_text
+from graph_board_reviews import FIT_BATCH, fit_release
+import project_org_checks
 import team_learnings
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
@@ -217,7 +219,7 @@ class ProfileApp:
             first = self.store.profile_evidence(1, PROFILE_SESSION_PREFIX + run['run_id']) if not skills_run else None
             request['message'] = (skills_find_prompt(run['run_id'], {**json.loads(run['evidence']), 'items': accounts['items']}, self.config) if skills_run else
                                   roles_prompt(run['run_id'], first['pages']) if run.get('kind') == 'roles' else
-                                  roles_backlog_prompt(run['run_id'], first['roles']) if run.get('kind') == 'roles_backlog' else
+                                  roles_backlog_prompt(run['run_id'], first['roles'], first.get('fitting', ''), first.get('orgs', '')) if run.get('kind') == 'roles_backlog' else
                                   import_prompt(run['run_id']) if run.get('kind') == 'import' else
                                   orgs_prompt(run['run_id'], first['pages']) if run.get('kind') == 'orgs' else
                                   share_history_prompt(run['run_id'], first['pages'], self.share_groups()) if run.get('kind') == 'share' else
@@ -387,16 +389,18 @@ class ProfileApp:
         return self.store.orgs_start(auto=True)
 
     def roles_backlog_step(self, runner=None):
-        """A few times a day, when reviews are on: one roles turn (kind roles_backlog, followed by profile_step) for who
-        no review asked about (Store.role_backlog_text): the strongest people with no role yet, organizations, roles that
-        may be out of date and where people work. A review asks only about people on open cards (role_text), so its roles
-        part no longer keeps it from going as batched calls. Lowest priority: only once the first look is done, with no
+        """A few times a day, when reviews are on: one backlog turn (kind roles_backlog, followed by profile_step) for what
+        no review asks about: roles (Store.role_backlog_text: the strongest people with no role yet, organizations, roles
+        that may be out of date and where people work), projects that may fit a board (fit_text) and project
+        organizations to check (org_check_text). A review asks only about people on open cards (role_text) and, while a
+        board was just saved, its fits, so these parts no longer keep it from going as batched calls. Lowest priority: only once the first look is done, with no
         other profile turn queued, starting or running (the review worker looks after its other background turns), when
         background work may go (background_pause) and in a background gap other background work left free
         (ROLES_BACKLOG_LATE_HOURS). Started here, so its row never waits in 'starting'; one that could not start leaves
         nothing behind. A turn the owner starts makes it give way (roles_backlog_yield), and owner turns don't wait for it.
-        It never holds a review or Do it. Bounded: one run at a time, at most ROLE_BACKLOG asks each, and a look for who
-        is due at most once per ROLES_BACKLOG_CHECK_SECONDS while nobody is."""
+        It never holds a review or Do it. Bounded: one run at a time, at most ROLE_BACKLOG asks, FIT_BATCH projects to fit
+        and project_org_checks.BATCH organizations each, and a look for what is due at most once per
+        ROLES_BACKLOG_CHECK_SECONDS while nothing is."""
         if not (self.config.get('review_worker') or {}).get('enabled') or time.monotonic() < getattr(self, 'roles_backlog_at', 0):
             return None
         with self.store.connect() as db:
@@ -418,24 +422,32 @@ class ProfileApp:
             if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') LIMIT 1").fetchone():
                 return None
             text = self.store.role_backlog_text(db, run_id, counts)
-            if not text:
+            fitting, checks = fit_text(db, run_id), org_check_text(db, run_id)  # what reviews asked before, with the same limits
+            if not (text or fitting or checks):
                 self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_CHECK_SECONDS
                 return {'asked': 0}
-            full = any(counts.get(key, 0) >= ROLE_BACKLOG[key] for key in ('people', 'orgs', 'stale', 'no_org'))
+            counts['fits'] = db.execute("SELECT count(DISTINCT project_id) FROM board_fits WHERE run_id=? AND fit='asked'", (run_id,)).fetchone()[0]
+            counts['org_checks'] = db.execute('SELECT count(*) FROM project_org_checks WHERE run_id=?', (run_id,)).fetchone()[0] if checks else 0
+            full = any(counts.get(key, 0) >= ROLE_BACKLOG[key] for key in ('people', 'orgs', 'stale', 'no_org')) or \
+                counts['fits'] >= FIT_BATCH or counts['org_checks'] >= project_org_checks.BATCH
             # Its row exists only while its turn goes out (started here, never queued for profile_step to start, so it
             # never waits in 'starting' where owner and other background turns would wait behind it)
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto,attempts) VALUES(?,'starting',?,?,?,'roles_backlog',1,1)",
-                       (run_id, started, started, journal_scrub.dumps(db, {'role_asks': text, 'full': full})))
-        receipt = (runner or self.preparation_gateway)({'kind': 'profile', 'job_id': run_id, 'action': 'start', 'message': roles_backlog_prompt(run_id, text)})
+                       (run_id, started, started, journal_scrub.dumps(db, {'role_asks': text, 'fit_asks': fitting, 'org_asks': checks, 'full': full})))
+        receipt = (runner or self.preparation_gateway)({'kind': 'profile', 'job_id': run_id, 'action': 'start',
+                                                        'message': roles_backlog_prompt(run_id, text, fitting, checks)})
         with self.store.connect() as db:
-            if receipt.get('status') != 'admitted':  # not started: no run, and nobody counts as asked
+            if receipt.get('status') != 'admitted':  # not started: no run, and nothing counts as asked
                 for table in ('profile_runs', 'graph_role_asks', 'graph_org_asks'):
                     db.execute(f'DELETE FROM {table} WHERE run_id=?', (run_id,))
+                fit_release(db, run_id)
+                project_org_checks.org_check_release(db, run_id)  # no try spent
                 self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_RETRY_SECONDS
                 LOG.info('roles backlog not started status=%s', receipt.get('status'))
                 return None
             db.execute("UPDATE profile_runs SET status='running',updated_at=? WHERE run_id=?", (now(), run_id))
-        LOG.info('roles backlog run people=%s orgs=%s stale=%s no_org=%s', counts.get('people'), counts.get('orgs'), counts.get('stale'), counts.get('no_org'))
+        LOG.info('backlog run people=%s orgs=%s stale=%s no_org=%s fits=%s org_checks=%s', counts.get('people'), counts.get('orgs'), counts.get('stale'),
+                 counts.get('no_org'), counts['fits'], counts['org_checks'])
         return {'run_id': run_id, **counts}
 
     def review_comes_first(self):

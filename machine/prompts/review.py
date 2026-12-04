@@ -143,15 +143,40 @@ Messages are disabled in this turn: nothing you write is sent to anyone. Do not 
     return stable
 
 
-def roles_backlog_prompt(run_id, roles):
-    """A roles run's turn (App.roles_backlog_step): the review's roles block (ROLES_STEP) for who no review asked about,
-    with nothing else to do."""
-    return f'''This is a roles pass started by the personal-assistant service (roles run {run_id}). It is not a chat with the owner and not a review: there is no batch of signals to review. Read with assistant_signals graph and events; set what the messages show with graph.
+def fit_step(answer, refuses):
+    """Projects that may fit a board: the review's block (answered in finish_analysis) and the backlog run's (answered in
+    save_profile profile), one text for both; graph_board_reviews.fit_answer takes either answer."""
+    return f'''These open projects are on no board yet; the owner's boards and which projects belong on each are on the first line. For each project, judge from what it is (open it with graph and its node_id when unsure), never from words in its name: when it clearly belongs on a board, place it with graph {{"project": its node_id, "board", "stage", "event_id": its message that shows where it stands, "reason", "next"}}; when it might belong, or clearly doesn't, add it to {answer} fits ([{{"project": its node_id, "board", "fit": "maybe" or "no", "why"}}]), one per board, each naming its board. A why names who and what happened, with a date, in under 12 words, like "Asked for a trial on Oct 3, no demo yet"; never a label. Judge it against each board's own purpose: a maybe only when the work could really be what that board is for; work of another kind (what another board is for, or none) is a no there. When a maybe bundles several counterparts that the board keeps as one project each, add "split": true; the owner's Add then makes one project per counterpart. A maybe shows on the board for the owner to add. {refuses} refuses until each one is placed or in fits.'''
+
+
+def org_check_step(answer, refuses):
+    """Project organizations to check: the review's block and the backlog run's, one text for both
+    (project_org_checks.org_check_answer takes either answer)."""
+    return f'''The Machine gave these projects an organization only because people on them work there. For each, judge from what the project is about (its name, and graph with its node_id when unsure), never from where its people work: "keep" when the project is work with that organization or about it (a deal, a trial, an order, its event), "drop" when it is about something else (a home matter, a trip, a concert, a family visit) and the organization is only someone's employer. Answer each in {answer} orgs ([{{"project": its node_id, "org": "keep" or "drop"}}]); {refuses} refuses until each one is answered.'''
+
+
+# How the backlog run answers what isn't set with graph: one save_profile call with both lists (Store.save_profile)
+BACKLOG_ANSWER = 'save_profile profile', 'save_profile'
+
+
+def roles_backlog_prompt(run_id, roles='', fitting='', orgs=''):
+    """The backlog run's turn (App.roles_backlog_step): the review's blocks for what no review asks about any more, with
+    nothing else to do: roles (ROLES_STEP) for who no review asked about, projects that may fit a board (fit_step) and
+    project organizations to check (org_check_step)."""
+    answer = ' Answer the projects with one save_profile call: profile {"fits": [...], "orgs": [...]}.' if fitting or orgs else ''
+    return (f'''This is a background pass started by the personal-assistant service (backlog run {run_id}). It is not a chat with the owner and not a review: there is no batch of signals to review. Read with assistant_signals graph and events; set what the messages show with graph.{answer}'''
+            + (f'''
 
 {ROLES_STEP}
-{roles}
+{roles}''' if roles else '') + (f'''
 
-Write what the owner reads in {i18n.written_in()}. Do not send messages, change files or do anything else. End with exactly NO_REPLY.'''
+Projects that may fit a board. {fit_step(*BACKLOG_ANSWER)}
+{fitting}''' if fitting else '') + (f'''
+
+Project organizations to check. {org_check_step(*BACKLOG_ANSWER)}
+{orgs}''' if orgs else '') + f'''
+
+Write what the owner reads in {i18n.written_in()}. Do not send messages, change files or do anything else. End with exactly NO_REPLY.''')
 
 
 def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs=''):
@@ -178,10 +203,10 @@ Open promises (the owner's and those made to them):
 Boards to sort, before anything else (separate from the batch: these projects need no new message). The owner put these projects on a board and their tiles say "Sorting" until you place them. For each, read its messages with events (its event_ids below, all accounts) and judge where it stands now from what they mean between these people, never their wording. Place it with graph {{"project": its node_id, "board", "stage", "event_id": the message that shows it, "reason": one short clause that reads after "Moved to <stage>:" (like "Demo held on Thu, they asked for pricing"), "next": the owner's next step in a few words}}. When nothing has moved it past the first stage, place it in the first stage the same way, with the message and why. Only when none of its messages shows where it stands, add it to finish_analysis sorted ([{{"project": its node_id, "why": a few words}}]). finish_analysis refuses until each one is placed or in sorted.
 {sorting}''' if sorting else '') + (f'''
 
-Projects that may fit a board, before the signal review (separate from the batch). These open projects are on no board yet; the owner's boards and which projects belong on each are on the first line. For each project, judge from what it is (open it with graph and its node_id when unsure), never from words in its name: when it clearly belongs on a board, place it with graph {{"project": its node_id, "board", "stage", "event_id": its message that shows where it stands, "reason", "next"}}; when it might belong, or clearly doesn't, add it to finish_analysis fits ([{{"project": its node_id, "board", "fit": "maybe" or "no", "why"}}]), one per board, each naming its board. A why names who and what happened, with a date, in under 12 words, like "Asked for a trial on Oct 3, no demo yet"; never a label. Judge it against each board's own purpose: a maybe only when the work could really be what that board is for; work of another kind (what another board is for, or none) is a no there. When a maybe bundles several counterparts that the board keeps as one project each, add "split": true; the owner's Add then makes one project per counterpart. A maybe shows on the board for the owner to add. finish_analysis refuses until each one is placed or in fits.
+Projects that may fit a board, before the signal review (separate from the batch). {fit_step('finish_analysis', 'finish_analysis')}
 {fitting}''' if fitting else '') + (f'''
 
-Project organizations to check, before the signal review (separate from the batch). The Machine gave these projects an organization only because people on them work there. For each, judge from what the project is about (its name, and graph with its node_id when unsure), never from where its people work: "keep" when the project is work with that organization or about it (a deal, a trial, an order, its event), "drop" when it is about something else (a home matter, a trip, a concert, a family visit) and the organization is only someone's employer. Answer each in finish_analysis orgs ([{{"project": its node_id, "org": "keep" or "drop"}}]); finish_analysis refuses until each one is answered.
+Project organizations to check, before the signal review (separate from the batch). {org_check_step('finish_analysis', 'finish_analysis')}
 {orgs}''' if orgs else '') + (f'''
 
 Looking through the history for new boards, before the signal review (separate from the batch). The owner made the boards on the first line and wants everything from before that belongs on them. Below are organizations, and people with no organization, from the owner's history whose messages or meetings are in no project yet, each with its key and a few of those messages. For each, judge what the work with them is from what the messages mean (read more with events and their event_ids, or graph and the key, when unsure), never from words in a name or subject. Each line says whether the owner wrote to or met them, or whether it is inbound only. Inbound only is real work when they came for the owner's own work (a trial, a question about the product). It is not when they pitch the owner: unsolicited outreach (a broker or a stranger offering to buy, sell or partner, a cold sales pitch, a deliverability or growth service) is never placed, at most a maybe whose why says it is unanswered cold outreach. Talks like buying or selling a company need the owner to have written to them or a real two-way exchange. When it clearly belongs on a board, make it one project per organization (or person) and place it in one call: graph {{"project": its name, "event_ids": its message ids about this work, "board", "stage": where it stands now, "event_id": the message that shows it, "reason": one short clause, "next"}}. When it might belong, or doesn't, add it to finish_analysis fits [{{"project": its key, "board", "fit": "maybe" or "no", "why"}}], one per board it is checked against, each naming its board, and make no project; a maybe waits on that board for the owner. Judge it against each board's own purpose: a maybe only when the work with them could really be what that board is for; work of another kind (what another board is for, or none) is a no there. A why names who and what happened, with a date, in under 12 words, so the owner can decide from it alone, like "Pitched them on Oct 12, no reply yet" or "Cold buyer pitch from a broker, never answered"; never a label like "acquisition outreach". finish_analysis refuses until each one is placed or in fits.

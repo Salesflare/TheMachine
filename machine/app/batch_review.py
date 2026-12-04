@@ -17,8 +17,8 @@ messages, never the batch's others; a failed save is held back by finish_analysi
 claim's first page left out for its size (claim_reply.fit left_out) are read with events and reviewed in the run.
 
 Only a run with nothing that needs lookups goes this way (batch_fits): boards to sort or suggest, a board's look
-through the history, project organizations to check, roles to find for people on open to-dos (the rest wait for the
-roles run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
+through the history, projects to fit on a board just saved, roles to find for people on open to-dos (the rest of the
+roles, the other fits and project organizations to check wait for the backlog run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
 as before. Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
 reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the

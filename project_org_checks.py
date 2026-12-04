@@ -1,7 +1,8 @@
 """A project's organization from what the project is about, not from where its people work (2026-11-10). The Machine
 fills one in from a project's people (graph.fill_orgs: 'auto', 'backfill'), so a home internet project with a friend got
-the friend's employer. Each review gets a batch of those ("Project organizations to check") and keeps or drops each by
-what the project is about (finish_analysis orgs); that also goes over the ones stored before this. What the owner or a
+the friend's employer. The backlog run (App.roles_backlog_step, a few times a day; reviews until 2026-12) gets a batch
+of those ("Project organizations to check") and keeps or drops each by what the project is about (save_profile profile
+orgs; a review's finish_analysis orgs); that also goes over the ones stored before this. What the owner or a
 review set is never asked about. A drop is logged here and undo_org_checks puts it back."""
 import datetime as dt
 
@@ -47,6 +48,12 @@ def org_check_brief(db, run_id, limit=BATCH):
         who = ', '.join(r['name'] + (f" ({r['role']})" if r['role'] else '') for r in people)
         lines.append(f"- {p['name']} (project:{p['id']}): {org['name']}" + (f' (where they work: {who})' if who else ''))
     return '\n'.join(lines)
+
+
+def org_check_release(db, run_id):
+    """A run that never started (the backlog run's turn not admitted): what it was given is due again, no try spent."""
+    ensure(db)
+    db.execute('UPDATE project_org_checks SET tries=max(tries-1,0),run_id=NULL WHERE run_id=? AND verdict IS NULL', (run_id,))
 
 
 def org_check_answer(db, run_id, answer, now=None):

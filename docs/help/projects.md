@@ -68,7 +68,7 @@ When nobody picked one, your Machine sets it from the people on the project and 
 
 It also waits until you've written to or met someone at that organization, so mail from a stranger never gives a project their organization.
 
-A review then checks it against what the project is about: one that is only where someone on it works (a friend's employer on a concert) comes off.
+A check a few times a day then compares it with what the project is about: one that is only where someone on it works (a friend's employer on a concert) comes off.
 
 Your pick in **Edit** always stays, also when you take it off. **Same organization as…** moves an organization's projects along, and **Split off** moves them back.
 

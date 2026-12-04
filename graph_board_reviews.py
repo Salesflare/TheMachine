@@ -1,6 +1,6 @@
 """What a review does for the Projects boards, and the owner's answer to it: sorting projects the owner put on a board
 onto a stage (sort_brief, sort_answer and the tile's sort_view), checking projects on no board against the boards
-(fit_brief, fit_answer), a new board's look through the history (backfill_*), and Add or Leave out on the maybes they
+(fit_brief, fit_answer: a review while a board was just saved, else the backlog run), a new board's look through the history (backfill_*), and Add or Leave out on the maybes they
 leave, with Undo (decide_fit, undo_fit). Moved out of graph.py (its line budget); the tables stay graph.py's."""
 import collections
 import datetime as dt
@@ -115,13 +115,18 @@ def sort_state(db, p):
 
 def fit_brief(db, run_id, now, limit=FIT_BATCH):
     """The "Projects that may fit a board" block for review run_id: open projects on no board that weren't checked
-    against every board with an about yet. Marks them as given to this run (board_fits with fit 'asked')."""
+    against every board with an about yet. Marks them as given to this run (board_fits with fit 'asked'). One given to
+    another run that is still going (a review for a board just saved, or the backlog run, App.roles_backlog_step) stays
+    with it; once that run ended unanswered, the next one asks again."""
     boards_ = db.execute("SELECT * FROM boards WHERE about IS NOT NULL AND about<>'' ORDER BY id").fetchall()
     if not boards_:
         return ''
     rows = db.execute('SELECT p.id,p.name FROM projects p WHERE p.board_id IS NULL AND p.closed_at IS NULL AND EXISTS(SELECT 1 FROM boards b '
                       "WHERE b.about IS NOT NULL AND b.about<>'' AND NOT EXISTS(SELECT 1 FROM board_fits f WHERE f.board_id=b.id AND f.project_id=p.id "
-                      "AND f.fit<>'asked')) ORDER BY p.created_at DESC LIMIT ?", (limit,)).fetchall()
+                      "AND f.fit<>'asked')) AND NOT EXISTS(SELECT 1 FROM board_fits o WHERE o.project_id=p.id AND o.fit='asked' AND o.run_id<>? AND ("
+                      "o.run_id IN (SELECT run_id FROM review_runs WHERE status IN ('starting','running','recovering')) OR "
+                      "o.run_id IN (SELECT run_id FROM profile_runs WHERE status IN ('starting','running')))) ORDER BY p.created_at DESC LIMIT ?",
+                      (run_id, limit)).fetchall()
     if not rows:
         return ''
     for r in rows:
@@ -134,6 +139,11 @@ def fit_brief(db, run_id, now, limit=FIT_BATCH):
                                                 "ORDER BY l.strength DESC LIMIT 2", ('project:' + str(r['id']),))]
         lines.append(f"- {r['name']} (project:{r['id']})" + (f" with {', '.join(people)}" if people else ''))
     return '\n'.join(lines)
+
+
+def fit_release(db, run_id):
+    """A run that never started (the backlog run's turn not admitted): what it was given counts as unchecked again."""
+    db.execute("DELETE FROM board_fits WHERE run_id=? AND fit='asked'", (run_id,))
 
 
 def fits_said(db, answer, asked, check):
@@ -161,7 +171,8 @@ def fits_said(db, answer, asked, check):
 
 def fit_answer(db, run_id, answer):
     """A review that got "Projects that may fit a board" answers for each before it finishes: placed on a board with
-    graph (it fits), or finish_analysis fits [{"project", "board", "fit": "maybe" or "no", "why"}]. A maybe shows on
+    graph (it fits), or finish_analysis fits [{"project", "board", "fit": "maybe" or "no", "why"}] (the backlog run:
+    save_profile profile fits, Store.save_profile). A maybe shows on
     the board as one the owner can add. Raises while one is left; returns how many it answered."""
     asked = db.execute("SELECT f.board_id,f.project_id,p.name,p.board_id on_board FROM board_fits f JOIN projects p ON p.id=f.project_id "
                        "WHERE f.run_id=? AND f.fit='asked'", (run_id,)).fetchall()

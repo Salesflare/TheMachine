@@ -430,7 +430,9 @@ Sources don't set one: being in the CRM, paying through Stripe or sharing a surn
 - A review gets up to five people on open to-dos with no role. Everyone else waits for the roles run (`profile_runs`
   kind `roles_backlog`, `App.roles_backlog_step`): one agent turn every six hours, an hour after one that came back
   full, with the review's own roles text for up to ten people (the strongest, closeness 0.5 and up, never those on
-  open to-dos: those are the review's), four organizations, three roles to recheck and five people with no organization. It goes last: only in a
+  open to-dos: those are the review's), four organizations, three roles to recheck and five people with no organization.
+  The same turn also gets the projects that may fit a board and the project organizations to check (Projects), with
+  the review's text for each, so those no longer keep a review from batching either. It goes last: only in a
   free background gap, with no other profile turn queued or going, and it is started as it is made, so it never waits
   in line. A turn you start (a CSV import's check, Find my skills, `assistant profile`) stops it and goes first; one a
   Gateway restart ended is noticed within minutes. It never holds a review or Do it: while a review runs or is due
