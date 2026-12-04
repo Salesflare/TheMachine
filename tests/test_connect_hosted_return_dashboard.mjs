@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{
    {name:'gmail',service:'gmail',group:'mail',label:'Gmail',connected:0,broker:true,hosted_signin:'google'},
    {name:'outlook',service:'outlook',group:'mail',label:'Outlook',connected:1,broker:true,hosted_signin:'microsoft'},
    {name:'docs',service:'docs',group:'docs',label:'Microsoft OneDrive',connected:0,broker:false,account_page:'docs',hosted_signin:'microsoft_docs'},
-   {name:'github',service:'github',group:'work',label:'GitHub',what:'Review requests, mentions and failed CI runs.',connected:0,broker:false,hosted_signin:'github'},
+   {name:'github',service:'github',group:'code',label:'GitHub',what:'Review requests, mentions and failed CI runs.',connected:0,broker:false,hosted_signin:'github'},
    {name:'zoom',service:'zoom',group:'meetings',label:'Zoom',what:'Your meetings.',connected:0,broker:true,hosted_signin:'zoom'},
    {name:'stripe',service:'stripe',group:'customers',label:'Stripe',what:'Payments.',connected:0,broker:false,hosted_signin:'stripe'},
    {name:'intercom',service:'intercom',group:'customers',label:'Intercom',connected:0,broker:false,account_page:'source-intercom',hosted_signin:'intercom'},
@@ -190,16 +190,16 @@ try{
   await box(page).getByRole('button',{name:'Sign in with Microsoft'}).waitFor({timeout:10000});
   await shot(page,`reconnect-form-${tag}`);
   connectors=[];
-  // GitHub in Projects and code: its own form here, never a link to the account page
-  await page.goto('about:blank');await page.goto(base+'/#connections=work');
+  // GitHub in Code: its own form here, never a link to the account page
+  await page.goto('about:blank');await page.goto(base+'/#connections=code');
   await box(page).locator('[data-connect-signin="github"]').click();
   await box(page).getByRole('button',{name:'Sign in with GitHub'}).waitFor();
   assert.equal(await box(page).locator(`a[href^="${MANAGE}"]`).count(),0);
   await shot(page,`github-intro-${tag}`);
   await box(page).getByRole('button',{name:'Back'}).click();
-  // Back in Projects and code; in no kind does a source link away to the account page any more
+  // Back in Code; in no kind does a source link away to the account page any more
   await box(page).locator('[data-connect-signin="github"]').waitFor();
-  for(const k of ['mail','chat','meetings','docs','customers','work','other']){await page.evaluate(k=>showHealthPane(k),k);await box(page).locator('.connect-source').first().waitFor();
+  for(const k of ['mail','chat','meetings','docs','customers','code','other']){await page.evaluate(k=>showHealthPane(k),k);await box(page).locator('.connect-source').first().waitFor();
    assert.equal(await box(page).locator(`a[href^="${MANAGE}"]`).count(),0,k)}
   if(first)await shot(page,`add-list-${tag}`);
   await context.close();

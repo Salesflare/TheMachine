@@ -16,7 +16,7 @@ const CONN_PHONE=matchMedia('(max-width:719px)'),connCat=id=>CONNECT_GROUPS.some
 // none: no redraw
 let connShown='mail',connTiles=new Map(),connCatsSig='',connDrawing=false,connExtra=[],connExtraSig='[]';
 const connOpened=new Set(),connClosed=new Set();
-const connSrcCat=name=>{const x=connectList?.sources?.find(v=>v.name===name);return name==='codex'?'work':name==='gbrain'?'other':x?(connCat(x.group)?x.group:'other'):''};
+const connSrcCat=name=>{const x=connectList?.sources?.find(v=>v.name===name);return name==='codex'?'code':name==='gbrain'?'other':x?(connCat(x.group)?x.group:'other'):''};
 // The category of the setup on screen, if one is (else none): its source's, else the one it started from
 function connFlowCat(){const v=$('#connect-add').dataset.view;if(!v||v==='grid')return '';
  return connSrcCat(connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||(connectGbrain?'gbrain':''))||[connectRun?.group,connShown].find(connCat)||'mail'}
@@ -106,7 +106,7 @@ for(const el of [$('#connect-add'),$('#conn-suggested')])el.addEventListener('cl
 // The list: Suggested for you first, at most 3 (connect_suggested: only tiles with a signal, never a connected one), each
 // with its why; then every source under its group (onboarding.GROUPS), A to Z within it, a suggested one there too, tagged
 // Suggested, with what it brings in. Both rows open the same connect. A group with nothing to show is left out.
-const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and code'],['other','Other']];
+const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['other','Other']];
 const connectWhy=(s,x)=>s.why==='unfinished'?t('Setup didn’t finish'):s.why==='mail'?t(['{} email from {} in 30 days','{} emails from {} in 30 days'],s.count,x.label)
  :s.why==='meetings'?t(['{} {} meeting on your calendar','{} {} meetings on your calendar'],s.count,x.label):s.why==='links'?t(['{} message links to {}','{} messages link to {}'],s.count,x.label):'';
 // A row: the source's logo (dashboard/logos/, else a line icon below), its name (and a Suggested tag), why it is
@@ -159,7 +159,7 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
   // one its Teams sign-in reads the meeting chats
   if(teams)add('meetings',t('Teams meetings'),connectTile({...x,label:t('Teams meetings'),
    what:connectList.manage_url?t('Meeting notes and transcripts from Teams. Read-only.'):t('Meeting chats from Teams. Read-only.')}),0,{...x,label:t('Teams meetings')})}
- add('work','Codex',codexTile(),0,codexSource());add('other','GBrain',gbrainTile(),0,{name:'gbrain',service:'gbrain',label:'GBrain',connected:connectList.gbrain?.on});
+ add('code','Codex',codexTile(),0,codexSource());add('other','GBrain',gbrainTile(),0,{name:'gbrain',service:'gbrain',label:'GBrain',connected:connectList.gbrain?.on});
  // Connected with no card of its own in its kind (Codex, GBrain, Google Docs on a Google sign-in, Teams meetings): a row
  // there too, with the others, which opens its setup or the card it rests on
  const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).map(([g,x])=>{const have=connectHave(x)[0];
@@ -664,7 +664,7 @@ const connTitle=c=>c.card_title||c.display_name||c.email;
 // A connected source's row shows its source's one-color mark, as the rest of the page's rows (todos-logos.js): Google Docs
 // is docs signed in with Google, a catch-all (Other email) the plain envelope. Without a mark: its line icon.
 const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn-ico-meet',docs:'via-file',customers:'conn-ico-people',
- work:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
+ work:'via-note',code:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
  connMark=c=>c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service,
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){
