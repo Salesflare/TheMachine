@@ -12,9 +12,10 @@ What comes in, from Todoist's Sync API (POST /api/v1/sync, incremental with its 
 
 What goes out (write, after each read, while the connection's Can do things is on; task_sync.py chooses):
 - A copy of each to-do in For you this connection takes (task_sync.copier: every one when it is the only task app that
-  writes; with several, its area's, known for sure), in "The Machine - Personal" or "The Machine - Work" (unsure ones
-  too), projects it makes once when first needed (the Inbox on a plan with no room for another project, or once that
-  project is shared); a "The Machine" project from before is renamed to the Work one. Labeled `machine`, its due date,
+  writes; with several, its area's, known for sure), in "Personal - The Machine" or "Work - The Machine" (unsure ones
+  too), projects it makes when first needed and again once deleted (the Inbox on a plan with no room for another
+  project, or once that project is shared). They are its own by their ids in the checkpoint (task_sync.adopt), so the
+  owner may rename them; a "The Machine" project from before is renamed to the Work one, once. Labeled `machine`, its due date,
   and links to the to-do and its chat as the description: nothing the to-do's messages say. Each goes out once:
   task_links holds its uuid first (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again
   safely. A copy whose to-do turns out to be on the other side moves to that project (item_move, task_sync.to_move).
@@ -324,15 +325,17 @@ def due_of(item):
     return day, (when if day and len(when) > 10 else None), bool(due.get('is_recurring'))
 
 
-def projects_of(found, known):
-    """{project id: {'shared', 'inbox', 'gone', 'machine'}}: what was known, with the answer's projects over it. The
-    names are left out, except whether one is The Machine's own, by its name (task_sync.place_of; True from before)."""
-    out = dict(known)
+def projects_of(found, known, state):
+    """{project id: {'shared', 'inbox', 'gone', 'named', 'machine'}}: what was known, with the answer's projects over
+    it. The names are left out: 'named' is only what task_sync.adopt needs once (place_of; True from before: the one
+    from before), and 'machine' is the side of The Machine's own ones, by their ids in the checkpoint (task_sync.adopt)."""
+    out = {pid: {**p, 'named': 'former' if p.get('machine') is True else p.get('named')} for pid, p in known.items()}
     for p in found or ():
         if isinstance(p, dict) and p.get('id'):
             out[str(p['id'])] = {'shared': bool(p.get('shared')), 'inbox': bool(p.get('inbox_project')),
-                                 'gone': bool(p.get('is_deleted') or p.get('is_archived')), 'machine': task_sync.place_of(oneline(p.get('name'), 100))}
-    return out
+                                 'gone': bool(p.get('is_deleted') or p.get('is_archived')), 'named': task_sync.place_of(oneline(p.get('name'), 100))}
+    own = task_sync.adopt(state, PROJECT_KEYS, {pid: p['named'] for pid, p in out.items() if not p['shared'] and not p['gone']})
+    return {pid: {**p, 'machine': own.get(pid)} for pid, p in out.items()}
 
 
 def theirs(item, owner, projects):
@@ -372,7 +375,7 @@ def sync(store, config, account, helpers):
     full = bool(answer.get('full_sync'))
     owner = source.verify(answer.get('user') if isinstance(answer.get('user'), dict) else None) if full or not account.get('member_id') \
         else account['member_id']
-    projects = projects_of(answer.get('projects'), {} if full else state.get('projects') or {})
+    projects = projects_of(answer.get('projects'), {} if full else state.get('projects') or {}, state)
     items = [i for i in answer.get('items') or () if isinstance(i, dict) and TASK_ID.fullmatch(str(i.get('id') or ''))]
     # the owner's tasks brought in before (their events): a later delete reaches them
     with store.connect() as db:
@@ -441,7 +444,7 @@ def write(source, store, state, projects):
     config, account = source.config, source.account
     when, mine, accounts = stamp(source.helpers.now()), account['id'], config.get('accounts', [])
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
-    places = places_of(state, projects)
+    places = places_of(projects)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         for sid in task_sync.to_copy(db, mine, accounts):
@@ -455,11 +458,12 @@ def write(source, store, state, projects):
             else:
                 pushes.append((link, ask, mark))
     # the Work project from before is renamed also with nothing to send
-    sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if any(side_of_project(projects[pid]) == 'former' for pid in places) else set())
+    sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
     targets = {side: destination(source, state, projects, side) for side in sorted(sides)}
     news = [link for link in news if targets[link['side']] is not False]
     commands = [adding(config, link, targets[link['side']]) for link in news]
-    commands += [{'type': 'item_move', 'uuid': command_id(link['external_id'], f'move:{targets[side]}'),
+    # a move again is harmless, so each pass's has its own uuid (one keyed by place alone would skip a later move back)
+    commands += [{'type': 'item_move', 'uuid': command_id(link['external_id'], f'move:{targets[side]}:{at}'),
                   'args': {'id': link['external_id'], 'project_id': targets[side]}} for link, side in moves if targets[side]]
     commands += [{'type': COMMANDS[ask], 'uuid': command_id(link['external_id'], mark), 'args': {'id': link['external_id']}} for link, ask, mark in pushes]
     commands = commands[:100]  # Todoist's most per request: the rest goes next time
@@ -483,49 +487,29 @@ def write(source, store, state, projects):
     return len(commands)
 
 
-def side_of_project(project):
-    """'work', 'personal' or 'former' (the one project from before: True in a checkpoint from then), or None."""
-    found = project.get('machine')
-    return 'former' if found is True else found or None
-
-
-def places_of(state, projects):
-    """{project id: 'work' or 'personal'}: The Machine's own projects, by its checkpoint, else by their names (the one
-    from before is the Work one). Shared or gone ones are left out."""
-    out = {}
-    for pid, p in projects.items():
-        side = side_of_project(p)
-        if side and not p.get('shared') and not p.get('gone'):
-            out[pid] = 'work' if side == 'former' else side
-    for side, key in PROJECT_KEYS.items():
-        p = projects.get(state.get(key) or '')
-        if p and not p.get('shared') and not p.get('gone'):
-            out[state[key]] = side
-    return out
+def places_of(projects):
+    """{project id: 'work' or 'personal'}: The Machine's own projects (their ids: task_sync.adopt), shared or gone
+    ones left out."""
+    return {pid: p['machine'] for pid, p in projects.items() if p.get('machine') and not p.get('shared') and not p.get('gone')}
 
 
 def destination(source, state, projects, side):
-    """Where copies of one side go (task_sync.PLACES): The Machine's own project for it, made once, and the one from
-    before renamed to the Work one; the Inbox on a plan with no room for it, or once the owner shared it (None:
-    Todoist's default, the Inbox); False when Todoist can't say now."""
+    """Where copies of one side go (task_sync.PLACES): The Machine's own project for it, by its id whatever the owner
+    calls it, made when first needed and again once deleted; the one from before renamed to the Work one, once. The
+    Inbox on a plan with no room for it, or once the owner shared it (None: Todoist's default, the Inbox); False when
+    Todoist can't say now."""
     name, kept = task_sync.PLACES[side], state.get(PROJECT_KEYS[side])
     known = projects.get(kept) if kept else None
     if known and not known.get('gone'):
         if known.get('shared'):
             return None  # shared: never there, other people read it
-        own = kept
-    else:
-        own = next((pid for pid, found in places_of(state, projects).items() if found == side), None)
-        if own:
-            state[PROJECT_KEYS[side]] = own
-    if own:
-        if side_of_project(projects[own]) == 'former':  # renamed in place: its id and tasks stay
-            key = command_id(own, f'rename:{name}')
-            answer = source.call({'commands': json.dumps([{'type': 'project_update', 'uuid': key, 'args': {'id': own, 'name': name}}])})
+        if state.get('rename') == kept:  # renamed in place: its id and tasks stay
+            key = command_id(kept, f'rename:{name}')
+            answer = source.call({'commands': json.dumps([{'type': 'project_update', 'uuid': key, 'args': {'id': kept, 'name': name}}])})
             result = (answer.get('sync_status') or {}).get(key)
             if result == 'ok' or refused(result):  # refused: kept as it is, not asked again
-                projects[own] = {**projects[own], 'machine': side}
-        return own
+                state.pop('rename')
+        return kept
     if state.get('inbox_only'):
         return None
     # the same uuid until it is made (a lost answer makes it once); after the owner deleted it, one from the one before

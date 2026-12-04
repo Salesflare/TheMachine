@@ -25,8 +25,9 @@ to-do is made from them. A backlog task that comes due later surfaces then.
 
 The Machine's side (to_copy, to_move, to_push; connectors/<app>.py sends them): an open to-do gets one copy there,
 ever. With one task-app connection that may write (copier), it takes every open to-do; with several, each takes its
-own area's, known for sure. Copies go to two projects or lists of The Machine's own (PLACES): Personal ones to "The
-Machine - Personal", the rest, every company and any whose area is unsure, to "The Machine - Work". A copy whose to-do
+own area's, known for sure. Copies go to two projects or lists of The Machine's own (PLACES): Personal ones to
+"Personal - The Machine", the rest, every company and any whose area is unsure, to "Work - The Machine". They are its
+own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely. A copy whose to-do
 later turns out to be, or is moved to, the other side moves there (to_move); one the owner moved elsewhere stays. A
 to-do closed here, done or Not needed, closes its task there (Undo here opens it again). A repeating task waits for
 the Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns
@@ -50,7 +51,7 @@ OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
 ADOPT_MAX = 25      # owner tasks made into to-dos per pass: a first sync with many due tasks fills in over a few passes
 COPY_MAX = 25       # copies of to-dos made (or moved) there per pass: a first pass with many open to-dos fills in over a few
 NEW = 'new:'
-PLACES = {'work': 'The Machine - Work', 'personal': 'The Machine - Personal'}  # The Machine's own projects or lists
+PLACES = {'work': 'Work - The Machine', 'personal': 'Personal - The Machine'}  # the names its own projects or lists get
 FORMER = 'The Machine'  # the one project or list from before: renamed to the Work one, keeping its id and tasks
 
 
@@ -201,9 +202,26 @@ def surfaces(task, today):
 # ------------------------------------------------------------------------------------------- The Machine's side
 
 def place_of(name):
-    """Which of The Machine's own projects or lists a name is: 'work', 'personal', 'former' (FORMER), or None."""
+    """Which of The Machine's own projects or lists a name says it is: 'work', 'personal', 'former' (FORMER), or None.
+    Only adopt goes by it, once."""
     name = ' '.join(str(name or '').split())
     return next((side for side, own in PLACES.items() if own == name), None) or ('former' if name == FORMER else None)
+
+
+def adopt(state, keys, named):
+    """{id: 'work' or 'personal'} of The Machine's own projects or lists: the ids in its checkpoint (state; keys: {side:
+    its key there}), whatever they are called later, so a renamed one keeps its copies and is never renamed back. A name
+    counts only once, on the first pass (named: {id: place_of its name} of the owner's private ones): one with a side's
+    name (PLACES) is taken as it, and the one from before (FORMER) as Work, renamed once (state['rename'])."""
+    if not state.get('adopted'):
+        for side, key in keys.items():
+            found = [i for i, n in named.items() if n == side or (side, n) == ('work', 'former')]
+            if found and not state.get(key):
+                state[key] = sorted(found, key=lambda i: named[i] == 'former')[0]
+        if state.get(keys['work']) and named.get(state[keys['work']]) == 'former':
+            state['rename'] = state[keys['work']]
+        state['adopted'] = True
+    return {state[key]: side for side, key in keys.items() if state.get(key)}
 
 
 def area_of(db, todo, accounts):
@@ -273,12 +291,18 @@ def reserve(db, service, account_id, suggestion_id, at=None):
 def pending(db, service, account_id, accounts):
     """Copies on their way, oldest first, with what they say and where they go: [{external_id, suggestion_id, title,
     due, due_at, side}] (side_of its area now). One whose to-do closed before it went stays unsent; one whose to-do left
-    For you waits until it is back."""
-    return [{**dict(r), 'side': side_of(area_of(db, r, accounts))} for r in db.execute(
-        'SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
-        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
-        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at',
-        (service, str(account_id), NEW + '%'))]
+    For you waits until it is back. One another connection copies now (copier: a connection turned on or a to-do placed
+    since) is let go here, so that one takes it."""
+    out = []
+    for r in db.execute('SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
+                        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+                        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at', (service, str(account_id), NEW + '%')):
+        area = area_of(db, r, accounts)
+        if copier(area, accounts) == str(account_id):
+            out.append({**dict(r), 'side': side_of(area)})
+        else:
+            db.execute('DELETE FROM task_links WHERE service=? AND account_id=? AND external_id=?', (service, str(account_id), r['external_id']))
+    return out
 
 
 def made(db, service, account_id, key, external_id, at=None):

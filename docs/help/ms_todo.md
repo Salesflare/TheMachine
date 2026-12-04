@@ -20,13 +20,13 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 ## Your to-dos in Microsoft To Do
 
-Your to-dos in **For you** show up in Microsoft To Do too, with their due date and a link back to the to-do: Personal ones in a list called **The Machine - Personal**, Work ones in **The Machine - Work**. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
+Your to-dos in **For you** show up in Microsoft To Do too, with their due date and a link back to the to-do: Personal ones in a list called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these lists. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
 
-What the to-do's messages say stays here. A list called **The Machine** from before becomes **The Machine - Work**, with its tasks.
+What the to-do's messages say stays here. A list called **The Machine** from before becomes **Work - The Machine**, with its tasks.
 
 When a to-do leaves **For you** (it waits on others, or you snooze it), its copy is completed in Microsoft To Do, and it opens again when the to-do is back. If one of these lists is shared, no copies go there. Moving a copy to another of your own unshared lists keeps the link. Moving a task to a shared list, or sharing its list, stops your Machine from changing it.
 
-- Done or Not needed here completes the task in Microsoft To Do, including your own tasks when you close them yourself. **Undo** opens it again there. Your own tasks are never deleted in Microsoft To Do. Microsoft To Do can't move a task between lists, so a copy that changes area is made again in the other list and the old copy removed.
+- Done or Not needed here completes the task in Microsoft To Do, including your own tasks when you close them yourself. **Undo** opens it again there. Your own tasks are never deleted in Microsoft To Do. Microsoft To Do can't move a task between lists, so a copy that changes area is made again in the other list and the old copy removed. A copy you added notes, a reminder or a file to stays where it is.
 - Deleting a copy in Microsoft To Do closes its to-do here as Not needed, with **Undo**.
 - Done in Microsoft To Do closes its to-do here, like for your own tasks.
 

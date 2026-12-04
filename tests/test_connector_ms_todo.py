@@ -31,7 +31,7 @@ LISTS = [
     {'id': 'F', 'displayName': 'Flagged email', 'isOwner': True, 'isShared': False, 'wellknownListName': 'flaggedEmails'},
     {'id': 'S', 'displayName': 'Shared', 'isOwner': True, 'isShared': True},
     {'id': 'O', 'displayName': 'Other', 'isOwner': False, 'isShared': False},
-    {'id': 'M', 'displayName': 'The Machine - Personal', 'isOwner': True, 'isShared': False},
+    {'id': 'M', 'displayName': 'Personal - The Machine', 'isOwner': True, 'isShared': False},
 ]
 
 
@@ -412,7 +412,7 @@ class MicrosoftToDo(unittest.TestCase):
             eid = db.execute("SELECT id FROM events WHERE source_id='msg-1'").fetchone()[0]
         sid = self.new_todo(due='2026-12-05', attach=[eid])
         self.sync()
-        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'The Machine - Personal'})])  # its area's
+        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'Personal - The Machine'})])  # its area's
         [(path, body)] = self.writes_of('POST', '/tasks')
         self.assertEqual(path, '/me/todo/lists/M-1/tasks')
         [key] = list(self.links())
@@ -611,19 +611,19 @@ class MicrosoftToDo(unittest.TestCase):
         sid = self.new_todo('Renew passport', area_open=[todo_areas.PERSONAL, 'work:example'])  # unsure: Work for now
         self.sync()
         [key] = list(self.links())
-        self.assertEqual(self.writes_of('PATCH', '/lists/M'), [('/me/todo/lists/M', {'displayName': 'The Machine - Work'})])
-        self.assertEqual(old['displayName'], 'The Machine - Work')  # same id, its tasks stay
+        self.assertEqual(self.writes_of('PATCH', '/lists/M'), [('/me/todo/lists/M', {'displayName': 'Work - The Machine'})])
+        self.assertEqual(old['displayName'], 'Work - The Machine')  # same id, its tasks stay
         self.assertEqual([path for path, _ in self.writes_of('POST', '/tasks')], ['/me/todo/lists/M/tasks'])
         self.assertEqual(self.writes_of('POST', '/lists'), [])  # no Personal list until one is needed
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))  # placed: Personal
         self.delete_fails = {json.loads(self.row(key)['metadata'])['remote_id']: 400}
         self.sync()
-        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'The Machine - Personal'})])
+        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'Personal - The Machine'})])
         self.assertEqual(len(self.writes_of('DELETE')), 2)  # the old one refused: the new one goes again
         self.assertEqual(json.loads(self.row(key)['metadata'])['project_id'], 'M')
         self.delete_fails = {}
-        remote =json.loads(self.row(key)['metadata'])['remote_id']
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
         self.sync()
         self.assertEqual(self.writes_of('DELETE')[-1][0], f'/me/todo/lists/M/tasks/{remote}')
         self.assertEqual(json.loads(self.row(key)['metadata'])['project_id'], 'M-2')  # the Personal list
@@ -632,6 +632,57 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(len(self.writes_of('PATCH', '/lists/M')), 1)  # renamed once
         self.assertIsNone(self.links()[key]['unlinked_at'])
         self.assertEqual(self.card_by_id(sid)['status'], 'pending')
+
+    def test_a_renamed_list_keeps_getting_copies_and_is_never_renamed_back_or_made_again(self):
+        self.new_todo('First task')
+        self.sync()
+        own = next(row for row in self.lists if row['id'] == 'M')
+        own['displayName'] = 'Home admin'  # the owner renamed it
+        self.new_todo('Second task')
+        self.sync()
+        self.sync()
+        self.assertEqual([path for path, _ in self.writes_of('POST', '/tasks')], ['/me/todo/lists/M/tasks'] * 2)
+        self.assertEqual(self.writes_of('POST', '/lists'), [])
+        self.assertEqual(self.writes_of('PATCH', '/lists/M'), [])
+        self.assertEqual(own['displayName'], 'Home admin')
+
+    def test_a_lost_delete_answer_keeps_the_new_copy_and_deletes_the_old_one_next_pass(self):
+        sid = self.new_todo('Renew passport', area_open=[todo_areas.PERSONAL, 'work:example'])  # unsure: Work
+        self.sync()
+        [key] = list(self.links())
+        old = json.loads(self.row(key)['metadata'])
+        self.assertEqual(old['project_id'], 'M-1')  # Work - The Machine, made
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))  # placed: Personal
+        self.delete_fails = {old['remote_id']: 503}
+        with self.assertRaises(sources.SourceError):
+            self.sync()
+        self.assertEqual(json.loads(self.row(key)['metadata'])['project_id'], 'M')  # the new copy stays
+        self.delete_fails = {}
+        self.sync()
+        self.assertEqual(self.writes_of('DELETE')[-1][0], f"/me/todo/lists/M-1/tasks/{old['remote_id']}")
+        self.sync()
+        self.assertEqual(len(self.writes_of('POST', '/tasks')), 2)
+        self.assertEqual(len(self.writes_of('DELETE')), 2)  # the old one, tried twice; the new one never
+        self.app.task_sync_step()
+        self.assertIsNone(self.links()[key]['unlinked_at'])
+        self.assertEqual(self.card_by_id(sid)['status'], 'pending')
+
+    def test_a_copy_the_owner_added_notes_to_never_moves(self):
+        sid = self.new_todo('Renew passport', area_open=[todo_areas.PERSONAL, 'work:example'])  # unsure: Work
+        self.sync()
+        self.sync()  # reads its copy back
+        [key] = list(self.links())
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
+        marker = {'applicationName': 'The Machine', 'displayName': 'Open in The Machine', 'externalId': f'tm:{key}'}
+        self.change('M-1', 'M-1-d', [task(remote, title='Renew passport', linkedResources=[marker],
+                                          body={'contentType': 'text', 'content': 'Bring the old one'})], 'M-1-d')
+        self.sync()
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))  # placed: Personal
+        self.sync()
+        self.assertEqual(len(self.writes_of('POST', '/tasks')), 1)
+        self.assertEqual(self.writes_of('DELETE'), [])
 
     def test_can_do_things_off_stops_writes_and_turning_it_on_keeps_cutoff(self):
         self.assertEqual(abilities.view(self.account), {'abilities': ['signals', 'actions'], 'signals': True,

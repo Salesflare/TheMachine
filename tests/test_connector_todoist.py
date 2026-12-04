@@ -32,7 +32,7 @@ USER = {'id': OWNER, 'email': 'owner@example.com', 'full_name': 'Owner Example',
 PROJECTS = [{'id': 'p-inbox', 'name': 'Inbox', 'inbox_project': True, 'shared': False, 'is_deleted': False, 'is_archived': False},
             {'id': 'p-home', 'name': 'Home', 'shared': False, 'is_deleted': False, 'is_archived': False},
             {'id': 'p-team', 'name': 'Offsite crew', 'shared': True, 'is_deleted': False, 'is_archived': False},
-            {'id': 'p-machine', 'name': 'The Machine - Personal', 'shared': False, 'is_deleted': False, 'is_archived': False}]
+            {'id': 'p-machine', 'name': 'Personal - The Machine', 'shared': False, 'is_deleted': False, 'is_archived': False}]
 
 
 def item(tid, content, project='p-inbox', due=None, recurring=False, added='2026-11-01T10:00:00.000000Z', by=OWNER, labels=(), checked=False,
@@ -443,7 +443,7 @@ class TodoistTests(unittest.TestCase):
         self.config['dashboard_host'] = 'machine.example.test'
         sid = self.new_todo(due='2026-12-05')
         self.sync()
-        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'The Machine - Personal'}])  # its area's
+        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Personal - The Machine'}])  # its area's
         [add] = self.sent('item_add')
         self.assertEqual(add['uuid'], add['temp_id'])
         self.assertEqual(add['args'], {'content': self.card(sid)['title'], 'labels': ['machine'], 'project_id': 'p-made', 'due': {'date': '2026-12-05'},
@@ -580,7 +580,7 @@ class TodoistTests(unittest.TestCase):
         self.new_todo(account_id='old-work')  # its work source was disconnected: it would only read as Personal
         self.sync()
         self.assertEqual([c['args']['project_id'] for c in self.sent('item_add')], ['p-made'])
-        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'The Machine - Work'}])
+        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Work - The Machine'}])
         self.config['accounts'].append({**copy.deepcopy(self.account), 'id': 'todoist-2', 'boundary': 'work:Example'})
         self.new_todo('Another unsure one', account_id='old-work')
         self.sync()
@@ -605,11 +605,11 @@ class TodoistTests(unittest.TestCase):
 
     def test_an_unplaced_to_do_goes_to_work_and_moves_once_placed_without_a_second_copy(self):
         import todo_areas
-        self.api.projects.append(copy.deepcopy(PROJECTS[3]))  # The Machine - Personal
+        self.api.projects.append(copy.deepcopy(PROJECTS[3]))  # Personal - The Machine
         sid = self.new_todo(area_open=[todo_areas.PERSONAL, 'work:example.test'])  # added with no area: the review places it
         self.sync()
         [add] = self.sent('item_add')
-        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'The Machine - Work'}])
+        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Work - The Machine'}])
         self.assertEqual(add['args']['project_id'], 'p-made')
         tid = next(iter(self.todos()))
         self.sync()
@@ -641,16 +641,58 @@ class TodoistTests(unittest.TestCase):
         self.config['accounts'].append({'id': 'work', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'})
         work = self.new_todo('Send the quote', account_id='work', work=True)
         self.sync()
-        self.assertEqual([c['args'] for c in self.sent('project_update')], [{'id': 'p-machine', 'name': 'The Machine - Work'}])
+        self.assertEqual([c['args'] for c in self.sent('project_update')], [{'id': 'p-machine', 'name': 'Work - The Machine'}])
         self.assertEqual(self.sent('project_add'), [])  # no Personal one until a Personal to-do needs it
         self.assertEqual(self.sent('item_add')[0]['args']['project_id'], 'p-machine')
         self.assertEqual(self.todos()[next(iter(self.todos()))]['id'], work)
         self.new_todo('Water the plants')  # Personal
         self.sync()
-        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'The Machine - Personal'}])
+        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Personal - The Machine'}])
         self.assertEqual(self.sent('item_add')[1]['args']['project_id'], 'p-made')
         self.sync()
         self.assertEqual(len(self.sent('project_update')), 1)  # renamed once
+
+    def test_a_renamed_project_keeps_its_copies_and_is_made_again_only_once_deleted(self):
+        self.new_todo()
+        self.sync()
+        made = self.api.projects[-1]
+        made['name'] = 'Home admin'  # the owner renamed it
+        self.api.new_projects.append(made)
+        self.new_todo('Order printer ink')
+        self.sync()
+        self.sync()
+        self.assertEqual([c['args']['project_id'] for c in self.sent('item_add')], ['p-made', 'p-made'])
+        self.assertEqual(len(self.sent('project_add')), 1)  # not made again
+        self.assertEqual(self.sent('project_update'), [])  # never renamed back
+        made['is_deleted'] = True  # the owner deleted it
+        self.api.new_projects.append(made)
+        self.new_todo('Book the dentist again')
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Personal - The Machine'}] * 2)
+
+    def test_a_copy_on_its_way_goes_to_the_connection_that_takes_it_now(self):
+        self.config['accounts'].append({'id': 'work', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'})
+        sid = self.new_todo('Send the quote', account_id='work', work=True)
+        accounts = self.config['accounts']
+        with self.store.connect() as db:
+            self.assertEqual(task_sync.to_copy(db, 'todoist', accounts), [sid])  # the only task app: it takes every one
+            task_sync.reserve(db, 'todoist', 'todoist', sid)
+        accounts.append({'service': 'ms_todo', 'id': 'ms-todo', 'boundary': 'work:Example'})  # a work one turned on
+        with self.store.connect() as db:
+            self.assertEqual(task_sync.pending(db, 'todoist', 'todoist', accounts), [])  # let go here
+            self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [sid])
+
+    def test_a_to_do_back_before_its_close_is_read_stays_open(self):
+        mine = self.new_todo('Call the plumber')
+        self.sync()
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting'}), mine))
+        self.sync()  # closed there
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (mine,))
+        self.sync()  # reads its own close, then opens it again
+        self.app.task_sync_step()
+        self.assertEqual(self.card(mine)['status'], 'pending')
 
     def test_one_task_app_takes_every_area_and_several_split_by_area_across_apps(self):
         import todo_areas

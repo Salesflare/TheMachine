@@ -1234,7 +1234,7 @@ class DecisionsStore:
                 counted = int(meta.get('completions') or 0) - int(before.get('count') or 0) if 'count' in fields and 'count' in before else 0
                 sid, mark = card['id'], hashlib.sha256(f"{card['id']}:{link['event_id']}:{link['event_version']}".encode()).hexdigest()[:32]
                 reopened = False
-                if meta.get('done') and (pushed.startswith('open:') and str(link['task_at'] or '') <= pushed_at or pushed.startswith('away:')):
+                if meta.get('done') and (pushed.startswith(('open:', 'back:')) and str(link['task_at'] or '') <= pushed_at or pushed.startswith('away:')):
                     pass  # The Machine's own close, read back after an Undo here already opened it again there, or while out of For you
                 elif (meta.get('done') or counted > 0 and not before.get('done')) and card['status'] in todo_states.OPEN:
                     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
