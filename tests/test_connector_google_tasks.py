@@ -223,6 +223,18 @@ class GoogleTasks(unittest.TestCase):
         self.sync()
         self.assertEqual(len(self.writes_of('POST', '/users/@me/lists')), 2)
 
+    def test_a_renamed_machine_list_is_still_its_own_and_never_renamed_back(self):
+        self.new_todo('First one')
+        self.sync()
+        self.lists['M-1']['title'] = 'Errands from the assistant'
+        self.lists['X'] = {'title': 'The Machine', 'tasks': {}}  # the owner's own list that has the old name now
+        self.new_todo('Second one')
+        self.sync()
+        self.assertEqual(len(self.writes_of('POST', '/users/@me/lists')), 1)  # no new list
+        self.assertEqual([p for p, _ in self.writes_of('POST', '/tasks')], ['/lists/M-1/tasks', '/lists/M-1/tasks'])
+        self.assertEqual([p for m, p, _ in self.writes if '/tasks/' not in p and m == 'PATCH'], [])  # never renamed back
+        self.assertEqual(self.lists['M-1']['title'], 'Errands from the assistant')
+
     def test_a_lost_create_answer_settles_on_the_next_read_and_makes_one_task(self):
         self.new_todo()
         self.lose_create = True

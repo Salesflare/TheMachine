@@ -20,7 +20,7 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 ## Your to-dos in Google Tasks
 
-New to-dos in the connection's area (Work or Personal) show up in Google Tasks too, in a list called **The Machine**, with their due date and a link back to the to-do in the task's notes. What the to-do's messages say stays here. A to-do whose area isn't certain stays out. Moving a copy to another list keeps the link, as long as its notes keep that link.
+New to-dos in the connection's area (Work or Personal) show up in Google Tasks too, in a list called **The Machine** (rename it if you like), with their due date and a link back to the to-do in the task's notes. What the to-do's messages say stays here. A to-do whose area isn't certain stays out. Moving a copy to another list keeps the link, as long as its notes keep that link.
 
 - Done or Not needed here completes the task in Google Tasks, including your own tasks when you close them yourself. **Undo** opens it again there. Nothing is deleted in Google Tasks.
 - Deleting a copy in Google Tasks closes its to-do here as Not needed, with **Undo**.

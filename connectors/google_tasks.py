@@ -110,12 +110,14 @@ class Source:
         return items, following
 
     def lists(self, machine_list):
-        """Every list: {list_id: {'machine': whether it is The Machine's own}} (list names are not kept)."""
+        """Every list: {list_id: {'machine': whether it is The Machine's own}} (list names are not kept). Once made, its
+        own list is known by its id only, so the owner may rename it; by name only before (a lost create answer)."""
         found, token = {}, ''
         for _ in range(MAX_LISTS // PAGE_SIZE + 1):
             items, token = self.page('tasks.tasklists.list', {'maxResults': PAGE_SIZE}, token)
             for row in items:
-                found[row['id']] = {'machine': row['id'] == machine_list or ' '.join(str(row.get('title') or '').split()) == MACHINE_LIST}
+                named = ' '.join(str(row.get('title') or '').split()) == MACHINE_LIST
+                found[row['id']] = {'machine': row['id'] == machine_list if machine_list else named}
             if not token:
                 return found
         raise self.helpers.SourceError('google_tasks_too_many_lists')
@@ -326,7 +328,8 @@ def refused(error):
 
 
 def destination(source, state, lists):
-    """Where copies go: The Machine's own list, made once and again if it was deleted; None when Google refused it."""
+    """Where copies go: The Machine's own list by its id (renaming it changes nothing), made once and again only if it
+    was deleted; None when Google refused it."""
     own = state.get('machine_list_id')
     if own in lists:
         return own
