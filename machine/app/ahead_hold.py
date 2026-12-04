@@ -1,20 +1,64 @@
 """Drafts ahead while reviews are far behind (machine/store/ahead_hold.py): whether a draft a review asks for waits, and the
 step that starts the ones that waited. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
+import json
 import time
+import urllib.parse
+import urllib.request
 import uuid
 
+from connectors.todoist import NoRedirect  # never forwards the credential to a redirect target
 from machine.config import LOG
-from machine.store import ahead_hold, review_catch_up
+import models
+import sources
+from machine.store import ahead_budget, ahead_hold, review_catch_up
 from machine.store.cards import pressing
 from machine.store.review import signal_weight
 from timeutil import now
 
 CHECK_SECONDS = 60  # how often the step asks again whether the Machine is still behind
+BUDGET_SECONDS = 900  # how often Included AI's month is asked for (ahead_per_day)
 
 
 class AheadHoldApp:
     ACTIONS = {}  # no actions: suggest asks, the preparation worker runs the step
+
+    def ahead_per_day(self):
+        """(drafts ahead a day, why): 0 and 'off' with prepare_ahead off or a room of 0; the config's room
+        (ahead_budget.day_room) and 'cap'; on Included AI no more than its month allows (ahead_budget.included_room),
+        'included_budget', which may be 0."""
+        per_day = ahead_budget.day_room(self.config)
+        if per_day <= 0:
+            return 0, 'off'
+        if not models.included(self.config):
+            return per_day, 'cap'
+        budget = self.included_budget()
+        current = dt.datetime.fromisoformat(now())
+        month = current.astimezone(dt.timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+        with self.store.connect() as db:
+            room = ahead_budget.included_room(budget, ahead_budget.drafts_since(db, month), ahead_budget.idle_days(db, current), current.timestamp())
+        return (per_day, 'cap') if room is None else (min(per_day, room), 'included_budget')
+
+    def included_budget(self):
+        """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker
+        credential, as Todoist's refresh), asked at most every BUDGET_SECONDS; the last answer while it can't be
+        reached; None before any."""
+        at, kept = getattr(self, 'included_budget_seen', (None, None))
+        if at is not None and time.monotonic() - at < BUDGET_SECONDS:
+            return kept
+        try:
+            parts = urllib.parse.urlsplit(str((self.config.get('google_broker') or {}).get('url') or self.config.get('manage_url') or ''))
+            if parts.scheme != 'https' or not parts.netloc:
+                raise ValueError  # no control plane to ask
+            request = urllib.request.Request(f'https://{parts.netloc}/api/included-ai/budget',
+                                             headers={'Authorization': 'Bearer ' + sources.credential(self.config, 'google-broker')})
+            with urllib.request.build_opener(NoRedirect()).open(request, timeout=10) as answer:
+                found = json.loads(answer.read(10_000))
+            kept = found if isinstance(found, dict) else kept
+        except (OSError, ValueError, KeyError) as error:
+            LOG.info('included budget unavailable error=%s', type(error).__name__)
+        self.included_budget_seen = (time.monotonic(), kept)
+        return kept
 
     def plan_windows(self):
         """Whether the AI sign-in reports usage windows that count now. An API key, Azure or a local model has none, and
@@ -46,17 +90,18 @@ class AheadHoldApp:
         the day's room, as many as can run. Pressing ones and those the owner opened first, the others one after
         another. Returns the to-dos started."""
         current = dt.datetime.fromisoformat(now())
-        per_day = int(self.config.get('prepare_ahead_per_day', 10))
         with self.store.connect() as db:
             if ahead_hold.empty(db):
                 return []
+        per_day, room = self.ahead_per_day()
+        with self.store.connect() as db:
             ended = False
             if time.monotonic() - getattr(self, 'ahead_behind_at', -CHECK_SECONDS) >= CHECK_SECONDS:
                 self.ahead_behind_at = time.monotonic()
                 ended = self.plan_windows() is not None and ahead_hold.under_way(db) and not self.reviews_behind(db)
             if ended:
                 LOG.info('drafts ahead let go why=caught_up count=%s', ahead_hold.let_go(db, now()))
-            if self.config.get('prepare_ahead', True) is False or per_day <= 0:
+            if room == 'off':
                 LOG.info('drafts ahead dropped why=off count=%s', ahead_hold.clear(db))
                 return []
             stale, ready = ahead_hold.stale(db, current), ahead_hold.ready(db, current, pressing)

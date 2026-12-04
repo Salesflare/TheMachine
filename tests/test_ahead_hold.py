@@ -211,9 +211,9 @@ class Held(Fake):
 
     def test_those_that_wait_take_their_place_in_the_day(self):
         self.behind()
-        self.assertEqual([self.save(f'k{n}')['status'] for n in range(9)], ['pending'] * 9)
-        self.assertEqual(len(self.held()), 7)  # the last 3 of 10 stay for pressing work
-        self.assertEqual([self.save(f'p{n}', urgent=True)['status'] for n in range(4)], ['accepted'] * 3 + ['pending'])
+        self.assertEqual([self.save(f'k{n}')['status'] for n in range(16)], ['pending'] * 16)
+        self.assertEqual(len(self.held()), 15)  # a direct question of a kind with no history takes 15 of 24; the rest stays for pressing work
+        self.assertEqual([self.save(f'p{n}', urgent=True)['status'] for n in range(10)], ['accepted'] * 9 + ['pending'])
 
 
 class Released(Fake):
@@ -277,11 +277,12 @@ class Released(Fake):
             for sid in self.step():
                 made += 1
                 waited.pop(sid)
+                self.q("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'accept','','user',?)", f'used-{sid}', sid, timeutil.now())  # drafts the owner uses keep their kind's room
             self.done()
             saved = self.save(f'h{hour}')
             if saved['id'] in self.held():
                 waited[saved['id']] = hour
-            self.assertLessEqual(len(self.held()), 7)
+            self.assertLessEqual(len(self.held()), 15)
             self.assertTrue(all(hour - since <= ahead_hold.HOLD_HOURS + 1 for since in waited.values()), waited)
         self.assertGreaterEqual(made, 5 * 4)  # fewer a day than without a hold, all five days
 
@@ -408,11 +409,11 @@ class Released(Fake):
         sids = self.hold(2)
         with self.store.connect() as db:
             db.executemany("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'prepare_ahead','','assistant',?)",
-                           [(f'used-{n}', sids[0], timeutil.now()) for n in range(9)])
+                           [(f'used-{n}', sids[0], timeutil.now()) for n in range(23)])
         self.waits(0)
         self.assertEqual(self.step(), [sids[1]])
         self.done()
-        self.assertEqual((self.step(), self.status(sids[0])), ([], ('pending', 0)))  # the day's 10 are used
+        self.assertEqual((self.step(), self.status(sids[0])), ([], ('pending', 0)))  # the day's 24 are used
         self.at(25)
         self.assertEqual(self.step(), [sids[0]])
 

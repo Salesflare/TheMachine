@@ -262,7 +262,7 @@ signed in to the same ChatGPT account (same email and plan).
 - `"codex": false` in config.json never asks the Codex CLI; `"codex": "/path/to/codex"` uses another binary.
 
 **Prepare-ahead** (to-dos that arrive already drafted) spends tokens on to-dos you may dismiss. Turn it off with
-`"prepare_ahead": false`, or cap it with `"prepare_ahead_per_day"` (default 10) in `config.json`.
+`"prepare_ahead": false`, or cap it with `"prepare_ahead_per_day"` (default 24; kinds of to-dos whose drafts you rarely use get fewer) in `config.json`.
 
 ## Known limitation
 

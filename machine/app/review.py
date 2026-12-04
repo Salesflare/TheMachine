@@ -50,7 +50,7 @@ from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
 from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
 from machine.sources.connectors import companies_prompt
-from machine.store import review_backoff, review_pause, review_split, review_wait
+from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait
 from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
@@ -438,7 +438,7 @@ class ReviewApp:
         settings = self.config.get('review_worker') or {}
         enabled = settings.get('enabled')
         if enabled:  # reviews just turned on: the first look's cards that want a draft get one
-            self.store.prepare_first_look(int(self.config.get('prepare_ahead_per_day', 10)) if self.config.get('prepare_ahead', True) is not False else 0)
+            self.store.prepare_first_look(ahead_budget.cap(self.ahead_per_day()[0]))  # as for a kind with no history yet
             # The reviews take over from the first look: its last state from before ("due") would stay in the health
             # report for good, with "first to-dos in about N min" that never come (first_cards_report)
             with self.store.connect() as db:
