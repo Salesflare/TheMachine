@@ -296,7 +296,11 @@ def _():
         key(ESCAPE)
         time.sleep(0.5)
         page('app', 'scrollTo(0, 0)')
-        return
+        focused = page('app', 'document.hasFocus()')
+        # WebView2 can close Find without giving the page its keys back.
+        tap('h1')
+        need(until(lambda: page('app', 'document.hasFocus()'), 5), 'the dashboard has keyboard focus after clicking it')
+        return f'dashboard focus after Escape: {focused}'
     tall = page('app', 'innerHeight')
     hit('find')
     need(until(lambda: page('app', 'innerHeight') < tall, 5), f'the bar takes its room {tall} {page("app", "innerHeight")}')

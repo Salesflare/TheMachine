@@ -409,6 +409,9 @@ change the screen, so they are for a throwaway computer. `smoke/linux.sh` runs `
 with a home of its own: nothing of the desktop it is started on is seen or touched. Also over https, as a hosted Machine: with a certificate made for that run
 (`smoke/certificate.sh`), which only a sandbox build and that computer trust, until it ends.
 
+On Windows, the window smoke clicks back into the dashboard after closing WebView2's Find bar and checks that the page
+has keyboard focus before the next shortcut test. Closing Find with Escape doesn't always return focus to the page.
+
 The Linux builds for people (`linux/bundle.json`, `linux/PKGBUILD`) are started by `smoke/started.py`: the window opens to
 sign in, and a start at login has only the robot. On Ubuntu with X11 (`smoke/linux.sh`) the AppImage and the installed .deb;
 on Arch the AppImage where nothing of the app is installed, then the package, on Wayland: `smoke/wayland.sh` runs sway
