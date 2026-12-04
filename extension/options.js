@@ -85,8 +85,8 @@ $('pair-form').addEventListener('submit', event => {
   if (!Sync.pairCode($('code').value)) { note.textContent = ERRORS.code; return; }
   const code = $('code').value;
   // Asked for at once, while the click still counts (Firefox): a Machine of their own, that one address only
-  // (optional_host_permissions); a hosted Machine's is in the manifest already
-  ext.permissions.request({origins: [machine.origin + '/*']}).then(async allowed => {
+  // (optional_host_permissions, Sync.originPattern); a hosted Machine's is in the manifest already
+  ext.permissions.request({origins: [Sync.originPattern(machine.origin)]}).then(async allowed => {
     if (!allowed) { note.textContent = ERRORS.permission; return; }
     note.textContent = 'Connecting to ' + machine.host + '…';
     const answer = await ask('pair', {address: machine.url, code,
