@@ -912,7 +912,8 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name in ('update_record', 'mark_done'), name)
+            self.assertIs(hints['destructiveHint'], name == 'update_record', name)
+            self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read' or name == 'mark_done', name)
             self.assertIs(hints['openWorldHint'], False, name)
 
 

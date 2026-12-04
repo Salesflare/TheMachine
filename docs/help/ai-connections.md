@@ -15,11 +15,11 @@ They see each to-do where your **To-dos** list has it, with the same status: one
 
 With **Read & edit** they can also add a to-do or an email draft, and update your Graph: save a fact, fix details, fields and tags, or add a line to a person's summary.
 
-They can also mark an open to-do done when you ask, like "mark the contract one as done". The to-do moves to Done and says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it, and at most 20 a day.
+They can also mark an open to-do done when you ask, like "mark the contract one as done". It works like **Mark done** in the app: a shared task page and your Fleet see it done too, as they do when you mark it done yourself. The to-do says which AI marked it, so you see it wasn't you. They can't mark one done while your Machine is working on it or while it has a scheduled send, and at most 20 a day.
 
-Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
+Each change shows in **Activity** with **Undo**. Undo on a to-do marked done opens it again, as **Undo** in the app does. They never merge, delete or share records. What they save is marked **AI:** with their name, and your Machine treats it as their claim, never as your instruction.
 
-A draft waits until you read it and press Send yourself. A connected AI never sends anything and never does a to-do's work for you.
+A draft waits until you read it and press Send yourself. A connected AI never sends a message and never does a to-do's work for you.
 
 ## What it learns from you
 

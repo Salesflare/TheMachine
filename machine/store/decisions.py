@@ -725,9 +725,13 @@ class DecisionsStore:
         decision_rows.write(db, 'routine-change:' + uuid.uuid4().hex, suggestion_id, 'routine_change', name, 'dashboard', now(), who=decision_rows.AS_NAMED)
 
     def decide(self, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False,
-               reviewed=None, files=None):
+               reviewed=None, files=None, check=None):
+        """check: called with the transaction's connection before the decision, raising to refuse it, so what it
+        checked still holds when the decision is made (a connected AI's Mark done and its Undo: ai_app.py)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if check:
+                check(db)
             if choice == 'accept':
                 self.skill_update_reviewed(db, suggestion_id, source, reviewed)
             # Files added to a chat message go with it, in the same transaction, so its run always has them
