@@ -50,7 +50,8 @@ Where names disagree, each is kept as it is today and said here, never picked si
 LAYER = 0  # every service a connection reads, with what the code knows of each (a leaf)
 
 MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'other'
-GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER)  # + Add's groups, in the order its list shows them
+CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex, Linear); WORK is Projects and tasks, any task app
+GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  # + Add's groups, in the order its list shows them
 
 _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
        'video': None, 'video_links': (), 'android': (), 'calls': (),
@@ -102,10 +103,10 @@ SERVICES = {
     # meetings, work, docs and the rest
     'zoom': {**_NO, 'name': 'Zoom', 'short': 'Zoom', 'group': MEETINGS, 'signin': 'zoom', 'video': 'zoom', 'video_links': ('zoom.us/',)},
     'stripe': {**_NO, 'name': 'Stripe', 'short': 'Stripe', 'unit': 'events', 'group': CUSTOMERS, 'signin': 'stripe'},
-    'github': {**_NO, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': WORK, 'transports': ('gh',)},
+    'github': {**_NO, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': CODE, 'transports': ('gh',)},
     'trello': {**_NO, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
     'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
-    'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': WORK, 'signin': 'linear'},
+    'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
     'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist'},
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo'},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},

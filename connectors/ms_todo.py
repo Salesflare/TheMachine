@@ -6,12 +6,18 @@ What comes in (delta cursor per owned, unshared list):
   are followed (never brought in as owner tasks).
 
 What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
-- One copy of each new open to-do whose area is known for sure to be the connection's (from the area's oldest Microsoft
-  To Do connection), in an owned, unshared "The Machine" list made once (recreated if deleted; skipped if shared).
-  Copies carry only title, due date and a Machine linkedResource back to the to-do (never message text), so moving a
-  copy between owned lists keeps its tie and a lost create response settles on the next read without duplicating.
+- One copy of each to-do in For you this connection takes (task_sync.copier: every one when it is the only task app
+  that writes; with several, its area's, known for sure), in an owned, unshared "Personal - The Machine" or "Work -
+  The Machine" list (unsure ones too) made when first needed (recreated if deleted; skipped if shared). The lists are
+  The Machine's by their ids in the checkpoint (task_sync.adopt), so the owner may rename them; a "The Machine" list
+  from before is renamed to the Work one, once. Copies carry only title, due date and a Machine linkedResource back to
+  the to-do (never message text), so moving a copy between owned lists keeps its tie and a lost create response
+  settles on the next read without duplicating. A copy whose to-do turns out to be on the other side moves to that list:
+  To Do has no move, so it is made there again and The Machine's old copy deleted (not one the owner added notes, a
+  reminder or a file to; a lost answer is settled next pass through stale_copies).
 - Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
-  wait for Undo); Undo reopens it. Nothing is deleted there. Only decisions since writes were enabled go out.
+  wait for Undo); Undo reopens it. A copy whose to-do leaves For you is completed until it is back. Nothing of the
+  owner's is deleted there. Only decisions since writes were enabled go out.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
@@ -28,11 +34,11 @@ from machine import kinds
 from machine.dashboard_link import dashboard_link
 from machine.text import plain_html
 from sources import MICROSOFT_SERVICES
-import todo_areas
 
 APP = 'Microsoft To Do'
 SERVICE = 'ms_todo'
-MACHINE_LIST = 'The Machine'
+MACHINE_LIST = 'The Machine'  # the application name on each copy's link back (its marker); list names: task_sync.PLACES
+LIST_KEYS = {'work': 'machine_list_id', 'personal': 'personal_list_id'}  # in its checkpoint: its lists' ids
 KIND = task_sync.kind_of(SERVICE)
 KINDS = {KIND: kinds.KINDS[KIND]['name']}
 VIEWS = {KIND: 'card'}
@@ -121,9 +127,10 @@ class Source:
             raise self.helpers.SourceError('ms_todo_invalid_page')
         return page
 
-    def lists(self, machine_list):
-        """Every list of this account: {list_id: {'kind', 'owner', 'shared', 'machine'}} (list names are not kept,
-        except whether one is The Machine's own list)."""
+    def lists(self, state):
+        """Every list of this account: {list_id: {'kind', 'owner', 'shared', 'machine'}}. List names are not kept:
+        'machine' is the side of The Machine's own ones, by their ids in the checkpoint (state; task_sync.adopt goes by
+        their names only once)."""
         found, seen, link, count = {}, set(), None, 0
         for _ in range(MAX_LIST_PAGES):
             page = self.page('todo.lists', {'$link': link} if link else {'$top': PAGE_SIZE})
@@ -133,15 +140,18 @@ class Source:
                 count += 1
                 if count > MAX_LISTS:
                     raise self.helpers.SourceError('ms_todo_too_many_lists')
-                name = ' '.join(str(row.get('displayName') or '').split())
                 found[row['id']] = {
                     'kind': str(row.get('wellknownListName') or 'none'),
                     'owner': row.get('isOwner') is True,
                     'shared': row.get('isShared') is not False,
-                    'machine': row['id'] == machine_list or name == MACHINE_LIST,
+                    'named': task_sync.place_of(row.get('displayName')),
                 }
             link = page.get('@odata.nextLink')
             if not link:
+                own = task_sync.adopt(state, LIST_KEYS, {lid: info['named'] for lid, info in found.items() if private(info)})
+                for lid, info in found.items():
+                    del info['named']
+                    info['machine'] = own.get(lid)
                 return found
             if not isinstance(link, str) or link in seen:
                 break
@@ -216,7 +226,9 @@ def event_of(source, item, lid, list_kind, key, before, now, copy=False):
             'importance': item.get('importance'), 'categories': item.get('categories') or [],
             'source_url': url or 'https://to-do.office.com/tasks',
             **({'due_at': due_at} if due_at else {}), **({'mail_thread': thread} if thread else {}),
-            **({'machine': True} if copy else {})}
+            **({'machine': True} if copy else {}),
+            # notes, a reminder or a file the owner put on a copy: it is never made again elsewhere (write's moves)
+            **({'owner_added': True} if copy and (text.strip() or item.get('isReminderOn') or item.get('hasAttachments')) else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': changed.isoformat(), 'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Microsoft To Do task',
             'body': text[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
@@ -351,7 +363,7 @@ def sync_round(store, source):
     cursors = state.setdefault('delta_links', {})
     round_ = state.get('round')
     if not round_:
-        all_lists = source.lists(state.get('machine_list_id'))
+        all_lists = source.lists(state)
         state['lists'] = all_lists
         readable = {lid: info for lid, info in all_lists.items() if private(info)}
         removed = {}
@@ -387,7 +399,7 @@ def sync_round(store, source):
         if round_['lists']:
             lid, raw_info = round_['lists'][0]
             list_info = (raw_info if isinstance(raw_info, dict)
-                         else {'kind': raw_info, 'owner': True, 'shared': False, 'machine': lid == state.get('machine_list_id')})
+                         else {'kind': raw_info, 'owner': True, 'shared': False, 'machine': own_lists(state).get(lid)})
             events, next_link, delta = read_page(source, lid, list_info, round_['next'] or cursors.get(lid),
                                                  known, links, refs, round_, now, settled)
             round_['next'] = next_link
@@ -419,7 +431,7 @@ def sync_round(store, source):
         if not more:
             all_lists = state.get('lists')
             if not isinstance(all_lists, dict):
-                all_lists = state['lists'] = source.lists(state.get('machine_list_id'))
+                all_lists = state['lists'] = source.lists(state)
             unlink_shared(store, aid, all_lists, known, links, now.isoformat())
             if writing:
                 write(source, store, state, all_lists)
@@ -440,28 +452,41 @@ def writes_on(config, account, helpers, source=None):
 
 # ------------------------------------------------------------------------------------------- The Machine's side
 
-def list_blocked(state, lists):
-    """True when The Machine's list exists and is shared or not owned: no copies go there."""
-    own = state.get('machine_list_id')
-    if own and own in lists:
-        return not private(lists[own])
-    return any(info.get('machine') and info.get('owner') and not private(info) for info in lists.values())
+def own_lists(state):
+    """{list id: 'work' or 'personal'} of The Machine's own lists, as its checkpoint keeps them."""
+    return {state[key]: side for side, key in LIST_KEYS.items() if state.get(key)}
 
 
-def destination(source, state, lists):
-    """Where copies go: an owned, unshared 'The Machine' list, created once and recreated if deleted. None when the
-    list is shared or creation was refused."""
-    own = state.get('machine_list_id')
+def places(state, lists):
+    """{list id: 'work' or 'personal'}: The Machine's own lists (their ids: task_sync.adopt) that are still private."""
+    return {lid: side for lid, side in own_lists(state).items() if private(lists.get(lid))}
+
+
+def list_blocked(state, lists, side):
+    """True when The Machine's list for this side exists and is shared or not owned: no copies go there."""
+    own = state.get(LIST_KEYS[side])
+    return bool(own) and own in lists and not private(lists[own])
+
+
+def destination(source, state, lists, side):
+    """Where copies of one side go (task_sync.PLACES): an owned, unshared list of The Machine's, by its id whatever the
+    owner calls it, created when first needed and again once deleted; the one from before is renamed to the Work one,
+    once, keeping its id and tasks. None when the list is shared or creation was refused."""
+    key = LIST_KEYS[side]
+    own = state.get(key)
     if own and own in lists:
-        return own if private(lists[own]) else None
-    found = next((lid for lid, info in lists.items() if info.get('machine') and private(info)), None)
-    if found:
-        state['machine_list_id'] = found
-        return found
-    if list_blocked(state, lists):
-        return None
+        if not private(lists[own]):
+            return None
+        if state.get('rename') == own:
+            try:
+                source.call('todo.lists.update', {'id': own}, body={'displayName': task_sync.PLACES[side]}, write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+            state.pop('rename')  # refused: kept as it is, not asked again
+        return own
     try:
-        created = source.call('todo.lists.create', body={'displayName': MACHINE_LIST}, write=True)
+        created = source.call('todo.lists.create', body={'displayName': task_sync.PLACES[side]}, write=True)
     except source.helpers.SourceError as error:
         if refused(error):
             return None
@@ -471,8 +496,8 @@ def destination(source, state, lists):
     if created.get('isOwner', True) is not True or created.get('isShared', False) is not False:
         return None
     lid = created['id']
-    state['machine_list_id'] = lid
-    lists[lid] = {'kind': str(created.get('wellknownListName') or 'none'), 'owner': True, 'shared': False, 'machine': True}
+    state[key] = lid
+    lists[lid] = {'kind': str(created.get('wellknownListName') or 'none'), 'owner': True, 'shared': False, 'machine': side}
     return lid
 
 
@@ -489,7 +514,7 @@ def due_body(link):
 
 def adding(config, link):
     """One copy for Microsoft To Do: its title, due date and a Machine linkedResource back to the to-do. No message text."""
-    key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
+    key, sid = link['external_id'].removeprefix(task_sync.NEW), link['suggestion_id']
     body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do'}
     due = due_body(link)
     if due:
@@ -512,59 +537,106 @@ def write(source, store, state, lists):
     just read it: copies of new to-dos (only from the area's oldest Microsoft To Do connection), then closes and
     reopens. Returns how many writes went."""
     config, account = source.config, source.account
-    when, mine, area = timestamp(source.helpers.now()), account['id'], todo_areas.area_of_account(account)
+    when, mine, accounts = timestamp(source.helpers.now()), account['id'], config.get('accounts', [])
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
-    first = next((a for a in config.get('accounts', []) if a.get('service') == SERVICE
-                  and abilities.actions_on(a) and todo_areas.area_of_account(a) == area), None)
-    blocked = list_blocked(state, lists)
+    blocked = {side for side in task_sync.PLACES if list_blocked(state, lists, side)}  # shared: they wait
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        if (first or {}).get('id') == mine and not blocked:
-            copy_since = (dt.datetime.fromisoformat(since) - dt.timedelta(days=task_sync.COPY_DAYS)).isoformat()
-            for sid in task_sync.to_copy(db, area, config.get('accounts', []), copy_since):
-                task_sync.reserve(db, SERVICE, mine, sid, at=at)
-        news = [] if blocked else task_sync.pending(db, SERVICE, mine)[:task_sync.COPY_MAX]
+        for sid in task_sync.to_copy(db, mine, accounts):
+            task_sync.reserve(db, SERVICE, mine, sid, at=at)
+        news = [link for link in task_sync.pending(db, SERVICE, mine, accounts) if link['side'] not in blocked][:task_sync.COPY_MAX]
+        stale = state.setdefault('stale_copies', {})  # {key: [list, task]}: old copies of moves whose answer was lost
+        for key in list(stale):
+            row = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=? AND kind=?', (mine, task_sync.SOURCE + key, KIND)).fetchone()
+            meta = json.loads(row['metadata'] or '{}') if row else {}
+            if [meta.get('project_id'), meta.get('remote_id')] == stale[key]:
+                del stale[key]  # no new copy came: the move goes again
+        moves = [(link, side) for link, side in task_sync.to_move(db, SERVICE, mine, accounts, places(state, lists))
+                 if side not in blocked and link['external_id'] not in stale and not json.loads(link['task_meta'] or '{}').get('owner_added')]
+        moving = {link['external_id'] for link, _ in moves}
         pushes = []
         for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
             meta = json.loads(link['task_meta'] or '{}')
             lid, remote = meta.get('project_id'), meta.get('remote_id')
+            if link['external_id'] in moving:
+                continue  # its new copy is open: what it asks goes next pass, to that one
             if not private(lists.get(lid)) or not identifier(remote):
                 task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # list is shared or gone: never written to
             else:
                 pushes.append((link, lid, remote, ask, mark))
     pushes = pushes[:PUSH_MAX]
-    if not news and not pushes:
+    # the Work list from before is renamed also with nothing to send
+    sides = {link['side'] for link in news} | {side for _, side in moves} | ({'work'} if state.get('rename') else set())
+    if not sides and not pushes and not stale:
         return 0
     written, created_events = 0, []
-    before_list = state.get('machine_list_id')
     try:
-        target = destination(source, state, lists) if news else None
-        if not target:
-            news = []
-        for link in news:
-            if ms_graph.left() is not None and ms_graph.left() < 5:
-                break
-            key = link['external_id'][len(task_sync.NEW):]
+        for key, (lid, remote) in list(stale.items()):  # the new copy is there: the old one goes
+            try:
+                source.call('todo.tasks.delete', {'id': lid, 'task': remote}, write=True)
+            except source.helpers.SourceError as error:
+                if error.status != 404 and not refused(error):
+                    raise
+            del stale[key]
+        targets = {side: destination(source, state, lists, side) for side in sorted(sides)}
+
+        def create(link, side):
+            """A copy in its side's list: the created task, or None when it can't go there now."""
+            target = targets[side]
+            if not target or (ms_graph.left() is not None and ms_graph.left() < 5):
+                return None
             payload = adding(config, link)
             try:
                 created = source.call('todo.tasks.create', {'id': target}, body=payload, write=True)
             except source.helpers.SourceError as error:
                 if error.status == 404:
-                    # The Machine list was deleted after the read: drop its id and recreate it on the next pass.
-                    state.pop('machine_list_id', None)
+                    # The Machine's list was deleted after the read: drop its id and recreate it on the next pass.
+                    state.pop(LIST_KEYS[side], None)
                     lists.pop(target, None)
-                    break
+                    targets[side] = None
+                    return None
                 if refused(error):
-                    with store.connect() as db:
-                        task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)
-                    continue
+                    return False
                 raise
             if not isinstance(created, dict) or not identifier(created.get('id')):
                 raise source.helpers.SourceError('ms_todo_invalid_page')
-            with store.connect() as db:
-                task_sync.made(db, SERVICE, mine, key, key, at=at)
-            created_events.append(event_of(source, {**payload, 'status': 'notStarted', **created},
-                                           target, 'machine', key, {}, when, copy=True))
+            key = link['external_id'].removeprefix(task_sync.NEW)
+            created_events.append(event_of(source, {**payload, 'status': 'notStarted', **created}, target, 'machine', key, {}, when, copy=True))
+            return created
+
+        for link in news:
+            created = create(link, link['side'])
+            if created is False:
+                with store.connect() as db:
+                    task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)
+            elif created:
+                with store.connect() as db:
+                    key = link['external_id'][len(task_sync.NEW):]
+                    task_sync.made(db, SERVICE, mine, key, key, at=at)
+                written += 1
+        # To Do can't move a task between lists: the copy is made again in the other list, the same link back on it,
+        # then The Machine's old copy is deleted (never an owner's task: to_move gives only its own copies, and none the
+        # owner added to). The old one is kept in stale first: when an answer is lost, the next pass, after a read,
+        # deletes it once the new copy is there, or moves again when it isn't.
+        for link, side in moves:
+            meta, key = json.loads(link['task_meta'] or '{}'), link['external_id']
+            stale[key] = [meta.get('project_id'), meta.get('remote_id')]
+            created = create(link, side)
+            if not created:
+                del stale[key]
+                continue
+            try:
+                source.call('todo.tasks.delete', {'id': meta.get('project_id'), 'task': meta.get('remote_id')}, write=True)
+            except source.helpers.SourceError as error:
+                if error.status != 404:
+                    if not refused(error):
+                        raise
+                    created_events.pop()  # the old one stays: the new one goes again, so there is never a second copy
+                    with contextlib.suppress(source.helpers.SourceError):
+                        source.call('todo.tasks.delete', {'id': targets[side], 'task': created['id']}, write=True)
+                    del stale[key]
+                    continue
+            del stale[key]
             written += 1
         for link, lid, remote, ask, mark in pushes:
             if ms_graph.left() is not None and ms_graph.left() < 5:
@@ -581,6 +653,5 @@ def write(source, store, state, lists):
                 task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
             written += 1
     finally:
-        if created_events or state.get('machine_list_id') != before_list:
-            store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)
+        store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)  # where copies go, kept
     return written

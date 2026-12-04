@@ -1189,7 +1189,7 @@ class DecisionsStore:
         the to-do's (their edit wins; the review's title waits behind it). A repeating task's date moving on is only a
         new due date: only its count of times done going up says it was done (a reschedule moves the date the same way),
         and going down (done undone there) reopens it. A to-do The Machine closed there (task_sync.to_push) counts as
-        closed there.
+        closed there. A copy it closed because its to-do left For you (to_push 'away:') closes nothing here.
         A task deleted there ends the tie: a copy The Machine made closes its open to-do as Not needed ("Deleted in
         Todoist", Undo for a day); the owner's own task leaves its to-do as it is. accounts: only these connected
         accounts' ties (a disconnected one's wait). Returns the counts."""
@@ -1234,8 +1234,8 @@ class DecisionsStore:
                 counted = int(meta.get('completions') or 0) - int(before.get('count') or 0) if 'count' in fields and 'count' in before else 0
                 sid, mark = card['id'], hashlib.sha256(f"{card['id']}:{link['event_id']}:{link['event_version']}".encode()).hexdigest()[:32]
                 reopened = False
-                if meta.get('done') and pushed.startswith('open:') and str(link['task_at'] or '') <= pushed_at:
-                    pass  # The Machine's own close, read back after an Undo here already opened it again there
+                if meta.get('done') and (pushed.startswith(('open:', 'back:')) and str(link['task_at'] or '') <= pushed_at or pushed.startswith('away:')):
+                    pass  # The Machine's own close, read back after an Undo here already opened it again there, or while out of For you
                 elif (meta.get('done') or counted > 0 and not before.get('done')) and card['status'] in todo_states.OPEN:
                     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                         continue  # a send on its way settles first: this change is acted on next time

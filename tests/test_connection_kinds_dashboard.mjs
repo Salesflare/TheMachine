@@ -13,13 +13,13 @@ const at=new Date().toISOString(),week=new Date(Date.now()-7*86400e3).toISOStrin
 const card=(id,service,group,title,sub,extra={})=>({id,service,group,display_name:title,card_title:title,card_subtitle:sub,boundary:'work:Acme',
  total:120,signals_24h:4,last_success:at,sync_activity:[],...extra});
 const connectors=[card('g','gmail','mail','alex@acme.example','Work · acme.example'),card('d','docs','docs','alex@contoso.example','Personal',{docs_provider:'microsoft'}),
- card('gh','github','work','Alex Example','Work'),card('tr','trello','work','Launch Board','Work'),card('sl','slack','chat','Acme','Work'),
+ card('gh','github','code','Alex Example','Work'),card('tr','trello','work','Launch Board','Work'),card('sl','slack','chat','Acme','Work'),
  card('gw','gateway','other','Machine health','',{signals:false})];
 const disconnected=[{card_title:'old@gmail.example',card_subtitle:'Google account',mark:'google',provider_name:'Google',group:'mail',state:'removed',at:week},
  {card_title:'Slack',card_subtitle:'',mark:'slack',provider_name:'Slack',group:'chat',state:'removed',at:week}];
 const src=(name,group,label,connected=0,more={})=>({name,service:name,group,label,connected,what:label+' things.',...more});
 const sources=[src('gmail','mail','Gmail',1),src('docs','docs','Microsoft OneDrive',1),src('google_docs','docs','Google Docs',1,{via:['g']}),
- src('github','work','GitHub',1),src('trello','work','Trello',1),src('shortcut','work','Shortcut'),src('slack','chat','Slack',1),
+ src('github','code','GitHub',1),src('trello','work','Trello',1),src('shortcut','work','Shortcut'),src('slack','chat','Slack',1),
  src('gateway','other','Machine health',1),src('rss','other','RSS feed')];
 const server=createServer(async(req,res)=>{
  const logo=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/.exec(req.url);
@@ -45,7 +45,7 @@ try{
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   const open=async kind=>{await page.goto(base+'/#connections='+kind);await page.locator('#connect-add .connect-source').first().waitFor();await page.waitForTimeout(300)};
-  const want={docs:[['alex@contoso.example','alex@acme.example'],[]],work:[['Alex Example','Launch Board','Codex'],[]],mail:[['alex@acme.example'],['old@gmail.example']],
+  const want={docs:[['alex@contoso.example','alex@acme.example'],[]],work:[['Launch Board'],[]],code:[['Alex Example','Codex'],[]],mail:[['alex@acme.example'],['old@gmail.example']],
    chat:[['Acme'],['Slack']],other:[['Machine health'],[]]};
   for(const [kind,[top,gone]] of Object.entries(want)){
    await open(kind);const r=await rows(page);
@@ -62,7 +62,7 @@ try{
   await page.locator('#connectors>article.conn-extra [data-connect-card="g"]').click();
   await page.locator('#connectors>article[data-conn="g"] .conn-body:not([hidden])').waitFor();
   // Codex: its row opens its sign-in panel
-  await open('work');await page.locator('#connectors>article.conn-extra [data-codex-signin]').click();
+  await open('code');await page.locator('#connectors>article.conn-extra [data-codex-signin]').click();
   assert.equal(await page.locator('#connect-add h3').innerText(),'Codex');
   await context.close();
  }

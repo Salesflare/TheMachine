@@ -99,7 +99,7 @@ class Groups(unittest.TestCase):
         of = {s['name']: s['group'] for s in found}
         self.assertEqual({n: of[n] for n in ('gmail', 'imap', 'calendar', 'slack', 'zoom', 'docs', 'stripe', 'crm', 'github', 'rss', 'gateway')},
                          {'gmail': 'mail', 'imap': 'mail', 'calendar': 'calendar', 'slack': 'chat', 'zoom': 'meetings', 'docs': 'docs', 'stripe': 'customers',
-                          'crm': 'customers', 'github': 'work', 'rss': 'other', 'gateway': 'other'})
+                          'crm': 'customers', 'github': 'code', 'rss': 'other', 'gateway': 'other'})
         self.assertEqual(groups.GROUPS[-1], 'other')
 
     def test_email_and_calendar_are_groups_of_their_own(self):
