@@ -444,16 +444,34 @@ test('a Machine address: hosted, or their own https on 443 or 8443', () => {
   }
 });
 
-// Under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on that
-// tenant's own Machine, so a look-alike there would get the pairing code and the history. The rest is the cloud's.
+// Deeper under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on
+// that tenant's own Machine, so a look-alike there would get the pairing code and the history. Right under it, the
+// names the cloud serves itself are no Machine's.
 const TENANT_OR_CLOUD = ['https://sam.mcp.themachine.computer/', 'Sam.MCP.TheMachine.Computer:8443/assistant',
-  'https://mcp.themachine.computer/', 'https://network.themachine.computer/', 'https://relay.themachine.computer/',
-  'https://my.themachine.computer/', 'https://a.b.themachine.computer/', 'https://sam.mcp.themachine.computer./'];
+  'https://x.mcp.themachine.computer/', 'https://my.mcp.themachine.computer/', 'https://a.b.mcp.themachine.computer/',
+  'https://mcp.themachine.computer/', 'https://app.themachine.computer/', 'https://www.themachine.computer/',
+  'https://api.themachine.computer/', 'https://network.themachine.computer/', 'https://network2.themachine.computer/',
+  'https://relay.themachine.computer/', 'https://mail.themachine.computer/', 'https://themachine.computer/',
+  'https://a.b.themachine.computer/', 'https://my.x.themachine.computer/', 'https://sam.mcp.themachine.computer./',
+  'https://my.themachine.computer./', 'https://a.b.app.themachine.computer/'];
 
-test('no address under themachine.computer but a hosted dashboard is a Machine', () => {
+test('under themachine.computer: a hosted dashboard, or a self-hosted name right under it that is not the cloud\'s', () => {
   for (const bad of TENANT_OR_CLOUD) assert.equal(Sync.machineAddress(bad), null, bad);
-  assert.equal(Sync.machineAddress('https://sam.app.themachine.computer/').hosted, true);
+  assert.deepEqual(Sync.machineAddress('https://sam.app.themachine.computer/'),
+    {url: 'https://sam.app.themachine.computer/', origin: 'https://sam.app.themachine.computer', host: 'sam.app.themachine.computer', hosted: true});
+  assert.deepEqual(Sync.machineAddress('https://my.themachine.computer/'),
+    {url: 'https://my.themachine.computer/', origin: 'https://my.themachine.computer', host: 'my.themachine.computer', hosted: false});
+  assert.equal(Sync.machineAddress('My.TheMachine.Computer:8443/assistant').url, 'https://my.themachine.computer:8443/assistant/');
   assert.equal(Sync.machineAddress('https://themachine.computer.example.net/').host, 'themachine.computer.example.net');
+});
+
+test('pairing with a self-hosted Machine right under themachine.computer: its own address, no gate', async () => {
+  const {api, store, sent} = fake({stored: {link: null}, answers: [PAIRED]});
+  const done = await Sync.pair(api, 'https://my.themachine.computer/', 'ABCD-EFGH', 'Chrome on Linux');
+  assert.equal(done.link.token, TOKEN);
+  assert.deepEqual(sent.map(s => s.url), ['https://my.themachine.computer/api/browser/pair']);
+  assert.deepEqual([store.link.machine, store.link.upload], ['https://my.themachine.computer/', 'https://my.themachine.computer/']);
+  assert.equal(Sync.paired(store), true);
 });
 
 test('pairing is refused at a tenant-controlled address: no code goes there', async () => {
@@ -465,7 +483,7 @@ test('pairing is refused at a tenant-controlled address: no code goes there', as
 });
 
 test('a pairing made before to an address refused now ends on the next sync, and nothing goes there again', async () => {
-  for (const machine of ['https://sam.mcp.themachine.computer/', 'https://my.themachine.computer/']) {
+  for (const machine of ['https://sam.mcp.themachine.computer/', 'https://network.themachine.computer/']) {
     const link = {...LINK, machine, upload: machine};
     const {api, store, sent} = fake({stored: {link, ops: queued(3), recent: [{url: WIKI, title: '', at_ms: NOW}]}});
     const status = await Sync.flush(api);

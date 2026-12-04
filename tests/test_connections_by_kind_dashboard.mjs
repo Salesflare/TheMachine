@@ -51,7 +51,7 @@ try{
   await page.goto(base+'/#connections');
   await page.locator('#health-tabs .conn-cat').first().waitFor();await page.locator('#connect-add .connect-source').first().waitFor({state:'attached'});await quiet(page);
   let v=await look(page);
-  assert.deepEqual(v.cats.map(c=>c.label),['Email','Calendar','Chat','Meetings','Projects and code','Checks'],`${tag}: the kinds with a source (Codex: Projects and code), then Checks below the line`);
+  assert.deepEqual(v.cats.map(c=>c.label),['Email','Calendar','Chat','Meetings','Code','Checks'],`${tag}: the kinds with a source (Codex: Code), then Checks below the line`);
   // Checks apart: below a line on a computer, its own small card on a phone; every kind shows an icon, one per source
   assert.equal(v.line,!mobile,`${tag}: a line above Checks on a computer`);
   assert.deepEqual(await page.locator('#health-tabs .conn-cats-part').evaluateAll(p=>p.map(x=>x.querySelectorAll('.conn-cat').length)),[5,1],`${tag}: the kinds, then Checks apart`);

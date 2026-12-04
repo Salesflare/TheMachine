@@ -137,6 +137,9 @@ WRITE = {
     'todo.lists.create': ('POST', '/me/todo/lists', 'Tasks.ReadWrite'),
     'todo.tasks.create': ('POST', '/me/todo/lists/{id}/tasks', 'Tasks.ReadWrite'),
     'todo.tasks.update': ('PATCH', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
+    'todo.lists.update': ('PATCH', '/me/todo/lists/{id}', 'Tasks.ReadWrite'),  # its list from before, renamed once
+    # only a copy The Machine made, moving to its other list (To Do has no move); never an owner's task
+    'todo.tasks.delete': ('DELETE', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
 }
 LINK_HOSTS = ('outlook.office.com', 'outlook.office365.com', 'outlook.live.com')
 # Right after connecting, Microsoft can refuse a fresh sign-in for a few minutes while it takes the new permissions:

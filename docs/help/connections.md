@@ -20,7 +20,7 @@ Each source also says in one line what it brings in and, if it can act, that it 
 
 ## Add one
 
-Open a kind (**Email**, **Calendar**, **Chat**, **Meetings**, **Docs and files**, **Customers**, **Projects and code**, **Other**) and pick a source under **Add another**, or below the list when none is connected yet. A catch-all comes last: **Other email** under Email, **Calendar link (ICS)** and **Other calendar** under Calendar. Exchange Server reads meetings, so it's under Calendar.
+Open a kind (**Email**, **Calendar**, **Chat**, **Meetings**, **Docs and files**, **Customers**, **Projects and tasks**, **Code**, **Other**) and pick a source under **Add another**, or below the list when none is connected yet. A catch-all comes last: **Other email** under Email, **Calendar link (ICS)** and **Other calendar** under Calendar. Exchange Server reads meetings, so it's under Calendar.
 
 Each kind offers only its own sources. On a hosted Machine, **Email** also has **Connect Google**, **Connect Microsoft** and **Connect other email**, and every kind ends with **Missing a source? Ask for it.** While a source's form is open, only the form and **Back** show.
 

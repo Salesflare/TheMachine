@@ -8,16 +8,19 @@ or removing Google Tasks, leaves Gmail and Calendar as they are.
 
 What comes in (an updatedMin cursor per list; Google Tasks lists are always the owner's own):
 - All open tasks on first sync (migrate_until), then tasks that surface (task_sync.surfaces); completed tasks from the
-  last 30 days as context only. In The Machine's own list, only its tracked copies are followed (never brought in
+  last 30 days as context only. In The Machine's own lists, only its tracked copies are followed (never brought in
   as owner tasks). A task made from a Gmail message ties to its mail thread, joining only an open to-do.
 
-What goes out (write, after each finished read round, while Can do things is on; task_sync.outgoing chooses):
-- One copy of each new open to-do whose area is known for sure to be the connection's (from the area's oldest Google
-  Tasks connection), in a "The Machine" list made once (recreated if deleted). Copies carry only the title, due date
-  and, in notes, a link back to the to-do and its key (tm:<key>), never message text, so a copy moved to another list
-  keeps its tie and a lost create answer settles on the next read without a duplicate.
+What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
+- One copy of each to-do in For you this connection takes (task_sync.copier), in a "Personal - The Machine" or "Work -
+  The Machine" list (unsure ones too) made when first needed (recreated if deleted). The lists are The Machine's by
+  their ids in the checkpoint (task_sync.adopt), so the owner may rename them; nothing is renamed back. Copies carry
+  only the title, due date and, in notes, a link back to the to-do and its key (tm:<key>), never message text, so a
+  copy moved to another list keeps its tie and a lost create answer settles on the next read without a duplicate. A
+  copy whose to-do turns out to be on the other side moves to that list (task_sync.to_move; Google's own move).
 - Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
-  it. Nothing is deleted there. Only decisions since writes were turned on go out.
+  it. A copy whose to-do leaves For you is completed until it is back. Nothing is deleted there. Only decisions since
+  writes were turned on go out.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
 
@@ -26,6 +29,7 @@ Config (a hosted Machine gets it from its control plane; a paired self-hosted on
     "credentials": {"google_tasks-broker": "~/.local/share/personal-assistant/google-broker"}
 """
 import datetime as dt
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -38,7 +42,7 @@ from machine.dashboard_link import dashboard_link
 APP = 'Google Tasks'
 SERVICE = PROVIDER = 'google_tasks'  # its own sign-in and broker, never Gmail's
 SCOPE = 'https://www.googleapis.com/auth/tasks'
-MACHINE_LIST = 'The Machine'
+LIST_KEYS = {'work': 'machine_list_id', 'personal': 'personal_list_id'}  # in its checkpoint: its lists' ids (task_sync.PLACES)
 KIND = task_sync.kind_of(SERVICE)
 KINDS = {KIND: kinds.KINDS[KIND]['name']}
 VIEWS = {KIND: 'card'}
@@ -109,17 +113,19 @@ class Source:
             raise self.helpers.SourceError('google_tasks_invalid_page')
         return items, following
 
-    def lists(self, machine_list):
-        """Every list: {list_id: {'machine': whether it is The Machine's own}} (list names are not kept). Once made, its
-        own list is known by its id only, so the owner may rename it; by name only before (a lost create answer)."""
+    def lists(self, state):
+        """Every list: {list_id: {'machine': the side of The Machine's own ones, else None}} (list names are not kept).
+        Its own are known by their ids in the checkpoint (state; task_sync.adopt goes by names only on the first pass),
+        so the owner may rename them."""
         found, token = {}, ''
         for _ in range(MAX_LISTS // PAGE_SIZE + 1):
             items, token = self.page('tasks.tasklists.list', {'maxResults': PAGE_SIZE}, token)
             for row in items:
-                named = ' '.join(str(row.get('title') or '').split()) == MACHINE_LIST
-                found[row['id']] = {'machine': row['id'] == machine_list if machine_list else named}
+                found[row['id']] = task_sync.place_of(row.get('title'))
             if not token:
-                return found
+                # Google Tasks had no list of The Machine's before: one the owner calls "The Machine" stays theirs
+                own = task_sync.adopt(state, LIST_KEYS, {lid: named for lid, named in found.items() if named != 'former'})
+                return {lid: {'machine': own.get(lid)} for lid in found}
         raise self.helpers.SourceError('google_tasks_too_many_lists')
 
     def mail_thread(self, item, before):
@@ -256,7 +262,7 @@ def sync_round(store, source):
     cursors = state.setdefault('cursors', {})
     round_ = state.get('round')
     if not round_:
-        all_lists = state['lists'] = source.lists(state.get('machine_list_id'))
+        all_lists = state['lists'] = source.lists(state)
         round_ = state['round'] = {'lists': list(all_lists), 'next': None, 'top': None,
                                    'gone': [[lid, remote] for lid, remote in refs if lid not in all_lists]}
         for lid in cursors.keys() - all_lists.keys():
@@ -327,26 +333,28 @@ def refused(error):
         and error.status not in (403, 429)
 
 
-def destination(source, state, lists):
-    """Where copies go: The Machine's own list by its id (renaming it changes nothing), made once and again only if it
-    was deleted; None when Google refused it."""
-    own = state.get('machine_list_id')
-    if own in lists:
-        return own
-    found = next((lid for lid, info in lists.items() if info.get('machine')), None)
-    if not found:
-        try:
-            created = source.call('tasks.tasklists.insert', body={'title': MACHINE_LIST}, write=True)
-        except source.helpers.SourceError as error:
-            if refused(error):
-                return None
-            raise
-        if not isinstance(created, dict) or not identifier(created.get('id')):
-            raise source.helpers.SourceError('google_tasks_invalid_page')
-        found = created['id']
-    state['machine_list_id'] = found
-    lists[found] = {'machine': True}
-    return found
+def places(state, lists):
+    """{list id: 'work' or 'personal'}: The Machine's own lists (their ids: task_sync.adopt) that are still there."""
+    return {state[key]: side for side, key in LIST_KEYS.items() if state.get(key) in lists}
+
+
+def destination(source, state, lists, side):
+    """Where copies of one side go (task_sync.PLACES): The Machine's own list by its id (renaming it changes nothing),
+    made when first needed and again only if it was deleted; None when Google refused it."""
+    key = LIST_KEYS[side]
+    if state.get(key) in lists:
+        return state[key]
+    try:
+        created = source.call('tasks.tasklists.insert', body={'title': task_sync.PLACES[side]}, write=True)
+    except source.helpers.SourceError as error:
+        if refused(error):
+            return None
+        raise
+    if not isinstance(created, dict) or not identifier(created.get('id')):
+        raise source.helpers.SourceError('google_tasks_invalid_page')
+    state[key] = created['id']
+    lists[created['id']] = {'machine': side}
+    return created['id']
 
 
 def adding(config, link):
@@ -362,31 +370,48 @@ def adding(config, link):
 
 
 def write(source, store, state, lists):
-    """One pass of what The Machine says in Google Tasks (task_sync.outgoing), through the client that just read it:
-    copies of new to-dos, then closes and reopens. Returns how many writes went."""
+    """One pass of what The Machine says in Google Tasks (task_sync.to_copy, to_move and to_push), through the client
+    that just read it: copies of new to-dos, moves between its two lists, then closes and reopens. Returns how many
+    writes went."""
     config, account = source.config, source.account
-    when, mine = timestamp(source.helpers.now()), account['id']
+    when, mine, accounts = timestamp(source.helpers.now()), account['id'], config.get('accounts', [])
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        news, pushes = task_sync.outgoing(db, config, account, since, at, False,
-                                          lambda meta: meta.get('project_id') in lists and identifier(meta.get('remote_id')))
+        for sid in task_sync.to_copy(db, mine, accounts):
+            task_sync.reserve(db, SERVICE, mine, sid, at=at)
+        news = task_sync.pending(db, SERVICE, mine, accounts)[:task_sync.COPY_MAX]
+        moves = task_sync.to_move(db, SERVICE, mine, accounts, places(state, lists))
+        moving = {link['external_id'] for link, _ in moves}
+        pushes = []
+        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
+            meta = json.loads(link['task_meta'] or '{}')
+            if link['external_id'] in moving:
+                continue  # what it asks goes next pass, in its new list
+            if meta.get('project_id') in lists and identifier(meta.get('remote_id')):
+                pushes.append((link, meta, ask, mark))
+            else:
+                task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # its list is gone: never written to
     pushes = pushes[:PUSH_MAX]
-    if not news and not pushes:
+    sides = {link['side'] for link in news} | {side for _, side in moves}
+    if not sides and not pushes:
         return 0
-    written, created_events, before_list = 0, [], state.get('machine_list_id')
+    written, created_events, before_lists = 0, [], [state.get(key) for key in LIST_KEYS.values()]
     try:
-        target = destination(source, state, lists) if news else None
-        for link in news if target else ():
-            key = link['external_id'][len(task_sync.NEW):]
+        targets = {side: destination(source, state, lists, side) for side in sorted(sides)}
+        for link in news:
+            target, key = targets[link['side']], link['external_id'][len(task_sync.NEW):]
+            if not target:
+                continue
             payload = adding(config, link)
             try:
                 created = source.call('tasks.tasks.insert', {'tasklist': target}, body=payload, write=True)
             except source.helpers.SourceError as error:
                 if error.status == 404:  # The Machine's list was deleted after the read: made again next pass
-                    state.pop('machine_list_id', None)
+                    state.pop(LIST_KEYS[link['side']], None)
                     lists.pop(target, None)
-                    break
+                    targets[link['side']] = None
+                    continue
                 if refused(error):
                     with store.connect() as db:
                         task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)
@@ -397,6 +422,21 @@ def write(source, store, state, lists):
             with store.connect() as db:
                 task_sync.made(db, SERVICE, mine, key, key, at=at)
             created_events.append(event_of(source, {**payload, 'status': 'needsAction', **created}, target, key, {}, when, copy=True))
+            written += 1
+        for link, side in moves:  # Google moves a task between lists itself: its tie and the owner's edits stay
+            meta, target = json.loads(link['task_meta'] or '{}'), targets[side]
+            if not target:
+                continue
+            try:
+                moved = source.call('tasks.tasks.move', {'tasklist': meta['project_id'], 'task': meta['remote_id'],
+                                                         'destinationTasklist': target}, write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+                continue  # moved or deleted since the read, or refused: the next read finds where it is
+            if not isinstance(moved, dict) or not identifier(moved.get('id')):
+                raise source.helpers.SourceError('google_tasks_invalid_page')
+            created_events.append(event_of(source, moved, target, link['external_id'], meta, when, copy=True))
             written += 1
         for link, meta, ask, mark in pushes:
             try:
@@ -412,6 +452,6 @@ def write(source, store, state, lists):
                 task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
             written += 1
     finally:
-        if created_events or state.get('machine_list_id') != before_list:
+        if created_events or [state.get(key) for key in LIST_KEYS.values()] != before_lists:
             store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)
     return written

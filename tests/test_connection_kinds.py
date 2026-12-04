@@ -30,7 +30,7 @@ class EverySourceOneKind(unittest.TestCase):
             with self.subTest(service):
                 self.assertIn(views.source_group(service), groups.GROUPS)
         self.assertEqual(groups.group_of('google_docs'), 'docs')
-        self.assertIn("add('work','Codex'", JS)
+        self.assertIn("add('code','Codex'", JS)
         self.assertIn("add('other','GBrain'", JS)
 
     def test_a_connected_source_without_a_card_in_its_kind_gets_a_row_there(self):

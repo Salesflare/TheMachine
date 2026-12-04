@@ -70,9 +70,15 @@ class GoogleTasks(unittest.TestCase):
         self.assertEqual(url.netloc, 'tasks.googleapis.com')
         path, query, method = url.path.removeprefix(API), dict(urllib.parse.parse_qsl(url.query)), request.get_method()
         if method in ('POST', 'PATCH'):
-            body = json.loads(request.data.decode())
+            body = json.loads(request.data.decode()) if request.data else dict(query)
             self.writes.append((method, path, body))
             self.seq += 1
+            if path.endswith('/move'):  # Google's own move between lists: the same task, its id kept
+                lid, tid, target = path.split('/')[2], path.split('/')[4], query['destinationTasklist']
+                if tid not in self.lists.get(lid, {}).get('tasks', {}):
+                    raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, None)
+                self.put(target, self.lists[lid]['tasks'].pop(tid))
+                return Response(json.dumps(self.lists[target]['tasks'][tid]).encode())
             if path == '/users/@me/lists':
                 lid = f'M-{self.seq}'
                 self.lists[lid] = {'title': body['title'], 'tasks': {}}
@@ -206,7 +212,7 @@ class GoogleTasks(unittest.TestCase):
         self.config['dashboard_host'] = 'machine.example.test'
         sid = self.new_todo(due='2026-12-05')
         self.sync()
-        self.assertEqual(self.writes_of('POST', '/users/@me/lists'), [('/users/@me/lists', {'title': 'The Machine'})])
+        self.assertEqual(self.writes_of('POST', '/users/@me/lists'), [('/users/@me/lists', {'title': task_sync.PLACES['personal']})])
         [(path, body)] = self.writes_of('POST', '/tasks')
         [key] = list(self.links())
         self.assertEqual(path, '/lists/M-1/tasks')
@@ -227,7 +233,7 @@ class GoogleTasks(unittest.TestCase):
         self.new_todo('First one')
         self.sync()
         self.lists['M-1']['title'] = 'Errands from the assistant'
-        self.lists['X'] = {'title': 'The Machine', 'tasks': {}}  # the owner's own list that has the old name now
+        self.lists['X'] = {'title': task_sync.PLACES['personal'], 'tasks': {}}  # the owner's own list that has its name now
         self.new_todo('Second one')
         self.sync()
         self.assertEqual(len(self.writes_of('POST', '/users/@me/lists')), 1)  # no new list
@@ -288,7 +294,7 @@ class GoogleTasks(unittest.TestCase):
         self.assertIsNotNone(card['expired_at'])  # Not needed, with Undo
         self.assertIsNotNone(self.links()[key]['unlinked_at'])
 
-    def test_a_copy_still_queued_goes_nowhere_once_its_todo_moved_to_another_area(self):
+    def test_a_copy_still_queued_goes_to_the_list_of_its_todos_area_now(self):
         sid = self.new_todo('Book the venue')
         self.fail_create = True
         with self.assertRaises(sources.SourceError):
@@ -297,8 +303,30 @@ class GoogleTasks(unittest.TestCase):
             db.execute('UPDATE suggestions SET area=? WHERE id=?', ('work:example', sid))
         self.fail_create, self.writes = False, []
         self.sync()
-        self.assertEqual(self.writes_of('POST', '/tasks'), [])
-        self.assertTrue(all(link['unlinked_at'] for link in self.links().values()))
+        [(lid, info)] = [(lid, info) for lid, info in self.lists.items() if info['title'] == task_sync.PLACES['work']]
+        self.assertEqual([p for p, _ in self.writes_of('POST', '/tasks')], [f'/lists/{lid}/tasks'])
+        self.assertEqual(len(info['tasks']), 1)
+
+    def test_a_copy_whose_todo_turns_out_to_be_work_moves_to_the_work_list_with_googles_move(self):
+        sid = self.new_todo('Send the quarterly report')
+        self.sync()
+        [key] = list(self.links())
+        remote = self.meta(key)['remote_id']
+        self.lists['M-1']['tasks'][remote]['notes'] += '\nthe owner added this'
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET area=? WHERE id=?', ('work:example', sid))
+        self.sync()
+        [(lid, info)] = [(lid, info) for lid, info in self.lists.items() if info['title'] == task_sync.PLACES['work']]
+        self.assertEqual(self.writes_of('POST', '/move'), [(f'/lists/M-1/tasks/{remote}/move', {'destinationTasklist': lid})])
+        self.assertEqual(self.lists['M-1']['tasks'], {})
+        self.assertIn('the owner added this', info['tasks'][remote]['notes'])  # the same task, never made again
+        self.assertEqual(self.meta(key)['project_id'], lid)
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(len(self.writes_of('POST', '/move')), 1)
+        self.assertEqual(len(self.writes_of('POST', '/tasks')), 1)
+        self.assertIsNone(self.links()[key]['unlinked_at'])
+        self.assertEqual(self.card_by_id(sid)['status'], 'pending')
 
     def test_a_patch_that_misses_a_moved_copy_is_sent_again_after_the_next_read(self):
         sid = self.new_todo('Pay the invoice')

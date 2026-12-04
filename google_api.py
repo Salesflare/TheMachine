@@ -90,9 +90,11 @@ WRITE = {
     'sheets.spreadsheets.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate'),
     'sheets.spreadsheets.values.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchUpdate'),
     'slides.presentations.batchUpdate': ('POST', 'https://slides.googleapis.com/v1/presentations/{presentationId}:batchUpdate'),
-    # Google Tasks' two-way sync (connectors/google_tasks.py): its "The Machine" list, copies of to-dos, closes and reopens
+    # Google Tasks' two-way sync (connectors/google_tasks.py): its own lists, copies of to-dos, moves between its lists,
+    # closes and reopens
     'tasks.tasklists.insert': ('POST', 'https://tasks.googleapis.com/tasks/v1/users/@me/lists'),
     'tasks.tasks.insert': ('POST', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks'),
+    'tasks.tasks.move': ('POST', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks/{task}/move'),
     'tasks.tasks.patch': ('PATCH', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks/{task}'),
 }
 # Where requests may go: Google's API hosts, over HTTPS. A URL built from a method template and its parameters is
