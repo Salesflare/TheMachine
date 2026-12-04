@@ -912,7 +912,7 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name == 'update_record', name)
+            self.assertIs(hints['destructiveHint'], name in ('update_record', 'mark_done'), name)
             self.assertIs(hints['openWorldHint'], False, name)
 
 
@@ -2070,10 +2070,10 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        # exactly the 16 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
+        # exactly the 17 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
         self.assertEqual([t['name'] for t in tools['result']['tools']], [
             'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-            'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
+            'mark_done', 'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
             'save_learning'])
         self.assertEqual(started['result']['instructions'].split('\n\n')[0], ai_access.INSTRUCTIONS)
         status, events = self.modern(bearer, 'events/list', ident=3)

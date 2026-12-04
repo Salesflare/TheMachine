@@ -163,6 +163,7 @@ who changed a record outlives the 90 days of Undo.
 | `get_team_brief` | Read | The latest team brief of each Work Fleet, as the Fleet tab shows it |
 | `create_todo` | Read & edit | A new to-do with the AI's text, marked as coming from that AI |
 | `create_draft` | Read & edit | A new to-do with an email draft (to, subject, text) from one of the owner's mail accounts, waiting for the owner's Send |
+| `mark_done` | Read & edit | The owner's own Mark done on one open to-do (`id` from `list_todos` or `get_todo`, an optional `note` up to 300 characters), through the dashboard's decision path (`App.decide_action`) with the AI's own source (`ai:<connection id>`, actor and surface `connected_ai` in [decisions](intelligence.md)): the to-do goes to Done and its chat says "Marked done from <AI name>", with the note. Only a to-do `list_todos` would show this connection (its area, not prepared ahead), still open, and not mid-run (preparing, or a step, run or agent job working on it: `action_runs.active_work`). Applies at once, Messages on or off: it is no Graph change, and **Undo** in Activity reopens it (the owner's own Reopen), refused once something newer closed or reopened it. The AI's description tells it to ask the owner which to-do when more than one could be meant. Being the AI's row, never the owner's tap, nothing learns from it as the owner's own choice or words |
 | `save_fact` | Read & edit | A fact about a person or organization (`id`, `text`, `kind`: fact, preference, commitment or event, optional `until`), through `Store.remember_fact`, source "AI: <name>" |
 | `update_record` | Read & edit | Details (`details`: a person's title, location, linkedin_url, notes; an organization's own fields), the owner's own fields by name (`fields`) and tags (`add_tags`, `remove_tags`), through the dashboard's own paths (`graph.person_edit`/`org_edit`, `crm_fields.set_value`/`tag`) |
 | `add_summary_line` | Read & edit | A line on a person's summary (`id`, `text`), shown "AI: <name>" (`person_summary.add_line`) |
@@ -177,14 +178,15 @@ who changed a record outlives the 90 days of Undo.
 Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
 and the refusal is logged. The AI can't raise its own level.
 
-**Never.** No send, no Do it, no calendar write, no change to an existing to-do. In the Graph never a merge, a delete, a
+**Never.** No send, no Do it, no calendar write; of existing to-dos only Mark done, with Undo. In the Graph never a merge, a delete, a
 name, an organization or role, a Work or Personal side, sharing or an owner: those tools don't exist and
 `update_record` refuses those keys.
 
 **To-dos from an AI** are marked reviewed, like a Fleet request (`App.fleet_card`): no review or preparation reads them
 by themselves, and the owner sees "From Claude" on them. A draft goes out only when the owner taps Send.
 
-**Limits.** At most 20 new to-dos and 50 Graph changes and learnings a day per connection, and 10 recipients on a draft.
+**Limits.** At most 20 new to-dos, 20 to-dos marked done, and 50 Graph changes and learnings a day per connection, and 10
+recipients on a draft.
 
 **Arguments** are checked against the tool's schema before it runs (`ai_access.check_args`). One it doesn't take, one
 that is missing and a value that doesn't fit come back as an error (`isError`) that names them all in one message, with
@@ -426,7 +428,9 @@ fact, the record's edits (`graph.edits_state`), its field values and tags (`crm_
 
 - **Undo** (`ai_undo`, an owner dashboard action, never an MCP tool) puts the before state back exactly, through each
   owner module's `restore`. When the current state differs from the stored after state, someone changed it since, and
-  Undo is refused with a message to change it on the page instead.
+  Undo is refused with a message to change it on the page instead. A to-do an AI marked done (`mark_done`, no Graph
+  change, kept in `ai_writes` the same way) is reopened by the owner's own Reopen, while that Mark done is still what
+  closed it (`suggestions.closed_decision_id`).
 - **Refused and logged:** a change the area doesn't reach (a Personal person for a Work connection, a teammate's record,
   the owner), and any write from a Read connection.
 - **Area.** What an AI saves is in its area: Work or Personal, and with both the record's (a person's side, else Work). A

@@ -34,7 +34,7 @@ import meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import done_checks, message_view, outcomes, send_later
+from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.core import checkpoint as core_checkpoint
 import own_addresses
 import recurring
@@ -571,12 +571,21 @@ class CardActionsApp:
             chat_files.sweep(db, self.config, now())
             return chat_files.save(db, self.config, sid, args.get('name'), args.get('data'), now())
 
-    def decide_action(self, name, args, owner_dashboard=False):
+    def decide_action(self, name, args, owner_dashboard=False, ai=None):
+        """ai: a connected AI's connection id, for its Mark done (ai_app.ai_tool_mark_done). Never from a request: App.action
+        passes only the name, the args and whether it is the owner's dashboard. Its row is the AI's (source ai:<id>), so
+        nothing reads it as the owner's own tap or words."""
+        if ai is not None:
+            if args.get('choice') != 'complete':
+                raise OwnerError('A connected AI can only mark a to-do done')
+            owner_dashboard = False
         if args.get('choice') == 'reopen' and not owner_dashboard:
             raise OwnerError('Use the owner dashboard to reopen a completed item')
         # The source is set here, never taken from the request: an agent must not be
         # able to label its own decision as the owner's Telegram click.
-        if owner_dashboard:
+        if ai is not None:
+            source = decision_rows.AI + str(ai)
+        elif owner_dashboard:
             source = 'dashboard'
         elif re.fullmatch(r'(?:telegram|feedback)[:-][A-Za-z0-9_.:-]{1,200}', str(args.get('decision_id', ''))):
             source = 'telegram'  # the bridge's verified callback / owner-only command

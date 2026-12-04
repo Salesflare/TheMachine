@@ -4,7 +4,8 @@ Settings, Connected AIs (AI_ACTIONS in assistant.py, the reviewed list: the owne
 HTTP side of /mcp and /oauth/* (Handler routes them here), and the tools: what a connected AI may read, filtered to
 its connection's area, the to-dos it may add (App.ai_card, in assistant.py, which writes the evidence event), and the
 Graph changes it may make (facts, details, fields, tags, summary lines), each through the owner module's own path, with
-what it was before kept for Undo in Activity (ai_undo). With the connection's Messages on: its messages, read-only
+what it was before kept for Undo in Activity (ai_undo), and the owner's Mark done on a to-do (mark_done, Undo reopens
+it). With the connection's Messages on: its messages, read-only
 (search_messages, read_thread), and its Graph changes wait for the owner's OK (ai_apply, ai_dismiss).
 docs/ai-connections.md has the design; ai_access.py the sign-in, the checks and the log."""
 from __future__ import annotations
@@ -18,6 +19,7 @@ import sqlite3
 import threading
 import time
 import urllib.parse
+import uuid
 
 import ai_access
 import ai_events
@@ -589,14 +591,23 @@ class AiApp:
         return {'kind': found.get('kind'), 'to': [str(x) for x in to if x][:10], 'subject': mark(subject[:300], 'messages'),
                 'text': mark(text[:8000], 'messages'), 'sent': False}
 
+    def ai_todo_row(self, db, todo_id, ids, want, refuse=False):
+        """One to-do this connection may see, as list_todos shows them: not dismissed, on the owner's screen already
+        (prepared ahead: deliver_after, not yet) and in its area. Else 'No such to-do here'; refuse: one outside its area
+        is logged as refused (ai_access.Refused), the AI hearing the same."""
+        r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
+        if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
+            raise ValueError('No such to-do here')
+        if not self.ai_visible(r['account_ids'], ids, want, r['area']):
+            if refuse:
+                raise ai_access.Refused('No such to-do here', i18n.t('Refused: outside this connection’s area'))
+            raise ValueError('No such to-do here')
+        return r
+
     def ai_tool_get_todo(self, connection, args):
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
-            r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(args.get('id') or ''),)).fetchone()
-            # prepared ahead (deliver_after): not on the owner's screen yet, so not here either, as list_todos hides it
-            if not r or r['status'] in (todo_states.REJECTED,) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()) \
-                    or not self.ai_visible(r['account_ids'], ids, want, r['area']):
-                raise ValueError('No such to-do here')
+            r = self.ai_todo_row(db, args.get('id'), ids, want)
             # never the owner's browsing (browsing_refs), not even as a kind and a time
             events = browsing_refs.kept(db, [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20])
             rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
@@ -848,6 +859,35 @@ class AiApp:
                             connection_id=connection['id'])
         return self.ai_added('create_draft', made), \
             i18n.t('To {}: “{}”', ', '.join(to)[:80], subject[:80])
+
+    def ai_tool_mark_done(self, connection, args):
+        """The owner's own Mark done (App.decide_action, choice complete), asked through a connected AI: the to-do goes to
+        Done as from the dashboard, its row the AI's (source ai:<connection>), its chat saying "Marked done from <AI>".
+        Only a to-do this connection may see (as list_todos), still open, and not mid-run (preparing, or a step or run
+        working on it: action_runs.active_work). It applies at once, Messages on or off: it is no Graph change, and Undo
+        in Activity reopens it (ai_undo)."""
+        from machine.app.action_runs import active_work  # what is working right now, as a restart's check reads it
+        note = ' '.join(str(args.get('note') or '').split())
+        if len(note) > 300:
+            raise ValueError('Keep the note under 300 characters')
+        ids, want = self.ai_accounts(connection, None)
+        with self.store.connect() as db:
+            r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
+            if r['status'] in todo_states.CLOSED:
+                raise ValueError('That to-do is done already')
+            working = {w['suggestion_id'] for rows in active_work(db).values() for w in rows}
+            if self.ai_states(db, [r])[r['id']] == 'preparing' or r['id'] in working:
+                raise ValueError('The Machine is working on that to-do right now. Ask the owner to mark it done in The Machine, or try again once it is ready.')
+        decision = 'ai-done:' + uuid.uuid4().hex
+        done = self.decide_action('decide', {'suggestion_id': r['id'], 'choice': 'complete', 'feedback': note, 'decision_id': decision},
+                                  ai=connection['id'])
+        if done.get('duplicate'):  # done meanwhile, by the owner or another tap
+            raise ValueError('That to-do is done already')
+        with self.store.connect() as db:
+            write = ai_access.note_write(db, connection['id'], 'mark_done', r['id'], [
+                {'part': 'todo', 'before': {'status': r['status']}, 'after': {'decision': decision}}])
+        return {'id': r['id'], 'status': 'done', 'link': self.ai_link(r['id']),
+                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), write
 
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
@@ -1271,7 +1311,9 @@ class AiApp:
 
     def ai_undo(self, args):
         """Undo in Activity on a connected AI's Graph change: what it changed goes back exactly as it was. Refused when
-        anything it changed was changed again since (by the owner, a review or another AI): Undo never overwrites that."""
+        anything it changed was changed again since (by the owner, a review or another AI): Undo never overwrites that.
+        On its Mark done (mark_done): the owner's own Reopen, while that Mark done is still the to-do's last word."""
+        changed = i18n.t('This changed again since, so Undo would overwrite that. Change it on the page instead.')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             done = ai_access.written(db, args.get('id'))
@@ -1281,15 +1323,30 @@ class AiApp:
                 raise OwnerError(i18n.t('This change was undone already'))
             if done['waiting']:
                 raise OwnerError(i18n.t('This change was never applied'))
+            if done['tool'] == 'mark_done':
+                todo = db.execute('SELECT status,closed_decision_id FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
+                if not todo or todo['status'] != todo_states.COMPLETED or todo['closed_decision_id'] != done['changes'][0]['after']['decision']:
+                    raise OwnerError(changed)
+                ai_access.mark_undone(db, done['id'])  # taken now, so a second Undo can't reopen it twice
+            else:
+                try:
+                    now = [self.ai_part_state(db, done['node_id'], c) for c in done['changes']]
+                except ValueError:
+                    now = None  # the record is gone (deleted or merged away): nothing left to put back
+                if now is None or json.loads(json.dumps(now, sort_keys=True)) != [c['after'] for c in done['changes']]:
+                    raise OwnerError(changed)
+                for change in done['changes']:
+                    self.ai_part_restore(db, done['node_id'], change)
+                ai_access.mark_undone(db, done['id'])
+        if done['tool'] == 'mark_done':
             try:
-                now = [self.ai_part_state(db, done['node_id'], c) for c in done['changes']]
+                self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': 'reopen', 'feedback': '',
+                                              'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True)
             except ValueError:
-                now = None  # the record is gone (deleted or merged away): nothing left to put back
-            if now is None or json.loads(json.dumps(now, sort_keys=True)) != [c['after'] for c in done['changes']]:
-                raise OwnerError(i18n.t('This changed again since, so Undo would overwrite that. Change it on the page instead.'))
-            for change in done['changes']:
-                self.ai_part_restore(db, done['node_id'], change)
-            ai_access.mark_undone(db, done['id'])
+                with self.store.connect() as db:  # not reopened: its Undo stays
+                    ai_access.mark_undone(db, done['id'], keep=False)
+                raise
+            return {'undone': True}
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
         return {'undone': True}

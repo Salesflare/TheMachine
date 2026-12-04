@@ -13,6 +13,7 @@ import threading
 import time
 
 import agent_jobs
+import ai_access
 import browser_login
 import chat_files
 import chat_model
@@ -380,11 +381,19 @@ class CardChatApp:
         # A note that answered the to-do's question (decision_asks): the question shows as its own line, the note alone
         answered = {r['decision_id']: json.loads(r['questions']) for r in db.execute('SELECT decision_id,questions FROM decision_asks WHERE suggestion_id=?', (suggestion_id,))}
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
-        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','handled','plan','correction') OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
+        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
                             'ORDER BY rowid', (suggestion_id,)):
             at, via = chat_ms(r['created_at']), (' in Telegram' if r['source'] == 'telegram' else '')
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
                 owner.append({'kind': 'event', 'text': 'Closed by itself: no longer needed', 'choice': 'complete', 'at': at})
+                continue
+            if r['source'].startswith('ai:'):  # a connected AI's Mark done (ai_app.ai_tool_mark_done); Undo in its Activity reopens it
+                if r['choice'] == 'complete':
+                    who = ai_access.connection_name(db, r['source'][3:])
+                    note = clamp(r['feedback'] or '', 300)
+                    text = (i18n.t('Marked done from {}: {}', who, note) if who and note else i18n.t('Marked done from {}', who) if who
+                            else i18n.t('Marked done from a connected AI: {}', note) if note else i18n.t('Marked done from a connected AI'))
+                    owner.append({'kind': 'event', 'text': text, 'choice': 'complete', 'at': at})
                 continue
             if r['source'] == 'handled':  # newer messages show it done already (Store.close_handled); Undo takes it back
                 owner.append({'kind': 'event', 'text': i18n.t('Closed by itself: {}', clamp(r['feedback'], 200)), 'choice': 'complete', 'at': at})
