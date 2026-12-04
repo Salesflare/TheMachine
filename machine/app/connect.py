@@ -22,7 +22,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
-from machine.sources import browser_history, phone_app, phone_calls
+from machine.sources import browser_history, obsidian, phone_app, phone_calls
 from sources import MICROSOFT_SERVICES
 from machine.owner_error import OwnerError
 
@@ -101,6 +101,8 @@ class ConnectApp:
             for source in found['sources']:
                 if source['service'] == browser_history.SERVICE:
                     source['browser_ext'] = True  # pairs with a code (connections-browser.js)
+                if source['service'] == obsidian.SERVICE:
+                    source['desktop'] = True  # connects from The Machine desktop app (connections-cards.js says how)
                 if source['service'] == 'android':
                     source['phone_app'] = True
                     if notes is False:

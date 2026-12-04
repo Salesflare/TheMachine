@@ -99,6 +99,9 @@ body.settings{background:var(--page)}
 .set .sub.warn{color:var(--error)}
 .set .answers{display:flex;flex:none;gap:6px}
 .set .answers button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px}
+.vault-more{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.vault-more input,.vault-more textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--text);font:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
+.vault-more button{align-self:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 12px;font-size:13px}
 .settings .error{font-size:13px;margin:10px 0 0}
 .settings .error:empty{display:none}
 .settings footer{display:flex;justify-content:space-between;gap:16px;padding-top:12px;font-size:13px;color:var(--text-2)}

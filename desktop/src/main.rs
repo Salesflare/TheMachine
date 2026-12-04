@@ -58,6 +58,7 @@ mod snip;
 mod speak;
 mod touched;
 mod updates;
+mod vault;
 #[cfg(windows)]
 mod warm;
 mod webapp;
@@ -1281,7 +1282,8 @@ fn main() {
             robot_state, robot_grab, robot_drag, robot_drop, robot_click, robot_menu, robot_take, robot_list, robot_given, box_given, box_state, box_look, box_fit, box_draft, box_close,
             connect, sign_in, add_todo, add_file, remove_file, take_screenshot, todo_quick, todo_decide, todo_undo, ask, open_dashboard, menu_item,
             card_open, card_place, card_close, set_speaks, bubble_state, bubble_fit, bubble_hold, bubble_open, bubble_join, bubble_done,
-            robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply
+            robot_notify, app_state, app_retry, app_account, settings::settings_state, settings::settings_set, settings::settings_fit, updates::update_apply,
+            vault::vault_state, vault::vault_set
         ])
         .on_window_event(|window, event| {
             let app = window.app_handle();
@@ -1410,6 +1412,8 @@ fn main() {
             }
             watch(app.handle().clone());
             way_out(app.handle());
+            #[cfg(not(feature = "store"))]
+            vault::start(app.handle());
             let here = app.handle().clone();
             std::thread::spawn(move || here.state::<Shared>().snip.store(snip::there(), Ordering::Relaxed));
             front::watch(app.handle());

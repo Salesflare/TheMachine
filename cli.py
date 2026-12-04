@@ -297,6 +297,28 @@ def cmd_doc(config, args):
         print(f"\n[{result.get('note') or 'cut: the doc is longer'}]")
 
 
+def cmd_note_find(config, args):
+    result = call(config, 'note_find', {'words': args.words, 'job_id': args.job})
+    if args.json:
+        return out_json(result)
+    print(result.get('note') or '')
+    for n in result.get('notes') or []:
+        print(f"\nnote {n['id']} · {n['name']}" + (f" · in {n['folder']}" if n.get('folder') else '') + f" · changed {str(n['changed'])[:10]}")
+        print(n['text'])
+    if not result.get('notes'):
+        print('No notes found.')
+
+
+def cmd_note(config, args):
+    result = call(config, 'note_read', {'id': args.id, 'job_id': args.job})
+    if args.json:
+        return out_json(result)
+    n = result['note']
+    print(result.get('about') or '')
+    print(f"\nnote {n['id']} · {n['name']}" + (f" · in {n['folder']}" if n.get('folder') else '') + f" · changed {str(n['changed'])[:10]}\n")
+    print(n['text'])
+
+
 def cmd_doc_find(config, args):
     result = call(config, 'doc_find', {'words': args.words, 'job_id': args.job})
     if args.json:
@@ -1262,7 +1284,13 @@ def parser():
     c = add('doc-find', "Find docs and files that match some words, read-only, for a preparation", cmd_doc_find)
     c.add_argument('words', help='the words to look for (a title, a name, a phrase)')
     c.add_argument('--job', required=True, help='the preparation job id')
-    c = add('doc-draft', 'Check a new doc or an edit for the owner to approve (never writes): the doc as it is now, or the draft',
+    c = add('note-find', "Find the owner's Obsidian notes that match some words, in the to-do's area, read-only, for a preparation", cmd_note_find)
+    c.add_argument('words', help='the words to look for (a name, a project, a phrase)')
+    c.add_argument('--job', required=True, help='the preparation job id')
+    c = add('note', "One of the owner's Obsidian notes, whole, in the to-do's area, read-only, for a preparation", cmd_note)
+    c.add_argument('id', type=int, help='the note id note-find or the preparation gave')
+    c.add_argument('--job', required=True, help='the preparation job id')
+    c = add('doc-draft','Check a new doc or an edit for the owner to approve (never writes): the doc as it is now, or the draft',
             cmd_doc_draft)
     c.add_argument('--job', required=True, help='the preparation job id')
     c.add_argument('--event', type=int, help="the doc event's id, for an edit")

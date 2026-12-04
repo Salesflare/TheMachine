@@ -60,7 +60,7 @@ LAZY = {
     'connections': ('base-layout.css', 'connections-cards.js'),
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
-    'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card
+    'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card; Obsidian's page
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),

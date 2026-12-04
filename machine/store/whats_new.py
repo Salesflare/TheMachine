@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'obsidian-notes', 'date': '2026-12-04', 'weight': 2, 'title': 'Your Obsidian notes',
+     'text': 'The desktop app can bring in your Obsidian vault. Your notes show up in search and Ask, help with your '
+             'to-dos, and a task you jot down can become one.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'files'},
     {'id': 'todoist', 'date': '2026-12-04', 'weight': 2, 'title': 'Todoist',
      'text': 'Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
