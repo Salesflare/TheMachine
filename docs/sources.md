@@ -190,7 +190,7 @@ Reads your existing `wacli` store (`auth status`, `messages list` only, always `
 - The linked device's keys stay in the store's `signal-keys/` folder. Message text and names are sealed with a key derived from the message key (or the store's own `store.key`).
 - **Sends** go through the store's outbox, keyed by the approved action, at least 20 seconds apart, only into a chat the store already has. A send that may have gone out is never repeated.
 - When Signal unlinks the device (`signal_unlinked`) or no longer accepts this signal-cli (`signal_outdated`), the mirror stops and Connections says so. It never links again by itself. That includes a signal-cli that refuses to start because it marked the account as no longer registered: the service stays down instead of restarting.
-- When signal-cli stops, the mirror writes its exit code and last stderr lines to the service's journal, with numbers, IDs and addresses redacted.
+- When signal-cli exits, the mirror writes its exit code to the service's journal. If the account is no longer registered, it logs that reason too. The child's stderr text is never logged.
 - Disconnect (and `./install.sh --uninstall`) deletes the keys and the store. The phone lists the device until it is unlinked there.
 
 ### Browser history
