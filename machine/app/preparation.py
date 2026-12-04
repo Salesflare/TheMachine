@@ -21,7 +21,7 @@ import follow_ups
 import github_route
 import i18n
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import history_once, review_brief
+from machine.app.prep_reads import history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
 from machine.browser import (
@@ -837,6 +837,14 @@ class PreparationApp:
                 lines=self.skills.hint_prompt(clawhub=True)
                 if lines:start.add('hint','\n\n'+lines,start_message.HINT)
             except Exception as error:LOG.error('skill hint error=%s',type(error).__name__)
+        if not job.get('finish'):
+            try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
+                # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
+                text,views=inline_block(self,job['suggestion_id'])
+                if text:  # what it holds goes with the request: the start that is sent marks them read
+                    request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
+                    start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
+            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         return memory
 
     def preparation_progress(self, suggestion_id):
@@ -927,6 +935,8 @@ class PreparationApp:
         # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.note_unavailable(request,receipt)
+        if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
+            self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
