@@ -36,13 +36,11 @@ INLINE_CHARS = 6000   # the events result a job message carries whole at most (i
 RUNS = 200            # runs remembered at once
 RUN_SECONDS = 4 * 3600
 
-INLINE_HEAD = ('Read for you already, word for word as events returns them now, every body whole (none clipped): messages '
-               '{ids} ({which}). Don\'t read these again. This replaces the line above about reading the to-do\'s own '
-               'messages in one events call; status you still read as the rules say.')
-INLINE_OWN = 'the messages this to-do came from'
-INLINE_NEWER = 'the messages this to-do came from and the newer ones with these ids listed above'
-INLINE_REST = 'Not here, so read them with events as before: {ids}.'
-INLINE_OTHERS = 'Anything else (an earlier thread, a fact the draft needs) you still read with events as before.'
+INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
+               'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
+               'to-do\'s own messages in one events call; status you still read as the rules say.')
+INLINE_OTHERS = ('Anything else (a newer message listed above, an earlier thread, a fact the draft needs) you still read '
+                 'with events as before.')
 
 READ_BUDGET = ('Start from this and from the blocks below: look up only what is still missing. Read the to-do\'s own messages '
                'once, all in one events call, for their exact words; search further only for a specific gap (an earlier '
@@ -137,12 +135,12 @@ def inline_accounts(config, row):
     return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
 
 
-def inline_events(app, suggestion_id, newer=()):
-    """(event ids, the events result for them) for a to-do's run to get in its job message: its own messages, with the
-    newer ones its block lists (newer) when they fit too; None when any of its own can't come whole. One read: the rows
-    that pass the run's read gates (MessageReadsApp.read_rows: today's exclusions, private and held threads, message
-    kinds only) on the to-do's own accounts in its own area (inline_accounts), shown as the events tool shows them
-    (review.event_page), every body whole and INLINE_CHARS at most in all."""
+def inline_events(app, suggestion_id):
+    """(event ids, the events result for them) for a to-do's run to get in its job message: the messages it came from,
+    None when any of them can't come whole. One read: the rows that pass the run's read gates (MessageReadsApp.read_rows:
+    today's exclusions, private and held threads, message kinds only) on the to-do's own accounts in its own area
+    (inline_accounts), shown as the events tool shows them to a run (review.event_page, Slack members by name), every
+    body whole and INLINE_CHARS at most in all. Newer messages are read as before."""
     from machine.app.review import event_page  # review.py reads RunReads from here
     with app.store.connect() as db:
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
@@ -153,39 +151,29 @@ def inline_events(app, suggestion_id, newer=()):
     where = inline_accounts(app.config, row)
     if not where:
         return None
-    rows = app.read_rows(where[0], where[1], own + [i for i in newer if i not in own])
-    shown = {r['id'] for r in rows}
-    if not set(own) <= shown:
+    rows = app.read_rows(where[0], where[1], own)
+    if {r['id'] for r in rows} != set(own):
         return None
-    extra = [i for i in dict.fromkeys(newer) if i in shown and i not in own]
-    for ids in ((own + extra, own) if extra else (own,)):
-        try:
-            result = event_page([r for r in rows if r['id'] in ids], owner_ids=app.store.owner_user_ids)
-        except ValueError:  # too long for one page: the run reads it itself
-            continue
-        result['unavailable_event_ids'] = []
-        if (not result['remaining_event_ids'] and not any(v.get('body_clipped') for v in result['events'])
-                and len(encoded(result)) <= INLINE_CHARS):
-            return [v['id'] for v in result['events']], result
-    return None
+    try:
+        result = event_page(rows, owner_ids=app.store.owner_user_ids)
+    except ValueError:  # too long for one page: the run reads them itself
+        return None
+    result = app.store.slack_named_out({**result, 'unavailable_event_ids': []})  # as the handler gives it to a run
+    if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > INLINE_CHARS:
+        return None
+    return [v['id'] for v in result['events']], result
 
 
-def inline_block(app, suggestion_id, newer=()):
+def inline_block(app, suggestion_id):
     """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
-    for its messages now, word for word, when they are short enough to come whole (inline_events), naming which ones
-    are here and which newer ones it must still read. '' otherwise, and the run reads them itself as before.
-    Returns (text, the event views it holds)."""
-    found = inline_events(app, suggestion_id, newer)
+    for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
+    otherwise, and the run reads them itself as before. Returns (text, the event views it holds)."""
+    found = inline_events(app, suggestion_id)
     if not found:
         return '', []
     ids, result = found
-    rest = [i for i in dict.fromkeys(newer) if i not in ids]
-    lines = ['\n\n' + INLINE_HEAD.format(ids=json.dumps(ids), which=INLINE_NEWER if set(ids) & set(newer) else INLINE_OWN)]
-    if rest:
-        lines.append(INLINE_REST.format(ids=json.dumps(rest)))
-    lines.append(INLINE_OTHERS + ' ' + message_reads.UNTRUSTED)
-    lines.append(ai_access.untrusted(encoded(result), 'messages'))
-    return '\n'.join(lines), result['events']
+    return ('\n\n' + INLINE_HEAD.format(ids=json.dumps(ids)) + '\n' + INLINE_OTHERS + ' ' + message_reads.UNTRUSTED + '\n'
+            + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
 class RunReads:

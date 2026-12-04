@@ -106,7 +106,7 @@ class ReadLess(unittest.TestCase):
         message, job = self.started(sid)
         # word for word what the events tool returns for the same messages, never more
         self.assertEqual(self.inlined(message), self.app.action('events', {'account_ids': ['work-mail'], 'event_ids': [1]}))
-        self.assertIn('messages [1] (' + prep_reads.INLINE_OWN + ')', message)
+        self.assertIn(prep_reads.INLINE_HEAD.format(ids='[1]'), message)
         self.assertIn('The board meets Monday', message)
         self.assertNotIn('The slides are attached', message)  # another to-do's message
         self.assertNotIn('"suggestion":', message)  # its status: read by the run, as the rules say
@@ -123,30 +123,25 @@ class ReadLess(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source_id,)).fetchone()[0]
 
-    def test_newer_messages_come_whole_too_when_they_fit(self):
+    def test_newer_messages_are_read_as_before(self):
         sid = self.suggest()
-        self.newer()
+        newer = self.newer()
         message, job = self.started(sid)
-        ids = [e['id'] for e in self.inlined(message)['events']]  # in the order events gives them, newest first
-        self.assertEqual(ids, [3, 1])
-        self.assertIn('messages [3, 1] (' + prep_reads.INLINE_NEWER + ')', message)
-        self.assertIn('Never mind, Mia sent it already.', message)
-        self.assertNotIn('Not here', message)
-        with self.store.connect() as db:  # linked to the run, so deleting it takes the start's text (run_record.forget_events)
-            self.assertEqual(db.execute("SELECT how FROM run_inputs WHERE run_id=? AND event_id=3", (job,)).fetchone()[0], 'inline')
+        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1])  # the messages it came from only
+        self.assertIn(f'event {newer}:', message)  # listed as newer, as before
+        self.assertNotIn('Never mind, Mia sent it already.', message)
+        self.assertEqual([e['id'] for e in self.events(job, event_ids=[newer])['events']], [newer])
 
-    def test_a_newer_message_left_out_is_named_to_read(self):
-        slack = {'id': 'work-slack', 'service': 'slack', 'boundary': 'work:Larkspur'}
-        self.app.config['accounts'] = self.store.accounts = [*ACCOUNTS, slack]
-        sid = self.suggest()
-        mailed, chat = self.newer(), self.newer('s1', 'Already handled it.', 'work-slack')
-        with patch.object(type(self.app), 'handled_since', lambda *a, **k: [{'id': i, 'at': '2026-11-21T09:15:00+00:00', 'channel': 'gmail', 'who': 'Tobias'}
-                                                                             for i in (mailed, chat)]):
-            message, _ = self.started(sid)
-        # the to-do's own accounts only (its run reads that Slack reply itself): named, never claimed as here
-        self.assertEqual(sorted(e['id'] for e in self.inlined(message)['events']), [1, mailed])
-        self.assertIn(prep_reads.INLINE_REST.format(ids=json.dumps([chat])), message)
-        self.assertNotIn('Already handled it.', message[message.index(self.HEAD):])
+    def test_slack_members_show_by_name_as_the_tool_gives_them_to_a_run(self):
+        self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41',
+                                                      'Ask <@U0MIAOKAF1> for the signed copy.')])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO identity_names(identifier,name,email,checked_at) VALUES('slack:U0MIAOKAF1','Mia Okafor',NULL,'2026-11-20')")
+        message, _ = self.started(self.suggest())
+        body = self.inlined(message)['events'][0]['body']
+        self.assertNotIn('U0MIAOKAF1', body)
+        self.assertIn('Mia Okafor', body)
+        self.assertEqual(self.inlined(message), self.store.slack_named_out(self.app.action('events', {'account_ids': ['work-mail'], 'event_ids': [1]})))
 
     def test_over_the_cap_nothing_changes(self):
         self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41',
@@ -218,16 +213,6 @@ class ReadLess(unittest.TestCase):
         message, _ = self.started(self.suggest())
         self.assertIsNone(self.inlined(message))
         self.assertNotIn('The board meets Monday', message)
-
-    def test_a_newer_message_from_another_area_stays_out(self):
-        home = {'id': 'home-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@home.example', 'boundary': 'personal'}
-        self.app.config['accounts'] = self.store.accounts = [*ACCOUNTS, home]
-        sid = self.suggest()
-        home_id = self.newer('h1', 'Private plans.', 'home-mail')  # the same conversation, on a Personal account
-        with patch.object(type(self.app), 'handled_since', lambda *a, **k: [{'id': home_id, 'at': '2026-11-22T09:15:00+00:00', 'channel': 'gmail', 'who': 'Tobias'}]):
-            message, _ = self.started(sid)
-        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1])
-        self.assertNotIn('Private plans.', message)
 
     def test_a_source_from_another_area_keeps_the_old_path(self):
         # a Work to-do whose message came in on a Personal account: only a run the owner started may read across

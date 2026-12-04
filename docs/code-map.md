@@ -216,10 +216,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review
     found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` adds what
-    `events` returns for its messages (and the newer ones listed), word for word, when they come whole within
-    `INLINE_CHARS`: one read through the run's own read gates, its own accounts in its own area only, marked untrusted,
-    naming what is there and what it must still read. Added last and dropped first when the start runs out of room; the
-    start that is sent marks them read (`preparation_gateway`) and links them to the run (`run_record`). `RunReads` keeps
+    `events` returns for the messages it came from (newer ones are read as before) when they come whole within
+    `INLINE_CHARS`: one read through the run's own read gates, its own accounts in its own area only, Slack members by
+    name as a run gets them, marked untrusted. Added last and dropped first when the start runs out of room; the start
+    that is sent marks them read (`preparation_gateway`). `RunReads` keeps
     which messages each run got whole from `events` or `related`, so a repeat read gets `already_read` and a note.
     `history_once` does the same for `preparation_history` pages, and `slack_read` uses it to list only new messages.
   - `machine/app/review_status.py`: a signal review's status, light and read once. `light` lists every open to-do

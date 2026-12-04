@@ -1223,7 +1223,7 @@ the one import of older runs (below) has run on the internal Machines.
 | --- | --- | --- |
 | `runs` | piece of AI work (the Gateway job id) | kind, session, to-do, the turn that started it, code version, times, how it ended |
 | `run_attempts` | model try | what was asked (`asked_provider`, `asked_model`, `asked_effort`; `default` when the start named none) and what ran (`provider`, `model`, `effort`), `basis` (`reported` or `unknown`), `fallback`, status, a failure code, token counts |
-| `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version (and each newer one the start carried whole, `how` `inline`), the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id; `run_record.inputs` reads the two as one list (kind `memory.<kind>` for memory) |
+| `run_inputs` | thing the prompt was given | `kind`, `ref`, `version`: the to-do, the starting turn, each of the to-do's messages at its version, the start message and each of its named parts by hash and size. What it read of memory is in `memory_use` under the same run id; `run_record.inputs` reads the two as one list (kind `memory.<kind>` for memory) |
 | `run_turns` | turn of the conversation | `role` (`start`, `owner`, `reply`, `asked`, `stopped`), the text (sealed at rest), when, where it came from, and `gap` when the text is not there |
 
 `run_record.open_run` and `open_attempt` are the one place a writer opens a run and a try. Today the Gateway runs call

@@ -1,6 +1,6 @@
 # Short messages in a to-do's job message
 
-Does a Do it run that gets its to-do's short messages and newer messages in its job message
+Does a Do it run that gets the short messages its to-do came from in its job message
 (`machine/app/prep_reads.py` `inline_block`) do as well as the run that reads them itself, for fewer turns and tokens?
 
 ## The set
@@ -30,21 +30,27 @@ Keep the block only when, on this set:
 
 ## Results (2026-12-04)
 
-GPT-6.2 Sol at low effort for every arm, GPT-6.1 Sol as the judge, one round under a 1M token cap: 3 to-dos
-(811k tokens). Means per run:
+GPT-6.2 Sol at low effort for every arm, GPT-6.1 Sol as the judge, one round per version under a 1M token cap, 3
+to-dos each. Means per run:
 
-| Arm | Score (0-5) | Model turns | Tool calls | status + events calls | Input tokens (uncached) | Seconds |
+| Version | Arm | Score (0-5) | Model turns | status + events calls | Input tokens (uncached) | Seconds |
 |---|---|---|---|---|---|---|
-| before | 4.67 | 7.0 | 6.3 | 4.0 | 161,333 (91,945) | 16.9 |
-| after | 4.33 | 5.7 | 5.7 | 3.0 | 131,301 (76,117) | 14.2 |
-| control | 4.33 | 6.7 | 6.3 | 4.0 | 156,678 (89,430) | 17.7 |
+| shipped: the to-do's own messages | before | 3.67 | 7.0 | 4.3 | 165,962 (93,921) | 15.9 |
+| | after | 3.67 | 6.3 | 3.7 | 150,762 (85,297) | 16.1 |
+| | control | 3.67 | 6.7 | 4.0 | 156,936 (89,398) | 15.2 |
+| own and newer messages | before | 4.67 | 7.0 | 4.0 | 161,333 (91,945) | 16.9 |
+| | after | 4.33 | 5.7 | 3.0 | 131,301 (76,117) | 14.2 |
+| | control | 4.33 | 6.7 | 4.0 | 156,678 (89,430) | 17.7 |
+| own and newer messages, and status | before | 4.00 | 7.7 | 3.7 | 182,616 (101,227) | 16.7 |
+| | after | 4.33 | 4.3 | 2.0 | 103,144 (64,602) | 11.2 |
+| | control | 4.33 | 6.7 | 4.0 | 156,565 (89,411) | 14.1 |
 
-Same outcome and substance: after/before 3 of 3, before/control 3 of 3. Every after run had its messages inline and
-none read an inlined message again; each still read status itself, as the rules say, and its other events calls were
-searches the other arms made too. The score gap equals the before/control gap, so it passes the bar on this small
-set. An earlier round that also inlined status saved more (2.0 status + events calls, 103k input tokens) but put
-unmarked card text in the job message; status is now the run's own read. The set's messages are all short, so the
-path over `INLINE_CHARS` is covered by the tests, not here.
+Same outcome and substance in every pair of every round (3 of 3). No after run read an inlined message again. With
+the own messages only, two of the three runs still made one events call for the newer reply their job message lists,
+so the saving is about one call in three runs: 9% fewer input tokens than before, 4% fewer than control, within the
+before/control spread. The larger rounds inlined newer messages (which can lie outside the to-do's area or reads) and
+status (unmarked card text); both were dropped in review. The set's messages are all short, so the path over
+`INLINE_CHARS` is covered by the tests, not here.
 
 ## Running it
 

@@ -806,7 +806,6 @@ class PreparationApp:
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
-        found=[]
         try:  # someone may have answered since: what is already synced, no model call
             with self.store.connect() as db:
                 row=db.execute('SELECT title,event_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
@@ -841,8 +840,8 @@ class PreparationApp:
         if not job.get('finish'):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-                text,views=inline_block(self,job['suggestion_id'],[x['id'] for x in found])
-                if text:  # what it holds goes with the request: run_record links them, and the start that is sent marks them read
+                text,views=inline_block(self,job['suggestion_id'])
+                if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
