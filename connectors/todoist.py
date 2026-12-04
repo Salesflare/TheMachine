@@ -30,13 +30,14 @@ import json
 import os
 from pathlib import Path
 import re
-import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from machine import kinds as kind_rows
+from machine.credentials import vault
+import task_sync
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'todoist'}  # machine/kinds.py says
 VIEWS = {kind: 'card' for kind in KINDS}
@@ -67,7 +68,6 @@ REFRESH_EARLY = 300         # seconds before the access token runs out that it i
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # Todoist's tokens are opaque: any printable text without spaces
 TASK_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 MAX_TEXT = 4000             # of a task's description, in an event
-MAX_TASKS = 5000            # tasks read in one answer; more waits for the next one
 RESOURCES = ['user', 'projects', 'items']
 
 
@@ -235,15 +235,9 @@ class Source:
         path = self.path()
         if path is None:
             return
-        fd, temp = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name + '.')
         try:
-            with os.fdopen(fd, 'w') as handle:
-                handle.write(json.dumps(self.signin, separators=(',', ':')) + '\n')
-            os.chmod(temp, 0o600)
-            os.replace(temp, path)
+            vault.write_private(path, (json.dumps(self.signin, separators=(',', ':')) + '\n').encode())
         except OSError:
-            if os.path.exists(temp):
-                os.unlink(temp)
             raise self.helpers.SourceError('todoist_credential_unwritable') from None
 
     def authorization(self):
@@ -339,6 +333,7 @@ def task_event(account, item, project, now):
     at = stamp(item.get('completed_at') if item.get('checked') else None) or stamp(item.get('updated_at')) or stamp(item.get('added_at'))
     meta = {'provider': 'todoist', 'task_id': str(item['id']), 'project_id': str(item.get('project_id') or ''), 'inbox': bool(project.get('inbox')),
             'due': day, **({'due_at': when} if when else {}), 'recurring': recurring, 'done': bool(item.get('checked')), 'from_me': True,
+            'completions': item.get('completed_count') if isinstance(item.get('completed_count'), int) else 0,
             'added_at': str(item.get('added_at') or ''), 'priority': item.get('priority') if isinstance(item.get('priority'), int) else 1,
             'source_url': 'https://app.todoist.com/app/task/' + str(item['id'])}
     if item.get('parent_id'):
@@ -356,17 +351,18 @@ def sync(store, config, account, helpers):
     owner = source.verify(answer.get('user') if isinstance(answer.get('user'), dict) else None) if full or not account.get('member_id') \
         else account['member_id']
     projects = projects_of(answer.get('projects'), {} if full else state.get('projects') or {})
-    items = [i for i in answer.get('items') or () if isinstance(i, dict) and TASK_ID.fullmatch(str(i.get('id') or ''))][:MAX_TASKS]
-    known = set(state.get('tasks') or ())  # ids of the owner's tasks brought in here: a later delete or move out reaches them
+    items = [i for i in answer.get('items') or () if isinstance(i, dict) and TASK_ID.fullmatch(str(i.get('id') or ''))]
+    # the owner's tasks brought in before (their events): a later delete reaches them
+    with store.connect() as db:
+        known = task_sync.stored(db, 'todoist', account['id'], [i['id'] for i in items if not theirs(i, owner, projects)])
     events, now = [], stamp(helpers.now())
     for item in items:
         tid = str(item['id'])
         if theirs(item, owner, projects):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
-            known.add(tid)
         elif tid in known and item.get('is_deleted'):
             events.append(task_event(account, item, {}, now))
-    state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects, tasks=sorted(known)[-20000:],
+    state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,
                  provider='todoist', writes=[], coverage_complete=True, coverage='Todoist caught up.')
     store.commit_page(account['id'], state, events)
     return {'mode': 'full' if full else 'incremental', 'events': len(events), 'more': False}

@@ -53,9 +53,11 @@ SOURCE = 'task:'
 
 def version_of(title, meta):
     """A task's fingerprint as it matters here, field by field, as stored text: its title (hashed, never its words),
-    due day and time, whether it is done, its list. Changes are acted on by field (changed)."""
+    due day and time, whether it is done, how often it was done (a repeating task's done moves its date on, so its
+    count is the sign), its list. Changes are acted on by field (changed)."""
     return json.dumps({'title': hashlib.sha256(str(title or '').encode()).hexdigest()[:16], 'due': meta.get('due') or '',
-                       'due_at': meta.get('due_at') or '', 'done': bool(meta.get('done')), 'list': str(meta.get('project_id') or '')},
+                       'due_at': meta.get('due_at') or '', 'done': bool(meta.get('done')),
+                       'count': int(meta.get('completions') or 0), 'list': str(meta.get('project_id') or '')},
                       sort_keys=True, separators=(',', ':'))
 
 
@@ -129,6 +131,24 @@ def unlink(db, service, account_id, external_id, at=None):
     stamp = at or now()
     db.execute('UPDATE task_links SET unlinked_at=coalesce(unlinked_at,?),updated_at=? WHERE service=? AND account_id=? AND external_id=?',
                (stamp, stamp, service, str(account_id), str(external_id)))
+
+
+def stored(db, service, account_id, ids):
+    """Which of these task ids already came in on this account (their events): a later delete or move out reaches them."""
+    out = set()
+    ids = [str(i) for i in ids]
+    for start in range(0, len(ids), 500):
+        part = [SOURCE + i for i in ids[start:start + 500]]
+        out |= {r[0][len(SOURCE):] for r in db.execute(
+            f'SELECT source_id FROM events WHERE account_id=? AND kind=? AND source_id IN ({",".join("?" * len(part))})',
+            (str(account_id), kind_of(service), *part))}
+    return out
+
+
+def merged(db, from_id, into_id, at=None):
+    """A to-do merged into another (Store.merge_answer): its tasks are now that one's, as its evidence is."""
+    db.execute('UPDATE task_links SET suggestion_id=?,updated_at=? WHERE suggestion_id=? AND unlinked_at IS NULL',
+               (into_id, at or now(), from_id))
 
 
 def surfaces(task, today):

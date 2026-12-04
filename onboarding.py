@@ -2211,25 +2211,20 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     own = {field: os.environ[var] for field, var in (setup_of(service).get('browser_env') or {}).items() if os.environ.get(var)}
     if own and not any(account.get(field) for field in own):
         account.update(own)  # it reads in the browser it was signed in with, also once others are added
-    STEPS.get(service, step_plugin)(config, account, ui)
-    error = check(config, account)
-    if error and error.endswith('_signed_out') and getattr(ui, 'wait_signin', 0):
-        if hasattr(ui, 'signing_in'):
-            ui.signing_in = setup_of(service).get('browser') or service  # the dashboard offers that sign-in right there
-        try:
-            error = wait_signed_in(config, account, label(service), ui, error)
-        finally:
-            if hasattr(ui, 'signing_in'):
-                ui.signing_in = None
-    if error and error.endswith('_signed_out'):
-        # in plain words: the raw code and the browser jargon stay out of what the owner reads
-        raise SetupError(f'You are not signed in to {label(service)} on your Machine yet',
-                         f'sign in to {label(service)} in your Machine\'s browser, then connect again')
+    # Redoing a connection: its key or sign-in as it was, put back when the new one is refused (another account's
+    # sign-in, a mistyped token), so a working connection never breaks on a failed redo
+    place = existing and (config.get('credentials') or {}).get(account.get('credential') or '')
+    place = Path(place).expanduser() if place else None
+    before = place.read_text() if place and place.is_file() else None
+    try:
+        STEPS.get(service, step_plugin)(config, account, ui)
+        error = check_new(config, account, ui, service)
+    except SetupError:
+        if before is not None and place.read_text() != before:
+            write_private(place, before)
+        raise
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
-    elif error:
-        logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
-        raise setup_problem(service, error, account)
     if not existing and getattr(ui, 'guess', False) and account.get('email'):
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
         if boundary:
@@ -2243,6 +2238,28 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     if restart:
         restart_and_sync(config, [account['id']], ui, config_path=config_path)
     return account
+
+
+def check_new(config, account, ui, service):
+    """The new connection read once (check), waiting for a browser sign-in where it can. A refusal raises SetupError;
+    else None or a BUSY code (saved, the first sync reads it)."""
+    error = check(config, account)
+    if error and error.endswith('_signed_out') and getattr(ui, 'wait_signin', 0):
+        if hasattr(ui, 'signing_in'):
+            ui.signing_in = setup_of(service).get('browser') or service  # the dashboard offers that sign-in right there
+        try:
+            error = wait_signed_in(config, account, label(service), ui, error)
+        finally:
+            if hasattr(ui, 'signing_in'):
+                ui.signing_in = None
+    if error and error.endswith('_signed_out'):
+        # in plain words: the raw code and the browser jargon stay out of what the owner reads
+        raise SetupError(f'You are not signed in to {label(service)} on your Machine yet',
+                         f'sign in to {label(service)} in your Machine\'s browser, then connect again')
+    if error and not error.startswith(BUSY):
+        logging.getLogger('personal-assistant').info('connect source=%s failed code=%s', service, error)  # the screen has words only
+        raise setup_problem(service, error, account)
+    return error
 
 
 def disconnect(config_path, account_id):

@@ -30,6 +30,7 @@ from machine.sources.connectors import connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
 from timeutil import local_tz, now
+import task_sync
 import todo_areas
 from machine import todo_states
 from machine.store import ahead_hold, todo_moves
@@ -503,6 +504,33 @@ def settle_ahead(db):
         todo_moves.transition(db, row['id'], todo_states.PENDING, 'ahead_stuck')
         # It goes out as the card itself, not as a reminder: also when an earlier notification exists (a card reopened by a new signal).
         db.execute("UPDATE deliveries SET reminder=0 WHERE suggestion_id=?", (row['id'],))
+
+
+def rename_in(db, suggestion_id, title, reset, decision_id, source):
+    """Store.rename_card inside a transaction the caller holds (a task app's new title, Store.follow_tasks)."""
+    if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+        row = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        return {'id': suggestion_id, 'title': row['title'] if row else None, 'duplicate': True}
+    row = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row:
+        raise ValueError('Unknown to-do')
+    suggested = row['title'] if row['title_suggested'] is None else row['title_suggested']
+    if reset:
+        new = suggested
+    else:
+        new = ' '.join(str(title or '').split())
+        if not new:
+            raise OwnerError('Give the to-do a title')
+        if len(new) > TITLE_OWNER_MAX:
+            raise OwnerError(f'Keep the title under {TITLE_OWNER_MAX} characters')
+    kept = None if new == suggested else suggested
+    if new == row['title'] and kept == row['title_suggested']:
+        return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, 'unchanged': True}
+    db.execute('UPDATE suggestions SET title=?,title_suggested=?,title_source=? WHERE id=?', (new, kept, 'auto' if kept is None else 'user', suggestion_id))
+    decision_rows.write(db, decision_id, suggestion_id, 'rename' if kept is not None else 'rename_reset', '', source, now(), who=decision_rows.AS_NAMED)
+    # A card already in Telegram is edited to the new title.
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+    return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, **({'title_suggested': kept} if kept is not None else {})}
 
 
 class CardsStore:
@@ -1086,29 +1114,7 @@ class CardsStore:
             raise OwnerError('Renames come from the owner’s controls')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
-                row = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-                return {'id': suggestion_id, 'title': row['title'] if row else None, 'duplicate': True}
-            row = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-            if not row:
-                raise ValueError('Unknown to-do')
-            suggested = row['title'] if row['title_suggested'] is None else row['title_suggested']
-            if reset:
-                new = suggested
-            else:
-                new = ' '.join(str(title or '').split())
-                if not new:
-                    raise OwnerError('Give the to-do a title')
-                if len(new) > TITLE_OWNER_MAX:
-                    raise OwnerError(f'Keep the title under {TITLE_OWNER_MAX} characters')
-            kept = None if new == suggested else suggested
-            if new == row['title'] and kept == row['title_suggested']:
-                return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, 'unchanged': True}
-            db.execute('UPDATE suggestions SET title=?,title_suggested=?,title_source=? WHERE id=?', (new, kept, 'auto' if kept is None else 'user', suggestion_id))
-            decision_rows.write(db, decision_id, suggestion_id, 'rename' if kept is not None else 'rename_reset', '', source, now(), who=decision_rows.AS_NAMED)
-            # A card already in Telegram is edited to the new title.
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
-        return {'id': suggestion_id, 'title': new, 'renamed': kept is not None, **({'title_suggested': kept} if kept is not None else {})}
+            return rename_in(db, suggestion_id, title, reset, decision_id, source)
 
     def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None):
         """The owner moves a to-do to another of their areas (todo_areas.py): Personal to Work at their company, or back.
@@ -1238,6 +1244,7 @@ class CardsStore:
                     # not a version: only which to-do the owner's words belong to, after a merge
                     db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'card_id': other['id']}), event['id']))
             chat_files.move(db, own['id'], other['id'])  # the files the owner made their to-do with
+            task_sync.merged(db, own['id'], other['id'], at=stamp)  # done in Todoist then closes the one that stays
             db.execute('UPDATE suggestions SET closed_from=status,merge_offer=NULL WHERE id=?', (own['id'],))
             todo_moves.transition(db, own['id'], todo_states.REJECTED, 'merged', at=stamp)
             decision_rows.write(db, decision_id, own['id'], 'merge', '', source, stamp, who=decision_rows.AS_NAMED)

@@ -39,7 +39,7 @@ function sourceMark(kind,account,app){const k=String(kind||''),head=k.split('.')
  if(k==='android.notification')return appMark(app);
  if(!k||head==='gmail'||head==='email')return ['gmail','outlook','imap'].includes(svc)?svc:'mail';
  if(k==='calendar.event')return /cal|ics|exch/.test(svc)?svc:'cal';
- if(head==='docs')return svc==='google_docs'?'google_docs':'docs';
+ if(head==='docs')return svc=='google_docs'?svc:'docs';
  if(KIND_MARK[k])return KIND_MARK[k];
  // The Machine's own: its routines' drafts and cleanups, a Fleet hand-off, its notes
  return ['machine','routine','fleet'].includes(head)?'gateway':monoKey(head)?head:'source'}

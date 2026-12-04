@@ -40,7 +40,7 @@ from machine.cards import (
 )
 from machine.config import LOG
 from machine.store import browsing_refs
-from machine.store.cards import return_waiting, source_line
+from machine.store.cards import rename_in, return_waiting, source_line
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
@@ -1175,11 +1175,13 @@ class DecisionsStore:
 
     def follow_tasks(self, service='todoist', undo_hours=24):
         """To-dos tied to a task in a task app (task_sync.py) follow what the owner did there, once per change of the
-        task: done there closes the to-do ("Done in Todoist", Undo for a day; not while a send of it is under way), and so
-        does a repeating task moved on past today; reopened there, or a repeating one due again, reopens one that closed
-        that way; a new title or due date there is the to-do's (their edit wins; the review's title waits behind it).
+        task: done there closes the to-do ("Done in Todoist", Undo for a day; not while a send of it is under way);
+        reopened there, or a repeating one closed that way and due again, reopens it; a new title or due date there is
+        the to-do's (their edit wins; the review's title waits behind it). A repeating task's date moving on is only a
+        new due date: only its count of times done going up says it was done (a reschedule moves the date the same way),
+        and going down (done undone there) reopens it.
         A task deleted there, or a to-do dismissed here, ends the tie; each side stays as it is. Returns the counts."""
-        stamp, out, renames = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0), []
+        stamp, out = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0)
         today = dt.datetime.fromisoformat(stamp).astimezone(local_tz()).date().isoformat()
         with self.connect() as db:
             if not db.execute('SELECT 1 FROM task_links WHERE service=? AND unlinked_at IS NULL LIMIT 1', (service,)).fetchone():
@@ -1205,9 +1207,9 @@ class DecisionsStore:
                 if not fields and not (due_again and closed_there):
                     continue
                 before = json.loads(link['remote_version'] or '{}')
+                counted = int(meta.get('completions') or 0) - int(before.get('count') or 0) if 'count' in fields and 'count' in before else 0
                 sid, mark = card['id'], hashlib.sha256(f"{card['id']}:{link['event_id']}:{link['event_version']}".encode()).hexdigest()[:32]
-                moved_on = meta.get('recurring') and 'due' in fields and (before.get('due') or '') <= today < (meta.get('due') or '')
-                if (meta.get('done') or moved_on) and card['status'] in todo_states.OPEN:
+                if (meta.get('done') or counted > 0) and card['status'] in todo_states.OPEN:
                     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                         continue  # a send on its way settles first: this change is acted on next time
                     decision_id = 'task-done:' + mark
@@ -1216,13 +1218,17 @@ class DecisionsStore:
                         action_outcomes.closed(db, sid, decision_id, 'done', f'rule:{service}_done', 'proven', [link['event_id']], at=stamp)
                         db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
                         out['closed'] += 1
-                elif not meta.get('done') and closed_there and ('done' in fields and not meta.get('recurring') or due_again):
+                elif not meta.get('done') and closed_there and ('done' in fields and not meta.get('recurring') or counted < 0 or due_again):
                     self._decide(db, sid, 'reopen', '', 'task-reopen:' + mark, service)
                     out['reopened'] += 1
                 if card['status'] not in todo_states.CLOSED and link['remote_version']:
                     if 'title' in fields and link['task_title']:
-                        renames.append((sid, ' '.join(link['task_title'].split())[:200], 'task-title:' + mark))
-                    if fields & {'due', 'due_at'}:  # a repeating one moved on: its next time, for when it comes back
+                        try:
+                            if rename_in(db, sid, ' '.join(link['task_title'].split())[:200], False, 'task-title:' + mark, service).get('renamed'):
+                                out['edited'] += 1
+                        except OwnerError as error:
+                            LOG.info('task rename skipped suggestion=%s error=%s', sid, type(error).__name__)
+                    if fields & {'due', 'due_at'}:
                         day, at = task_sync.due_moment(meta)
                         db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
                         decision_rows.write(db, 'task-due:' + mark, sid, 'update', 'Due date changed in ' + str(service).title(), service, stamp,
@@ -1230,12 +1236,6 @@ class DecisionsStore:
                         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
                         out['edited'] += 1
                 task_sync.seen(db, *key, version, list_id=meta.get('project_id') or None, at=stamp)
-        for sid, title, decision_id in renames:
-            try:
-                self.rename_card(sid, title, decision_id=decision_id, source=service)
-                out['edited'] += 1
-            except (OwnerError, ValueError) as error:
-                LOG.info('task rename skipped suggestion=%s error=%s', sid, type(error).__name__)
         if any(out.values()):
             LOG.info('tasks followed service=%s %s', service, ' '.join(f'{k}={v}' for k, v in out.items()))
         return out

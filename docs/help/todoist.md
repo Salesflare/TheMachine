@@ -21,7 +21,7 @@ Shared projects stay out, and so do tasks someone else added or assigned to you.
 
 ## Done on either side
 
-- Done in Todoist: its to-do closes by itself. **Undo** opens it again. A repeating task closes its to-do for that time.
+- Done in Todoist: its to-do closes by itself. **Undo** opens it again. A repeating task done there closes its to-do for that time; moved to another day, its to-do just moves too.
 - Reopened in Todoist: its to-do opens again.
 - A new title or due date in Todoist: its to-do takes it.
 - Deleted in Todoist: its to-do stays here, no longer tied to the task.
@@ -34,7 +34,7 @@ It doesn't change anything in Todoist yet.
 2. Press **Sign in with Todoist** and allow access.
 3. Back in The Machine, it checks the sign-in right away and shows your Todoist account.
 
-Choose **Work** or **Personal** like any connection.
+Choose **Work** or **Personal** like any connection. Its tasks become to-dos in that area.
 
 ## Paste an API token instead
 

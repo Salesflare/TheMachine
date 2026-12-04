@@ -1,8 +1,9 @@
 """Task apps, the owner's side: their tasks in Todoist (task_sync.py) that matter now become their to-dos.
 
 An open task of theirs that surfaces (task_sync.surfaces: due today or lately overdue, or newly added) becomes a to-do
-of theirs, as if they had typed it (Store.owner_card): its title is theirs and stays (title_kept), its due date is the
-to-do's, the task is its first evidence, and the next review fills it in like any to-do they add. Only the title is
+of theirs, as if they had typed it (Store.owner_card), in the area of the connection it came in on (Work or Personal,
+as they set it): its title is theirs and stays (title_kept), its due date is the to-do's, the task is its first
+evidence, and the next review fills it in like any to-do they add. Only the title is
 their words here: a task's description can hold text pasted from others, so it stays sealed in the task's event, where
 the review reads it as evidence. A task becomes one to-do, ever (task_sync.link; its tie stays also once ended), and
 one The Machine made there is never brought in. From then on Store.follow_tasks keeps the to-do in step with the task.
@@ -13,7 +14,6 @@ import datetime as dt
 import json
 import sqlite3
 
-from machine.app.new_cards import owner_card_area
 from machine.config import LOG
 from machine.owner_error import OwnerError
 import task_sync
@@ -53,9 +53,9 @@ class TaskSyncApp:
                 continue
             service, external = service_of[row['account_id']], row['source_id'][len(task_sync.SOURCE):]
             day, at = task_sync.due_moment(meta)
-            with self.store.connect() as db:
-                account, area_open = owner_card_area(db, self.config.get('accounts', []), (), title)
-            work = any(a['id'] == account and str(a.get('boundary') or '').startswith('work:') for a in self.config.get('accounts', []))
+            # in the task app connection's own area (Work or Personal, as the owner set it); a move is theirs to make
+            account = row['account_id']
+            work = any(a['id'] == account and str(a.get('boundary') or '').startswith('work:') for a in accounts)
             version = task_sync.version_of(row['title'], meta)
 
             def tie(db, sid, service=service, account_id=row['account_id'], external=external, version=version, meta=meta):
@@ -63,7 +63,7 @@ class TaskSyncApp:
                     raise OwnerError('That task already has a to-do')  # another pass took it first: this one is undone
 
             try:
-                self.store.owner_card(title, account, work=work, due=day, due_at=at, attach=[row['id']], area_open=area_open, title_kept=True, then=tie)
+                self.store.owner_card(title, account, work=work, due=day, due_at=at, attach=[row['id']], title_kept=True, then=tie)
                 made += 1
             except (OwnerError, ValueError, sqlite3.Error) as error:
                 LOG.info('task not brought in event=%s error=%s', row['id'], type(error).__name__)

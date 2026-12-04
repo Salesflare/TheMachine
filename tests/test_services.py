@@ -64,7 +64,7 @@ SERVICE_LISTS = {
     'sources.py': 1,
     'team_learnings.py': 1,
     'work_or_personal.py': 1,
-    'dashboard/connections-cards.js': 3,
+    'dashboard/connections-cards.js': 2,
     'dashboard/events-email.js': 2,
     'dashboard/events-message.js': 1,
     'dashboard/graph-record.js': 1,
@@ -203,7 +203,7 @@ BEFORE_PAGE = {
         'calendar': 'events', 'outlook_calendar': 'events', 'icloud_calendar': 'events', 'caldav': 'events', 'proton_calendar': 'events',
         'ics': 'events', 'exchange': 'events', 'intercom': 'conversations', 'android': 'notifications', 'gateway': 'alerts',
         'github': 'notifications', 'stripe': 'events', 'rss': 'items', 'docs': 'items', 'google_meet': 'meetings',
-        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'tasks', 'granola': 'meetings', 'browser': 'visits'},
+        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'granola': 'meetings', 'browser': 'visits'},
     # dashboard/connections-cards.js and calendar-view.js (a set: read with includes)
     'CALENDAR_SERVICES': {'calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'},
 }

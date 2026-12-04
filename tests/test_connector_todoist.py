@@ -36,13 +36,13 @@ PROJECTS = [{'id': 'p-inbox', 'name': 'Inbox', 'inbox_project': True, 'shared': 
 
 
 def item(tid, content, project='p-inbox', due=None, recurring=False, added='2026-11-01T10:00:00.000000Z', by=OWNER, labels=(), checked=False,
-         deleted=False, description='', responsible=None):
+         deleted=False, description='', responsible=None, count=0):
     """One task as the Sync API gives it."""
     return {'id': tid, 'user_id': OWNER, 'project_id': project, 'section_id': None, 'parent_id': None, 'added_by_uid': by,
             'assigned_by_uid': None, 'responsible_uid': responsible, 'labels': list(labels), 'checked': checked, 'is_deleted': deleted,
             'added_at': added, 'completed_at': '2026-12-04T08:30:00.000000Z' if checked else None, 'updated_at': '2026-12-04T08:00:00.000000Z',
             'due': {'date': due, 'timezone': None, 'string': due, 'lang': 'en', 'is_recurring': recurring} if due else None,
-            'priority': 1, 'child_order': 1, 'content': content, 'description': description, 'note_count': 0, 'day_order': -1, 'is_collapsed': False}
+            'priority': 1, 'completed_count': count, 'child_order': 1, 'content': content, 'description': description, 'note_count': 0, 'day_order': -1, 'is_collapsed': False}
 
 
 def tasks():
@@ -278,11 +278,12 @@ class TodoistTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([i['text'] for i in self.app.card_chat_service(db, sid)[0] if i['kind'] == 'event'], ['Done in Todoist', 'Reopened in Todoist'])
 
-    def test_a_repeating_task_moved_on_closes_its_to_do_for_that_time(self):
+    def test_a_repeating_task_done_there_closes_its_to_do_for_that_time(self):
         self.sync()
         self.app.task_sync_step()
         sid = self.todos()['t7']['id']
-        self.api.change('t7', due={'date': '2026-12-05T18:00:00', 'is_recurring': True})  # done today: Todoist moves it to tomorrow
+        # done today: Todoist moves it to tomorrow and counts the time it was done
+        self.api.change('t7', due={'date': '2026-12-05T18:00:00', 'is_recurring': True}, completed_count=1)
         self.sync()
         self.assertEqual(self.store.follow_tasks()['closed'], 1)
         self.assertEqual(self.card(sid)['status'], 'completed')
@@ -292,6 +293,38 @@ class TodoistTests(unittest.TestCase):
             self.assertEqual(self.store.follow_tasks()['reopened'], 0)
         self.assertNotEqual(self.card(sid)['status'], 'completed')
         self.assertEqual(self.card(sid)['due'], '2026-12-05')
+
+    def test_a_repeating_task_rescheduled_there_only_moves_its_due_date(self):
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t7']['id']
+        self.api.change('t7', due={'date': '2026-12-05T18:00:00', 'is_recurring': True})  # moved to tomorrow, not done
+        self.sync()
+        out = self.store.follow_tasks()
+        self.assertEqual((out['closed'], out['edited']), (0, 1))
+        card = self.card(sid)
+        self.assertNotEqual(card['status'], 'completed')
+        self.assertEqual(card['due'], '2026-12-05')
+
+    def test_a_merged_to_do_hands_its_task_to_the_one_that_stays(self):
+        self.sync()
+        self.app.task_sync_step()
+        own, other = self.todos()['t1']['id'], self.todos()['t2']['id']
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET merge_offer=? WHERE id=?', (json.dumps({'card_id': other, 'at': NOW}), own))
+        self.assertTrue(self.store.merge_answer(own, True, 'm1')['merged'])
+        self.assertEqual(self.todos()['t1']['id'], other)
+        self.api.change('t1', checked=True)
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['closed'], 1)
+        self.assertEqual(self.card(other)['status'], 'completed')
+
+    def test_a_task_comes_in_in_its_connections_own_area(self):
+        self.config['accounts'].insert(0, {'id': 'work-mail', 'service': 'gmail', 'boundary': 'work:example.test'})
+        self.sync()
+        self.app.task_sync_step()
+        card = self.card(self.todos()['t2']['id'])
+        self.assertEqual(json.loads(card['account_ids']), [self.account['id']])
 
     def test_a_send_on_its_way_holds_the_close(self):
         self.sync()
@@ -322,6 +355,27 @@ class TodoistTests(unittest.TestCase):
         self.assertNotIn(self.card(sid)['status'], ('completed', 'rejected'))  # the to-do stays
         self.assertIsNotNone(self.todos()['t2']['unlinked_at'])
         self.assertEqual(self.app.task_sync_step(), 0)  # never brought in again
+
+    def test_a_refused_redo_keeps_the_working_sign_in(self):
+        import onboarding
+        config_path = self.dir / 'config.json'
+        config_path.write_text(json.dumps(self.config))
+        before = self.cred.read_text()
+
+        class UI(onboarding.UI):
+            interactive, explains = True, False
+            def say(self, text=''):
+                pass
+            def secret(self, prompt):
+                return 'td_mistyped_token'  # Todoist refuses it
+            def choose(self, prompt, options):
+                return options[0][0]
+
+        with self.assertRaises(onboarding.SetupError):
+            onboarding.connect(config_path, 'todoist', UI(), account_id=self.account['id'], restart=False)
+        self.assertEqual(self.cred.read_text(), before)
+        self.sync()  # the connection reads as before
+        self.assertTrue(self.events())
 
     def test_task_links_are_in_the_export_and_deletion_inventory(self):
         self.assertEqual(inventory.part_of('task_links'), 'todos')
