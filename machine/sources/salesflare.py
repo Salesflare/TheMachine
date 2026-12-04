@@ -176,7 +176,7 @@ def salesflare_pictures(crm):
 
 
 def salesflare_link(account, crm_id):
-    return f"{account['app_base']}/#/accounts/{crm_id}/info/view"
+    return f"{account['app_base']}/#/accounts/{crm_id}/feed"  # the account's feed: its /info/view page is broken on desktop
 
 
 def salesflare_email_event(account, info, contacts, item, config=None):

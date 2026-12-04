@@ -108,7 +108,8 @@ class SalesflareConnector(unittest.TestCase):
         self.assertEqual(email['metadata']['crm_account'], {'id': 10, 'name': 'Acme', 'domain': 'acme.com'})
         self.assertEqual(email['metadata']['contacts'], [{'id': 100, 'name': 'Ann Acme', 'email': 'ann@acme.example', 'role': 'CEO'}])
         self.assertIn('Can you send a quote?', email['body'])
-        self.assertEqual(email['metadata']['source_url'], 'https://app.example/#/accounts/10/info/view')
+        self.assertEqual(email['metadata']['source_url'], 'https://app.example/#/accounts/10/feed')
+        self.assertEqual(rows['meeting:7']['metadata']['source_url'], 'https://app.example/#/accounts/20/feed')
         meeting = rows['meeting:7']
         self.assertIn('They want SSO by Q1.', meeting['body'])
         self.assertEqual(meeting['metadata']['contacts'], [{'id': 200, 'name': 'Gail Globex', 'email': 'gail@globex.example', 'role': 'Buyer'}])
