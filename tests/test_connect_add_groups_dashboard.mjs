@@ -34,7 +34,7 @@ const sources=[
  S('whatsapp','WhatsApp','chat','Your WhatsApp chats, as a linked device.'),
  S('docs','Microsoft OneDrive','docs','Word files: comments, shares, and new docs or edits you approve.',{hosted_signin:'docs'}),
  S('google_docs','Google Docs','docs','Reads and edits the Google Docs you point it to, and makes new ones.',{hosted_signin:'google_docs'}),
- S('github','GitHub','work','Review requests, mentions, assignments and failed CI runs.',{hosted_signin:'github'}),
+ S('github','GitHub','code','Review requests, mentions, assignments and failed CI runs.',{hosted_signin:'github'}),
  S('google_meet','Google Meet','meetings','Meeting transcripts and Gemini notes from Google Meet.',{hosted_signin:'google_meet'}),
  S('intercom','Intercom','customers','Customer conversations in your Intercom workspace.',{hosted_signin:'intercom'}),
  S('linkedin','LinkedIn','chat','Your LinkedIn messages.'),
@@ -96,7 +96,7 @@ try{
     assert.deepEqual(top.tiles.map(x=>[x.name,x.why,x.tag]),[['Trello','Setup didn’t finish',null],['Stripe','12 emails from Stripe in 30 days',null],
      ['Zoom','9 Zoom meetings on your calendar',null]],`${tag}: at most 3 suggestions with their why, connected and unknown ones left out`);
    }else assert.ok(!groups.some(g=>g.suggested)&&!heads.includes('Suggested for you'),`${tag}: no signal, no Suggested section`);
-   assert.deepEqual(rest.map(g=>g.head),['Email','Calendar','Chat','Meetings','Docs and files','Customers','Projects and code','Other'],`${tag}: the groups in order`);
+   assert.deepEqual(rest.map(g=>g.head),['Email','Calendar','Chat','Meetings','Docs and files','Customers','Projects and tasks','Code','Other'],`${tag}: the groups in order`);
    // every source the list gives shows in a group, a two-group one (Teams) in each
    const shown=new Set(rest.flatMap(g=>g.tiles.map(x=>x.name)));
    for(const x of sources)assert.ok(shown.has(x.label),`${tag}: ${x.label} shows in its kind`);
@@ -113,12 +113,13 @@ try{
    const all=rest.flatMap(g=>g.tiles.map(x=>x.name));
    assert.equal(all.length,new Set(all).size,`${tag}: no source shows twice among the groups`);
    const marked=rest.flatMap(g=>g.tiles.filter(x=>x.tag).map(x=>[g.head,x.name,x.tag,!!x.what]));
-   assert.deepEqual(marked,mode==='suggested'?[['Meetings','Zoom','Suggested',true],['Customers','Stripe','Suggested',true],['Projects and code','Trello','Suggested',true]]:[],
+   assert.deepEqual(marked,mode==='suggested'?[['Meetings','Zoom','Suggested',true],['Customers','Stripe','Suggested',true],['Projects and tasks','Trello','Suggested',true]]:[],
     `${tag}: each suggested one also stays in its own group, tagged Suggested, with what it brings in`);
    assert.equal(tile('Docs and files','Google Docs').tag,null,`${tag}: a 4th suggestion is a plain row in its group`);
    if(top)for(const x of top.tiles){const g=rest.flatMap(r=>r.tiles).find(y=>y.name===x.name);assert.deepEqual([x.signin,x.logo,x.on],[g.signin,g.logo,g.on],`${tag}: ${x.name} opens the same connect in both places`)}
    assert.deepEqual(rest.find(g=>g.head==='Meetings').tiles.map(x=>x.name),['Google Meet','Teams meetings','Zoom']);
-   assert.deepEqual(rest.find(g=>g.head==='Projects and code').tiles.map(x=>x.name),['Codex','GitHub','Shortcut','Trello']);
+   assert.deepEqual(rest.find(g=>g.head==='Projects and tasks').tiles.map(x=>x.name),['Shortcut','Trello']);
+   assert.deepEqual(rest.find(g=>g.head==='Code').tiles.map(x=>x.name),['Codex','GitHub']);
    // Teams: two tiles, one sign-in, both connected
    const chat=tile('Chat','Microsoft Teams'),meet=tile('Meetings','Teams meetings');
    assert.deepEqual([chat.what,chat.signin,chat.on,meet.what,meet.signin,meet.on],['Chats and meeting chats from Teams. Replies only after you press Send.','teams',true,

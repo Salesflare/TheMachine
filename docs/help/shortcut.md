@@ -16,7 +16,7 @@ Nothing in Shortcut. It only reads.
 
 ## Connect it
 
-1. In the dashboard: **Connections**, **Projects and code**, Shortcut. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Shortcut. On your own computer, pair it with your account first.
+1. In the dashboard: **Connections**, **Projects and tasks**, Shortcut. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Shortcut. On your own computer, pair it with your account first.
 2. Press **Sign in with Shortcut** and allow read access. It asks Shortcut for read access only.
 3. Back in The Machine, it checks the sign-in right away and shows who it connected as, in which workspace.
 

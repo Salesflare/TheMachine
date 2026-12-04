@@ -15,8 +15,8 @@ const now=new Date().toISOString();
 const GROUP={gmail:'mail',calendar:'calendar',outlook:'mail',outlook_calendar:'calendar',imap:'mail',exchange:'calendar',icloud_calendar:'calendar',
  proton_calendar:'calendar',ics:'calendar',caldav:'calendar',slack:'chat',teams:'chat',whatsapp:'chat',telegram:'chat',signal:'chat',
  linkedin:'chat',x:'chat',zoom:'meetings',google_meet:'meetings',docs:'docs',salesflare:'customers',salesforce:'customers',stripe:'customers',
- intercom:'customers',github:'work',trello:'work',shortcut:'work'};
-const KIND={mail:'Email',calendar:'Calendar',chat:'Chat',meetings:'Meetings',docs:'Docs and files',customers:'Customers',work:'Projects and code',other:'Other'};
+ intercom:'customers',github:'code',trello:'work',shortcut:'work'};
+const KIND={mail:'Email',calendar:'Calendar',chat:'Chat',meetings:'Meetings',docs:'Docs and files',customers:'Customers',work:'Projects and tasks',code:'Code',other:'Other'};
 const C=(id,service,name,extra={})=>({id,service,group:GROUP[service]||'other',display_name:name,email:id+'@example.org',transport:'broker',boundary:'work',events:12,recent_events:3,last_success:now,...extra});
 // card id -> the mark it must show (.via-<mark>)
 const CARDS=[

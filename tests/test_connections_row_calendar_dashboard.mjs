@@ -65,7 +65,7 @@ try{
    await page.waitForFunction(k=>document.querySelector('#health-tabs .conn-cat[aria-selected="true"]')?.dataset.healthPane===k,kind);
    const row=await offered(page),t=`${tag} ${kind}`;
    assert.equal(row.cat,kind,t);
-   for(const x of row.tiles){const g=x.name==='codex'?'work':x.name==='gbrain'?'other':x.label==='Teams meetings'?'meetings':SERVICES[x.name]?.group;
+   for(const x of row.tiles){const g=x.name==='codex'?'code':x.name==='gbrain'?'other':x.label==='Teams meetings'?'meetings':SERVICES[x.name]?.group;
     assert.equal(g,kind,`${t}: the ${x.label} tile belongs to ${g}`)}
    if(sources.some(x=>x.group===kind))assert.ok(row.tiles.length,`${t}: its sources show`);
    for(const p of row.pills)assert.equal(SERVICES[p.of]?.group,kind,`${t}: "${p.text}" opens ${p.of}, of ${SERVICES[p.of]?.group}`);
