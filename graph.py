@@ -1394,7 +1394,7 @@ def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, s
             org = db.execute('SELECT name,info FROM graph_nodes WHERE id=?', (view['org'],)).fetchone() if view['org'] else None
             org_info = json.loads(org['info']) if org else {}
             org_bits = [b for b in (org_info.get('role'), enrichment.summary(org_info.get('profile'))) if b]
-            title = (view.get('profile') or {}).get('title')
+            title = enrichment.marked(view.get('profile') or {}).get('title')  # an imported list's: marked
             bits = ([lookalike.prep_bit(like)] if (like := json.loads(row['info'] or '{}').get('lookalike')) else [view['role']] if view['role'] else ['no role yet']) + ([f'job title {title}'] if title else []) \
                 + ([f"at {org['name']}" + (f" ({'; '.join(org_bits)})" if org_bits else '')] if org else []) \
                 + enrichment.prep_bits(db, json.loads(row['info'] or '{}').get('identifiers') or [row['id']]) + [relation_text(r) for r in view['relations'][:2]] \
@@ -4084,7 +4084,7 @@ def delete_person(db, node_id, config, now):
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
     import leaddelta_people  # their LeadDelta connection (here, as it imports this module)
-    leaddelta_people.forget(db, ids)
+    leaddelta_people.forget(db, ids, now)
     row_sides.forget(db, ids)  # no inferred scope of a fact names them
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages

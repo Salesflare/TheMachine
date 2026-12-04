@@ -113,7 +113,8 @@ Identities join by themselves only on strong evidence:
 - their WhatsApp number in mail they wrote themselves (not in quoted mail) with a matching name;
 - their Slack profile's address;
 - an address their LeadDelta contact lists, once that contact matched them (by an address, or a name only one person
-  and one contact carry), unless the address is shared, the owner's own or already someone else's;
+  and one contact carry) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
+  listed by another contact or already someone else's;
 - the same full name with one person carrying it per channel;
 - an address their one-to-one chat (LinkedIn, WhatsApp, Telegram, Signal, X) shows is theirs, with the same first name
   (`machine/graph/chat_proof.py`, below).

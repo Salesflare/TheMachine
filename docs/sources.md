@@ -294,12 +294,16 @@ follows a redirect. It brings in no messages and makes no to-dos.
 
 The whole list is read about once a day, 25 pages of 200 a run, at most 50,000 connections, and kept in its own table
 (`leaddelta_people`): name, addresses, phones, title, company, location. After each full pass, the connections it no
-longer lists are marked gone, and the list is matched to the people already in the Graph: by address first (an address
-two people have matches nobody), else by full name when exactly one person and one connection carry it. It never makes
-a person. A match keeps title, company, location and phone as facts on that person (source LeadDelta, below what they
-say on their own profiles), and its addresses join that person in each Graph build, so a later email from one is them
-from the first message. A new title or company is a line on their page, the same one LinkedIn's connections write,
-and never twice for one move. Delete permanently removes their rows and keeps them out.
+longer lists are marked gone, and the list is matched to the people already in the Graph: by address first (a shared
+inbox's address like sales@ or info@, one two connections list, or one two people have matches nobody), else by full
+name when exactly one person and one connection carry it. It never makes a person. A match keeps title, company,
+location and phone as facts on that person (source LeadDelta, below what they say on their own profiles), and in each
+Graph build the personal addresses of a matched connection LeadDelta still lists join that person, only through the
+match, so a later email from one is them from the first message. A connection it didn't match joins nothing. Its
+title, company and location reach a model inside `<untrusted>` marks (preparations, the agent's Graph look-ups). A new
+title or company is a line on their page, the same one LinkedIn's connections write, and never twice for one move.
+Delete permanently empties their rows down to a marker (the account and LeadDelta's id for them), so that connection
+is never read in again.
 
 ### Microsoft Teams
 

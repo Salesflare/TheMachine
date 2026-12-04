@@ -34,7 +34,7 @@ It checks the key right away. If LeadDelta later refuses it, LeadDelta in **Conn
 
 - In the dashboard: **Connections**, open LeadDelta, **Details**, then **Disconnect**. What it already added stays.
 - On a hosted Machine you can also press **Remove** next to it on your setup page.
-- **Delete permanently** on a person also removes what LeadDelta had on them.
+- **Delete permanently** on a person also removes what LeadDelta had on them, and they aren't brought back on the next read.
 
 ## Revoke it in LeadDelta
 

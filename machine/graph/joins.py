@@ -61,17 +61,16 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
             union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, best, known):
         union.join(address, number, 'signature')
-    # ... and the addresses of one LeadDelta connection (leaddelta_people.py), on someone already in the Graph only: the
-    # person it was matched to, or an address of it that wrote under that same name (or under none). Never a shared
-    # address or the owner's own, never one that wrote under another name; its addresses that never wrote join them too,
-    # so their first email is theirs.
+    # ... and the addresses of a LeadDelta connection on the one person its matcher put it on (leaddelta_people.py: never
+    # an unmatched or no longer listed one, a shared inbox's address or one another person has), only through that
+    # person: never a shared address here or the owner's own, never one that wrote under another name. Its addresses
+    # that never wrote join them too, so their first email is theirs.
     for name, node, ids in leaddelta_people.join_groups(db):
         full = plain_name(name)
         ids = [i for i in ids if not gone(i) and not keys.shared(i) and i[6:] not in keys.owner.emails
                and (i not in known or best(i) is None or plain_name(best(i)) == full)]
-        anchors = ([node] if node in known else []) + [i for i in ids if i in known]
-        for other in ids if anchors and full else ():
-            union.join(anchors[0], other, 'leaddelta')
+        for other in ids if node in known and full else ():
+            union.join(node, other, 'leaddelta')
     # The same full name on different channels is one person, unless two people carry it on one channel, someone said
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
     keys.join_names(db, union, known, best)

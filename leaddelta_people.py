@@ -7,16 +7,17 @@ title, company and location LeadDelta has, when the row was first and last seen,
 
 After each full pass, match() puts what it found on the people the owner already deals with, and never makes a new
 person:
-- By email first: the one person in the Graph who has one of the connection's addresses. Addresses that point to two
-  different people match nobody.
+- By email first: the one person in the Graph who has one of the connection's addresses. A shared inbox's address
+  (sales@, info@), one two connections list, or one two people in the Graph have, matches nobody.
 - Else by name, only when exactly one person in the Graph and exactly one connection have that full name.
 What matches is kept as facts on that person (enrichment.offer_facts, source leaddelta, rank RECORD: a record about
 them, so what they say on their own profiles wins): title, company, location and phone. A new title or company is
 the same line on their page as a LinkedIn job change (crm.job_change), never twice for one move.
 
-Each Graph build joins a matched connection's addresses to its person (join_groups, machine/graph/joins.py), so a
-later email from one of them is that person from the first message on. People deleted permanently get nothing and
-their rows go (forget)."""
+Each Graph build joins the addresses of a connection match() accepted to its person (join_groups,
+machine/graph/joins.py), so a later email from one of them is that person from the first message on; a connection it
+didn't match, or LeadDelta no longer lists, joins nothing. People deleted permanently get nothing: their rows are
+emptied down to a marker (account and LeadDelta's id, deleted_at), and that connection is never read in again (forget)."""
 from __future__ import annotations
 
 import json
@@ -25,10 +26,12 @@ import re
 import crm
 import enrichment
 import graph
+import mail_senders
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS leaddelta_people(account_id TEXT NOT NULL,id TEXT NOT NULL,name TEXT,emails TEXT NOT NULL,'
           'phones TEXT NOT NULL,title TEXT,company TEXT,location TEXT,node TEXT,matched_by TEXT,moved_from TEXT,'
-          'first_at TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,PRIMARY KEY(account_id,id))')
+          'first_at TEXT NOT NULL,seen_at TEXT NOT NULL,gone_at TEXT,deleted_at TEXT,PRIMARY KEY(account_id,id))')
+LIVE = 'gone_at IS NULL AND deleted_at IS NULL'
 SOURCE = 'leaddelta'
 EMAIL = re.compile(r'[A-Za-z0-9._%+\'-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}')
 MAX_EMAILS, MAX_PHONES = 5, 3
@@ -60,7 +63,7 @@ def phones_of(values):
 def keep(db, account_id, rows, now):
     """Keeps one page of connections as LeadDelta lists them ({'id', 'name', 'emails', 'phones', 'title', 'company',
     'location'}). A new title or company keeps the old ones in moved_from until match() has noted the move. Someone
-    deleted permanently (by any of their addresses) is not kept. Returns how many rows it kept."""
+    deleted permanently (this connection, or any of their addresses) is not kept. Returns how many rows it kept."""
     ensure(db)
     gone = graph.forgotten(db)
     kept = 0
@@ -69,7 +72,9 @@ def keep(db, account_id, rows, now):
         if any(gone('email:' + e) for e in emails):
             continue
         job = {k: ' '.join(str(row.get(k) or '').split())[:120] or None for k in ('title', 'company', 'location')}
-        had = db.execute('SELECT title,company,moved_from FROM leaddelta_people WHERE account_id=? AND id=?', (account_id, row['id'])).fetchone()
+        had = db.execute('SELECT title,company,moved_from,deleted_at FROM leaddelta_people WHERE account_id=? AND id=?', (account_id, row['id'])).fetchone()
+        if had and had['deleted_at']:
+            continue
         moved = had['moved_from'] if had else None
         if had and not moved and (had['title'] or had['company']) and (
                 folded(had['title']) != folded(job['title']) or folded(had['company']) != folded(job['company'])):
@@ -87,7 +92,7 @@ def keep(db, account_id, rows, now):
 def finish(db, account_id, pass_at, now):
     """A full pass is in: rows it didn't see again are marked gone (LeadDelta no longer lists them). Returns that count."""
     ensure(db)
-    return db.execute('UPDATE leaddelta_people SET gone_at=? WHERE account_id=? AND seen_at<? AND gone_at IS NULL', (now, account_id, pass_at)).rowcount
+    return db.execute(f'UPDATE leaddelta_people SET gone_at=? WHERE account_id=? AND seen_at<? AND {LIVE}', (now, account_id, pass_at)).rowcount
 
 
 def folded(text):
@@ -111,8 +116,25 @@ def index(db):
     return {'emails': emails, 'names': names}
 
 
+def shared(address):
+    """A shared inbox's address (sales@, info@, the company's name), never one person's."""
+    domain = address.rpartition('@')[2]
+    return mail_senders.shared_address(address, (enrichment.registrable(domain) or domain).split('.')[0])
+
+
+def personal(rows):
+    """The addresses of each of these connections that can only be that one person ({(account, id): [address]}): not a
+    shared inbox's, and listed by no other connection."""
+    lists = {(r['account_id'], r['id']): _list(r['emails']) for r in rows}
+    listed = {}
+    for emails in lists.values():
+        for address in set(emails):
+            listed[address] = listed.get(address, 0) + 1
+    return {key: [e for e in emails if listed[e] == 1 and not shared(e)] for key, emails in lists.items()}
+
+
 def pick(found, emails, full, twins):
-    """(node id, 'email' or 'name') for one connection, or (None, None)."""
+    """(node id, 'email' or 'name') for one connection, or (None, None). emails: its personal addresses only."""
     by_email = set().union(*(found['emails'].get(e, set()) for e in emails)) if emails else set()
     if by_email:
         return (next(iter(by_email)), 'email') if len(by_email) == 1 else (None, None)
@@ -126,7 +148,8 @@ def match(db, now):
     ensure(db)
     crm.ensure(db)
     found = index(db)
-    rows = db.execute('SELECT * FROM leaddelta_people WHERE gone_at IS NULL').fetchall()
+    rows = db.execute(f'SELECT * FROM leaddelta_people WHERE {LIVE}').fetchall()
+    own = personal(rows)
     fulls = [graph.plain_name(r['name']) for r in rows]
     twins = {}
     for full in fulls:
@@ -134,7 +157,7 @@ def match(db, now):
             twins[full] = twins.get(full, 0) + 1
     matched = changed = noted = 0
     for r, full in zip(rows, fulls):
-        node, how = pick(found, json.loads(r['emails'] or '[]'), full, twins.get(full, 0))
+        node, how = pick(found, own[(r['account_id'], r['id'])], full, twins.get(full, 0))
         if node:
             matched += 1
             phones = json.loads(r['phones'] or '[]')
@@ -148,24 +171,24 @@ def match(db, now):
 
 
 def join_groups(db):
-    """[(name, node or None, [email identifiers])] of every connection with an address, for a Graph build to join
-    (machine/graph/joins.py decides which). [] before the first read."""
+    """[(name, node, [email identifiers])] for a Graph build to join (machine/graph/joins.py): only connections LeadDelta
+    still lists that match() put on one person (node), with their personal addresses (personal) that no other person
+    in the Graph has. [] before the first read."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='leaddelta_people'").fetchone():
         return []
-    out = []
-    for r in db.execute("SELECT name,node,emails FROM leaddelta_people WHERE emails<>'[]' ORDER BY account_id,id"):
-        try:
-            emails = json.loads(r['emails'])
-        except ValueError:
-            continue
-        out.append((r['name'], r['node'], ['email:' + e for e in emails if isinstance(e, str)]))
+    rows = db.execute(f'SELECT account_id,id,name,node,emails FROM leaddelta_people WHERE {LIVE} ORDER BY account_id,id').fetchall()
+    own, found, out = personal(rows), index(db)['emails'], []
+    for r in rows:
+        ids = ['email:' + e for e in own[(r['account_id'], r['id'])] if found.get(e, {r['node']}) == {r['node']}]
+        if r['node'] and ids:
+            out.append((r['name'], r['node'], ids))
     return out
 
 
 def counts(db, account_id):
     """For the connection's card: how many connections it lists, and how many are people in the Graph."""
     ensure(db)
-    row = db.execute('SELECT count(*),count(node) FROM leaddelta_people WHERE account_id=? AND gone_at IS NULL', (account_id,)).fetchone()
+    row = db.execute(f'SELECT count(*),count(node) FROM leaddelta_people WHERE account_id=? AND {LIVE}', (account_id,)).fetchone()
     return {'connections': row[0], 'people': row[1]}
 
 
@@ -177,13 +200,17 @@ def _list(text):
     return [x for x in found if isinstance(x, str)] if isinstance(found, list) else []
 
 
-def forget(db, ids):
-    """Delete permanently (graph.delete_person): the rows of this person, by their match or any of their addresses."""
+def forget(db, ids, now):
+    """Delete permanently (graph.delete_person): the rows of this person, by their match or any of their addresses,
+    emptied down to a marker (the account, LeadDelta's id for them and deleted_at), so keep never reads them in again."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='leaddelta_people'").fetchone():
         return 0
     ids = set(ids)
     emails = {i[6:].lower() for i in ids if i.startswith('email:')}
-    drop = [(r['account_id'], r['id']) for r in db.execute('SELECT account_id,id,node,emails FROM leaddelta_people')
+    drop = [(r['account_id'], r['id']) for r in db.execute('SELECT account_id,id,node,emails FROM leaddelta_people WHERE deleted_at IS NULL')
             if r['node'] in ids or emails & set(_list(r['emails']))]
-    db.executemany('DELETE FROM leaddelta_people WHERE account_id=? AND id=?', drop)
+    when = str(now)
+    db.executemany("UPDATE leaddelta_people SET name=NULL,emails='[]',phones='[]',title=NULL,company=NULL,location=NULL,node=NULL,"
+                   'matched_by=NULL,moved_from=NULL,first_at=?,seen_at=?,deleted_at=? WHERE account_id=? AND id=?',
+                   [(when, when, when, *key) for key in drop])
     return len(drop)

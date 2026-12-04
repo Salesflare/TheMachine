@@ -1042,7 +1042,8 @@ class GraphActionsApp:
         return done
 
     def graph_query_action(self, name, args, owner_dashboard=False):
-        return self.graph_action(args)
+        # for the agent: a profile field from an imported list (LeadDelta) is marked as someone else's text
+        return enrichment.marked(self.graph_action(args))
 
     def undo_merge_action(self, name, args, owner_dashboard=False):
         if owner_dashboard and re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='dashboard'
