@@ -31,7 +31,7 @@ LISTS = [
     {'id': 'F', 'displayName': 'Flagged email', 'isOwner': True, 'isShared': False, 'wellknownListName': 'flaggedEmails'},
     {'id': 'S', 'displayName': 'Shared', 'isOwner': True, 'isShared': True},
     {'id': 'O', 'displayName': 'Other', 'isOwner': False, 'isShared': False},
-    {'id': 'M', 'displayName': 'The Machine', 'isOwner': True, 'isShared': False},
+    {'id': 'M', 'displayName': 'The Machine - Personal', 'isOwner': True, 'isShared': False},
 ]
 
 
@@ -65,6 +65,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.lists = copy.deepcopy(LISTS)
         self.created_seq = 0
         self.lose_create = False
+        self.delete_fails = {}
         self.responses = {('A', ''): page('A', [], 'a'), ('B', ''): page('B', [], 'b'),
                           ('F', ''): page('F', [], 'f'), ('M', ''): page('M', [], 'm'),
                           ('A', 'a'): page('A', [], 'a'), ('B', 'b'): page('B', [], 'b'),
@@ -89,9 +90,18 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(url.netloc, 'graph.microsoft.com')
         query = dict(urllib.parse.parse_qsl(url.query))
         path = url.path.removeprefix('/v1.0')
-        if method in ('POST', 'PATCH'):
+        if method in ('POST', 'PATCH', 'DELETE'):
             payload = json.loads(request.data.decode()) if request.data else {}
             self.writes.append((method, path, payload))
+            if method == 'DELETE':
+                if path.split('/')[-1] in self.delete_fails:  # {task id: status}
+                    raise urllib.error.HTTPError(request.full_url, self.delete_fails[path.split('/')[-1]], 'fixture error', {}, None)
+                for found in self.responses.values():
+                    if isinstance(found, dict):
+                        found['value'] = [row for row in found['value'] if row.get('id') != path.split('/')[-1]]
+                return Response(b'')
+            if method == 'PATCH' and path.count('/') == 4:  # a list renamed
+                next(row for row in self.lists if row['id'] == path.split('/')[-1])['displayName'] = payload['displayName']
             if method == 'POST' and path == '/me/todo/lists':
                 self.created_seq += 1
                 lid = f'M-{self.created_seq}'
@@ -402,7 +412,7 @@ class MicrosoftToDo(unittest.TestCase):
             eid = db.execute("SELECT id FROM events WHERE source_id='msg-1'").fetchone()[0]
         sid = self.new_todo(due='2026-12-05', attach=[eid])
         self.sync()
-        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'The Machine'})])
+        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'The Machine - Personal'})])  # its area's
         [(path, body)] = self.writes_of('POST', '/tasks')
         self.assertEqual(path, '/me/todo/lists/M-1/tasks')
         [key] = list(self.links())
@@ -413,7 +423,7 @@ class MicrosoftToDo(unittest.TestCase):
                                  'externalId': f'tm:{key}', 'webUrl': f'https://machine.example.test/#card={sid}'}],
         })
         self.assertNotIn('body', body)
-        self.assertEqual(self.store.checkpoint(self.account['id'])['machine_list_id'], 'M-1')
+        self.assertEqual(self.store.checkpoint(self.account['id'])['personal_list_id'], 'M-1')
         self.assertTrue(json.loads(self.row(key)['metadata'])['machine'])
         self.sync()
         self.assertEqual(self.app.task_sync_step(), 0)  # never adopted back as the owner's own
@@ -593,6 +603,35 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(self.writes_of('POST', '/tasks'), [])  # not the oldest in Personal
         self.sync()
         self.assertEqual([body['title'] for _, body in self.writes_of('POST', '/tasks')], ['Personal item'])
+
+    def test_the_list_from_before_is_renamed_to_work_and_a_personal_copy_moves_with_one_copy_left(self):
+        old = next(row for row in self.lists if row['id'] == 'M')
+        old['displayName'] = 'The Machine'
+        self.store.commit_page(self.account['id'], {'machine_list_id': 'M'}, [])  # a checkpoint from before
+        sid = self.new_todo('Renew passport', area_open=[todo_areas.PERSONAL, 'work:example'])  # unsure: Work for now
+        self.sync()
+        [key] = list(self.links())
+        self.assertEqual(self.writes_of('PATCH', '/lists/M'), [('/me/todo/lists/M', {'displayName': 'The Machine - Work'})])
+        self.assertEqual(old['displayName'], 'The Machine - Work')  # same id, its tasks stay
+        self.assertEqual([path for path, _ in self.writes_of('POST', '/tasks')], ['/me/todo/lists/M/tasks'])
+        self.assertEqual(self.writes_of('POST', '/lists'), [])  # no Personal list until one is needed
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET area=? WHERE id=?', (todo_areas.PERSONAL, sid))  # placed: Personal
+        self.delete_fails = {json.loads(self.row(key)['metadata'])['remote_id']: 400}
+        self.sync()
+        self.assertEqual(self.writes_of('POST', '/lists'), [('/me/todo/lists', {'displayName': 'The Machine - Personal'})])
+        self.assertEqual(len(self.writes_of('DELETE')), 2)  # the old one refused: the new one goes again
+        self.assertEqual(json.loads(self.row(key)['metadata'])['project_id'], 'M')
+        self.delete_fails = {}
+        remote =json.loads(self.row(key)['metadata'])['remote_id']
+        self.sync()
+        self.assertEqual(self.writes_of('DELETE')[-1][0], f'/me/todo/lists/M/tasks/{remote}')
+        self.assertEqual(json.loads(self.row(key)['metadata'])['project_id'], 'M-2')  # the Personal list
+        self.sync()
+        self.assertEqual(len(self.writes_of('DELETE')), 3)  # moved once
+        self.assertEqual(len(self.writes_of('PATCH', '/lists/M')), 1)  # renamed once
+        self.assertIsNone(self.links()[key]['unlinked_at'])
+        self.assertEqual(self.card_by_id(sid)['status'], 'pending')
 
     def test_can_do_things_off_stops_writes_and_turning_it_on_keeps_cutoff(self):
         self.assertEqual(abilities.view(self.account), {'abilities': ['signals', 'actions'], 'signals': True,
