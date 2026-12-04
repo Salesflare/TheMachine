@@ -725,9 +725,10 @@ class DecisionsStore:
         decision_rows.write(db, 'routine-change:' + uuid.uuid4().hex, suggestion_id, 'routine_change', name, 'dashboard', now(), who=decision_rows.AS_NAMED)
 
     def decide(self, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False,
-               reviewed=None, files=None, check=None):
+               reviewed=None, files=None, check=None, then=None):
         """check: called with the transaction's connection before the decision, raising to refuse it, so what it
-        checked still holds when the decision is made (a connected AI's Mark done and its Undo: ai_app.py)."""
+        checked still holds when the decision is made; then: with it and the result after, in the same transaction
+        (a connected AI's Mark done and its Undo: ai_app.py)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:
@@ -744,6 +745,8 @@ class DecisionsStore:
                     db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}", (suggestion_id,)).fetchone():
                 # The owner's word ("keep trying", Undo, Reopen) opens a skipped or stopped follow-up again (never one a hard fact closed)
                 follow_ups.reopen(db, suggestion_id)
+            if then:
+                then(db, result)
             return result
 
     def stop_chat(self, suggestion_id, job_id, text, via=None):

@@ -926,10 +926,30 @@ def bearer(db, header):
         connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (row['connection_id'],)).fetchone()
     if not connection:
         return None, 'unknown'
-    connection = dict(connection)
+    # which key or access token it came with, so a write can check it again in its own transaction (held)
+    connection = {**dict(connection), 'grant': ('key' if secret.startswith(KEY_PREFIX) else 'access', digest(secret))}
     if connection['expires_at'] <= stamp(at):
         return connection, 'expired'
     return connection, ('off' if connection['level'] == 'off' else None)
+
+
+def held(db, connection, level='draft'):
+    """The connection as it stands now, read in the caller's own write transaction (ai_app.ai_tool_mark_done), so a
+    sign-out, a revoked token or key, Off, a move to Read or a narrower area that committed after the call began
+    holds for the write: its row as it is now, or Refused, said and logged as the call's own refusal would be."""
+    row = db.execute('SELECT * FROM ai_connections WHERE id=?', (connection['id'],)).fetchone()
+    kind, hashed = connection.get('grant') or (None, None)
+    at = stamp()
+    if kind == 'access':
+        live = db.execute("SELECT 1 FROM ai_tokens WHERE hash=? AND kind='access' AND connection_id=? AND expires_at>?",
+                          (hashed, connection['id'], at)).fetchone()
+    else:
+        live = row and kind == 'key' and row['key_hash'] == hashed
+    why = ('off' if not row or not live or row['level'] == 'off' else 'expired' if row['expires_at'] <= at
+           else 'level' if LEVELS.index(row['level']) < LEVELS.index(level) else None)
+    if why:
+        raise Refused(refusal(why), i18n.t(REFUSED[why]))
+    return {**dict(row), 'grant': connection.get('grant')}
 
 
 # ------------------------------------------------------------------ the owner's controls (Settings, Connected AIs)

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import ai_access
-from machine.store import decision_rows
+from machine.store import decision_rows, todo_moves
 from test_ai_access import Base, a
 
 
@@ -201,6 +201,57 @@ class MarkDone(Base):
         self.assertIn('changed again', str(said.exception))
         self.assertEqual(self.status(self.work_card), 'completed')
         self.assertIn('undo', self.line())  # its Undo wasn't used up
+
+    def test_the_grant_is_read_again_in_the_completions_own_transaction(self):
+        """Read, a narrower area or a signed-out token that committed after the call began: refused, nothing closed."""
+        for change, said in (("UPDATE ai_connections SET level='read' WHERE id=?", 'can only read'),
+                             ("UPDATE ai_connections SET area='personal' WHERE id=?", 'No such to-do here'),
+                             ('DELETE FROM ai_tokens WHERE connection_id=?', 'is off')):
+            _, tokens = self.signed_in('draft')
+            decide, cid = self.app.store.decide, self.cid()
+
+            def changed_first(*args, _change=change, _cid=cid, **kw):
+                with self.db() as db:
+                    db.execute(_change, (_cid,))
+                return decide(*args, **kw)
+            with patch.object(self.app.store, 'decide', side_effect=changed_first):
+                error, text = self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
+            self.assertTrue(error, change)
+            self.assertIn(said, text)
+            self.assertEqual(self.status(self.work_card), 'pending')
+
+    def test_undo_never_reopens_a_later_close_that_left_its_decision_in_place(self):
+        """Reopen keeps closed_decision_id, and a close by a sync writes no decision: Undo goes by the move into Done."""
+        _, tokens = self.signed_in('draft')
+        self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
+        undo = self.line()['undo']['id']
+        self.store.decide(self.work_card, 'reopen', '', 'owner-reopen', 'dashboard')
+        with self.db() as db:
+            todo_moves.transition(db, self.work_card, 'completed', 'reconnected')
+        with self.assertRaises(ValueError) as said:
+            self.app.action('ai_undo', {'id': undo}, owner_dashboard=True)
+        self.assertIn('changed again', str(said.exception))
+        self.assertEqual(self.status(self.work_card), 'completed')
+
+    def test_an_owner_card_filled_in_by_the_review_is_marked_by_field(self):
+        _, tokens = self.signed_in('draft')
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET dedupe_key='owner:mine',project='Mine',project_by=NULL WHERE id=?", (self.work_card,))
+        get = lambda: self.tool(tokens['access_token'], 'get_todo', id=self.work_card)[1]  # noqa: E731
+        own = get()
+        self.assertFalse([k for k in ('title', 'text', 'project') if '<untrusted' in own[k]])
+        with self.db() as db:  # the review filled it in from linked messages
+            decision_rows.write(db, 'update:x', self.work_card, 'update', 'Filled in by the review.', 'assistant', a.now(),
+                                who=decision_rows.BY_MACHINE)
+            db.execute("UPDATE suggestions SET project_by='review' WHERE id=?", (self.work_card,))
+        filled = get()
+        self.assertEqual([k for k in ('title', 'text', 'project') if '<untrusted' in filled[k]], ['title', 'text', 'project'])
+        listed = next(t for t in self.tool(tokens['access_token'], 'list_todos')[1]['todos'] if t['id'] == self.work_card)
+        self.assertIn('<untrusted', listed['title'])
+        with self.db() as db:  # renamed by the owner since: the title is theirs again, the text still the review's
+            db.execute("UPDATE suggestions SET title_source='user',project_by='owner' WHERE id=?", (self.work_card,))
+        renamed = get()
+        self.assertEqual([k for k in ('title', 'text', 'project') if '<untrusted' in renamed[k]], ['text'])
 
     def test_message_derived_fields_are_marked_untrusted(self):
         _, tokens = self.signed_in('draft')

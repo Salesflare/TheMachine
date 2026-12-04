@@ -571,10 +571,11 @@ class CardActionsApp:
             chat_files.sweep(db, self.config, now())
             return chat_files.save(db, self.config, sid, args.get('name'), args.get('data'), now())
 
-    def decide_action(self, name, args, owner_dashboard=False, ai=None, check=None):
+    def decide_action(self, name, args, owner_dashboard=False, ai=None, check=None, then=None):
         """ai: a connected AI's connection id, for its Mark done (ai_app.ai_tool_mark_done). Never from a request: App.action
         passes only the name, the args and whether it is the owner's dashboard. Its row is the AI's (source ai:<id>), so
-        nothing reads it as the owner's own tap or words. check: run inside the decision's transaction (Store.decide)."""
+        nothing reads it as the owner's own tap or words. check, then: run inside the decision's transaction, before and after
+        it (Store.decide)."""
         if ai is not None:
             if args.get('choice') != 'complete':
                 raise OwnerError('A connected AI can only mark a to-do done')
@@ -621,7 +622,7 @@ class CardActionsApp:
         result=self.store.decide(args['suggestion_id'], args['choice'], feedback,
                                  args['decision_id'], source, args.get('snooze_hours', 24),
                                  owner_snooze_until(args.get('snoozed_until')), args.get('snooze_option'),terminal_job,self.is_work_suggestion(args['suggestion_id']),
-                                 reviewed=str(args.get('reviewed') or '')[:64] or None, files=files, check=check)
+                                 reviewed=str(args.get('reviewed') or '')[:64] or None, files=files, check=check, then=then)
         if args['choice'] == 'complete' and getattr(self, 'agents', None):
             self.agents.card_closed(args['suggestion_id'])  # its Claude Code or Codex result did the job
         if args['choice'] == 'complete':
