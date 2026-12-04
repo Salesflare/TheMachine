@@ -38,11 +38,12 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `docs` (plugin) | The owner's own Google (broker) or Microsoft sign-in for that address, plus a separate consent for files | `email`, `transport` (borrowed from the mail account), `provider` (`google` or `microsoft`, else from the mail account), `boundary` |
 | `shortcut` (plugin) | Sign in with Shortcut, or a Shortcut API token | `credential` (`workspace` is filled in from the sign-in or token) |
 | `notion` (plugin) | Sign in with Notion, or a Notion internal integration token | `credential` (`workspace_name` and the member are filled in from the sign-in or token), `boundary` |
+| `todoist` (plugin) | Sign in with Todoist (`data:read_write`), or a Todoist API token | `credential` (the member is filled in from the sign-in or token), `boundary` |
 | `linear` (plugin) | Sign in with Linear, or a Linear personal API key | `credential` (`workspace_name` and the member are filled in from the sign-in or key), `boundary` |
 | `rss` (plugin) | none | `url` |
 | `web_page` (plugin) | none: a public https page | `url`, `display_name` (the page, set when you add it), `poll_seconds` (21600; never under an hour) |
 
-Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `granola`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
+Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
 
 ### Deleted at the source
 
@@ -429,6 +430,16 @@ Connect it with **Sign in with Linear** (Connections, **+ Add**, on a hosted Mac
 - Scopes: `read,write`. `write` is what a status or assignee change needs, and it covers comments and new issues; a sign-in without it only reads.
 - Reads: a fixed list of GraphQL operations (viewer, notifications, assigned issues, an issue, a comment, teams, a team's states and members).
 - Writes, each only after the owner's OK and through `linear_writes.py`: a comment on an issue the to-do's own events are about (or a reply in its thread), its status (one of its team's states), its assignee (one person on its team) and a new issue in one of the connection's teams. Comments and new issues carry an id made from the approval, so a retry never makes a second one; an unclear outcome is checked by reading Linear back.
+
+### Todoist
+
+The owner's own tasks (`connectors/todoist.py`, Todoist's Sync API v1, `POST /api/v1/sync` with a `sync_token`): each is a `todoist.task` event (source id `task:<id>`), its title the task's content and its body the description, with its due date, project id and whether it is done in the metadata. The first sync is a full one (open tasks only); later ones bring what changed, done and deleted tasks included. A deleted task leaves a tombstone. Every event is reviewed already: no review reads a task by itself.
+
+Left out: tasks in shared projects (other people's text), tasks another person added or assigned to the owner, and the tasks The Machine makes there itself (its own project, its `machine` label). Project names are not kept.
+
+What becomes a to-do (`task_sync.py`, `machine/app/task_sync.py`): an open task that is due today or was due in the last 14 days, or that was added in the last 7, as an owner to-do (`Store.owner_card`) in the area of the Todoist connection, with the task's title, kept as theirs, its due date, and the task as its evidence. The rest is context only. Each task is one to-do, ever: `task_links` ties them, by app, account and task id. From then on `Store.follow_tasks` follows the task: done there closes the to-do (with Undo; not while a send of it is under way), a repeating task done there (its `completed_count` goes up) closes it for that time and a reschedule only moves its due date, reopened there reopens a to-do it closed, and a new title or due date there is the to-do's. A task deleted there, or a to-do dismissed here, ends the tie; nothing in Todoist changes. A merged to-do hands its tasks to the one that stays. `task_sync.card_for` finds the to-do for a task id.
+
+Connect it with **Sign in with Todoist** (OAuth on the control plane, scope `data:read_write`, never a delete scope) or a pasted API token. Access tokens last an hour; the Machine refreshes through the control plane (`/api/todoist/token` hosted, the Network's `/todoist-token` paired). Todoist rotates refresh tokens and revokes everything on a reused one, so a refresh holds a file lock, keeps the new refresh token only when one comes back, and never sends the used one twice.
 
 ### History
 

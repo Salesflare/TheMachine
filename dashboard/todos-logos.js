@@ -8,7 +8,7 @@ const MONO=['airbnb','android','bol','booking','calendar','claude','discord','do
  'googleplay','googletasks','granola','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','linear','linkedin','medium','messenger','netflix',
  'notion','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
  'salesflare','salesforce','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
- 'telegram','tiktok','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
+ 'telegram','tiktok','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)
 const MONO_ALIAS={browser:'browser',crm:'salesflare',codex:'openai',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
@@ -39,7 +39,7 @@ function sourceMark(kind,account,app){const k=String(kind||''),head=k.split('.')
  if(k==='android.notification')return appMark(app);
  if(!k||head==='gmail'||head==='email')return ['gmail','outlook','imap'].includes(svc)?svc:'mail';
  if(k==='calendar.event')return /cal|ics|exch/.test(svc)?svc:'cal';
- if(head==='docs')return svc==='google_docs'?'google_docs':'docs';
+ if(head==='docs')return svc=='google_docs'?svc:'docs';
  if(KIND_MARK[k])return KIND_MARK[k];
  // The Machine's own: its routines' drafts and cleanups, a Fleet hand-off, its notes
  return ['machine','routine','fleet'].includes(head)?'gateway':monoKey(head)?head:'source'}

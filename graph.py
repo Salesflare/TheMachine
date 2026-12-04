@@ -769,6 +769,8 @@ def thread_key(kind, m):
         return 'cal:' + str(m['recurring_event_id']), True
     if kind in LINEAR_KINDS and m.get('issue_id'):  # everything on one Linear issue
         return 'linear:' + str(m['issue_id']), True
+    if kind == 'todoist.task' and m.get('task_id'):  # one Todoist task, as it changed
+        return 'todoist:' + str(m['task_id']), True
     if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention') and m.get('file_id') and m.get('comment_id'):
         return 'doc:' + str(m['file_id']) + ':' + str(m['comment_id']), True
     return None, False
