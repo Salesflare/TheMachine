@@ -264,6 +264,8 @@ class ConnectApp:
                     self.store.phone_revoke(why='disconnected')
                 if account.get('transport') == browser_history.TRANSPORT:  # its browsers' tokens end with it, and codes not used yet
                     browser_history.revoke(self.store, why='disconnected')
+                if account.get('transport') == obsidian.TRANSPORT:  # a vault's notes, their versions and manifest go with it
+                    obsidian.forget(self.store, account['id'])
             LOG.info('connect removed account=%s live=%s', account['id'], live)
             return {'removed': account['id'], 'live': live, 'restarting': False if live else restart_self(3)}
         if name == 'connect_start':

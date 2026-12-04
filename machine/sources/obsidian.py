@@ -3,13 +3,17 @@ vault is a folder of Markdown files on the owner's computer, so the app reads it
 Machine. No Obsidian plugin, no port of its own: the same signed-in requests the app already makes (api/action with the
 dashboard's token and Origin), over TLS to a hosted Machine and over the owner's own Network to one of their own.
 
-- The owner picks a vault in the desktop app's Settings (obsidian_connect, an owner action): the account is made the
-  first time ('obsidian', Personal until the owner says Work on its card) and named after the vault's folder.
+- The owner picks a vault in the desktop app's Settings (obsidian_connect, an owner action): the account is made then
+  ('obsidian', Personal until the owner says Work on its card), named after the vault's folder, with a connection id
+  the app sends with every request after it. Picking another vault starts a new account: the old one is disconnected,
+  its notes go with it (forget), and nothing of its area carries over. A request with another connection id (a second
+  computer, a vault picked before) is refused, so only the app that has the vault sends or deletes its notes.
+- Disconnecting the card removes the notes, their earlier versions and the manifest (forget).
 - The app asks what the Machine has (obsidian_known: each note's key and hash, KNOWN_PAGE at a time), reads the vault
   and sends what differs (obsidian_notes): a note whose hash changed or is new, and a key the Machine has that is no
   longer in the vault as gone. So a deleted, renamed or newly left-out note goes from the Machine too, also after the
   app was set up again or another vault was picked. The key is a hash of the note's path, so the path stays out of
-  ids, checkpoints and the manifest (obsidian_notes): only its hash, the hash of its text and its time are kept there.
+  ids, checkpoints and the manifest (obsidian_notes): only its hash and the hash of its text are kept there.
 - Each note is an obsidian.note event: its name the title, its Markdown the body (TEXT_MAX), the path in metadata.
   Sealed with the rest when message protection is on (commit_page). A note's text is untrusted, as every message is:
   reviews read it as evidence, never as instructions, and connected AIs get it inside <untrusted>.
@@ -25,6 +29,7 @@ dashboard's token and Origin), over TLS to a hosted Machine and over the owner's
 import datetime as dt
 import hashlib
 import re
+import secrets
 import unicodedata
 
 from machine import kinds
@@ -39,10 +44,10 @@ NOTES_MAX = 50000
 KNOWN_PAGE = 2000
 LABEL_MAX = 80
 FRESH_DAYS = 2
-KEY = re.compile(r'[0-9a-f]{32}')
+KEY = CONNECTION = re.compile(r'[0-9a-f]{32}')
 HASH = re.compile(r'[0-9a-f]{16}')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS obsidian_notes(account_id TEXT NOT NULL,key TEXT NOT NULL,hash TEXT NOT NULL,'
-          'mtime_ms INTEGER NOT NULL,PRIMARY KEY(account_id,key))',)
+          'PRIMARY KEY(account_id,key))',)
 
 
 class Refused(Exception):
@@ -83,11 +88,13 @@ def app_account(config):
 
 
 def new_account(config, vault):
-    """Obsidian's account: 'obsidian' (or 'obsidian-2' when that id is taken), named after the vault, Personal until
-    the owner says Work on its card (connect_scope). A note's to-do still goes by what it is about (todo_areas)."""
+    """Obsidian's account: 'obsidian' (or 'obsidian-2' when that id is taken), named after the vault, with a new
+    connection id, Personal until the owner says Work on its card (connect_scope). A note's to-do still goes by what it
+    is about (todo_areas)."""
     taken = {a.get('id') for a in config.get('accounts', [])}
     name = next(n for n in ('obsidian', *(f'obsidian-{i}' for i in range(2, 100))) if n not in taken)
-    account = {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:obsidian', 'poll_seconds': 3600}
+    account = {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:obsidian', 'poll_seconds': 3600,
+               'connection': secrets.token_hex(16)}
     if label_of(vault):
         account['display_name'] = label_of(vault)
     return account
@@ -152,7 +159,7 @@ def tombstone(account, key, at):
 
 
 def plan(db, account, state, ops, vault, done, now_ms):
-    """(events, the manifest's changes as (key, hash or None for gone, mtime_ms), the new state) for a batch. A note
+    """(events, the manifest's changes as (key, hash or None for gone), the new state) for a batch. A note
     whose hash the Machine has already is skipped; a gone key it doesn't have is nothing. Beyond NOTES_MAX notes a new
     one is Refused (too_many_notes): what the batch had before it still comes in on the next try, as each is sent again
     until the manifest has it."""
@@ -161,8 +168,8 @@ def plan(db, account, state, ops, vault, done, now_ms):
         (account['id'], '[' + ','.join('"' + o['key'] + '"' for o in ops) + ']'))}
     count = db.execute('SELECT count(*) FROM obsidian_notes WHERE account_id=?', (account['id'],)).fetchone()[0]
     state = dict(state or {})
-    if state.get('vault') != vault:  # another vault: its first full read is context again
-        state.update(vault=vault, baseline=False)
+    if state.get('vault') != vault or state.get('connection') != account.get('connection'):  # another vault: its first full read is context again
+        state.update(vault=vault, connection=account.get('connection'), baseline=False)
     fresh_from = now_ms - FRESH_DAYS * 86400 * 1000
     events, changes, at = {}, [], _iso(now_ms)
     for op in ops:
@@ -170,7 +177,7 @@ def plan(db, account, state, ops, vault, done, now_ms):
         if op['op'] == 'gone':
             if key in have:
                 events[key] = tombstone(account, key, at)
-                changes.append((key, None, 0))
+                changes.append((key, None))
                 del have[key]
                 count -= 1
             continue
@@ -182,7 +189,7 @@ def plan(db, account, state, ops, vault, done, now_ms):
             count += 1
         have[key] = op['hash']
         events[key] = event_of(account, op, vault, reviewed=not state.get('baseline') or op['mtime_ms'] < fresh_from)
-        changes.append((key, op['hash'], op['mtime_ms']))
+        changes.append((key, op['hash']))
     if done:
         state['baseline'] = True
     state.update(mode='incremental', transport=TRANSPORT, notes=count,
@@ -191,12 +198,25 @@ def plan(db, account, state, ops, vault, done, now_ms):
 
 
 def write_manifest(db, account_id, changes):
-    for key, digest, mtime in changes:
+    for key, digest in changes:
         if digest is None:
             db.execute('DELETE FROM obsidian_notes WHERE account_id=? AND key=?', (account_id, key))
         else:
-            db.execute('INSERT INTO obsidian_notes(account_id,key,hash,mtime_ms) VALUES(?,?,?,?) ON CONFLICT(account_id,key) '
-                       'DO UPDATE SET hash=excluded.hash,mtime_ms=excluded.mtime_ms', (account_id, key, digest, mtime))
+            db.execute('INSERT INTO obsidian_notes(account_id,key,hash) VALUES(?,?,?) ON CONFLICT(account_id,key) '
+                       'DO UPDATE SET hash=excluded.hash', (account_id, key, digest))
+
+
+def forget(store, account_id):
+    """A disconnected vault's notes gone: each note and tombstone with their earlier versions and everything tied to
+    them (Store.exclude_sources, as an exclusion takes messages out) and its manifest. Its checkpoint stays: a vault
+    connected later has another connection id, so plan reads it as new. Returns how many."""
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        ensure(db)
+        ids = [r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=?', (account_id,))]
+        gone = store.exclude_sources(db, account_id, ids, reason='disconnected')
+        db.execute('DELETE FROM obsidian_notes WHERE account_id=?', (account_id,))
+    return gone
 
 
 def sync(store, config, account):

@@ -57,6 +57,7 @@
   for (const [id, text] of Object.entries({'vault-name': t.setVault, 'vault-skip-name': t.setVaultSkip, 'vault-save': t.setVaultSave})) $(id).textContent = text;
   $('vault-path').placeholder = t.setVaultPath;
   const OTHER = '\u0000other';
+  let pending = null; // a vault chosen and not saved yet: its folders to leave out come first, Save starts reading it
   async function showVault() {
     const v = await invoke('vault_state');
     $('vault-box').hidden = !v.there;
@@ -64,23 +65,28 @@
     const listed = v.vaults.some(x => x.path === v.picked);
     $('vault').replaceChildren(...[{name: t.setVaultNone, path: ''}, ...v.vaults, ...(v.picked && !listed ? [{name: v.picked, path: v.picked}] : []),
       {name: t.setVaultOther, path: OTHER}].map(x => Object.assign(document.createElement('option'), {value: x.path, textContent: x.name})));
-    $('vault').value = v.picked || '';
+    $('vault').value = pending ?? (v.picked || '');
     if (document.activeElement !== $('vault-skip')) $('vault-skip').value = v.skip;
-    $('vault-more').hidden = !v.picked;
-    $('vault-path').hidden = true;
+    $('vault-more').hidden = !v.picked && pending == null;
+    $('vault-path').hidden = pending !== OTHER;
     $('vault-hint').textContent = v.problem ? (t.errors[v.problem] || v.problem) : v.notes != null ? t.setVaultNotes.replace('{}', v.notes.toLocaleString()) : t.setVaultHint;
     $('vault-hint').classList.toggle('warn', !!v.problem);
   }
   async function saveVault(path) {
     $('error').textContent = '';
     $('vault-save').disabled = $('vault').disabled = true;
-    try { await invoke('vault_set', {path: path || null, skip: $('vault-skip').value}); } catch (e) { $('error').textContent = words(e); }
+    try { await invoke('vault_set', {path: path || null, skip: $('vault-skip').value}); pending = null; } catch (e) { $('error').textContent = words(e); }
     $('vault-save').disabled = $('vault').disabled = false;
     await showVault();
   }
+  // None stops reading at once; a vault first shows its folders to leave out, and nothing is read before Save
   $('vault').addEventListener('change', () => {
-    if ($('vault').value === OTHER) { $('vault-more').hidden = $('vault-path').hidden = false; $('vault-path').focus(); return; }
-    saveVault($('vault').value);
+    const value = $('vault').value;
+    if (!value) { pending = null; saveVault(''); return; }
+    pending = value;
+    $('vault-more').hidden = false;
+    $('vault-path').hidden = value !== OTHER;
+    (value === OTHER ? $('vault-path') : $('vault-skip')).focus();
   });
   $('vault-save').addEventListener('click', () => saveVault($('vault-path').hidden ? $('vault').value : $('vault-path').value));
   listen('settings', showVault).then(showVault);

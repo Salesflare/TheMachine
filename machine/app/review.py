@@ -37,6 +37,7 @@ from machine.app.first_look import (
     SYSTEM_SERVICES,
 )
 from machine.app.graph_actions import account_services
+from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
@@ -1113,6 +1114,8 @@ class ReviewApp:
             selected = accounts  # search everything, asked for explicitly
         elif isinstance(selected, list):  # every account named, Browser history's left out (Talk and the CLI name them all)
             selected = [a for a in selected if a in accounts or a not in {x['id'] for x in self.config['accounts']}]
+        if name in ('events', 'related') and isinstance(selected, list):
+            selected = notes_out_of_run(self.config, args, selected)
         if name in ['events', 'begin_analysis', 'related'] and (not selected or not set(selected) <= set(accounts)):
             raise ValueError('Choose explicit configured account_ids (' + json.dumps(accounts) + ', or ["all"] to search every account with events '
                              'or related); cross-account reads must be intentional. A to-do\'s own accounts are its account_ids in status.')
@@ -1125,7 +1128,7 @@ class ReviewApp:
             found, semantic = self.related(selected, args.get('event_ids') or (), query,
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
-            rows = sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id']))
+            rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])))
             rows, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
                                 owner_ids=self.store.owner_user_ids)
@@ -1162,7 +1165,7 @@ class ReviewApp:
             kinds = args.get('kinds')
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
-            rows = self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds)
+            rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds))
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message

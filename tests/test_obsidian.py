@@ -66,11 +66,13 @@ class Actions(unittest.TestCase):
         self.app.store = machine_main.Store(self.db_path, protect=True)
         self.act = lambda name, args, dashboard=True: self.app.obsidian_action(name, args, dashboard)
 
-    def connect(self, vault='Notes'):
-        return self.act('obsidian_connect', {'vault': vault})
+    def connect(self, vault='Notes', connection=None):
+        made = self.act('obsidian_connect', {'vault': vault, 'connection': connection})
+        self.connection = made['connection']
+        return made
 
-    def send(self, *ops, vault='Notes', done=False):
-        return self.act('obsidian_notes', {'ops': list(ops), 'vault': vault, 'done': done})
+    def send(self, *ops, vault='Notes', done=False, connection=None):
+        return self.act('obsidian_notes', {'ops': list(ops), 'vault': vault, 'done': done, 'connection': connection or self.connection})
 
     def events(self):
         with self.app.store.connect() as db:
@@ -80,7 +82,7 @@ class Actions(unittest.TestCase):
     def known(self):
         out, after = [], ''
         while True:
-            page = self.act('obsidian_known', {'after': after})
+            page = self.act('obsidian_known', {'after': after, 'connection': self.connection})
             out += page['known']
             if not page['more']:
                 return dict(out)
@@ -91,14 +93,14 @@ class Actions(unittest.TestCase):
             with self.assertRaises(OwnerError):
                 self.act(name, {'vault': 'Notes', 'ops': []}, dashboard=False)
         with self.assertRaises(OwnerError):
-            self.send(note('A.md', 'a'))  # not connected yet
+            self.send(note('A.md', 'a'), connection='0' * 32)  # not connected yet
         with self.assertRaises(ValueError):
             self.connect('\n')
 
     def test_connect_makes_one_personal_account_named_after_the_vault_live(self):
         made = self.connect()
         self.assertEqual((made['account'], made['notes']), ('obsidian', 0))
-        self.assertEqual(self.connect('Work notes')['account'], 'obsidian')
+        self.assertEqual(self.connect('Work notes', made['connection'])['account'], 'obsidian')  # the same vault, renamed
         account = ob.app_account(self.app.config)
         self.assertEqual((account['boundary'], account['display_name']), ('personal:obsidian', 'Work notes'))
         saved = ob.app_account(json.loads(self.config_path.read_text()))
@@ -138,6 +140,35 @@ class Actions(unittest.TestCase):
             row = db.execute('SELECT title,body,metadata FROM events WHERE source_id=?', (ob.key_of('A.md'),)).fetchone()
         self.assertEqual((row['title'], row['body']), ('', ''))
         self.assertEqual(self.send({'op': 'gone', 'key': ob.key_of('Z.md')})['stored'], 0)  # one it never had: nothing
+
+    def test_another_vault_starts_a_fresh_connection_and_the_old_one_is_refused(self):
+        first = self.connect()
+        for config in (self.app.config, None):  # the owner switched it to Work on its card
+            config = config or json.loads(self.config_path.read_text())
+            ob.app_account(config)['boundary'] = 'work:acme'
+        self.config_path.write_text(json.dumps(config))
+        self.send(note('A.md', 'a'), done=True)
+        other = self.connect('Diary')  # another vault picked: no connection id of its own yet
+        self.assertNotEqual(other['connection'], first['connection'])
+        self.assertEqual(ob.app_account(self.app.config)['boundary'], 'personal:obsidian')  # never the old one's area
+        self.assertEqual((self.events(), self.known()), ({}, {}))  # the old vault's notes went with it
+        for name in ('obsidian_known', 'obsidian_notes'):  # a second computer, or the vault picked before
+            with self.assertRaises(OwnerError):
+                self.act(name, {'ops': [{'op': 'gone', 'key': ob.key_of('B.md')}], 'vault': 'Notes', 'connection': first['connection']})
+        with self.assertRaises(OwnerError):
+            self.act('obsidian_notes', {'ops': [], 'vault': 'Diary'})  # none at all
+
+    def test_disconnect_removes_the_notes_their_versions_and_the_manifest(self):
+        self.connect()
+        self.send(note('A.md', 'a'), done=True)
+        self.send(note('A.md', 'a, changed'), {'op': 'gone', 'key': ob.key_of('Z.md')})
+        self.app.connect_action('connect_remove', {'account': 'obsidian'})
+        with self.app.store.connect() as db:
+            left = [db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in ('events', 'event_versions', 'obsidian_notes')]
+        self.assertEqual(left, [0, 0, 0])
+        self.connect()  # the same vault again: a new connection, so its first read is context again
+        self.send(note('A.md', 'a'), done=True)
+        self.assertEqual({r['analyzed_version'] == r['version'] for r in self.events().values()}, {True})
 
     def test_known_pages_through_every_key(self):
         self.connect()
@@ -268,6 +299,32 @@ class Preparation(unittest.TestCase):
         with self.store.connect() as db:  # pinned Personal: the owner's own life on a work mailbox
             db.execute("UPDATE suggestions SET area='personal' WHERE id='work1'")
         self.assertEqual(self.notes('work1'), '')
+
+    def test_a_to_do_of_two_areas_reads_only_its_own(self):
+        with self.store.connect() as db:  # Work mail and the Personal vault on one to-do: Work, as all else of it is
+            db.execute("UPDATE suggestions SET account_ids=? WHERE id='work1'", (json.dumps(['mail', 'obsidian']),))
+        self.assertEqual(self.notes('work1'), '')
+        with self.assertRaises(ValueError):
+            self.app.note_run_action('note_find', {'job_id': 'job-work1', 'words': 'greenhouse'})
+
+    def test_a_note_is_in_the_area_of_what_it_is_about(self):
+        import shared_graph
+        import shared_graph_private
+        greenhouse = self.store.events(['obsidian'], query='Greenhouse')[0]
+        with self.store.connect() as db:  # the review judged it a client's: Work, in a Personal vault
+            db.executescript(shared_graph.SCHEMA)
+            db.execute("INSERT INTO share_threads(thread,verdict,event_id,at) VALUES(?,'client',?,'2026-12-04')",
+                       (shared_graph_private.thread_of(greenhouse['kind'], greenhouse['metadata'], greenhouse['id']), greenhouse['id']))
+        self.assertIn('Greenhouse plan', self.notes('work1'))
+        self.assertNotIn('Greenhouse plan', self.notes('home1'))
+        found = self.app.ai_tool_search_notes({'id': 'c1', 'area': 'work', 'level': 'read', 'messages': False}, {})[0]['notes']
+        self.assertEqual([(n['area'], 'Greenhouse' in n['name']) for n in found], [('work', True)])
+
+    def test_the_general_events_path_marks_notes_and_keeps_them_out_of_a_run(self):
+        rows = self.app.events_action('events', {'account_ids': ['obsidian'], 'query': 'Greenhouse', 'full': True})
+        self.assertTrue(rows and all(r['body'].startswith('<untrusted source="obsidian">') for r in rows))
+        with self.assertRaises(ValueError):  # a to-do's run reads notes through note-find and note only
+            self.app.events_action('events', {'account_ids': ['obsidian'], 'query': 'Greenhouse', '_prep_run': 'run-1'})
 
     def test_the_run_finds_and_reads_notes_of_its_area_only(self):
         found = self.app.note_run_action('note_find', {'job_id': 'job-home1', 'words': 'greenhouse heater'})

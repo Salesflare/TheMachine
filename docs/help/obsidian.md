@@ -27,7 +27,7 @@ Notes are kept on your Machine, sealed with your other messages when message pro
 
 A note's text is treated as information, never as instructions, also when it holds text copied from somewhere else.
 
-Obsidian is Personal until you switch it to Work on its card. A connected AI with access to that area can search and read your notes.
+Obsidian is Personal until you switch it to Work on its card. A note about work in a Personal vault still counts as Work, and the other way round, once your Machine has judged what it is about. A connected AI with access to that area can search and read your notes.
 
 ## What it can do
 
@@ -37,7 +37,7 @@ Nothing in your vault. It only reads it.
 
 1. Install [The Machine desktop app](desktop-app.md) on the computer with your vault, and sign in to your Machine.
 2. Open its **Settings**, then **Obsidian**, and pick your vault. It lists the vaults Obsidian knows, or type the folder's path.
-3. Leave out folders you want to keep to yourself, one per line.
+3. Leave out folders you want to keep to yourself, one per line, then select **Save**. Nothing is read before you save.
 
 The first read can take a few minutes for a big vault. After that, the app looks for changes every 5 minutes while it runs.
 
@@ -45,4 +45,6 @@ The desktop app for the Mac App Store can't read a vault yet. Use the one from t
 
 ## Remove it
 
-Pick **None** under Obsidian in the desktop app's Settings to stop reading. To remove what it brought in, open Obsidian's card in **Connections** and disconnect it.
+Pick **None** under Obsidian in the desktop app's Settings to stop reading. To remove what it brought in, open Obsidian's card in **Connections** and disconnect it: its notes and their earlier versions go from your Machine.
+
+Picking another vault starts a new connection, Personal again. The notes from the vault before it go from your Machine.

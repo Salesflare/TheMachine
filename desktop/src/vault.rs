@@ -1,10 +1,12 @@
 //! Obsidian (machine/sources/obsidian.py on the Machine): an Obsidian vault is a folder of Markdown files on this computer,
 //! so the app reads it here and sends its notes to the Machine it is signed in to. Read only: nothing here writes, moves
-//! or deletes a file in a vault. The person picks the vault in Settings; the Machine makes its account then
-//! (obsidian_connect). Every EVERY the app reads the vault, compares each note's hash with what the Machine has
-//! (obsidian_known) and sends what differs (obsidian_notes): a new or changed note whole, and a note the Machine has that
-//! is no longer here as gone (deleted, renamed or left out since). Over the link the app already has (machine.rs action):
-//! TLS to a hosted Machine, the person's own Network to their own.
+//! or deletes a file in a vault. The person picks the vault in Settings and saves; the Machine makes its account then
+//! (obsidian_connect) with a connection id that every request after it carries, so only this app sends this vault's
+//! notes (another vault gets a new one). Every EVERY the app reads the vault, compares each note's hash with what the
+//! Machine has (obsidian_known) and sends what differs (obsidian_notes): a new or changed note whole, and a note the
+//! Machine has that is no longer here as gone (deleted, renamed or left out since). A read that couldn't open a folder or
+//! an entry sends no gone notes. Over the link the app already has (machine.rs action): TLS to a hosted Machine, the
+//! person's own Network to their own.
 //!
 //! What stays here: hidden folders and files (.obsidian, .trash, .git), anything but .md, a note over FILE_MAX, a link
 //! (never followed, so nothing outside the vault is read), and the folders the person leaves out. A note changed in the
@@ -96,15 +98,27 @@ fn millis(at: SystemTime) -> u64 {
     at.duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// The notes in a vault, less what stays here. Never follows a link, so it reads only inside the vault.
-pub fn scan(root: &Path, skip: &[String], now: SystemTime) -> Vec<Found> {
+/// The notes in a vault, less what stays here, and whether every folder and entry could be read (when not, a note
+/// missing from it may still be there: nothing is sent as gone). Never follows a link, so it reads only inside the vault.
+pub fn scan(root: &Path, skip: &[String], now: SystemTime) -> (Vec<Found>, bool) {
     let mut found = Vec::new();
+    let mut whole = true;
     let mut folders = vec![(root.to_path_buf(), String::new(), 0usize)];
     while let Some((folder, at, depth)) = folders.pop() {
-        let Ok(entries) = fs::read_dir(&folder) else { continue };
-        for entry in entries.flatten() {
+        let Ok(entries) = fs::read_dir(&folder) else {
+            whole = false;
+            continue;
+        };
+        for entry in entries {
+            let Ok(entry) = entry else {
+                whole = false;
+                continue;
+            };
             let Some(name) = entry.file_name().to_str().map(str::to_string) else { continue };
-            let Ok(kind) = entry.file_type() else { continue };
+            let Ok(kind) = entry.file_type() else {
+                whole = false;
+                continue;
+            };
             if !plain(&name) || kind.is_symlink() {
                 continue;
             }
@@ -121,7 +135,10 @@ pub fn scan(root: &Path, skip: &[String], now: SystemTime) -> Vec<Found> {
             if !kind.is_file() || name.len() <= 3 || !name.to_lowercase().ends_with(".md") {
                 continue;
             }
-            let Ok(meta) = entry.metadata() else { continue };
+            let Ok(meta) = entry.metadata() else {
+                whole = false;
+                continue;
+            };
             if meta.len() > FILE_MAX {
                 continue;
             }
@@ -131,7 +148,7 @@ pub fn scan(root: &Path, skip: &[String], now: SystemTime) -> Vec<Found> {
         }
     }
     found.sort_by(|a, b| a.path.cmp(&b.path));
-    found
+    (found, whole)
 }
 
 /// A note's text as the Machine keeps it: UTF-8 (what isn't becomes �), at most TEXT_MAX characters.
@@ -173,7 +190,8 @@ pub fn batches(ops: Vec<Value>) -> Vec<Vec<Value>> {
 /// size, so a note that didn't change is never read again.
 #[derive(Default)]
 pub struct Memory {
-    of: (String, String),
+    /// The Machine, the vault's folder and its connection id.
+    of: (String, String, String),
     known: Option<HashMap<String, String>>,
     asked: Option<Instant>,
     hashes: HashMap<String, (u64, u64, String)>,
@@ -185,10 +203,10 @@ pub struct Memory {
 }
 
 /// What the Machine has of the vault, every page.
-fn known(machine: &Machine) -> Result<HashMap<String, String>, String> {
+fn known(machine: &Machine, connection: &str) -> Result<HashMap<String, String>, String> {
     let (mut out, mut after) = (HashMap::new(), String::new());
     loop {
-        let page = machine.obsidian("obsidian_known", json!({"after": after}))?;
+        let page = machine.obsidian("obsidian_known", json!({"after": after, "connection": connection}))?;
         let rows = page["known"].as_array().cloned().unwrap_or_default();
         for row in &rows {
             if let (Some(key), Some(hash)) = (row[0].as_str(), row[1].as_str()) {
@@ -203,8 +221,8 @@ fn known(machine: &Machine) -> Result<HashMap<String, String>, String> {
 }
 
 /// One look at the vault: what differs goes to the Machine. Returns how many operations were sent.
-pub fn round(machine: &Machine, root: &Path, skip: &[String], memory: &mut Memory) -> Result<usize, String> {
-    let of = (machine.url.clone(), root.to_string_lossy().into_owned());
+pub fn round(machine: &Machine, root: &Path, skip: &[String], connection: &str, memory: &mut Memory) -> Result<usize, String> {
+    let of = (machine.url.clone(), root.to_string_lossy().into_owned(), connection.to_string());
     if memory.of != of {
         *memory = Memory { of, ..Memory::default() };
     }
@@ -212,11 +230,11 @@ pub fn round(machine: &Machine, root: &Path, skip: &[String], memory: &mut Memor
         return Err("vault".into());
     }
     if memory.known.is_none() || memory.asked.is_none_or(|at| at.elapsed() > KNOWN_AGAIN) {
-        memory.known = Some(known(machine)?);
+        memory.known = Some(known(machine, connection)?);
         memory.asked = Some(Instant::now());
     }
     let vault = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let found = scan(root, skip, SystemTime::now());
+    let (found, whole) = scan(root, skip, SystemTime::now());
     let have = memory.known.as_ref().cloned().unwrap_or_default();
     let mut ops = Vec::new();
     let mut sent: Vec<(String, Option<String>)> = Vec::new();
@@ -236,7 +254,7 @@ pub fn round(machine: &Machine, root: &Path, skip: &[String], memory: &mut Memor
         sent.push((key, Some(hash)));
     }
     let here: HashSet<String> = found.iter().map(|n| key_of(&n.path)).collect();
-    let mut gone: Vec<&String> = have.keys().filter(|k| !here.contains(*k)).collect();
+    let mut gone: Vec<&String> = have.keys().filter(|k| whole && !here.contains(*k)).collect();
     gone.sort();
     for key in gone {
         ops.push(json!({"op": "gone", "key": key}));
@@ -252,7 +270,7 @@ pub fn round(machine: &Machine, root: &Path, skip: &[String], memory: &mut Memor
     let mut at = 0;
     for (n, group) in groups.into_iter().enumerate() {
         let size = group.len();
-        machine.obsidian("obsidian_notes", json!({"ops": group, "vault": vault, "done": n == last}))?;
+        machine.obsidian("obsidian_notes", json!({"ops": group, "vault": vault, "done": n == last, "connection": connection}))?;
         let known = memory.known.get_or_insert_with(HashMap::new);
         for (key, hash) in &sent[at..at + size] {
             match hash {
@@ -322,11 +340,11 @@ pub fn start(app: &tauri::AppHandle) {
         let shared = app.state::<crate::Shared>();
         let picked = {
             let saved = shared.saved.lock().unwrap();
-            saved.vault.clone().filter(|_| saved.vault_at.is_some() && saved.vault_at == saved.machine).map(|v| (v, left_out(&saved.vault_skip)))
+            saved.vault.clone().filter(|_| saved.vault_at.is_some() && saved.vault_at == saved.machine).map(|v| (v, left_out(&saved.vault_skip), saved.vault_id.clone()))
         };
-        if let (Some((vault, skip)), Some(machine)) = (picked, shared.machine()) {
+        if let (Some((vault, skip, connection)), Some(machine)) = (picked, shared.machine()) {
             let mut memory = MEMORY.lock().unwrap().take().unwrap_or_default();
-            match round(&machine, Path::new(&vault), &skip, &mut memory) {
+            match round(&machine, Path::new(&vault), &skip, &connection, &mut memory) {
                 Ok(_) => memory.problem = None,
                 Err(why) => memory.problem = Some(why),
             }
@@ -374,7 +392,8 @@ pub async fn vault_state(app: tauri::AppHandle) -> Result<State, String> {
 }
 
 /// A vault picked (its folder), or none: reading stops, what the Machine has stays until it is disconnected on its card.
-/// The Machine makes the account for it first; only then is it kept here.
+/// The Machine makes the account for it first; only then is it kept here. The same folder again keeps its connection
+/// (its folders left out changed); another folder gets a new one, and the Machine lets the old vault's notes go.
 #[tauri::command]
 pub async fn vault_set(app: tauri::AppHandle, path: Option<String>, skip: String) -> Result<(), String> {
     use tauri::Manager;
@@ -383,6 +402,12 @@ pub async fn vault_set(app: tauri::AppHandle, path: Option<String>, skip: String
     }
     let machine = app.state::<crate::Shared>().machine().ok_or("notowner")?;
     let path = path.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
+    let before = {
+        let shared = app.state::<crate::Shared>();
+        let saved = shared.saved.lock().unwrap();
+        let same = saved.vault.is_some() && saved.vault == path && saved.vault_at.as_deref() == Some(machine.url.as_str());
+        if same { saved.vault_id.clone() } else { String::new() }
+    };
     let connected = match &path {
         Some(folder) => Some({
             let (folder, url) = (PathBuf::from(folder), machine.url.clone());
@@ -391,7 +416,8 @@ pub async fn vault_set(app: tauri::AppHandle, path: Option<String>, skip: String
                 if !folder.is_dir() || name.is_empty() {
                     return Err("vault".to_string());
                 }
-                machine.obsidian("obsidian_connect", json!({"vault": name})).map(|_| url)
+                let made = machine.obsidian("obsidian_connect", json!({"vault": name, "connection": before}))?;
+                Ok((url, made["connection"].as_str().unwrap_or_default().to_string()))
             })
             .await?
         }),
@@ -401,7 +427,8 @@ pub async fn vault_set(app: tauri::AppHandle, path: Option<String>, skip: String
     {
         let mut saved = shared.saved.lock().unwrap();
         saved.vault = path;
-        saved.vault_at = connected;
+        saved.vault_id = connected.as_ref().map(|c| c.1.clone()).unwrap_or_default();
+        saved.vault_at = connected.map(|c| c.0);
         saved.vault_skip = left_out(&skip).join("\n");
     }
     shared.save();
@@ -448,12 +475,14 @@ mod tests {
     fn hidden_folders_attachments_big_notes_and_left_out_folders_stay_here() {
         let root = vault();
         let later = SystemTime::now() + Duration::from_secs(600);
-        let paths: Vec<String> = scan(&root, &left_out(" Private/ \n../x\n"), later).into_iter().map(|f| f.path).collect();
+        let paths: Vec<String> = scan(&root, &left_out(" Private/ \n../x\n"), later).0.into_iter().map(|f| f.path).collect();
         assert_eq!(paths, ["Plan.md", "Projects/Spring fair.md"]);
-        let all: Vec<String> = scan(&root, &[], later).into_iter().map(|f| f.path).collect();
+        let (all, whole) = scan(&root, &[], later);
+        assert!(whole);
+        let all: Vec<String> = all.into_iter().map(|f| f.path).collect();
         assert!(all.contains(&"Private/Diary/Today.md".to_string()));
         assert!(!skipped("Privateer/a.md", &left_out("Private")));
-        let now: Vec<bool> = scan(&root, &[], SystemTime::now()).into_iter().map(|f| f.fresh).collect();
+        let now: Vec<bool> = scan(&root, &[], SystemTime::now()).0.into_iter().map(|f| f.fresh).collect();
         assert!(now.iter().all(|f| *f)); // just written: sent at the next look
         let _ = fs::remove_dir_all(&root);
     }
@@ -468,9 +497,22 @@ mod tests {
         std::os::unix::fs::symlink(&outside, root.join("Linked")).unwrap();
         std::os::unix::fs::symlink(outside.join("Keys.md"), root.join("Keys.md")).unwrap();
         let later = SystemTime::now() + Duration::from_secs(600);
-        assert!(scan(&root, &[], later).iter().all(|f| !f.path.contains("Keys") && !f.path.starts_with("Linked")));
+        assert!(scan(&root, &[], later).0.iter().all(|f| !f.path.contains("Keys") && !f.path.starts_with("Linked")));
         let _ = fs::remove_dir_all(&root);
         let _ = fs::remove_dir_all(&outside);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_it_cant_open_makes_the_read_partial() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = vault();
+        fs::set_permissions(root.join("Projects"), fs::Permissions::from_mode(0o000)).unwrap();
+        let readable = fs::read_dir(root.join("Projects")).is_ok(); // root reads it anyway
+        let (_, whole) = scan(&root, &[], SystemTime::now() + Duration::from_secs(600));
+        fs::set_permissions(root.join("Projects"), fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(whole, readable); // partial: round sends no gone notes then
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

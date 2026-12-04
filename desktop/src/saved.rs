@@ -36,10 +36,11 @@ pub struct Saved {
     /// for Settings to show the switch only where there is one.
     pub no_exit: bool,
     pub exit_at: Option<String>,
-    /// Settings, Obsidian (vault.rs): the vault's folder, the Machine it was connected to, and the folders left out (one
-    /// per line, relative to the vault).
+    /// Settings, Obsidian (vault.rs): the vault's folder, the Machine it was connected to, its connection id there, and
+    /// the folders left out (one per line, relative to the vault).
     pub vault: Option<String>,
     pub vault_at: Option<String>,
+    pub vault_id: String,
     pub vault_skip: String,
     /// A random name for this robot, for its Machine to know which computer's it is (speak.rs).
     pub desk: String,

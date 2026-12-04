@@ -240,14 +240,16 @@ An Obsidian vault is Markdown files on this computer, so the app reads it here a
 (src/vault.rs; on the Machine machine/sources/obsidian.py, help: obsidian). Settings, Obsidian lists the vaults in
 Obsidian's own `obsidian.json` (Linux `~/.config/obsidian`, also Flatpak and Snap; Mac `~/Library/Application
 Support/obsidian`; Windows `%APPDATA%\obsidian`), or takes another folder, and the folders to leave out, one per line.
-Picking one calls `obsidian_connect` first: the Machine makes its account, and only then is the vault kept (`app.json`:
-`vault`, `vault_at` the Machine it was picked for, `vault_skip`). None stops reading; what the Machine has stays until
-Obsidian is disconnected on its card.
+Picking one shows the folders to leave out; Save calls `obsidian_connect` first: the Machine makes its account, and only
+then is the vault kept (`app.json`: `vault`, `vault_at` the Machine it was picked for, `vault_id` its connection id,
+which every request after it carries, `vault_skip`). Another folder gets a new connection, and the Machine lets the old
+vault's notes go. None stops reading; what the Machine has stays until Obsidian is disconnected on its card.
 
 20 seconds after the start, and every 5 minutes after it, the app reads the vault, asks what the Machine has
 (`obsidian_known`, the key and hash of each note, 2,000 a page; again in full once a day) and sends what differs
 (`obsidian_notes`, at most 200 operations and 60 KB a request): a new or changed note whole, its text cut to 40,000
-characters, and a note the Machine has that is no longer here as gone. The key is a hash of the note's path, the hash
+characters, and a note the Machine has that is no longer here as gone (never after a read that couldn't open a folder
+or an entry). The key is a hash of the note's path, the hash
 the first 16 hex of the file's SHA-256, the same on both sides. A note's hash is kept by its time and size while the
 app runs, so a note that didn't change is not read again. Left here: hidden folders and files (`.obsidian`, `.trash`,
 `.git`), anything but `.md`, notes over 1 MB, links (never followed, so nothing outside the vault is read) and the
