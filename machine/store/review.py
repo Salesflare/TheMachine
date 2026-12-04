@@ -478,6 +478,19 @@ CARD_OPEN = todo_states.OPEN
 BOARDS_CHARS = 6000
 SUGGESTED_BEFORE = 'Suggested before (don\'t suggest these again): '
 
+# Who a role ask (graph_role_asks) has been made to, since ?, for run ? (which sees its own asks again on a retry): an
+# ask counts unless its run failed, a review that ended without saving or a roles run that ended in an error, so the
+# next run asks again. Each is asked again after 30 days at most.
+ROLE_ASKED = ("SELECT identifier FROM graph_role_asks o WHERE asked_at>? AND (o.run_id IS NULL OR (o.run_id<>? AND ("
+              "EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id AND p.status!='error') OR "
+              "(NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id) AND NOT EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id)) OR "
+              "EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR "
+              "EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete'))))")
+# What one roles run asks at most (role_backlog_text): its people (on open cards first, then the strongest),
+# organizations, roles that may be out of date and people with no organization. Runs go every ROLES_BACKLOG_HOURS,
+# sooner after a full one (App.roles_backlog_step): four a day ask more than reviews did (2026-12, measured).
+ROLE_BACKLOG = {'people': 10, 'strongest': True, 'orgs': 4, 'stale': 3, 'no_org': 5}
+
 
 REPLY_KINDS = ('gmail.message', 'ms_graph.message', 'slack.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message')
 
@@ -1268,61 +1281,77 @@ class ReviewStore:
         return '\n'.join(lines)
 
     def role_text(self, run_id, limit=5):
-        """Who a review should name: people on open cards with no role yet first (they matter now), then the
-        strongest; organizations with none; a review's roles that may be out of date; and the owner's past
-        corrections to learn from. Each is asked again after 30 days at most."""
+        """Who a review should name: people on open cards with no role yet (they matter now), with the owner's past
+        corrections to learn from. The rest waits for the next roles run (role_backlog_text). Each is asked again
+        after 30 days at most."""
+        with self.connect() as db:
+            return self.role_lines(db, run_id, people=limit)  # people on open cards only
+
+    def role_backlog_text(self, db, run_id, counts=None):
+        """What a roles run asks, a few times a day (App.roles_backlog_step): the people on open cards no review asked
+        about yet, then the strongest with no role yet; organizations with none; a review's roles that may be out of
+        date; where people work; and the owner's past corrections. Each is asked again after 30 days at most."""
+        return self.role_lines(db, run_id, counts=counts, **ROLE_BACKLOG)
+
+    def role_lines(self, db, run_id, people=0, strongest=False, orgs=0, stale=0, no_org=0, counts=None):
+        """The roles block for one run (a review or a roles run), each one it names recorded as asked by it; counts
+        (a dict, when given) gets how many of each it names."""
         since = (timeutil.clock() - dt.timedelta(days=30)).isoformat()
         line = lambda r, info: (f"- {r['name']} (node_id {r['id']}; {graph.closeness(r['strength'])}; the owner wrote on {info.get('wrote', 0)} days, "
                                 f"they on {info.get('heard', 0)}, met on {info.get('met', 0)}" + (f"; hints: {', '.join(info['hints'])}" if info.get('hints') else '')
                                 + (f'; LinkedIn headline: "{info["headline"]}"' if info.get('headline') else '') + ')')
         headed = lambda db, r: {**json.loads(r['info'] or '{}'), 'headline': graph.headline(db, r['id'])}
         parts = []
-        with self.connect() as db:
-            # a lookalike sender gets no role from a review (lookalike.py): never asked about
-            asked = "AND json_extract(n.info,'$.lookalike') IS NULL AND n.id NOT IN (SELECT identifier FROM graph_role_asks o WHERE asked_at>? AND (o.run_id IS NULL OR (o.run_id<>? AND (NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id) OR EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete')))))"
-            marks = ','.join('?' for _ in graph.OPEN_CARD)
-            on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "
-                                  f"JOIN graph_nodes n ON n.id=g.node_id WHERE s.status IN ({marks}) AND n.kind='person' AND n.strength>=0.1 "
-                                  f"AND json_extract(n.info,'$.role') IS NULL AND coalesce(json_extract(n.info,'$.role_by'),'')!='owner' {asked} ORDER BY n.strength DESC LIMIT ?", (*graph.OPEN_CARD, since, run_id, limit)).fetchall()
-            strongest = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND {live('n')}>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
-                                   f'ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, limit)).fetchall()
-            people = list({r['id']: r for r in on_cards + strongest}.values())[:limit]
-            # An organization is asked again as soon as one of its people got a role after the last ask,
-            # or when the last ask didn't show its people with their roles yet.
-            news = ("EXISTS(SELECT 1 FROM graph_links l JOIN graph_nodes p ON p.id=l.a JOIN person_roles r ON r.identifier=coalesce(json_extract(p.info,'$.role_id'),p.id) "
-                    "WHERE l.b=n.id AND l.kind='member' AND r.role!='' AND (coalesce(r.checked_at,r.created_at)>(SELECT max(asked_at) FROM graph_role_asks WHERE identifier=n.id) "
-                    "OR EXISTS(SELECT 1 FROM graph_role_asks o WHERE o.identifier=n.id AND o.people_shown=0)))")
-            orgs = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='org' AND {live('n')}>=1 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' "
-                              f"AND ({asked[4:]} OR {news}) ORDER BY {news} DESC,{live('n')} DESC LIMIT 2", (since, run_id)).fetchall()
-            stale = [r for r in graph.stale_roles(db, now()) if not db.execute("SELECT 1 FROM graph_role_asks o WHERE identifier=? AND asked_at>? AND (o.run_id IS NULL OR (o.run_id<>? AND (NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id) OR EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete'))))", (r['id'], since, run_id)).fetchone()]
-            if people:
-                parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '') for r in people))
-            if orgs:
-                parts.append('Organizations with no role yet: what each is to the owner ("accounting firm", "customer", "trial customer", "supplier", "possible acquirer"). '
-                             'Judge it from what goes on with its people and in its projects, not from its name or where it shows up; open graph with its node_id and its people, '
-                             'and set it with event_id and quote from the message that shows it best. When it isn\'t clear, leave it:\n'
-                             + '\n'.join(f"- {r['name']} (node_id {r['id']}; " + self.org_context(db, r['id']) + ')' for r in orgs))
-            if stale:
-                parts.append('Roles a review set that may be out of date: read their latest messages; set the role again (same or new) with a fresh event_id and quote:\n'
-                             + '\n'.join(f"- {r['name']} (node_id {r['id']}): \"{r['role']}\" from {r['set_at']}" + (f" (\"{r['quote']}\")" if r['quote'] else '')
-                                          + f"; {r['why']}" for r in stale))
-            for r in people + orgs + stale:
-                db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
-            # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline
-            # or are on an open card. Each asked once a month at most.
-            org_asked = "AND n.id NOT IN (SELECT identifier FROM graph_org_asks WHERE asked_at>?)"
-            no_org = db.execute(f"SELECT DISTINCT n.* FROM graph_nodes n WHERE n.kind='person' AND {live('n')}>=0.1 AND json_extract(n.info,'$.org') IS NULL "
-                                f"AND json_extract(n.info,'$.has_headline') AND n.id NOT IN (SELECT identifier FROM person_orgs) {org_asked} "
-                                'ORDER BY n.strength DESC LIMIT ?', (since, limit)).fetchall()
-            if no_org:
-                parts.append('Where they work: people with no organization yet. Set one only when a source states it plainly: their LinkedIn headline, '
-                             'an email signature, or them saying where they work. Use graph node_id, org (the name as stated), event_id and quote (the words '
-                             'that say it, copied from their message or their headline on it). Not from who they write with or what about, and nothing more '
-                             'than the organization; when the headline or messages don\'t say it, leave it:\n'
-                             + '\n'.join(line(r, headed(db, r)) for r in no_org))
-                for r in no_org:
-                    db.execute('INSERT OR REPLACE INTO graph_org_asks(identifier,run_id,asked_at) VALUES(?,?,?)', (r['id'], run_id, now()))
-            fixed = graph.corrections_lines(db) if parts else ''
+        # a lookalike sender gets no role from a review (lookalike.py): never asked about
+        asked = f"AND json_extract(n.info,'$.lookalike') IS NULL AND n.id NOT IN ({ROLE_ASKED})"
+        marks = ','.join('?' for _ in graph.OPEN_CARD)
+        on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "
+                              f"JOIN graph_nodes n ON n.id=g.node_id WHERE s.status IN ({marks}) AND n.kind='person' AND n.strength>=0.1 "
+                              f"AND json_extract(n.info,'$.role') IS NULL AND coalesce(json_extract(n.info,'$.role_by'),'')!='owner' {asked} ORDER BY n.strength DESC LIMIT ?",
+                              (*graph.OPEN_CARD, since, run_id, people)).fetchall()
+        strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND {live('n')}>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
+                            f'ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, people)).fetchall() if strongest else []
+        named = list({r['id']: r for r in on_cards + strong}.values())[:people]
+        # An organization is asked again as soon as one of its people got a role after the last ask,
+        # or when the last ask didn't show its people with their roles yet.
+        news = ("EXISTS(SELECT 1 FROM graph_links l JOIN graph_nodes p ON p.id=l.a JOIN person_roles r ON r.identifier=coalesce(json_extract(p.info,'$.role_id'),p.id) "
+                "WHERE l.b=n.id AND l.kind='member' AND r.role!='' AND (coalesce(r.checked_at,r.created_at)>(SELECT max(asked_at) FROM graph_role_asks WHERE identifier=n.id) "
+                "OR EXISTS(SELECT 1 FROM graph_role_asks o WHERE o.identifier=n.id AND o.people_shown=0)))")
+        firms = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='org' AND {live('n')}>=1 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' "
+                           f"AND ({asked[4:]} OR {news}) ORDER BY {news} DESC,{live('n')} DESC LIMIT ?", (since, run_id, orgs)).fetchall() if orgs else []
+        dated = [r for r in graph.stale_roles(db, now(), limit=stale) if not db.execute(ROLE_ASKED + ' AND o.identifier=?', (since, run_id, r['id'])).fetchone()] if stale else []
+        if named:
+            parts.append('\n'.join(line(r, json.loads(r['info'] or '{}')) + (' on an open card' if r in on_cards else '') for r in named))
+        if firms:
+            parts.append('Organizations with no role yet: what each is to the owner ("accounting firm", "customer", "trial customer", "supplier", "possible acquirer"). '
+                         'Judge it from what goes on with its people and in its projects, not from its name or where it shows up; open graph with its node_id and its people, '
+                         'and set it with event_id and quote from the message that shows it best. When it isn\'t clear, leave it:\n'
+                         + '\n'.join(f"- {r['name']} (node_id {r['id']}; " + self.org_context(db, r['id']) + ')' for r in firms))
+        if dated:
+            parts.append('Roles a review set that may be out of date: read their latest messages; set the role again (same or new) with a fresh event_id and quote:\n'
+                         + '\n'.join(f"- {r['name']} (node_id {r['id']}): \"{r['role']}\" from {r['set_at']}" + (f" (\"{r['quote']}\")" if r['quote'] else '')
+                                      + f"; {r['why']}" for r in dated))
+        if counts is not None:
+            counts.update(people=len(named), orgs=len(firms), stale=len(dated))
+        for r in named + firms + dated:
+            db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
+        # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline.
+        # Each asked once a month at most.
+        org_asked = "AND n.id NOT IN (SELECT identifier FROM graph_org_asks WHERE asked_at>?)"
+        unplaced = db.execute(f"SELECT DISTINCT n.* FROM graph_nodes n WHERE n.kind='person' AND {live('n')}>=0.1 AND json_extract(n.info,'$.org') IS NULL "
+                              f"AND json_extract(n.info,'$.has_headline') AND n.id NOT IN (SELECT identifier FROM person_orgs) {org_asked} "
+                              'ORDER BY n.strength DESC LIMIT ?', (since, no_org)).fetchall() if no_org else []
+        if counts is not None:
+            counts['no_org'] = len(unplaced)
+        if unplaced:
+            parts.append('Where they work: people with no organization yet. Set one only when a source states it plainly: their LinkedIn headline, '
+                         'an email signature, or them saying where they work. Use graph node_id, org (the name as stated), event_id and quote (the words '
+                         'that say it, copied from their message or their headline on it). Not from who they write with or what about, and nothing more '
+                         'than the organization; when the headline or messages don\'t say it, leave it:\n'
+                         + '\n'.join(line(r, headed(db, r)) for r in unplaced))
+            for r in unplaced:
+                db.execute('INSERT OR REPLACE INTO graph_org_asks(identifier,run_id,asked_at) VALUES(?,?,?)', (r['id'], run_id, now()))
+        fixed = graph.corrections_lines(db) if parts else ''
         if fixed:
             parts.append("The owner corrected these review roles before; learn what the owner means by a role:\n" + fixed)
         return '\n\n'.join(parts)

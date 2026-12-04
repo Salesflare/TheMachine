@@ -54,6 +54,12 @@ def chat(days_ago, phone, name, mine=False, hour=0):
                                            'sender_id': None if mine else phone + '@s.whatsapp.net'}}
 
 
+def backlog(store, run_id):
+    """What a roles run with this id asks (Store.role_backlog_text), recorded as asked as App.roles_backlog_step does."""
+    with store.connect() as db:
+        return store.role_backlog_text(db, run_id)
+
+
 class Graph(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
@@ -603,13 +609,14 @@ class Graph(unittest.TestCase):
         self.assertEqual(self.node('email:pat@client.com')['last_at'], dt.datetime.fromisoformat(at(3)).astimezone(tz).date().isoformat())
         self.assertFalse(self.node('email:pat@client.com')['seen_only'])
         self.assertTrue(self.node('email:kai@acme.com')['seen_only'])
-        # A review is asked about the strongest people without a role, each once a month, and reads their messages.
+        # A roles run is asked about the strongest people without a role, each once a month, and reads their messages.
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET strength=1 WHERE kind='person'")
-        asked = self.store.role_text('run1', limit=10)
+        self.assertEqual(self.store.role_text('review1'), '')  # a review only about people on open cards: there are none
+        asked = backlog(self.store, 'run1')
         self.assertIn('node_id email:pat@client.com', asked)
         self.assertIn('hints: billed through Stripe as Client Ltd', asked)
-        self.assertEqual(self.store.role_text('run2', limit=10), '')
+        self.assertEqual(backlog(self.store, 'run2'), '')
         prompt = machine_prompts_review.review_prompt('run', ['work'], roles=asked)
         self.assertIn('Hints say where someone appears, not what they are', prompt)
         self.assertNotIn('Who they are to', machine_prompts_review.review_prompt('run', ['work']))
@@ -739,21 +746,22 @@ class Graph(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(graph.corrections_lines(db), '- Lee: a review said "intern", the owner made it "head of finance"')
             db.execute("UPDATE graph_nodes SET strength=1 WHERE kind IN ('person','org')")
-        asked = self.store.role_text('run1', limit=10)
+        self.assertNotIn('Organizations with no role yet', self.store.role_text('review1'))  # a roles run's, not a review's
+        asked = backlog(self.store, 'run1')
         self.assertIn('means by a role:\n- Lee: a review said "intern"', asked)
         self.assertIn('Organizations with no role yet', asked)
         self.assertIn('node_id org:client.com', asked)
         self.assertIn('Pat Doe (CFO at Client Ltd)', asked)  # its people with what they are to the owner
-        self.assertNotIn('org:client.com', self.store.role_text('org-run2', limit=10))
+        self.assertNotIn('org:client.com', backlog(self.store, 'org-run2'))
         # An ask that didn't show its people with their roles yet is made once more.
         with self.store.connect() as db:
             db.execute("UPDATE graph_role_asks SET people_shown=0 WHERE identifier='org:client.com'")
-        self.assertIn('node_id org:client.com', self.store.role_text('org-run2b', limit=10))
-        self.assertNotIn('org:client.com', self.store.role_text('org-run2c', limit=10))
+        self.assertIn('node_id org:client.com', backlog(self.store, 'org-run2b'))
+        self.assertNotIn('org:client.com', backlog(self.store, 'org-run2c'))
         # One of its people getting a role after the ask makes the organization worth reading again.
         with pinned(NOW + dt.timedelta(minutes=5)):
             self.app.action('graph_role', {'node_id': 'email:ann@client.com', 'role': 'office manager'}, owner_dashboard=True)
-        self.assertIn('node_id org:client.com', self.store.role_text('org-run3', limit=10))
+        self.assertIn('node_id org:client.com', backlog(self.store, 'org-run3'))
         self.app.action('graph_role', {'node_id': 'email:ann@client.com', 'role': ''}, owner_dashboard=True)
         # Organizations get a role, and their people carry it as context.
         self.app.graph_action({'node_id': 'org:client.com', 'role': 'customer', 'event_id': pat_id, 'quote': 'look after the renewal'})
@@ -784,7 +792,8 @@ class Graph(unittest.TestCase):
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.hints',json('[\"billed through Stripe as Client Ltd\"]')) WHERE id='email:kim@client.com'")
             self.assertEqual(graph.stale_roles(db, NOW.isoformat())[0]['why'], 'new since: billed through Stripe as Client Ltd')
             db.execute('DELETE FROM graph_role_asks')
-        self.assertIn('may be out of date', self.store.role_text('run2'))
+        self.assertNotIn('may be out of date', self.store.role_text('review2'))
+        self.assertIn('may be out of date', backlog(self.store, 'run2'))
         # Cards: who they're about, ranked closest (and paying customers) first; nobody unnamed for long.
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET info=json_set(info,'$.paying',json('true')) WHERE id='org:client.com'")
@@ -1013,10 +1022,11 @@ class StatedOrganisations(unittest.TestCase):
         node = 'li:c-robin'
         view = self.node(node)
         self.assertEqual((self.app.graph_action({'node_id': node})['headline'], view['org']), ('Engineering at Globex', None))  # shown as is, never parsed by rule
-        asked = self.store.role_text('run1', limit=10)
+        self.assertNotIn('Where they work', self.store.role_text('review1'))  # a roles run's, not a review's
+        asked = backlog(self.store, 'run1')
         self.assertIn('Where they work', asked)
         self.assertIn('LinkedIn headline: "Engineering at Globex"', asked)
-        self.assertNotIn('Where they work', self.store.role_text('run2', limit=10))  # asked once a month at most
+        self.assertNotIn('Where they work', backlog(self.store, 'run2'))  # asked once a month at most
         with self.assertRaisesRegex(ValueError, 'event_id and quote'):
             self.app.graph_action({'node_id': node, 'org': 'Globex'})
         with self.assertRaisesRegex(ValueError, 'words copied'):
@@ -1030,7 +1040,7 @@ class StatedOrganisations(unittest.TestCase):
         self.assertIn(('li:c-robin', 'member'), [(l['id'], l['link']) for l in self.app.graph_action({'node_id': 'org:globex.ai'})['links']])
         with self.store.connect() as db:
             self.assertIn('at Globex', graph.context_lines(db, [later]))
-        self.assertNotIn('Where they work', self.store.role_text('run3', limit=10))
+        self.assertNotIn('Where they work', backlog(self.store, 'run3'))
 
     def test_an_organisation_only_a_source_states_stands_on_its_own_and_is_never_looked_up(self):
         first, _, _ = self.robin()

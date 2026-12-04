@@ -416,8 +416,8 @@ email signature, or them saying where they work in their own message.
   (`verified_sender`) when there is any (`people.company_now`).
 - A work address wins over a review's statement, unless they said it after they last wrote from one. Your own word
   (Edit or Add on the person page) wins over both.
-- Nothing else is read from it: no seniority, no role. Reviews get up to five people with a headline and no
-  organization, each once a month; one organizations pass (`profile_runs` kind `orgs`) runs once per install.
+- Nothing else is read from it: no seniority, no role. The roles run below gets up to five people with a headline and
+  no organization, each once a month; one organizations pass (`profile_runs` kind `orgs`) runs once per install.
 
 ### Roles
 
@@ -427,9 +427,14 @@ change it.
 
 Sources don't set one: being in the CRM, paying through Stripe or sharing a surname says too little. Instead:
 
-- Each review gets up to five of the strongest people with no role (closeness 0.5 and up, each asked again after 30
-  days) with those facts as hints, and sets a role only when the messages show it. The dashboard marks those "a review
-  read it in your messages".
+- A review gets up to five people on open to-dos with no role. Everyone else waits for the roles run (`profile_runs`
+  kind `roles_backlog`, `App.roles_backlog_step`): one agent turn every six hours, an hour after one that came back
+  full, with the review's own roles text for up to ten people (on open to-dos first, then the strongest, closeness 0.5
+  and up), four organizations, three roles to recheck and five people with no organization. It goes only in a free
+  background gap, one profile turn at a time, and never holds a review or Do it. So a review's roles part no longer
+  keeps it from going as batched calls. Each is asked again after 30 days, or by the next run when the run that asked
+  failed. Both set a role only when the messages show it, with those facts as hints. The dashboard marks those "a
+  review read it in your messages".
 - Onboarding does the same up front: after the `USER.md` draft, `assistant profile` starts a roles run for the 15
   closest people with no role, three per page with their closeness, organization, projects, hints and first and latest
   direct messages. `assistant roles` runs only that step, for example after connecting more sources.
@@ -448,9 +453,9 @@ Roles show on people in the Graph tab, in preparation context, `graph` results a
 - **Just in time.** People on open to-dos with no role are asked first in reviews. `suggest` answers with `no_role_yet`
   for the people on a new to-do, and a Do it job's context names them.
 - **Organizations** get a role too (`graph` `node_id` `org:…`: "accounting firm", "customer", "possible acquirer").
-  People there carry it in preparation context ("at Globex (customer)"). Each review gets up to two organizations with
-  no role; one is asked again as soon as one of its people gets a role.
-- **Rechecks.** A review's role is offered again (at most three per review) when it was read more than 90 days ago and
+  People there carry it in preparation context ("at Globex (customer)"). Each roles run gets up to four organizations
+  with no role; one is asked again as soon as one of its people gets a role.
+- **Rechecks.** A review's role is offered again (at most three per roles run) when it was read more than 90 days ago and
   there was contact since, when new hints showed up, or when it was saved without its line. Your own roles are never
   rechecked.
 - **Relations.** `graph` with `node_id`, `related_to` and `relation` ("assistant of", "sister of", "introduced by")

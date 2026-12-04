@@ -26,11 +26,12 @@ class GraphFixes(unittest.TestCase):
         with self.store.connect() as db:result=tg.graph.set_role(db,'email:ann@client.com','customer','review',tg.NOW.isoformat())
         self.build();self.assertEqual(self.node('email:ann@client.com')['role'],'friend');self.assertIn('kept',result)
     def test_failed_review_does_not_consume_role_context(self):
-        self.add(tg.mail(1,'Ann <ann@client.com>','sam@acme.com'));self.build()
+        e=tg.mail(1,'Ann <ann@client.com>','sam@acme.com');self.add(e);self.build()
+        self.store.suggest('k','Answer Ann','Ann asked.',self.ids([e['source_id']]))  # a review asks about people on open cards
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET strength=1 WHERE kind='person'")
             db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at) VALUES('r1','starting',?,?)",(tg.at(0),tg.at(0)))
-        first=self.store.role_text('r1');self.assertTrue(first)
+        first=self.store.role_text('r1');self.assertIn('Ann (node_id email:ann@client.com;',first);self.assertIn(' on an open card',first)
         self.assertEqual(self.store.role_text('r1'),first)
         with self.store.connect() as db:db.execute("UPDATE review_runs SET status='error' WHERE run_id='r1'")
         self.assertEqual(self.store.role_text('r2'),first)
