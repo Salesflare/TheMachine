@@ -698,8 +698,8 @@ class CardActionsApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             db.execute("UPDATE profile_runs SET status='error',error='replaced',finished_at=?,updated_at=? WHERE kind='import' AND status='starting'", (started, started))
-            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') AND kind!='import'").fetchone():
-                return {'ai': False, 'why': 'busy'}  # an agent pass is going: the import doesn't wait for it
+            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') AND kind NOT IN ('import','roles_backlog')").fetchone():
+                return {'ai': False, 'why': 'busy'}  # an agent pass is going: the import doesn't wait for it (a roles run gives way, profile_step)
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind) VALUES(?,'starting',?,?,?,'import')",
                        (run_id, started, started, journal_scrub.dumps(db, {'kind': kind, 'digest': crm_import.digest(kind, text), 'import': evidence})))
         return {'ai': True, 'run_id': run_id, 'cells': len(evidence['cells'])}

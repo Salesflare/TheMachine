@@ -5,17 +5,20 @@ import datetime as dt
 import json
 import re
 import sqlite3
+import time
 import uuid
 
 import fleet_learnings
 import learning_loop
 from machine import owner_name
 from machine.app import start_message
+from machine.app.workers import BACKGROUND_GAP_SECONDS
 from machine.config import LOG, WORKSPACE
 from machine.prompts.profile import (import_prompt, orgs_prompt, profile_prompt, PROFILE_ROOM, roles_prompt,
                                      share_history_prompt, skills_find_prompt, voices_prompt)
+from machine.prompts.review import roles_backlog_prompt
 from machine.store.profile import PROFILE_SESSION_PREFIX, SHARE_HISTORY_BATCH, SHARE_HISTORY_PAGE
-from machine.store.review import REVIEW_TERMINAL
+from machine.store.review import REVIEW_TERMINAL, ROLE_BACKLOG
 import team_learnings
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
@@ -30,6 +33,15 @@ PROFILE_SECONDS = 900
 
 # The first profile on an install without the interactive installer (hosted): tries, and the wait between them.
 FIRST_PROFILE_TRIES, FIRST_PROFILE_RETRY_SECONDS = 3, 6 * 3600
+
+# The roles run for who no review asked about (roles_backlog_step): at most every ROLES_BACKLOG_HOURS, after one that
+# came back full (ROLE_BACKLOG) after ROLES_BACKLOG_SOON_HOURS. Until ROLES_BACKLOG_LATE_HOURS it waits for a background
+# gap twice as long as other background work needs, so that work goes first; then it takes the next one.
+ROLES_BACKLOG_HOURS, ROLES_BACKLOG_SOON_HOURS, ROLES_BACKLOG_LATE_HOURS = 6, 1, 12
+ROLES_BACKLOG_CHECK_SECONDS = 3600  # how often it looks again when there was nobody to ask
+ROLES_BACKLOG_RETRY_SECONDS = 600   # and after its turn could not start (the Gateway away or busy)
+REVIEW_SOON_SECONDS = 120  # a review due this soon goes before a roles run's start, poll or stop
+PROFILE_PROBE_SECONDS = 120  # a roles run this old is past the Gateway's queue (REVIEW_PROBE_SECONDS)
 
 
 # What I've learned, Your profile: the lines of USER.md's profile section (onboarding.render_profile), the owner's own
@@ -155,12 +167,19 @@ class ProfileApp:
     def profile_step(self, runner=None):
         """Start and follow the one profile turn `assistant profile` asked for (reviews may be off)."""
         runner = runner or self.preparation_gateway
+        self.roles_backlog_yield(runner)
         with self.store.connect() as db:
+            # A roles run is started by roles_backlog_step only; one left in 'starting' (the service stopped as it went
+            # out) is never started late, and frees whoever it asked about
+            stale = (dt.datetime.fromisoformat(now()) - dt.timedelta(minutes=2)).isoformat()
+            db.execute("UPDATE profile_runs SET status='error',error='not_started',finished_at=?,updated_at=? "
+                       "WHERE kind='roles_backlog' AND status='starting' AND updated_at<?", (now(), now(), stale))
             # The one being followed first, then what the owner asked for, then The Machine's own
-            run = db.execute("SELECT * FROM profile_runs WHERE status IN ('starting','running') ORDER BY status='running' DESC,coalesce(auto,0),started_at LIMIT 1").fetchone()
+            run = db.execute("SELECT * FROM profile_runs WHERE status IN ('starting','running') AND NOT (kind='roles_backlog' AND status='starting') "
+                             "ORDER BY status='running' DESC,coalesce(auto,0),started_at LIMIT 1").fetchone()
             ready = run and run['status'] == 'starting' and (not run['auto'] or self.store.first_magic_done(db))
-        if not run:
-            return None
+        if not run or (run['kind'] == 'roles_backlog' and self.review_comes_first()):
+            return None  # a roles run's poll waits while a review runs or is due: it never holds the review worker
         run, stamp = dict(run), dt.datetime.fromisoformat(now())
         if run['status'] == 'starting':
             # One usage check before every background turn (model_budget); The Machine's own turns (profile, voices, roles,
@@ -182,6 +201,10 @@ class ProfileApp:
         action = 'start' if unsent else 'stop' if age > PROFILE_SECONDS + 300 else 'start' if run['status'] == 'starting' else 'status'
         skills_run = run.get('kind') == 'skills'
         request = {'kind': 'skills' if skills_run else 'profile', 'job_id': run['run_id'], 'action': action}
+        if action == 'status' and run.get('kind') == 'roles_backlog' and age >= PROFILE_PROBE_SECONDS:
+            # past the Gateway's queue: the runner also checks it is still in its session, so one a Gateway restart
+            # ended is lost now, not after PROFILE_SECONDS and the stop
+            request['probe'] = True
         accounts = None
         if action == 'start' and skills_run:
             started = self.skills_find_begin(run)
@@ -194,6 +217,7 @@ class ProfileApp:
             first = self.store.profile_evidence(1, PROFILE_SESSION_PREFIX + run['run_id']) if not skills_run else None
             request['message'] = (skills_find_prompt(run['run_id'], {**json.loads(run['evidence']), 'items': accounts['items']}, self.config) if skills_run else
                                   roles_prompt(run['run_id'], first['pages']) if run.get('kind') == 'roles' else
+                                  roles_backlog_prompt(run['run_id'], first['roles']) if run.get('kind') == 'roles_backlog' else
                                   import_prompt(run['run_id']) if run.get('kind') == 'import' else
                                   orgs_prompt(run['run_id'], first['pages']) if run.get('kind') == 'orgs' else
                                   share_history_prompt(run['run_id'], first['pages'], self.share_groups()) if run.get('kind') == 'share' else
@@ -221,7 +245,7 @@ class ProfileApp:
                 db.execute("UPDATE profile_runs SET status='running',error=NULL,updated_at=? WHERE run_id=?", (now(), run['run_id']))
             elif result in REVIEW_TERMINAL or (action == 'stop' and age > PROFILE_SECONDS + 900):
                 draft = db.execute('SELECT draft FROM profile_runs WHERE run_id=?', (run['run_id'],)).fetchone()[0]
-                if run.get('kind') in ('roles', 'orgs'):  # done is done: a person left without one was unclear
+                if run.get('kind') in ('roles', 'roles_backlog', 'orgs'):  # done is done: a person left without one was unclear
                     draft = draft or (result == 'ok')
                 status = 'ok' if draft else 'error'
                 error = None if draft else 'no_draft' if result == 'ok' else receipt['error'] if receipt.get('error') in start_message.REFUSED else result
@@ -361,6 +385,91 @@ class ProfileApp:
         if any(r['status'] == 'ok' or r['error'] != 'openclaw_unavailable' for r in runs) or len(runs) >= 3:
             return None
         return self.store.orgs_start(auto=True)
+
+    def roles_backlog_step(self, runner=None):
+        """A few times a day, when reviews are on: one roles turn (kind roles_backlog, followed by profile_step) for who
+        no review asked about (Store.role_backlog_text): the strongest people with no role yet, organizations, roles that
+        may be out of date and where people work. A review asks only about people on open cards (role_text), so its roles
+        part no longer keeps it from going as batched calls. Lowest priority: only once the first look is done, with no
+        other profile turn queued, starting or running (the review worker looks after its other background turns), when
+        background work may go (background_pause) and in a background gap other background work left free
+        (ROLES_BACKLOG_LATE_HOURS). Started here, so its row never waits in 'starting'; one that could not start leaves
+        nothing behind. A turn the owner starts makes it give way (roles_backlog_yield), and owner turns don't wait for it.
+        It never holds a review or Do it. Bounded: one run at a time, at most ROLE_BACKLOG asks each, and a look for who
+        is due at most once per ROLES_BACKLOG_CHECK_SECONDS while nobody is."""
+        if not (self.config.get('review_worker') or {}).get('enabled') or time.monotonic() < getattr(self, 'roles_backlog_at', 0):
+            return None
+        with self.store.connect() as db:
+            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') LIMIT 1").fetchone() or \
+                    not db.execute('SELECT 1 FROM graph_state').fetchone() or not self.store.first_magic_done(db):
+                return None
+            last = db.execute("SELECT started_at,evidence FROM profile_runs WHERE kind='roles_backlog' ORDER BY started_at DESC LIMIT 1").fetchone()
+        hours = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last['started_at'])).total_seconds() / 3600 if last else None
+        full = bool(last and (json.loads(last['evidence'] or '{}') or {}).get('full'))
+        if hours is not None and hours < (ROLES_BACKLOG_SOON_HOURS if full else ROLES_BACKLOG_HOURS):
+            return None
+        gap = BACKGROUND_GAP_SECONDS * (1 if hours is None or hours >= ROLES_BACKLOG_LATE_HOURS else 2)
+        if time.time() - getattr(self, 'background_at', 0) < gap or self.own_turn_waits() or self.review_comes_first() or \
+                self.background_pause(job='roles-backlog'):
+            return None
+        run_id, started, counts = uuid.uuid4().hex, now(), {}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') LIMIT 1").fetchone():
+                return None
+            text = self.store.role_backlog_text(db, run_id, counts)
+            if not text:
+                self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_CHECK_SECONDS
+                return {'asked': 0}
+            full = any(counts.get(key, 0) >= ROLE_BACKLOG[key] for key in ('people', 'orgs', 'stale', 'no_org'))
+            # Its row exists only while its turn goes out (started here, never queued for profile_step to start, so it
+            # never waits in 'starting' where owner and other background turns would wait behind it)
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto,attempts) VALUES(?,'starting',?,?,?,'roles_backlog',1,1)",
+                       (run_id, started, started, journal_scrub.dumps(db, {'role_asks': text, 'full': full})))
+        receipt = (runner or self.preparation_gateway)({'kind': 'profile', 'job_id': run_id, 'action': 'start', 'message': roles_backlog_prompt(run_id, text)})
+        with self.store.connect() as db:
+            if receipt.get('status') != 'admitted':  # not started: no run, and nobody counts as asked
+                for table in ('profile_runs', 'graph_role_asks', 'graph_org_asks'):
+                    db.execute(f'DELETE FROM {table} WHERE run_id=?', (run_id,))
+                self.roles_backlog_at = time.monotonic() + ROLES_BACKLOG_RETRY_SECONDS
+                LOG.info('roles backlog not started status=%s', receipt.get('status'))
+                return None
+            db.execute("UPDATE profile_runs SET status='running',updated_at=? WHERE run_id=?", (now(), run_id))
+        LOG.info('roles backlog run people=%s orgs=%s stale=%s no_org=%s', counts.get('people'), counts.get('orgs'), counts.get('stale'), counts.get('no_org'))
+        return {'run_id': run_id, **counts}
+
+    def review_comes_first(self):
+        """A review runs or is due within REVIEW_SOON_SECONDS: the roles run's start, poll and stop wait for a later
+        round, so they never hold the review worker (one thread for reviews and these turns). Unknown: it waits too."""
+        try:
+            with self.store.connect() as db:
+                if db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone():
+                    return True
+                queue = self.review_queue(db)
+        except Exception as error:  # noqa: BLE001 (it only decides whether the roles run waits)
+            LOG.info('roles backlog review check error=%s', type(error).__name__)
+            return True
+        starts = queue and queue.get('starts_at')
+        return bool(starts) and dt.datetime.fromisoformat(starts) <= dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=REVIEW_SOON_SECONDS)
+
+    def roles_backlog_yield(self, runner):
+        """A roles run gives way to a turn the owner started (a CSV import's check, Find my skills, `assistant profile`):
+        it is stopped and ends as an error, so whoever it asked about is asked again by the next one (ROLE_ASKED)."""
+        with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM profile_runs WHERE status='starting' AND coalesce(auto,0)=0 LIMIT 1").fetchone():
+                return None
+            run = db.execute("SELECT run_id FROM profile_runs WHERE kind='roles_backlog' AND status='running' LIMIT 1").fetchone()
+        if not run or self.review_comes_first():  # the stop waits while a review runs or is due
+            return None
+        try:
+            runner({'kind': 'profile', 'job_id': run['run_id'], 'action': 'stop'})
+        except Exception as error:  # noqa: BLE001 (it ends here either way; the owner's turn goes next)
+            LOG.info('roles backlog stop error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute("UPDATE profile_runs SET status='error',error='yielded',finished_at=?,updated_at=? WHERE run_id=? AND status='running'",
+                       (now(), now(), run['run_id']))
+        LOG.info('roles backlog yielded to an owner turn')
+        return run['run_id']
 
     def first_profile_save(self, run_id):
         """The first profile's draft goes into USER.md as its own section (marked, so the owner can edit or delete

@@ -189,7 +189,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   (suggest with done_check, looks_handled, promise with a refund, remember_fact, handoff_on_it, graph for a role a
   message shows, finish_analysis) under the run's stamp, so dedupe, the newer-message and automated-mail checks, Work
   or Personal, Work Fleet sharing, the proposal log and the run record stay where they are. A batch with a meeting's
-  notes or transcript gets the meeting notes rule.
+  notes or transcript gets the meeting notes rule. A clipped body is read page by page, up to 30,000 characters
+  for the claim; one that doesn't fit what is left waits for the next run, unreviewed, and a run with a body longer than
+  that hands its claim to an agent turn: a message is never judged on part of its body.
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed

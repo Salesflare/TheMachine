@@ -15,6 +15,11 @@ from machine.prompts.profile import ORG_STEP, ROLE_QUOTE, SHARE_LINE, SHARE_VERD
 REVIEW_DONE = 'Done.'
 
 
+# Who they are to the owner: the review's roles block (review_prompt, for people on open cards) and the roles run's
+# (roles_backlog_prompt, for the rest), one text for both.
+ROLES_STEP = f'''Who they are to the owner: people with no role yet (those on open cards matter now). For each, open graph with its node_id and read enough of their messages (events, search) to see what they are to the owner, in a few words from the owner's side ("cofounder", "accountant", "investor", "customer at Globex", "sister"; "automated sender" only for a tool or newsletter with no person behind it, not for someone whose software sends their mail). Be as specific as the messages allow: their job or title, not just "colleague", and leave out the owner's own company name. Set it with graph node_id, role, event_id and quote when the messages show it (a title or signature, an introduction, how they talk about each other, what they do together): event_id is the message that shows it and {ROLE_QUOTE} Their own message can show who they are (title, company, what they do); what they are to the owner (customer, client, the owner's lawyer, accountant or partner, handling a matter or brief of the owner's) needs the owner's side too: the owner's own messages treating them so, meetings together, the owner's word. Never set that from their claim alone, also not hedged ("claimed …"). Hints say where someone appears, not what they are: use them only together with what the messages show. When the messages don't make it clear, leave it; a wrong role is worse than none. A meeting room, desk, car or other thing booked on invites is not a person: set graph node_id, resource true and event_id (an invite it is on) instead of a role, and it leaves the Graph. Organizations get a role the same way (node_id org:…); when an organization's mail is only an email warm-up tool's traffic (templated exchanges with no real conversation behind them), set graph node_id org:… with warmup true and an event_id instead. When messages show how two people are related, add it with graph node_id, related_to and relation ("assistant of", "introduced by"). {ORG_STEP}'''
+
+
 # What is learned is shown to the owner as written (Learning): one about them says "you", never their name.
 OWNER_YOU = 'text says "you" for the owner, never their name ("You prefer US dollars with contacts outside Europe")'
 
@@ -138,6 +143,17 @@ Messages are disabled in this turn: nothing you write is sent to anyone. Do not 
     return stable
 
 
+def roles_backlog_prompt(run_id, roles):
+    """A roles run's turn (App.roles_backlog_step): the review's roles block (ROLES_STEP) for who no review asked about,
+    with nothing else to do."""
+    return f'''This is a roles pass started by the personal-assistant service (roles run {run_id}). It is not a chat with the owner and not a review: there is no batch of signals to review. Read with assistant_signals graph and events; set what the messages show with graph.
+
+{ROLES_STEP}
+{roles}
+
+Write what the owner reads in {i18n.written_in()}. Do not send messages, change files or do anything else. End with exactly NO_REPLY.'''
+
+
 def review_prompt(run_id, accounts, preferences='', facts='', slipped='', promises='', unnamed='', roles='', notes='', handoffs='', boards='', sorting='', sources='', fitting='', backfill='', first_look=False, batch_facts='', orgs=''):
     """The signal review's turn message, ordered stable-first so the model's prompt cache reuses it from one review to
     the next: first the instructions, the same for every review; then what changes slowly (the accounts, the owner's
@@ -185,7 +201,7 @@ Possibly one piece of work nobody named: threads that read alike and share peopl
 {unnamed}''' if unnamed else '')
                 + (f'''
 
-Who they are to the owner: people with no role yet (those on open cards matter now). For each, open graph with its node_id and read enough of their messages (events, search) to see what they are to the owner, in a few words from the owner's side ("cofounder", "accountant", "investor", "customer at Globex", "sister"; "automated sender" only for a tool or newsletter with no person behind it, not for someone whose software sends their mail). Be as specific as the messages allow: their job or title, not just "colleague", and leave out the owner's own company name. Set it with graph node_id, role, event_id and quote when the messages show it (a title or signature, an introduction, how they talk about each other, what they do together): event_id is the message that shows it and {ROLE_QUOTE} Their own message can show who they are (title, company, what they do); what they are to the owner (customer, client, the owner's lawyer, accountant or partner, handling a matter or brief of the owner's) needs the owner's side too: the owner's own messages treating them so, meetings together, the owner's word. Never set that from their claim alone, also not hedged ("claimed …"). Hints say where someone appears, not what they are: use them only together with what the messages show. When the messages don't make it clear, leave it; a wrong role is worse than none. A meeting room, desk, car or other thing booked on invites is not a person: set graph node_id, resource true and event_id (an invite it is on) instead of a role, and it leaves the Graph. Organizations get a role the same way (node_id org:…); when an organization's mail is only an email warm-up tool's traffic (templated exchanges with no real conversation behind them), set graph node_id org:… with warmup true and an event_id instead. When messages show how two people are related, add it with graph node_id, related_to and relation ("assistant of", "introduced by"). {ORG_STEP}
+{ROLES_STEP}
 {roles}''' if roles else '') + (f'''
 
 Possibly slipped. Each is shown once. Read it with events (its account and event_ids) and search the thread, the person and other sources for a later answer, a call or a Slack message. Suggest a follow-up only when it still matters and nothing shows it handled: for the owner's own email, offer a short nudge (prepare_ahead when they'd clearly want it); for a question to them, offer the reply. Use its event as evidence. Skip the rest without comment.

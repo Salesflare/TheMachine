@@ -312,6 +312,8 @@ class ProfileStore:
             return fleet_learnings.page(evidence)
         if evidence.get('tune'):  # a learning pass (learning_loop.py): one short page
             return learning_loop.page(evidence)
+        if 'role_asks' in evidence:  # a roles run for who no review asked about: its prompt has it all, one page
+            return {'page': 1, 'pages': 1, 'roles': evidence['role_asks']}
         if 'people' in evidence:  # a roles or organizations run
             extra = {k: evidence[k] for k in ('organisations', 'corrections') if evidence.get(k)}
             split = evidence_pages(evidence['people'], first=len(encoded(extra)))

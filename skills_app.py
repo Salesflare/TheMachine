@@ -403,8 +403,8 @@ class SkillsApp:
         those) in the Machine's own browser, then a turn judges which listed skills would help with this Machine's
         actual work. One at a time. `more`: looking again after the owner signed in to one."""
         with self.store.connect() as db:
-            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running')").fetchone():
-                return None  # another turn of this kind is on; the list still shows what is on this computer
+            if db.execute("SELECT 1 FROM profile_runs WHERE status IN ('starting','running') AND kind!='roles_backlog'").fetchone():
+                return None  # another turn of this kind is on (a roles run gives way to it, profile_step); the list still shows what is on this computer
             since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=30)).isoformat()
             cards = [r[0] for r in db.execute('SELECT title FROM suggestions WHERE created_at>? ORDER BY created_at DESC LIMIT 40', (since,))]
             run_id, started = uuid.uuid4().hex, now()

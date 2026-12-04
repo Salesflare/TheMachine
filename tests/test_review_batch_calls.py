@@ -536,6 +536,23 @@ class BatchedReview(unittest.TestCase):
             result, runner = self.review(model)
         self.assertEqual((result, model.prompts, runner.requests), ('error', [], []))
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)  # unreviewed, given back
+    def test_a_long_body_is_read_whole_or_never_judged_on_part_of_it(self):
+        ids = self.commit(message('one', 'One', 'a ' * 9000 + 'END-ONE'), message('two', 'Two', 'b ' * 9000 + 'END-TWO'))
+        model = Model(lambda prompt: {})
+        result, _ = self.review(model)
+        self.assertEqual((result, len(model.prompts)), ('ok', 1))
+        self.assertEqual(sum(('END-ONE' in model.prompts[0], 'END-TWO' in model.prompts[0])), 1)  # one read whole, in the room
+        left = self.rows('SELECT id,deferrals FROM events WHERE analyzed_version<version')
+        self.assertEqual(len(left), 1)  # the other, not read whole for want of room: released for the next run
+        self.assertEqual(left[0]['deferrals'], 0)
+        self.assertIn(left[0]['id'], ids.values())
+
+    def test_a_body_too_long_to_read_whole_in_a_batched_run_goes_to_an_agent_turn(self):
+        self.commit(message('one', 'Long', 'word ' * 8000))
+        model = Model()
+        result, _ = self.review(model)
+        self.assertEqual((result, model.prompts), ('error', []))
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)
 
     def test_batches_are_bounded_by_count_and_size(self):
         views = [{'id': i, 'body': 'x' * 10} for i in range(95)]

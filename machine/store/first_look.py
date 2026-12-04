@@ -189,7 +189,7 @@ def first_magic_done(db):
 def own_turns_waiting(db):
     """One of The Machine's own turns (profile_runs with auto: profile, voices, roles...) is queued and the first look
     has let them go (first_magic_done): the next background gap is its (App.background_spaced, profile_step)."""
-    return bool(db.execute("SELECT 1 FROM profile_runs WHERE status='starting' AND auto=1 LIMIT 1").fetchone()) and first_magic_done(db)
+    return bool(db.execute("SELECT 1 FROM profile_runs WHERE status='starting' AND auto=1 AND kind IS NOT 'roles_backlog' LIMIT 1").fetchone()) and first_magic_done(db)
 
 
 def greeting_name(db, row):
