@@ -44,6 +44,9 @@ class Lookup(unittest.TestCase):
         # t6 (The Machine's own) and an unknown id never came in as the owner's: no answer
         self.assertEqual(found, {'t1': {'card': made['t1']['id']}, 't3': {'hand': True}})
         self.assertEqual(self.look('t1', service='ms_todo'), {})  # another app's tasks: none of these
+        self.api.change('t8', project_id='p-team')  # moved to a shared project: no longer the owner's to hand over
+        self.sync()
+        self.assertEqual(self.look('t8'), {})
         self.api.change('t3', checked=True)  # done there: no hand over
         self.sync()
         self.assertEqual(self.look('t3'), {})
@@ -74,7 +77,15 @@ class Lookup(unittest.TestCase):
                  'title': 'Order new business cards', 'body': '', 'metadata': meta, 'deleted': False, 'reviewed': True}
         self.store.commit_page('ms-todo', {}, [event])
         self.assertEqual(self.look('AAMkMOVED==', 'key-1', service='ms_todo'), {'AAMkMOVED==': {'hand': True}, 'key-1': {'hand': True}})
-        self.assertEqual(task_sync._page_ids({'remote_id': 'r1', 'source_url': 'https://tasks.google.com/task/AbC123?sa=6'}), {'r1', 'AbC123'})
+        # Google Tasks: its page shows the web id of the task's webViewLink (connectors/google_tasks.py source_url)
+        self.config['accounts'].append({'id': 'g-tasks', 'service': 'google_tasks', 'boundary': 'personal'})
+        meta = {'provider': 'google_tasks', 'task_id': 'MTIzNDU', 'remote_id': 'MTIzNDU', 'project_id': 'l1', 'from_me': True, 'done': False,
+                'source_url': 'https://tasks.google.com/task/1aBcD2eFgH3iJkLn?sa=6'}
+        self.store.commit_page('g-tasks', {}, [{**event, 'account_id': 'g-tasks', 'source_id': task_sync.SOURCE + 'MTIzNDU',
+                                                'kind': 'google_tasks.task', 'metadata': meta}])
+        self.assertEqual(self.look('1aBcD2eFgH3iJkLn', service='google_tasks'), {'1aBcD2eFgH3iJkLn': {'hand': True}})
+        sid = self.app.task_page('google_tasks', ['1aBcD2eFgH3iJkLn'], hand=True)['1aBcD2eFgH3iJkLn']['card']
+        self.assertEqual(self.look('1aBcD2eFgH3iJkLn', service='google_tasks'), {'1aBcD2eFgH3iJkLn': {'card': sid}})
 
 
 class Endpoint(unittest.TestCase):
@@ -119,8 +130,7 @@ class Endpoint(unittest.TestCase):
         status, data = self.post({'op': 'hand', 'service': 'todoist', 'ids': ['t3']}, key=self.key)
         self.assertEqual((status, list(data['tasks'])), (200, ['t3']))
         self.assertEqual(self.post({'op': 'hand', 'service': 'todoist', 'ids': ['t4']}, key=self.key)[0], 409)
-        self.assertEqual(self.post({'op': 'look', 'service': 'google_tasks', 'ids': ['g1']}, key=self.key), (200, {'tasks': {}})
-                         if 'google_tasks' not in task_sync.SERVICES else self.post({'op': 'look', 'service': 'google_tasks', 'ids': ['g1']}, key=self.key))
+        self.assertEqual(self.post({'op': 'look', 'service': 'google_tasks', 'ids': ['g1']}, key=self.key), (200, {'tasks': {}}))  # none here
 
     def test_anything_else_is_refused_before_it_is_read(self):
         for body in ({'op': 'look', 'service': 'todoist', 'ids': []}, {'op': 'look', 'service': 'todoist', 'ids': ['a b']},
@@ -171,6 +181,13 @@ class Extension(unittest.TestCase):
         for html in HERE.glob('*.html'):
             for src in re.findall(r'<script[^>]*src="([^"]+)"', html.read_text()):
                 self.assertNotRegex(src, r'^(?:https?:)?//', html.name)
+
+    def test_the_history_extension_loads_the_shared_address_before_it_is_used(self):
+        # sync.js reads Address (address.js) when it loads: Chrome's worker imports it first, and Firefox's list too
+        chrome = re.search(r"importScripts\(([^)]*)\)", (ROOT / 'extension' / 'background.js').read_text())[1]
+        firefox = json.loads((ROOT / 'extension' / 'manifest.firefox.json').read_text())['background']['scripts']
+        self.assertEqual(firefox, [*re.findall(r"'([^']+)'", chrome), 'background.js'])
+        self.assertLess(firefox.index('address.js'), firefox.index('sync.js'))
 
     def test_the_button_shows_the_extensions_own_icon(self):
         found = re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)'", (HERE / 'content.js').read_text())

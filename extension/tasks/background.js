@@ -94,7 +94,8 @@ async function open(card, tab) {
 
 async function handle(message, sender) {
   const own = sender.id === chrome.runtime.id;
-  if (own && sender.url && sender.url.startsWith(chrome.runtime.getURL('')) && !sender.tab) {  // the settings page
+  // The settings page, which opens in a tab of its own (open_in_tab): only the extension's own page has this address
+  if (own && String(sender.url || '').split(/[?#]/)[0] === chrome.runtime.getURL('options.html')) {
     if (message.op === 'status') return {link: await pairing().then(l => l && {machine: l.machine})};
     if (message.op === 'pair') return pair(message.address);
     if (message.op === 'disconnect') return disconnect();

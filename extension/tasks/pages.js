@@ -56,7 +56,12 @@
     return out;
   }
 
-  const api = {serviceOf, openTask, rows, taskId, APPS};
+  // The task a row shows now (the app may reuse a row for another task), or null
+  function rowId(service, row) {
+    return ROWS[service] ? taskId(row.getAttribute(ROWS[service])) : null;
+  }
+
+  const api = {serviceOf, openTask, rows, rowId, taskId, APPS, ROWS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.TaskPages = api;
 })(typeof self !== 'undefined' ? self : this);

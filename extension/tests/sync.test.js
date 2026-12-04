@@ -440,7 +440,7 @@ test('address permissions nothing needs any more are given back', () => {
 function inBrowser(protocol) {
   const ctx = {location: {protocol}, URL, TextEncoder, console};
   ctx.self = ctx;
-  for (const f of ['sanitize.js', 'sync.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+  for (const f of ['sanitize.js', 'address.js', 'sync.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
   return ctx.Sync;
 }
 

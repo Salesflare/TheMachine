@@ -80,6 +80,10 @@ try {
     // A task the app adds later gets asked about too
     await page.evaluate(() => document.querySelector('ul').insertAdjacentHTML('beforeend', '<li class="task_list_item" data-item-id="6Xr7Lp2QmVw9KdTe"><div>New</div></li>'));
     await page.waitForFunction(() => window.sent.some(m => m.op === 'look' && m.ids.join() === '6Xr7Lp2QmVw9KdTe'));
+    // A row the app reuses for no task (its id taken away) loses its button: it never acts for the task it showed
+    await page.evaluate(() => document.querySelector('[data-item-id="6Xr7Lp2QmVw9KdTa"]').removeAttribute('data-item-id'));
+    await page.waitForFunction(() => !document.querySelector('[data-task="6Xr7Lp2QmVw9KdTa"]'));
+    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTb', 'card']]);
     assert.deepEqual(errors, []);
     await page.close();
   }

@@ -46,12 +46,13 @@
     soon();
   }
 
-  function button(id, inRow) {
+  // row: the task row it sits in, or null for the open task at the bottom right
+  function button(id, row) {
     const item = known.get(id);
     const kind = item && item.card ? 'card' : item && item.hand ? 'hand' : null;
     if (!kind) return null;
     const host = document.createElement('span');
-    host.setAttribute('data-the-machine', kind + (inRow ? '' : ' open'));
+    host.setAttribute('data-the-machine', kind + (row ? '' : ' open'));
     host.dataset.task = id;
     const shadow = host.attachShadow({mode: 'closed'});
     const style = document.createElement('style');
@@ -75,6 +76,13 @@
     press.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
+      // The row or the address shows another task now: this button is stale, and the next scan puts the right one
+      const now = row ? TaskPages.rowId(service, row) : TaskPages.openTask(service, location.href);
+      if (now !== id) {
+        host.remove();
+        soon();
+        return;
+      }
       act(id, press, label);
     });
     for (const name of ['mousedown', 'pointerdown', 'keydown']) press.addEventListener(name, event => event.stopPropagation());
@@ -103,13 +111,13 @@
   }
 
   // The row's own button, or the one at the bottom right for the task open in the address
-  function place(target, id, inRow) {
+  function place(target, id, row) {
     const mine = [...target.children].find(c => c.hasAttribute('data-the-machine'));
     const item = known.get(id);
     const kind = item && item.card ? 'card' : item && item.hand ? 'hand' : null;
     if (mine && mine.dataset.task === id && mine.getAttribute('data-the-machine').startsWith(kind || '-')) return;
     if (mine) mine.remove();
-    const made = button(id, inRow);
+    const made = button(id, row);
     if (made) target.append(made);
   }
 
@@ -120,9 +128,15 @@
       const open = TaskPages.openTask(service, location.href);
       const asked = [...new Set([...items.map(i => i.id), ...(open ? [open] : [])])].filter(id => !fresh(id)).slice(0, 100);
       if (asked.length && !asking && Date.now() >= quietUntil) look(asked);
-      for (const {row, id} of items) place(row, id, true);
-      if (open && !items.some(i => i.id === open)) place(document.body, open, false);
-      else for (const old of document.body.querySelectorAll(':scope > [data-the-machine]')) old.remove();
+      for (const {row, id} of items) place(row, id, row);
+      if (open && !items.some(i => i.id === open)) place(document.body, open, null);
+      // A button whose row no longer shows its task (the id changed or went), or an open task that closed: gone
+      for (const old of document.querySelectorAll('[data-the-machine]')) {
+        const at = old.parentElement;
+        const kept = at === document.body ? open && !items.some(i => i.id === open) && old.dataset.task === open
+          : items.some(i => i.row === at && i.id === old.dataset.task);
+        if (!kept) old.remove();
+      }
     } catch (e) {
       // The page changed in a way this doesn't know: no buttons, and the page stays as it is
     }
@@ -133,7 +147,8 @@
   }
 
   try {
-    new MutationObserver(soon).observe(document.documentElement, {childList: true, subtree: true});
+    new MutationObserver(soon).observe(document.documentElement,
+      {childList: true, subtree: true, attributes: true, attributeFilter: Object.values(TaskPages.ROWS)});
     window.addEventListener('popstate', soon);
     soon();
   } catch (e) {
