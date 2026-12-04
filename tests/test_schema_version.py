@@ -11,7 +11,7 @@ from pinned import pinned
 
 import machine.main as machine_main
 from machine.export import inventory
-from machine.store import list_refs, schema_version
+from machine.store import list_refs, salesflare_links, schema_version
 
 NOW = '2026-11-29T09:00:00+00:00'
 
@@ -19,7 +19,8 @@ NOW = '2026-11-29T09:00:00+00:00'
 def notes(first):
     """Every step's note on an old database with no other data: the first step's as given, the side tables' fill with
     nothing in the lists (list_refs.py), and None for a step that changes no data."""
-    known = {1: first, list_refs.STEP: list_refs.note({mirror: 0 for mirror in list_refs.MIRRORS})}
+    known = {1: first, list_refs.STEP: list_refs.note({mirror: 0 for mirror in list_refs.MIRRORS}),
+             salesflare_links.STEP: 'salesflare links: 0 of 0 moved to the feed'}
     return [known.get(n) for n in sorted(schema_version.MIGRATIONS)]
 
 

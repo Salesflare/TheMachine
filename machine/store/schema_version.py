@@ -15,9 +15,9 @@ nothing is undone, and the newer code's rows stay."""
 import hashlib
 
 import timeutil
-from machine.store import list_refs
+from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -35,6 +35,7 @@ MIGRATIONS = {
     13: 'done_elsewhere_judged and done_elsewhere_turns: what a Mark done read and the turns it spent (done_elsewhere.py), new tables, empty',
     14: "browser_devices, browser_inbox and browser_forgotten: browsers that send their history through The Machine's extension (browser_history.py), new tables, empty",
     15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (mail_cleanup.py), new table, empty',
+    salesflare_links.STEP: "Salesflare links: stored account links to the broken info page open the account's feed (salesflare_links.py)",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
@@ -62,7 +63,7 @@ def _fill_list_refs(db):
     return list_refs.note(list_refs.fill(db))
 
 
-STEPS = {1: _drop_network_sent, list_refs.STEP: _fill_list_refs}
+STEPS = {1: _drop_network_sent, list_refs.STEP: _fill_list_refs, salesflare_links.STEP: salesflare_links.move}
 
 
 def version(db):
