@@ -215,7 +215,10 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review
-    found" block (the to-do as saved and a header line per message it came from, no text), and `RunReads` keeps
+    found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` adds what
+    `status` and `events` return for it, word for word, when its messages (and the newer ones listed) come whole
+    within `INLINE_CHARS`, through the run's own read gates and marked untrusted, so the run skips those first reads;
+    the start message drops that block first when it runs out of room. `RunReads` keeps
     which messages each run got whole from `events` or `related`, so a repeat read gets `already_read` and a note.
     `history_once` does the same for `preparation_history` pages, and `slack_read` uses it to list only new messages.
   - `machine/app/review_status.py`: a signal review's status, light and read once. `light` lists every open to-do

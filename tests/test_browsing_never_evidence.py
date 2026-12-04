@@ -184,6 +184,11 @@ class KeptBefore(Browsing):
         with self.db() as db:
             found['card chat'] = self.app.card_chat_service(db, self.work_card)
             found['preparation'] = prep_reads.review_brief(db, self.work_card)
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('run-b',?,'run-b','running',?)",
+                       (self.work_card, a.now()))
+        found['preparation inline'] = prep_reads.inline_block(self.app, 'run-b', self.work_card, self.browsing)  # its messages whole, never a visit
+        self.assertIn(prep_reads.INLINE_HEAD, found['preparation inline'][0])
+        with self.db() as db:
             found['preparation sources'] = preparation.card_sources(db, self.work_card)
             db.execute("UPDATE suggestions SET status='waiting',done_when='Signed' WHERE id=?", (self.work_card,))
             found['result check'] = result_checks.claim(db, a.now(), limit=5)

@@ -21,7 +21,7 @@ import follow_ups
 import github_route
 import i18n
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import history_once, review_brief
+from machine.app.prep_reads import history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
 from machine.browser import (
@@ -806,6 +806,7 @@ class PreparationApp:
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
+        found=[]
         try:  # someone may have answered since: what is already synced, no model call
             with self.store.connect() as db:
                 row=db.execute('SELECT title,event_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
@@ -814,6 +815,13 @@ class PreparationApp:
                 found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
             start.add('newer',newer_activity_lines(found),start_message.NEWER)
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
+        if not job.get('finish'):
+            try:  # short messages come whole, as status and events return them: the run's first reads, done (prep_reads.inline_block)
+                text,views=inline_block(self,job['job_id'],job['suggestion_id'],[x['id'] for x in found])
+                if text:  # read in this run, so a repeat events call gets a note; left out for its size, read as before
+                    self.run_reads.mark(job['job_id'],views)
+                    start.add('inline',text,start_message.INLINE,lambda views=views:self.run_reads.forget(job['job_id'],views))
+            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
