@@ -127,7 +127,10 @@ def inline_events(app, run, suggestion_id, newer=()):
         own = source_ids(db, dict(row)) if row else []
     if not own or len(own) > SOURCES:
         return None
-    accounts, area, scope = app.read_accounts({'account_ids': 'all', '_prep_run': run})
+    try:
+        accounts, area, scope = app.read_accounts({'account_ids': 'all', '_prep_run': run})
+    except ValueError:  # no accounts configured: nothing the events tool could read either
+        return None
     shown = {r['id']: r['account_id'] for r in app.read_rows(accounts, area, own + [i for i in newer if i not in own], scope)}
     if not set(own) <= set(shown):
         return None

@@ -126,6 +126,11 @@ class ReadLess(unittest.TestCase):
         self.assertIn(prep_reads.READ_BUDGET, message)  # the run reads them itself, as before
         self.assertEqual([e['id'] for e in self.events(job, event_ids=[1])['events']], [1])
 
+    def test_no_accounts_configured_nothing_changes_and_nothing_is_logged(self):
+        sid = self.suggest()
+        self.app.config['accounts'] = []
+        self.assertEqual(prep_reads.inline_block(self.app, 'no-run', sid), ('', []))
+
     def test_left_out_for_its_size_the_run_reads_them_as_before(self):
         sid = self.suggest()
         self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
