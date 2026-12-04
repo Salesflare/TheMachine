@@ -36,7 +36,6 @@ import message_seal
 import portable
 import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
-from connectors.todoist import forget as todoist_forget
 from machine import openclaw_cli
 from machine import services as service_registry
 from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
@@ -2272,6 +2271,7 @@ def disconnect(config_path, account_id):
     if not account:
         raise SetupError('That account is not connected here')
     if account.get('service') in ('telegram', 'signal', 'todoist'):  # Telegram's own login ends too; Signal's linked device keys go
+        from connectors.todoist import forget as todoist_forget  # noqa: PLC0415 - not on the installer's path (its time zone may be unset)
         {'telegram': telegram_remove, 'signal': signal_setup.signal_remove, 'todoist': todoist_forget}[account['service']](config, account)
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
