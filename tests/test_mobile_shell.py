@@ -547,12 +547,14 @@ class IOSNotifications(unittest.TestCase):
 
     def test_one_list_of_the_clouds_own_names(self):
         # Right under themachine.computer a self-hosted Machine's name is taken, but not one the cloud serves itself. The
-        # phone app (its page, Android, iOS) and the browser extension (extension/*.js) refuse the same names.
+        # phone app (its page, Android, iOS) and the browser extension (sync.js, or address.js once it moves there)
+        # refuse the same names.
         def names(source, pattern, where):
             match = re.search(pattern, source)
             self.assertIsNotNone(match, where)
             return re.findall(r'["\']([a-z0-9-]+)["\']', match.group(1))
-        extension = names(''.join(p.read_text() for p in sorted((ROOT / 'extension').glob('*.js'))),
+        sources = [ROOT / 'extension' / name for name in ('sync.js', 'address.js')]
+        extension = names(''.join(p.read_text() for p in sources if p.exists()),
                           r"const CLOUD_NAMES = \[([^\]]*)\];", 'extension')
         self.assertIn('mcp', extension)
         self.assertIn('app', extension)
