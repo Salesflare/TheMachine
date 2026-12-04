@@ -636,6 +636,6 @@ Only from a to-do: the owner's Create or Save, never `send_now`. Telegram links 
 - The `doc_write` action creates a doc (`op: create`: a Docs connection, a title and plain text whose `# ` to `### ` lines are headings), or edits a doc of the task's own doc events (`op: edit`, up to 20 changes: replace text within a paragraph, add paragraphs after one or at the end).
 - The owner sees the new doc in full, or each changed paragraph before and after.
 - Saving the draft reads the doc and pins its version. `DocWriteTransport` (`doc_writes.py`) reads it again first and refuses when it changed, writes once, and settles an unclear outcome by reading the doc back.
-- Google needs the `drive` opt-in for edits and `drive.file` for a new doc. Word needs Allow edits (`Files.ReadWrite.All`).
+- Google needs the `drive` opt-in for edits and `drive.file` for a new doc. Word needs Allow edits (`Files.ReadWrite.All`). Obsidian needs Can do things on its card (off at first); the desktop app writes the note.
 
 Details per provider: [Sources, Doc writes](sources.md#doc-writes).

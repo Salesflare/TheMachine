@@ -1863,7 +1863,7 @@ class DecisionsStore:
                     made.add(str(done.get('title') or '').strip().lower())
             wanted = [a for a in next_actions.visible_actions(row['next_action'])
                       if a['kind'] == doc_writes.KIND and a.get('op') == 'create' and str(a.get('title') or '').strip().lower() not in made
-                      and a.get('provider') != 'notion']  # a Notion page waits for the owner's OK, like every Notion write
+                      and a.get('provider') not in ('notion', 'obsidian')]  # a Notion page or an Obsidian note waits for the owner's OK
         queued = []
         for item in wanted:
             try:

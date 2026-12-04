@@ -114,8 +114,8 @@ def notion(account):
 
 def provider(config, account):
     """google, microsoft or notion: as set, else the provider of the owner's mail or calendar sign-in on this address."""
-    if account.get('service') == 'notion':
-        return 'notion'
+    if account.get('service') in ('notion', 'obsidian'):
+        return account['service']
     if account.get('provider') in ('google', 'microsoft'):
         return account['provider']
     email = str(account.get('email') or '').lower()
@@ -1003,6 +1003,9 @@ def writes_on(config, account, helpers):
     already. A Fleet-shared connection only reads; unknown means nothing."""
     if notion(account):
         return notion(account).writes_on(config, account, helpers)
+    if account.get('service') == 'obsidian':
+        import obsidian_writes  # noqa: PLC0415
+        return obsidian_writes.writes_on(config, account, helpers)
     if account.get('shared'):
         return set()
     if gog_google(account):
@@ -1030,9 +1033,12 @@ def writes_on(config, account, helpers):
 
 class Writer:
     """The doc writes (doc_writes.py decides what): a new doc, or an edit pinned to the version the owner approved.
-    Notion's own (connectors/notion.py) for a Notion connection."""
+    Notion's own (connectors/notion.py) for a Notion connection, Obsidian's (obsidian_writes.py) for a vault."""
 
     def __new__(cls, config, account, helpers):
+        if account.get('service') == 'obsidian':
+            import obsidian_writes  # noqa: PLC0415
+            return obsidian_writes.Writer(config, account, helpers)
         found = notion(account)
         return found.Writer(config, account, helpers) if found else super().__new__(cls)
 

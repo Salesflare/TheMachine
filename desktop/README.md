@@ -253,8 +253,12 @@ or an entry). The key is a hash of the note's path, the hash
 the first 16 hex of the file's SHA-256, the same on both sides. A note's hash is kept by its time and size while the
 app runs, so a note that didn't change is not read again. Left here: hidden folders and files (`.obsidian`, `.trash`,
 `.git`), anything but `.md`, notes over 1 MB, links (never followed, so nothing outside the vault is read) and the
-folders left out; a note changed in the last 2 minutes waits for the next look. Read only: the app never writes, moves
-or deletes a file in a vault. Not in the Mac App Store's build: its sandbox needs a security-scoped bookmark to read a
+folders left out; a note changed in the last 2 minutes waits for the next look. The reader never writes, moves or
+deletes a file in a vault. Right before each look the app asks for the notes the owner approved writing
+(`obsidian_writes`, only with Can do things on Obsidian's card) and writes each in src/vault_write.rs, only onto the
+note as approved: a new note only in the vault's `The Machine` folder where no file is, an edit only while the file's
+hash is the one approved (a hidden file renamed over it). It never deletes and never follows a link. A note it wrote
+is sent back in that look. Not in the Mac App Store's build: its sandbox needs a security-scoped bookmark to read a
 folder again after the app restarts.
 
 ## Quit
@@ -403,7 +407,7 @@ its owner can read (`app.json` in the folder above).
 To a Machine it sends `GET manifest.webmanifest`, `api/session`, `api/status` (with a random name for this robot and whether
 it may speak), `api/fleet` and `api/notice`, the page of a to-do open in the box, and the actions
 `card_new`, `chat_upload`, `chat_file_remove`, `search_ask` and `decide` (as a notification's buttons do, and Undo), and with
-a vault picked `obsidian_connect`, `obsidian_known` and `obsidian_notes` ([Obsidian](#obsidian)), with the dashboard's own
+a vault picked `obsidian_connect`, `obsidian_known`, `obsidian_notes` and `obsidian_writes` ([Obsidian](#obsidian)), with the dashboard's own
 token and Origin. No others.
 
 | | Windows | Linux: layer-shell (Hyprland, Sway, KDE) | Linux: X11, GNOME (XWayland) | macOS |

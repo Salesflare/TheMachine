@@ -32,7 +32,7 @@ const QUICK: [(&str, &str, Option<&str>); 4] =
     [("prepare", "accept", None), ("snooze", "snooze", Some("tomorrow")), ("snooze2h", "snooze", Some("2h")), ("done", "complete", None)];
 
 /// An Obsidian vault's (vault.rs; machine/sources/obsidian.py): connect it, what the Machine has, what changed.
-const OBSIDIAN: [&str; 3] = ["obsidian_connect", "obsidian_known", "obsidian_notes"];
+const OBSIDIAN: [&str; 4] = ["obsidian_connect", "obsidian_known", "obsidian_notes", "obsidian_writes"];
 
 /// Those that only open the to-do, where the rest is done.
 const OPENS: [&str; 4] = ["open", "draft", "answer", "signin"];
