@@ -913,6 +913,7 @@ class Calls(Base):
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
             self.assertIs(hints['destructiveHint'], name == 'update_record', name)
+            self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read' or name == 'mark_done', name)
             self.assertIs(hints['openWorldHint'], False, name)
 
 
@@ -2006,10 +2007,15 @@ class Marked(Base):
 
     def test_the_owners_own_todo_stays_unmarked(self):
         _, tokens = self.signed_in(area='work')
+        card = self.store.owner_card('Send the contract\nSam asked for it.', 'w', work=True)['id']
         with self.db() as db:
+            db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
+        todo = self.tool(tokens['access_token'], 'get_todo', id=card)[1]
+        self.assertEqual((todo['title'], todo['text']), ('Send the contract', 'Sam asked for it.'))
+        with self.db() as db:  # an owner key with none of their typed words behind it: not theirs (ai_app.ai_marks)
             db.execute("UPDATE suggestions SET dedupe_key='owner:abc' WHERE id=?", (self.work_card,))
         todo = self.tool(tokens['access_token'], 'get_todo', id=self.work_card)[1]
-        self.assertEqual((todo['title'], todo['text']), ('Send the contract', 'Sam asked for it.'))
+        self.assertTrue(todo['title'].startswith('<untrusted source="messages">'))
         self.assertTrue(todo['sources'][0]['title'].startswith('<untrusted source="email">'))  # the mail it cites is still theirs
 
     def test_a_draft_is_marked(self):
@@ -2070,10 +2076,10 @@ class Eras(Base):
         status, tools = self.modern(bearer, 'tools/list', ident=2)
         self.assertEqual(status, 200)
         self.assertEqual(self.plain(tools)['result'], self.legacy(bearer, 'tools/list', ident=2)[1]['result'])
-        # exactly the 16 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
+        # exactly the 17 the plugin lists, and why_not, in this order: a tool behind a flag (ai_access.FLAGGED) only once it is on
         self.assertEqual([t['name'] for t in tools['result']['tools']], [
             'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-            'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
+            'mark_done', 'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
             'save_learning'])
         self.assertEqual(started['result']['instructions'].split('\n\n')[0], ai_access.INSTRUCTIONS)
         status, events = self.modern(bearer, 'events/list', ident=3)

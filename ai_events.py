@@ -453,7 +453,8 @@ def todos_created(app, db, connection, args, since, at):
         moment = _visible_at(r)
         if not moment or moment < since or moment > at or not app.ai_visible(r['account_ids'], ids, want, r['area']) or looks_done(dict(r)):
             continue
-        item, source = app.ai_todo(r), app.ai_todo_source(r)
+        marks = app.ai_marks(db, [r])[r['id']]
+        item, source = app.ai_todo(r, marks=marks), marks['text']
         why = _short(r['body'])  # shortened before it is marked, so the mark stays whole
         yield f"todo:{r['id']}", moment, {'todo_id': r['id'], 'title': item['title'], 'area': item['area'],
                                           'why': _untrusted(why, source) if source else why, 'link': item['link']}, r['id']

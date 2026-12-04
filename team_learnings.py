@@ -1078,8 +1078,10 @@ def vote_evidence(db):
     if not rows:
         return None
     week = (timeutil.clock() - dt.timedelta(days=VOTE_RECENT_DAYS)).isoformat(timespec='seconds')
+    # a connected AI's Mark done counts as the owner's (they asked for it in their AI), its note never as their words
     recent = [{'todo': str(r['title'] or '')[:120], 'choice': r['choice'], 'note': str(r['note'] or '')[:200]}
-              for r in _rows(db, 'SELECT s.title,d.choice,d.feedback note FROM decisions d LEFT JOIN suggestions s ON s.id=d.suggestion_id '
+              for r in _rows(db, "SELECT s.title,d.choice,CASE WHEN d.source LIKE 'ai:%' THEN '' ELSE d.feedback END note "
+                                 'FROM decisions d LEFT JOIN suggestions s ON s.id=d.suggestion_id '
                                  'WHERE d.created_at>=? ORDER BY d.created_at DESC LIMIT ?', (week, VOTE_RECENT))]
     # What the owner asked in to-do chats that week (Change, Answer, a chat message): where most learnings would show
     chats = [{'todo': str(r['title'] or '')[:120], 'asked': ' '.join(str(r['asked'] or '').split())[:CHAT_MAX]}

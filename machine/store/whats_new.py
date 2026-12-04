@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ai-mark-done', 'date': '2026-12-04', 'weight': 2, 'title': 'Mark to-dos done from ChatGPT or Claude',
+     'text': 'With Read & edit, tell ChatGPT or Claude a to-do is done and it marks it done here. The to-do says so, and '
+             'Activity has Undo.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
     {'id': 'spam-picks-stick', 'date': '2026-12-03', 'weight': 1, 'title': 'Spam cleanup remembers your picks',
      'text': 'A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam '
              'already picked, so one tap confirms it.',

@@ -272,6 +272,15 @@ class Experience(Base):
         self.assertEqual(quote[0]['todos'][0]['id'], self.card)
         self.assertEqual(self.tool(token, 'why_not', id=self.ids['n1'], thread='maybe'), (True, 'thread is true or false'))
 
+    def test_why_not_marks_a_todos_title_as_get_todo_does(self):
+        """An owner key with none of the owner's typed words behind it (a rewritten title): marked, as get_todo marks it."""
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET dedupe_key='owner:rewritten' WHERE id=?", (self.card,))
+        token = self.joined(messages=True)
+        todo, = self.tool(token, 'why_not', id=self.ids['q1'])[1]['messages'][0]['todos']
+        self.assertTrue(todo['title'].startswith('<untrusted source="messages">'), todo)
+        self.assertTrue(self.tool(token, 'get_todo', id=self.card)[1]['title'].startswith('<untrusted source="messages">'))
+
     def test_why_not_follows_the_message_rules(self):
         self.reviewed(self.ids['n1'], why='Only a newsletter')
         home = self.joined(area='personal', messages=True)

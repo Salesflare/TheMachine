@@ -18,8 +18,8 @@ NOW = '2026-11-30T08:00:00+00:00'  # a Monday morning
 WORK_CAL = {'id': 'wc', 'boundary': 'work:acme.example', 'service': 'calendar', 'email': 'pat@acme.example'}
 HOME_CAL = {'id': 'pc', 'boundary': 'personal:pat@home.example', 'service': 'calendar', 'email': 'pat@home.example'}
 PLUGIN = ['list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'create_todo', 'create_draft',
-          'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings', 'get_brief',
-          'save_learning']  # tools/list with the flag off: as before get_spoken_brief, in this order (test_ai_access, Eras)
+          'mark_done', 'save_fact', 'update_record', 'add_summary_line', 'search_messages', 'read_thread', 'why_not', 'get_learnings',
+          'get_brief', 'save_learning']  # tools/list with the flag off: as before get_spoken_brief, in this order (test_ai_access, Eras)
 
 
 def raw(ident, title, hour, guest):
