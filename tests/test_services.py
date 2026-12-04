@@ -131,7 +131,7 @@ BEFORE = {
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Calendar', 'proton_calendar': 'Proton Calendar', 'ics': 'Calendar', 'exchange': 'Exchange',
         'slack': 'Slack', 'teams': 'Microsoft Teams', 'salesflare': 'Salesflare', 'salesforce': 'Salesforce', 'android': 'Android',
         'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'linkedin': 'LinkedIn', 'x': 'X', 'intercom': 'Intercom',
-        'zoom': 'Zoom', 'stripe': 'Stripe', 'github': 'GitHub', 'trello': 'Trello', 'shortcut': 'Shortcut', 'linear': 'Linear', 'todoist': 'Todoist', 'docs': 'Docs',
+        'zoom': 'Zoom', 'stripe': 'Stripe', 'github': 'GitHub', 'trello': 'Trello', 'shortcut': 'Shortcut', 'linear': 'Linear', 'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'docs': 'Docs',
         'notion': 'Notion', 'granola': 'Granola', 'leaddelta': 'LeadDelta', 'google_meet': 'Google Meet', 'rss': 'RSS', 'web_page': 'Web page', 'gateway': 'Machine health',
         'browser': 'Browser history', 'obsidian': 'Obsidian'},
     'names.TRANSPORT_SERVICES': {
@@ -146,12 +146,12 @@ BEFORE = {
         'icloud_calendar': 'calendar', 'caldav': 'calendar', 'proton_calendar': 'calendar', 'ics': 'calendar', 'exchange': 'calendar',
         'slack': 'chat', 'teams': 'chat', 'whatsapp': 'chat', 'telegram': 'chat', 'signal': 'chat', 'linkedin': 'chat', 'x': 'chat',
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
-        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'work', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'work', 'todoist': 'work', 'granola': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs'},
+        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'work', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'work', 'todoist': 'work', 'ms_todo': 'work', 'granola': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
     'fleet.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
         'zoom': 'zoom', 'docs': 'microsoft_docs', 'teams': 'microsoft_teams', 'stripe': 'stripe', 'slack': 'slack', 'trello': 'trello',
-        'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist'},
+        'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist', 'ms_todo': 'microsoft_todo'},
     'onboarding.LABELS': {
         'gmail': 'Gmail', 'calendar': 'Google Calendar', 'outlook': 'Outlook', 'outlook_calendar': 'Outlook Calendar', 'imap': 'Other email',
         'slack': 'Slack', 'salesflare': 'Salesflare CRM', 'android': 'Android notifications', 'whatsapp': 'WhatsApp',
@@ -191,7 +191,7 @@ BEFORE_PAGE = {
         'telegram': 'Telegram chats', 'signal': 'Signal chats', 'linkedin': 'LinkedIn', 'android': 'Android notifications',
         'gateway': 'Machine health', 'github': 'GitHub', 'intercom': 'Intercom', 'zoom': 'Zoom', 'google_meet': 'Google Meet',
         'teams': 'Teams', 'trello': 'Trello', 'stripe': 'Stripe', 'rss': 'Feed', 'web_page': 'Web page', 'docs': 'Microsoft OneDrive',
-        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'granola': 'Granola', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian'},
+        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'granola': 'Granola', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian'},
     # dashboard/fleet-sharing.js
     'CONN_LABEL': {
         'gmail': 'Gmail', 'outlook': 'Outlook', 'calendar': 'Google Calendar', 'outlook_calendar': 'Outlook Calendar',
@@ -203,7 +203,7 @@ BEFORE_PAGE = {
         'calendar': 'events', 'outlook_calendar': 'events', 'icloud_calendar': 'events', 'caldav': 'events', 'proton_calendar': 'events',
         'ics': 'events', 'exchange': 'events', 'intercom': 'conversations', 'android': 'notifications', 'gateway': 'alerts',
         'github': 'notifications', 'stripe': 'events', 'rss': 'items', 'docs': 'items', 'google_meet': 'meetings',
-        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'granola': 'meetings', 'leaddelta': 'connections', 'browser': 'visits', 'obsidian': 'notes'},
+        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'ms_todo': 'items', 'granola': 'meetings', 'leaddelta': 'connections', 'browser': 'visits', 'obsidian': 'notes'},
     # dashboard/connections-cards.js and calendar-view.js (a set: read with includes)
     'CALENDAR_SERVICES': {'calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'},
 }

@@ -1233,9 +1233,10 @@ class DecisionsStore:
                 before = json.loads(link['remote_version'] or '{}')
                 counted = int(meta.get('completions') or 0) - int(before.get('count') or 0) if 'count' in fields and 'count' in before else 0
                 sid, mark = card['id'], hashlib.sha256(f"{card['id']}:{link['event_id']}:{link['event_version']}".encode()).hexdigest()[:32]
+                reopened = False
                 if meta.get('done') and pushed.startswith('open:') and str(link['task_at'] or '') <= pushed_at:
                     pass  # The Machine's own close, read back after an Undo here already opened it again there
-                elif (meta.get('done') or counted > 0) and card['status'] in todo_states.OPEN:
+                elif (meta.get('done') or counted > 0 and not before.get('done')) and card['status'] in todo_states.OPEN:
                     if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
                         continue  # a send on its way settles first: this change is acted on next time
                     decision_id = 'task-done:' + mark
@@ -1246,10 +1247,11 @@ class DecisionsStore:
                         out['closed'] += 1
                 elif not meta.get('done') and closed_there and ('done' in fields and not meta.get('recurring') or counted < 0 or due_again):
                     self._decide(db, sid, 'reopen', '', 'task-reopen:' + mark, service)
+                    reopened = True
                     day, at = task_sync.due_moment(meta)  # a repeating one: its next date
                     db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
                     out['reopened'] += 1
-                if card['status'] not in todo_states.CLOSED and link['remote_version']:
+                if (reopened or card['status'] not in todo_states.CLOSED) and link['remote_version']:
                     if 'title' in fields and link['task_title']:
                         try:
                             if rename_in(db, sid, ' '.join(link['task_title'].split())[:200], False, 'task-title:' + mark, service).get('renamed'):
@@ -1259,7 +1261,7 @@ class DecisionsStore:
                     if fields & {'due', 'due_at'}:
                         day, at = task_sync.due_moment(meta)
                         db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
-                        decision_rows.write(db, 'task-due:' + mark, sid, 'update', 'Due date changed in ' + str(service).title(), service, stamp,
+                        decision_rows.write(db, 'task-due:' + mark, sid, 'update', 'Due date changed in ' + task_sync.DISPLAY_NAMES[service], service, stamp,
                                             who=decision_rows.AS_NAMED)
                         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
                         out['edited'] += 1

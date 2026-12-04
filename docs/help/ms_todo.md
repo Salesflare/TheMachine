@@ -1,0 +1,39 @@
+---
+title: Microsoft To Do
+area: connections
+summary: Bring your open Microsoft To Do tasks into The Machine, and see your to-dos there too. Done on either side is done on both.
+covers: connector:ms_todo
+code: connectors/ms_todo.py, task_sync.py, machine/app/task_sync.py
+site: Sign in with Microsoft, More sources, Remove
+---
+## Move your tasks
+
+Connect Microsoft To Do to bring in the open tasks from your own lists. You don't need to export them first. Their titles and due dates come with them. Shared lists stay out. Recently completed tasks are kept for context and don't become to-dos.
+
+Large lists may take a few passes. **Activity** shows how many to-dos came in when the import is done. After that, new tasks and tasks due today or recently overdue come in as they matter. A flagged email links back to Outlook. If the same conversation already has an open to-do from your connected Outlook mailbox, the task joins it.
+
+## What stays in sync
+
+- Done in Microsoft To Do closes the to-do here. **Undo** brings it back.
+- Reopening a task in Microsoft To Do can reopen the to-do here. Changes to the title or due date of an open task follow here too.
+- Deleting one of your tasks in Microsoft To Do ends the link and leaves the to-do here.
+
+## Your to-dos in Microsoft To Do
+
+New to-dos in the connection's area (Work or Personal) show up in Microsoft To Do too, in a list called **The Machine**, with their due date and a link back to the to-do. What the to-do's messages say stays here. A to-do whose area isn't certain stays out.
+
+If **The Machine** list is shared, no copies go there. Moving a copy to another of your own unshared lists keeps the link. Moving a task to a shared list, or sharing its list, stops your Machine from changing it.
+
+- Done or Not needed here completes the task in Microsoft To Do, including your own tasks when you close them yourself. **Undo** opens it again there. Nothing is deleted in Microsoft To Do.
+- Deleting a copy in Microsoft To Do closes its to-do here as Not needed, with **Undo**.
+- Done in Microsoft To Do closes its to-do here, like for your own tasks.
+
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Microsoft To Do. With two Microsoft To Do connections in one area, copies go to the first one.
+
+## Connect it
+
+In **Connections**, press **+ Add**, choose Microsoft To Do, then **Sign in with Microsoft** and allow access. You can use a personal, work, or school account. On a hosted Machine, you can also find it under **More sources** on the setup page. If you run The Machine yourself, pair it with your account first.
+
+## Remove it
+
+In **Connections**, open Microsoft To Do, then **Details** and **Disconnect**. On a hosted Machine, use **Remove** on the setup page. The to-dos already brought in stay here and your Microsoft To Do lists stay as they are.

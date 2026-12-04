@@ -29,6 +29,7 @@ class Kinds(unittest.TestCase):
                                                  'ability_switches': ['signals', 'actions']})
         self.assertEqual(abilities.view(ACCOUNT)['ability_switches'], ['signals', 'actions'])
         self.assertEqual(abilities.view(SLACK)['ability_switches'], ['actions'])  # its replies answer what it brings in
+        self.assertEqual(abilities.view({'id': 'todo', 'service': 'ms_todo', 'boundary': 'personal'})['ability_switches'], ['actions'])
         self.assertEqual(abilities.view(RSS), {'abilities': ['signals'], 'signals': True, 'actions': False, 'ability_switches': []})
         shared = {**GMAIL, 'shared': {'fleet': 'f1'}}
         self.assertEqual(abilities.view(shared)['abilities'], ['signals'])  # a Fleet's share only reads

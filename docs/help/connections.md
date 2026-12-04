@@ -50,7 +50,7 @@ Google and Microsoft mail and calendars take it from their address when it's cle
 
 ## Abilities
 
-A source can bring in signals (what comes in becomes to-dos), do things for your to-dos (read a doc, or send, reply or change something after your OK), or both. With both, **Details** has a switch for each: **Brings in signals** and **Can do things**. One stays on: to stop both, disconnect it. A chat and Todoist only have **Can do things**.
+A source can bring in signals (what comes in becomes to-dos), do things for your to-dos (read a doc, or send, reply or change something after your OK), or both. With both, **Details** has a switch for each: **Brings in signals** and **Can do things**. One stays on: to stop both, disconnect it. A chat, Todoist and Microsoft To Do only have **Can do things**.
 
 With **Brings in signals** off, it doesn't sync. With **Can do things** off, your Machine never reads, drafts or changes anything with it.
 

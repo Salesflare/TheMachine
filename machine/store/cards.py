@@ -181,6 +181,8 @@ def thread_keys(rows):
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         if r['kind'] == 'gmail.message' and m.get('thread_id'):
             keys.add(('mail', r['account_id'], str(m['thread_id'])))
+        elif r['kind'] == 'ms_todo.task' and (mail := m.get('mail_thread')) and mail.get('account') and mail.get('thread'):
+            keys.add(('mail', mail['account'], str(mail['thread'])))
         elif r['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
             keys.add(('slack', r['account_id'], m['channel_id'], str(m['thread_ts'])))
     return keys
@@ -1037,6 +1039,20 @@ class CardsStore:
             if ids:
                 # not a version: The Machine's own brief, rewritten with its to-do
                 db.execute(f"UPDATE events SET title=?,body=? WHERE kind='fleet.brief' AND id IN ({','.join('?' * len(ids))})", (title, body, *ids))
+            return True
+
+    def attach_flagged_task(self, row, then):
+        """Tie a flagged task to an open to-do for its Outlook thread, adding the task as evidence. A closed one stays
+        closed: the open task gets a to-do of its own."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            card = same_thread_card(db, [row])
+            if not card or card['status'] not in todo_states.OPEN:
+                return False
+            then(db, card['id'])
+            ids = json.loads(card['event_ids'] or '[]')
+            if row['id'] not in ids:
+                db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (encoded([*ids, row['id']]), card['id']))
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,

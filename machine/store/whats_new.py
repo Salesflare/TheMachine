@@ -37,6 +37,9 @@ ENTRIES = [
      'text': 'The desktop app can bring in your Obsidian vault. Your notes show up in search and Ask, help with your '
              'to-dos, and a task you jot down can become one.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'files'},
+    {'id': 'ms-todo-import', 'date': '2026-12-04', 'weight': 2, 'title': 'Move your Microsoft To Do tasks',
+     'text': 'Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'todoist', 'date': '2026-12-04', 'weight': 2, 'title': 'Todoist',
      'text': 'Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},

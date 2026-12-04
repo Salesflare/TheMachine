@@ -55,7 +55,7 @@ LOGIN = 'https://login.microsoftonline.com'
 SCOPES_READ = ('User.Read', 'Mail.Read', 'Calendars.Read')
 SCOPES_SEND = ('Mail.ReadWrite', 'Mail.Send')
 # An ask for the scope on the left is answered by any one on the right.
-ANSWERS = {'User.Read': {'User.Read'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrite'}, 'Mail.ReadWrite': {'Mail.ReadWrite'},
+ANSWERS = {'User.Read': {'User.Read'}, 'Tasks.ReadWrite': {'Tasks.ReadWrite'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrite'}, 'Mail.ReadWrite': {'Mail.ReadWrite'},
            'Mail.Send': {'Mail.Send'}, 'Calendars.Read': {'Calendars.Read', 'Calendars.ReadWrite'},
            'Files.Read.All': {'Files.Read.All', 'Files.ReadWrite.All'}, 'Files.ReadWrite.All': {'Files.ReadWrite.All'},
            # Teams (connectors/teams.py): reads, and a chat reply the owner approved (ChatMessage.Send)
@@ -71,6 +71,8 @@ ANSWERS = {'User.Read': {'User.Read'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrit
 # name -> (verb, path, scope)
 READ = {
     'me': ('GET', '/me', 'User.Read'),
+    'todo.lists': ('GET', '/me/todo/lists', 'Tasks.ReadWrite'),
+    'todo.delta': ('GET', '/me/todo/lists/{id}/tasks/delta', 'Tasks.ReadWrite'),
     'messages.list': ('GET', '/me/messages', 'Mail.Read'),
     'messages.get': ('GET', '/me/messages/{id}', 'Mail.Read'),
     'messages.mime': ('GET', '/me/messages/{id}/$value', 'Mail.Read'),
@@ -131,6 +133,10 @@ WRITE = {
     # An owner-approved Teams reply (teams_send.TeamsTransport) in the 1:1, group or meeting chat its to-do came from,
     # with ChatMessage.Send from Teams' own consent. Never a channel post: that would need ChannelMessage.Send.
     'teams.chat.send': ('POST', '/chats/{chat}/messages', 'ChatMessage.Send'),
+    # Microsoft To Do outbound (connectors/ms_todo.py), with Tasks.ReadWrite from To Do's own consent
+    'todo.lists.create': ('POST', '/me/todo/lists', 'Tasks.ReadWrite'),
+    'todo.tasks.create': ('POST', '/me/todo/lists/{id}/tasks', 'Tasks.ReadWrite'),
+    'todo.tasks.update': ('PATCH', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
 }
 LINK_HOSTS = ('outlook.office.com', 'outlook.office365.com', 'outlook.live.com')
 # Right after connecting, Microsoft can refuse a fresh sign-in for a few minutes while it takes the new permissions:
