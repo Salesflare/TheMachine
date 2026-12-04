@@ -46,7 +46,8 @@ from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, decision_rows, row_sides, send_later
+from machine.store import browsing_refs, row_sides, send_later
+from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -906,15 +907,6 @@ class AiApp:
             raise ValueError('Keep the note under 300 characters')
         decision = 'ai-done:' + uuid.uuid4().hex
         found = {}
-        with self.store.connect() as db:  # its own Mark done whose Activity line never came: put it there now
-            db.execute('BEGIN IMMEDIATE')
-            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
-            r = self.ai_todo_row(db, args.get('id'), ids, want, refuse=True)
-            lost = self.ai_done_lost(db, connection, r)
-            if lost:
-                write = self.ai_done_line(db, connection, r, lost[0], lost[1], r['completed_from'] or todo_states.PENDING)
-        if lost:
-            return self.ai_done_answer(r, write)
 
         def check(db):
             # its grant as it is now (signed out, Off, Read, a narrower area since the call began: refused)
@@ -938,12 +930,10 @@ class AiApp:
             found['write'] = self.ai_done_line(db, connection, found['todo'], decision, move, found['todo']['status'])
         self.decide_action('decide', {'suggestion_id': str(args.get('id') or ''), 'choice': 'complete', 'feedback': note,
                                       'decision_id': decision}, ai=connection['id'], check=check, then=then)
-        return self.ai_done_answer(found['todo'], found['write'])
-
-    def ai_done_answer(self, r, write):
+        r = found['todo']
         # its Activity line is written already, with the completion (ai_done_line): ai_access._call adds none
         return {'id': r['id'], 'status': 'done', 'link': self.ai_link(r['id']),
-                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
+                'note': 'Marked done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', r['title'][:80]), found['write'], ai_access.LOGGED
 
     def ai_done_line(self, db, connection, r, decision, move, before):
         """A Mark done's Undo (ai_writes, bound to its move into Done) and its Activity line linked to it, in the
@@ -953,25 +943,6 @@ class AiApp:
         ai_access.log(db, connection['id'], 'mark_done', 'ok', i18n.t('“{}”', r['title'][:80]), write=write, todo=r['id'])
         ai_access.used(db, connection['id'])
         return write
-
-    @staticmethod
-    def ai_done_lost(db, connection, r):
-        """(decision, move) of this connection's own Mark done of to-do r that has no Undo in Activity (one from before
-        the line went with it), while that Mark done is still what holds it in Done: its decision closed it and its move
-        into Done is the only move since. Else None."""
-        if r['status'] != todo_states.COMPLETED or not str(r['closed_decision_id'] or '').startswith('ai-done:'):
-            return None
-        made = db.execute('SELECT id,created_at FROM decisions WHERE id=? AND source=?',
-                          (r['closed_decision_id'], decision_rows.AI + str(connection['id']))).fetchone()
-        if not made:
-            return None
-        first, last = db.execute('SELECT min(id),max(id) FROM todo_moves WHERE suggestion_id=? AND at>=?', (r['id'], made['created_at'])).fetchone()
-        if not first or first != last or db.execute('SELECT to_status FROM todo_moves WHERE id=?', (last,)).fetchone()[0] != todo_states.COMPLETED:
-            return None
-        for w in db.execute("SELECT id FROM ai_writes WHERE tool='mark_done' AND node_id=?", (r['id'],)).fetchall():
-            if (ai_access.written(db, w['id']) or {}).get('changes', [{}])[0].get('after', {}).get('decision') == made['id']:
-                return None
-        return made['id'], last
 
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
@@ -1399,8 +1370,7 @@ class AiApp:
         """Undo in Activity on a connected AI's Graph change: what it changed goes back exactly as it was. Refused when
         anything it changed was changed again since (by the owner, a review or another AI): Undo never overwrites that.
         On its Mark done (mark_done): the app's own Undo (within its 5 minutes) or Reopen after, as the dashboard and Talk
-        do, only while that very Mark done is what closed the to-do (closed_decision_id), checked in the same
-        transaction as the reopen (Store.decide's check)."""
+        do, only while its move into Done is still the last move, checked in the same transaction as the decision."""
         changed = i18n.t('This changed again since, so Undo would overwrite that. Change it on the page instead.')
 
         def usable(db):
@@ -1413,28 +1383,20 @@ class AiApp:
                 raise OwnerError(i18n.t('This change was never applied'))
             return done
 
-        def closing(db, done):
-            """Still Done by this very Mark done: its move into Done is the to-do's last move (todo_moves), so any later
-            reopen or close, by the owner, a run or a sync, makes it refused."""
-            todo = db.execute('SELECT status,closed_decision_id,undo_until FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
-            last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (done['node_id'],)).fetchone()[0]
-            if not todo or todo['status'] != todo_states.COMPLETED or not done['changes'][0]['after'].get('move') or \
-                    last != done['changes'][0]['after']['move']:
-                raise OwnerError(changed)
-            return todo
         with self.store.connect() as db:
             done = usable(db)
-            if done['tool'] == 'mark_done':
-                todo = closing(db, done)
-                last = db.execute('SELECT id FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (done['node_id'],)).fetchone()
-                # the app's Undo while it lasts and this Mark done is still the last word; its Reopen after
-                choice = 'undo' if todo['undo_until'] and todo['undo_until'] > timeutil.now() and last and \
-                    last['id'] == done['changes'][0]['after']['decision'] else 'reopen'
-
+            if done['tool'] == 'mark_done':  # the app's Undo while it lasts, else its Reopen
+                todo = db.execute('SELECT id,status,undo_until,closed_decision_id FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
+                if not todo or todo['status'] != todo_states.COMPLETED:
+                    raise OwnerError(changed)
+                choice = 'undo' if undo_allowed(db, todo) else 'reopen'
         if done['tool'] == 'mark_done':
-            def check(db):
-                closing(db, usable(db))
-                ai_access.mark_undone(db, done['id'])  # in the reopen's transaction: a second Undo can't reopen it twice
+            def check(db):  # in the decision's own transaction: still this Mark done's move, and a second Undo can't reopen twice
+                saved = usable(db)
+                last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (saved['node_id'],)).fetchone()[0]
+                if not last or last != saved['changes'][0]['after'].get('move'):
+                    raise OwnerError(changed)
+                ai_access.mark_undone(db, saved['id'])
             self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '',
                                           'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
             return {'undone': True}

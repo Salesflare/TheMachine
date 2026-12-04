@@ -10,6 +10,7 @@ import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 import timeutil
+from pinned import pinned
 from test_assistant import event
 from seams import patch_everywhere  # noqa: E402
 
@@ -84,6 +85,23 @@ class UX(unittest.TestCase):
         result=self.store.decide(self.sid,'undo','','telegram:expired','telegram')
         self.assertTrue(result['skipped']);self.assertEqual(self.row(),before)
         with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM decisions').fetchone()[0],1)
+
+    @pinned('2026-11-09T12:00:00+00:00')
+    def test_telegram_undo_skips_a_close_replaced_by_a_newer_decision(self):
+        self.decide('complete')
+        with self.store.connect() as db:
+            self.store.routine_change_line(db, self.sid, 'Draft follow-ups')
+        before = self.row()
+
+        result = self.store.decide(self.sid, 'undo', '', 'telegram:stale', 'telegram')
+
+        self.assertEqual(result, {'status': 'completed', 'duplicate': True, 'skipped': True, 'reason': 'stale_undo'})
+        self.assertEqual(self.row(), before)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM decisions').fetchone()[0], 2)
+        with self.assertRaisesRegex(ValueError, 'A newer decision replaced this action'):
+            self.decide('undo')
+
     def test_retry_only_blocked_preserves_instructions_fences_old_job(self):
         self.decide('other',feedback='Please make it shorter');old=self.job()['job_id']
         with self.store.connect() as db:db.execute("UPDATE preparations SET status='blocked',reason='Could not connect'")

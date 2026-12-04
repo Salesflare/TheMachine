@@ -549,6 +549,19 @@ def _not_done(db, row, feedback, decision_id, source):
     return {'status': status, 'not_done': True}
 
 
+def _undo_error(db, row):
+    if row['status'] not in todo_states.CLOSED or not row['undo_until'] or row['undo_until'] <= now():
+        return OwnerError('Undo has expired; use Reopen for a completed item')
+    last = db.execute('SELECT id FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (row['id'],)).fetchone()
+    if not last or row['closed_decision_id'] != last['id']:
+        return OwnerError('A newer decision replaced this action')
+
+
+def undo_allowed(db, row):
+    """Whether Undo is still available for this to-do in the caller's transaction."""
+    return _undo_error(db, row) is None
+
+
 class DecisionsStore:
     """Store methods for what the owner decides about a to-do and for preparing it."""
 
@@ -887,18 +900,14 @@ class DecisionsStore:
         if choice in ('undo', 'reopen') and row['done_report']:
             db.execute('UPDATE suggestions SET done_report=NULL WHERE id=?', (suggestion_id,))  # back in the list: nothing to report
         if choice == 'undo':
-            if row['status'] not in todo_states.CLOSED or not row['undo_until'] or row['undo_until'] <= now():
+            error = _undo_error(db, row)
+            if error:
                 # Older running bridges throw validation errors into the
                 # ordered Telegram ingress queue, blocking later clicks.
                 # A stale owner callback is a no-op, not a new decision.
                 if source == 'telegram':
-                    return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_undo'}
-                raise OwnerError('Undo has expired; use Reopen for a completed item')
-            if not row['closed_decision_id'] or row['closed_decision_id'] != db.execute(
-                    'SELECT id FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (suggestion_id,)).fetchone()[0]:
-                if source == 'telegram':
-                    return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_undo'}
-                raise OwnerError('A newer decision replaced this action')
+                    return {'status': row['status'], 'duplicate': True, 'skipped': True, 'reason': 'stale_undo'}
+                raise error
             restored = row['closed_from'] or 'pending'
             decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
             previous=json.loads(row['closed_state'] or '{}')
