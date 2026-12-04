@@ -1007,8 +1007,6 @@ class ReviewApp:
             if time.monotonic() - others < REVIEW_TICK_SECONDS:
                 continue  # the rest keeps its own pace while the first look is checked more often
             others = time.monotonic()
-            try:self.roles_backlog_step()  # before profile_step, which starts it in the same round
-            except Exception as error:LOG.error('roles backlog error=%s',type(error).__name__)
             try:self.profile_step()
             except Exception as error:LOG.error('profile worker error=%s',type(error).__name__)
             try:self.first_profile_step()
@@ -1017,6 +1015,8 @@ class ReviewApp:
             except Exception as error:LOG.error('orgs backfill error=%s',type(error).__name__)
             try:self.share_history_step()
             except Exception as error:LOG.error('share history error=%s',type(error).__name__)
+            try:self.roles_backlog_step()  # after the other background profile turns, which go first when due
+            except Exception as error:LOG.error('roles backlog error=%s',type(error).__name__)
             try:self.recap_step()
             except Exception as error:LOG.error('recap error=%s',type(error).__name__)
             try:self.still_needed_step()

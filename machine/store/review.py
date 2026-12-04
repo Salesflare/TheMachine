@@ -478,14 +478,15 @@ CARD_OPEN = todo_states.OPEN
 BOARDS_CHARS = 6000
 SUGGESTED_BEFORE = 'Suggested before (don\'t suggest these again): '
 
-# Who a role ask (graph_role_asks) has been made to, since ?, for run ? (which sees its own asks again on a retry): an
-# ask counts unless its run failed, a review that ended without saving or a roles run that ended in an error, so the
-# next run asks again. Each is asked again after 30 days at most.
-ROLE_ASKED = ("SELECT identifier FROM graph_role_asks o WHERE asked_at>? AND (o.run_id IS NULL OR (o.run_id<>? AND ("
-              "EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id AND p.status!='error') OR "
-              "(NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id) AND NOT EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id)) OR "
-              "EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR "
-              "EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete'))))")
+# Who a role ask (graph_role_asks) or a where-they-work ask (graph_org_asks) has been made to, since ?, for run ?
+# (which sees its own asks again on a retry): an ask counts unless its run failed, a review that ended without saving
+# or a roles run that ended in an error, so the next run asks again. Each is asked again after 30 days at most.
+ASKED = ("SELECT identifier FROM {table} o WHERE asked_at>? AND (o.run_id IS NULL OR (o.run_id<>? AND ("
+         "EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id AND p.status!='error') OR "
+         "(NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id) AND NOT EXISTS(SELECT 1 FROM profile_runs p WHERE p.run_id=o.run_id)) OR "
+         "EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR "
+         "EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete'))))")
+ROLE_ASKED, ORG_ASKED = ASKED.format(table='graph_role_asks'), ASKED.format(table='graph_org_asks')
 # What one roles run asks at most (role_backlog_text): its people (on open cards first, then the strongest),
 # organizations, roles that may be out of date and people with no organization. Runs go every ROLES_BACKLOG_HOURS,
 # sooner after a full one (App.roles_backlog_step): four a day ask more than reviews did (2026-12, measured).
@@ -1336,11 +1337,10 @@ class ReviewStore:
         for r in named + firms + dated:
             db.execute('INSERT OR REPLACE INTO graph_role_asks(identifier,run_id,asked_at,people_shown) VALUES(?,?,?,1)', (r['id'], run_id, now()))
         # Where someone works, when a source may state it: people with no organization who have a LinkedIn headline.
-        # Each asked once a month at most.
-        org_asked = "AND n.id NOT IN (SELECT identifier FROM graph_org_asks WHERE asked_at>?)"
+        # Each asked once a month at most, and again by the next run when the run that asked failed (ORG_ASKED).
         unplaced = db.execute(f"SELECT DISTINCT n.* FROM graph_nodes n WHERE n.kind='person' AND {live('n')}>=0.1 AND json_extract(n.info,'$.org') IS NULL "
-                              f"AND json_extract(n.info,'$.has_headline') AND n.id NOT IN (SELECT identifier FROM person_orgs) {org_asked} "
-                              'ORDER BY n.strength DESC LIMIT ?', (since, no_org)).fetchall() if no_org else []
+                              f"AND json_extract(n.info,'$.has_headline') AND n.id NOT IN (SELECT identifier FROM person_orgs) AND n.id NOT IN ({ORG_ASKED}) "
+                              'ORDER BY n.strength DESC LIMIT ?', (since, run_id, no_org)).fetchall() if no_org else []
         if counts is not None:
             counts['no_org'] = len(unplaced)
         if unplaced:
