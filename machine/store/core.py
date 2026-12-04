@@ -1089,9 +1089,10 @@ class StoreCore:
     @staticmethod
     def restore_metadata(db, row_id, metadata, hashes=None):
         """One message's metadata stored again as given: the same metadata sealed with today's plain keys, or with a
-        key renamed (plain_keys.py, which made it from the stored one). hashes (old, new) moves its content hash along
-        when it is still the old one, so the next sync finds the same event."""
-        # not a version: the same metadata, sealed again with other plain keys
+        key renamed (plain_keys.py, which made it from the stored one), or with an old link made the current one
+        (salesflare_links.py). hashes (old, new) moves its content hash along when it is still the old one, so the
+        next sync finds the same event."""
+        # not a version: the same metadata, sealed again with other plain keys, a key renamed or a link made current
         db.execute('UPDATE events SET metadata=? WHERE id=?', (metadata, row_id))
         if hashes:
             db.execute('UPDATE events SET content_hash=? WHERE id=? AND content_hash=?', (hashes[1], row_id, hashes[0]))

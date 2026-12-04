@@ -87,8 +87,8 @@ def resealed(sealer, kind, stored):
     return (sealer.seal_json(text) if sealed else text), before, (after if after is not None else before)
 
 
-def _hashes(db, sealer, row_id, before, after):
-    """(content hash now, content hash with the renamed keys) when the row's hash is the one commit_page gave this
+def moved_hashes(db, sealer, row_id, before, after):
+    """(content hash now, content hash with the metadata after) when the row's hash is the one commit_page gave this
     event, else None: the next sync then finds the same event and nothing looks edited."""
     row = db.execute('SELECT account_id,source_id,kind,occurred_at,title,body,deleted,content_hash FROM events WHERE id=?', (row_id,)).fetchone()
     try:
@@ -165,7 +165,7 @@ def step(store, batch=BATCH):
                 continue
             if new:
                 moved = new[1] is not new[2]
-                changes.append((row_id, stored, new[0], _hashes(db, store.sealer, row_id, new[1], new[2]) if moved else None))
+                changes.append((row_id, stored, new[0], moved_hashes(db, store.sealer, row_id, new[1], new[2]) if moved else None))
     if changes and not state['copied']:
         _copy(store)
     changed = 0

@@ -216,7 +216,9 @@ renames or drops a table (`machine/store/schema_version.py`). A database from a 
 a rollback; nothing is undone. An export's manifest carries it. Version 1 also drops `network_sent`, a table no code
 has used since October 2026, when it is empty. Version 6 adds six side tables with the ids that six columns keep as a
 JSON list ([Ids in a list, as rows](intelligence.md#ids-in-a-list-as-rows)) and fills them from the lists at the first
-start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores, once.
+start, in chunks: about 2 seconds for a year of use and 25 for ten on two cores, once. Version 16 points the links of
+Salesflare emails and meetings stored before at the account's feed instead of its info page, which is broken on
+desktop; the messages themselves don't change and are not reviewed again.
 
 ### Moving to another computer
 

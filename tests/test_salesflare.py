@@ -1,4 +1,6 @@
 import importlib.util
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 import tempfile
 import unittest
@@ -108,7 +110,8 @@ class SalesflareConnector(unittest.TestCase):
         self.assertEqual(email['metadata']['crm_account'], {'id': 10, 'name': 'Acme', 'domain': 'acme.com'})
         self.assertEqual(email['metadata']['contacts'], [{'id': 100, 'name': 'Ann Acme', 'email': 'ann@acme.example', 'role': 'CEO'}])
         self.assertIn('Can you send a quote?', email['body'])
-        self.assertEqual(email['metadata']['source_url'], 'https://app.example/#/accounts/10/info/view')
+        self.assertEqual(email['metadata']['source_url'], 'https://app.example/#/accounts/10/feed')
+        self.assertEqual(rows['meeting:7']['metadata']['source_url'], 'https://app.example/#/accounts/20/feed')
         meeting = rows['meeting:7']
         self.assertIn('They want SSO by Q1.', meeting['body'])
         self.assertEqual(meeting['metadata']['contacts'], [{'id': 200, 'name': 'Gail Globex', 'email': 'gail@globex.example', 'role': 'Buyer'}])
@@ -1068,6 +1071,73 @@ class SalesflareStopAndRestart(unittest.TestCase):
                 self.app.connector_sync(args)
         self.assertIn('connector_sync', a.DASHBOARD_ACTIONS)
         self.assertIn('connector_sync', a.OWNER_ACTIONS)
+
+
+class SalesflareOldLinks(unittest.TestCase):
+    """Schema step 16 (machine/store/salesflare_links.py): Salesflare emails and meetings stored with the old account
+    link open the account's feed; anything else stays as it was, nothing becomes a new version, and a second run
+    changes nothing. Plain and sealed databases."""
+    OLD = 'https://app.example/#/accounts/{}/info/view'
+
+    def event(self, source_id, kind, url, account='work-crm'):
+        return {'account_id': account, 'source_id': source_id, 'kind': kind, 'occurred_at': iso(2), 'title': 'Pricing question',
+                'body': 'From: ann@acme.example\n\nCan you send a quote?', 'metadata': {'thread_id': 't-' + source_id, 'source_url': url},
+                'deleted': False}
+
+    def events(self):
+        return {'crm': [self.event('email:e1', 'salesflare.email', self.OLD.format(10)),
+                        self.event('meeting:7', 'salesflare.meeting', self.OLD.format(20)),
+                        self.event('email:e2', 'salesflare.email', self.OLD.format(10) + '?tab=1')],  # not the exact pattern
+                'mail': [self.event('m1', 'gmail.message', self.OLD.format(10), account='work-mail')]}  # not Salesflare's
+
+    def stored(self, store):
+        with store.connect() as db:
+            return {r['source_id']: (a.json.loads(r['metadata'])['source_url'], r['version'], r['content_hash'])
+                    for r in db.execute('SELECT source_id,metadata,version,content_hash FROM events')}
+
+    def step_again(self, path):
+        """The database as one from before step 16, opened again: the step runs."""
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute('DELETE FROM schema_migrations WHERE version=16')
+            db.execute('PRAGMA user_version=15')
+        store = a.Store(path)
+        with closing(sqlite3.connect(path)) as db:
+            return store, db.execute('SELECT note FROM schema_migrations WHERE version=16').fetchone()[0]
+
+    def test_old_links_open_the_feed_once_without_a_new_version(self):
+        for protect in (False, True):
+            with self.subTest(sealed=protect), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / 'events.sqlite'
+                store = a.Store(path, protect=protect)
+                for account, rows in self.events().items():
+                    store.commit_page('work-' + account, {}, rows)
+                before = self.stored(store)
+                store, note = self.step_again(path)
+                self.assertEqual(note, 'salesflare links: 2 of 3 moved to the feed')
+                after = self.stored(store)
+                self.assertEqual({k: v[0] for k, v in after.items()},
+                                 {'email:e1': 'https://app.example/#/accounts/10/feed', 'meeting:7': 'https://app.example/#/accounts/20/feed',
+                                  'email:e2': self.OLD.format(10) + '?tab=1', 'm1': self.OLD.format(10)})
+                self.assertEqual({k: v[1] for k, v in after.items()}, {k: 1 for k in after})  # not a version
+                self.assertEqual({k: after[k] for k in ('email:e2', 'm1')}, {k: before[k] for k in ('email:e2', 'm1')})
+                # the hash moved along: the same messages read again with the new link are no news
+                fresh = [{**e, 'metadata': {**e['metadata'], 'source_url': a.salesflare_link(ACCOUNT, e['source_id'] == 'email:e1' and 10 or 20)}}
+                         for e in self.events()['crm'][:2]]
+                store.commit_page('work-crm', {}, fresh)
+                self.assertEqual(self.stored(store), after)
+                if protect:
+                    with closing(sqlite3.connect(path)) as db:
+                        raw = db.execute("SELECT metadata FROM events WHERE source_id='email:e1'").fetchone()[0]
+                    self.assertNotIn('/feed', raw)  # sealed again, not stored in the clear
+                self.assertEqual(self.step_again(path)[1], 'salesflare links: 0 of 3 moved to the feed')
+                self.assertEqual(self.stored(store), after)
+
+    def test_only_the_exact_old_pattern_moves(self):
+        from machine.store import salesflare_links
+        self.assertEqual(salesflare_links.moved('https://app.example/#/accounts/10/info/view'), 'https://app.example/#/accounts/10/feed')
+        for url in ('https://app.example/#/accounts/10/feed', 'https://app.example/#/accounts/10/info/view?x=1',
+                    'https://app.example/#/accounts/x/info/view', 'https://app.example/#/contacts/10/info/view', None, 7):
+            self.assertIsNone(salesflare_links.moved(url))
 
 
 if __name__ == '__main__':
