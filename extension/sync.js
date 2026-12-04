@@ -47,10 +47,12 @@
     'status', 'dropped', 'revokes', 'reconciled', 'quarantined'];
   const MANIFEST_ORIGINS = ['https://*.app.themachine.computer/*'];
   const HOSTED = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.themachine\.computer$/;
-  // Every name under themachine.computer is the cloud's (the site, the account, the Network) or a tenant's that is no
-  // dashboard: <name>.mcp.themachine.computer ends TLS on that tenant's own Machine (docs/ai-connections.md, "Where it
-  // runs"). A Machine's dashboard there is only a hosted one (HOSTED); a Machine of the person's own is never there.
+  // Under themachine.computer a deeper name is a tenant's or the cloud's: <name>.mcp.themachine.computer ends TLS on
+  // that tenant's own Machine (docs/ai-connections.md, "Where it runs"), so only a hosted dashboard (HOSTED) is taken
+  // there. A name right under it (my.themachine.computer) is a DNS record the cloud's operators make by hand (no
+  // wildcard, no tenant makes one): a self-hosted Machine's, unless it is one the cloud serves itself (CLOUD_NAMES).
   const ZONE = 'themachine.computer';
+  const CLOUD_NAMES = ['www', 'app', 'mcp', 'api', 'network', 'network2', 'relay', 'mail'];
   const bytes = text => new TextEncoder().encode(text).length;
 
   async function load(api) {
@@ -284,8 +286,8 @@
   }
 
   // The Machine's address the person typed (as mobile/www/machine-url.js reads one): a hosted Machine
-  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path (never another
-  // name under themachine.computer: ZONE). {url, origin, hosted} or null.
+  // (https://<name>.app.themachine.computer/) or their own https address on 443 or 8443, with its path (under
+  // themachine.computer only one label deep and not the cloud's: ZONE). {url, origin, hosted} or null.
   function machineAddress(input) {
     let text = String(input || '').trim();
     if (!text) return null;
@@ -296,7 +298,9 @@
     const host = url.hostname.toLowerCase();
     const labels = host.split('.');
     if (HOSTED.test(host)) return url.port ? null : {url: 'https://' + host + '/', origin: 'https://' + host, host, hosted: true};
-    if (host === ZONE || host.endsWith('.' + ZONE) || labels.length < 2 ||
+    const zoned = host === ZONE || host.endsWith('.' + ZONE);
+    if (zoned && (labels.length !== 3 || CLOUD_NAMES.includes(labels[0]))) return null;
+    if (labels.length < 2 ||
         !labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) || !/^[a-z]{2,63}$/.test(labels[labels.length - 1])) return null;
     let path = url.pathname || '/';
     if (!path.endsWith('/')) path += '/';
