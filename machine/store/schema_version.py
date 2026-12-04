@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 18
+SCHEMA_VERSION = 19
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -38,10 +38,11 @@ MIGRATIONS = {
     salesflare_links.STEP: "Salesflare links: stored account links to the broken info page open the account's feed (salesflare_links.py)",
     17: 'task_links: which task in a task app (Todoist) is which to-do (task_sync.py), a new table, empty',
     18: 'leaddelta_people: LeadDelta connections as listed (leaddelta_people.py), a new table, empty',
+    19: "obsidian_notes: what the Machine has of an Obsidian vault the desktop app sends, keys and hashes only (machine/sources/obsidian.py), a new table, empty",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'b9dd8cb92a40bce7a678fd9186b4bbc259ae833be222dc05de73ed32d7ac3e76'
+TABLES_DIGEST = 'c125a86ffc38cb8c8ce5571b1d914b40c0c1ebe3fddbe874825a98b8a39b708f'
 
 
 def tables_digest(names):

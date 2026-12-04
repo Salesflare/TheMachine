@@ -50,6 +50,7 @@ From [Simple Icons](https://simpleicons.org) 16.30, released under
 | `messenger.svg` | Messenger | messenger |
 | `netflix.svg` | Netflix | netflix |
 | `notion.svg` | Notion | notion |
+| `obsidian.svg` | Obsidian | obsidian |
 | `paypal.svg` | PayPal | paypal |
 | `pinterest.svg` | Pinterest | pinterest |
 | `podcastaddict.svg` | Podcast Addict | podcastaddict |

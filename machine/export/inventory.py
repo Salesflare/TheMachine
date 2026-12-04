@@ -60,7 +60,7 @@ def _names(text):
 # Every table The Machine creates (CREATE TABLE in the code), by part. An index (search, similarity) is exported too:
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
-    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox
+    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox photo_asks email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
@@ -464,6 +464,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     notify_desks: the owner's computers
     notify_digests: when digests went
     notify_prefs: settings
+    obsidian_notes: hashes of the Obsidian notes the desktop app sent, of their paths and texts, and their times
     openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
     opportunity_asked: keys of what was asked
     opportunity_runs: a run's counts

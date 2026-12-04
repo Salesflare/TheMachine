@@ -35,7 +35,7 @@ import learned_skills
 import learning_loop
 from machine import action_basis
 from machine.config import LOG
-from machine.sources import browser_history
+from machine.sources import browser_history, obsidian
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
@@ -526,6 +526,7 @@ class StoreCore:
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
             browser_history.ensure(db)  # paired browsers and their visits waiting, sealed (machine/sources/browser_history.py)
+            obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (person_summary.py)

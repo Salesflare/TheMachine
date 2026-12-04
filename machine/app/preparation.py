@@ -832,6 +832,8 @@ class PreparationApp:
             except Exception as error:LOG.error('fleet lines error=%s',type(error).__name__)
         try:start.add('related',memory.text('related'),start_message.RELATED,lambda:memory.drop('related'))  # by meaning, or by words without it
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
+        try:start.add('notes',memory.text('notes'),start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
+        except Exception as error:LOG.error('notes error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
                 lines=self.skills.hint_prompt(clawhub=True)

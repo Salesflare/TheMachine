@@ -51,6 +51,7 @@ from machine.app.new_cards import NewCardsApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
+from machine.app.obsidian import ObsidianApp
 from machine.app.page_watch import PageWatchApp
 from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
@@ -174,6 +175,7 @@ APP_MIXINS += (BackupApp,)
 APP_MIXINS += (SiriApp,)
 APP_MIXINS += (PhoneNotificationsApp,)
 APP_MIXINS += (BrowserHistoryApp,)
+APP_MIXINS += (ObsidianApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 

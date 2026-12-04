@@ -575,3 +575,11 @@ def sync(store, config, account):
 
     store.commit_page(account['id'], state, list(final.values()), empty_receipt=False, consumed=consumed)
     return {'mode': 'incremental', 'events': len(final), 'more': len(rows) >= READ_ROWS or unfinished}
+
+
+def step(config, account, ui):
+    """`assistant connect browser` (onboarding.STEPS): Browser history pairs from the dashboard, where the extension
+    gets its code."""
+    import onboarding
+    raise onboarding.SetupError('Browser history connects from the dashboard',
+                                'install The Machine’s browser extension, then open Connections, + Add, Browser history for its code')

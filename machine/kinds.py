@@ -100,6 +100,8 @@ KINDS = {
     # the owner's own browsing (machine/sources/browser_history.py): context, never a signal
     'browser.visit': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
+    # the owner's own notes from an Obsidian vault, through the desktop app (machine/sources/obsidian.py)
+    'obsidian.note': {**_NO, 'service': 'obsidian', 'name': 'Obsidian note', 'view': 'card', 'family': CARD, 'mark': 'obsidian', 'markdown': True},
     'owner.card': {**_NO, 'service': None, 'name': 'note', 'view': 'card', 'family': CARD, 'mark': 'note'},
     'fleet.request': {**_NO, 'service': None, 'name': 'Fleet', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'fleet.brief': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},

@@ -38,7 +38,8 @@ def recall(app, purpose, about=None, budget=0):
       knows something specific about, senders.lines; read when the batch is claimed, with the claim's reply as its
       budget), retained (ended and replaced facts, as history, that bear on the waiting signals, retained_facts.py).
     - preparation: rules and facts (for this to-do), retained (history that bears on it), records (the people and projects on it), skills(rules, room),
-      team (the Work Fleet's lines, team learnings among them), related (signals close in meaning).
+      team (the Work Fleet's lines, team learnings among them), related (signals close in meaning), notes (the owner's
+      Obsidian notes in the to-do's area that bear on it, untrusted: ObsidianApp.note_lines).
     - ask: sources (search_ask.ask with its own arguments: the messages that fit the prompt), and what matches the
       question of promises, facts, records (a person's summary, a named project or organization) and meetings
       (machine/app/ask_memory.py, each with (what it goes on, room)).
@@ -80,6 +81,7 @@ def recall(app, purpose, about=None, budget=0):
         memory.add('skills', lambda rules, room: app.prep_skill_lines(todo, rules, room))
         memory.add('team', lambda: app.fleet.lines(todo))
         memory.add('related', lambda: app.related_lines(todo))
+        memory.add('notes', lambda: app.note_lines(todo))
     elif purpose == 'todo_chat':
         memory.add('new', lambda: retained_facts.since_session(app, todo, about.get('session')))
         memory.add('retained', lambda: retained_facts.for_todo(app, todo, retained_facts.CHAT_CHARS))

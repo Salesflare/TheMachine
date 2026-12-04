@@ -51,7 +51,7 @@ CONNECTORS = {'gmail': 'work-gmail', 'calendar': 'work-calendar', 'slack': 'work
 SERVICES = {'gmail': 'gmail', 'calendar': 'calendar', 'outlook': 'outlook', 'outlook_calendar': 'outlook_calendar', 'imap': 'imap',
             'outlook-calendar': 'outlook_calendar', 'slack': 'slack', 'crm': 'salesflare', 'salesflare': 'salesflare',
             'android': 'android', 'whatsapp': 'whatsapp', 'telegram': 'telegram', 'telegram-chats': 'telegram', 'signal': 'signal', 'gateway': 'gateway', 'icloud_calendar': 'icloud_calendar', 'caldav': 'caldav', 'proton_calendar': 'proton_calendar', 'ics': 'ics', 'exchange': 'exchange',
-            'browser': 'browser'}
+            'browser': 'browser', 'obsidian': 'obsidian'}
 # The built-in sources' names in + Add (each one's `label` in machine/services.py); a connector's is its SETUP['label']
 LABELS = service_registry.field('label')
 # What each built-in source brings in, in one short line (a connector's own is SETUP['what']). The dashboard's Add tab
@@ -66,6 +66,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
         'browser': 'Pages you visit and your Google searches, from the browser extension.',
+        'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
@@ -1922,12 +1923,6 @@ def step_android(config, account, ui):
     ui.say(f'  Android: {name or account["node_id"]}')
 
 
-def step_browser(config, account, ui):
-    """Browser history pairs from the dashboard, where the extension gets its code (machine/sources/browser_history.py)."""
-    raise SetupError('Browser history connects from the dashboard',
-                     'install The Machine’s browser extension, then open Connections, + Add, Browser history for its code')
-
-
 def gateway_units():
     """The OpenClaw Gateway's systemd user units here (any name with openclaw in it), gateway ones first."""
     if not shutil.which('systemctl'):
@@ -2124,7 +2119,8 @@ def step_microsoft(config, account, ui):
 
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
-         'browser': step_browser}
+         # Browser history and Obsidian connect elsewhere; their modules load only then (their imports build a time zone)
+         **{s: lambda *step, m=m: importlib.import_module(f'machine.sources.{m}').step(*step) for s, m in (('browser', 'browser_history'), ('obsidian', 'obsidian'))}}
 
 
 def sources():

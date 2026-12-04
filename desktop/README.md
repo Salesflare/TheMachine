@@ -234,6 +234,29 @@ took the connection. Off says so to the Machine and closes it. While a stream wa
 and the icon's tooltip say Your Machine is browsing through this computer. smoke/exit.py runs a real browser through
 it on Windows, with `MACHINE_SANDBOX_EXIT_FROM` (sandbox builds only) to let loopback through from 127.0.0.2.
 
+## Obsidian
+
+An Obsidian vault is Markdown files on this computer, so the app reads it here and sends its notes to the Machine
+(src/vault.rs; on the Machine machine/sources/obsidian.py, help: obsidian). Settings, Obsidian lists the vaults in
+Obsidian's own `obsidian.json` (Linux `~/.config/obsidian`, also Flatpak and Snap; Mac `~/Library/Application
+Support/obsidian`; Windows `%APPDATA%\obsidian`), or takes another folder, and the folders to leave out, one per line.
+Picking one shows the folders to leave out; Save calls `obsidian_connect` first: the Machine makes its account, and only
+then is the vault kept (`app.json`: `vault`, `vault_at` the Machine it was picked for, `vault_id` its connection id,
+which every request after it carries, `vault_skip`). Another folder gets a new connection, and the Machine lets the old
+vault's notes go. None stops reading; what the Machine has stays until Obsidian is disconnected on its card.
+
+20 seconds after the start, and every 5 minutes after it, the app reads the vault, asks what the Machine has
+(`obsidian_known`, the key and hash of each note, 2,000 a page; again in full once a day) and sends what differs
+(`obsidian_notes`, at most 200 operations and 60 KB a request): a new or changed note whole, its text cut to 40,000
+characters, and a note the Machine has that is no longer here as gone (never after a read that couldn't open a folder
+or an entry). The key is a hash of the note's path, the hash
+the first 16 hex of the file's SHA-256, the same on both sides. A note's hash is kept by its time and size while the
+app runs, so a note that didn't change is not read again. Left here: hidden folders and files (`.obsidian`, `.trash`,
+`.git`), anything but `.md`, notes over 1 MB, links (never followed, so nothing outside the vault is read) and the
+folders left out; a note changed in the last 2 minutes waits for the next look. Read only: the app never writes, moves
+or deletes a file in a vault. Not in the Mac App Store's build: its sandbox needs a security-scoped bookmark to read a
+folder again after the app restarts.
+
 ## Quit
 
 To quit: the menu above; on Windows also its icon by the clock, or Alt+F4 after a click on the robot; on a Mac its menu bar
@@ -361,6 +384,7 @@ Tauri 2: a small Rust program and the system's own web view. Three parts, each r
 | Windows | `src/windows.rs`, `src/place.rs`, `src/mac.rs` | Where the robot and the box are. Nothing of the Machine. |
 | The window | `src/dash.rs`, `src/files.rs`, `src/keys.rs`, `src/mac_app.rs`, `src/windows_app.rs`, `src/linux_app.rs`, `ui/app.*` | Which page it may be, where links and files go, its place. |
 | Settings | `src/settings.rs`, `src/login.rs`, `src/notify.rs`, `ui/settings.*` | The app's own choices, not your Machine's. |
+| Obsidian | `src/vault.rs` | Which vault, and what of it the Machine has. Only reads it. |
 | A to-do in the box | `src/card.rs` | Which page it may be, and where its links go. |
 | Pages | `ui/` | What is in them. `robot.js` only clicks and drags; `box.js` asks `native.js` for everything. |
 | The Machine | `src/machine.rs`, `src/signin.rs`, `src/address.rs`, `src/saved.rs` | The same requests and address rules as the phone app (`mobile/`). |
@@ -378,8 +402,9 @@ its owner can read (`app.json` in the folder above).
 
 To a Machine it sends `GET manifest.webmanifest`, `api/session`, `api/status` (with a random name for this robot and whether
 it may speak), `api/fleet` and `api/notice`, the page of a to-do open in the box, and the actions
-`card_new`, `chat_upload`, `chat_file_remove`, `search_ask` and `decide` (as a notification's buttons do, and Undo), with
-the dashboard's own token and Origin. No others.
+`card_new`, `chat_upload`, `chat_file_remove`, `search_ask` and `decide` (as a notification's buttons do, and Undo), and with
+a vault picked `obsidian_connect`, `obsidian_known` and `obsidian_notes` ([Obsidian](#obsidian)), with the dashboard's own
+token and Origin. No others.
 
 | | Windows | Linux: layer-shell (Hyprland, Sway, KDE) | Linux: X11, GNOME (XWayland) | macOS |
 |---|---|---|---|---|

@@ -173,6 +173,8 @@ who changed a record outlives the 90 days of Undo.
 | `get_learnings` | Read | The owner's rules, general facts and voice per channel, as Learning has them, in the connection's area; optional `query` (every word in it) and `limit` (30, at most 100 of each) ([Learnings and the brief](#learnings-and-the-brief)) |
 | `get_brief` | Read | The brief the server's instructions end with, for apps that don't read those |
 | `get_spoken_brief` | Read | Off until `ai_spoken_brief` is true ([Behind a flag](#behind-a-flag)). The morning digest said aloud, for a voice assistant's "read me my brief" (Siri, Gemini): the same parts (`App.digest_parts`) in the connection's area, as a few plain sentences in the owner's language (`notify.spoken`): today's meetings still to come, the to-dos ready for their OK, their promises and to-dos due today, what came in since yesterday, and how many more wait. Up to 3 titles a part, no links, ids or markup, each marked as the list tools mark it. Titles only where the digest shows them (`notify_text`); a meeting's as `meeting_titles` has it: one this connection may not read is "a meeting" at its time. Never a message's text |
+| `search_notes` | Read | Listed only while Obsidian is connected ([Behind a flag](#behind-a-flag)). The owner's own notes from their Obsidian vault (`obsidian.note`, through the desktop app), by `query` words, most recently changed first, in the connection's area as its to-dos are (the Obsidian account's Work or Personal), less what today's rules hide and what `knowledge.held` keeps out. Each note's id, name, folder, when it last changed and its first 300 characters, inside `<untrusted>`. Up to `limit` (10, at most 20), with `more` when there are more |
+| `get_note` | Read | Listed only while Obsidian is connected. One note from `search_notes` whole (up to 20,000 characters), as Markdown inside `<untrusted>`: the owner keeps it, but what it says may be copied from anyone. Never written to: the Machine has no way to change a vault |
 | `save_learning` | Read & edit | A general fact (in at once, Undo) or a rule (waits for the owner's OK) the owner settled in the chat (`kind`, `text`, a fact's optional `sort` and `until`); never a voice ([Learnings and the brief](#learnings-and-the-brief)) |
 
 Every tool is listed to every connection. A tool above the connection's level is refused with what to change and where,
@@ -234,7 +236,8 @@ AI](intelligence.md#import-from-another-ai)).
 A tool in `ai_access.FLAGGED` is off until its config flag is true (`ai_access.flags_on`; each flag is false by
 default, [Configuration](configuration.md)). Off, `tools/list`, `initialize`'s instructions and `server/discover` are
 byte for byte as before the tool, and a call to it is an unknown tool. On, it is listed in `TOOLS`' order, and
-`FLAGGED_WORDS` adds its word to the instructions. Siri on the owner's iPhone app isn't a connection: `siri_tool`
+`FLAGGED_WORDS` adds its word to the instructions. A flag `service:<service>` is on while an account of that service is
+connected: `search_notes` and `get_note` are there only with Obsidian. Siri on the owner's iPhone app isn't a connection: `siri_tool`
 (`machine/app/siri.py`) calls a tool's `ai_tool_` method itself, so it gets a flagged tool whether the flag is on or not.
 
 ## Learnings and the brief

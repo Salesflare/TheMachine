@@ -54,6 +54,14 @@ window.MachineText = {
   setKeep: 'Keep running',
   setQuit: 'Quit',
   setVersion: 'Version {}',
+  setVault: 'Obsidian',
+  setVaultHint: 'Your Machine reads your notes. It never changes them.',
+  setVaultNone: 'None',
+  setVaultOther: 'Other folder…',
+  setVaultPath: 'The vault’s folder',
+  setVaultSkip: 'Folders to leave out, one per line',
+  setVaultSave: 'Save',
+  setVaultNotes: '{} notes in your Machine',
   setUpdateHint: '{} is ready',
   setUpdate: 'Restart to update',
   setOut: {  // a package's: its package manager puts it in place
@@ -128,6 +136,7 @@ window.MachineText = {
     file: 'That can’t be added. Try a file.',
     long: 'Cut to 2,000 characters.',
     shot: 'Couldn’t take a screenshot.',
+    vault: 'That folder isn’t there.',
     login: {
       Mac: 'Couldn’t change that. Try System Settings, General, Login Items.',
       Windows: 'Couldn’t change that. Try Settings, Apps, Startup.',

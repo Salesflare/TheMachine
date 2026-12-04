@@ -117,6 +117,8 @@ SERVICES = {
     'web_page': {**_NO, 'name': 'Web page', 'short': 'Web page', 'unit': 'updates'},
     'browser': {**_NO, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
+    'obsidian': {**_NO, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
+                 'transports': ('obsidian-desktop',)},
     'gateway': {**_NO, 'name': 'Machine health', 'label': 'Machine health', 'short': 'Machine health', 'unit': 'alerts',
                 'transports': ('journald',)},
     'google_docs': {**_NO, 'name': None, 'group': DOCS},

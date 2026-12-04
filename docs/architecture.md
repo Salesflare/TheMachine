@@ -6,7 +6,7 @@
 
 ```text
 Gmail · Google Calendar · Outlook · Outlook Calendar · Other email (IMAP) · Other calendars (CalDAV, ICS, Exchange) · Slack · Salesflare CRM
-Android notifications · Browser history · WhatsApp · Telegram chats · Signal chats · OpenClaw Gateway
+Android notifications · Browser history · Obsidian · WhatsApp · Telegram chats · Signal chats · OpenClaw Gateway
 plugins: Docs · GitHub · Google Meet · Granola · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · RSS · Salesforce · Shortcut · Stripe · Todoist · Trello · Web page · X · Zoom
                 │  (read-only collectors, one thread and checkpoint per account)
                 ▼

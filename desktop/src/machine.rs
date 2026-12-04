@@ -1,7 +1,7 @@
 //! Talking to the person's own Machine, as the phone app's notification buttons do: api/session for the token, then
 //! api/action with the Machine's own Origin. The Machine decides who its owner is. Only the actions named here are
-//! ever called: a new to-do and its files, a question, and the quick buttons of a to-do's notification (QUICK), which the
-//! Machine only takes for that. None of them sends or approves anything.
+//! ever called: a new to-do and its files, a question, the quick buttons of a to-do's notification (QUICK), which the
+//! Machine only takes for that, and an Obsidian vault's notes (OBSIDIAN, vault.rs). None of them sends or approves anything.
 use crate::address;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -30,6 +30,9 @@ pub struct Machine {
 /// (open, the draft, an answer, signing in) open the to-do, as its row does.
 const QUICK: [(&str, &str, Option<&str>); 4] =
     [("prepare", "accept", None), ("snooze", "snooze", Some("tomorrow")), ("snooze2h", "snooze", Some("2h")), ("done", "complete", None)];
+
+/// An Obsidian vault's (vault.rs; machine/sources/obsidian.py): connect it, what the Machine has, what changed.
+const OBSIDIAN: [&str; 3] = ["obsidian_connect", "obsidian_known", "obsidian_notes"];
 
 /// Those that only open the to-do, where the rest is done.
 const OPENS: [&str; 4] = ["open", "draft", "answer", "signin"];
@@ -330,6 +333,14 @@ impl Machine {
 
     pub fn fleet(&self) -> Result<Value, String> {
         self.page("api/fleet")
+    }
+
+    /// One of OBSIDIAN's actions. A batch of notes is at most 64 KB (vault.rs batches), so it gets a minute.
+    pub fn obsidian(&self, name: &str, args: Value) -> Result<Value, String> {
+        if !OBSIDIAN.contains(&name) {
+            return Err("failed".into());
+        }
+        self.action(name, args, false, 60)
     }
 
     fn page(&self, path: &str) -> Result<Value, String> {

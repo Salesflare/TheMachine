@@ -731,6 +731,9 @@ differently, the same topic in another source, an answer that already came in.
   to-do's title and its evidence's titles in the same accounts (signals only, never its own evidence, without bulk
   mail, mail a program sent or The Machine's own notices). Its heading then says "found by words" instead of "found
   by meaning", so the run knows how close the matches are.
+- With Obsidian connected, it then lists the owner's notes in the to-do's area that bear on it, the same way, as
+  untrusted knowledge (up to 4, 2,000 characters in all), and the run can look further with `assistant note-find`
+  ([Sources](sources.md#obsidian)).
 - **Nothing leaves your Machine:** signal text goes only to an embedding server you run on `127.0.0.1`, never to a model
   provider.
 

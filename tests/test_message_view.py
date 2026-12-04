@@ -164,6 +164,8 @@ SAMPLES = {
                       **{'provider': 'notion', 'source_url': 'https://www.notion.so/Partner-pricing-5'}),
     'notion.edit': ev('notion', 'n5', 'notion.edit', 'Pricing page', 'Kit Navarro changed “Pricing page”, which you asked to have changed.',
                       **{'provider': 'notion', 'source_url': 'https://www.notion.so/Pricing-page-6'}),
+    'obsidian.note': ev('obsidian', 'o1', 'obsidian.note', 'Spring fair', '# Spring fair\n\n- [ ] Ask Avery for the **booth** quote\n- [x] Book the van',
+                        **{'path': 'Projects/Spring fair.md', 'folder': 'Projects', 'vault': 'Notes'}),
     'linear.issue': ev('linear', 'l1', 'linear.issue', 'ENG-12 Fix the export', 'Assigned to you in Linear. Status: In Progress. Due 2026-11-20.',
                        **{'provider': 'linear', 'source_url': 'https://linear.app/example/issue/ENG-12/fix-the-export'}),
     'linear.mention': ev('linear', 'l2', 'linear.mention', 'ENG-12 Fix the export', 'Kit Navarro: Can you check this, **@robin**?',
