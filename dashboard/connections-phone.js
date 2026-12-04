@@ -1,6 +1,8 @@
 // A lazy part (dashboard_parts.LAZY 'phone'): the OpenClaw phone's steps under + Add and the phones' rows on the
 // Android card. connections-cards.js draws them only once this part is in (lazyIn('phone'), else lazyRun). The Machine
 // app's own pages (notifications, calls) are connections-phone-app.js.
+// The OpenClaw phone's steps before its setup code
+const phoneIntro=(copy,back)=>html`<p class="muted">${copy.about||''}</p><ol class="fine"><li>Install OpenClaw from Google Play on your Android phone.</li><li>Press Show a setup code. In the app, add a Gateway and scan it.</li><li>Allow notification access when the app asks.</li><li>In the app’s settings, turn on Forward Notification Events, so notifications come in as they arrive.</li></ol><div class="actions"><button type="button" class="primary" data-signin-go>Show a setup code</button>${back}</div>`;
 // The OpenClaw app's setup code, its pairing requests to approve, and how that phone is
 function phoneBody(s,back){const h=[];
  if(s.code)h.push(html`<p>In the OpenClaw app on your phone, add a Gateway and scan this code, or copy it and paste it there:</p>${qrImg(s)}<div class="actions"><button type="button" data-copy-command="${s.code}">Copy code</button></div><p class="muted">It works for 10 minutes, once.</p>`);
