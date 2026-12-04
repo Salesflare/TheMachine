@@ -650,7 +650,8 @@ class HandledCheckApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.HANDLED_CHECK_SECONDS,
+                                     purpose='handled_step')
         with self.store.connect() as db:
             text = self.handled_check_text(db, pages)
         return model_reply.ask(turn, text, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})

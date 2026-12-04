@@ -9,10 +9,11 @@ It is the same call OpenClaw 2026.11.10 makes for `openclaw infer model run --ga
 promptMode none; @openclaw/ai's openai-chatgpt-responses transport, whose default is "auto": a WebSocket first, then
 SSE). This one is always plain SSE, OpenClaw's own way when the WebSocket is not there. The same endpoint,
 instructions text, input, `text.verbosity`, `include`, reasoning effort for each thinking level (with thinkingDefault from openclaw.json
-when the turn names none), a new session's cache key, and the same headers (originator openclaw, its User-Agent,
-OpenAI-Beta, session_id). What is not taken here is left to OpenClaw (`request` raises Down): a level whose effort
-depends on the model (max, ultra), a model on the legacy `openai-codex` provider, and a model OpenClaw would run on an
-OpenAI API key (an api-key route, a platform base URL).
+when the turn names none), a new session, and the same headers (originator openclaw, its User-Agent,
+OpenAI-Beta, session_id). One difference: its prompt_cache_key is not the session's but this Machine's for the turn's
+purpose (cache_key), so prefix caching works across a review's chunks and a pass's calls. What is not taken here is
+left to OpenClaw (`request` raises Down): a level whose effort depends on the model (max, ultra), a model on the legacy
+`openai-codex` provider, and a model OpenClaw would run on an OpenAI API key (an api-key route, a platform base URL).
 
 It falls back to OpenClaw's path (raises Down, nothing sent, or nothing answered) whenever it can't be sure:
 - the flag is off, or the model is not on the ChatGPT sign-in (a Claude sign-in, an API key, another provider);
@@ -28,6 +29,7 @@ words. Part of an answer is never an answer.
 The token is never logged, put in an error, or kept beyond the call: errors are codes."""
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import platform
@@ -60,6 +62,7 @@ ALIASES = {'none': 'off', 'on': 'low', 'think hard': 'low', 'think': 'minimal', 
 EFFORT = {'minimal': 'low', 'low': 'low', 'medium': 'medium', 'high': 'high', 'xhigh': 'xhigh',
           'adaptive': 'medium'}  # level -> reasoning effort on GPT-5.2 and later (minimal is not offered: low)
 DEFAULT_LEVEL = 'medium'  # OpenClaw's default for a reasoning model on the ChatGPT route
+ONE_SHOT = 'one-shot'  # the purpose of a turn whose caller names none (cache_key)
 
 _lock = threading.Lock()
 _clients = {}
@@ -120,11 +123,15 @@ def api_key_route(config, ref):
     return provider.get('api') == 'openai-responses' or 'api.openai.com' in str(provider.get('baseUrl') or '')
 
 
-def _client(config):
+def _token(config):
     try:
-        token = (folder(config) / APP_TOKEN).read_text().strip()
+        return (folder(config) / APP_TOKEN).read_text().strip()
     except OSError:
         raise Down('no_caller') from None
+
+
+def _client(config):
+    token = _token(config)
     with _lock:
         client = _clients.get(token)
         if client is None:
@@ -156,9 +163,21 @@ def _user_agent():
     return f'openclaw ({sys.platform} {platform.release()}; {arch})'  # Node's os.platform(), os.release(), os.arch()
 
 
+def cache_key(seed, purpose, model_ref):
+    """A turn's prompt_cache_key: the same for every turn of one purpose on one model on this Machine, so a review's
+    chunks and follow-ups, and each pass's next call, reach the cache their shared prefix is in. OpenClaw sends a key
+    apart from the session the same way for its isolated cron jobs (resolveIsolatedCronPromptCacheKey). `seed` is this
+    Machine's own (its app caller token, never sent itself): one-way hashed with the purpose and model, so no two
+    Machines share a key and the key carries nothing about the owner. Under OpenAI's 64 characters."""
+    made = json.dumps({'v': 1, 'kind': 'the-machine-one-shot', 'machine': seed, 'purpose': purpose or ONE_SHOT,
+                       'model': model_ref}, sort_keys=True)
+    return 'the-machine-' + hashlib.sha256(made.encode()).hexdigest()[:32]
+
+
 def request(config, text, model=None, thinking=None):
     """(body, headers without Authorization and account) of the call OpenClaw would make for this turn, or Down when
-    this can't be sure it is that call."""
+    this can't be sure it is that call. Its prompt_cache_key is the new session's own, as OpenClaw's; run() puts this
+    Machine's key for the turn's purpose in its place (cache_key)."""
     ref = chatgpt_ref(config, model)
     if not ref:
         raise Down('not_chatgpt')
@@ -242,10 +261,13 @@ def _answer(response, deadline, said=None):
     raise ValueError('ended before response.completed')
 
 
-def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time, usage=None):
+def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time, usage=None,
+        purpose=None):
     """One turn's reply text. Raises Down (not sent, or not answered: OpenClaw's path) or help_chat's Unavailable
-    (sent, no whole answer). What an answered turn used goes into the `usage` list (model_service.counted)."""
+    (sent, no whole answer). What an answered turn used goes into the `usage` list (model_service.counted). `purpose`
+    (batch_review, first_pass, ...) picks the turn's prompt_cache_key (cache_key); its session is a new one each turn."""
     body, headers = request(config, text, model, thinking)
+    body['prompt_cache_key'] = cache_key(_token(config), purpose, f"{PROVIDER}/{body['model']}")
     found = credential(config, now)
     headers['Authorization'] = f'Bearer {found["access_token"]}'
     if not found.get('account_id'):

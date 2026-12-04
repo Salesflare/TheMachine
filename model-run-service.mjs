@@ -41,6 +41,8 @@ export function request(input) {
 // The Gateway call `openclaw infer model run --gateway` makes for this request: [params, client options]. A model
 // override goes as the backend client with the admin scope, as the CLI sends it; otherwise as the CLI.
 export function call(req) {
+  // Always a new session: OpenClaw derives the turn's prompt cache key from it, and the `agent` call takes no key of
+  // its own; a session used again could carry an earlier turn's history into this one (model_service.run, purpose).
   const sessionId = `model-run-${randomUUID()}`;
   const params = {
     agentId: 'main', sessionId, sessionKey: `agent:main:explicit:${sessionId}`, message: req.prompt,

@@ -4,8 +4,8 @@ batch with its context and answers in a fixed JSON shape, instead of an agent tu
 The rules are the review's own (machine/prompts/review.py: what a promise is, whose work it is, who does a step, what a
 fact may say), worded for an answer instead of tool calls. The answer goes through the same actions an agent turn
 calls (suggest, promise, looks_handled, remember_fact, handoff_on_it, finish_analysis), so every check, dedupe and save
-is the one place it always was. Fixed text first (instructions), then what changes slowly, then this batch: a cached
-prefix ends at the first byte that differs."""
+is the one place it always was. Fixed text first (instructions), then what changes slowly, then what a claim's calls
+share, then this batch: a cached prefix ends at the first byte that differs."""
 import json
 
 import i18n
@@ -75,21 +75,22 @@ Every message id of the batch is reviewed unless you put it in defer: defer only
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
                  handoffs='', teammates='', first_look=False, list_rule=True):
     """One call's prompt: the fixed rules, what changes slowly (accounts, language, sources, facts, what the owner did
-    with to-dos, open promises), then this batch (its context from the claim, status and the messages)."""
+    with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs, teammates, its
+    context and status), then what is this call's own (the meeting notes rule, the messages)."""
     slow = (f'\n\nAccounts: {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources
             + (f'\n\nFacts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):\n{facts}' if facts else '')
             + (f'\n\nWhat the owner did with to-dos in the last 30 days. Avoid kinds they dismissed or kept snoozing, follow their notes:\n{preferences}' if preferences else '')
             + (f'\n\nOpen promises (the owner\'s and those made to them), with their id:\n{promises}' if promises else '')
             + ('\n\n' + batch_facts if batch_facts else ''))
-    rules = []
+    rules = []  # the same for every call of a claim
     if first_look:
         rules.append('This is the owner\'s first look at their past week: also add read, every message of the batch in one of '
                      + ', '.join(READ_GROUPS) + ', judged by what it is, never by words in it. Never make a to-do to have something to show.')
     elif list_rule:
         rules.append('List mail (list: true, or list_unsubscribe in its metadata) about the owner\'s own dealings with a service (a receipt, '
                      'an order or payment, an invoice, their account): add it to read notifications.')
-    if any(v.get('kind') in MEETING_RECORDS or v.get('meeting') for v in views if isinstance(v, dict)):
-        rules.append(MEETING_RULE)
+    # this call's own: after status, so a claim's calls with and without it share the prefix up to there
+    meeting = any(v.get('kind') in MEETING_RECORDS or v.get('meeting') for v in views if isinstance(v, dict))
     if notes:
         rules.append('Notes the owner wrote on to-dos, not kept as a fact yet (facts rule above):\n' + notes)
     if handoffs:
@@ -100,7 +101,8 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
         rules.append(teammates)
     context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders') if claim.get(k)}
     batch = ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
-        + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
+        + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
+        + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
     return instructions() + slow + batch
 
 

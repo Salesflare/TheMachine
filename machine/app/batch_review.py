@@ -282,7 +282,8 @@ class BatchReviewApp:
                 raise TimeUp  # never shown: batch_round releases the batch or stops its follow-ups
             if given:
                 return given(text)
-            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)), usage=used)
+            return model_service.run(self.config, text, model[0], model[1], timeout=min(CALL_TIMEOUT, int(left)), usage=used,
+                                     purpose='batch_review')
         return model_reply.ask(turn, prompt, model_reply.read)
 
     def batch_review(self, run, request, memory, parts, extras=''):

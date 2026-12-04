@@ -124,7 +124,7 @@ class BatchedReview(unittest.TestCase):
         """model_service.run as the helper answers: each reply (text or an error) with what its call used (fake counts)."""
         replies = list(replies)
 
-        def run(config, text, model, thinking, timeout=None, usage=None):
+        def run(config, text, model, thinking, timeout=None, usage=None, purpose=None):
             reply, spent = replies.pop(0)
             if spent and usage is not None:
                 usage.append(spent)
@@ -350,6 +350,39 @@ class BatchedReview(unittest.TestCase):
         self.assertIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message', 'meeting': {'id': 'x'}}], {}, {}))
         self.assertNotIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {}, {}))
 
+    def test_a_claims_calls_share_the_prefix_through_status_with_the_same_parts(self):
+        """The meeting notes rule, the one rule that changes between a claim's calls, comes after the claim's context and
+        status, so calls with and without it share the cached prefix up to there. The same parts as before, only that
+        one moved: before, it came right after the list mail rule."""
+        claim = {'projects': {'Launch': [1]}, 'senders': {'sam@example.org': {'name': 'Sam'}}, 'open_todos_here': [{'id': 's1'}]}
+        status = {'open': [{'suggestion_id': 's1', 'title': 'Send the deck'}]}
+        parts = dict(preferences='- kept', facts='- a fact', promises='- p1', notes='- a note', handoffs='- a handoff',
+                     teammates='Teammates: Sam')
+        meeting = [{'id': 1, 'kind': 'meeting.notes', 'body': 'Next steps'}]
+        mail = [{'id': 2, 'kind': 'gmail.message', 'body': 'Hi'}]
+        new = prompts.batch_prompt(['work'], meeting, status, claim, **parts)
+        other = prompts.batch_prompt(['work'], mail, status, claim, **parts)
+        self.assertNotIn(prompts.MEETING_RULE, other)
+        list_rule = next(p for p in other.split('\n\n') if p.startswith('List mail'))
+        before = other.replace(list_rule, list_rule + '\n\n' + prompts.MEETING_RULE, 1).replace(
+            '\n\nThe batch (1 messages): ' + prompts.encoded(mail), '\n\nThe batch (1 messages): ' + prompts.encoded(meeting))
+        self.assertEqual(sorted(new.split('\n\n')), sorted(before.split('\n\n')))  # the same parts, the same text
+        self.assertNotEqual(new, before)
+        self.assertEqual(len(new), len(before))
+        at = {name: new.index(text) for name, text in (('status', '\n\nStatus (the owner'), ('meeting', prompts.MEETING_RULE),
+                                                        ('batch', '\n\nThe batch ('), ('context', '\n\nContext for this batch'),
+                                                        ('notes', '- a note'), ('teammates', 'Teammates: Sam'))}
+        self.assertLess(at['notes'], at['teammates'])
+        self.assertLess(at['teammates'], at['context'])
+        self.assertLess(at['context'], at['status'])
+        self.assertLess(at['status'], at['meeting'])
+        self.assertLess(at['meeting'], at['batch'])
+        shared = other[:other.index('\n\nThe batch (')]  # everything up to the batch, status included
+        self.assertTrue(new.startswith(shared))
+        first_look = prompts.batch_prompt(['work'], meeting, status, claim, first_look=True, **parts)
+        self.assertLess(first_look.index('first look'), first_look.index('\n\nStatus (the owner'))
+        self.assertLess(first_look.index('\n\nStatus (the owner'), first_look.index(prompts.MEETING_RULE))
+
     def test_a_role_a_message_shows_is_set_in_the_graph(self):
         import graph
         ids = self.commit(message('one', 'Your tax return', 'Here is your draft return.\n\nAnn Lee, accountant at Lee & Co', sender='Ann Lee <ann@lee.example>'))
@@ -437,15 +470,15 @@ class BatchedReview(unittest.TestCase):
         ids = self.commit(message('one', 'A', 'a'))
         timeouts = []
 
-        def run(config, text, model, thinking, timeout=None, usage=None):
-            timeouts.append(timeout)
+        def run(config, text, model, thinking, timeout=None, usage=None, purpose=None):
+            timeouts.append((timeout, purpose))  # one purpose for every call: one prompt cache key (model_direct.cache_key)
             return json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Nothing'}]})
         self.app.batch_turn = None
         start = 1500 - batch_review.FINISH_RESERVE - 40  # 40 s of the run left when the call starts
         with unittest.mock.patch.object(batch_review.model_service, 'run', run), \
                 unittest.mock.patch.object(batch_review, 'clock', self.clock(0, start)):
             self.assertEqual(self.app.review_step(Runner()), 'ok')
-        self.assertEqual(timeouts, [40])
+        self.assertEqual(timeouts, [(40, 'batch_review')])
 
     def test_runs_that_need_lookups_go_to_the_agent_turn(self):
         for key in batch_review.AGENT_PARTS:
