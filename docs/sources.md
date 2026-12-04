@@ -38,6 +38,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `docs` (plugin) | The owner's own Google (broker) or Microsoft sign-in for that address, plus a separate consent for files | `email`, `transport` (borrowed from the mail account), `provider` (`google` or `microsoft`, else from the mail account), `boundary` |
 | `shortcut` (plugin) | Sign in with Shortcut, or a Shortcut API token | `credential` (`workspace` is filled in from the sign-in or token) |
 | `notion` (plugin) | Sign in with Notion, or a Notion internal integration token | `credential` (`workspace_name` and the member are filled in from the sign-in or token), `boundary` |
+| `todoist` (plugin) | Sign in with Todoist (`data:read_write`), or a Todoist API token | `credential` (the member is filled in from the sign-in or token), `boundary` |
 | `linear` (plugin) | Sign in with Linear, or a Linear personal API key | `credential` (`workspace_name` and the member are filled in from the sign-in or key), `boundary` |
 | `rss` (plugin) | none | `url` |
 | `web_page` (plugin) | none: a public https page | `url`, `display_name` (the page, set when you add it), `poll_seconds` (21600; never under an hour) |
