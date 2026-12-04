@@ -276,6 +276,37 @@ class Detection(unittest.TestCase):
         self.assertEqual(detect([started(unit, 100)]), [])
         self.assertEqual(detect([started(unit, 100)], failed={unit})[0]['kind'], 'stays_failed')
 
+    def test_a_service_that_fixed_itself_brings_no_todo_about_its_past_failures(self):
+        unit = 'chat-bridge.service'
+        # a network drop: three failures within a minute, then it reconnected and has run for hours
+        drop = [row for m in (1020, 1019.7, 1019.4) for row in (result(unit, m), restart(unit, m - 0.1))]
+        self.assertEqual(detect(drop, running={unit: ago(1019)}), [])
+        # still failing (not up now, or up only since before its last failure): reported as before
+        [found] = detect(drop)
+        self.assertEqual((found['kind'], found['count'], found['steady']), ('repeated_failures', 3, 1800))
+        [found] = detect(drop, running={unit: ago(1100)})
+        self.assertEqual(found['kind'], 'repeated_failures')
+        # failures spread over the day: up 40 minutes is not long enough when they came hours apart
+        spread = [result(unit, m) for m in (600, 300, 60)]
+        [found] = detect(spread, running={unit: ago(40)})
+        self.assertEqual((found['kind'], found['steady']), ('repeated_failures', 300 * 60))
+        self.assertEqual(s.detect(spread, (), NOW + dt.timedelta(hours=5), uid=UID, running={unit: ago(59)}), [])  # up 5 h since
+        # one short burst, up again just now: quiet; the next read decides if it fails again
+        self.assertEqual(detect([result(unit, m) for m in (12, 11, 10)], running={unit: ago(9)}), [])
+        # a restart loop that stopped and stayed up: quiet too; out of memory keeps its own rule
+        loop = [restart('sync-notes.service', m) for m in (55, 50, 45, 40, 35)]
+        self.assertEqual(detect(loop, running={'sync-notes.service': ago(34)}), [])
+        oom = [result(unit, m, 'oom-kill') for m in (300, 200)]
+        self.assertEqual(detect(oom, running={unit: ago(100)})[0]['kind'], 'out_of_memory')
+
+    def test_steady_is_the_longest_gap_between_failures_at_least_healthy(self):
+        self.assertEqual(s.steady([ago(3), ago(2), ago(1)]), s.HEALTHY)
+        self.assertEqual(s.steady([ago(200), ago(100), ago(90)]), dt.timedelta(minutes=100))
+        self.assertFalse(s.fixed_itself([ago(200), ago(100)], ago(50), NOW))  # up 50 minutes, failures 100 apart
+        self.assertTrue(s.fixed_itself([ago(200), ago(100)], ago(99), NOW + dt.timedelta(minutes=10)))
+        self.assertFalse(s.fixed_itself([], ago(10), NOW))
+        self.assertFalse(s.fixed_itself([ago(5)], None, NOW))
+
     def test_unit_names_read_the_way_the_owner_knows_them(self):
         self.assertEqual(s.unit_name('app-Hyprland-gtk\\x2dlaunch-16f504ee.scope'), 'gtk-launch')
         self.assertEqual(s.unit_name('backup.service'), 'backup')
@@ -331,6 +362,36 @@ class Reading(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         rows = s.read_journal(run=lambda args, **kw: (1, '') if f'MESSAGE_ID={s.STARTED}' in args else (0, '\n'.join(json.dumps(line) for line in fails)))
         self.assertEqual([f['kind'] for f in s.detect(rows, (), NOW, uid=UID)], ['repeated_failures'])
+
+    def test_which_troubled_services_are_up_and_since_when(self):
+        calls = []
+        out = (f'Id=chat-bridge.service\nActiveState=active\nActiveEnterTimestamp=@{int(ago(600).timestamp())}\n\n'
+               'Id=backup.service\nActiveState=failed\nActiveEnterTimestamp=@1\n\n'
+               'Id=notes.service\nActiveState=active\nActiveEnterTimestamp=Thu 2026-11-05 10:00:00 CET\n')
+        run = lambda args, **kw: calls.append(args) or (0, out)
+        up = s.running_since({'chat-bridge.service', 'backup.service', 'notes.service'}, run)
+        self.assertEqual(up, {'chat-bridge.service': ago(600) + dt.timedelta(seconds=1)})  # a time it can't read never counts as fixed
+        self.assertEqual(calls[0][:4], ['systemctl', '--user', 'show', '--timestamp=unix'])
+        self.assertEqual(s.running_since(set(), run), {})
+        self.assertEqual(len(calls), 1)  # nothing to ask: nothing runs
+        self.assertEqual(s.running_since({'chat-bridge.service'}, lambda *a, **k: (1, '')), {})
+        # the scan asks only about services that failed or restarted, and settles with what it found
+        stamp = lambda minutes: str(int(ago(minutes).timestamp() * 1e6))
+        journal = '\n'.join(json.dumps({'__REALTIME_TIMESTAMP': stamp(m), 'MESSAGE_ID': s.RESULT, 'USER_UNIT': 'chat-bridge.service',
+                                        'UNIT_RESULT': 'exit-code'}) for m in (602, 601, 600.5))
+        asked = []
+
+        def system(args, timeout=None, env=None):
+            if args[0] == 'journalctl':
+                return 0, journal if f'MESSAGE_ID={s.RESULT}' in args else ''
+            if args[:3] == ['systemctl', '--user', 'show'] and '--timestamp=unix' in args:
+                asked.append(args[-1])
+                return 0, out
+            return 0, ''
+        with mock.patch.object(s, 'supported', return_value=(True, '')), mock.patch.object(s, 'omarchy', return_value=False):
+            scanned = s.scan(run=system, now=NOW, which=lambda name: None)
+        self.assertEqual(asked, ['chat-bridge.service'])
+        self.assertEqual((scanned['findings'], scanned['running']), ([], {'chat-bridge.service': ago(600) + dt.timedelta(seconds=1)}))
 
     def test_coredumpctl_list_is_read_when_the_journal_has_no_crashes(self):
         listed = [{'pid': 7, 'uid': 1000, 'sig': 6, 'exe': '/usr/bin/notes-app', 'time': int(NOW.timestamp() * 1e6)}]
@@ -492,6 +553,40 @@ class ToDos(unittest.TestCase):
         self.assertEqual({t['title']: t['status'] for t in self.todos()}['backup stopped after failing to start'], 'completed')
         self.assertIsNone(s.failed_units(run=lambda *a, **k: (1, ''), unknown=None))
         self.assertEqual(s.failed_units(run=lambda *a, **k: (0, 'backup.service loaded failed failed Backup\n')), {'backup.service'})
+
+    def test_a_todo_about_past_failures_closes_once_the_unit_has_run_fine_since(self):
+        real = dt.datetime.now(dt.timezone.utc)
+        last = real - dt.timedelta(hours=2)
+        made = [self.finding('repeated_failures', 'bridge', last_at=last.isoformat(), steady=1800),
+                self.finding('crash_loop', 'sync', last_at=last.isoformat()),  # an older to-do: no steady of its own
+                self.finding('repeated_failures', 'busy', last_at=last.isoformat(), steady=1800),
+                self.finding('repeated_failures', 'spread', last_at=last.isoformat(), steady=4 * 3600)]
+        self.assertEqual(self.store.system_log_cards(GATEWAY['id'], made, per_day=10), 4)
+        ids = {t['title'].split()[0]: t['id'] for t in self.todos()}
+        with self.store.connect() as db:  # the owner is chatting in one of them
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                       (ids['busy'], 'd1', 'j1', 'done', real.isoformat(), real.isoformat()))
+        up = {u: last + dt.timedelta(minutes=1) for u in ('bridge.service', 'sync.service', 'busy.service', 'spread.service')}
+        self.assertEqual(self.store.settle_system_log_cards(set(), None), [])  # no reading: nothing closes
+        self.assertEqual(self.store.settle_system_log_cards(set(), {'bridge.service': real - dt.timedelta(minutes=10)}), [])  # up 10 minutes
+        self.assertEqual(self.store.settle_system_log_cards(set(), {'bridge.service': last - dt.timedelta(minutes=1)}), [])  # failed since
+        closed = self.store.settle_system_log_cards(set(), up)
+        self.assertEqual(sorted(closed), sorted([ids['bridge'], ids['sync']]))
+        status = {t['title'].split()[0]: t['status'] for t in self.todos()}
+        self.assertEqual(status, {'bridge': 'completed', 'sync': 'completed', 'busy': 'pending', 'spread': 'pending'})
+        with self.store.connect() as db:
+            note = db.execute("SELECT feedback FROM decisions WHERE suggestion_id=?", (ids['bridge'],)).fetchone()[0]
+        self.assertEqual(note, 'Running fine again.')
+        # the gateway source passes what the scan found
+        class NoJournal:
+            def read(self, cursor=None, since=None):
+                return []
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET updated_at=? WHERE suggestion_id=?", ((real - dt.timedelta(hours=1)).isoformat(), ids['busy']))
+        scan = lambda: {'supported': True, 'findings': [], 'failed': set(), 'running': up}
+        with mock.patch('machine.sources.gateway.GatewayJournal', return_value=NoJournal()):
+            a.sync_gateway(self.store, self.config, GATEWAY, scan_logs=scan)
+        self.assertEqual({t['title'].split()[0]: t['status'] for t in self.todos()}['busy'], 'completed')
 
     def test_a_bridge_the_nightly_update_could_not_put_in_becomes_one_todo_and_closes_once_in(self):
         from machine import bridge_wait

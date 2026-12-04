@@ -17,7 +17,7 @@ It reads which service stopped, how it ended and which program crashed. Never wh
 
 A service that keeps restarting, one that failed several times in a day or stays down, one that ran out of memory, and a program that crashed. On Omarchy also a Hyprland or bar crash, and errors in your Hyprland settings.
 
-A single restart or a single failed run is normal and stays quiet. So does a service that failed a few times and then ran fine again, and a failed service nothing asks to run: one that isn't enabled and that no other service or timer starts.
+A single restart or a single failed run is normal and stays quiet. So does a service that failed a few times and then ran fine again, like one that dropped with your network and came back, and a failed service nothing asks to run: one that isn't enabled and that no other service or timer starts.
 
 Browsers that tests and agents drive (headless, Playwright, Puppeteer, CI) stay quiet, and so does a program that stops while its service is being stopped or restarted. So do developer runs: what a coding agent runs, tests, and programs run from a temporary or cache folder. A program that crashes again and again makes one to-do that says how often and when.
 
@@ -29,7 +29,7 @@ A to-do that says what happened in plain words, why it matters and what you can 
 
 When there is a safe fix, the to-do has Do it. For a service of yours that stays down it starts it again, and on Omarchy it brings the bar back. Do it runs only that command, and the result shows in the to-do's chat. It never touches The Machine's own services or the OpenClaw Gateway.
 
-The same problem brings at most one to-do every two weeks, and never while its to-do is still open. At most two new ones a day. A to-do about a service that is down closes by itself once it runs again or is cleared.
+The same problem brings at most one to-do every two weeks, and never while its to-do is still open. At most two new ones a day. A to-do about a service that is down closes by itself once it runs again or is cleared. One about a service that kept failing or restarting closes by itself once it has run fine for 30 minutes, unless you're chatting in it.
 
 ## In a terminal
 
