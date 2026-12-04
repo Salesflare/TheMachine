@@ -74,12 +74,18 @@ BATCH_FAILS = 2      # batched runs in a row that failed on one claim: that clai
 clock = time.monotonic
 
 
+class Unread(ValueError):
+    """A message's body is too long to read whole in a batched run: the run ends with an error, the next is an agent turn."""
+
+
 class TimeUp(ValueError):
     """The run's deadline came before a call could start."""
 
 
 class TooLong(ValueError):
     """A call's prompt would pass PROMPT_CHARS: the run ends with an error and the next one is an agent turn."""
+
+
 # What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
 AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped')
 # Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
@@ -346,6 +352,9 @@ class BatchReviewApp:
             if isinstance(error, NotFinished):  # a finish still refused after its told-back round: handed over as meant
                 LOG.info('batch review handed over: finish still refused')
                 return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
+            if isinstance(error, Unread):  # a body only an agent turn reads whole: handed over as meant
+                LOG.info('batch review handed over: body too long to read whole')
+                return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
             kind = type(error).__name__
             inner, step = failed_at(error)
             LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
@@ -380,14 +389,18 @@ class BatchReviewApp:
                 views += got.get('events') or []
                 offset = got.get('next_row_offset')
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
-        self.batch_whole_bodies(views, accounts)
+        unread, never = self.batch_whole_bodies(views, accounts)
+        if never:
+            raise Unread('body_unread')  # only an agent turn reads it: the next run is one
         status = self.action('status', {'_review_session': session})
         answers = Answers(used)
+        answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
+        ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
+        views = [v for v in views if v.get('id') not in unread]
         first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
-        ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         room = PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context))  # for messages, in every call
         if room < MIN_ROOM:
             raise TooLong(f'room={room}')
@@ -561,17 +574,39 @@ class BatchReviewApp:
             return []
 
     def batch_whole_bodies(self, views, accounts):
-        """The rest of clipped bodies, read with events as an agent turn does, within CLIPPED_CHARS for the claim."""
-        room = CLIPPED_CHARS
+        """The rest of clipped bodies, read with events page by page (body_offset) as an agent turn does, within
+        CLIPPED_CHARS for the claim: (the ids of those still not read whole for want of room, whether one can't be read
+        whole here at all: longer than CLIPPED_CHARS, or a read failed)."""
+        room, unread, never = CLIPPED_CHARS, set(), False
         for view in views:
-            if not view.get('body_clipped') or room <= 0 or not isinstance(view.get('id'), int):
+            if not view.get('body_clipped') or not isinstance(view.get('id'), int):
                 continue
-            try:
-                found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']]}).get('events') or []
-            except ValueError:
-                continue
-            body = found[0].get('body') if found and isinstance(found[0].get('body'), str) else ''
-            if len(body) > len(str(view.get('body') or '')):
-                view['body'] = body[:room]
-                room -= len(view['body'])
-                view['body_clipped'] = bool(found[0].get('body_clipped')) or len(body) > len(view['body'])
+            body, offset, whole, start = '', 0, False, room
+            while room > 0:
+                try:
+                    found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']], 'body_offset': offset}).get('events') or []
+                except ValueError:
+                    never = True
+                    break
+                piece = found[0].get('body') if found and isinstance(found[0].get('body'), str) else ''
+                if not piece or len(piece) > room:
+                    never = never or not piece
+                    break
+                body, room = body + piece, room - len(piece)
+                more = found[0].get('body_next_offset') if found[0].get('body_clipped') else None
+                if more is None:
+                    whole = True
+                    break
+                if more != offset + len(piece):
+                    never = True
+                    break
+                offset = more
+            if whole:
+                view.update(body=body, body_clipped=False)
+                for key in ('body_offset', 'body_next_offset', 'body_matched'):
+                    view.pop(key, None)
+            else:
+                room = start  # what it read of it is not shown: the room goes to the next
+                unread.add(view['id'])
+                never = never or int(view.get('body_chars') or 0) > CLIPPED_CHARS
+        return unread, never

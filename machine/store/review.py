@@ -487,10 +487,10 @@ ASKED = ("SELECT identifier FROM {table} o WHERE asked_at>? AND (o.run_id IS NUL
          "EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=o.run_id AND r.status='ok') OR "
          "EXISTS(SELECT 1 FROM analyses a WHERE a.owner_run=o.run_id AND a.status='complete'))))")
 ROLE_ASKED, ORG_ASKED = ASKED.format(table='graph_role_asks'), ASKED.format(table='graph_org_asks')
-# What one roles run asks at most (role_backlog_text): its people (on open cards first, then the strongest),
-# organizations, roles that may be out of date and people with no organization. Runs go every ROLES_BACKLOG_HOURS,
+# What one roles run asks at most (role_backlog_text): the strongest people (never those on open cards: reviews ask
+# about them), organizations, roles that may be out of date and people with no organization. Runs go every ROLES_BACKLOG_HOURS,
 # sooner after a full one (App.roles_backlog_step): four a day ask more than reviews did (2026-12, measured).
-ROLE_BACKLOG = {'people': 10, 'strongest': True, 'orgs': 4, 'stale': 3, 'no_org': 5}
+ROLE_BACKLOG = {'people': 10, 'strongest': True, 'cards': False, 'orgs': 4, 'stale': 3, 'no_org': 5}
 
 
 REPLY_KINDS = ('gmail.message', 'ms_graph.message', 'slack.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'linkedin.message')
@@ -1289,14 +1289,15 @@ class ReviewStore:
             return self.role_lines(db, run_id, people=limit)  # people on open cards only
 
     def role_backlog_text(self, db, run_id, counts=None):
-        """What a roles run asks, a few times a day (App.roles_backlog_step): the people on open cards no review asked
-        about yet, then the strongest with no role yet; organizations with none; a review's roles that may be out of
+        """What a roles run asks, a few times a day (App.roles_backlog_step): the strongest people with no role yet,
+        never anyone on an open card (a review asks about them, role_text); organizations with none; a review's roles that may be out of
         date; where people work; and the owner's past corrections. Each is asked again after 30 days at most."""
         return self.role_lines(db, run_id, counts=counts, **ROLE_BACKLOG)
 
-    def role_lines(self, db, run_id, people=0, strongest=False, orgs=0, stale=0, no_org=0, counts=None):
+    def role_lines(self, db, run_id, people=0, strongest=False, orgs=0, stale=0, no_org=0, counts=None, cards=True):
         """The roles block for one run (a review or a roles run), each one it names recorded as asked by it; counts
-        (a dict, when given) gets how many of each it names."""
+        (a dict, when given) gets how many of each it names. cards: people on open cards first (a review); without
+        (the roles run), never anyone on an open card, so its asks never keep a review from asking about them."""
         since = (timeutil.clock() - dt.timedelta(days=30)).isoformat()
         line = lambda r, info: (f"- {r['name']} (node_id {r['id']}; {graph.closeness(r['strength'])}; the owner wrote on {info.get('wrote', 0)} days, "
                                 f"they on {info.get('heard', 0)}, met on {info.get('met', 0)}" + (f"; hints: {', '.join(info['hints'])}" if info.get('hints') else '')
@@ -1309,9 +1310,11 @@ class ReviewStore:
         on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "
                               f"JOIN graph_nodes n ON n.id=g.node_id WHERE s.status IN ({marks}) AND n.kind='person' AND n.strength>=0.1 "
                               f"AND json_extract(n.info,'$.role') IS NULL AND coalesce(json_extract(n.info,'$.role_by'),'')!='owner' {asked} ORDER BY n.strength DESC LIMIT ?",
-                              (*graph.OPEN_CARD, since, run_id, people)).fetchall()
+                              (*graph.OPEN_CARD, since, run_id, people)).fetchall() if cards else []
+        off_cards = '' if cards else (f"AND n.id NOT IN (SELECT g.node_id FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g "
+                                      f"ON g.event_id=j.value AND g.direct=1 WHERE s.status IN ({marks}))")
         strong = db.execute(f"SELECT * FROM graph_nodes n WHERE kind='person' AND {live('n')}>=0.5 AND json_extract(info,'$.role') IS NULL AND coalesce(json_extract(info,'$.role_by'),'')!='owner' {asked} "
-                            f'ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, people)).fetchall() if strongest else []
+                            f'{off_cards} ORDER BY {live("n")} DESC LIMIT ?', (since, run_id, *(() if cards else graph.OPEN_CARD), people)).fetchall() if strongest else []
         named = list({r['id']: r for r in on_cards + strong}.values())[:people]
         # An organization is asked again as soon as one of its people got a role after the last ask,
         # or when the last ask didn't show its people with their roles yet.

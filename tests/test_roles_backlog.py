@@ -44,6 +44,7 @@ class RolesBacklog(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET strength=1 WHERE kind IN ('person','org')")
             db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_card_shown',?,'{}')", (tg.NOW.isoformat(),))  # the first look is done
+            db.execute('UPDATE events SET analyzed_version=version')  # reviewed: no review is due
         self.store.suggest('k', 'Answer Kim', 'Kim asked.', [self.kim])  # Kim is on an open card
 
     def asked(self, run_id, table='graph_role_asks'):
@@ -76,6 +77,35 @@ class RolesBacklog(unittest.TestCase):
         self.assertTrue(batch_fits({'roles': text}))
         prompt = machine_prompts_review.review_prompt('r', ['work'], roles='- Kim')
         self.assertIn(machine_prompts_review.ROLES_STEP + '\n- Kim', prompt)  # the review's text, as it was
+
+    def test_the_roles_run_never_takes_people_on_open_cards_so_a_review_still_asks_about_them(self):
+        with patch.dict(machine_store_review.ROLE_BACKLOG, people=1):
+            run_id = self.step()  # Kim is the strongest of all, and on an open card
+        self.assertNotIn('email:kim@client.com', self.asked(run_id))
+        self.assertIn('email:kim@client.com', self.store.role_text('r1'))  # the review asks, as before
+
+    def test_it_waits_while_a_review_runs_or_is_due_and_never_holds_the_review_worker(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at) VALUES('rv','running',?,?)", (tg.NOW.isoformat(), tg.NOW.isoformat()))
+        self.assertIsNone(self.step())  # never started while a review runs
+        with self.store.connect() as db:
+            db.execute("UPDATE review_runs SET status='ok',finished_at=? WHERE run_id='rv'", (tg.at(0, 1),))
+        run_id = self.step(hours=1)
+        self.assertTrue(run_id)
+        self.assertEqual(self.app.background_at, 0)  # its start never puts off other profile work
+        with self.store.connect() as db:  # a full batch waits for review: the poll and the stop wait for it
+            db.execute('UPDATE events SET analyzed_version=0')
+            db.execute("UPDATE events SET version=1 WHERE analyzed_version=0")
+            db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,kind) VALUES('imp','starting',?,?,'import')", (tg.NOW.isoformat(), tg.NOW.isoformat()))
+        with patch.dict(self.app.config['review_worker'], min_signals=1), pinned(tg.NOW + dt.timedelta(hours=2)):
+            self.assertTrue(self.app.review_comes_first())
+            runner = Runner()
+            self.app.roles_backlog_yield(runner)
+            self.assertEqual(runner.requests, [])  # no stop, no poll on the review worker while a review is due
+            with self.store.connect() as db:
+                db.execute("UPDATE profile_runs SET status='error' WHERE run_id='imp'")
+            self.assertIsNone(self.app.profile_step(runner))
+            self.assertEqual(runner.requests, [])
 
     def test_the_roles_run_asks_the_rest_and_applies_through_the_graph_path(self):
         with self.store.connect() as db:  # the owner's word on Ann, and a lookalike sender: neither is asked

@@ -40,6 +40,7 @@ FIRST_PROFILE_TRIES, FIRST_PROFILE_RETRY_SECONDS = 3, 6 * 3600
 ROLES_BACKLOG_HOURS, ROLES_BACKLOG_SOON_HOURS, ROLES_BACKLOG_LATE_HOURS = 6, 1, 12
 ROLES_BACKLOG_CHECK_SECONDS = 3600  # how often it looks again when there was nobody to ask
 ROLES_BACKLOG_RETRY_SECONDS = 600   # and after its turn could not start (the Gateway away or busy)
+REVIEW_SOON_SECONDS = 120  # a review due this soon goes before a roles run's start, poll or stop
 PROFILE_PROBE_SECONDS = 120  # a roles run this old is past the Gateway's queue (REVIEW_PROBE_SECONDS)
 
 
@@ -177,8 +178,8 @@ class ProfileApp:
             run = db.execute("SELECT * FROM profile_runs WHERE status IN ('starting','running') AND NOT (kind='roles_backlog' AND status='starting') "
                              "ORDER BY status='running' DESC,coalesce(auto,0),started_at LIMIT 1").fetchone()
             ready = run and run['status'] == 'starting' and (not run['auto'] or self.store.first_magic_done(db))
-        if not run:
-            return None
+        if not run or (run['kind'] == 'roles_backlog' and self.review_comes_first()):
+            return None  # a roles run's poll waits while a review runs or is due: it never holds the review worker
         run, stamp = dict(run), dt.datetime.fromisoformat(now())
         if run['status'] == 'starting':
             # One usage check before every background turn (model_budget); The Machine's own turns (profile, voices, roles,
@@ -408,7 +409,8 @@ class ProfileApp:
         if hours is not None and hours < (ROLES_BACKLOG_SOON_HOURS if full else ROLES_BACKLOG_HOURS):
             return None
         gap = BACKGROUND_GAP_SECONDS * (1 if hours is None or hours >= ROLES_BACKLOG_LATE_HOURS else 2)
-        if time.time() - getattr(self, 'background_at', 0) < gap or self.own_turn_waits() or self.background_pause(job='roles-backlog'):
+        if time.time() - getattr(self, 'background_at', 0) < gap or self.own_turn_waits() or self.review_comes_first() or \
+                self.background_pause(job='roles-backlog'):
             return None
         run_id, started, counts = uuid.uuid4().hex, now(), {}
         with self.store.connect() as db:
@@ -433,9 +435,22 @@ class ProfileApp:
                 LOG.info('roles backlog not started status=%s', receipt.get('status'))
                 return None
             db.execute("UPDATE profile_runs SET status='running',updated_at=? WHERE run_id=?", (now(), run_id))
-        self.background_started()
         LOG.info('roles backlog run people=%s orgs=%s stale=%s no_org=%s', counts.get('people'), counts.get('orgs'), counts.get('stale'), counts.get('no_org'))
         return {'run_id': run_id, **counts}
+
+    def review_comes_first(self):
+        """A review runs or is due within REVIEW_SOON_SECONDS: the roles run's start, poll and stop wait for a later
+        round, so they never hold the review worker (one thread for reviews and these turns). Unknown: it waits too."""
+        try:
+            with self.store.connect() as db:
+                if db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone():
+                    return True
+                queue = self.review_queue(db)
+        except Exception as error:  # noqa: BLE001 (it only decides whether the roles run waits)
+            LOG.info('roles backlog review check error=%s', type(error).__name__)
+            return True
+        starts = queue and queue.get('starts_at')
+        return bool(starts) and dt.datetime.fromisoformat(starts) <= dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=REVIEW_SOON_SECONDS)
 
     def roles_backlog_yield(self, runner):
         """A roles run gives way to a turn the owner started (a CSV import's check, Find my skills, `assistant profile`):
@@ -444,7 +459,7 @@ class ProfileApp:
             if not db.execute("SELECT 1 FROM profile_runs WHERE status='starting' AND coalesce(auto,0)=0 LIMIT 1").fetchone():
                 return None
             run = db.execute("SELECT run_id FROM profile_runs WHERE kind='roles_backlog' AND status='running' LIMIT 1").fetchone()
-        if not run:
+        if not run or self.review_comes_first():  # the stop waits while a review runs or is due
             return None
         try:
             runner({'kind': 'profile', 'job_id': run['run_id'], 'action': 'stop'})
