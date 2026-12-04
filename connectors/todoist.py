@@ -7,7 +7,18 @@ What comes in, from Todoist's Sync API (POST /api/v1/sync, incremental with its 
   (machine/app/task_sync.py) as the owner's own to-do, with their title and due date. Done in Todoist closes that to-do,
   with Undo, and the rest of what they do there follows (Store.follow_tasks).
 - Left out: tasks in shared projects (other people write there), tasks someone else added, and every task The Machine
-  made itself (its `machine` label, or its own project): never brought in as the owner's work.
+  made itself (its `machine` label, or its own project): never brought in as the owner's work. Its own copies are
+  read back only to follow them (done, renamed, deleted there).
+
+What goes out (write, after each read, while the connection's Can do things is on; task_sync.py chooses):
+- A copy of each new open to-do whose area is known for sure to be the connection's (Work or Personal; with two
+  Todoist connections there, the oldest), in a project "The Machine" it makes once (the Inbox on a plan with no room
+  for another project, or once that project is shared), labeled `machine`, its due date, and links to the to-do and
+  its chat as the description: nothing the to-do's messages say. Each goes out once: task_links holds its uuid first
+  (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again safely.
+- A to-do closed here since writing was on, done or Not needed, closes its task there (item_close), the owner's own
+  too; Undo here opens it again (item_uncomplete). Nothing is deleted there. A task moved to a shared project or given
+  to someone else ends its tie: nothing is written to it again.
 
 Two ways in:
 - Sign in with Todoist (the usual one): The Machine's OAuth app, through the hosting control plane, which exchanges the
@@ -22,9 +33,10 @@ Two ways in:
 
 Scope: data:read_write (Todoist's narrowest for reading tasks and adding The Machine's own); never the delete scopes.
 
-Abilities (abilities.py): Brings in signals is the sync. Nothing is written to Todoist yet."""
+Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
 import datetime as dt
+import hashlib
 import http.client
 import json
 import os
@@ -34,10 +46,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
+import abilities
 from machine import kinds as kind_rows
+from machine.dashboard_link import dashboard_link
 from machine.credentials import vault
 import task_sync
+from timeutil import local_tz
+import todo_areas
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'todoist'}  # machine/kinds.py says
 VIEWS = {kind: 'card' for kind in KINDS}
@@ -45,7 +62,7 @@ APP = 'Todoist'
 TOKEN_URL = 'https://app.todoist.com/app/settings/integrations/developer'
 SETUP = {
     'label': 'Todoist',
-    'what': 'Your tasks become to-dos. Done in Todoist is done here too.',
+    'what': 'Tasks and to-dos sync both ways, Done included.',
     'account': {'id': 'todoist', 'service': 'todoist', 'transport': 'api', 'boundary': 'personal', 'credential': 'todoist',
                 'poll_seconds': 300},
     # Sign in with Todoist answers this same prompt with its sign-in (JSON); pasting an API token is the fallback.
@@ -326,8 +343,9 @@ def theirs(item, owner, projects):
     return LABEL not in [str(x).casefold() for x in item.get('labels') or ()]
 
 
-def task_event(account, item, project, now):
-    """The todoist.task event of one task (deleted: gone at Todoist, its words not kept). now: when it was read."""
+def task_event(account, item, project, now, copy=False):
+    """The todoist.task event of one task (deleted: gone at Todoist, its words not kept). now: when it was read. copy:
+    one The Machine made (never brought in as the owner's)."""
     day, when, recurring = due_of(item)
     gone = bool(item.get('is_deleted'))
     at = stamp(item.get('completed_at') if item.get('checked') else None) or stamp(item.get('updated_at')) or stamp(item.get('added_at'))
@@ -338,6 +356,8 @@ def task_event(account, item, project, now):
             'source_url': 'https://app.todoist.com/app/task/' + str(item['id'])}
     if item.get('parent_id'):
         meta['parent_id'] = str(item['parent_id'])
+    if copy:
+        meta['machine'] = True
     return {'account_id': account['id'], 'source_id': 'task:' + str(item['id']), 'kind': 'todoist.task',
             'occurred_at': (at or now).isoformat(), 'title': oneline(item.get('content'), 500) or 'Todoist task',
             'body': clip(item.get('description')), 'metadata': meta, 'deleted': gone, 'reviewed': True, **({'gone': 'deleted'} if gone else {})}
@@ -355,16 +375,29 @@ def sync(store, config, account, helpers):
     # the owner's tasks brought in before (their events): a later delete reaches them
     with store.connect() as db:
         known = task_sync.stored(db, 'todoist', account['id'], [i['id'] for i in items if not theirs(i, owner, projects)])
+        links = task_sync.linked(db, 'todoist', account['id'])
+        for item in items:  # moved to a shared project or given to someone else: the tie ends, nothing is written to it again
+            if str(item['id']) in links and not item.get('is_deleted') and not writable(item, owner, projects):
+                task_sync.unlink(db, 'todoist', account['id'], str(item['id']), at=stamp(helpers.now()).isoformat())
+                links.pop(str(item['id']))
+        copies = {k for k, link in links.items() if link['origin'] == 'machine'}
     events, now = [], stamp(helpers.now())
     for item in items:
         tid = str(item['id'])
         if theirs(item, owner, projects):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
+        elif tid in copies and not projects.get(str(item.get('project_id') or ''), {}).get('shared'):
+            events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now, copy=True))
         elif tid in known and item.get('is_deleted'):
             events.append(task_event(account, item, {}, now))
     state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,
                  provider='todoist', writes=[], coverage_complete=True, coverage='Todoist caught up.')
+    writing = abilities.actions_on(account)
+    if writing:  # only what is decided from then on goes out (turned on again: abilities.check keeps when)
+        state.setdefault('writes_since', now.isoformat())
     store.commit_page(account['id'], state, events)
+    if writing and write(source, store, state, projects):
+        store.commit_page(account['id'], state, [], record_sync=False, empty_receipt=False)  # where its copies go, kept
     return {'mode': 'full' if full else 'incremental', 'events': len(events), 'more': False}
 
 
@@ -373,6 +406,129 @@ def check(config, account, helpers):
     Source(config, account, helpers).verify()
 
 
+def forget(config, account):
+    """On disconnect (onboarding.disconnect): its sign-in or token goes, unless another account uses it. Its to-dos
+    stay, and their tasks are no longer followed."""
+    name = account.get('credential')
+    if name and not any(a.get('credential') == name and a.get('id') != account.get('id') for a in config.get('accounts', [])):
+        place = (config.get('credentials') or {}).pop(name, None)
+        if place:
+            Path(place).expanduser().unlink(missing_ok=True)
+
+
 def writes_on(config, account, helpers, source=None):
-    """Nothing is written to Todoist yet."""
+    """No drafts for a run to write to Todoist: what goes there is write's, by itself."""
     return set()
+
+
+# ------------------------------------------------------------------------------------------- The Machine's side
+
+COMMANDS = {'close': 'item_close', 'reopen': 'item_uncomplete'}  # task_sync.to_push's asks, as Sync API commands
+
+
+def writable(item, owner, projects):
+    """Whether The Machine may change a task: not in a shared project, not given to someone else."""
+    return not projects.get(str(item.get('project_id') or ''), {}).get('shared') and item.get('responsible_uid') in (None, '', owner)
+
+
+def write(source, store, state, projects):
+    """One pass of what The Machine says in Todoist (task_sync.to_copy and to_push), through the client that just read
+    it: copies of new to-dos (only from the area's oldest Todoist connection), then closes and reopens, each with its own
+    uuid. Returns how many commands went."""
+    config, account = source.config, source.account
+    when, mine, area = stamp(source.helpers.now()), account['id'], todo_areas.area_of_account(account)
+    at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
+    first = next((a for a in config.get('accounts', []) if a.get('service') == 'todoist' and abilities.actions_on(a) and todo_areas.area_of_account(a) == area), None)
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        if (first or {}).get('id') == mine:
+            copy_since = (dt.datetime.fromisoformat(since) - dt.timedelta(days=task_sync.COPY_DAYS)).isoformat()
+            for sid in task_sync.to_copy(db, area, config.get('accounts', []), copy_since):
+                task_sync.reserve(db, 'todoist', mine, sid, at=at)
+        news = task_sync.pending(db, 'todoist', mine)[:task_sync.COPY_MAX]
+        pushes = []
+        for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since):
+            if projects.get(str(json.loads(link['task_meta'] or '{}').get('project_id') or ''), {}).get('shared'):
+                task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # its project is shared now: never written to
+            else:
+                pushes.append((link, ask, mark))
+    target = destination(source, state, projects) if news else None
+    if target is False:
+        news = []
+    commands = [adding(config, link, target) for link in news]
+    commands += [{'type': COMMANDS[ask], 'uuid': command_id(link['external_id'], mark), 'args': {'id': link['external_id']}} for link, ask, mark in pushes]
+    commands = commands[:100]  # Todoist's most per request: the rest goes next time
+    if not commands:
+        return 0
+    answer = source.call({'commands': json.dumps(commands)})
+    status, mapping = answer.get('sync_status') or {}, answer.get('temp_id_mapping') or {}
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        for link in news:
+            key = link['external_id'][len(task_sync.NEW):]
+            real = str(mapping.get(key) or '')
+            if status.get(key) == 'ok' and TASK_ID.fullmatch(real):
+                task_sync.made(db, 'todoist', mine, key, real, at=at)
+            elif refused(status.get(key)):
+                task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # refused (a plan's task limit): never sent again
+        for link, ask, mark in pushes:
+            result = status.get(command_id(link['external_id'], mark))
+            if result == 'ok' or refused(result):  # a refused one (the task went meanwhile) is not tried again
+                task_sync.mark(db, 'todoist', mine, link['external_id'], mark, at=at)
+    return len(commands)
+
+
+def destination(source, state, projects):
+    """Where copies go: The Machine's own project, made once; the Inbox on a plan with no room for it, or once the owner
+    shared it (None: Todoist's default, the Inbox); False when Todoist can't say now."""
+    own = state.get('project_id')
+    known = projects.get(own) if own else None
+    if known and not known.get('gone'):
+        return None if known.get('shared') else own  # shared: never there, other people read it
+    found = next((k for k, p in projects.items() if p.get('machine') and not p.get('shared') and not p.get('gone')), None)
+    if found:
+        state['project_id'] = found
+        return found
+    if state.get('inbox_only'):
+        return None
+    # the same uuid until it is made (a lost answer makes it once); after the owner deleted it, one from the one before
+    key = command_id(source.account.get('member_id') or source.account['id'], f'project:{own or ""}')
+    answer = source.call({'commands': json.dumps([{'type': 'project_add', 'uuid': key, 'temp_id': key, 'args': {'name': PROJECT}}])})
+    result, real = (answer.get('sync_status') or {}).get(key), str((answer.get('temp_id_mapping') or {}).get(key) or '')
+    if result == 'ok' and TASK_ID.fullmatch(real):
+        state['project_id'] = real
+        projects[real] = {'shared': False, 'inbox': False, 'gone': False, 'machine': True}
+        return real
+    if refused(result):
+        state['inbox_only'] = True  # the plan's project limit: copies go to the Inbox
+        return None
+    return False
+
+
+def adding(config, link, project):
+    """The item_add of one copy: its title, its due date (in the owner's time when it has a time), the `machine` label,
+    and links to the to-do and its chat."""
+    key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
+    args = {'content': oneline(link['title'], 500) or 'To-do', 'labels': [LABEL]}
+    if project:
+        args['project_id'] = project
+    if link['due_at']:
+        with contextlib.suppress(ValueError):
+            args['due'] = {'date': dt.datetime.fromisoformat(link['due_at']).astimezone(local_tz()).strftime('%Y-%m-%dT%H:%M:%S')}
+    if 'due' not in args and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(link['due'] or '')):
+        args['due'] = {'date': link['due']}
+    root = dashboard_link(config)
+    if root:
+        args['description'] = f'[Open in The Machine]({root}#card={sid}) · [Chat]({root}#chat={sid})'
+    return {'type': 'item_add', 'uuid': key, 'temp_id': key, 'args': args}
+
+
+def command_id(task_id, mark):
+    """The uuid of one change to one task: the same change always has the same one, so Todoist runs it once."""
+    return str(uuid.UUID(bytes=hashlib.sha256(f'{task_id}:{mark}'.encode()).digest()[:16], version=4))
+
+
+def refused(result):
+    """A command Todoist turned down for good (an error that isn't a rate limit or a server error): not sent again."""
+    code = result.get('http_code') if isinstance(result, dict) else None
+    return isinstance(result, dict) and not (isinstance(code, int) and (code == 429 or code >= 500))

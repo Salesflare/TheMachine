@@ -37,7 +37,7 @@ ENTRIES = [
      'text': 'Connect Microsoft To Do to bring in your open tasks. When you mark one done there, it closes here too.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'todoist', 'date': '2026-12-04', 'weight': 2, 'title': 'Todoist',
-     'text': 'Connect Todoist and your tasks that are due become to-dos. Done in Todoist is done here too.',
+     'text': 'Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'ai-mark-done', 'date': '2026-12-04', 'weight': 2, 'title': 'Mark to-dos done from ChatGPT or Claude',
      'text': 'With Read & edit, tell ChatGPT or Claude a to-do is done and it marks it done here. The to-do says so, and '

@@ -442,10 +442,12 @@ class CardChatApp:
             if r['source'] == 'linear':  # every issue of it was done in Linear (Store.close_done_linear)
                 owner.append({'kind': 'event', 'text': i18n.t('Done in Linear'), 'choice': 'complete', 'at': at})
                 continue
-            if r['source'] in task_sync.SERVICES:
+            if r['source'] in task_sync.SERVICES:  # its task was done, reopened or (a copy) deleted there (Store.follow_tasks); a rename shows as the title
                 if r['choice'] in ('complete', 'reopen'):
                     name = task_sync.DISPLAY_NAMES[r['source']]
-                    owner.append({'kind': 'event', 'text': i18n.t('Done in {}', name) if r['choice'] == 'complete' else i18n.t('Reopened in {}', name),
+                    said = (i18n.t('Reopened in {}', name) if r['choice'] == 'reopen' else i18n.t('Deleted in {}', name) if r['id'].startswith('task-deleted:')
+                            else i18n.t('Done in {}', name))
+                    owner.append({'kind': 'event', 'text': said,
                                   'choice': r['choice'], 'at': at})
                 continue
             if r['source'] == 'intercom':  # a teammate was assigned the conversation (Store.close_taken_intercom)
