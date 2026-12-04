@@ -243,39 +243,36 @@ def failed_units(run=run_quiet, unknown=frozenset()):
     return {line.split()[0] for line in out.splitlines() if line.split() and line.split()[0].endswith('.service')}
 
 
+def _show_units(units, properties, run, *options):
+    """Read the requested systemd properties, one dict per unit."""
+    if not units:
+        return
+    code, out = run(['systemctl', '--user', 'show', *options, '--property=Id,' + ','.join(properties), '--no-pager', *units])
+    if code != 0:
+        return
+    for block in out.split('\n\n'):
+        props = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+        if props.get('Id') in units:
+            yield props
+
+
 def idle_units(units, run=run_quiet):
     """Of these failed units, the ones nobody asks to run: not enabled (IDLE_STATES) and no other unit wants, needs or
     triggers them. One the owner disabled when another took over its job fails on its own and is not down. A unit
     systemd can't be asked about counts as asked to run."""
-    if not units:
-        return set()
-    code, out = run(['systemctl', '--user', 'show', '--property=Id,UnitFileState,' + ','.join(WANTING), '--no-pager', *sorted(units)])
-    if code != 0:
-        return set()
-    idle = set()
-    for block in out.split('\n\n'):
-        props = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
-        if props.get('Id') in units and props.get('UnitFileState') in IDLE_STATES and not any(props.get(p, '').strip() for p in WANTING):
-            idle.add(props['Id'])
-    return idle
+    return {props['Id'] for props in _show_units(sorted(units or ()), ('UnitFileState', *WANTING), run)
+            if props.get('UnitFileState') in IDLE_STATES and not any(props.get(p, '').strip() for p in WANTING)}
 
 
 def running_since(units, run=run_quiet):
     """Of these units, the ones that are up now, with since when: {unit: datetime}. A unit systemd can't be asked
     about, or whose time it can't read, is left out (so it never counts as fixed)."""
     units = sorted(units)[:MAX_UNITS]
-    if not units:
-        return {}
-    code, out = run(['systemctl', '--user', 'show', '--timestamp=unix', '--property=Id,ActiveState,ActiveEnterTimestamp', '--no-pager', *units])
-    if code != 0:
-        return {}
     up = {}
-    for block in out.split('\n\n'):
-        props = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+    for props in _show_units(units, ('ActiveState', 'ActiveEnterTimestamp'), run, '--timestamp=unix'):
         stamp = props.get('ActiveEnterTimestamp', '')
-        if props.get('Id') in units and props.get('ActiveState') == 'active' and re.fullmatch(r'@\d+', stamp):
-            # whole seconds, cut: the next one, so a start just after a failure is never read as before it
-            up[props['Id']] = dt.datetime.fromtimestamp(int(stamp[1:]) + 1, dt.timezone.utc)
+        if props.get('ActiveState') == 'active' and re.fullmatch(r'@\d+', stamp):
+            up[props['Id']] = dt.datetime.fromtimestamp(int(stamp[1:]), dt.timezone.utc)
     return up
 
 
@@ -289,7 +286,8 @@ def steady(times):
 def fixed_itself(times, since, now):
     """Whether a unit whose failures happened at `times` is up again since `since` and fixed itself: it has run steady()
     since, or its failures were one short burst (a network drop) and it has stayed up since."""
-    if since is None or not times or since < max(times):
+    # systemctl reports the start in whole seconds; compare the last failure at the same precision.
+    if since is None or not times or since < max(times).replace(microsecond=0):
         return False
     return now - since >= steady(times) or max(times) - min(times) <= HEALTHY
 

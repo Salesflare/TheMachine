@@ -178,11 +178,11 @@ class MachineCardsStore:
 
     @staticmethod
     def _ran_steady(meta, last_at, running, stamp):
-        """Whether the unit of a to-do about its past failures is up since after its last failure (last_at) and has run
-        its steady time (the finding's own, else system_logs.HEALTHY) since."""
+        """Whether the unit has been up since the second of its last failure or later and has run its steady time
+        (the finding's own, else system_logs.HEALTHY) since."""
         since = running.get(meta['unit'])
         try:
-            last = dt.datetime.fromisoformat(last_at)
+            last = dt.datetime.fromisoformat(last_at).replace(microsecond=0)
             need = dt.timedelta(seconds=int(meta.get('steady') or system_logs.HEALTHY.total_seconds()))
         except (TypeError, ValueError):
             return False
