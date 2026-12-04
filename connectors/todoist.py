@@ -62,7 +62,7 @@ APP = 'Todoist'
 TOKEN_URL = 'https://app.todoist.com/app/settings/integrations/developer'
 SETUP = {
     'label': 'Todoist',
-    'what': 'Your tasks become to-dos. Done in Todoist is done here too.',
+    'what': 'Tasks and to-dos sync both ways, Done included.',
     'account': {'id': 'todoist', 'service': 'todoist', 'transport': 'api', 'boundary': 'personal', 'credential': 'todoist',
                 'poll_seconds': 300},
     # Sign in with Todoist answers this same prompt with its sign-in (JSON); pasting an API token is the fallback.
@@ -393,10 +393,8 @@ def sync(store, config, account, helpers):
     state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,
                  provider='todoist', writes=[], coverage_complete=True, coverage='Todoist caught up.')
     writing = abilities.actions_on(account)
-    if writing:  # only what is decided from then on goes out: turned off and on again starts anew
+    if writing:  # only what is decided from then on goes out (turned on again: abilities.check keeps when)
         state.setdefault('writes_since', now.isoformat())
-    else:
-        state.pop('writes_since', None)
     store.commit_page(account['id'], state, events)
     if writing and write(source, store, state, projects):
         store.commit_page(account['id'], state, [], record_sync=False, empty_receipt=False)  # where its copies go, kept
@@ -439,7 +437,7 @@ def write(source, store, state, projects):
     uuid. Returns how many commands went."""
     config, account = source.config, source.account
     when, mine, area = stamp(source.helpers.now()), account['id'], todo_areas.area_of_account(account)
-    at, since = when.isoformat(), state['writes_since']
+    at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
     first = next((a for a in config.get('accounts', []) if a.get('service') == 'todoist' and abilities.actions_on(a) and todo_areas.area_of_account(a) == area), None)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -448,7 +446,12 @@ def write(source, store, state, projects):
             for sid in task_sync.to_copy(db, area, config.get('accounts', []), copy_since):
                 task_sync.reserve(db, 'todoist', mine, sid, at=at)
         news = task_sync.pending(db, 'todoist', mine)[:task_sync.COPY_MAX]
-        pushes = task_sync.to_push(db, 'todoist', mine, at, since)
+        pushes = []
+        for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since):
+            if projects.get(str(json.loads(link['task_meta'] or '{}').get('project_id') or ''), {}).get('shared'):
+                task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # its project is shared now: never written to
+            else:
+                pushes.append((link, ask, mark))
     target = destination(source, state, projects) if news else None
     if target is False:
         news = []
@@ -479,19 +482,17 @@ def destination(source, state, projects):
     """Where copies go: The Machine's own project, made once; the Inbox on a plan with no room for it, or once the owner
     shared it (None: Todoist's default, the Inbox); False when Todoist can't say now."""
     own = state.get('project_id')
-    if own and projects.get(own, {'gone': True}).get('gone'):
-        state.pop('project_id', None)  # the owner deleted or archived it: a new one, with a new uuid
-        state['projects_made'] = int(state.get('projects_made') or 0) + 1
-    elif own:
-        return None if projects[own].get('shared') else own  # shared: never there, other people read it
+    known = projects.get(own) if own else None
+    if known and not known.get('gone'):
+        return None if known.get('shared') else own  # shared: never there, other people read it
     found = next((k for k, p in projects.items() if p.get('machine') and not p.get('shared') and not p.get('gone')), None)
     if found:
         state['project_id'] = found
         return found
     if state.get('inbox_only'):
         return None
-    # the same uuid until it is made (a lost answer makes it once), a new one after the owner deleted it
-    key = command_id(source.account.get('member_id') or source.account['id'], f"project:{int(state.get('projects_made') or 0)}")
+    # the same uuid until it is made (a lost answer makes it once); after the owner deleted it, one from the one before
+    key = command_id(source.account.get('member_id') or source.account['id'], f'project:{own or ""}')
     answer = source.call({'commands': json.dumps([{'type': 'project_add', 'uuid': key, 'temp_id': key, 'args': {'name': PROJECT}}])})
     result, real = (answer.get('sync_status') or {}).get(key), str((answer.get('temp_id_mapping') or {}).get(key) or '')
     if result == 'ok' and TASK_ID.fullmatch(real):

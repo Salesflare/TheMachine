@@ -590,6 +590,44 @@ class TodoistTests(unittest.TestCase):
             self.sync()
         self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': 't2'}])
 
+    def test_a_to_do_still_waiting_to_be_placed_stays_out(self):
+        import todo_areas
+        self.new_todo(area_open=[todo_areas.PERSONAL, 'work:example.test'])  # added with no area: the review places it
+        self.sync()
+        self.assertEqual(self.sent('item_add'), [])
+
+    def test_a_project_shared_later_stops_writes_to_its_tasks(self):
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t2']['id']  # in Home
+        home = next(p for p in self.api.projects if p['id'] == 'p-home')
+        home['shared'] = True
+        self.api.new_projects.append(home)  # only the project changed: its tasks aren't listed
+        self.sync()
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.assertEqual(self.sent('item_close'), [])
+        self.assertIsNotNone(self.todos()['t2']['unlinked_at'])
+
+    def test_turning_writes_on_again_never_sends_what_was_decided_while_off(self):
+        import abilities
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t1']['id']
+        with pinned('2026-12-04T09:01:00+00:00'):
+            self.account.update({k: v for k, v in abilities.check(self.account, {'signals': True, 'actions': False}).items() if v is not None})
+            self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        with pinned('2026-12-04T09:02:00+00:00'):
+            for key, value in abilities.check(self.account, {'signals': True, 'actions': True}).items():
+                self.account.pop(key, None) if value is None else self.account.__setitem__(key, value)
+        self.sync()  # no read in between
+        self.assertEqual(self.sent('item_close'), [])
+        with pinned('2026-12-04T09:03:00+00:00'):
+            self.store.decide(sid, 'undo', '', 'u1', 'dashboard')
+            self.store.decide(sid, 'complete', '', 'c2', 'dashboard')
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': 't1'}])
+
     def test_with_two_connections_in_one_area_copies_go_to_the_oldest(self):
         second = {**copy.deepcopy(self.account), 'id': 'todoist-2'}
         self.config['accounts'].append(second)

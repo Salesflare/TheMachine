@@ -13,6 +13,7 @@ keeps what it did (no migration step). A connection with signals off is action-o
 sync counts."""
 from __future__ import annotations
 from machine.owner_error import OwnerError
+from timeutil import now
 
 SIGNALS, ACTIONS = 'signals', 'actions'
 ABILITIES = (SIGNALS, ACTIONS)
@@ -71,7 +72,8 @@ def view(account):
 
 def check(account, values):
     """The owner's switches for this account, checked: {signals: bool, actions: bool}, both of the abilities it has,
-    at least one on. Returns the account's new fields (False where off, None to drop the key: on). Raises ValueError."""
+    at least one on. Returns the account's new fields (False where off, None to drop the key: on). Raises ValueError.
+    Turning Can do things on for Todoist keeps when (writes_since): only what is decided from then on goes there."""
     switches = switchable(account)
     if not switches:
         raise OwnerError('This connection has one ability. To stop it, disconnect it.')
@@ -81,7 +83,10 @@ def check(account, values):
         raise OwnerError('Keep one on. To stop it, disconnect it.')
     if any(not values[a] for a in ABILITIES if a not in switches):
         raise OwnerError('Its replies answer what it brings in, so Brings in signals stays on')
-    return {a: None if values[a] else False for a in ABILITIES}
+    out = {a: None if values[a] else False for a in ABILITIES}
+    if account.get('service') == 'todoist' and values[ACTIONS] and not actions_on(account):
+        out['writes_since'] = now()
+    return out
 
 
 def refuse(config, account_id):

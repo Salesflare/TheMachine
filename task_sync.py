@@ -186,24 +186,18 @@ def surfaces(task, today):
 
 # ------------------------------------------------------------------------------------------- The Machine's side
 
-def sure_area(account_ids, accounts, pinned=None):
-    """A to-do's area when it is known for sure: pinned, or every account it has is still connected and in an area.
-    None otherwise (a disconnected work source would make it read as Personal): nothing of it goes out."""
-    ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or ())
-    by_id = {a.get('id'): a for a in accounts or ()}
-    if not pinned and not (ids and all(i in by_id and todo_areas.area_of_account(by_id[i]) for i in ids)):
-        return None
-    return todo_areas.current(ids, accounts, pinned)
-
-
 def to_copy(db, area, accounts, since, limit=COPY_MAX):
-    """Open to-dos (awake) of one area, for sure, made since `since` with no task anywhere yet: the ones to copy there."""
+    """Open to-dos (awake) of one area made since `since` with no task anywhere yet: the ones to copy there. The area
+    must be known for sure: pinned, or every account the to-do came in on is in it (todo_areas.sources_area); one the
+    owner added that waits to be placed (owner_area_open) waits."""
+    from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store imports this module
     out = []
     for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} '
                         'AND created_at>=? AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id', (since,)):
         if len(out) >= limit:
             break
-        if area and sure_area(r['account_ids'], accounts, r['area']) == area:
+        found = r['area'] or todo_areas.sources_area(json.loads(r['account_ids'] or '[]'), accounts)
+        if area and found == area and not owner_area_open(db, r['id']):
             out.append(r['id'])
     return out
 
@@ -235,7 +229,8 @@ def to_push(db, service, account_id, at, since):
     moved on). Nothing for what came from there (done or deleted there), and the owner's own task is closed only by their
     own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself."""
     out = []
-    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at FROM task_links l '
+    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at,'
+                        '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
                         'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
                         'AND l.external_id NOT LIKE ?', (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
@@ -250,7 +245,7 @@ def to_push(db, service, account_id, at, since):
             if meta.get('recurring') and (r['undo_until'] or '') > at:
                 continue  # its Undo first: a repeating task moved on can't be taken back
             out.append((dict(r), 'close', mark))
-        elif pushed.startswith('close:') and not meta.get('recurring'):
+        elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
             out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
     return out
 
