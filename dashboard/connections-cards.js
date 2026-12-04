@@ -423,11 +423,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  // data-signin-source, not data-signin: that one opens the Machine browser's sign-in dialog (connections-signin.js).
  // start: the sign-in it asks for, which may not be the source's own (Allow edits: microsoft_docs_write, not microsoft_docs)
  if(b.dataset.signinSource){const p=b.dataset.signinSource;connectRun=null;connectSignin={source:b.dataset.reconnect,provider:p,start:p,label:SIGNIN_COPY[p]?.label||p,own:false,state:'intro',...(b.dataset.personal?{personal:true}:{})};
-  showHealthPane('add');document.querySelector('nav button[data-tab="health"]')?.click();$('#connect-add').dataset.sig='';await connectAdd(true);
+  showHealthPane('add');$('nav button[data-tab="health"]')?.click();$('#connect-add').dataset.sig='';await connectAdd(true);
   if(connectSignin?.source===b.dataset.reconnect&&connectList?.sources.find(v=>v.name===b.dataset.reconnect)?.signin_off){connectSignin={...connectSignin,off:true};renderConnectSignin()}
   viewTop($('#connect-add'));return}
- if(connectRun&&connectRun.state==='running'){showHealthPane('add');document.querySelector('nav button[data-tab="health"]')?.click();return}
- b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');document.querySelector('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
+ if(connectRun&&connectRun.state==='running'){showHealthPane('add');$('nav button[data-tab="health"]')?.click();return}
+ b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
  b.disabled=true;try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r)return;
@@ -461,7 +461,7 @@ function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if
  // also once redrawn
  if(flash){el.classList.add('conn-new');setTimeout(()=>document.querySelectorAll('#connectors .conn-new').forEach(a=>a.dataset.conn===id&&a.classList.remove('conn-new')),4000)}}
 // Change on a guessed Work or Personal: its card, with Details open on the choice
-function scopeOpen(id){cardShow(id,false);const d=document.getElementById('sync-details-'+id);if(d)d.open=true;setTimeout(()=>document.querySelector(`select[data-scope="${CSS.escape(id)}"]`)?.focus(),300)}
+function scopeOpen(id){cardShow(id,false);const d=document.getElementById('sync-details-'+id);if(d)d.open=true;setTimeout(()=>$(`select[data-scope="${CSS.escape(id)}"]`)?.focus(),300)}
 async function connectFollow(run){const start=Date.now();await new Promise(r=>setTimeout(r,run.live?800:6000));
  while(connectRun===run&&Date.now()-start<180000){connectList=null;if(await refresh().catch(()=>false)!==false&&connectCard(run)){renderConnectRun();
    if(!$('#health').hidden&&$('#connect-add').dataset.view==='run'){cardShow(run.account,true);if(run.guessed)scopeOpen(run.account)}return}
@@ -664,7 +664,7 @@ const connTitle=c=>c.card_title||c.display_name||c.email;
 // A connected source's row shows its source's one-color mark, as the rest of the page's rows (todos-logos.js): Google Docs
 // is docs signed in with Google, a catch-all (Other email) the plain envelope. Without a mark: its line icon.
 const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn-ico-meet',docs:'via-file',customers:'conn-ico-people',
- work:'via-note',code:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
+ work:'conn-ico-tasks',code:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
  connMark=c=>c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service,
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){
