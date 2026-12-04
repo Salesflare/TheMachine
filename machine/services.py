@@ -101,6 +101,7 @@ SERVICES = {
     'trello': {**_NO, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
     'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
     'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': WORK, 'signin': 'linear'},
+    'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'tasks', 'group': WORK, 'signin': 'todoist'},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs'},
     'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion'},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',

@@ -59,6 +59,7 @@ from machine.app.preparation import PreparationApp
 from machine.app.profile import ProfileApp
 from machine.app.handled_check import HandledCheckApp
 from machine.app.done_elsewhere import DoneElsewhereApp
+from machine.app.task_sync import TaskSyncApp
 from machine.app.promise_checks import PromiseChecksApp
 from machine.app.recap import RecapApp
 from machine.app.recap_settings import RecapSettingsApp
@@ -174,6 +175,7 @@ APP_MIXINS += (SiriApp,)
 APP_MIXINS += (PhoneNotificationsApp,)
 APP_MIXINS += (BrowserHistoryApp,)
 APP_MIXINS += (MessageReadsApp,)
+APP_MIXINS += (TaskSyncApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

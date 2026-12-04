@@ -176,6 +176,8 @@ SAMPLES = {
                         **{'provider': 'linear', 'source_url': 'https://linear.app/example/issue/ENG-13/login-loops'}),
     'linear.due': ev('linear', 'l6', 'linear.due', 'ENG-12 Fix the export', 'Due date reminder.\n\nStatus: In Progress. Due 2026-11-20.',
                      **{'provider': 'linear', 'source_url': 'https://linear.app/example/issue/ENG-12/fix-the-export'}),
+    'todoist.task': ev('todoist', 't1', 'todoist.task', 'Send the Q4 numbers', 'Before the **board** call:\n\n- revenue\n- churn',
+                       **{'provider': 'todoist', 'source_url': 'https://app.todoist.com/app/task/6X7rM8997g3RQmvh', 'due': '2026-11-20'}),
     'rss.item': ev('rss', 'r1', 'rss.item', 'Release notes 4.2', 'Faster exports and a new dark mode.', **{'source_url': 'https://blog.example/4-2'}),
     'web_page.change': ev('page', 'p1', 'web_page.change', 'Pricing | Example Tools',
                           'Pro\n− $49 per user a month\n+ $59 per user a month\nBilled yearly',

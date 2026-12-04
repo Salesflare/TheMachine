@@ -121,7 +121,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>n==='browser'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -265,6 +265,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  trello:{many:1,label:'Trello',about:'Reads cards, comments and activity on one board you pick next. Never changes anything in Trello.'},
  shortcut:{many:1,label:'Shortcut',about:'Reads stories that change state, with their owners and deadlines. Never changes anything in Shortcut.',other:'Or paste an API token',how:'A personal API token from Shortcut’s settings.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an API token instead.'},
  notion:{many:1,label:'Notion',about:'Comments, mentions and tasks assigned to you. Replies, new pages and edits wait for your OK.',other:'Or paste an integration token',how:'An internal integration token from Notion, with your pages shared with it.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an integration token instead.'},
+ todoist:{many:1,label:'Todoist',about:'Your tasks become to-dos. Done in Todoist is done here too.',other:'Or paste an API token',how:'Your API token from Todoist’s Developer settings.',go:'Paste a token',off:'Sign in with {} isn’t available yet. Paste an API token instead.'},
  linear:{many:1,label:'Linear',about:'Issues, mentions, reviews and due dates. Changes wait for your OK.',other:'Or paste an API key',how:'A personal API key from Linear’s security settings.',go:'Paste a key',off:'Sign in with {} isn’t available yet. Paste an API key instead.'},
  google:{label:'Google',about:'Gmail and Google Calendar. Sends only emails you approved.',other:'Use your own app',how:'Your own Google Cloud app, step by step.',go:'Set it up',off:'Sign in with {} isn’t available yet. Use your own app instead.'},
  microsoft:{label:'Microsoft',about:'Outlook mail and calendar. Sends only emails you approved.',other:'Use your own app',how:'Your own Microsoft app registration, step by step.',go:'Set it up',off:'Sign in with {} isn’t available yet. Use your own app instead.'},
@@ -293,7 +294,7 @@ const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.n
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile.
-const HOSTED_TILE={google:'#google',microsoft:'#microsoft',microsoft_teams:'#teams',zoom:'#source-zoom',stripe:'#source-stripe',slack:'#source-slack',intercom:'#source-intercom',trello:'#source-trello',shortcut:'#source-shortcut',notion:'#source-notion',linear:'#source-linear',github:'#source-github',salesforce:'#source-salesforce'};
+const HOSTED_TILE={google:'#google',microsoft:'#microsoft',microsoft_teams:'#teams',zoom:'#source-zoom',stripe:'#source-stripe',slack:'#source-slack',intercom:'#source-intercom',trello:'#source-trello',shortcut:'#source-shortcut',notion:'#source-notion',linear:'#source-linear',todoist:'#source-todoist',github:'#source-github',salesforce:'#source-salesforce'};
 // GitHub, WhatsApp and the phone have no provider page to come back from: the Machine gets a code, shown right here
 // (GitHub's to type at GitHub, WhatsApp's QR code or pairing code, the OpenClaw app's setup code)
 const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;

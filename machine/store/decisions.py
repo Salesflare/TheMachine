@@ -47,6 +47,7 @@ import preparation_state
 from machine.store import action_outcomes, decision_rows, outcomes
 from machine.store.review import intercom_handled
 import skills
+import task_sync
 from timeutil import local_tz, now
 import todo_areas
 from machine import todo_states
@@ -865,7 +866,9 @@ class DecisionsStore:
         # The caller owns one IMMEDIATE transaction, including any prompt validation.
         if choice not in ['accept', 'reject', 'snooze', 'other', 'complete', 'reopen', 'undo', 'retry', 'not_done'] or not decision_id:
             raise ValueError('Invalid decision')
-        if choice == 'reopen' and source not in ('dashboard', 'fleet'):  # fleet: a declined handoff (handoff_back), never a request
+        # fleet: a declined handoff (handoff_back), never a request; a task app: the owner reopened their own task there,
+        # only for a to-do that closed because it was done there (follow_tasks)
+        if choice == 'reopen' and source not in ('dashboard', 'fleet', *task_sync.SERVICES):
             raise OwnerError('Reopen is available only through the owner dashboard')
         if choice == 'other' and not feedback.strip():
             raise OwnerError('Change requires written instructions')
@@ -1169,6 +1172,73 @@ class DecisionsStore:
         if closed:
             LOG.info('linear done closed=%s', len(closed))
         return closed
+
+    def follow_tasks(self, service='todoist', undo_hours=24):
+        """To-dos tied to a task in a task app (task_sync.py) follow what the owner did there, once per change of the
+        task: done there closes the to-do ("Done in Todoist", Undo for a day; not while a send of it is under way), and so
+        does a repeating task moved on past today; reopened there, or a repeating one due again, reopens one that closed
+        that way; a new title or due date there is the to-do's (their edit wins; the review's title waits behind it).
+        A task deleted there, or a to-do dismissed here, ends the tie; each side stays as it is. Returns the counts."""
+        stamp, out, renames = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0), []
+        today = dt.datetime.fromisoformat(stamp).astimezone(local_tz()).date().isoformat()
+        with self.connect() as db:
+            if not db.execute('SELECT 1 FROM task_links WHERE service=? AND unlinked_at IS NULL LIMIT 1', (service,)).fetchone():
+                return out
+            db.execute('BEGIN IMMEDIATE')
+            rows = db.execute('SELECT l.*,e.id AS event_id,e.version AS event_version,e.title AS task_title,e.metadata AS task_meta,'
+                              'e.deleted AS task_gone FROM task_links l LEFT JOIN events e ON e.account_id=l.account_id '
+                              'AND e.source_id=?||l.external_id AND e.kind=? WHERE l.service=? AND l.unlinked_at IS NULL',
+                              (task_sync.SOURCE, task_sync.kind_of(service), service)).fetchall()
+            for link in rows:
+                key = (service, link['account_id'], link['external_id'])
+                card = db.execute('SELECT * FROM suggestions WHERE id=?', (link['suggestion_id'],)).fetchone()
+                dismissed = card and card['status'] == todo_states.REJECTED and (card['undo_until'] or '') <= stamp
+                if not card or dismissed or link['event_id'] is None or link['task_gone']:
+                    task_sync.unlink(db, *key, at=stamp)  # the owner's task is never deleted from here
+                    out['unlinked'] += 1
+                    continue
+                meta = json.loads(link['task_meta'] or '{}')
+                version = task_sync.version_of(link['task_title'], meta)
+                fields = task_sync.changed(link['remote_version'], version)
+                closed_there = card['status'] == todo_states.COMPLETED and str(card['closed_decision_id']).startswith('task-done:')
+                due_again = bool(meta.get('recurring')) and (meta.get('due') or '9999') <= today and not meta.get('done')
+                if not fields and not (due_again and closed_there):
+                    continue
+                before = json.loads(link['remote_version'] or '{}')
+                sid, mark = card['id'], hashlib.sha256(f"{card['id']}:{link['event_id']}:{link['event_version']}".encode()).hexdigest()[:32]
+                moved_on = meta.get('recurring') and 'due' in fields and (before.get('due') or '') <= today < (meta.get('due') or '')
+                if (meta.get('done') or moved_on) and card['status'] in todo_states.OPEN:
+                    if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (sid,)).fetchone():
+                        continue  # a send on its way settles first: this change is acted on next time
+                    decision_id = 'task-done:' + mark
+                    if not db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+                        close_by_itself(db, card, decision_id, '', service, stamp, undo_hours)
+                        action_outcomes.closed(db, sid, decision_id, 'done', f'rule:{service}_done', 'proven', [link['event_id']], at=stamp)
+                        db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
+                        out['closed'] += 1
+                elif not meta.get('done') and closed_there and ('done' in fields and not meta.get('recurring') or due_again):
+                    self._decide(db, sid, 'reopen', '', 'task-reopen:' + mark, service)
+                    out['reopened'] += 1
+                if card['status'] not in todo_states.CLOSED and link['remote_version']:
+                    if 'title' in fields and link['task_title']:
+                        renames.append((sid, ' '.join(link['task_title'].split())[:200], 'task-title:' + mark))
+                    if fields & {'due', 'due_at'}:  # a repeating one moved on: its next time, for when it comes back
+                        day, at = task_sync.due_moment(meta)
+                        db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
+                        decision_rows.write(db, 'task-due:' + mark, sid, 'update', 'Due date changed in ' + str(service).title(), service, stamp,
+                                            who=decision_rows.AS_NAMED)
+                        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
+                        out['edited'] += 1
+                task_sync.seen(db, *key, version, list_id=meta.get('project_id') or None, at=stamp)
+        for sid, title, decision_id in renames:
+            try:
+                self.rename_card(sid, title, decision_id=decision_id, source=service)
+                out['edited'] += 1
+            except (OwnerError, ValueError) as error:
+                LOG.info('task rename skipped suggestion=%s error=%s', sid, type(error).__name__)
+        if any(out.values()):
+            LOG.info('tasks followed service=%s %s', service, ' '.join(f'{k}={v}' for k, v in out.items()))
+        return out
 
     def close_handled_intercom(self, undo_hours=24):
         """Open to-dos made only from Intercom conversations that Intercom shows handled since the to-do was made close by

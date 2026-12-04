@@ -1,0 +1,50 @@
+---
+title: Todoist
+area: connections
+summary: Your Todoist tasks that matter now become to-dos. Done in Todoist is done here too.
+covers: connector:todoist
+code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
+site: Sign in with Todoist, Connect, More sources, Remove
+---
+## What it reads
+
+Your own tasks in Todoist. A task becomes a to-do when it matters now:
+
+- It's due today, or was due in the last two weeks.
+- It was added in the last week.
+
+The rest of your list stays in the background: it helps answer questions and fill in your [Graph](graph.md), with no to-do. A task becomes a to-do once it comes due.
+
+Its title stays yours, and so does its due date. The Machine fills in the rest, like for any to-do you add.
+
+Shared projects stay out, and so do tasks someone else added or assigned to you.
+
+## Done on either side
+
+- Done in Todoist: its to-do closes by itself. **Undo** opens it again. A repeating task closes its to-do for that time.
+- Reopened in Todoist: its to-do opens again.
+- A new title or due date in Todoist: its to-do takes it.
+- Deleted in Todoist: its to-do stays here, no longer tied to the task.
+
+It doesn't change anything in Todoist yet.
+
+## Connect it
+
+1. In the dashboard: **Connections**, **+ Add**, Todoist. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Todoist. On your own computer, pair it with your account first.
+2. Press **Sign in with Todoist** and allow access.
+3. Back in The Machine, it checks the sign-in right away and shows your Todoist account.
+
+Choose **Work** or **Personal** like any connection.
+
+## Paste an API token instead
+
+Under **Or paste an API token**, press **Get your token**. Todoist opens **Settings**, **Integrations**, **Developer**: copy your API token, paste it and press **Connect**. On your own computer, `assistant connect todoist` asks for it too.
+
+## Remove it
+
+- In the dashboard: **Connections**, open Todoist, **Details**, then **Disconnect**. What it already brought in stays, and nothing changes in Todoist.
+- On a hosted Machine you can also press **Remove** next to it on your setup page.
+
+## Revoke it in Todoist
+
+In Todoist: **Settings**, **Integrations**, **Connected**, then remove The Machine. A pasted token: reset it under **Developer**.

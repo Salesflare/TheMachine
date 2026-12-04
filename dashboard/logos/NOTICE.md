@@ -26,6 +26,7 @@ Simple Icons lists them. One-color marks are drawn dark and inverted in the dark
 | `signal.svg` | Signal | signal |
 | `stripe.svg` | Stripe | stripe |
 | `telegram.svg` | Telegram | telegram |
+| `todoist.svg` | Todoist | todoist |
 | `trello.svg` | Trello | trello |
 | `whatsapp.svg` | WhatsApp | whatsapp |
 | `x.svg` | X | x |

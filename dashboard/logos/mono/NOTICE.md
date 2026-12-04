@@ -65,6 +65,7 @@ From [Simple Icons](https://simpleicons.org) 16.30, released under
 | `tailscale.svg` | Tailscale | tailscale |
 | `telegram.svg` | Telegram | telegram |
 | `tiktok.svg` | TikTok | tiktok |
+| `todoist.svg` | Todoist | todoist |
 | `trello.svg` | Trello | trello |
 | `uber.svg` | Uber | uber |
 | `vinted.svg` | Vinted | vinted |

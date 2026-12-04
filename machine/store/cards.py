@@ -1012,7 +1012,7 @@ class CardsStore:
             return True
 
     def owner_card(self, text, account_id, work=False, due=None, about=(), attach=(), project=None, files=None, due_at=None, area_open=False,
-                   file_texts=None, accepted=False, via=None):
+                   file_texts=None, accepted=False, via=None, title_kept=False, then=None):
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
@@ -1023,7 +1023,9 @@ class CardsStore:
         review fills it in from file_texts ({file id: text}, chat_files.texts), kept sealed with the event's metadata.
         accepted: the owner's step is already written (an invite from a person's page, App.person_invite_draft): no
         review reads their words, and the to-do takes its draft at once (Store.prepare). via: 'siri' or 'android' when the
-        owner said it to Siri or the Android app's assistant (machine/app/siri.py), kept with their words."""
+        owner said it to Siri or the Android app's assistant (machine/app/siri.py), kept with their words. title_kept: their
+        words are a title they gave elsewhere (a task of theirs in a task app): it stays, the review's waits behind it.
+        then(db, id): run in the same transaction once the to-do is saved (tying it to that task, task_sync.link)."""
         words = '\n'.join(' '.join(line.split()) for line in str(text or '').strip().splitlines()).strip()
         words = re.sub(r'\n{3,}', '\n\n', words)
         if not words and not (files and files[1]):
@@ -1058,7 +1060,11 @@ class CardsStore:
                 db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**meta, 'files': [
                     {'name': f['name'], 'type': f['type'], **({'text': read[f['id']]} if read.get(f['id']) else {})} for f in kept]}), cursor.lastrowid))
             db.execute('UPDATE suggestions SET origin=?,owner_words=?,deliver_after=NULL,due_at=? WHERE id=?', ('owner', words, due_at, sid))
+            if title_kept:
+                db.execute("UPDATE suggestions SET title_source='user' WHERE id=?", (sid,))
             db.execute("UPDATE deliveries SET status='not_sent',updated_at=? WHERE suggestion_id=?", (stamp, sid))
+            if then:
+                then(db, sid)
             if accepted:
                 todo_moves.transition(db, sid, todo_states.ACCEPTED, 'owner_do_it', only=todo_states.PENDING, at=stamp)
         return {'id': sid, 'status': saved['status'], 'title': title, 'event_id': cursor.lastrowid, **({'files': kept} if kept else {})}

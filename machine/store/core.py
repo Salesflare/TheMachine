@@ -65,6 +65,7 @@ import routines
 import retention
 import talk_live
 import task_pages
+import task_sync
 import team_learnings
 from timeutil import now
 import voice_input
@@ -532,6 +533,7 @@ class StoreCore:
             help_topics.ensure(db)  # what help was asked about (help_topics.py)
             send_later.ensure(db)  # messages that wait for their time (machine/store/send_later.py)
             ahead_hold.ensure(db)  # drafts ahead that wait while reviews are far behind (machine/store/ahead_hold.py)
+            task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).

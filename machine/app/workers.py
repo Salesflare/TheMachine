@@ -616,6 +616,7 @@ class WorkersApp:
             self.store.close_handled_intercom()
             self.store.close_done_notion()  # a task assigned to the owner that Notion shows done
             self.store.close_done_linear()  # an issue Linear shows done
+            self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
 
     def thread_snooze_step(self,gmail=None):
