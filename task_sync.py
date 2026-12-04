@@ -213,7 +213,7 @@ def reserve(db, service, account_id, suggestion_id, at=None):
 def pending(db, service, account_id):
     """Copies on their way, oldest first, with what they say: [{external_id, suggestion_id, title, due, due_at}]. One whose
     to-do closed before it went stays unsent."""
-    return [dict(r) for r in db.execute('SELECT l.external_id,l.suggestion_id,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
+    return [dict(r) for r in db.execute('SELECT l.external_id,l.suggestion_id,s.title,s.due,s.due_at,s.area,s.account_ids FROM task_links l JOIN suggestions s '
                                         'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
                                         f'AND l.external_id LIKE ? AND s.status IN {todo_states.sql(todo_states.OPEN)} ORDER BY l.created_at',
                                         (service, str(account_id), NEW + '%'))]
@@ -289,7 +289,12 @@ def outgoing(db, config, account, since, at, blocked, writable):
         copy_since = (dt.datetime.fromisoformat(since) - dt.timedelta(days=COPY_DAYS)).isoformat()
         for sid in to_copy(db, area, config.get('accounts', []), copy_since):
             reserve(db, service, mine, sid, at=at)
-    news = [] if blocked else pending(db, service, mine)[:COPY_MAX]
+    news, accounts = [], config.get('accounts', [])
+    for row in [] if blocked else pending(db, service, mine)[:COPY_MAX]:
+        if (row['area'] or todo_areas.sources_area(json.loads(row['account_ids'] or '[]'), accounts)) == area:
+            news.append(row)
+        else:  # moved to another area before its copy went: it never goes here
+            unlink(db, service, mine, row['external_id'], at=at)
     pushes = []
     for row, ask, done in to_push(db, service, mine, at, since):
         meta = json.loads(row['task_meta'] or '{}')

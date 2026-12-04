@@ -231,10 +231,18 @@ def sync(store, config, account, helpers):
 
 def sync_round(store, source):
     aid = source.account['id']
-    state = store.checkpoint(aid) or {}
+    state, email = store.checkpoint(aid) or {}, source.signin['email']
     now = timestamp(source.helpers.now())
+    if state.get('email', email) != email:
+        # Another Google account under this connection's id (removed, then added again): the old one's ties end here,
+        # so nothing it read or queued reaches this account, and its tasks missing from this one close nothing.
+        state = {}
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for key in task_sync.linked(db, SERVICE, aid):
+                task_sync.unlink(db, SERVICE, aid, key, at=now.isoformat())
     if not state:
-        state['migrate_until'] = now.isoformat()
+        state.update(migrate_until=now.isoformat(), email=email)
     elif state.get('migrate_until') and state.get('caught_up') and not state.get('round'):
         # The first round was read and every open task since has its to-do: the import is done.
         count = task_sync.imported(store, SERVICE, aid)
@@ -257,8 +265,17 @@ def sync_round(store, source):
         settled = []
         if round_['lists']:
             lid = round_['lists'][0]
-            events, token = read_page(source, lid, state['lists'].get(lid) or {}, cursors.get(lid), round_, known, links,
-                                      refs, now, settled)
+            try:
+                events, token = read_page(source, lid, state['lists'].get(lid) or {}, cursors.get(lid), round_, known,
+                                          links, refs, now, settled)
+            except source.helpers.SourceError as error:
+                if error.category != 'google_tasks_http' or error.status != 404:
+                    raise
+                # The list was deleted since the round began: its tasks are gone, unless a move took them elsewhere.
+                events, token, round_['top'] = [], None, None
+                round_['gone'] += [[lid, remote] for (where, remote) in refs if where == lid]
+                state['lists'].pop(lid, None)
+                cursors.pop(lid, None)
             round_['next'] = token or None
             if not token:
                 if round_['top']:
@@ -385,7 +402,9 @@ def write(source, store, state, lists):
             except source.helpers.SourceError as error:
                 if not refused(error):
                     raise
-                written -= 1  # Google refused it (the task is gone there): marked, never sent again
+                if error.status == 404:
+                    continue  # moved or deleted since the read: the next read finds where it went, or that it's gone
+                written -= 1  # Google refused it: marked, never sent again
             with store.connect() as db:
                 task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
             written += 1

@@ -44,7 +44,7 @@ class GoogleTasks(unittest.TestCase):
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, credential=Mock(), now=lambda: NOW)
         self.lists = {'A': {'title': 'My Tasks', 'tasks': {}}, 'B': {'title': 'Errands', 'tasks': {}}}
         self.writes, self.reads, self.broker_calls = [], [], []
-        self.seq, self.lose_create, self.clock = 0, False, 0
+        self.seq, self.lose_create, self.fail_create, self.clock = 0, False, False, 0
         self.enterContext(pinned(NOW))
         self.enterContext(patch('urllib.request.urlopen', side_effect=self.respond))
         self.enterContext(patch('google_api._broker', side_effect=self.broker))
@@ -78,6 +78,8 @@ class GoogleTasks(unittest.TestCase):
                 self.lists[lid] = {'title': body['title'], 'tasks': {}}
                 return Response(json.dumps({'id': lid, 'title': body['title']}).encode())
             lid = path.split('/')[2]
+            if method == 'POST' and self.fail_create:
+                raise urllib.error.HTTPError(request.full_url, 503, 'unavailable', {}, None)
             if method == 'POST':
                 created = {'id': f'c-{self.seq}', 'status': 'needsAction', **body}
                 self.put(lid, created)
@@ -86,6 +88,8 @@ class GoogleTasks(unittest.TestCase):
                     raise urllib.error.HTTPError(request.full_url, 503, 'lost answer', {}, None)
                 return Response(json.dumps(self.lists[lid]['tasks'][created['id']]).encode())
             tid = path.split('/')[-1]
+            if tid not in self.lists.get(lid, {}).get('tasks', {}):
+                raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, None)
             current = self.lists[lid]['tasks'][tid]
             self.put(lid, {**current, **{k: v for k, v in body.items() if v is not None}}
                      if body.get('completed', 1) is not None else {k: v for k, v in {**current, **body}.items() if k != 'completed'})
@@ -95,6 +99,8 @@ class GoogleTasks(unittest.TestCase):
             items = [{'id': lid, 'title': info['title']} for lid, info in self.lists.items()]
         else:
             lid = path.split('/')[2]
+            if self.lists[lid].get('vanished'):  # deleted after the round listed it
+                raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, None)
             items = [t for t in self.lists[lid]['tasks'].values()
                      if (not t.get('deleted') or query.get('showDeleted') == 'true')
                      and (not query.get('updatedMin') or t['updated'] >= query['updatedMin'])]
@@ -269,6 +275,56 @@ class GoogleTasks(unittest.TestCase):
         self.assertEqual(card['status'], 'completed')
         self.assertIsNotNone(card['expired_at'])  # Not needed, with Undo
         self.assertIsNotNone(self.links()[key]['unlinked_at'])
+
+    def test_a_copy_still_queued_goes_nowhere_once_its_todo_moved_to_another_area(self):
+        sid = self.new_todo('Book the venue')
+        self.fail_create = True
+        with self.assertRaises(sources.SourceError):
+            self.sync()
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET area=? WHERE id=?', ('work:example', sid))
+        self.fail_create, self.writes = False, []
+        self.sync()
+        self.assertEqual(self.writes_of('POST', '/tasks'), [])
+        self.assertTrue(all(link['unlinked_at'] for link in self.links().values()))
+
+    def test_a_patch_that_misses_a_moved_copy_is_sent_again_after_the_next_read(self):
+        sid = self.new_todo('Pay the invoice')
+        self.sync()
+        [key] = list(self.links())
+        copied = self.lists['M-1']['tasks'].pop(self.meta(key)['remote_id'])  # moved after the read
+        self.put('B', {**copied, 'id': 'moved-2'})
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', '/lists/B/tasks/moved-2'), [('/lists/B/tasks/moved-2', {'status': 'completed'})])
+
+    def test_a_list_deleted_during_a_round_ends_its_ties_and_the_round_goes_on(self):
+        self.put('B', task('t1'))
+        self.put('A', task('t2'))
+        self.sync()
+        self.app.task_sync_step()
+        self.lists['B']['vanished'] = True
+        self.put('A', task('t3'))
+        self.assertFalse(self.sync()['more'])
+        self.app.task_sync_step()
+        self.assertIsNotNone(self.links()['t1']['unlinked_at'])
+        self.assertIsNone(self.links()['t2']['unlinked_at'])
+        self.assertIn('t3', self.links())
+
+    def test_another_google_account_under_the_same_id_starts_over(self):
+        self.put('A', task('t1'))
+        self.new_todo('Old account copy')
+        self.sync()
+        self.app.task_sync_step()
+        before = {k: self.card(k)['status'] for k in self.links()}
+        self.account['email'] = 'other@example.test'
+        self.lists = {'C': {'title': 'Other tasks', 'tasks': {}}}
+        self.writes = []
+        self.sync()
+        self.app.task_sync_step()
+        self.assertTrue(all(link['unlinked_at'] for link in self.links().values()))
+        self.assertEqual({k: self.card(k)['status'] for k in before}, before)  # nothing closed here
+        self.assertEqual(self.writes_of('PATCH'), [])
 
     def test_can_do_things_off_writes_nothing(self):
         self.put('A', task('t1'))
