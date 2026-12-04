@@ -16,6 +16,7 @@ import uuid
 import answers
 
 PORT, DEBUG, ID, NAME = 8941, 9227, 'computer.themachine.desktop', 'the-machine-desktop'
+SETTINGS_WIDTH = 420  # fixed in src/settings.rs; the smoke uses other widths for the dashboard
 # Where it keeps its own files (tauri.conf.json's identifier): the store build's too, whose ID (store.py) is another
 FOLDER_ID = ID
 cg = ctypes.CDLL('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices')
@@ -225,10 +226,10 @@ class App:
         return [r for r in (Rect(x['kCGWindowBounds']) for x in own) if r.width > 300 and r.height > 100]
 
     def window(self):
-        return next((r for r in self.plain() if r.height >= 400), None)
+        return next((r for r in self.plain() if r.height >= 400 and r.width != SETTINGS_WIDTH), None)
 
     def settings(self):
-        return next((r for r in self.plain() if r.height < 400 and r.width == 420), None)
+        return next((r for r in self.plain() if r.width == SETTINGS_WIDTH), None)
 
     def robot(self):
         return next((r for r in self.windows() if r.width < 250), None)
