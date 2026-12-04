@@ -275,7 +275,7 @@ CHANGES = ('update_record',)
 # mark_done is no Graph change: it applies at once, Messages on or off (docs/ai-connections.md), with its own daily
 # limit (DONES_PER_DAY)
 IDEMPOTENT = ('mark_done',)
-LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_answer): _call adds none
+LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_line): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
 INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
@@ -911,25 +911,29 @@ def forget_all(db):
                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
 
 
+def _credential(db, kind, hashed, at):
+    """The connection for a key or live access token by its hash, before checking the connection's grant."""
+    if kind == 'key':
+        return db.execute("SELECT * FROM ai_connections WHERE key_hash=? AND kind='key'", (hashed,)).fetchone()
+    if kind == 'access':
+        return db.execute("SELECT c.* FROM ai_tokens t JOIN ai_connections c ON c.id=t.connection_id "
+                          "WHERE t.hash=? AND t.kind='access' AND t.expires_at>?", (hashed, at)).fetchone()
+
+
 def bearer(db, header):
     """(connection, why not) for an Authorization header. why: None (usable), 'missing', 'unknown', 'off', 'expired'.
     A connection comes back also when it is off or expired, so the refusal is logged with it."""
     match = re.fullmatch(r'Bearer ([A-Za-z0-9._~+/=-]{20,200})', str(header or '').strip())
     if not match:
         return None, 'missing'
-    secret, at = match.group(1), _now()
-    if secret.startswith(KEY_PREFIX):
-        connection = db.execute("SELECT * FROM ai_connections WHERE key_hash=? AND kind='key'", (digest(secret),)).fetchone()
-    else:
-        row = db.execute("SELECT * FROM ai_tokens WHERE hash=? AND kind='access'", (digest(secret),)).fetchone()
-        if not row or row['expires_at'] <= stamp(at):
-            return None, 'unknown'  # 401: the client refreshes or signs in again
-        connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (row['connection_id'],)).fetchone()
+    secret, at = match.group(1), stamp()
+    grant = ('key' if secret.startswith(KEY_PREFIX) else 'access', digest(secret))
+    connection = _credential(db, *grant, at)
     if not connection:
         return None, 'unknown'
     # which key or access token it came with, so a write can check it again in its own transaction (held)
-    connection = {**dict(connection), 'grant': ('key' if secret.startswith(KEY_PREFIX) else 'access', digest(secret))}
-    if connection['expires_at'] <= stamp(at):
+    connection = {**dict(connection), 'grant': grant}
+    if connection['expires_at'] <= at:
         return connection, 'expired'
     return connection, ('off' if connection['level'] == 'off' else None)
 
@@ -938,15 +942,10 @@ def held(db, connection, level='draft'):
     """The connection as it stands now, read in the caller's own write transaction (ai_app.ai_tool_mark_done), so a
     sign-out, a revoked token or key, Off, a move to Read or a narrower area that committed after the call began
     holds for the write: its row as it is now, or Refused, said and logged as the call's own refusal would be."""
-    row = db.execute('SELECT * FROM ai_connections WHERE id=?', (connection['id'],)).fetchone()
     kind, hashed = connection.get('grant') or (None, None)
     at = stamp()
-    if kind == 'access':
-        live = db.execute("SELECT 1 FROM ai_tokens WHERE hash=? AND kind='access' AND connection_id=? AND expires_at>?",
-                          (hashed, connection['id'], at)).fetchone()
-    else:
-        live = row and kind == 'key' and row['key_hash'] == hashed
-    why = ('off' if not row or not live or row['level'] == 'off' else 'expired' if row['expires_at'] <= at
+    row = _credential(db, kind, hashed, at)
+    why = ('off' if not row or row['id'] != connection['id'] or row['level'] == 'off' else 'expired' if row['expires_at'] <= at
            else 'level' if LEVELS.index(row['level']) < LEVELS.index(level) else None)
     if why:
         raise Refused(refusal(why), i18n.t(REFUSED[why]))

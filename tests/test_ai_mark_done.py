@@ -60,6 +60,9 @@ class MarkDone(Base):
         self.assertEqual((line['what'], line['todo']['id'], line['undo']['action']), ('Marked a to-do done', self.work_card, 'ai_undo'))
         self.assertEqual(self.app.action('ai_undo', {'id': line['undo']['id']}, owner_dashboard=True), {'undone': True})
         self.assertEqual(self.status(self.work_card), 'pending')
+        with self.db() as db:
+            self.assertEqual(db.execute("SELECT choice FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1",
+                                        (self.work_card,)).fetchone()[0], 'undo')
         undone = next(x for x in self.lines() if x['id'] == line['id'])
         self.assertEqual((undone['outcome'], undone['status']), ('undone', 'Undone'))
         with self.assertRaises(ValueError):
@@ -175,12 +178,18 @@ class MarkDone(Base):
         self.assertEqual((error, text), (True, 'That to-do has a scheduled send. Open it in the app.'))
         self.assertEqual(self.status(self.work_card), 'pending')
 
-    def test_undo_after_its_five_minutes_is_the_apps_reopen(self):
+    def test_undo_that_expires_before_the_write_is_the_apps_reopen(self):
         _, tokens = self.signed_in('draft')
         self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
-        with self.db() as db:
-            db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (self.work_card,))
-        self.assertEqual(self.app.action('ai_undo', {'id': self.line()['undo']['id']}, owner_dashboard=True), {'undone': True})
+        decide = self.app.store.decide
+
+        def expires_first(*args, **kw):
+            with self.db() as db:
+                db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (self.work_card,))
+            return decide(*args, **kw)
+
+        with patch.object(self.app.store, 'decide', side_effect=expires_first):
+            self.assertEqual(self.app.action('ai_undo', {'id': self.line()['undo']['id']}, owner_dashboard=True), {'undone': True})
         self.assertEqual(self.status(self.work_card), 'pending')
         with self.db() as db:
             self.assertEqual(db.execute("SELECT choice FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1",
@@ -234,6 +243,22 @@ class MarkDone(Base):
         self.assertIn('changed again', str(said.exception))
         self.assertEqual(self.status(self.work_card), 'completed')
 
+    def test_the_key_is_read_again_in_the_completions_own_transaction(self):
+        made = self.app.action('ai_key', {'name': 'Script', 'level': 'draft', 'area': 'work', 'expiry': '7d'},
+                               owner_dashboard=True)['made']
+        decide = self.app.store.decide
+
+        def key_removed(*args, **kw):
+            with self.db() as db:
+                db.execute('UPDATE ai_connections SET key_hash=NULL WHERE id=?', (made['id'],))
+            return decide(*args, **kw)
+
+        with patch.object(self.app.store, 'decide', side_effect=key_removed):
+            error, said = self.tool(made['key'], 'mark_done', id=self.work_card)
+        self.assertTrue(error)
+        self.assertIn('is off', said)
+        self.assertEqual(self.status(self.work_card), 'pending')
+
     def test_an_owner_cards_fields_are_unmarked_only_while_they_are_what_the_owner_typed(self):
         _, tokens = self.signed_in('draft')
         card = self.store.owner_card('Call the plumber\nAbout the leak under the sink', 'w', work=True)['id']
@@ -251,18 +276,19 @@ class MarkDone(Base):
         listed = next(t for t in self.tool(tokens['access_token'], 'list_todos')[1]['todos'] if t['id'] == card)
         self.assertEqual(marked(listed), ['title', 'text'])
 
-    def test_its_activity_line_and_undo_go_in_with_the_completion_and_a_retry_repairs_a_lost_one(self):
+    def test_its_activity_line_and_undo_go_in_with_the_completion_once(self):
         _, tokens = self.signed_in('draft')
         with patch.object(ai_access, 'log', side_effect=OSError('crashed')), self.assertRaises(OSError):
             self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
         self.assertEqual(self.status(self.work_card), 'pending')  # no Done without its line
-        self.store.decide(self.work_card, 'complete', '', 'ai-done:old', 'ai:' + self.cid())  # one from before, whose line never came
+        with self.db() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM ai_writes').fetchone()[0], 0)
         error, out = self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
         self.assertFalse(error, out)
         line = self.line()
         self.assertEqual((line['what'], line['todo']['id'], line['undo']['action']), ('Marked a to-do done', self.work_card, 'ai_undo'))
-        self.assertEqual(len([x for x in self.lines() if x['what'] == 'Marked a to-do done']), 1)
         self.assertEqual(self.tool(tokens['access_token'], 'mark_done', id=self.work_card), (True, 'That to-do is done already'))
+        self.assertEqual(len([x for x in self.activity() if x['tool'] == 'mark_done' and x['outcome'] == 'ok']), 1)
         self.assertEqual(self.app.action('ai_undo', {'id': line['undo']['id']}, owner_dashboard=True), {'undone': True})
         self.assertEqual(self.status(self.work_card), 'pending')
 
