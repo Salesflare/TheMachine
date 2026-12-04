@@ -20,6 +20,7 @@ from test_connectors import Response
 import crm
 import enrichment
 import leaddelta_people
+from machine.app import graph_actions
 import machine.sources.connectors as machine_sources_connectors
 import sources
 
@@ -280,6 +281,33 @@ class LeadDeltaTests(unittest.TestCase):
         self.assertEqual((row['name'], row['emails'], row['phones'], row['title'], row['deleted_at']), (None, '[]', '[]', None, NOW))
         with self.store.connect() as db:
             self.assertEqual(leaddelta_people.counts(db, 'leaddelta'), {'connections': 0, 'people': 0})
+
+    def test_a_contact_that_shares_an_address_with_a_deleted_person_stays(self):
+        with self.store.connect() as db:
+            self.node(db, 'email:dup@else.example', 'Dee Varga')
+        self.pages = [[person(1, 'Dee Varga', 'dup@else.example'), person(2, 'Bo Tamsin', 'dup@else.example')]]
+        self.sync()
+        self.assertEqual({k: r['node'] for k, r in self.rows().items()}, {'c1': 'email:dup@else.example', 'c2': 'wa:00000000031'})
+        with self.store.connect() as db:
+            graph.delete_person(db, 'email:dup@else.example', {}, NOW)
+        rows = self.rows()
+        self.assertEqual((rows['c1']['deleted_at'], rows['c2']['deleted_at'], rows['c2']['name']), (NOW, None, 'Bo Tamsin'))
+
+    def test_a_shared_inbox_record_matched_by_name_gets_no_addresses_joined(self):
+        with self.store.connect() as db:
+            self.node(db, 'email:sales@initech.example', 'Jane Doe')
+        self.pages = [[person(1, 'Jane Doe', 'jane@home.example')]]
+        self.sync()
+        self.assertEqual(self.rows()['c1']['node'], 'email:sales@initech.example')
+        with self.store.connect() as db:
+            self.assertEqual(leaddelta_people.join_groups(db), [])
+
+    def test_the_agent_gets_no_job_moves_leaddelta_noted(self):
+        changes = [{'field': 'job', 'new': {'title': 'CTO', 'via': 'LeadDelta'}}, {'field': 'job', 'new': {'title': 'CTO', 'via': 'LinkedIn'}},
+                   {'field': 'name', 'new': 'Ada'}]
+        app = types.SimpleNamespace(graph_action=lambda args: {'id': 'x', 'changes': changes})
+        found = graph_actions.GraphActionsApp.graph_query_action(app, 'graph', {'node_id': 'x'})
+        self.assertEqual(found['changes'], changes[1:])
 
     def test_a_shared_inbox_or_an_address_two_connections_list_matches_nobody(self):
         with self.store.connect() as db:

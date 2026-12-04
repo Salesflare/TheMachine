@@ -172,15 +172,24 @@ def match(db, now):
 
 def join_groups(db):
     """[(name, node, [email identifiers])] for a Graph build to join (machine/graph/joins.py): only connections LeadDelta
-    still lists that match() put on one person (node), with their personal addresses (personal) that no other person
-    in the Graph has. [] before the first read."""
+    still lists that match() put on one person (node) who has an address that isn't a shared inbox's, with their
+    personal addresses (personal) that no other person in the Graph has (graph_identifiers). [] before the first read."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='leaddelta_people'").fetchone():
         return []
     rows = db.execute(f'SELECT account_id,id,name,node,emails FROM leaddelta_people WHERE {LIVE} ORDER BY account_id,id').fetchall()
-    own, found, out = personal(rows), index(db)['emails'], []
+    if not any(r['node'] for r in rows):
+        return []
+    own, out = personal(rows), []
+
+    def owners(identifier):
+        return {x[0] for x in db.execute('SELECT node_id FROM graph_identifiers WHERE identifier=?', (identifier,))}
+
     for r in rows:
-        ids = ['email:' + e for e in own[(r['account_id'], r['id'])] if found.get(e, {r['node']}) == {r['node']}]
-        if r['node'] and ids:
+        theirs = [x[0] for x in db.execute('SELECT identifier FROM graph_identifiers WHERE node_id=?', (r['node'],))]
+        if not r['node'] or all(i.startswith('email:') and shared(i[6:]) for i in theirs):
+            continue  # not matched, or matched to a shared inbox's record: nothing joins it
+        ids = ['email:' + e for e in own[(r['account_id'], r['id'])] if owners('email:' + e) <= {r['node']}]
+        if ids:
             out.append((r['name'], r['node'], ids))
     return out
 
@@ -201,14 +210,15 @@ def _list(text):
 
 
 def forget(db, ids, now):
-    """Delete permanently (graph.delete_person): the rows of this person, by their match or any of their addresses,
-    emptied down to a marker (the account, LeadDelta's id for them and deleted_at), so keep never reads them in again."""
+    """Delete permanently (graph.delete_person): the rows of this person, by their match or an address of theirs only
+    that one contact lists, emptied down to a marker (the account, LeadDelta's id for them and deleted_at), so keep never reads them in again."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='leaddelta_people'").fetchone():
         return 0
     ids = set(ids)
     emails = {i[6:].lower() for i in ids if i.startswith('email:')}
-    drop = [(r['account_id'], r['id']) for r in db.execute('SELECT account_id,id,node,emails FROM leaddelta_people WHERE deleted_at IS NULL')
-            if r['node'] in ids or emails & set(_list(r['emails']))]
+    rows = db.execute('SELECT account_id,id,node,emails FROM leaddelta_people WHERE deleted_at IS NULL').fetchall()
+    own = personal(rows)  # an address another contact lists too says nothing about whose contact this is
+    drop = [(r['account_id'], r['id']) for r in rows if r['node'] in ids or emails & set(own[(r['account_id'], r['id'])])]
     when = str(now)
     db.executemany("UPDATE leaddelta_people SET name=NULL,emails='[]',phones='[]',title=NULL,company=NULL,location=NULL,node=NULL,"
                    'matched_by=NULL,moved_from=NULL,first_at=?,seen_at=?,deleted_at=? WHERE account_id=? AND id=?',

@@ -486,7 +486,8 @@ const connectClick=async e=>{const t=e.target;
  if(t.closest('[data-signin-go]')){signinGo(t.closest('[data-signin-go]').dataset.way);return}
  // one-click pairing (settings-ai.js, pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
- if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return; // connections-phone.js, connections-phone-app.js
+ // connections-phone.js, connections-phone-app.js
+ if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return;
  const start=t.closest('[data-connect]');if(start){connectSignin=null;clearTimeout(signinTimer);
   if(!start.dataset.connectAccount&&connectList?.sources.some(v=>v.name===start.dataset.connect&&v.form)){connectRun=null;connectForm=start.dataset.connect;$('#connect-add').dataset.sig='';renderConnectForm();return}
   start.disabled=true;if(!await connectStart(start.dataset.connect,start.dataset.connectAccount))start.disabled=false;return}

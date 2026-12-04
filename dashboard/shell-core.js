@@ -33,7 +33,8 @@ const fmtHM=(v,o)=>localeTime(v,H12?'en-US':'en-GB',{...(H12?{hour:'numeric',min
 // Sat, Oct 24, 14:05
 const fmtDHM=(v,d,o)=>localeDate(v,DL,{...d,...o})+', '+fmtHM(v,o);
 let snoozeId=null,snoozeDay=null,snoozeMonth=null,snoozePick=null,lastOk=0,refreshFailed=false;
-let state={};  // csrf, UI_VERSION and CACHE_SCOPE: the page's own script before this one (dashboard.html)
+// csrf, UI_VERSION and CACHE_SCOPE: the page's own script before this one (dashboard.html)
+let state={};
 // Selectors an older browser rejects with a SyntaxError (:modal, :focus-visible): asked here, with a fallback.
 const modalOpen=()=>{try{return!!document.querySelector('dialog[open]:modal')}catch{return!!document.querySelector('dialog[open]')}};
 const focusVisible=el=>{try{return el.matches(':focus-visible')}catch{return el.matches(':focus')}};
@@ -158,7 +159,8 @@ function typedKept(o,n,src){const f=document.activeElement;if(!f?.id||f===o||!o.
 const htmlEdit=(h,f)=>{const t=document.createElement('template');setHTML(t,h);f(t.content);return new SafeHTML(t.innerHTML)};
 // Nodes already on the page or parsed from html``, written out again by the browser (an element whole, a text node escaped)
 const nodeHTML=(...ns)=>new SafeHTML(ns.map(n=>!n?'':n.nodeType===1?n.outerHTML:n.nodeType===3?esc(n.data):'').join(''));
-const orEmpty=h=>String(h)?h:'';  // '' stays falsy
+// '' stays falsy
+const orEmpty=h=>String(h)?h:'';
 // A setting this Machine can't save (it runs without a settings file): plain words first, the file and its key under
 // Show more for whoever wants them
 const CANT_SAVE='This can’t be changed on this Machine.';

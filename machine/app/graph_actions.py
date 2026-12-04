@@ -1042,8 +1042,12 @@ class GraphActionsApp:
         return done
 
     def graph_query_action(self, name, args, owner_dashboard=False):
-        # for the agent: a profile field from an imported list (LeadDelta) is marked as someone else's text
-        return enrichment.marked(self.graph_action(args))
+        # for the agent: a profile field from an imported list (LeadDelta) is marked as someone else's text, and the job
+        # moves it noted are left out
+        found = enrichment.marked(self.graph_action(args))
+        if isinstance(found.get('changes'), list):
+            found['changes'] = [c for c in found['changes'] if not (isinstance(c.get('new'), dict) and c['new'].get('via') == 'LeadDelta')]
+        return found
 
     def undo_merge_action(self, name, args, owner_dashboard=False):
         if owner_dashboard and re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='dashboard'

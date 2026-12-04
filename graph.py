@@ -877,8 +877,7 @@ def auto_side(address, threads, projects, accounts):
 JOINED_WHY = {'owner': 'merged by you', 'agent': 'merged by a review', 'directory': 'their Slack profile has this address',
               'message': 'same name, both on one message', 'thread': 'same name, both in one conversation',
               'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email', 'name': 'same full name on two channels',
-              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat',
-              'leaddelta': 'their LeadDelta contact lists this address'}
+              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address'}
 PHONE = re.compile(r'(?<![\w+])(?:\+|00)?\d[\d ()./-]{7,18}\d(?![\w])')
 QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded) |From: |Van: |Le .{4,200} a écrit|Am .{4,200} schrieb)', re.M)
 SIGNATURE_MAILS = 12     # recent mails read per address for a phone number in its own text
@@ -4083,8 +4082,7 @@ def delete_person(db, node_id, config, now):
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
-    import leaddelta_people  # their LeadDelta connection (here, as it imports this module)
-    leaddelta_people.forget(db, ids, now)
+    __import__('leaddelta_people').forget(db, ids, now)  # their LeadDelta connection (here: it imports this module)
     row_sides.forget(db, ids)  # no inferred scope of a fact names them
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
