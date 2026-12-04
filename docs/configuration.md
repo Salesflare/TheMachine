@@ -47,6 +47,7 @@
 | `stripe_broker` | none | `url` of a Stripe token broker, for Stripe accounts signed in with Sign in with Stripe ([sources](sources.md)) |
 | `slack_broker` | none | `url` of a Slack token broker, for Slack accounts signed in with Sign in with Slack ([sources](sources.md)) |
 | `google_meet_broker` | none | `url` of a Google Meet token broker, for Google Meet accounts ([sources](sources.md)) |
+| `google_tasks_broker` | none | `url` of a Google Tasks token broker, for Google Tasks accounts ([sources](sources.md)) |
 | `google_docs_broker` | none | `url` of a Google Docs token broker, for Google Docs signed in on their own (a hosted Machine's Connect Google Docs, [sources](sources.md#docs)) |
 | `salesforce_broker` | none | `url` of a Salesforce token broker, for Salesforce accounts (a hosted Machine's Connect Salesforce, [sources](sources.md#salesforce)) |
 | `signal_cli` | the pinned signal-cli | Path of a signal-cli of your own for [Signal chats](sources.md#signal-chats) instead of the pinned one |

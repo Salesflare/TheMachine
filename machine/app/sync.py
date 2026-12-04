@@ -918,7 +918,7 @@ class SyncApp:
                         # take about as long, so two that started close stay together for hours (both answered 504 in a
                         # regular round, 41 minutes after a shared restart). A fresh spread each round breaks that up.
                         delay += secrets.randbelow(SALESFLARE_ROUND_SPREAD + 1)
-                    elif account.get('service') == 'ms_todo' and not result['events']:
+                    elif account.get('service') in ('ms_todo', 'google_tasks') and not result['events']:
                         delay = max(delay, 600)  # no task changes: read again in ten minutes, or sooner on Check now
                 except SourceError as error:
                     if self.stop.is_set():

@@ -33,8 +33,7 @@ from pathlib import Path
 
 import grant_history
 import message_seal
-import portable
-import service
+import moving, portable, service  # noqa: E401 - moving.HOSTED_KEYS: the sign-ins with a broker of their own
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
@@ -317,8 +316,8 @@ def catalog(config):
         service = SERVICES.get(name, name)
         if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
-        if service == 'google_meet' and config.get('manage_url') and not config.get('google_meet_broker'):
-            continue  # a hosted Machine: Google Meet waits until its control plane has its own sign-in for it
+        if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
+            continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service):
             continue
         setup = setup_of(service) or {}
@@ -840,8 +839,8 @@ def missing(config, account):
         if not (config.get('microsoft_broker') or {}).get('url'):
             return 'microsoft_broker url is not set'
         names.append('microsoft-broker')
-    elif account.get('transport') == 'broker' and account.get('service') in ('zoom', 'google_meet', 'salesforce'):
-        key = account['service'] + '_broker'  # Zoom, Google Meet and Salesforce: each with its own sign-in and broker
+    elif account.get('transport') == 'broker' and f"{account.get('service')}_broker" in moving.HOSTED_KEYS:
+        key = account['service'] + '_broker'  # Zoom, Google Meet, Google Tasks and Salesforce: each its own sign-in and broker
         if not (config.get(key) or {}).get('url'):
             return f'{key} url is not set'
         names.append(account['service'] + '-broker')
@@ -2026,8 +2025,8 @@ def gh_signin(config, ui):
 
 def step_plugin(config, account, ui):
     setup = setup_of(account.get('service', 'gmail'))
-    if account.get('service') == 'ms_todo':
-        raise SetupError('Microsoft To Do needs its own Microsoft sign-in', 'sign in from Connections, + Add')
+    if account.get('service') in ('ms_todo', 'google_tasks'):
+        raise SetupError({'ms_todo': 'Microsoft To Do needs its own Microsoft sign-in'}.get(account['service'], 'Google Tasks needs its own Google sign-in'), 'sign in from Connections, + Add')
     if account.get('service') == 'github' and getattr(ui, 'web', False):
         gh_signin(config, ui)  # instead of gh auth login in a terminal
     elif account.get('service') == 'github':
@@ -2304,7 +2303,7 @@ def enable_replies(config_path, account_id, token):
 
 
 GRANT_LABELS = {'google': 'Google', 'microsoft': 'Microsoft', 'zoom': 'Zoom', 'stripe': 'Stripe', 'slack': 'Slack', 'google_meet': 'Google Meet',
-               'salesforce': 'Salesforce'}
+               'google_tasks': 'Google Tasks', 'salesforce': 'Salesforce'}
 GRANT_SERVICES = {provider: service_registry.of(signin=provider) for provider in GRANT_LABELS}
 SLACK_KEY = r'[te][a-z0-9]{6,20}:[uw][a-z0-9]{6,20}'  # a Slack sign-in's name: '<team id>:<user id>' (slack_api.key)
 # Sources signed in under their own name that bring a token of their own (Intercom, Trello, Shortcut, Notion)

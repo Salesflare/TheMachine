@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'google-tasks', 'date': '2026-12-04', 'weight': 2, 'title': 'Google Tasks',
+     'text': 'Connect Google Tasks to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'obsidian-notes', 'date': '2026-12-04', 'weight': 2, 'title': 'Your Obsidian notes',
      'text': 'The desktop app can bring in your Obsidian vault. Your notes show up in search and Ask, help with your '
              'to-dos, and a task you jot down can become one.',

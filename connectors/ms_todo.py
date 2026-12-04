@@ -16,7 +16,6 @@ What goes out (write, after each finished read round, while Can do things is on;
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
 import datetime as dt
-import json
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -28,7 +27,6 @@ from machine import kinds
 from machine.dashboard_link import dashboard_link
 from machine.text import plain_html
 from sources import MICROSOFT_SERVICES
-import todo_areas
 
 APP = 'Microsoft To Do'
 SERVICE = 'ms_todo'
@@ -222,28 +220,6 @@ def event_of(source, item, lid, list_kind, key, before, now, copy=False):
             'body': text[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
 
 
-def previous(store, aid):
-    """Stable keys and current remote references, without task text. Read through the store's message protection."""
-    with store.connect() as db:
-        events = {r['source_id'][len(task_sync.SOURCE):]: json.loads(r['metadata'] or '{}')
-                  for r in db.execute('SELECT source_id,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0', (aid, KIND))}
-        links = task_sync.linked(db, SERVICE, aid)
-    return events, links
-
-
-def imported(store, aid):
-    """How many tasks the import tied to to-dos, or None while an open task still waits for one (adopt_tasks)."""
-    with store.connect() as db:
-        for row in db.execute("SELECT e.metadata FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
-                              "AND json_extract(e.metadata,'$.status') IS NOT 'completed' AND NOT EXISTS (SELECT 1 FROM task_links l "
-                              "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id)",
-                              (aid, KIND, SERVICE, task_sync.SOURCE)):
-            if not json.loads(row['metadata'] or '{}').get('machine'):
-                return None
-        return db.execute("SELECT count(*) FROM task_links WHERE service=? AND account_id=? AND origin='owner'",
-                          (SERVICE, aid)).fetchone()[0]
-
-
 def machine_marker(item):
     """The key inside a Machine linkedResource ('tm:<key>'), or None."""
     for resource in item.get('linkedResources') or ():
@@ -342,11 +318,11 @@ def sync_round(store, source):
         state.update(member_id=uid, migrate_until=now.isoformat())
     elif state.get('migrate_until') and state.get('caught_up') and not state.get('round'):
         # The first round was read and every open task since has its to-do: the import is done.
-        count = imported(store, aid)
+        count = task_sync.imported(store, SERVICE, aid)
         if count is not None:
             state.pop('migrate_until')
             state['ms_todo_import'] = {'at': now.isoformat(), 'count': count}
-    known, links = previous(store, aid)
+    known, links = task_sync.previous(store, SERVICE, aid)
     refs = {(meta.get('project_id'), meta.get('remote_id')): key for key, meta in known.items()}
     cursors = state.setdefault('delta_links', {})
     round_ = state.get('round')
@@ -512,27 +488,13 @@ def write(source, store, state, lists):
     just read it: copies of new to-dos (only from the area's oldest Microsoft To Do connection), then closes and
     reopens. Returns how many writes went."""
     config, account = source.config, source.account
-    when, mine, area = timestamp(source.helpers.now()), account['id'], todo_areas.area_of_account(account)
+    when, mine = timestamp(source.helpers.now()), account['id']
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
-    first = next((a for a in config.get('accounts', []) if a.get('service') == SERVICE
-                  and abilities.actions_on(a) and todo_areas.area_of_account(a) == area), None)
-    blocked = list_blocked(state, lists)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        if (first or {}).get('id') == mine and not blocked:
-            copy_since = (dt.datetime.fromisoformat(since) - dt.timedelta(days=task_sync.COPY_DAYS)).isoformat()
-            for sid in task_sync.to_copy(db, area, config.get('accounts', []), copy_since):
-                task_sync.reserve(db, SERVICE, mine, sid, at=at)
-        news = [] if blocked else task_sync.pending(db, SERVICE, mine)[:task_sync.COPY_MAX]
-        pushes = []
-        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
-            meta = json.loads(link['task_meta'] or '{}')
-            lid, remote = meta.get('project_id'), meta.get('remote_id')
-            if not private(lists.get(lid)) or not identifier(remote):
-                task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # list is shared or gone: never written to
-            else:
-                pushes.append((link, lid, remote, ask, mark))
-    pushes = pushes[:PUSH_MAX]
+        news, pushes = task_sync.outgoing(db, config, account, since, at, list_blocked(state, lists),
+                                          lambda meta: private(lists.get(meta.get('project_id'))) and identifier(meta.get('remote_id')))
+    pushes = [(link, meta['project_id'], meta['remote_id'], ask, mark) for link, meta, ask, mark in pushes[:PUSH_MAX]]
     if not news and not pushes:
         return 0
     written, created_events = 0, []

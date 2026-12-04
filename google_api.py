@@ -65,6 +65,9 @@ READ = {
     'meet.conferenceRecords.transcripts.entries.list': (
         'GET', 'https://meet.googleapis.com/v2/conferenceRecords/{conference}/transcripts/{transcript}/entries'),
     'meet.conferenceRecords.smartNotes.list': ('GET', 'https://meet.googleapis.com/v2/conferenceRecords/{conference}/smartNotes'),
+    # Google Tasks (connectors/google_tasks.py), with tasks from its own sign-in, asked for only when Google Tasks is added
+    'tasks.tasklists.list': ('GET', 'https://tasks.googleapis.com/tasks/v1/users/@me/lists'),
+    'tasks.tasks.list': ('GET', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks'),
 }
 WRITE = {
     'gmail.users.messages.send': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send'),
@@ -87,11 +90,15 @@ WRITE = {
     'sheets.spreadsheets.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate'),
     'sheets.spreadsheets.values.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchUpdate'),
     'slides.presentations.batchUpdate': ('POST', 'https://slides.googleapis.com/v1/presentations/{presentationId}:batchUpdate'),
+    # Google Tasks' two-way sync (connectors/google_tasks.py): its "The Machine" list, copies of to-dos, closes and reopens
+    'tasks.tasklists.insert': ('POST', 'https://tasks.googleapis.com/tasks/v1/users/@me/lists'),
+    'tasks.tasks.insert': ('POST', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks'),
+    'tasks.tasks.patch': ('PATCH', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks/{task}'),
 }
 # Where requests may go: Google's API hosts, over HTTPS. A URL built from a method template and its parameters is
 # checked once more before it's opened, and the broker's address must be HTTPS too (it gets this machine's token).
 GOOGLE_HOSTS = frozenset({'gmail.googleapis.com', 'www.googleapis.com', 'docs.googleapis.com', 'meet.googleapis.com',
-                          'sheets.googleapis.com', 'slides.googleapis.com'})
+                          'sheets.googleapis.com', 'slides.googleapis.com', 'tasks.googleapis.com'})
 _tokens: dict = {}
 _lock = threading.Lock()
 

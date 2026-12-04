@@ -89,6 +89,7 @@ KINDS = {
     'linear.due': {**_NO, 'service': 'linear', 'name': 'Linear due date', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
     'todoist.task': {**_NO, 'service': 'todoist', 'name': 'Todoist task', 'view': 'card', 'family': CARD, 'mark': 'todoist', 'markdown': True},
     'ms_todo.task': {**_NO, 'service': 'ms_todo', 'name': 'Microsoft To Do task', 'view': 'card', 'family': CARD, 'mark': 'ms_todo'},
+    'google_tasks.task': {**_NO, 'service': 'google_tasks', 'name': 'Google Tasks task', 'view': 'card', 'family': CARD, 'mark': 'google_tasks'},
     'shortcut.move': {**_NO, 'service': 'shortcut', 'name': 'Shortcut', 'view': 'card', 'family': CARD, 'mark': 'shortcut', 'markdown': True},
     'trello.action': {**_NO, 'service': 'trello', 'name': 'Trello', 'view': 'card', 'family': CARD, 'mark': 'trello', 'markdown': True},
     'stripe.event': {**_NO, 'service': 'stripe', 'name': 'Stripe', 'view': 'card', 'family': CARD, 'mark': 'stripe'},
