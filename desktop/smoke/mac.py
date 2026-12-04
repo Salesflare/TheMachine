@@ -1327,8 +1327,13 @@ def _():
     need(until(app.robot, 30), 'the robot shows')
     time.sleep(4)
     del hosted.cards[:]
+    other()
     open_it()
-    press(app, '#todos li:nth-child(1) .name')
+    row = '#todos li[data-id="aa01"]'
+    prepare = json.dumps(row + ' [data-act=prepare]')
+    # The first list is drawn before its quick actions load and replace the rows.
+    need(until(lambda: page('box', f'!!document.querySelector({prepare})')), 'the to-do has its quick actions')
+    press(app, row + ' .name')
     carded('aa01')
     need(hosted.cards and all(hosted.cards), f'its page has the session {hosted.cards}')
 

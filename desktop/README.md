@@ -412,6 +412,9 @@ with a home of its own: nothing of the desktop it is started on is seen or touch
 On Windows, the window smoke clicks back into the dashboard after closing WebView2's Find bar and checks that the page
 has keyboard focus before the next shortcut test. Closing Find with Escape doesn't always return focus to the page.
 
+On macOS, the smoke recognizes Settings by its fixed width because its height varies with the rows it shows. The
+hosted to-do check after a restart brings TextEdit to the front and waits for the list's quick actions before clicking.
+
 The Linux builds for people (`linux/bundle.json`, `linux/PKGBUILD`) are started by `smoke/started.py`: the window opens to
 sign in, and a start at login has only the robot. On Ubuntu with X11 (`smoke/linux.sh`) the AppImage and the installed .deb;
 on Arch the AppImage where nothing of the app is installed, then the package, on Wayland: `smoke/wayland.sh` runs sway
