@@ -139,7 +139,8 @@ BEFORE = {
         'openclaw-feed': 'android', 'existing_openclaw_feed': 'android', 'app-feed': 'android', 'journald': 'gateway', 'telegram_mirror': 'telegram',
         'telegram_mirror_store': 'telegram', 'signal_mirror': 'signal', 'signal_mirror_store': 'signal', 'himalaya': 'gmail',
         'msgraph': 'outlook', 'msgraph-cli': 'outlook', 'gh': 'github', 'linkedin-inbox': 'linkedin', 'x-inbox': 'x',
-        'salesflare-rest': 'salesflare', 'extension': 'browser', 'obsidian-desktop': 'obsidian'},
+        'salesflare-rest': 'salesflare', 'extension': 'browser', 'obsidian-desktop': 'obsidian',
+        'obsidian-folder': 'obsidian', 'obsidian-sync': 'obsidian'},
     'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'),
     'groups.GROUP_OF': {
         'gmail': 'mail', 'outlook': 'mail', 'imap': 'mail', 'calendar': 'calendar', 'outlook_calendar': 'calendar',
@@ -234,7 +235,8 @@ class Page(unittest.TestCase):
 
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
-        fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'transports', 'video', 'video_links'}
+        fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'transports', 'video', 'video_links',
+                  'no_scope'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)

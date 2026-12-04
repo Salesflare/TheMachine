@@ -54,7 +54,10 @@ CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  # + Add's groups, in the order its list shows them
 
 _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
-       'video': None, 'video_links': (), 'android': (), 'calls': ()}
+       'video': None, 'video_links': (), 'android': (), 'calls': (),
+       # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
+       # reads for), Obsidian (Personal until its card says Work)
+       'no_scope': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {
@@ -84,7 +87,7 @@ SERVICES = {
                    'transports': ('salesflare-rest',)},
     'salesforce': {**_NO, 'name': 'Salesforce', 'short': 'Salesforce', 'unit': 'updates', 'group': CUSTOMERS, 'signin': 'salesforce'},
     'android': {**_NO, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
-                'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed')},
+                'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed'), 'no_scope': True},
     'whatsapp': {**_NO, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT,
                  'transports': ('wacli', 'wacli-local', 'existing_wacli_local_store')},
     'telegram': {**_NO, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT,
@@ -106,7 +109,7 @@ SERVICES = {
     'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
     'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist'},
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo'},
-    'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs'},
+    'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
     'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion'},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',
                     'video': 'meet', 'video_links': ('meet.google.com/',)},
@@ -119,9 +122,9 @@ SERVICES = {
     'browser': {**_NO, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
     'obsidian': {**_NO, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
-                 'transports': ('obsidian-desktop',)},
+                 'transports': ('obsidian-desktop', 'obsidian-folder', 'obsidian-sync'), 'no_scope': True},
     'gateway': {**_NO, 'name': 'Machine health', 'label': 'Machine health', 'short': 'Machine health', 'unit': 'alerts',
-                'transports': ('journald',)},
+                'transports': ('journald',), 'no_scope': True},
     'google_docs': {**_NO, 'name': None, 'group': DOCS},
 }
 # Each row's `android` (above), kept here so the rows stay readable
