@@ -23,10 +23,15 @@ What surfaces (surfaces): an open task that is due today or was due in the last 
 the last RECENT_DAYS days. The rest of the backlog stays context: its events are kept for search and the Graph, and no
 to-do is made from them. A backlog task that comes due later surfaces then.
 
-The Machine's side (to_copy, to_push; connectors/<app>.py sends them): an open to-do of the connection's area gets a
-copy there (one per to-do, ever, and only when its area is known for sure), and a to-do closed here, done or Not
-needed, closes its task there (Undo here opens it again). A repeating task waits for the Undo: closing it moves it on.
-Only decisions made since writing there was on count. Each app's connector turns close and reopen into its commands.
+The Machine's side (to_copy, to_move, to_push; connectors/<app>.py sends them): an open to-do gets one copy there,
+ever. With one task-app connection that may write (copier), it takes every open to-do; with several, each takes its
+own area's, known for sure. Copies go to two projects or lists of The Machine's own (PLACES): Personal ones to
+"Personal - The Machine", the rest, every company and any whose area is unsure, to "Work - The Machine". They are its
+own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely. A copy whose to-do
+later turns out to be, or is moved to, the other side moves there (to_move); one the owner moved elsewhere stays. A
+to-do closed here, done or Not needed, closes its task there (Undo here opens it again). A repeating task waits for
+the Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns
+these into its commands.
 
 card_for: the to-do for a task id, for a browser button on the task app's page (the Chrome extension, later)."""
 import datetime as dt
@@ -44,9 +49,18 @@ ORIGINS = ('owner', 'machine')
 RECENT_DAYS = 7     # a task added this recently surfaces, with or without a due date
 OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
 ADOPT_MAX = 25      # owner tasks made into to-dos per pass: a first sync with many due tasks fills in over a few passes
-COPY_MAX = 25       # copies of to-dos made there per pass
-COPY_DAYS = 7       # at a connection's first pass, its area's open to-dos this recent get copies too
+COPY_MAX = 25       # copies of to-dos made (or moved) there per pass: a first pass with many open to-dos fills in over a few
 NEW = 'new:'
+PLACES = {'work': 'Work - The Machine', 'personal': 'Personal - The Machine'}  # the names its own projects or lists get
+FORMER = 'The Machine'  # the one project or list from before: renamed to the Work one, keeping its id and tasks
+
+
+def for_you():
+    """SQL for the ids of the to-dos in For you: open and awake, and neither waiting on others nor looking done
+    (machine.cards: the rule the badge, digest and pushes use, as the dashboard's waitsOnOthers and looksDone). Only
+    these get a copy, and a copy whose to-do leaves For you is closed there until it comes back (to_push 'away:')."""
+    from machine.cards import NOT_FOR_OWNER_SQL  # noqa: PLC0415 - machine.cards' imports reach this module
+    return f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND NOT {NOT_FOR_OWNER_SQL})'
 
 
 def ensure(db):
@@ -187,19 +201,84 @@ def surfaces(task, today):
 
 # ------------------------------------------------------------------------------------------- The Machine's side
 
-def to_copy(db, area, accounts, since, limit=COPY_MAX):
-    """Open to-dos (awake) of one area made since `since` with no task anywhere yet: the ones to copy there. The area
-    must be known for sure: pinned, or every account the to-do came in on is in it (todo_areas.sources_area); one the
-    owner added that waits to be placed (owner_area_open) waits."""
+def place_of(name):
+    """Which of The Machine's own projects or lists a name says it is: 'work', 'personal', 'former' (FORMER), or None.
+    Only adopt goes by it, once."""
+    name = ' '.join(str(name or '').split())
+    return next((side for side, own in PLACES.items() if own == name), None) or ('former' if name == FORMER else None)
+
+
+def adopt(state, keys, named):
+    """{id: 'work' or 'personal'} of The Machine's own projects or lists: the ids in its checkpoint (state; keys: {side:
+    its key there}), whatever they are called later, so a renamed one keeps its copies and is never renamed back. A name
+    counts only once, on the first pass (named: {id: place_of its name} of the owner's private ones): one with a side's
+    name (PLACES) is taken as it, and the one from before (FORMER) as Work, renamed once (state['rename'])."""
+    if not state.get('adopted'):
+        for side, key in keys.items():
+            found = [i for i, n in named.items() if n == side or (side, n) == ('work', 'former')]
+            if found and not state.get(key):
+                state[key] = sorted(found, key=lambda i: named[i] == 'former')[0]
+        if state.get(keys['work']) and named.get(state[keys['work']]) == 'former':
+            state['rename'] = state[keys['work']]
+        state['adopted'] = True
+    return {state[key]: side for side, key in keys.items() if state.get(key)}
+
+
+def area_of(db, todo, accounts):
+    """A to-do's area when it is known for sure, else None: pinned, or every account it came in on is in it
+    (todo_areas.sources_area); one the owner added that waits to be placed (owner_area_open) is unsure. todo: its row
+    (id, area, account_ids)."""
     from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store imports this module
+    if owner_area_open(db, todo['id']):
+        return None
+    return todo['area'] or todo_areas.sources_area(json.loads(todo['account_ids'] or '[]'), accounts)
+
+
+def side_of(area):
+    """The Machine's project or list a to-do of this area goes to (PLACES): Personal, else Work (unsure ones too)."""
+    return 'personal' if area == todo_areas.PERSONAL else 'work'
+
+
+def copier(area, accounts):
+    """The task-app connection a to-do of this area is copied to (its id), across every task app: the only one whose
+    Can do things is on, whatever the area, unsure too; with several, the first in that area, and none when the area is
+    unsure or none is in it."""
+    import abilities  # noqa: PLC0415 - abilities imports this module
+    apps = [a for a in accounts or () if a.get('service') in SERVICES and abilities.actions_on(a)]
+    if len(apps) == 1:
+        return apps[0]['id']
+    return next((a['id'] for a in apps if area and todo_areas.area_of_account(a) == area), None)
+
+
+def to_copy(db, account_id, accounts, limit=COPY_MAX):
+    """To-dos in For you (for_you) with no task anywhere yet that this connection copies (copier): the ones to copy
+    there, oldest first. Every one, also from before the connection: limit keeps a pass small."""
     out = []
-    for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} '
-                        'AND created_at>=? AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id', (since,)):
+    for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE id IN {for_you()} '
+                        'AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id'):
         if len(out) >= limit:
             break
-        found = r['area'] or todo_areas.sources_area(json.loads(r['account_ids'] or '[]'), accounts)
-        if area and found == area and not owner_area_open(db, r['id']):
+        if copier(area_of(db, r, accounts), accounts) == account_id:
             out.append(r['id'])
+    return out
+
+
+def to_move(db, service, account_id, accounts, places, limit=COPY_MAX):
+    """Copies The Machine made on this connection that sit in its project or list for the other side: [(link, side)],
+    with the to-do's title and due date. places: {project or list id: 'work' or 'personal'} of The Machine's own there.
+    A copy the owner moved elsewhere stays, and so does one whose to-do another connection would take now."""
+    out = []
+    for r in db.execute('SELECT l.*,s.id,s.area,s.account_ids,s.title,s.due,s.due_at,e.metadata AS task_meta FROM task_links l '
+                        'JOIN suggestions s ON s.id=l.suggestion_id JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id '
+                        "AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
+                        f'AND l.external_id NOT LIKE ? AND s.status IN {todo_states.sql(todo_states.OPEN)} ORDER BY l.created_at',
+                        (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
+        if len(out) >= limit:
+            break
+        where = places.get(str(json.loads(r['task_meta'] or '{}').get('project_id') or ''))
+        area = area_of(db, r, accounts)
+        if where and where != side_of(area) and copier(area, accounts) == str(account_id):
+            out.append((dict(r), side_of(area)))
     return out
 
 
@@ -209,13 +288,21 @@ def reserve(db, service, account_id, suggestion_id, at=None):
     return key if link(db, service, account_id, NEW + key, suggestion_id, 'machine', at=at) else None
 
 
-def pending(db, service, account_id):
-    """Copies on their way, oldest first, with what they say: [{external_id, suggestion_id, title, due, due_at}]. One whose
-    to-do closed before it went stays unsent."""
-    return [dict(r) for r in db.execute('SELECT l.external_id,l.suggestion_id,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
-                                        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
-                                        f'AND l.external_id LIKE ? AND s.status IN {todo_states.sql(todo_states.OPEN)} ORDER BY l.created_at',
-                                        (service, str(account_id), NEW + '%'))]
+def pending(db, service, account_id, accounts):
+    """Copies on their way, oldest first, with what they say and where they go: [{external_id, suggestion_id, title,
+    due, due_at, side}] (side_of its area now). One whose to-do closed before it went stays unsent; one whose to-do left
+    For you waits until it is back. One another connection copies now (copier: a connection turned on or a to-do placed
+    since) is let go here, so that one takes it."""
+    out = []
+    for r in db.execute('SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
+                        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+                        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at', (service, str(account_id), NEW + '%')):
+        area = area_of(db, r, accounts)
+        if copier(area, accounts) == str(account_id):
+            out.append({**dict(r), 'side': side_of(area)})
+        else:
+            db.execute('DELETE FROM task_links WHERE service=? AND account_id=? AND external_id=?', (service, str(account_id), r['external_id']))
+    return out
 
 
 def made(db, service, account_id, key, external_id, at=None):
@@ -228,9 +315,11 @@ def to_push(db, service, account_id, at, since):
     """What a to-do closed or reopened here since `since` (writing there turned on) asks of its task there, once each:
     [(link, 'close' or 'reopen', mark)]. Reopen: open again after The Machine closed it (not a repeating one, which
     moved on). Nothing for what came from there (done or deleted there), and the owner's own task is closed only by their
-    own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself."""
+    own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself. A copy The
+    Machine made whose open to-do left For you (waiting on others, snoozed) is closed there ('away:') and opened again
+    when it is back ('back:'); the owner's own tasks never are."""
     out = []
-    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at,'
+    for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at,'
                         '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
                         'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
@@ -246,6 +335,11 @@ def to_push(db, service, account_id, at, since):
             if meta.get('recurring') and (r['undo_until'] or '') > at:
                 continue  # its Undo first: a repeating task moved on can't be taken back
             out.append((dict(r), 'close', mark))
+        elif r['origin'] == 'machine' and not r['for_you']:
+            if not pushed.startswith(('away:', 'close:')) and not meta.get('done'):
+                out.append((dict(r), 'close', 'away:' + at))  # out of For you: closed there until it is back
+        elif pushed.startswith('away:'):
+            out.append((dict(r), 'reopen', 'back:' + at))
         elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
             out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
     return out
