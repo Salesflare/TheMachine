@@ -7,6 +7,8 @@ terms listed below. The dashboard loads each file only when its row is shown.
 A source without a file here keeps its line icon. Every file is listed below. Machine health shows The Machine's own robot (`brand/`, see
 [TRADEMARKS.md](../../TRADEMARKS.md)).
 
+`ms_todo.svg` is a check mark drawn for The Machine to identify Microsoft To Do.
+
 ## Simple Icons (CC0 1.0)
 
 From [Simple Icons](https://simpleicons.org) 16.30, released under

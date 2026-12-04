@@ -15,6 +15,7 @@ const now=new Date().toISOString();
 const ROUTINES={id:'routines',title:'Routines run work for you',text:'Tell The Machine what to do and how often.',action:{label:'Open Routines',run:'go-routines'},art:'later'};
 const SEARCH={id:'ask',title:'Search answers questions',text:'Type a question into Search.',action:{label:'Open Search',run:'search'},art:'mail'};
 const PLAIN={id:'plain',title:'Faster first load',text:'The dashboard opens sooner.',action:null};
+const IMPORT={id:'ms-todo-import',title:'Move your Microsoft To Do tasks',text:'Connect Microsoft To Do to bring in your open tasks.',action:{label:'Open Connections',run:'go-connections'},art:'taskimport'};
 const ID='00000000000000a1';let news=null,greeting=null,seen=0;
 const cards=[{id:ID,title:'Reply to Sam about pricing',body:'Sam asked for pricing.',status:'pending',scope:'work',created_at:now,event_ids:[1]}];
 const state=()=>({suggestions:cards,whats_new:news,greeting,first_tips:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
@@ -29,7 +30,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 const base=()=>'http://127.0.0.1:'+server.address().port;
-const open=async(width,hash='')=>{const context=await browser.newContext({viewport:{width,height:800},hasTouch:width<600});
+const open=async(width,hash='',colorScheme='light')=>{const context=await browser.newContext({viewport:{width,height:800},hasTouch:width<600,colorScheme});
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base()+'/'+hash);await page.locator('#task-'+ID).first().waitFor({state:'attached'});return {context,page}};
@@ -46,6 +47,16 @@ const swipe=(page,dx)=>page.evaluate(dx=>{const d=document.querySelector('#whats
 const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')].find(s=>!s.hidden)?.id);
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const width of [1440,390])for(const colorScheme of ['light','dark']){
+  news={entries:[IMPORT]};const {context,page}=await open(width,'',colorScheme);
+  await dialog(page).waitFor();assert.equal(await shown(page),IMPORT.title);
+  const art=page.locator('#whats-new .wn-art.on');
+  assert.equal(await art.locator('svg path[stroke-dasharray]').count(),1);
+  const box=await dialog(page).boundingBox();assert.ok(box.x>=16&&box.x+box.width<=width-16);
+  await callAfter(page,'whats_new_seen',()=>page.locator('#whats-new [data-wn-run]').click());
+  assert.equal(await tab(page),'health');
+  await context.close();
+ }
  for(const width of [1440,390]){
   // One entry: its picture edge to edge on top, title, text with its button, × and Done, small and inside the screen
   news={entries:[ROUTINES]};seen=0;

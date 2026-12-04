@@ -121,7 +121,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>n==='browser'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|leaddelta|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -277,6 +277,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  // selfAbout: a self-hosted Machine's sign-in reads chats only (no channels or meeting notes step there yet)
  microsoft_teams:{label:'Microsoft',title:'Microsoft Teams',about:'Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.',
   selfAbout:'Your chats and meeting chats. Replies only after you press Send.'},
+ microsoft_todo:{many:1,label:'Microsoft',title:'Microsoft To Do',about:'Bring in your open Microsoft To Do tasks. Done there is done here too.'},
  google_docs:{label:'Google',title:'Google Docs',about:'Reads and edits the docs you point it to, and makes new ones. Edits wait for your OK.'},
  google_docs_files:{label:'Google',title:'Google Docs',about:'Reads the Sheets and Slides your to-dos link to. Never changes them.'},
  google_docs_files_write:{label:'Google',title:'Google Docs',about:'Reads and edits the Sheets and Slides your to-dos link to. Edits wait for your OK.'},
@@ -286,19 +287,18 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  slack:{label:'Slack',about:'Your DMs and the channels you’re in. Sends only messages you approved, as yourself.',later:'New messages come in first, older ones gradually.',other:'Or use a Maton API key',how:'Connect Slack in Maton, then paste your Maton API key.',go:'Use Maton',off:'Sign in with {} isn’t available yet. Use a Maton API key instead.'}};
 // A work organization that lets only approved apps in: the short link its Microsoft 365 admin approves The Machine with.
 // It opens Microsoft's approval page with a fresh signed state on each visit (the control plane's site), so it never expires.
-const MS_ADMIN_LINK='https://themachine.computer/m365-admin-consent';
 // Teams: its own link, which also approves channels, transcripts and Copilot's meeting notes for the organization
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
-const msAdmin=s=>{if(s.personal)return '';const link=s.provider==='microsoft_teams'?MS_ADMIN_LINK+'/teams':s.provider==='microsoft'?MS_ADMIN_LINK:'';return !link?'':html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.replace('https://','')}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
+const msAdmin=s=>{const path={microsoft:'',microsoft_teams:'/teams',microsoft_todo:'/todo'}[s.provider];if(path==null||s.personal)return '';const link='https://themachine.computer/m365-admin-consent'+path;return html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.slice(8)}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
 const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
  return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile: #source-<provider>, or one of these.
-const HOSTED_TILE={google:'#google',microsoft:'#microsoft',microsoft_teams:'#teams'};
+const HOSTED_TILE={google:'#google',microsoft:'#microsoft'};
 // GitHub, WhatsApp and the phone have no provider page to come back from: the Machine gets a code, shown right here
 // (GitHub's to type at GitHub, WhatsApp's QR code or pairing code, the OpenClaw app's setup code)
 const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;
-const NO_SCOPE_SIGNIN=['intercom','android','microsoft_docs','microsoft_docs_write','microsoft_teams','google_docs_files','google_docs_files_write','codex'];
+const NO_SCOPE_SIGNIN=['intercom','android','microsoft_docs','microsoft_docs_write','microsoft_teams','microsoft_todo','google_docs_files','google_docs_files_write','codex'];
 const STARTING={github:'Getting a sign-in code from GitHub…',whatsapp:'Getting a code from WhatsApp…',android:'Making a setup code…'};
 const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-qr?s='+encodeURIComponent(s.provider)+'&c='+encodeURIComponent(s.command)+'&v='+encodeURIComponent(String(s.until||'')))}" alt="QR code">`;
 // The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
@@ -362,9 +362,9 @@ function hostedPoll(){clearTimeout(signinTimer);const s=connectSignin;if(!s?.hos
 // c_: the command its callback queued; f_: why the provider's answer was refused, which the account keeps for this form
 const ON_DASHBOARD=['github','whatsapp','android','codex'];
 function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return;
- history.replaceState(null,'',location.pathname+location.search);showTab('health');const s=m[1].split('_');connectionsSettle();
- if(Object.keys(SIGNIN_COPY).includes(m[1])&&!ON_DASHBOARD.includes(m[1]))
-  toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s[0]=='microsoft'&&s[1]?(s[1]=='teams'?'Microsoft Teams':'Microsoft OneDrive'):s.slice(0,2).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')))}
+ history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle();
+ const s=SIGNIN_COPY[m[1]];if(s&&!ON_DASHBOARD.includes(m[1]))
+  toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s.title||s.label))}
 async function openConnectLinkNow(){const m=/^#connect=([a-z_]+)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m||!state.manage_url||!Object.keys(SIGNIN_COPY).includes(m[1]))return;
  history.replaceState(null,'',location.pathname+location.search);connectRun=null;connectForm=null;showTab('health','add');await connectAdd(true);
  // Allow edits, Allow Sheets and Slides (and edits to them): its Docs source

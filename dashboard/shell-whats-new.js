@@ -13,7 +13,12 @@ const wnR=(c,x,y,w,h,r)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" heig
 const wnC=(c,x,y,r)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const wnBar=(x,y,w,c='b',h=6)=>wnR(c,x,y,w,h,h/2);
 const wnTick=(x,y,r=10)=>`${wnC('m',x,y,r)}<path class="k" d="M${x-4.5} ${y+.5}l3.2 3.2 6-6.6"/>`;
+// A task list moving, or half-typed text returning after a reload, with its cursor still where it was.
+const wnKept=move=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s')+`<path class="e" d="M${x} 66h140"/>`+wnBar(x+16,80,108)+wnBar(x+16,94,92)
+ +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
+ +(move?wnGo(178,90,56):`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`);
 const WN_ART={
+ taskimport:()=>wnKept(true),
  // The desktop app: the dashboard in a window of its own, and the robot beside it with its small box open
  desktop:()=>wnR('c',24,20,254,140,12)
   +[0,1,2].map(i=>wnR(i?'c':'f',40,34+i*38,222,32,8)+wnBar(54,43+i*38,[150,120,170][i],'s')+wnBar(54,53+i*38,100)).join('')
@@ -49,10 +54,7 @@ const WN_ART={
  profile:()=>`${wnR('c',70,14,300,152,12)}${wnC('m',102,44,18)}`+wnBar(130,34,120,'s',8)+wnBar(130,50,80)+wnStar(344,40,9)
   +[0,1,2].map(i=>{const y=86+i*26;return (i===1?wnR('f',84,y-11,272,22,6):'')+wnBar(96,y-3,[52,40,60][i],'s',5)+wnBar(166,y-3,[100,84,112][i],'b',5)
    +`<g class="l" transform="translate(308 ${y-6}) scale(.5)"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></g><path class="q" d="M334 ${y-4}l8 8m0-8-8 8"/>`}).join(''),
- // Half-typed text, a reload, and the same text back where it was left, its cursor still at the end
- kept:()=>[30,250].map(x=>wnR('c',x,34,140,112,12)+wnBar(x+16,50,60,'s')+`<path class="e" d="M${x} 66h140"/>`+wnBar(x+16,80,108)+wnBar(x+16,94,92)
-  +wnBar(x+16,108,52,'m')+`<path class="l" d="M${x+74} 104v14"/>`).join('')
-  +`${wnC('f',210,90,24)}<g class="l" transform="translate(198 78)"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.4 6.4L3 16M3 21v-5h5"/></g>`,
+ kept:()=>wnKept(false),
  // The recovery key (its groups) and the nightly backups it opens: the newest in front, under its moon
  backup:()=>`${wnR('c',30,50,150,80,12)}${wnC('m',66,90,18)}<g class="k" transform="translate(55 79) scale(.9)"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></g>`
   +wnBar(96,80,64,'s')+[0,1,2].map(i=>wnBar(96+i*24,96,18)).join('')+wnGo(190,90,16)
@@ -104,7 +106,7 @@ let wn={list:[],i:0};
 // A tap on the backdrop (the dialog itself is the target there, and on its own padding too)
 const wnBeside=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
 function whatsNewSeen(){if(!state?.whats_new)return;state.whats_new=null;
- request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'whats_new_seen',args:{}})}).catch(()=>{})}
+ sharePost('whats_new_seen',{}).catch(()=>{})}
 // An entry's button: a command of the palette by its id (shell-keys.js ACTIONS), or Search itself
 function whatsNewRun(run){if(run==='search')return palOpen();const ctx=kbCtx(),a=actsFor(ctx).find(x=>x.id===run);if(a)actRun(a,ctx)}
 // One view: its picture, dot and text; Back (not on the first) left, Next right, Done in Next's place on the last

@@ -48,6 +48,20 @@ def teams(ob, config_path, args):
     return _add(ob, config_path, config, email, refresh, mail, 'teams', fresh, failed, {})
 
 
+def todo(ob, config_path, args):
+    """Microsoft To Do for a personal, work or school account, using its own Tasks.ReadWrite consent."""
+    config, email, refresh, scopes, mail = _grant(ob, config_path, args)
+    if scopes is not None and 'Tasks.ReadWrite' not in scopes:
+        raise ob.SetupError("Microsoft didn't allow access to tasks", 'sign in again from Connections, + Add and accept')
+
+    def fresh():
+        same = next((a for a in config.get('accounts', []) if str(a.get('email', '')).lower() == email and a.get('boundary')), {})
+        boundary = (mail or {}).get('boundary') or same.get('boundary') or ob.boundary_label(ob.company_of(email) or 'personal')
+        return boundary, ob.new_account(config, 'ms_todo', ui=ob.AnswersUI({'part of your life': boundary, 'company': boundary}))
+
+    return _add(ob, config_path, config, email, refresh, mail, 'ms_todo', fresh, lambda error: f"Microsoft To Do didn't check out ({error})", {})
+
+
 def _grant(ob, config_path, args):
     """(config, email, refresh token, scopes or None, its Outlook account signed in the same way or None), or
     SetupError."""

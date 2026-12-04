@@ -77,8 +77,9 @@ class ConnectApp:
                 # Google Meet has no other way: shown only once the control plane says it opens Meet's sign-in for this
                 # owner (for everyone, or only the owners it lists)
                 found['sources'] = [x for x in found['sources'] if x['service'] != 'google_meet' or (available is not None and 'google_meet' in available)]
-                # Teams the same: only its sign-in connects it, so it waits until the control plane opens it here
-                found['sources'] = [x for x in found['sources'] if x['service'] != 'teams' or (available is not None and 'microsoft_teams' in available)]
+                # Teams and To Do likewise wait for their own Microsoft consent to be offered here.
+                found['sources'] = [x for x in found['sources'] if x['service'] not in ('teams', 'ms_todo')
+                                    or (available is not None and x['signin'] in available)]
                 # Google Docs through the owner's own Google sign-in, when it already holds Drive: under Docs and files
                 found['sources'] += gog_docs_sources(self.config)
                 found['paired'], found['pair_url'] = getattr(self, 'fleet', None) is not None, fleet.PAIR_PAGE

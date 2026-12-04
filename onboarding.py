@@ -318,7 +318,7 @@ def catalog(config):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
         if service == 'google_meet' and config.get('manage_url') and not config.get('google_meet_broker'):
             continue  # a hosted Machine: Google Meet waits until its control plane has its own sign-in for it
-        if service == 'teams' and not teams_setup.offered(config):
+        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service):
             continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
@@ -826,7 +826,7 @@ def missing(config, account):
         except SetupError:
             return 'no Google or Microsoft sign-in for this address yet'
         return ''
-    if account.get('service') == 'teams':  # machine/sources/teams_setup.py
+    if account.get('service') in ('teams', 'ms_todo'):
         return teams_setup.missing(config, account, plugin, SetupError)
     for key, value in PLACEHOLDERS.items():
         if account.get(key) in (value if isinstance(value, tuple) else (value,)):
@@ -2031,6 +2031,8 @@ def gh_signin(config, ui):
 
 def step_plugin(config, account, ui):
     setup = setup_of(account.get('service', 'gmail'))
+    if account.get('service') == 'ms_todo':
+        raise SetupError('Microsoft To Do needs its own Microsoft sign-in', 'sign in from Connections, + Add')
     if account.get('service') == 'github' and getattr(ui, 'web', False):
         gh_signin(config, ui)  # instead of gh auth login in a terminal
     elif account.get('service') == 'github':
@@ -2305,15 +2307,13 @@ def enable_replies(config_path, account_id, token):
     return admin, name
 
 
-# Google, Microsoft, Zoom, Stripe, Slack and Google Meet signed in from the dashboard of a paired self-hosted Machine (connect_grant): the accounts each adds
 GRANT_LABELS = {'google': 'Google', 'microsoft': 'Microsoft', 'zoom': 'Zoom', 'stripe': 'Stripe', 'slack': 'Slack', 'google_meet': 'Google Meet',
                'salesforce': 'Salesforce'}
-# Each one's services: the rows of machine/services.py its sign-in connects (Google Meet: its own Google sign-in, apart from Gmail's)
 GRANT_SERVICES = {provider: service_registry.of(signin=provider) for provider in GRANT_LABELS}
 SLACK_KEY = r'[te][a-z0-9]{6,20}:[uw][a-z0-9]{6,20}'  # a Slack sign-in's name: '<team id>:<user id>' (slack_api.key)
 # Sources signed in under their own name that bring a token of their own (Intercom, Trello, Shortcut, Notion)
 OWN_SIGNINS = tuple(k for k, row in service_registry.SERVICES.items() if row['signin'] == k and k not in GRANT_LABELS)
-DELIVERED = {*OWN_SIGNINS, 'microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', *GRANT_SERVICES}  # sources a sign-in started on the dashboard connects on a paired self-hosted Machine (fleet.SIGNIN_SOURCES)
+DELIVERED = {*OWN_SIGNINS, 'microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', 'microsoft_todo', *GRANT_SERVICES}
 
 
 class AnswersUI(UI):
@@ -2358,10 +2358,10 @@ def connect_delivered(config_path, args, team_domains=()):
     source = args.get('source') if isinstance(args, dict) else None
     if source in GRANT_SERVICES and source in DELIVERED:
         return connect_grant(config_path, source, args, team_domains)
-    if source in ('microsoft_docs', 'microsoft_docs_write', 'microsoft_teams'):  # Docs (read, or Allow edits) or Teams
+    if source in ('microsoft_docs', 'microsoft_docs_write', 'microsoft_teams', 'microsoft_todo'):
         import sys
         import microsoft_grants
-        return (microsoft_grants.teams if source == 'microsoft_teams' else microsoft_grants.docs)(sys.modules[__name__], config_path, args)
+        return {'microsoft_teams': microsoft_grants.teams, 'microsoft_todo': microsoft_grants.todo}.get(source, microsoft_grants.docs)(sys.modules[__name__], config_path, args)
     service = SERVICES.get(source, source)
     if source not in DELIVERED or not setup_of(service).get('secret'):
         raise SetupError('That source is not connected this way')

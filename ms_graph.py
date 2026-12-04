@@ -55,7 +55,7 @@ LOGIN = 'https://login.microsoftonline.com'
 SCOPES_READ = ('User.Read', 'Mail.Read', 'Calendars.Read')
 SCOPES_SEND = ('Mail.ReadWrite', 'Mail.Send')
 # An ask for the scope on the left is answered by any one on the right.
-ANSWERS = {'User.Read': {'User.Read'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrite'}, 'Mail.ReadWrite': {'Mail.ReadWrite'},
+ANSWERS = {'User.Read': {'User.Read'}, 'Tasks.ReadWrite': {'Tasks.ReadWrite'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrite'}, 'Mail.ReadWrite': {'Mail.ReadWrite'},
            'Mail.Send': {'Mail.Send'}, 'Calendars.Read': {'Calendars.Read', 'Calendars.ReadWrite'},
            'Files.Read.All': {'Files.Read.All', 'Files.ReadWrite.All'}, 'Files.ReadWrite.All': {'Files.ReadWrite.All'},
            # Teams (connectors/teams.py): reads, and a chat reply the owner approved (ChatMessage.Send)
@@ -71,6 +71,8 @@ ANSWERS = {'User.Read': {'User.Read'}, 'Mail.Read': {'Mail.Read', 'Mail.ReadWrit
 # name -> (verb, path, scope)
 READ = {
     'me': ('GET', '/me', 'User.Read'),
+    'todo.lists': ('GET', '/me/todo/lists', 'Tasks.ReadWrite'),
+    'todo.delta': ('GET', '/me/todo/lists/{id}/tasks/delta', 'Tasks.ReadWrite'),
     'messages.list': ('GET', '/me/messages', 'Mail.Read'),
     'messages.get': ('GET', '/me/messages/{id}', 'Mail.Read'),
     'messages.mime': ('GET', '/me/messages/{id}/$value', 'Mail.Read'),

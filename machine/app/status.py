@@ -503,8 +503,8 @@ class StatusApp:
             elif (kind == 'google' and not {'sheets', 'slides'} <= set(connector.get('docs_writes') or ()) and account.get('actions') is not False
                   and docs_files_write_offered(self.config, account)):
                 connector['docs_files_signin'] = 'google_docs_files_write'  # then Allow edits for them (file_writes.py), only when pressed
-            if connector.get('service') == 'teams' and not manage and 'connect_name' in connector:
-                connector['signin'] = fleet.SIGNIN_OF['teams']  # self-hosted: Reconnect is Teams' own Microsoft consent, through the control plane
+            if connector.get('service') in ('teams', 'ms_todo') and not manage and 'connect_name' in connector:
+                connector['signin'] = fleet.SIGNIN_OF[connector['service']]  # Reconnect starts its own Microsoft consent
             if connector.get('service') in SIGNIN_ONLY and not manage and 'connect_name' in connector:
                 connector['signin'] = connector['service']  # self-hosted: Reconnect is Sign in with it, through the control plane
             if manage:

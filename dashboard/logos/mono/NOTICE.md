@@ -8,6 +8,9 @@ of text. The colored logos for Connections' cards and **+ Add** are in the folde
 Each mark is a trademark of its owner, used only to name that service. They are **not covered by the AGPL** that covers
 the rest of The Machine; each keeps the terms listed below.
 
+`ms_todo.svg` is the one-color version of the check mark drawn for The Machine.
+`handoff.svg` is The Machine's hand-off icon.
+
 ## Simple Icons (CC0 1.0)
 
 From [Simple Icons](https://simpleicons.org) 16.30, released under
