@@ -433,8 +433,8 @@ fact, the record's edits (`graph.edits_state`), its field values and tags (`crm_
   Undo is refused with a message to change it on the page instead. A to-do an AI marked done (`mark_done`, no Graph
   change, kept in `ai_writes` the same way) is reopened as the app's Undo does it (its 5-minute Undo, else
   Reopen), only while its move into Done (the `todo_moves` row kept with it) is still the to-do's last move, checked
-  in the decision's own transaction, where the store picks Undo or Reopen. Like the app's Undo, it doesn't take back what a shared
-  task page or the Fleet already saw.
+  in the same transaction as the decision. Activity uses the store's Undo eligibility check to choose Undo or Reopen.
+  Like the app's Undo, it doesn't take back what a shared task page or the Fleet already saw.
 - **Refused and logged:** a change the area doesn't reach (a Personal person for a Work connection, a teammate's record,
   the owner), and any write from a Read connection.
 - **Area.** What an AI saves is in its area: Work or Personal, and with both the record's (a person's side, else Work). A

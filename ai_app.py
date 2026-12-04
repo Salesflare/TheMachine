@@ -47,7 +47,7 @@ from machine.dashboard_link import dashboard_link
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import browsing_refs, row_sides, send_later
-from machine.store.decisions import UNDO_OR_REOPEN
+from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned
 import timeutil
 
@@ -1385,16 +1385,19 @@ class AiApp:
 
         with self.store.connect() as db:
             done = usable(db)
-        if done['tool'] == 'mark_done':
-            def check(db):
-                saved = usable(db)
-                sid = saved['node_id']
-                todo = db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()
-                last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (sid,)).fetchone()[0]
-                if not todo or todo['status'] != todo_states.COMPLETED or not last or last != saved['changes'][0]['after'].get('move'):
+            if done['tool'] == 'mark_done':  # the app's Undo while it lasts, else its Reopen
+                todo = db.execute('SELECT id,status,undo_until,closed_decision_id FROM suggestions WHERE id=?', (done['node_id'],)).fetchone()
+                if not todo or todo['status'] != todo_states.COMPLETED:
                     raise OwnerError(changed)
-                ai_access.mark_undone(db, saved['id'])  # in the same transaction: a second Undo can't reopen it twice
-            self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': UNDO_OR_REOPEN, 'feedback': '',
+                choice = 'undo' if undo_allowed(db, todo) else 'reopen'
+        if done['tool'] == 'mark_done':
+            def check(db):  # in the decision's own transaction: still this Mark done's move, and a second Undo can't reopen twice
+                saved = usable(db)
+                last = db.execute('SELECT max(id) FROM todo_moves WHERE suggestion_id=?', (saved['node_id'],)).fetchone()[0]
+                if not last or last != saved['changes'][0]['after'].get('move'):
+                    raise OwnerError(changed)
+                ai_access.mark_undone(db, saved['id'])
+            self.decide_action('decide', {'suggestion_id': done['node_id'], 'choice': choice, 'feedback': '',
                                           'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
             return {'undone': True}
         with self.store.connect() as db:

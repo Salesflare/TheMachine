@@ -58,7 +58,6 @@ from machine.kinds import SEND
 
 LOOKS_DONE_HOURS = 24  # how long a to-do looks done before it closes by itself (Store.close_looks_done)
 HANDED_BACK = 'newer:'  # decision id prefix of a held save handed back to a new run (hand_back_held), then its job id
-UNDO_OR_REOPEN = object()  # the owner's Activity Undo on an AI completion, never a request choice
 
 
 class HoldSuperseded(Exception):
@@ -558,6 +557,11 @@ def _undo_error(db, row):
         return OwnerError('A newer decision replaced this action')
 
 
+def undo_allowed(db, row):
+    """Whether Undo is still available for this to-do in the caller's transaction."""
+    return _undo_error(db, row) is None
+
+
 class DecisionsStore:
     """Store methods for what the owner decides about a to-do and for preparing it."""
 
@@ -750,7 +754,7 @@ class DecisionsStore:
                                   snooze_hours, snoozed_until, snooze_option, verified_terminal_job, work)
             if rows and not result.get('duplicate'):
                 chat_files.bind(db, decision_id, rows)
-            if choice in ('other', 'undo', 'reopen', UNDO_OR_REOPEN, 'retry', 'accept') and source in ('dashboard', 'telegram') and not result.get('duplicate') and \
+            if choice in ('other', 'undo', 'reopen', 'retry', 'accept') and source in ('dashboard', 'telegram') and not result.get('duplicate') and \
                     db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}", (suggestion_id,)).fetchone():
                 # The owner's word ("keep trying", Undo, Reopen) opens a skipped or stopped follow-up again (never one a hard fact closed)
                 follow_ups.reopen(db, suggestion_id)
@@ -872,9 +876,6 @@ class DecisionsStore:
 
     def _decide(self, db, suggestion_id, choice, feedback, decision_id, source, snooze_hours=24, snoozed_until=None, snooze_option=None, verified_terminal_job=None, work=False):
         # The caller owns one IMMEDIATE transaction, including any prompt validation.
-        undo_or_reopen = choice is UNDO_OR_REOPEN and source == 'dashboard'
-        if undo_or_reopen:
-            choice = 'undo'
         if choice not in ['accept', 'reject', 'snooze', 'other', 'complete', 'reopen', 'undo', 'retry', 'not_done'] or not decision_id:
             raise ValueError('Invalid decision')
         if choice == 'reopen' and source not in ('dashboard', 'fleet'):  # fleet: a declined handoff (handoff_back), never a request
@@ -900,16 +901,13 @@ class DecisionsStore:
             db.execute('UPDATE suggestions SET done_report=NULL WHERE id=?', (suggestion_id,))  # back in the list: nothing to report
         if choice == 'undo':
             error = _undo_error(db, row)
-            if error and undo_or_reopen:
-                choice = 'reopen'
-            elif error:
+            if error:
                 # Older running bridges throw validation errors into the
                 # ordered Telegram ingress queue, blocking later clicks.
                 # A stale owner callback is a no-op, not a new decision.
                 if source == 'telegram':
-                    return {'status':row['status'],'duplicate':True,'skipped':True,'reason':'stale_undo'}
+                    return {'status': row['status'], 'duplicate': True, 'skipped': True, 'reason': 'stale_undo'}
                 raise error
-        if choice == 'undo':
             restored = row['closed_from'] or 'pending'
             decision_rows.write(db, decision_id,suggestion_id,choice,feedback[:5000],source,now(), who=decision_rows.AS_NAMED)
             previous=json.loads(row['closed_state'] or '{}')

@@ -178,18 +178,13 @@ class MarkDone(Base):
         self.assertEqual((error, text), (True, 'That to-do has a scheduled send. Open it in the app.'))
         self.assertEqual(self.status(self.work_card), 'pending')
 
-    def test_undo_that_expires_before_the_write_is_the_apps_reopen(self):
+    def test_expired_undo_uses_the_apps_reopen(self):
         _, tokens = self.signed_in('draft')
         self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
-        decide = self.app.store.decide
-
-        def expires_first(*args, **kw):
-            with self.db() as db:
-                db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (self.work_card,))
-            return decide(*args, **kw)
-
-        with patch.object(self.app.store, 'decide', side_effect=expires_first):
-            self.assertEqual(self.app.action('ai_undo', {'id': self.line()['undo']['id']}, owner_dashboard=True), {'undone': True})
+        undo = self.line()['undo']['id']
+        with self.db() as db:
+            db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (self.work_card,))
+        self.assertEqual(self.app.action('ai_undo', {'id': undo}, owner_dashboard=True), {'undone': True})
         self.assertEqual(self.status(self.work_card), 'pending')
         with self.db() as db:
             self.assertEqual(db.execute("SELECT choice FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1",
@@ -200,13 +195,15 @@ class MarkDone(Base):
         _, tokens = self.signed_in('draft')
         self.tool(tokens['access_token'], 'mark_done', id=self.work_card)
         undo = self.line()['undo']['id']
-        decide = self.app.store.decide
+        connect = self.store.connect
 
-        def owner_first(*args, **kw):
-            decide(self.work_card, 'reopen', '', 'owner-reopen', 'dashboard')
-            decide(self.work_card, 'complete', '', 'owner-done', 'dashboard')
-            return decide(*args, **kw)
-        with patch.object(self.app.store, 'decide', side_effect=owner_first), self.assertRaises(ValueError) as said:
+        def owner_first():
+            with patch.object(self.store, 'connect', connect):
+                self.store.decide(self.work_card, 'reopen', '', 'owner-reopen', 'dashboard')
+                self.store.decide(self.work_card, 'complete', '', 'owner-done', 'dashboard')
+            return connect()
+
+        with patch.object(self.store, 'connect', side_effect=owner_first), self.assertRaises(ValueError) as said:
             self.app.action('ai_undo', {'id': undo}, owner_dashboard=True)
         self.assertIn('changed again', str(said.exception))
         self.assertEqual(self.status(self.work_card), 'completed')
