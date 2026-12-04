@@ -217,7 +217,7 @@ class Exclusions(unittest.TestCase):
         no_app = {'imap','icloud_calendar','caldav','proton_calendar','ics','exchange',  # no app of their own
                   'outlook_calendar',  # Outlook's app is mail first: a calendar connection never hides its mail
                   'android','gateway','rss','web_page','google_docs','browser',  # the phone itself, the Machine, the web
-                  'salesforce','zoom','trello','shortcut','linear','docs','notion','google_meet','granola','todoist','ms_todo'}  # their apps' notifications are not what they read
+                  'salesforce','zoom','trello','shortcut','linear','docs','notion','google_meet','granola','todoist','ms_todo','leaddelta'}  # their apps' notifications are not what they read
         listed = {k for k,row in services.SERVICES.items() if row['android']}
         self.assertEqual(set(services.SERVICES)-listed,no_app)
         for package,keys in services.android_apps().items():

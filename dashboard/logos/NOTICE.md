@@ -60,6 +60,10 @@ without the word mark. Salesflare is a trademark of Salesflare BV.
 Granola publishes no mark under open terms. The same file is its one-color mark (`mono/granola.svg`). Granola is a
 trademark of its owner and only names the service.
 
+`leaddelta.svg`: LeadDelta's delta, drawn here as one thin line in one color (AGPL like the rest of The Machine),
+since LeadDelta publishes no mark under open terms. The same file is its one-color mark (`mono/leaddelta.svg`).
+LeadDelta is a trademark of its owner and only names the service.
+
 ## Used by the owner's decision
 
 The owner of The Machine decided to show these services' own app icons, although each owner's published terms ask for a

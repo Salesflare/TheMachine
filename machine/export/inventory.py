@@ -82,7 +82,7 @@ _BY_PART = {
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
@@ -263,6 +263,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     hidden_domains message:event_id- account:account_id
     history_backfill account:account_id
     identity_names person:identifier
+    leaddelta_people account:account_id person:node
     learned_drafts todo:suggestion_id
     learning_change_signals message:ref/kind=miss
     learning_claims message:ref/kind=miss

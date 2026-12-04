@@ -102,6 +102,7 @@ WORDS = {
         follow_up_threads.sends facebook_birthdays.data history_backfill.state fleet_splits.proposer gbrain_notes.slug gbrain_pages.slug graph_identifiers.identifier graph_imports.name graph_names.name
         graph_nodes.name graph_nodes.info graph_org_asks.identifier graph_resources.identifier graph_resources.name graph_same.why graph_role_asks.identifier graph_unnamed.people
         hidden_domains.domain hidden_domains.name identity_names.identifier identity_names.name identity_names.email
+        leaddelta_people.name leaddelta_people.emails
         mail_cleanup_items.address mail_cleanup_senders.address mail_cleanup_spam.address mail_hidden.identifier mail_hidden.name mail_shown.identifier
         manual_nodes.identifier manual_nodes.name meet_log.peer meet_log.name meet_log.args meet_pins.peer meet_sessions.peer
         meet_sessions.email meet_sessions.name meet_sessions.free meet_sessions.prefer ms_photo_accounts.email ms_photo_accounts.domains ms_photo_asks.identifier

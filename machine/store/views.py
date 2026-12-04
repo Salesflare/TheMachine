@@ -1107,6 +1107,10 @@ class ViewsStore(ConversationStore):
                 channel_health = {'salesflare': salesflare_progress(account, state)}
             if account.get('service') == 'salesforce':  # Update contact details: on or off, and what it updated last
                 channel_health = {'crm_sync': crm_sync_health(account, state)}
+            if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (leaddelta_people.py)
+                import leaddelta_people
+                found = leaddelta_people.counts(db, account['id'])
+                channel_health = {'figures': [[found['connections'], 'connections'], [found['people'], 'people you know']]}
             if account.get('service') == 'intercom':  # who a reply goes out as, after the owner's Send; none: it only reads
                 channel_health = {'replies_as': (account.get('reply_admin_name') or 'you') if next_actions.intercom_replies_on(account) else ''}
             if account.get('service') == 'teams':  # what it can't read yet and why: admin, license or blocked (connectors/teams.py)

@@ -5,6 +5,9 @@
   read from the database, no model call. With it, the run looks up only what is missing (READ_BUDGET) instead of
   finding the same messages, people and threads again. A token study of the owner's runs found about half their
   message reads were the to-do's own messages, read once more, or reads of something already read in that run.
+- inline_block: when the to-do's messages (and the newer ones its job message lists) are short, what events returns
+  for them, word for word, in the job message, so the run doesn't spend its first turns reading them. Only what its
+  own reads would show, from its own accounts in its own area; over INLINE_CHARS nothing changes. It still has events.
 - RunReads: within one run (its OpenClaw run id, which the plugin passes as _prep_run, host-owned), a message the run
   already got whole from events or related comes back as its id under already_read with a short note, not its text
   again. Every tool call resends the whole session, so each repeat costs the full context again. again:true reads it
@@ -17,15 +20,27 @@ import json
 import threading
 import time
 
+import ai_access
+import graph
+import todo_areas
 from mail_senders import recipients, to_people
+from machine.app import message_reads
+from machine.sources import browser_history
 from machine.store import browsing_refs
 from machine.store.review import local_when
-from machine.text import clamp
+from machine.text import clamp, encoded
 
 SOURCES = 12          # source messages listed in the brief at most
 BRIEF_CHARS = 3000    # the whole block at most
+INLINE_CHARS = 6000   # the events result a job message carries whole at most (inline_block)
 RUNS = 200            # runs remembered at once
 RUN_SECONDS = 4 * 3600
+
+INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
+               'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
+               'to-do\'s own messages in one events call; status you still read as the rules say.')
+INLINE_OTHERS = ('Anything else (a newer message listed above, an earlier thread, a fact the draft needs) you still read '
+                 'with events as before.')
 
 READ_BUDGET = ('Start from this and from the blocks below: look up only what is still missing. Read the to-do\'s own messages '
                'once, all in one events call, for their exact words; search further only for a specific gap (an earlier '
@@ -64,16 +79,21 @@ def source_line(row, threads=None):
     return '- ' + ', '.join(parts)
 
 
+def source_ids(db, row):
+    """A to-do's own messages as its brief lists them: its event ids, never the owner's browsing (browsing_refs.kept)."""
+    try:
+        return [int(i) for i in browsing_refs.kept(db, json.loads(row.get('event_ids') or '[]'))]
+    except (TypeError, ValueError):
+        return []
+
+
 def review_brief(db, suggestion_id):
     """The block for a to-do's preparation: what its review found, so the run doesn't find it again. '' when none."""
     row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row:
         return ''
     row = dict(row)
-    try:
-        ids = [int(i) for i in browsing_refs.kept(db, json.loads(row.get('event_ids') or '[]'))][:SOURCES]  # never the owner's browsing
-    except (TypeError, ValueError):
-        ids = []
+    ids = source_ids(db, row)[:SOURCES]
     found = {r['id']: r for r in db.execute(
         f"SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else {}
     lines = ['- To-do: ' + clamp(' '.join(str(row.get('title') or '').split()), 160)]
@@ -93,6 +113,67 @@ def review_brief(db, suggestion_id):
     if len(text) > BRIEF_CHARS:
         text = text[:BRIEF_CHARS].rsplit('\n', 1)[0]
     return '\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + READ_BUDGET
+
+
+def inline_accounts(config, row):
+    """(account ids, area) a to-do's inlined messages may come from: its own accounts inside its own area (never another
+    area's, not even the conversation a source came in, which only a run the owner started may follow), Browser history's
+    never. None when it has no one area."""
+    accounts = browser_history.readable(config.get('accounts') or [])
+    if not accounts:
+        return None
+    configured = [a for a in config.get('accounts') or [] if a.get('id') in accounts]
+    here = todo_areas.current(row.get('account_ids'), configured, row.get('area'))
+    if not here:
+        return None
+    try:
+        mine = {str(i) for i in json.loads(row.get('account_ids') or '[]')}
+    except (TypeError, ValueError):
+        return None
+    ids = [i for i in todo_areas.accounts_in(here, configured) if i in mine]
+    sides = {graph.account_side(a) for a in configured if a['id'] in ids}
+    return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
+
+
+def inline_events(app, suggestion_id):
+    """(event ids, the events result for them) for a to-do's run to get in its job message: the messages it came from,
+    None when any of them can't come whole. One read: the rows that pass the run's read gates (MessageReadsApp.read_rows:
+    today's exclusions, private and held threads, message kinds only) on the to-do's own accounts in its own area
+    (inline_accounts), shown as the events tool shows them to a run (review.event_page, Slack members by name), every
+    body whole and INLINE_CHARS at most in all. Newer messages are read as before."""
+    from machine.app.review import event_page  # review.py reads RunReads from here
+    with app.store.connect() as db:
+        row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        row = dict(row) if row else None
+        own = source_ids(db, row) if row else []
+    if not own or len(own) > SOURCES:
+        return None
+    where = inline_accounts(app.config, row)
+    if not where:
+        return None
+    rows = app.read_rows(where[0], where[1], own)
+    if {r['id'] for r in rows} != set(own):
+        return None
+    try:
+        result = event_page(rows, owner_ids=app.store.owner_user_ids)
+    except ValueError:  # too long for one page: the run reads them itself
+        return None
+    result = app.store.slack_named_out({**result, 'unavailable_event_ids': []})  # as the handler gives it to a run
+    if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > INLINE_CHARS:
+        return None
+    return [v['id'] for v in result['events']], result
+
+
+def inline_block(app, suggestion_id):
+    """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
+    for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
+    otherwise, and the run reads them itself as before. Returns (text, the event views it holds)."""
+    found = inline_events(app, suggestion_id)
+    if not found:
+        return '', []
+    ids, result = found
+    return ('\n\n' + INLINE_HEAD.format(ids=json.dumps(ids)) + '\n' + INLINE_OTHERS + ' ' + message_reads.UNTRUSTED + '\n'
+            + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
 class RunReads:

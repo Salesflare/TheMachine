@@ -43,6 +43,9 @@ ENTRIES = [
      'text': 'With Read & edit, tell ChatGPT or Claude a to-do is done and it marks it done here. The to-do says so, and '
              'Activity has Undo.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'connect'},
+    {'id': 'leaddelta', 'date': '2026-12-04', 'weight': 1, 'title': 'LeadDelta connects',
+     'text': 'Connect LeadDelta and the people you already know get the email, phone and job it has for them. It only reads.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'spam-picks-stick', 'date': '2026-12-03', 'weight': 1, 'title': 'Spam cleanup remembers your picks',
      'text': 'A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam '
              'already picked, so one tap confirms it.',

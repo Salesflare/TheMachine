@@ -64,7 +64,6 @@ import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import stamps, todo_states
-import task_sync
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
@@ -770,8 +769,8 @@ def thread_key(kind, m):
         return 'cal:' + str(m['recurring_event_id']), True
     if kind in LINEAR_KINDS and m.get('issue_id'):  # everything on one Linear issue
         return 'linear:' + str(m['issue_id']), True
-    if (service := kind.partition('.')[0]) in task_sync.SERVICES and kind == task_sync.kind_of(service) and m.get('task_id'):
-        return service + ':' + str(m['task_id']), True
+    if kind in ('todoist.task', 'ms_todo.task') and m.get('task_id'):  # one task in a task app (task_sync.SERVICES), as it changed
+        return kind.partition('.')[0] + ':' + str(m['task_id']), True
     if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention') and m.get('file_id') and m.get('comment_id'):
         return 'doc:' + str(m['file_id']) + ':' + str(m['comment_id']), True
     return None, False
@@ -878,7 +877,7 @@ def auto_side(address, threads, projects, accounts):
 JOINED_WHY = {'owner': 'merged by you', 'agent': 'merged by a review', 'directory': 'their Slack profile has this address',
               'message': 'same name, both on one message', 'thread': 'same name, both in one conversation',
               'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email', 'name': 'same full name on two channels',
-              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat'}
+              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address'}
 PHONE = re.compile(r'(?<![\w+])(?:\+|00)?\d[\d ()./-]{7,18}\d(?![\w])')
 QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded) |From: |Van: |Le .{4,200} a écrit|Am .{4,200} schrieb)', re.M)
 SIGNATURE_MAILS = 12     # recent mails read per address for a phone number in its own text
@@ -1233,7 +1232,7 @@ def _build_in(db, config, now, team, kin, locked, history=False):
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
             'links': len(links), 'signals': len(signals), 'history': len(old), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
-            'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking')), 'took_ms': took,
+            'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
             'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
 
 
@@ -1394,7 +1393,7 @@ def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, s
             org = db.execute('SELECT name,info FROM graph_nodes WHERE id=?', (view['org'],)).fetchone() if view['org'] else None
             org_info = json.loads(org['info']) if org else {}
             org_bits = [b for b in (org_info.get('role'), enrichment.summary(org_info.get('profile'))) if b]
-            title = (view.get('profile') or {}).get('title')
+            title = enrichment.marked(view.get('profile') or {}).get('title')  # an imported list's: marked
             bits = ([lookalike.prep_bit(like)] if (like := json.loads(row['info'] or '{}').get('lookalike')) else [view['role']] if view['role'] else ['no role yet']) + ([f'job title {title}'] if title else []) \
                 + ([f"at {org['name']}" + (f" ({'; '.join(org_bits)})" if org_bits else '')] if org else []) \
                 + enrichment.prep_bits(db, json.loads(row['info'] or '{}').get('identifiers') or [row['id']]) + [relation_text(r) for r in view['relations'][:2]] \
@@ -4083,6 +4082,7 @@ def delete_person(db, node_id, config, now):
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
+    __import__('leaddelta_people').forget(db, ids, now)  # their LeadDelta connection (here: it imports this module)
     row_sides.forget(db, ids)  # no inferred scope of a fact names them
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
