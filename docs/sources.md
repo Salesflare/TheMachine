@@ -39,6 +39,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `shortcut` (plugin) | Sign in with Shortcut, or a Shortcut API token | `credential` (`workspace` is filled in from the sign-in or token) |
 | `notion` (plugin) | Sign in with Notion, or a Notion internal integration token | `credential` (`workspace_name` and the member are filled in from the sign-in or token), `boundary` |
 | `todoist` (plugin) | Sign in with Todoist (`data:read_write`), or a Todoist API token | `credential` (the member is filled in from the sign-in or token), `boundary` |
+| `ms_todo` (plugin) | Sign in with Microsoft through The Machine's own To Do consent (`Tasks.ReadWrite`); hosted or paired self-hosted | `email`, `boundary`, `transport: broker`; hosted config `todo_consent` |
 | `linear` (plugin) | Sign in with Linear, or a Linear personal API key | `credential` (`workspace_name` and the member are filled in from the sign-in or key), `boundary` |
 | `rss` (plugin) | none | `url` |
 | `web_page` (plugin) | none: a public https page | `url`, `display_name` (the page, set when you add it), `poll_seconds` (21600; never under an hour) |
@@ -440,6 +441,14 @@ Left out: tasks in shared projects (other people's text), tasks another person a
 What becomes a to-do (`task_sync.py`, `machine/app/task_sync.py`): an open task that is due today or was due in the last 14 days, or that was added in the last 7, as an owner to-do (`Store.owner_card`) in the area of the Todoist connection, with the task's title, kept as theirs, its due date, and the task as its evidence. The rest is context only. Each task is one to-do, ever: `task_links` ties them, by app, account and task id. From then on `Store.follow_tasks` follows the task: done there closes the to-do (with Undo; not while a send of it is under way), a repeating task done there (its `completed_count` goes up) closes it for that time and a reschedule only moves its due date, reopened there reopens a to-do it closed, and a new title or due date there is the to-do's. A task deleted there, or a to-do dismissed here, ends the tie; nothing in Todoist changes. A merged to-do hands its tasks to the one that stays. `task_sync.card_for` finds the to-do for a task id.
 
 Connect it with **Sign in with Todoist** (OAuth on the control plane, scope `data:read_write`, never a delete scope) or a pasted API token. Access tokens last an hour; the Machine refreshes through the control plane (`/api/todoist/token` hosted, the Network's `/todoist-token` paired). Todoist rotates refresh tokens and revokes everything on a reused one, so a refresh holds a file lock, keeps the new refresh token only when one comes back, and never sends the used one twice.
+
+## Microsoft To Do
+
+The [Microsoft To Do connection](help/ms_todo.md) reads up to 200 lists through Microsoft Graph and keeps a delta cursor per owned, unshared list. It skips The Machine's own list. An expired cursor rereads just that list. The first sync makes all open tasks eligible for import, up to 25 to-dos per worker pass. Completed tasks from the last 30 days come in as context only. Later tasks follow the normal rule for new, due, or recently overdue tasks.
+
+Task evidence is stored as `ms_todo.task`. The first Graph ID is the stable key; the last known Graph ID and list are in the event. A recognized Machine link lets a task keep its to-do across a list move. A deletion ends the tie. The shared task layer follows completion, reopening, titles and deadlines. The connector only reads. A flagged Outlook message can link to a to-do on the same mailbox thread.
+
+To Do has its own Microsoft consent (`microsoft_todo`), including `Tasks.ReadWrite` for work and personal accounts. Removing it on a paired Machine drops that scope when Outlook, Docs, or Teams still uses the sign-in. The delta cursors belong to the account and go away when it is removed.
 
 ### History
 

@@ -64,6 +64,7 @@ import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import stamps, todo_states
+import task_sync
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
@@ -769,8 +770,8 @@ def thread_key(kind, m):
         return 'cal:' + str(m['recurring_event_id']), True
     if kind in LINEAR_KINDS and m.get('issue_id'):  # everything on one Linear issue
         return 'linear:' + str(m['issue_id']), True
-    if kind == 'todoist.task' and m.get('task_id'):  # one Todoist task, as it changed
-        return 'todoist:' + str(m['task_id']), True
+    if (service := kind.partition('.')[0]) in task_sync.SERVICES and kind == task_sync.kind_of(service) and m.get('task_id'):
+        return service + ':' + str(m['task_id']), True
     if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention') and m.get('file_id') and m.get('comment_id'):
         return 'doc:' + str(m['file_id']) + ':' + str(m['comment_id']), True
     return None, False

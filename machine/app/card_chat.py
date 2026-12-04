@@ -67,6 +67,7 @@ from machine.store import browsing_refs, done_checks, message_view, outcomes, pr
 import recurring
 import run_record
 import talk_live
+import task_sync
 from timeutil import local_tz, now
 import todo_areas
 from machine.owner_error import OwnerError
@@ -381,7 +382,7 @@ class CardChatApp:
         # A note that answered the to-do's question (decision_asks): the question shows as its own line, the note alone
         answered = {r['decision_id']: json.loads(r['questions']) for r in db.execute('SELECT decision_id,questions FROM decision_asks WHERE suggestion_id=?', (suggestion_id,))}
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
-        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
+        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ms_todo','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
                             'ORDER BY rowid', (suggestion_id,)):
             at, via = chat_ms(r['created_at']), (' in Telegram' if r['source'] == 'telegram' else '')
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
@@ -441,9 +442,10 @@ class CardChatApp:
             if r['source'] == 'linear':  # every issue of it was done in Linear (Store.close_done_linear)
                 owner.append({'kind': 'event', 'text': i18n.t('Done in Linear'), 'choice': 'complete', 'at': at})
                 continue
-            if r['source'] == 'todoist':  # its task was done or reopened in Todoist (Store.follow_tasks); a rename shows as the title
+            if r['source'] in task_sync.SERVICES:
                 if r['choice'] in ('complete', 'reopen'):
-                    owner.append({'kind': 'event', 'text': i18n.t('Done in Todoist') if r['choice'] == 'complete' else i18n.t('Reopened in Todoist'),
+                    name = task_sync.DISPLAY_NAMES[r['source']]
+                    owner.append({'kind': 'event', 'text': i18n.t('Done in {}', name) if r['choice'] == 'complete' else i18n.t('Reopened in {}', name),
                                   'choice': r['choice'], 'at': at})
                 continue
             if r['source'] == 'intercom':  # a teammate was assigned the conversation (Store.close_taken_intercom)

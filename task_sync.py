@@ -1,8 +1,8 @@
-"""Task apps (Todoist now; Microsoft To Do and Google Tasks plug in the same way): which task there is which to-do here.
+"""Task apps (Todoist and Microsoft To Do): which task there is which to-do here.
 
 One row of task_links ties a task in a task app to a to-do, for one connected account of that app:
 
-    service        the app ('todoist')
+    service        the app ('todoist' or 'ms_todo')
     account_id     the connected account it came in on
     external_id    the task's own id in that app
     list_id        its project or list there, as last seen (a move there keeps the link)
@@ -27,7 +27,8 @@ import json
 
 from timeutil import local_tz, now
 
-SERVICES = ('todoist',)
+SERVICES = ('todoist', 'ms_todo')
+DISPLAY_NAMES = {'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do'}
 ORIGINS = ('owner', 'machine')
 RECENT_DAYS = 7     # a task added this recently surfaces, with or without a due date
 OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only

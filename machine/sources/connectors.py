@@ -423,7 +423,8 @@ def load_connector(service):
 # The Machine's Slack app is in the Slack Marketplace, Slack allows it 1 history read a minute: the reader paces itself
 # (sources/slack.py SLACK_LIMITS), new messages and DMs first, older ones gradually.
 HOSTED_SIGNINS = {'google', 'microsoft', 'zoom', 'stripe', 'intercom', 'trello', 'shortcut', 'notion', 'linear', 'todoist', 'github', 'whatsapp', 'android', 'microsoft_docs',
-                  'microsoft_docs_write', 'codex', 'google_meet', 'google_docs', 'google_docs_files', 'google_docs_files_write', 'microsoft_teams', 'slack', 'salesforce'}
+                  'microsoft_docs_write', 'codex', 'google_meet', 'google_docs', 'google_docs_files', 'google_docs_files_write', 'microsoft_teams',
+                  'microsoft_todo', 'slack', 'salesforce'}
 
 
 ON_DASHBOARD = ('github', 'whatsapp', 'android', 'codex')
@@ -448,6 +449,8 @@ def reconnect_help(account, manage, docs_consent=False):
         return {'account_page': urllib.parse.urljoin(manage, '#docs'), 'hosted_signin': signin} if docs_consent else {}
     if manage and service == 'teams':  # its Connect Microsoft Teams consent; the admin's step is on the account page
         return {'account_page': urllib.parse.urljoin(manage, '#teams'), 'hosted_signin': 'microsoft_teams'}
+    if manage and service == 'ms_todo':
+        return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo'}
     if manage and account.get('transport') == 'broker':
         provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'salesforce') else 'google'
         return {'account_page': urllib.parse.urljoin(manage, '#' + provider if provider in ('google', 'microsoft') else '#source-' + service),

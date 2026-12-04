@@ -22,6 +22,7 @@ from machine.config import LOG
 from machine.faults import code_version, running_release
 from machine.delivery.push import setup_hints
 from machine.sources.scope_check import scope_hints
+from machine.store.core import clear_disconnected_ms_todo
 from machine.model_usage import telegram_on, usage_status, use_model_reset
 import notify
 import own_addresses
@@ -346,12 +347,15 @@ class SettingsActionsApp:
         with self.store.connect() as db:
             return activity_log.page(db, self.config, kind, cursor, outcome=outcome, actor=actor)
 
-    def note_connections(self):
+    def note_connections(self, clean_cursors=False):
         """Activity: remember the connections there are now, so one added or removed since shows (activity_log.py).
         Never stops the service: a failed note only costs that line."""
         try:
             with self.store.connect() as db:
-                activity_log.note_accounts(db, self.config.get('accounts') or [], now())
+                accounts = self.config.get('accounts') or []
+                activity_log.note_accounts(db, accounts, now())
+                if clean_cursors:
+                    clear_disconnected_ms_todo(db, accounts)
         except sqlite3.Error as error:
             LOG.warning('activity connections not noted error=%s', type(error).__name__)
 

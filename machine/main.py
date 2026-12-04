@@ -220,7 +220,7 @@ class App(*APP_MIXINS):
         self.store.accounts = config['accounts']
         self.store.config = config
         self.store.same_item = same_item.checker(lambda: self.config)  # Forget and Not needed hold in other words too
-        self.note_connections()
+        self.note_connections(clean_cursors=True)
         self.token = credential(config, 'api-token')
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()

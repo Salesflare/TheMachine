@@ -69,8 +69,8 @@ def signin_key(config, account):
             provider = docs.GOOGLE_DOCS
     else:
         provider = fleet.SIGNIN_OF.get(account.get('service'))
-        # Teams for a Microsoft address reads with the same sign-in as its Outlook mail and calendar
-        provider = {'microsoft_teams': 'microsoft'}.get(provider, provider)
+        # Teams and To Do for a Microsoft address keep the same sign-in as its Outlook mail and calendar.
+        provider = {'microsoft_teams': 'microsoft', 'microsoft_todo': 'microsoft'}.get(provider, provider)
     if provider not in SWEPT_SIGNINS:
         return None
     key = slack_api.key(account) if provider == 'slack' else account.get('stripe_account' if provider == 'stripe' else 'email')
@@ -552,6 +552,8 @@ class FleetApp:
             return
         provider, email = signin
         if any(a.get('id') != account['id'] and signin_key(self.config, a) == signin for a in self.config.get('accounts', [])):
+            if grant and account.get('service') == 'ms_todo':
+                self.tell_grant_forget(provider, email, service='ms_todo')
             return
         if provider == 'slack':
             import slack_api
@@ -574,12 +576,17 @@ class FleetApp:
         except (mail_grants.GrantError, OSError) as error:
             LOG.warning('sign-in not forgotten provider=%s error=%s', provider, type(error).__name__)
             gone = older_than is None  # a Disconnect still tells the control plane; the sweep tries at the next start
-        if gone and getattr(self, 'fleet', None) is not None:
-            try:
-                self.fleet.relay.call('POST', '/grant-forget', {'provider': provider, 'email': email}, timeout=30)
-            except Exception as error:  # noqa: BLE001 - its token is gone here: the control plane can refresh nothing
-                LOG.warning('grant forget not sent provider=%s error=%s', provider, type(error).__name__)
+        if gone:
+            self.tell_grant_forget(provider, email)
         return bool(gone)
+
+    def tell_grant_forget(self, provider, email, service=None):
+        if getattr(self, 'fleet', None) is not None:
+            try:
+                self.fleet.relay.call('POST', '/grant-forget', {'provider': provider, 'email': email,
+                                     **({'service': service} if service else {})}, timeout=30)
+            except Exception as error:  # noqa: BLE001 - the local connection is already removed
+                LOG.warning('grant forget not sent provider=%s error=%s', provider, type(error).__name__)
 
     def grant_sweep(self):
         """Once after a start, on a self-hosted Machine: a sign-in kept here that no connection uses any more is

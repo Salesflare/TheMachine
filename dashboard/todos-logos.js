@@ -4,11 +4,11 @@
 // dashboard/logos/mono/<key>.svg (sources and terms in its NOTICE.md), loaded only when shown, as the mask of a
 // .via-ico. A new connector ships with its mark here: tests/test_source_icons.py fails on one without.
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','fitbit','gateway',
- 'gbrain','github','gmail','google_docs','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos',
+ 'gbrain','github','gmail','google_docs','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
  'googleplay','googletasks','granola','hubspot','icloud_calendar','instagram','intercom','komoot','lastpass','linear','linkedin','medium','messenger','netflix',
  'notion','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','reddit','revolut','rss',
  'salesflare','salesforce','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
- 'telegram','tiktok','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
+ 'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)
 const MONO_ALIAS={browser:'browser',crm:'salesflare',codex:'openai',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
@@ -27,7 +27,6 @@ const monoKey=k=>MONO.includes(k)?k:MONO_ALIAS[k]||'';
 {const st=document.createElement('style'),url=k=>`url("brand/logos/mono/${k}.svg")`;
  st.textContent=MONO.map(k=>`.via-${k}{--ico:${url(k)}}`).join('')+Object.entries(MONO_ALIAS).map(([a,k])=>`.via-${a}{--ico:${MONO.includes(k)?url(k):`var(--i-${k})`}}`).join('');
  document.head.append(st)}
-document.documentElement.style.setProperty('--i-handoff','url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'black\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'9\' cy=\'8\' r=\'3.5\'/%3E%3Cpath d=\'M3 19.5c.8-3.2 3.2-5 6-5s5.2 1.8 6 5\'/%3E%3Cpath d=\'M16 9h6m-2.5-2.5L22 9l-2.5 2.5\'/%3E%3C/svg%3E")');
 // A connected account's mark: its service, Docs by its provider (Google Docs, else Microsoft's)
 const accountMark=id=>{const c=(state?.connectors||[]).find(c=>c.id===id);return !c?'':c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service||''};
 // What a message's mark is: its kind ('slack.message'), the account it came in on (Gmail, Outlook or other mail; Google

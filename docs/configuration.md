@@ -140,6 +140,7 @@
 | `network_keys`, `learnings_keys` | `network-keys.json`, `learnings-keys.json` next to the database | This Machine's Network keys and its team learnings key |
 | `started_at` | its first activity | When this Machine started (a hosted Machine's signup) |
 | `docs_consent`, `docs_write_consent`, `docs_files_consent`, `docs_files_write_consent`, `teams_consent` | unset | A hosted Machine: set by the control plane once its account page offers the Docs, Docs edits, Sheets and Slides, Sheets and Slides edits, or Teams consent (`true`, or the providers, like `["microsoft"]`) |
+| `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
 | `accounts` | `[]` | Sources, below |
 
 ## Accounts
