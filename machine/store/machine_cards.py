@@ -134,7 +134,7 @@ class MachineCardsStore:
             if seen:
                 continue
             title, body, signal = system_logs.card(finding)
-            metadata = {k: finding.get(k) for k in ('kind', 'name', 'unit', 'program', 'count', 'signal', 'piece', 'pid')}
+            metadata = {k: finding.get(k) for k in ('kind', 'name', 'unit', 'program', 'count', 'signal', 'piece', 'pid', 'steady')}
             metadata.update(transport='journald', coverage='Problems in this computer’s own logs; never log text.')
             if not system_logs.fix_command(finding):
                 metadata.pop('fix', None)  # no safe fix here (its command is missing): no Do it
@@ -144,24 +144,49 @@ class MachineCardsStore:
                                       at=finding.get('last_at'))
         return made
 
-    def settle_system_log_cards(self, failed):
+    def settle_system_log_cards(self, failed, running=None):
         """An open to-do about a unit that is down (system_logs.FAILED_NOW) closes itself once systemd no longer lists
         that unit as failed: it ran well again or was reset. `failed`: the units failed now (system_logs.scan); None
-        when systemd could not be asked, and then nothing closes. Returns the closed ids."""
+        when systemd could not be asked, and then nothing closes. One about a unit's past failures (system_logs.RECOVERS)
+        closes once that unit has run its steady time since its last failure (`running`: {unit: up since}), but not
+        while the owner is in its chat (a run of it going, or one that moved within system_logs.HEALTHY). Returns the
+        closed ids."""
         if failed is None:
             return []
+        running = running or {}
         stamp, closed = now(), []
+        recent = (dt.datetime.fromisoformat(stamp) - system_logs.HEALTHY).isoformat()
         with self.connect() as db:
-            for row in db.execute("SELECT s.id,e.metadata FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
-                                  f"WHERE s.origin='machine' AND e.kind='machine.system_log' AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}").fetchall():
+            for row in db.execute("SELECT s.id,e.metadata,e.occurred_at,EXISTS(SELECT 1 FROM preparations p WHERE p.suggestion_id=s.id AND "
+                                  "(p.status IN ('queued','starting','running','blocked') OR p.updated_at>=?)) AS chatting "
+                                  "FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
+                                  f"WHERE s.origin='machine' AND e.kind='machine.system_log' AND s.status IN {todo_states.sql(todo_states.NOT_STARTED)}",
+                                  (recent,)).fetchall():
                 try:
                     meta = json.loads(row['metadata'] or '{}')
                 except ValueError:
                     continue
-                if isinstance(meta, dict) and meta.get('kind') in system_logs.FAILED_NOW and meta.get('unit') and meta['unit'] not in failed:
+                if not isinstance(meta, dict) or not meta.get('unit'):
+                    continue
+                if meta.get('kind') in system_logs.FAILED_NOW and meta['unit'] not in failed:
                     close_by_itself(db, row['id'], 'It is no longer down: systemd no longer lists it as failed.', stamp)
                     closed.append(row['id'])
+                elif meta.get('kind') in system_logs.RECOVERS and not row['chatting'] and self._ran_steady(meta, row['occurred_at'], running, stamp):
+                    close_by_itself(db, row['id'], 'Running fine again.', stamp)
+                    closed.append(row['id'])
         return closed
+
+    @staticmethod
+    def _ran_steady(meta, last_at, running, stamp):
+        """Whether the unit of a to-do about its past failures is up since after its last failure (last_at) and has run
+        its steady time (the finding's own, else system_logs.HEALTHY) since."""
+        since = running.get(meta['unit'])
+        try:
+            last = dt.datetime.fromisoformat(last_at)
+            need = dt.timedelta(seconds=int(meta.get('steady') or system_logs.HEALTHY.total_seconds()))
+        except (TypeError, ValueError):
+            return False
+        return since is not None and since >= last and dt.datetime.fromisoformat(stamp) - since >= need
 
     def bridge_wait_card(self, account_id, data):
         """The owner's one to-do about a changed bridge the nightly update could not put into OpenClaw on

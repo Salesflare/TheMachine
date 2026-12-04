@@ -10,7 +10,8 @@ are capped (MAX_ENTRIES over WINDOW, short timeouts) and the service reads at mo
 Owner decision (October 10, 2026), kept here as for the Gateway source: routine restarts and noise stay silent. Only
 real problems surface (detect): a unit that keeps restarting (LOOP_RESTARTS within an hour), one systemd gave up on
 (start-limit-hit), one that ran out of memory, one that failed REPEAT_FAILURES times in a day and has not run well since
-(a unit whose failed runs were followed by a run that finished well is fine again: recovered), one that stays failed
+(a unit whose failed runs were followed by a run that finished well is fine again: recovered; so is a service that is
+up again and has run HEALTHY since, or since one short burst of failures: fixed_itself), one that stays failed
 (only when something asks it to run: idle_units), and a program that crashed: all its crash dumps over WINDOW make one finding with their count and time span. A
 browser's helper processes and browsers a program drives (headless, Playwright, Puppeteer, CI, remote debugging with a
 throwaway profile) are not the owner's programs and stay quiet (automated), and so do developer, test and coding-agent
@@ -51,6 +52,9 @@ LOOP_RESTARTS = 5  # restarts within LOOP_WINDOW that make a crash loop; fewer a
 LOOP_WINDOW = dt.timedelta(hours=1)
 REPEAT_FAILURES = 3  # failed runs within WINDOW
 FAILED_FOR = dt.timedelta(hours=1)  # a unit still failed this long after it last failed "stays failed"
+# A service that is up again and has run this long since its last failure fixed itself (a network drop, a reboot of
+# the router): no to-do about its past failures, and an open one closes. Longer when its failures came further apart.
+HEALTHY = dt.timedelta(minutes=30)
 QUIET = dt.timedelta(days=14)  # the same problem brings a to-do at most once in this time
 PER_DAY = 2  # new to-dos a day at most
 
@@ -101,6 +105,8 @@ OMARCHY_PIECES = {'hyprland': 'hyprland', 'quickshell': 'bar', 'qs': 'bar', 'way
 RESTARTABLE = ('gave_up', 'repeated_failures', 'stays_failed')
 # Findings about a unit being down now: their to-do closes itself once systemd no longer lists the unit as failed
 FAILED_NOW = ('gave_up', 'stays_failed')
+# Findings about a unit's past failures: none while it runs well again (steady), and their to-do closes itself then
+RECOVERS = ('crash_loop', 'repeated_failures')
 # A failed unit is down only when something asks it to run (idle_units): it is enabled, or another unit wants, needs or
 # triggers it (a static or disabled one a timer, socket or target starts). Other states mean nobody does.
 IDLE_STATES = ('disabled', 'static', 'indirect', 'masked', 'masked-runtime')
@@ -254,6 +260,40 @@ def idle_units(units, run=run_quiet):
     return idle
 
 
+def running_since(units, run=run_quiet):
+    """Of these units, the ones that are up now, with since when: {unit: datetime}. A unit systemd can't be asked
+    about, or whose time it can't read, is left out (so it never counts as fixed)."""
+    units = sorted(units)[:MAX_UNITS]
+    if not units:
+        return {}
+    code, out = run(['systemctl', '--user', 'show', '--timestamp=unix', '--property=Id,ActiveState,ActiveEnterTimestamp', '--no-pager', *units])
+    if code != 0:
+        return {}
+    up = {}
+    for block in out.split('\n\n'):
+        props = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+        stamp = props.get('ActiveEnterTimestamp', '')
+        if props.get('Id') in units and props.get('ActiveState') == 'active' and re.fullmatch(r'@\d+', stamp):
+            # whole seconds, cut: the next one, so a start just after a failure is never read as before it
+            up[props['Id']] = dt.datetime.fromtimestamp(int(stamp[1:]) + 1, dt.timezone.utc)
+    return up
+
+
+def steady(times):
+    """How long a unit must run after its last failure to count as fixed: HEALTHY, or longer when its failures came
+    further apart than that (one that fails every hour has not fixed itself after 30 minutes)."""
+    times = sorted(times)
+    return max([HEALTHY, *(b - a for a, b in zip(times, times[1:]))])
+
+
+def fixed_itself(times, since, now):
+    """Whether a unit whose failures happened at `times` is up again since `since` and fixed itself: it has run steady()
+    since, or its failures were one short burst (a network drop) and it has stayed up since."""
+    if since is None or not times or since < max(times):
+        return False
+    return now - since >= steady(times) or max(times) - min(times) <= HEALTHY
+
+
 def hyprland_config_errors(run=run_quiet, runtime=None):
     """How many errors Hyprland reports in its settings (hyprctl configerrors), or 0 when it can't tell."""
     env = dict(os.environ)
@@ -398,10 +438,12 @@ def program_name(comm, exe):
     return whole if not comm or (len(comm.encode()) == 15 and whole.startswith(comm)) else comm
 
 
-def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=None, idle=()):
+def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=None, idle=(), running=None):
     """The real problems in these records, as findings: [{key, kind, name, unit, count, last_at, ...}], clearest first.
-    `idle`: failed units nobody asks to run (idle_units), never reported as down (FAILED_NOW). Pure: everything it
-    reads is passed in."""
+    `idle`: failed units nobody asks to run (idle_units), never reported as down (FAILED_NOW). `running`: the units up
+    now and since when (running_since); one that fixed itself brings no finding about its past failures (RECOVERS).
+    Pure: everything it reads is passed in."""
+    running = running or {}
     failed = set(failed) - set(idle)
     now = now or timeutil.clock()
     uid = str(os.getuid() if uid is None else uid)
@@ -463,10 +505,15 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
                 kinds['stays_failed'] = 1
         if unit in idle:
             kinds = {k: v for k, v in kinds.items() if k not in FAILED_NOW}
+        times = entry['failures'] + entry['restarts']
+        if fixed_itself(times, running.get(unit), now):
+            kinds = {k: v for k, v in kinds.items() if k not in RECOVERS}
         if kinds:
             kind = next(k for k in RANK if k in kinds)
             found[unit] = {'kind': kind, 'unit': unit, 'name': unit_name(unit), 'count': int(kinds[kind] or 1),
-                           'last_at': max(entry['failures'] + entry['restarts']).isoformat()}
+                           'last_at': max(times).isoformat()}
+            if kind in RECOVERS:
+                found[unit]['steady'] = int(steady(times).total_seconds())
             if kind in RESTARTABLE and unit in failed and restartable(unit):
                 found[unit]['fix'] = 'restart_unit'
     for unit in failed:  # failed before the window: it has stayed failed at least that long
@@ -492,7 +539,8 @@ def detect(rows, failed=(), now=None, on_omarchy=False, config_errors=0, uid=Non
 def scan(window=WINDOW, run=run_quiet, now=None, which=shutil.which):
     """{'supported', 'reason', 'omarchy', 'findings', 'failed'} for this computer, read as described above. 'failed':
     the units systemd lists as failed now that something asks to run (a to-do about one that is no longer there
-    closes itself, Store.settle_system_log_cards), None when that could not be read."""
+    closes itself, Store.settle_system_log_cards), None when that could not be read. 'running': the services that
+    failed or restarted lately and are up now, since when (a to-do about one that has run steady since closes too)."""
     ok, why = supported(which=which)
     if not ok:
         return {'supported': False, 'reason': why, 'omarchy': False, 'findings': []}
@@ -505,9 +553,13 @@ def scan(window=WINDOW, run=run_quiet, now=None, which=shutil.which):
     errors = hyprland_config_errors(run) if on_omarchy and which('hyprctl') else 0
     failed = failed_units(run, unknown=None)
     idle = idle_units(failed, run)
+    # the services that failed or restarted in the window: which of them are up now, and since when
+    troubled = {r['USER_UNIT'] for r in rows if r.get('USER_UNIT', '').endswith('.service') and not TRANSIENT.match(r['USER_UNIT'])
+                and (r.get('MESSAGE_ID') == RESTARTED or (r.get('MESSAGE_ID') == RESULT and r.get('UNIT_RESULT') in FAILURES))}
+    running = running_since(troubled, run)
     return {'supported': True, 'reason': '', 'omarchy': on_omarchy,
-            'findings': detect(rows, failed or set(), now, on_omarchy, errors, idle=idle),
-            'failed': None if failed is None else failed - idle}
+            'findings': detect(rows, failed or set(), now, on_omarchy, errors, idle=idle, running=running),
+            'failed': None if failed is None else failed - idle, 'running': running}
 
 
 def _bar_command(which=shutil.which):
