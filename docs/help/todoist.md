@@ -28,14 +28,16 @@ Shared projects stay out, and so do tasks someone else added or assigned to you.
 
 ## Your to-dos in Todoist
 
-New to-dos in the connection's area (Work or Personal) show up in Todoist too, in a project called **The Machine**, with the label **machine** and their due date. On Todoist's free plan, when there's no room for another project, they go to your Inbox. Each one links back to its to-do and its chat. What the to-do's messages say stays here.
+New to-dos in the connection's area (Work or Personal) show up in Todoist too, in a project called **The Machine**, with the label **machine** and their due date. On Todoist's free plan, when there's no room for another project, they go to your Inbox, and so do they once you share that project. Each one links back to its to-do and its chat.
 
-- Done here: its task is done in Todoist too, also one of your own tasks. **Undo** opens it again there.
-- Not needed here: the copy in Todoist goes once **Undo** runs out. Your own tasks are only closed, never deleted.
+What the to-do's messages say stays here. A to-do whose area isn't certain stays out.
+
+- Done or Not needed here: its task is done in Todoist too, also one of your own tasks. **Undo** opens it again there. Nothing is deleted in Todoist.
 - Deleted the copy in Todoist: its to-do closes as Not needed, with **Undo**.
+- Moved a task to a shared project, or gave it to someone else: your Machine stops changing it.
 - Done in Todoist: its to-do closes here, like for your own tasks.
 
-To stop this, turn off **Can do things** under **Details**. Your tasks still come in.
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Todoist. With two Todoist connections in one area, copies go to the first one.
 
 ## Connect it
 

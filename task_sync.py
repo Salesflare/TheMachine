@@ -24,9 +24,9 @@ the last RECENT_DAYS days. The rest of the backlog stays context: its events are
 to-do is made from them. A backlog task that comes due later surfaces then.
 
 The Machine's side (to_copy, to_push; connectors/<app>.py sends them): an open to-do of the connection's area gets a
-copy there (one per to-do, ever), and a to-do closed here closes its task there: done, or Not needed for the owner's
-own task, closes it (Undo here opens it again); Not needed deletes a copy once its Undo has run out. A repeating
-task waits for the Undo too: closing it moves it on.
+copy there (one per to-do, ever, and only when its area is known for sure), and a to-do closed here, done or Not
+needed, closes its task there (Undo here opens it again). A repeating task waits for the Undo: closing it moves it on.
+Only decisions made since writing there was on count. Each app's connector turns close and reopen into its commands.
 
 card_for: the to-do for a task id, for a browser button on the task app's page (the Chrome extension, later)."""
 import datetime as dt
@@ -186,14 +186,24 @@ def surfaces(task, today):
 
 # ------------------------------------------------------------------------------------------- The Machine's side
 
+def sure_area(account_ids, accounts, pinned=None):
+    """A to-do's area when it is known for sure: pinned, or every account it has is still connected and in an area.
+    None otherwise (a disconnected work source would make it read as Personal): nothing of it goes out."""
+    ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or ())
+    by_id = {a.get('id'): a for a in accounts or ()}
+    if not pinned and not (ids and all(i in by_id and todo_areas.area_of_account(by_id[i]) for i in ids)):
+        return None
+    return todo_areas.current(ids, accounts, pinned)
+
+
 def to_copy(db, area, accounts, since, limit=COPY_MAX):
-    """Open to-dos (awake) of one area made since `since` with no task anywhere yet: the ones to copy there."""
+    """Open to-dos (awake) of one area, for sure, made since `since` with no task anywhere yet: the ones to copy there."""
     out = []
     for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} '
                         'AND created_at>=? AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id', (since,)):
         if len(out) >= limit:
             break
-        if area and todo_areas.current(r['account_ids'], accounts, r['area']) == area and not todo_areas.machine_own(r['account_ids'], accounts, r['area']):
+        if area and sure_area(r['account_ids'], accounts, r['area']) == area:
             out.append(r['id'])
     return out
 
@@ -219,31 +229,29 @@ def made(db, service, account_id, key, external_id, at=None):
                (str(external_id), at or now(), service, str(account_id), NEW + key))
 
 
-def to_push(db, service, account_id, at):
-    """What a to-do closed or reopened here asks of its task there, once each: [(link, command, mark)], command one of
-    'item_close', 'item_delete' (a copy, Not needed, its Undo run out) or 'item_uncomplete' (open again after The
-    Machine closed it; not a repeating one, which moved on). Nothing for what came from there (done or deleted there),
-    and the owner's own task is closed only by their own Done or Not needed (theirs, or a connected AI's for them), never
-    by a to-do that closed by itself."""
+def to_push(db, service, account_id, at, since):
+    """What a to-do closed or reopened here since `since` (writing there turned on) asks of its task there, once each:
+    [(link, 'close' or 'reopen', mark)]. Reopen: open again after The Machine closed it (not a repeating one, which
+    moved on). Nothing for what came from there (done or deleted there), and the owner's own task is closed only by their
+    own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself."""
     out = []
-    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,s.expired_at,e.metadata AS task_meta,d.actor FROM task_links l '
-                        'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id '
-                        'AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL AND l.external_id NOT LIKE ?',
-                        (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
+    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at FROM task_links l '
+                        'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
+                        'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+                        'AND l.external_id NOT LIKE ?', (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
         meta, pushed = json.loads(r['task_meta'] or '{}'), (r['pushed'] or '').partition('@')[0]
         if r['status'] in todo_states.CLOSED:
             decided = str(r['closed_decision_id'] or r['status'])
             mark = 'close:' + decided
-            if decided.startswith(('task-done:', 'task-deleted:')) or pushed == mark or meta.get('done'):
+            if decided.startswith(('task-done:', 'task-deleted:')) or pushed == mark or meta.get('done') or str(r['decided_at'] or '') < since:
                 continue
             if r['origin'] != 'machine' and not (r['actor'] == 'owner' or str(r['actor'] or '').startswith('ai:')):
                 continue
-            gone = r['origin'] == 'machine' and (r['status'] == todo_states.REJECTED or bool(r['expired_at']))
-            if (gone or meta.get('recurring')) and (r['undo_until'] or '') > at:
-                continue  # its Undo first: a delete, or a repeating task moved on, can't be taken back
-            out.append((dict(r), 'item_delete' if gone else 'item_close', mark))
+            if meta.get('recurring') and (r['undo_until'] or '') > at:
+                continue  # its Undo first: a repeating task moved on can't be taken back
+            out.append((dict(r), 'close', mark))
         elif pushed.startswith('close:') and not meta.get('recurring'):
-            out.append((dict(r), 'item_uncomplete', 'open:' + pushed[len('close:'):]))
+            out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
     return out
 
 

@@ -90,7 +90,7 @@ class Todoist:
         if kind == 'item_close' and (task['due'] or {}).get('is_recurring'):
             self.change(args['id'], completed_count=task['completed_count'] + 1, due={**task['due'], 'date': '2026-12-05T18:00:00'})
         else:
-            self.change(args['id'], **{'item_close': {'checked': True, 'completed_at': '2026-12-04T09:00:00.000000Z'}, 'item_uncomplete': {'checked': False}, 'item_delete': {'is_deleted': True}}[kind])
+            self.change(args['id'], **{'item_close': {'checked': True, 'completed_at': '2026-12-04T09:00:00.000000Z'}, 'item_uncomplete': {'checked': False}}[kind])
         return 'ok', None
 
     def commands(self, form):
@@ -425,8 +425,8 @@ class TodoistTests(unittest.TestCase):
 
     # ------------------------------------------------------------------------------------ The Machine's side
 
-    def new_todo(self, text='Call the plumber about the leak', **extra):
-        return self.store.owner_card(text, self.account['id'], **extra)['id']
+    def new_todo(self, text='Call the plumber about the leak', account_id=None, **extra):
+        return self.store.owner_card(text, account_id or self.account['id'], **extra)['id']
 
     def sent(self, kind):
         return [c for c in self.api.sent if c['type'] == kind]
@@ -526,21 +526,78 @@ class TodoistTests(unittest.TestCase):
         self.app.task_sync_step()
         self.assertEqual(self.card(sid)['status'], 'pending')
 
-    def test_not_needed_deletes_a_copy_once_its_undo_ran_out(self):
+    def test_not_needed_closes_the_copy_like_done_and_nothing_is_deleted(self):
         sid = self.new_todo()
         self.sync()
         tid = next(iter(self.todos()))
         self.store.decide(sid, 'reject', '', 'r1', 'dashboard')
         self.sync()
-        self.assertEqual(self.sent('item_delete'), [])  # Undo first
-        with pinned('2026-12-04T10:00:00+00:00'):
-            self.helpers.now = lambda: '2026-12-04T10:00:00+00:00'
-            self.sync()
-            self.app.task_sync_step()
-        self.assertEqual([c['args'] for c in self.sent('item_delete')], [{'id': tid}])
-        self.assertEqual(self.sent('item_close'), [])
-        self.assertIsNotNone(self.todos()[tid]['unlinked_at'])
+        self.app.task_sync_step()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': tid}])
+        self.sync()
+        self.app.task_sync_step()
         self.assertEqual(self.card(sid)['status'], 'rejected')
+        self.assertEqual(self.sent('item_delete'), [])
+
+    def test_a_shared_project_gets_no_copies_and_copies_go_to_the_inbox(self):
+        self.new_todo()
+        self.sync()
+        made = self.api.projects[-1]
+        made['shared'] = True  # the owner shared The Machine's project
+        self.api.new_projects.append(made)
+        self.new_todo('Order printer ink')
+        self.sync()
+        adds = self.sent('item_add')
+        self.assertEqual(len(adds), 2)
+        self.assertEqual(adds[0]['args']['project_id'], 'p-made')
+        self.assertNotIn('project_id', adds[1]['args'])
+        self.assertEqual(len(self.sent('project_add')), 1)
+
+    def test_a_task_moved_to_a_shared_project_or_given_away_is_never_written_to(self):
+        self.sync()
+        self.app.task_sync_step()
+        one, two = self.todos()['t1']['id'], self.todos()['t2']['id']
+        self.api.change('t1', project_id='p-team')
+        self.api.change('t2', responsible_uid=OTHER)
+        self.sync()
+        self.store.decide(one, 'complete', '', 'c1', 'dashboard')
+        self.store.decide(two, 'complete', '', 'c2', 'dashboard')
+        self.sync()
+        self.assertEqual(self.api.sent, [])
+        made = self.todos()
+        self.assertIsNotNone(made['t1']['unlinked_at'])
+        self.assertIsNotNone(made['t2']['unlinked_at'])
+
+    def test_a_to_do_whose_area_is_not_known_for_sure_stays_out(self):
+        self.new_todo(account_id='old-work')  # its work source was disconnected: it would only read as Personal
+        self.sync()
+        self.assertEqual(self.api.sent, [])
+
+    def test_decisions_from_before_writes_were_on_never_go_out(self):
+        self.account['actions'] = False
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t1']['id']
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.account['actions'] = True
+        with pinned('2026-12-04T09:05:00+00:00'):
+            self.helpers.now = lambda: '2026-12-04T09:05:00+00:00'
+            self.sync()
+            self.assertEqual(self.sent('item_close'), [])
+            other = self.todos()['t2']['id']
+            self.store.decide(other, 'complete', '', 'c2', 'dashboard')
+            self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': 't2'}])
+
+    def test_with_two_connections_in_one_area_copies_go_to_the_oldest(self):
+        second = {**copy.deepcopy(self.account), 'id': 'todoist-2'}
+        self.config['accounts'].append(second)
+        self.new_todo()
+        todoist.sync(self.store, self.config, second, self.helpers)
+        self.assertEqual(self.sent('item_add'), [])
+        self.sync()
+        self.assertEqual(len(self.sent('item_add')), 1)
 
     def test_the_owners_own_task_is_closed_never_deleted_and_not_by_a_to_do_closing_by_itself(self):
         self.sync()
@@ -570,7 +627,6 @@ class TodoistTests(unittest.TestCase):
             self.assertEqual([i['text'] for i in self.app.card_chat_service(db, sid)[0] if i['kind'] == 'event'], ['Deleted in Todoist'])
         self.assertIsNotNone(self.todos()[tid]['unlinked_at'])
         self.sync()
-        self.assertEqual(self.sent('item_delete'), [])
         self.assertEqual(len(self.sent('item_add')), 1)  # one copy per to-do, ever
 
     def test_with_can_do_things_off_nothing_is_written(self):
