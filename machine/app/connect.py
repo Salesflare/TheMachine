@@ -102,7 +102,7 @@ class ConnectApp:
                 if source['service'] == browser_history.SERVICE:
                     source['browser_ext'] = True  # pairs with a code (connections-browser.js)
                 if source['service'] == obsidian.SERVICE:
-                    source['desktop'] = True  # connects from The Machine desktop app (connections-cards.js says how)
+                    source['browser_ext'] = 'desktop'  # connects from The Machine desktop app, not a browser (connections-browser.js says how)
                 if source['service'] == 'android':
                     source['phone_app'] = True
                     if notes is False:

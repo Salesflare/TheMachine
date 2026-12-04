@@ -191,7 +191,7 @@ BEFORE_PAGE = {
         'telegram': 'Telegram chats', 'signal': 'Signal chats', 'linkedin': 'LinkedIn', 'android': 'Android notifications',
         'gateway': 'Machine health', 'github': 'GitHub', 'intercom': 'Intercom', 'zoom': 'Zoom', 'google_meet': 'Google Meet',
         'teams': 'Teams', 'trello': 'Trello', 'stripe': 'Stripe', 'rss': 'Feed', 'web_page': 'Web page', 'docs': 'Microsoft OneDrive',
-        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'granola': 'Granola', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history'},
+        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'granola': 'Granola', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian'},
     # dashboard/fleet-sharing.js
     'CONN_LABEL': {
         'gmail': 'Gmail', 'outlook': 'Outlook', 'calendar': 'Google Calendar', 'outlook_calendar': 'Outlook Calendar',
@@ -203,7 +203,7 @@ BEFORE_PAGE = {
         'calendar': 'events', 'outlook_calendar': 'events', 'icloud_calendar': 'events', 'caldav': 'events', 'proton_calendar': 'events',
         'ics': 'events', 'exchange': 'events', 'intercom': 'conversations', 'android': 'notifications', 'gateway': 'alerts',
         'github': 'notifications', 'stripe': 'events', 'rss': 'items', 'docs': 'items', 'google_meet': 'meetings',
-        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'granola': 'meetings', 'leaddelta': 'connections', 'browser': 'visits'},
+        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'granola': 'meetings', 'leaddelta': 'connections', 'browser': 'visits', 'obsidian': 'notes'},
     # dashboard/connections-cards.js and calendar-view.js (a set: read with includes)
     'CALENDAR_SERVICES': {'calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'},
 }

@@ -21,7 +21,7 @@ dashboard's token and Origin), over TLS to a hosted Machine and over the owner's
   over the app's size cap and the folders the owner leaves out in Settings (the app's checks; clean_path checks the
   first two again here).
 - Bounded: a batch is at most OPS_MAX operations (and the action's 64 KB), a vault at most NOTES_MAX notes, a note at
-  most TEXT_MAX characters. A note's versions are kept as every event's are (event_versions)."""
+  most TEXT_MAX characters. A note's earlier versions are kept as every event's are."""
 import datetime as dt
 import hashlib
 import re

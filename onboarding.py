@@ -65,8 +65,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         # the phone's calls, their own tile beside it (machine/app/connect.py PHONE_CALLS), on the same card
         'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
-        'browser': 'Pages you visit and your Google searches, from the browser extension.',
-        'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
+        'browser': 'Pages you visit and your Google searches, from the browser extension.', 'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
@@ -1925,14 +1924,9 @@ def step_android(config, account, ui):
 
 def step_browser(config, account, ui):
     """Browser history pairs from the dashboard, where the extension gets its code (machine/sources/browser_history.py)."""
-    raise SetupError('Browser history connects from the dashboard',
-                     'install The Machine’s browser extension, then open Connections, + Add, Browser history for its code')
-
-
-def step_obsidian(config, account, ui):
-    """Obsidian connects from The Machine desktop app, which reads the vault (machine/sources/obsidian.py)."""
-    raise SetupError('Obsidian connects from The Machine desktop app',
-                     'open its Settings on the computer with your vault, then Obsidian, and pick the vault')
+    if account.get('service') == 'obsidian':  # The Machine desktop app reads the vault (machine/sources/obsidian.py)
+        raise SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')
+    raise SetupError('Browser history connects from the dashboard', 'install The Machine’s browser extension, then open Connections, + Add, Browser history for its code')
 
 
 def gateway_units():
@@ -2129,7 +2123,7 @@ def step_microsoft(config, account, ui):
 
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
-         'browser': step_browser, 'obsidian': step_obsidian}
+         'browser': step_browser, 'obsidian': step_browser}
 
 
 def sources():

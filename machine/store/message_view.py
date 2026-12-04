@@ -58,7 +58,11 @@ BUILT_IN_APP = {'gmail': 'Gmail', 'salesflare': 'Salesflare', 'slack': 'Slack', 
 MARKDOWN_KINDS = {'github.notification', 'github.ci', 'shortcut.move', 'trello.action', 'slack.message', 'whatsapp.message',
                   'telegram.message', 'teams.message', 'fleet.message', 'docs.comment', 'docs.mention', 'docs.suggestion',
                   'notion.comment', 'notion.mention', 'notion.task', 'linear.issue', 'linear.mention', 'linear.comment',
-                  'linear.review', 'linear.triage', 'linear.due', 'todoist.task', 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'meeting.notes'}
+                  'linear.review', 'linear.triage', 'linear.due', 'todoist.task', 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'meeting.notes',
+                  'obsidian.note'}
+
+# A Markdown task in a note ('- [ ] Call Pat', '- [x] Book the van'): its box, shown as one
+TASK_BOX = re.compile(r'(?m)^(\s*[-*+]\s+)\[([ xX])\]\s+')
 
 
 def _connector(kind):
@@ -671,6 +675,8 @@ def shape(kind, o, m):
     o['app'] = app_of(kind, o.get('url'))
     o['format'] = 'markdown' if kind in MARKDOWN_KINDS else 'text'
     title = o.get('title') or ''
+    if kind == 'obsidian.note':  # a task list's boxes read as boxes, never a raw "[ ]" or "[x]"
+        o['body'] = TASK_BOX.sub(lambda x: x[1] + ('☐ ' if x[2] == ' ' else '☑ '), str(o.get('body') or ''))
     if view == 'email':
         shape_email(o, m, title)
     elif view == 'notification':

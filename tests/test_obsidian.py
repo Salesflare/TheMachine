@@ -4,6 +4,7 @@ nothing can write to a vault."""
 import hashlib
 import json
 from pathlib import Path
+import sqlite3
 import tempfile
 import time
 import types
@@ -61,7 +62,8 @@ class Actions(unittest.TestCase):
         self.app = object.__new__(machine_main.App)
         self.app.config, self.app.config_path = json.loads(self.config_path.read_text()), self.config_path
         self.app.config_stamp = self.config_path.stat().st_mtime_ns
-        self.app.store = machine_main.Store(folder / 'events.sqlite3', protect=True)
+        self.db_path = folder / 'events.sqlite3'
+        self.app.store = machine_main.Store(self.db_path, protect=True)
         self.act = lambda name, args, dashboard=True: self.app.obsidian_action(name, args, dashboard)
 
     def connect(self, vault='Notes'):
@@ -101,7 +103,7 @@ class Actions(unittest.TestCase):
         self.assertEqual((account['boundary'], account['display_name']), ('personal:obsidian', 'Work notes'))
         saved = ob.app_account(json.loads(self.config_path.read_text()))
         self.assertEqual(saved['display_name'], 'Work notes')
-        import names
+        from machine import names
         self.assertEqual(names.card_title(account), 'Work notes')  # the card's human name, never the id
 
     def test_changed_notes_only_the_first_read_is_context_and_text_is_sealed(self):
@@ -117,8 +119,9 @@ class Actions(unittest.TestCase):
         self.assertFalse(reviewed[ob.key_of('New.md')])
         self.assertTrue(reviewed[ob.key_of('Old.md')])  # the first read: context
         self.assertTrue(reviewed[ob.key_of('Moved.md')])  # old, only now seen: context
-        with self.app.store.connect() as db:
-            raw = json.dumps([list(r) for r in db.execute('SELECT * FROM events')] + [list(r) for r in db.execute('SELECT * FROM obsidian_notes')])
+        db = sqlite3.connect(self.db_path)  # without the key, as a tool would see it
+        self.addCleanup(db.close)
+        raw = repr([list(r) for r in db.execute('SELECT * FROM events')] + [list(r) for r in db.execute('SELECT * FROM obsidian_notes')])
         self.assertNotIn('Call Avery', raw)  # sealed with message protection on
         self.assertNotIn('Plan.md', raw)  # the manifest keeps hashes only
         self.assertEqual(self.app.store.events(['obsidian'], event_ids=None, kinds=['obsidian.note'], query='Avery')[0]['title'], 'Plan')
@@ -154,8 +157,8 @@ class Actions(unittest.TestCase):
 
     def test_nothing_writes_to_a_vault(self):
         # read only: the actions are connect, known and notes, and the desktop app has no write path (vault.rs)
-        self.assertEqual(set(self.app.ACTIONS) & {n for n in self.app.ACTIONS if n.startswith('obsidian')},
-                         {'obsidian_connect', 'obsidian_known', 'obsidian_notes'})
+        from machine.app.obsidian import ObsidianApp
+        self.assertEqual(set(ObsidianApp.ACTIONS), {'obsidian_connect', 'obsidian_known', 'obsidian_notes', 'note_find', 'note_read'})
         vault_rs = (ROOT / 'desktop/src/vault.rs').read_text().split('#[cfg(test)]\nmod tests')[0]  # its tests make vaults
         for write in ('fs::write', 'File::create', 'remove_file', 'rename(', 'OpenOptions', 'create_dir'):
             self.assertNotIn(write, vault_rs)
