@@ -55,46 +55,77 @@ class TaskSyncApp:
             if adopted >= task_sync.ADOPT_MAX:
                 break
             meta = json.loads(row['metadata'] or '{}')
-            title = ' '.join(str(row['title'] or '').split())
             account_id = row['account_id']
             # Microsoft To Do's and Google Tasks' import (migrate_until): every open task, not only those that surface
-            if not title or not meta.get('from_me') or meta.get('machine') or meta.get('done') or (
+            if not ' '.join(str(row['title'] or '').split()) or not meta.get('from_me') or meta.get('machine') or meta.get('done') or (
                     account_id not in migrating and not task_sync.surfaces(meta, today)):
                 continue
-            service, external = service_of[account_id], row['source_id'][len(task_sync.SOURCE):]
-            day, at = task_sync.due_moment(meta)
-            version = task_sync.version_of(row['title'], meta)
-
-            def tie(db, sid, service=service, account_id=account_id, external=external, version=version, meta=meta):
-                if not task_sync.link(db, service, account_id, external, sid, 'owner', list_id=meta.get('project_id') or None, remote_version=version):
-                    raise OwnerError('That task already has a to-do')  # another pass took it first: this one is undone
-
             try:
-                account, area_open, attach = account_id, [], [row['id']]
-                if service in task_sync.IMPORTS:
-                    mail = (meta.get('mail_thread') or {}).get('account')
-                    if mail and any(a['id'] == mail for a in all_accounts):
-                        if self.store.attach_flagged_task(row, tie):
-                            adopted += 1
-                            continue
-                        account = mail
-                        with self.store.connect() as db:
-                            original = db.execute("SELECT id FROM events WHERE account_id=? AND source_id=? AND kind='gmail.message' AND deleted=0",
-                                                  (mail, meta['mail_thread']['message'])).fetchone()
-                        if original:
-                            attach.insert(0, original['id'])
-                    else:
-                        # A list name says nothing about where a task belongs. Use the same area rules as New to-do.
-                        with self.store.connect() as db:
-                            picked, area_open = owner_card_area(db, all_accounts, text=title)
-                        account = account_id if area_open else picked
-                work = any(a['id'] == account and (todo_areas.area_of_account(a) or '').startswith('work') for a in all_accounts)
-                self.store.owner_card(title, account, work=work, due=day, due_at=at, attach=attach, area_open=area_open,
-                                      title_kept=True, then=tie)
-                made += 1
+                made += self.adopt_task(row, service_of[account_id], all_accounts) == 'made'
                 adopted += 1
             except (OwnerError, ValueError, sqlite3.Error) as error:
                 LOG.info('task not brought in event=%s error=%s', row['id'], type(error).__name__)
         if made:
             LOG.info('tasks brought in count=%s', made)
         return made
+
+    def adopt_task(self, row, service, all_accounts):
+        """One open task of the owner's (its event row) as their to-do, tied to it: 'made', or 'attached' when it joined
+        the to-do of the flagged mail it came from. Raises OwnerError when the task already has a to-do."""
+        meta = json.loads(row['metadata'] or '{}')
+        title = ' '.join(str(row['title'] or '').split())
+        account_id, external = row['account_id'], row['source_id'][len(task_sync.SOURCE):]
+        day, at = task_sync.due_moment(meta)
+        version = task_sync.version_of(row['title'], meta)
+
+        def tie(db, sid):
+            if not task_sync.link(db, service, account_id, external, sid, 'owner', list_id=meta.get('project_id') or None, remote_version=version):
+                raise OwnerError('That task already has a to-do')  # another pass took it first: this one is undone
+
+        account, area_open, attach = account_id, [], [row['id']]
+        if service in task_sync.IMPORTS:
+            mail = (meta.get('mail_thread') or {}).get('account')
+            if mail and any(a['id'] == mail for a in all_accounts):
+                if self.store.attach_flagged_task(row, tie):
+                    return 'attached'
+                account = mail
+                with self.store.connect() as db:
+                    original = db.execute("SELECT id FROM events WHERE account_id=? AND source_id=? AND kind='gmail.message' AND deleted=0",
+                                          (mail, meta['mail_thread']['message'])).fetchone()
+                if original:
+                    attach.insert(0, original['id'])
+            else:
+                # A list name says nothing about where a task belongs. Use the same area rules as New to-do.
+                with self.store.connect() as db:
+                    picked, area_open = owner_card_area(db, all_accounts, text=title)
+                account = account_id if area_open else picked
+        work = any(a['id'] == account and (todo_areas.area_of_account(a) or '').startswith('work') for a in all_accounts)
+        self.store.owner_card(title, account, work=work, due=day, due_at=at, attach=attach, area_open=area_open,
+                              title_kept=True, then=tie)
+        return 'made'
+
+    def task_page(self, service, ids, hand=False):
+        """The Tasks browser extension on a task app's page (machine/web/handler.py task_companion): {id: {'card': to-do
+        id} | {'hand': True}} for the ids it shows (task_sync.on_page). hand: the owner's Hand to The Machine on one task:
+        it becomes their to-do as a task that surfaces does (adopt_task), whether it is due or not, and the next review
+        prepares it like any to-do they add. Nothing is sent or done by itself."""
+        all_accounts = self.config.get('accounts') or []
+        accounts = [a['id'] for a in all_accounts if a.get('service') == service]
+        with self.store.connect() as db:
+            found = task_sync.on_page(db, service, accounts, ids[:1] if hand else ids)
+        if not hand:
+            return {i: {'card': f['card']} if 'card' in f else {'hand': True} for i, f in found.items()}
+        page_id, got = next(iter(found.items()), (None, None))
+        if not got:
+            raise OwnerError('Your Machine doesn’t have this task yet. Try again in a few minutes.')
+        if 'hand' in got:
+            try:
+                self.adopt_task(got['hand'], service, all_accounts)
+                LOG.info('task handed over service=%s', service)
+            except OwnerError:
+                pass  # a sync pass took it in at the same moment: its to-do is the one
+            with self.store.connect() as db:
+                got = task_sync.on_page(db, service, accounts, [page_id]).get(page_id) or {}
+        if 'card' not in got:
+            raise OwnerError('Your Machine couldn’t take this task. Try again in a few minutes.')
+        return {page_id: {'card': got['card']}}

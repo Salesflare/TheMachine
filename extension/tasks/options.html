@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Machine: Tasks</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="page">
+<main>
+  <h1>The Machine: Tasks</h1>
+  <p class="lead">Work on your tasks with The Machine, right in Todoist, Microsoft To Do and Google Tasks on the web.</p>
+
+  <section id="connect" hidden>
+    <h2>Connect to your Machine</h2>
+    <p>Sign in to your Machine in this browser first, then enter its address.</p>
+    <form id="pair-form">
+      <label>Your Machine’s address<input id="address" type="text" autocomplete="url" placeholder="name.app.themachine.computer" required></label>
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <p id="pair-note" class="note" role="status"></p>
+  </section>
+
+  <section id="connected" hidden>
+    <h2>Connected</h2>
+    <p>Your tasks show The Machine’s buttons from <b id="machine"></b>.</p>
+    <button id="disconnect">Disconnect</button>
+  </section>
+
+  <h2>What it does</h2>
+  <ul>
+    <li>A task that is a to-do on your Machine gets a <b>The Machine</b> button. It opens the to-do there, with its draft and Do it.</li>
+    <li>Your own task without one gets <b>Hand to The Machine</b>. Your Machine takes it in as a to-do and prepares it.</li>
+    <li>Nothing is sent or done by itself. You approve each step in your Machine.</li>
+  </ul>
+  <p class="note">It reads only task ids on those pages and sends them only to your Machine. It keeps only this connection.</p>
+</main>
+<script src="address.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

@@ -33,7 +33,8 @@ to-do closed here, done or Not needed, closes its task there (Undo here opens it
 the Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns
 these into its commands.
 
-card_for: the to-do for a task id, for a browser button on the task app's page (the Chrome extension, later)."""
+on_page: what the Tasks browser extension (extension/tasks/) shows on a task app's page for its task ids: the to-do a
+task is tied to, or Hand to The Machine for an open task of the owner's own with none yet."""
 import datetime as dt
 import hashlib
 import json
@@ -150,6 +151,51 @@ def card_for(db, service, external_id):
     row = db.execute('SELECT suggestion_id FROM task_links WHERE service=? AND external_id=? AND unlinked_at IS NULL ORDER BY created_at LIMIT 1',
                      (service, str(external_id))).fetchone()
     return row[0] if row else None
+
+
+PAGE_IDS_MAX = 100  # task ids one look from a task app's page asks about
+# Apps whose page may show another id than the task's key: its id now after a move between lists (remote_id), or the
+# one in its web address (source_url). Their tasks' events are read for it, newest first, at most SCAN_MAX.
+ALIASED = ('ms_todo', 'google_tasks')
+SCAN_MAX = 5000
+
+
+def _page_ids(meta):
+    """The ids a task app's page may show for a task besides its key."""
+    out = {str(meta.get('remote_id') or '')}
+    url = str(meta.get('source_url') or '')
+    if '/task/' in url:
+        out.add(url.split('/task/', 1)[1].split('?')[0].split('#')[0].strip('/'))
+    return out - {''}
+
+
+def on_page(db, service, account_ids, ids):
+    """What a task app's page (the Tasks browser extension, extension/tasks/) may show for each of these task ids, from
+    the events of these accounts: {id: {'card': to-do id}} for a task tied to a to-do; {id: {'hand': event row}} for an
+    open task of the owner's own with no to-do yet (never one The Machine made, a done one, or one whose tie ended);
+    nothing for any other id. Reads ids and metadata, never what a task says."""
+    ids = list(dict.fromkeys(str(i) for i in ids))[:PAGE_IDS_MAX]
+    accounts = [str(a) for a in account_ids]
+    if not ids or not accounts or service not in SERVICES:
+        return {}
+    marks = ','.join('?' * len(accounts))
+    columns = 'SELECT id,account_id,source_id,kind,title,metadata FROM events WHERE deleted=0 AND kind=? AND account_id IN (' + marks + ')'
+    rows = {r['source_id'][len(SOURCE):]: r for r in db.execute(
+        columns + f' AND source_id IN ({",".join("?" * len(ids))})', (kind_of(service), *accounts, *(SOURCE + i for i in ids)))}
+    found = {i: rows[i] for i in ids if i in rows}
+    if service in ALIASED and len(found) < len(ids):
+        for row in db.execute(columns + ' ORDER BY id DESC LIMIT ?', (kind_of(service), *accounts, SCAN_MAX)):
+            for alias in _page_ids(json.loads(row['metadata'] or '{}')) & (set(ids) - set(found)):
+                found[alias] = row
+    out = {}
+    for page_id, row in found.items():
+        tie = of_task(db, service, row['account_id'], row['source_id'][len(SOURCE):])
+        meta = json.loads(row['metadata'] or '{}')
+        if tie and not tie['unlinked_at']:
+            out[page_id] = {'card': tie['suggestion_id']}
+        elif not tie and meta.get('from_me') and not meta.get('machine') and not meta.get('done') and str(row['title'] or '').strip():
+            out[page_id] = {'hand': row}
+    return out
 
 
 def seen(db, service, account_id, external_id, remote_version, list_id=None, at=None):

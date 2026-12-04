@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- A saved-page stand-in for Microsoft To Do on the web with a task open (to-do.office.com/tasks/id/<id>/details): the
+     extension reads only the open task's id from the address. Made-up tasks. For extension/tasks/tests and the store
+     screenshots. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To Do</title>
+<style>
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: #252423; background: #faf9f8; display: flex; height: 100vh; }
+  nav { width: 230px; padding: 16px 10px; box-sizing: border-box; background: #fff; border-right: 1px solid #edebe9; }
+  nav p { margin: 2px 0; padding: 8px 12px; border-radius: 4px; }
+  nav p.current { background: #eff6fc; font-weight: 600; }
+  main { flex: 1; padding: 24px 32px; background: #2564cf; color: #fff; }
+  h1 { font-size: 22px; margin: 0 0 18px; }
+  .row { display: flex; align-items: center; gap: 12px; background: #fff; color: #252423; border-radius: 4px; padding: 12px 14px; margin: 0 0 6px; }
+  .row.selected { background: #eff6fc; }
+  .check { width: 16px; height: 16px; border: 1.5px solid #2564cf; border-radius: 50%; flex: none; }
+  aside { width: 340px; background: #faf9f8; padding: 20px; box-sizing: border-box; border-left: 1px solid #edebe9; }
+  aside .card { background: #fff; border-radius: 4px; padding: 14px; margin-bottom: 8px; }
+  aside h2 { font-size: 17px; margin: 0; }
+  aside p { margin: 0; color: #605e5c; }
+</style>
+</head>
+<body>
+<nav><p>My Day</p><p>Important</p><p>Planned</p><p class="current">Tasks</p></nav>
+<main>
+  <h1>Tasks</h1>
+  <div class="row selected"><span class="check"></span>Prepare the slides for Monday’s review</div>
+  <div class="row"><span class="check"></span>Order new business cards</div>
+  <div class="row"><span class="check"></span>Ask IT for a second monitor</div>
+</main>
+<aside>
+  <div class="card"><h2>Prepare the slides for Monday’s review</h2></div>
+  <div class="card"><p>Due Mon, Dec 7</p></div>
+  <div class="card"><p>Add note</p></div>
+</aside>
+</body>
+</html>
