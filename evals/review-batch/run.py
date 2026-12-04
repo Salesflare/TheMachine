@@ -20,6 +20,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -216,7 +217,19 @@ def agent_run(A, app, request, base, key, model, effort, spend, arm):
             items.append({'type': 'function_call_output', 'call_id': c['call_id'], 'output': out})
 
 
-def run_arm(A, machine, arm, base, key, model, effort, spend):
+def cache_key(cache, round_id, machine, arm, model):
+    """The batched calls' prompt_cache_key: none (as before), a new one per call ("fresh": the sign-in service's turns
+    before stable keys), or one per arm and Machine for the round ("stable": model_direct.cache_key, as a Machine sends
+    it; the round's id keeps an earlier round's cache out)."""
+    if cache == 'fresh':
+        return str(uuid.uuid4())
+    if cache == 'stable':
+        import model_direct
+        return model_direct.cache_key(f'eval-{round_id}-{machine["machine"]}-{arm}', 'batch_review', model)
+    return None
+
+
+def run_arm(A, machine, arm, base, key, model, effort, spend, cache='none', round_id=''):
     """One arm on one Machine (its clock set to the Machine's now by the caller): what it did, and how long it took."""
     with tempfile.TemporaryDirectory() as folder:
         app, ids, cards = seed(A, machine, folder, batch=arm != 'agent')
@@ -230,7 +243,11 @@ def run_arm(A, machine, arm, base, key, model, effort, spend):
             app.review_step(lambda request: {'status': 'ok'})
         else:
             def turn(prompt):
-                reply = post(base, key, {'model': model, 'input': prompt, 'reasoning': {'effort': effort}, 'max_output_tokens': 24000})
+                body = {'model': model, 'input': prompt, 'reasoning': {'effort': effort}, 'max_output_tokens': 24000}
+                given = cache_key(cache, round_id, machine, arm, model)
+                if given:
+                    body['prompt_cache_key'] = given
+                reply = post(base, key, body)
                 spend.add(arm, reply.get('usage') or {})
                 return text_of(reply)
             app.batch_turn = turn
@@ -324,6 +341,8 @@ def main():
     p.add_argument('--machines', default='')
     p.add_argument('--out', default='')
     p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm)')
+    p.add_argument('--cache-key', default='none', choices=('none', 'fresh', 'stable'),
+                   help="the batched calls' prompt_cache_key: none, a new one per call, or one per arm and Machine")
     a = p.parse_args()
     folder = HERE / 'held-out'
     if not frozen_ok(folder):
@@ -336,6 +355,7 @@ def main():
         machines = [m for m in machines if m['machine'] in a.machines.split(',')]
     random.Random(7).shuffle(machines)
     spend = Spend(a.cap)
+    round_id = uuid.uuid4().hex[:8]
     arms = tuple(x for x in ('agent', 'batched', 'control') if x in a.arms.split(','))
     results = {arm: [] for arm in arms}
     per_machine = []
@@ -346,7 +366,7 @@ def main():
         before = spend.total()
         clock = dt.datetime.fromisoformat(machine['now']).astimezone(dt.timezone.utc).isoformat()
         with patch_everywhere(A, 'now', return_value=clock), concurrent.futures.ThreadPoolExecutor(3) as pool:
-            jobs = {arm: pool.submit(run_arm, A, machine, arm, base, key, a.model, a.effort, spend) for arm in arms}
+            jobs = {arm: pool.submit(run_arm, A, machine, arm, base, key, a.model, a.effort, spend, a.cache_key, round_id) for arm in arms}
             got = {arm: job.result() for arm, job in jobs.items()}
         for arm in arms:
             scores = judge(machine, got[arm], base, key, a.judge or a.model, spend)

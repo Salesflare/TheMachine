@@ -82,4 +82,5 @@ and notices that need nothing.
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
 
 `--cap` is a hard token cap for the round: no Machine starts once the next would pass it. `--arms batched` reruns one
-arm.
+arm. `--cache-key fresh|stable` sends the batched calls a prompt cache key: a new one per call, or one per arm and
+Machine for the round (model_direct.cache_key, as a Machine on the sign-in service sends it).

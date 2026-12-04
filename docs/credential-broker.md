@@ -231,10 +231,14 @@ vault (`app.token`, 0600). Every one-shot model turn (reviews in batches, briefs
 the background passes: everything that goes through model_service.py) whose model is on the ChatGPT sign-in then asks
 the service for the access token and calls the ChatGPT route itself ([model_direct.py](../model_direct.py)): no Gateway
 hop. It is the same call OpenClaw 2026.11 makes for `openclaw infer model run`: the same endpoint, instructions text,
-input, reasoning effort for each thinking level (with OpenClaw's `thinkingDefault` when a turn names none), cache key
-and headers; a test holds it to that, and where OpenClaw is installed another one checks its package still sends
+input, reasoning effort for each thinking level (with OpenClaw's `thinkingDefault` when a turn names none), a new
+session and the same headers; a test holds it to that, and where OpenClaw is installed another one checks its package still sends
 those fields. OpenClaw's transport default is "auto" (a WebSocket first, then SSE); this call is always plain SSE,
-the way OpenClaw goes without the WebSocket. Whatever it can't be sure of
+the way OpenClaw goes without the WebSocket. One difference: its prompt cache key is not the session's but one per
+purpose (the batched review, the first pass, summaries, the handled check, other turns) on this Machine, a hash of the
+Machine's app token with the purpose and model, as OpenClaw keys its isolated cron jobs. A review's calls and each
+pass's next call then reuse the cached prefix; no two Machines share a key, and it holds nothing about the owner.
+Whatever it can't be sure of
 goes OpenClaw's way: the levels whose effort depends on the model (max, ultra), the legacy `openai-codex` provider, and
 any model OpenClaw would run on an OpenAI API key.
 

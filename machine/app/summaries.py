@@ -68,7 +68,8 @@ class SummariesApp:
             if stand_in:
                 ask = lambda text: stand_in(self.config, text)
             else:
-                ask = lambda text: model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.SUMMARY_SECONDS)
+                ask = lambda text: model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.SUMMARY_SECONDS,
+                                                     purpose='person_summary')
             found = self.summary_checked(ask, pages, lang)
             sides = {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}
             with self.store.connect() as db:

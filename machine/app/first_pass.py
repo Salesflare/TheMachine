@@ -51,7 +51,8 @@ class FirstPassApp:
         try:
             ask = self.__dict__.get('first_pass_model')  # tests: (prompt) -> reply
             text = first_pass.prompt(rows, own)
-            reply = ask(text) if ask else model_service.run(self.config, text, model[0], model[1], timeout=TIMEOUT)
+            reply = ask(text) if ask else model_service.run(self.config, text, model[0], model[1], timeout=TIMEOUT,
+                                                            purpose='first_pass')
             found = first_pass.aside(reply, [r['id'] for r in rows])
             if found is None:
                 raise ValueError('no_result')

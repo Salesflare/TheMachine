@@ -637,7 +637,8 @@ class DirectTest(Base):
         for field in ('store: false', 'stream: true', 'verbosity: options?.textVerbosity || "low"',
                       'include: ["reasoning.encrypted_content"]', 'prompt_cache_key', 'transport || "auto"',
                       '"OpenAI-Beta", "responses=experimental"', '"accept", "text/event-stream"', '"session_id", sessionId',
-                      '"x-client-request-id", sessionId', 'originator'):
+                      '"x-client-request-id", sessionId', 'originator',
+                      'options?.promptCacheKey ?? options?.sessionId'):  # a cache key apart from the session (cache_key)
             self.assertIn(field, transport, field)
         self.assertEqual(set(body), {'model', 'store', 'stream', 'instructions', 'input', 'text', 'include', 'reasoning',
                                      'prompt_cache_key'})
@@ -706,6 +707,38 @@ class DirectTest(Base):
             model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
                 {'type': 'response.output_text.delta', 'delta': 'Half'}))
         self.assertEqual(len(used), 1)
+
+    def test_one_cache_key_per_purpose_on_this_machine_and_a_new_session_every_turn(self):
+        """A review's chunks and follow-ups (and each pass's next call) share their prompt_cache_key, so their common
+        prefix is cached; each turn is still a session of its own (session_id, x-client-request-id), as OpenClaw's
+        isolated cron jobs send it. Another purpose or another Machine never shares the key, and it holds nothing of
+        the owner: no token, no name, no address, only a hash."""
+        self.serving()
+        done = {'type': 'response.completed', 'response': {'output': [{'content': [{'type': 'output_text', 'text': 'ok'}]}]}}
+        config = {**self.config, 'owner_name': 'Robin Example', 'accounts': [{'id': 'work', 'email': 'robin@example.org'}]}
+        for purpose in ('batch_review', 'batch_review', 'batch_review', 'first_pass', 'person_summary', 'handled_step', None):
+            model_direct.run(config, 'Chunk', 'openai/gpt-fake', timeout=5, opener=self.opener(done), purpose=purpose)
+        keys = [s['body']['prompt_cache_key'] for s in self.sent]
+        sessions = [s['headers']['Session_id'] for s in self.sent]
+        self.assertEqual(len(set(keys[:3])), 1)  # one claim's calls: one key
+        self.assertEqual(len(set(keys[2:])), 5)  # each purpose its own; no purpose: the one-shot key
+        self.assertEqual(len(set(sessions)), len(sessions))  # never a session used again
+        self.assertEqual(len(set(s['headers']['X-client-request-id'] for s in self.sent)), len(self.sent))
+        token = (self.tmp / 'vault' / APP_TOKEN).read_text().strip()
+        for key in keys:
+            self.assertRegex(key, r'^the-machine-[0-9a-f]{32}$')
+            self.assertLessEqual(len(key), 64)  # OpenAI's limit (OpenClaw's OPENAI_PROMPT_CACHE_KEY_MAX_LENGTH)
+            for private in (token, 'Robin', 'robin@example.org', 'example', 'work'):
+                self.assertNotIn(private, key)
+        self.assertNotIn(keys[0], sessions)
+        # another Machine (another caller token), same purpose and model: another key
+        self.assertNotEqual(model_direct.cache_key('other-machines-token', 'batch_review', 'openai/gpt-fake'), keys[0])
+        self.assertEqual(model_direct.cache_key(token, 'batch_review', 'openai/gpt-fake'), keys[0])
+        self.assertNotEqual(model_direct.cache_key(token, 'batch_review', 'openai/gpt-other'), keys[0])
+        # through model_service as batch_review calls it: the purpose reaches the turn
+        with unittest.mock.patch.object(model_direct, 'run', return_value='ok') as direct:
+            model_service.run(self.config, 'x', 'openai/gpt-fake', timeout=30, purpose='batch_review')
+        self.assertEqual(direct.call_args.kwargs['purpose'], 'batch_review')
 
     def test_failed_or_error_before_any_answer_goes_openclaws_way(self):
         self.serving()
