@@ -225,11 +225,13 @@ enum MachineNotice {
 }
 
 /// Which Machine addresses the app opens and keeps a sign-in for, shared by the app (MachineShellPlugin.swift) and
-/// the Notification Service extension, so a saved address the app refuses (one under themachine.computer but a
-/// hosted dashboard, saved by an older build) never gets a request, nor the kept cookies. Same as www/machine-url.js.
+/// the Notification Service extension, so a saved address the app refuses (one deeper under themachine.computer
+/// but a hosted dashboard, saved by an older build) never gets a request, nor the kept cookies. Same as www/machine-url.js.
 enum MachineAddress {
     static let hosted = "app.themachine.computer"
     static let zone = "themachine.computer"
+    /// The names right under zone the cloud serves itself: never a self-hosted Machine's. Same as www/machine-url.js.
+    static let cloudNames: [String] = ["www", "app", "mcp", "api", "network", "network2", "relay", "mail"]
 
     static func label(_ s: Substring) -> Bool {
         s.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil
@@ -248,15 +250,18 @@ enum MachineAddress {
     }
 
     /// A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
-    /// so never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through
-    /// sign-in, and the rest are the cloud's or a tenant's (<name>.mcp.themachine.computer). Same as www/machine-url.js.
+    /// so never an IP address or a bare name). Under themachine.computer only one label deep and not the cloud's
+    /// (cloudNames): a hosted Machine's come through sign-in, and deeper names are the cloud's or a tenant's
+    /// (<name>.mcp.themachine.computer). Same as www/machine-url.js.
     static func ownHost(_ host: String?) -> Bool {
         guard let host = host else { return false }
         if host.hasSuffix(".ts.net") { return tailnetHost(host) }
-        guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }
+        guard host.count <= 253 else { return false }
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count >= 2, let top = parts.last, top.range(of: "^[a-z]{2,63}$", options: .regularExpression) != nil else { return false }
-        return parts.allSatisfy(label)
+        guard parts.allSatisfy(label) else { return false }
+        if host != zone && !host.hasSuffix("." + zone) { return true }
+        return parts.count == 3 && !cloudNames.contains(String(parts[0]))
     }
 
     /// A self-hosted Machine's default port; besides it only 443.

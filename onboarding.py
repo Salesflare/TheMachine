@@ -66,7 +66,7 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
         'browser': 'Pages you visit and your Google searches, from the browser extension.',
-        'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
+        'obsidian': 'Your Obsidian notes, from the desktop app, Obsidian Sync or a folder.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
@@ -351,7 +351,7 @@ WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'im
 WEB_SECRETS = {'slack': 'Maton API key', 'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
 TERMINAL_NOTE = re.compile(r'\b(?:openclaw|gh auth|assistant connect|wacli)\b|config\.json')  # setup-file notes stay in the terminal
-NO_SCOPE = {'android', 'gateway', 'docs'}  # a device or the server itself; Docs follows the address it reads for
+NO_SCOPE = service_registry.of(flag='no_scope')  # no Work or Personal question (machine/services.py)
 
 
 def web_form(config, service):
@@ -2120,8 +2120,8 @@ def step_microsoft(config, account, ui):
 
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
-         # Browser history and Obsidian connect elsewhere; their modules load only then (their imports build a time zone)
-         **{s: lambda *step, m=m: importlib.import_module(f'machine.sources.{m}').step(*step) for s, m in (('browser', 'browser_history'), ('obsidian', 'obsidian'))}}
+         # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
+         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step)}
 
 
 def sources():
@@ -2188,6 +2188,8 @@ def connect(config_path, name, ui, account_id=None, restart=True):
     the service and show the first sync. Returns the account. Raises SetupError with a fix."""
     config = load(config_path)
     service = SERVICES.get(name, name)
+    if service == 'obsidian':  # its own ways in (desktop app, a folder here, Obsidian Sync); loaded only now (a time zone)
+        return importlib.import_module('machine.sources.obsidian_local').connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
         raise SetupError(f'Unknown source {name}', 'choose one of: ' + ', '.join(sources()))
     same = siblings(config, service)

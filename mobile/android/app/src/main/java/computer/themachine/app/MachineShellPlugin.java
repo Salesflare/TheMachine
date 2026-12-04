@@ -76,6 +76,8 @@ public class MachineShellPlugin extends Plugin {
 
     static final String HOSTED = UploadHost.HOSTED;
     static final String ZONE = "themachine.computer";
+    /** The names right under ZONE the cloud serves itself: never a self-hosted Machine's. Same as www/machine-url.js. */
+    static final List<String> CLOUD_NAMES = java.util.Arrays.asList("www", "app", "mcp", "api", "network", "network2", "relay", "mail");
     static final int OWN_PORT = 8443;
     static final String SCHEME = "computer.themachine.app";
     static final String GMAIL_HOST = "mail.google.com", GMAIL_APP = "com.google.android.gm";
@@ -701,17 +703,19 @@ public class MachineShellPlugin extends Plugin {
 
     /**
      * A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters, so
-     * never an IP address or a bare name). Never a name under themachine.computer: a hosted Machine's come through sign-in,
-     * and the rest are the cloud's or a tenant's (&lt;name&gt;.mcp.themachine.computer). Same as www/machine-url.js.
+     * never an IP address or a bare name). Under themachine.computer only one label deep and not the cloud's
+     * (CLOUD_NAMES): a hosted Machine's come through sign-in, and deeper names are the cloud's or a tenant's
+     * (&lt;name&gt;.mcp.themachine.computer). Same as www/machine-url.js.
      */
     static boolean ownHost(String host) {
         if (host == null) return false;
         if (host.endsWith(".ts.net")) return tailnetHost(host);
-        if (host.length() > 253 || host.equals(ZONE) || host.endsWith("." + ZONE)) return false;
+        if (host.length() > 253) return false;
         String[] parts = host.split("\\.", -1);
         if (parts.length < 2 || !parts[parts.length - 1].matches("[a-z]{2,63}")) return false;
         for (String p : parts) if (!LABEL.matcher(p).matches()) return false;
-        return true;
+        if (!host.equals(ZONE) && !host.endsWith("." + ZONE)) return true;
+        return parts.length == 3 && !CLOUD_NAMES.contains(parts[0]);
     }
 
     /** The port a URL goes to: 443 when it names none. */

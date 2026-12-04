@@ -1,7 +1,9 @@
 """Obsidian notes, brought in by The Machine's desktop app (desktop/src/vault.rs; docs/sources.md, Obsidian): an Obsidian
 vault is a folder of Markdown files on the owner's computer, so the app reads it there and sends the notes to its
 Machine. No Obsidian plugin, no port of its own: the same signed-in requests the app already makes (api/action with the
-dashboard's token and Origin), over TLS to a hosted Machine and over the owner's own Network to one of their own.
+dashboard's token and Origin), over TLS to a hosted Machine and over the owner's own Network to one of their own. A vault
+folder on the Machine's own computer (one already there, or one Obsidian Sync keeps current) is read by the Machine
+itself with the same rules and plan() (obsidian_local.py).
 
 - The owner picks a vault in the desktop app's Settings (obsidian_connect, an owner action): the account is made then
   ('obsidian', Personal until the owner says Work on its card), named after the vault's folder, with a connection id
@@ -87,13 +89,13 @@ def app_account(config):
     return next((a for a in config.get('accounts', []) if a.get('service') == SERVICE and a.get('transport') == TRANSPORT), None)
 
 
-def new_account(config, vault):
+def new_account(config, vault, transport=TRANSPORT):
     """Obsidian's account: 'obsidian' (or 'obsidian-2' when that id is taken), named after the vault, with a new
     connection id, Personal until the owner says Work on its card (connect_scope). A note's to-do still goes by what it
-    is about (todo_areas)."""
+    is about (todo_areas). transport: the desktop app's, or a folder on the Machine (obsidian_local)."""
     taken = {a.get('id') for a in config.get('accounts', [])}
     name = next(n for n in ('obsidian', *(f'obsidian-{i}' for i in range(2, 100))) if n not in taken)
-    account = {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:obsidian', 'poll_seconds': 3600,
+    account = {'id': name, 'service': SERVICE, 'transport': transport, 'boundary': 'personal:obsidian', 'poll_seconds': 3600,
                'connection': secrets.token_hex(16)}
     if label_of(vault):
         account['display_name'] = label_of(vault)
@@ -192,8 +194,8 @@ def plan(db, account, state, ops, vault, done, now_ms):
         changes.append((key, op['hash']))
     if done:
         state['baseline'] = True
-    state.update(mode='incremental', transport=TRANSPORT, notes=count,
-                 coverage='Markdown notes in the vault picked in The Machine desktop app, less hidden folders, the trash and the folders left out there.')
+    state.update(mode='incremental', transport=account.get('transport') or TRANSPORT, notes=count,
+                 coverage='Markdown notes in the vault, less hidden folders, the trash and the folders left out.')
     return list(events.values()), changes, state
 
 
@@ -220,11 +222,9 @@ def forget(store, account_id):
 
 
 def sync(store, config, account):
-    """The app pushes (obsidian_notes): a read of the account on its own finds nothing to do."""
+    """The desktop app pushes (obsidian_notes): a read of its account on its own finds nothing to do. A folder on the
+    Machine (a folder here, or Obsidian Sync) is read here (obsidian_local)."""
+    if account.get('transport', TRANSPORT) != TRANSPORT:
+        from machine.sources import obsidian_local
+        return obsidian_local.sync(store, config, account)
     return {'mode': 'incremental', 'events': 0}
-
-
-def step(config, account, ui):
-    """`assistant connect obsidian` (onboarding.STEPS): the vault is picked in The Machine desktop app, which reads it."""
-    import onboarding
-    raise onboarding.SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')

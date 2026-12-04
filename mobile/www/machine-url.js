@@ -2,14 +2,18 @@
 // tests (mobile/tests). The native side (MachineShellPlugin) checks the same rules again before it saves or loads one.
 //  - hosted: https://<name>.app.themachine.computer/ (reached through the account's sign-in, never typed)
 //  - self-hosted: https://<machine>.<tailnet>.ts.net[/path/] on the owner's Tailscale network, or the dashboard's own
-//    https domain (https://my.example.com[/path/], never under themachine.computer), on 443 or 8443. Before one is saved the app asks it for its
-//    manifest (isMachine), so a typo or another site is told apart from a Machine.
+//    https domain (https://my.example.com[/path/]; under themachine.computer only one label deep and not the cloud's),
+//    on 443 or 8443. Before one is saved the app asks it for its manifest (isMachine), so a typo or another site is
+//    told apart from a Machine.
 (function (root) {
   'use strict';
   const HOSTED = 'app.themachine.computer';
-  // Every other name under themachine.computer is the cloud's (the site, the Network) or a tenant's that is no dashboard:
-  // <name>.mcp.themachine.computer ends TLS on that tenant's own Machine (docs/ai-connections.md, "Where it runs").
+  // Under themachine.computer a deeper name is a tenant's or the cloud's: <name>.mcp.themachine.computer ends TLS on
+  // that tenant's own Machine (docs/ai-connections.md, "Where it runs"). A name right under it (my.themachine.computer)
+  // is a DNS record the cloud's operators make by hand (no wildcard): a self-hosted Machine's, unless the cloud serves
+  // it itself (CLOUD_NAMES, the same list as extension/sync.js; tests/test_mobile_shell.py keeps them equal).
   const ZONE = 'themachine.computer';
+  const CLOUD_NAMES = ['www', 'app', 'mcp', 'api', 'network', 'network2', 'relay', 'mail'];
   const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
   function labels(host) {
@@ -31,13 +35,14 @@
   }
 
   // A self-hosted Machine's host: a tailnet name, or a public DNS name (two labels or more, a top level of letters,
-  // so never an IP address or a bare name like localhost). Never a name under themachine.computer (ZONE): a hosted
-  // Machine's come through sign-in, and the rest are no Machine's.
+  // so never an IP address or a bare name like localhost). Under themachine.computer (ZONE) only one label deep and not
+  // the cloud's: a hosted Machine's come through sign-in, and the rest are no Machine's.
   function ownHost(host) {
     if (host.endsWith('.ts.net')) return tailnetHost(host);
     const parts = host.length <= 253 && labels(host);
-    return !!parts && parts.length >= 2 && /^[a-z]{2,63}$/.test(parts[parts.length - 1]) &&
-      host !== ZONE && !host.endsWith('.' + ZONE);
+    if (!parts || parts.length < 2 || !/^[a-z]{2,63}$/.test(parts[parts.length - 1])) return false;
+    if (host !== ZONE && !host.endsWith('.' + ZONE)) return true;
+    return parts.length === 3 && !CLOUD_NAMES.includes(parts[0]);
   }
 
   // Whether what an address answered for <address>manifest.webmanifest is a Machine's dashboard: its manifest, or

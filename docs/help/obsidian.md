@@ -1,21 +1,21 @@
 ---
 title: Obsidian
 area: connections
-summary: Your Obsidian notes, read from your vault by The Machine desktop app. Read only.
+summary: Your Obsidian notes, read from your vault by The Machine desktop app, through Obsidian Sync, or from a folder on your Machine's computer. Read only.
 covers: connector:obsidian
-code: machine/sources/obsidian.py, machine/app/obsidian.py, desktop/src/vault.rs
-keywords: obsidian, vault, notes, markdown, desktop app
+code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, desktop/src/vault.rs
+keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
 ---
 ## What it reads
 
-The Markdown notes in one Obsidian vault on your computer: each note's name, folder and text, and when it last changed. The Machine desktop app reads them there, so Obsidian itself doesn't need a plugin or to be open.
+The Markdown notes in one Obsidian vault: each note's name, folder and text, and when it last changed. Obsidian itself doesn't need a plugin or to be open.
 
 It leaves out:
 
 - The `.obsidian` settings folder, the trash and every other hidden folder.
 - Attachments: images, PDFs and every file that isn't a `.md` note.
 - Notes over 1 MB.
-- Folders you leave out in the desktop app's Settings.
+- Folders you leave out.
 
 ## What it does with them
 
@@ -35,6 +35,10 @@ Nothing in your vault. It only reads it.
 
 ## Connect it
 
+There are three ways in. Each vault is its own connection.
+
+### The desktop app
+
 1. Install [The Machine desktop app](desktop-app.md) on the computer with your vault, and sign in to your Machine.
 2. Open its **Settings**, then **Obsidian**, and pick your vault. It lists the vaults Obsidian knows, or type the folder's path.
 3. Leave out folders you want to keep to yourself, one per line, then select **Save**. Nothing is read before you save.
@@ -43,8 +47,20 @@ The first read can take a few minutes for a big vault. After that, the app looks
 
 The desktop app for the Mac App Store can't read a vault yet. Use the one from the website.
 
+### Obsidian Sync
+
+With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. In **Connections**, select **+ Add**, **Obsidian**, then **Other ways**, and pick **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one. On a Machine you run yourself, give an empty or new folder for it.
+
+Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. It looks for changes every 5 minutes.
+
+### A folder on this computer
+
+On a Machine you run yourself, it can read a vault folder that is already on its computer, kept current by Obsidian or by your own sync. Pick **A folder on this computer** and give its path. It reads the folder where it is and never changes it.
+
+If Obsidian itself runs on that computer, use this way, not Obsidian Sync. Obsidian advises against two syncs on one device.
+
 ## Remove it
 
-Pick **None** under Obsidian in the desktop app's Settings to stop reading. To remove what it brought in, open Obsidian's card in **Connections** and disconnect it: its notes and their earlier versions go from your Machine.
+Pick **None** under Obsidian in the desktop app's Settings to stop reading. To remove what it brought in, open Obsidian's card in **Connections** and disconnect it: its notes and their earlier versions go from your Machine. For Obsidian Sync, disconnecting also ends its sync on your Machine. Your vault itself stays as it is.
 
 Picking another vault starts a new connection, Personal again. The notes from the vault before it go from your Machine.

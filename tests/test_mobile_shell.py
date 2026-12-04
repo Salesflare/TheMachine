@@ -539,10 +539,33 @@ class IOSNotifications(unittest.TestCase):
         call = shared[shared.index('private static func call('):shared.index('/// An action on the owner')]
         self.assertIn('guard let s = saved(), let url = URL(string: s.machine + path)', call)
         self.assertLess(call.index('saved()'), call.index('Cookie'))
-        self.assertIn('guard host.count <= 253, host != zone, !host.hasSuffix("." + zone) else { return false }', shared)
+        self.assertIn('if host != zone && !host.hasSuffix("." + zone) { return true }', shared)
+        self.assertIn('return parts.count == 3 && !cloudNames.contains(String(parts[0]))', shared)
         plugin = (self.IOS / 'App/MachineShellPlugin.swift').read_text()
         self.assertIn('static func normalMachine(_ text: String?) -> String? { MachineAddress.normalMachine(text) }', plugin)
-        self.assertNotIn('!host.hasSuffix("." + zone)', plugin)  # one check, not two copies
+        self.assertNotIn('host.hasSuffix("." + zone)', plugin)  # one check, not two copies
+
+    def test_one_list_of_the_clouds_own_names(self):
+        # Right under themachine.computer a self-hosted Machine's name is taken, but not one the cloud serves itself. The
+        # phone app (its page, Android, iOS) and the browser extension (sync.js, or address.js once it moves there)
+        # refuse the same names.
+        def names(source, pattern, where):
+            match = re.search(pattern, source)
+            self.assertIsNotNone(match, where)
+            return re.findall(r'["\']([a-z0-9-]+)["\']', match.group(1))
+        sources = [ROOT / 'extension' / name for name in ('sync.js', 'address.js')]
+        extension = names(''.join(p.read_text() for p in sources if p.exists()),
+                          r"const CLOUD_NAMES = \[([^\]]*)\];", 'extension')
+        self.assertIn('mcp', extension)
+        self.assertIn('app', extension)
+        for path, pattern in (
+                ('mobile/www/machine-url.js', r"const CLOUD_NAMES = \[([^\]]*)\];"),
+                ('mobile/android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java',
+                 r'List<String> CLOUD_NAMES = java\.util\.Arrays\.asList\(([^)]*)\);'),
+                ('mobile/ios/App/Shared/MachineNotice.swift', r'static let cloudNames: \[String\] = \[([^\]]*)\]')):
+            self.assertEqual(names((ROOT / path).read_text(), pattern, path), extension, path)
+        java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
+        self.assertIn('return parts.length == 3 && !CLOUD_NAMES.contains(parts[0]);', java)
         siri = (self.IOS / 'App/MachineSiri.swift').read_text()
         self.assertIn('MachineNotice.saved() != nil', siri)
 

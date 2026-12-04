@@ -453,11 +453,23 @@
     return revoke;
   }
 
+  // Firefox takes no port in a permission's match pattern (it matches every port), so there a Machine on :8443 gets its
+  // host's pattern; machineAddress still allows only 443 and 8443. Chrome keeps the port.
+  const PORTLESS = typeof location === 'object' && location.protocol === 'moz-extension:';
+
+  // The host permission a Machine's address needs (an origin or any URL on it): https://host[:port]/*
+  function originPattern(address) {
+    try {
+      const url = new URL(address);
+      return (PORTLESS ? url.protocol + '//' + url.hostname : url.origin) + '/*';
+    } catch (e) { return null; }
+  }
+
   // The Machine addresses this extension still needs to reach: the paired one's and each ending still to tell. Every
   // other address permission it was given (a Machine of the person's own) is given back.
   function neededOrigins(state) {
     const urls = [state.link && state.link.machine, state.link && state.link.upload, ...Object.values(state.revokes).map(r => r.upload)];
-    return [...new Set(urls.filter(Boolean).map(u => { try { return new URL(u).origin + '/*'; } catch (e) { return null; } }).filter(Boolean))];
+    return [...new Set(urls.filter(Boolean).map(originPattern).filter(Boolean))];
   }
 
   function releasable(granted, state) {
@@ -556,7 +568,7 @@
   }
 
   const api = {load, paired, ready, item, allowed, read, noteRemoved, forget, exclude, include, setSynced, setPaused, flush,
-    backoff, prune, pack, pair, unpair, retryRevoke, neededOrigins, releasable, uploadHost, pairCode, machineAddress, browserLabel,
+    backoff, prune, pack, pair, unpair, retryRevoke, originPattern, neededOrigins, releasable, uploadHost, pairCode, machineAddress, browserLabel,
     BATCH_MAX, BATCH_BYTES, QUEUE_MAX, URL_MAX, BACKFILL_DAYS, HEARTBEAT, SKIP_TRANSITIONS, URLS_PER_READ, RECONCILE_EVERY, RECONCILE_URLS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Sync = api;
