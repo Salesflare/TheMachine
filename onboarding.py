@@ -38,7 +38,7 @@ import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
-from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
+from machine.sources import browser_history, calendar_setup, groups, imap_setup, obsidian, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -65,7 +65,8 @@ WHAT = {'gmail': 'Your email, what comes in and what you send.', 'calendar': 'Yo
         # the phone's calls, their own tile beside it (machine/app/connect.py PHONE_CALLS), on the same card
         'android_calls': 'The calls on your Android phone, through The Machine app.',
         'whatsapp': 'Your WhatsApp chats, as a linked device.',
-        'browser': 'Pages you visit and your Google searches, from the browser extension.', 'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
+        'browser': 'Pages you visit and your Google searches, from the browser extension.',
+        'obsidian': 'Your Obsidian notes, through The Machine desktop app.',
         'telegram': 'Your Telegram chats and small groups.', 'signal': 'Your Signal chats, as a linked device.', 'gateway': "Your Machine's own log, so it spots its own trouble.", **calendar_setup.WHAT}
 # Microsoft 365 and Outlook.com (ms_graph.py): your own app registration and a device-code sign-in. A hosted control
 # plane adds them with "transport": "broker" instead.
@@ -1922,13 +1923,6 @@ def step_android(config, account, ui):
     ui.say(f'  Android: {name or account["node_id"]}')
 
 
-def step_browser(config, account, ui):
-    """Browser history pairs from the dashboard, where the extension gets its code (machine/sources/browser_history.py)."""
-    if account.get('service') == 'obsidian':  # The Machine desktop app reads the vault (machine/sources/obsidian.py)
-        raise SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')
-    raise SetupError('Browser history connects from the dashboard', 'install The Machine’s browser extension, then open Connections, + Add, Browser history for its code')
-
-
 def gateway_units():
     """The OpenClaw Gateway's systemd user units here (any name with openclaw in it), gateway ones first."""
     if not shutil.which('systemctl'):
@@ -2123,7 +2117,7 @@ def step_microsoft(config, account, ui):
 
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
-         'browser': step_browser, 'obsidian': step_browser}
+         'browser': lambda *step: browser_history.step(*step), 'obsidian': lambda *step: obsidian.step(*step)}
 
 
 def sources():

@@ -222,3 +222,9 @@ def forget(store, account_id):
 def sync(store, config, account):
     """The app pushes (obsidian_notes): a read of the account on its own finds nothing to do."""
     return {'mode': 'incremental', 'events': 0}
+
+
+def step(config, account, ui):
+    """`assistant connect obsidian` (onboarding.STEPS): the vault is picked in The Machine desktop app, which reads it."""
+    import onboarding
+    raise onboarding.SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')
