@@ -1266,7 +1266,7 @@
  "Connect Slack in Maton, then paste your Maton API key.": "Connect Slack in Maton, then paste your Maton API key.",
  "Connect Stripe": "Connect Stripe",
  "Connect Stripe ↗": "Connect Stripe ↗",
- "Connect Todoist and your tasks that are due become to-dos. Done in Todoist is done here too.": "Connect Todoist and your tasks that are due become to-dos. Done in Todoist is done here too.",
+ "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.",
  "Connect WhatsApp": "Connect WhatsApp",
  "Connect WhatsApp? {} emails mention it.": {
   "one": "Connect WhatsApp? {} email mentions it.",
@@ -1501,6 +1501,7 @@
  "Deleted from {} at {}.": "Deleted from {} at {}.",
  "Deleted from {}, invited {}.": "Deleted from {}, invited {}.",
  "Deleted from {}.": "Deleted from {}.",
+ "Deleted in Todoist": "Deleted in Todoist",
  "Deleted {}.": "Deleted {}.",
  "Deleted {}. Its project stays.": "Deleted {}. Its project stays.",
  "Deleted {}. Its {} projects stay.": "Deleted {}. Its {} projects stay.",

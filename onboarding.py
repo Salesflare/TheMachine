@@ -36,6 +36,7 @@ import message_seal
 import portable
 import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
+from connectors.todoist import forget as todoist_forget
 from machine import openclaw_cli
 from machine import services as service_registry
 from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
@@ -2264,14 +2265,14 @@ def check_new(config, account, ui, service):
 
 def disconnect(config_path, account_id):
     """Stop reading one account: it leaves config.json (the old file is kept as config.json.bak). What it already
-    brought in stays, and so do sign-ins and keys, which other accounts or tools may share. Telegram chats is the
-    exception (its device is logged out at Telegram, its store deleted), and Signal (its store and keys go). Returns it."""
+    brought in stays, and so do sign-ins and keys, which other accounts or tools may share. Telegram chats (logged out
+    at Telegram, its store deleted), Signal (its store and keys go) and Todoist (its sign-in goes) are the exceptions."""
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not account:
         raise SetupError('That account is not connected here')
-    if account.get('service') in ('telegram', 'signal'):  # Telegram's own login ends too; Signal's linked device keys go
-        (telegram_remove if account['service'] == 'telegram' else signal_setup.signal_remove)(config, account)
+    if account.get('service') in ('telegram', 'signal', 'todoist'):  # Telegram's own login ends too; Signal's linked device keys go
+        {'telegram': telegram_remove, 'signal': signal_setup.signal_remove, 'todoist': todoist_forget}[account['service']](config, account)
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account

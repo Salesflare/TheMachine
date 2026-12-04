@@ -1,7 +1,7 @@
 ---
 title: Todoist
 area: connections
-summary: Your Todoist tasks that matter now become to-dos. Done in Todoist is done here too.
+summary: Your Todoist tasks that matter now become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.
 covers: connector:todoist
 code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
@@ -26,7 +26,16 @@ Shared projects stay out, and so do tasks someone else added or assigned to you.
 - A new title or due date in Todoist: its to-do takes it.
 - Deleted in Todoist: its to-do stays here, no longer tied to the task.
 
-It doesn't change anything in Todoist yet.
+## Your to-dos in Todoist
+
+New to-dos in the connection's area (Work or Personal) show up in Todoist too, in a project called **The Machine**, with the label **machine** and their due date. On Todoist's free plan, when there's no room for another project, they go to your Inbox. Each one links back to its to-do and its chat. What the to-do's messages say stays here.
+
+- Done here: its task is done in Todoist too, also one of your own tasks. **Undo** opens it again there.
+- Not needed here: the copy in Todoist goes once **Undo** runs out. Your own tasks are only closed, never deleted.
+- Deleted the copy in Todoist: its to-do closes as Not needed, with **Undo**.
+- Done in Todoist: its to-do closes here, like for your own tasks.
+
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in.
 
 ## Connect it
 
@@ -42,7 +51,7 @@ Under **Or paste an API token**, press **Get your token**. Todoist opens **Setti
 
 ## Remove it
 
-- In the dashboard: **Connections**, open Todoist, **Details**, then **Disconnect**. What it already brought in stays, and nothing changes in Todoist.
+- In the dashboard: **Connections**, open Todoist, **Details**, then **Disconnect**. What it already brought in stays, and nothing changes in Todoist. Your Machine forgets the sign-in.
 - On a hosted Machine you can also press **Remove** next to it on your setup page.
 
 ## Revoke it in Todoist

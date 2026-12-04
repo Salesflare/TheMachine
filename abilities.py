@@ -29,17 +29,18 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or service == 'linear' or service == 'intercom' and next_actions.intercom_replies_on(account))
+                or service in DOC_SERVICES or service in ('linear', 'todoist') or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 
 def switchable(account):
     """The abilities the owner can turn off on this connection's card: none with one ability; with both, both, except
-    where its actions answer what it brings in (chat and Intercom replies), which keep signals on."""
+    where its actions answer what it brings in (chat and Intercom replies, Todoist's copies and closes, which follow its
+    sync), which keep signals on."""
     has = capable(account)
     if len(has) < 2:
         return []
     service = account.get('service', 'gmail')
-    return [ACTIONS] if service in REPLY_SERVICES or service == 'intercom' else list(ABILITIES)
+    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', 'todoist') else list(ABILITIES)
 
 
 def capable(account):
