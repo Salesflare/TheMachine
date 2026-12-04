@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'obsidian-sync', 'date': '2026-12-05', 'weight': 2, 'title': 'Obsidian through Obsidian Sync',
+     'text': 'Your Machine can now bring in an Obsidian vault through Obsidian Sync, without the desktop app.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
     {'id': 'obsidian-notes', 'date': '2026-12-04', 'weight': 2, 'title': 'Your Obsidian notes',
      'text': 'The desktop app can bring in your Obsidian vault. Your notes show up in search and Ask, help with your '
              'to-dos, and a task you jot down can become one.',
