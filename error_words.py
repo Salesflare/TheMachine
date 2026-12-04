@@ -72,7 +72,7 @@ teams_not_connected teams_not_granted teams_send_not_granted teams_work_only tel
 todoist_credential_unwritable unexpected_graph_link
 ms_todo_not_connected ms_todo_not_granted ms_todo_signin_expired ms_todo_http ms_todo_invalid_page ms_todo_too_many_lists
 google_tasks_not_connected google_tasks_signin_expired google_tasks_http google_tasks_unreachable google_tasks_invalid_page
-google_tasks_too_many_lists
+google_tasks_too_many_lists tasks docs_tasks
 unknown_purpose unsupported_grant_type users.conversations users.info web_page_redirects x_invalid_item
 zoom_broker_not_configured'''.split())
 SAFE_CODES = CODES | {'android_feed_unavailable', 'delivery_outcome_unknown', 'conversations.history', 'HTTP_'}

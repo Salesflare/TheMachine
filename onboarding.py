@@ -33,7 +33,8 @@ from pathlib import Path
 
 import grant_history
 import message_seal
-import moving, portable, service  # noqa: E401 - moving.HOSTED_KEYS: the sign-ins with a broker of their own
+import portable
+import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
@@ -839,7 +840,8 @@ def missing(config, account):
         if not (config.get('microsoft_broker') or {}).get('url'):
             return 'microsoft_broker url is not set'
         names.append('microsoft-broker')
-    elif account.get('transport') == 'broker' and f"{account.get('service')}_broker" in moving.HOSTED_KEYS:
+    elif account.get('transport') == 'broker' and f"{account.get('service')}_broker" in (
+            'zoom_broker', 'google_meet_broker', 'google_tasks_broker', 'salesforce_broker'):
         key = account['service'] + '_broker'  # Zoom, Google Meet, Google Tasks and Salesforce: each its own sign-in and broker
         if not (config.get(key) or {}).get('url'):
             return f'{key} url is not set'
