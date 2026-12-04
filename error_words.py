@@ -68,14 +68,16 @@ shortcut_credential_unwritable slack_accesslimited slack_broker_not_configured s
 slack_ekm_access_denied slack_enterprise_is_restricted slack_fatal_error slack_not_authed slack_not_in_channel
 slack_org_login_required slack_team_access_not_granted slack_token_revoked slack_two_factor_setup_required
 slack_user_not_visible smtp_not_configured smtp_password_missing smtp_plaintext_refused stripe_broker_not_configured
-teams_not_connected teams_not_granted teams_send_not_granted teams_work_only telegram_app_blocked unexpected_graph_link
+teams_not_connected teams_not_granted teams_send_not_granted teams_work_only telegram_app_blocked
+todoist_credential_unwritable todoist_forbidden todoist_invalid_json todoist_invalid_user todoist_response_too_large
+unexpected_graph_link
 unknown_purpose unsupported_grant_type users.conversations users.info web_page_redirects x_invalid_item
 zoom_broker_not_configured'''.split())
 SAFE_CODES = CODES | {'android_feed_unavailable', 'delivery_outcome_unknown', 'conversations.history', 'HTTP_'}
 # The services a source error names (SourceError categories: salesflare:HTTP_401, trello_http, google_meet_invalid_page)
 SERVICES = set('''gmail calendar outlook slack salesflare hubspot pipedrive intercom stripe zoom trello shortcut github google
 meet linkedin x rss whatsapp android docs journal maton telegram openclaw gog wacli microsoft gbrain codex claude openai
-anthropic crm imap smtp graph fleet notion granola jira linear asana airtable teams salesforce web'''.split())
+anthropic crm imap smtp graph fleet notion granola jira linear todoist asana airtable teams salesforce web'''.split())
 # Words those codes are made of besides (each part of a snake_case or dotted code must be a known word or service)
 SAFE_WORDS |= set('''invalid page cursor broker credential unreachable signin expired unreadable http missing timezone window feed
 advancing opportunities join disabled method note transcript ratelimited browser busy reader signed story member move history workspace
