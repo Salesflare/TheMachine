@@ -59,7 +59,8 @@ class BatchedReview(unittest.TestCase):
         self.app.quick_first_review = lambda db: 0
         self.app.config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'owner@example.com', 'boundary': 'work:Acme'},
                                         {'id': 'home', 'service': 'gmail', 'email': 'owner@home.example', 'boundary': 'personal'}],
-                           'review_worker': {'enabled': True, 'gap_seconds': 120, 'timeout_seconds': 1500, 'min_signals': 1}}
+                           'review_worker': {'enabled': True, 'gap_seconds': 120, 'timeout_seconds': 1500, 'min_signals': 1},
+                           'openclaw_workspace': self.temp.name}  # never this computer's USER.md
 
     def commit(self, *messages):
         self.store.commit_page('work', {}, list(messages))
@@ -119,6 +120,27 @@ class BatchedReview(unittest.TestCase):
         named = self.rows("SELECT ref FROM run_inputs WHERE run_id=? AND kind='instructions'", run_id)
         self.assertEqual([r['ref'] for r in named], ['review.batch_instructions'])
         self.assertTrue(self.rows('SELECT 1 FROM runs WHERE id=?', run_id))
+
+    def test_each_call_reads_the_owners_user_md_as_an_agent_review_does(self):
+        workspace = Path(self.temp.name) / 'workspace'
+        workspace.mkdir()
+        (workspace / 'USER.md').write_text('# About me\n\n## Leave alone\n- Newsletters from Example Weekly\n')
+        self.app.config['openclaw_workspace'] = str(workspace)
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        self.review(model)
+        prompt = model.prompts[0]
+        self.assertIn('\n\n## About the owner (USER.md)\n# About me\n\n## Leave alone\n- Newsletters from Example Weekly', prompt)
+        self.assertTrue(prompt.startswith(prompts.instructions() + '\n\n## About the owner'))  # after the fixed rules, before the rest: cached
+        self.assertEqual(prompts.owner_context(''), '')
+        self.assertEqual(prompts.owner_context('x' * 10, limit=4), '\n\n## About the owner (USER.md)\nxxxx\n[…shortened]')
+        self.assertEqual([r['ref'] for r in self.rows("SELECT ref FROM run_inputs WHERE run_id=? AND kind='notes'", self.run_id())], ['USER.md'])
+
+    def test_without_a_user_md_the_calls_go_without_it(self):
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        model = Model({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        self.review(model)
+        self.assertNotIn('About the owner', model.prompts[0])
 
     def spending(self, *replies):
         """model_service.run as the helper answers: each reply (text or an error) with what its call used (fake counts)."""

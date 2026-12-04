@@ -72,12 +72,23 @@ Team: for each message under team, add team with share and line: {SHARE_VERDICTS
 Every message id of the batch is reviewed unless you put it in defer: defer only what you expect to judge better later. Answer with the JSON only.'''
 
 
+def owner_context(text, limit=None):
+    """USER.md as an agent review gets it (ownerContext in openclaw-plugin/review-recovery.ts): the whole file, the
+    owner's own rules included, up to the same cap, under the same heading; '' when there is none."""
+    from onboarding import USER_MD_CONTEXT_LIMIT
+    limit = limit or USER_MD_CONTEXT_LIMIT
+    text = (text or '').strip()
+    if not text:
+        return ''
+    return '\n\n## About the owner (USER.md)\n' + (text[:limit] + '\n[…shortened]' if len(text) > limit else text)
+
+
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
-                 handoffs='', teammates='', first_look=False, list_rule=True):
-    """One call's prompt: the fixed rules, what changes slowly (accounts, language, sources, facts, what the owner did
-    with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs, teammates, its
-    context and status), then what is this call's own (the meeting notes rule, the messages)."""
-    slow = (f'\n\nAccounts: {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources
+                 handoffs='', teammates='', first_look=False, list_rule=True, owner=''):
+    """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
+    what the owner did with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs,
+    teammates, its context and status), then what is this call's own (the meeting notes rule, the messages)."""
+    slow = (owner_context(owner) + f'\n\nAccounts: {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources
             + (f'\n\nFacts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):\n{facts}' if facts else '')
             + (f'\n\nWhat the owner did with to-dos in the last 30 days. Avoid kinds they dismissed or kept snoozing, follow their notes:\n{preferences}' if preferences else '')
             + (f'\n\nOpen promises (the owner\'s and those made to them), with their id:\n{promises}' if promises else '')

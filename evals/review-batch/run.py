@@ -112,9 +112,21 @@ def event(m, machine):
             'metadata': meta, 'deleted': False}
 
 
-def seed(A, machine, folder, batch):
-    """A throwaway Machine: earlier messages reviewed, its to-dos as they stand, then the new messages. (app, ids by key, cards by key)."""
+def user_md(owner):
+    """The owner arm's USER.md, from the Machine's owner as onboarding's profile draft writes one: who they are, what
+    matters, what to leave alone. Made up like the set; the same rules for every Machine."""
+    return (f"# About me\n\n- Name: {owner['name']}\n- Role: {owner['role']}\n- Company: {owner['company']}\n- Languages: {owner['language']}\n\n"
+            '## What matters\n- Clients and partners waiting on me, and money owed either way\n- Family and home matters with a date\n\n'
+            '## Leave alone\n- Newsletters, marketing and product announcements: never a to-do\n'
+            '- Notifications that only confirm something already done\n')
+
+
+def seed(A, machine, folder, batch, owner_md=False):
+    """A throwaway Machine: earlier messages reviewed, its to-dos as they stand, then the new messages. (app, ids by key, cards by key).
+    Its own workspace in the folder, never this computer's: USER.md only for the owner arm."""
     owner = machine['owner']
+    if owner_md:
+        (Path(folder) / 'USER.md').write_text(user_md(owner))
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
@@ -123,7 +135,8 @@ def seed(A, machine, folder, batch):
     app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
                                for x in machine['accounts']],
                   'language': owner['language'], 'owner_name': owner['name'],
-                  'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1}}
+                  'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1},
+                  'openclaw_workspace': folder}
     if not batch:  # the agent arm: an agent turn, as after a batched run that failed (batch_review_on)
         app.batch_review_on = lambda: False
     for account in {m['account'] for m in machine['prior'] + machine['signals']}:
@@ -232,7 +245,7 @@ def cache_key(cache, round_id, machine, arm, model):
 def run_arm(A, machine, arm, base, key, model, effort, spend, cache='none', round_id=''):
     """One arm on one Machine (its clock set to the Machine's now by the caller): what it did, and how long it took."""
     with tempfile.TemporaryDirectory() as folder:
-        app, ids, cards = seed(A, machine, folder, batch=arm != 'agent')
+        app, ids, cards = seed(A, machine, folder, batch=arm != 'agent', owner_md=arm == 'owner')
         log = Log(app)
         started = time.time()
         if arm == 'agent':
@@ -340,7 +353,7 @@ def main():
     p.add_argument('--cap', type=int, default=1_000_000)
     p.add_argument('--machines', default='')
     p.add_argument('--out', default='')
-    p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm)')
+    p.add_argument('--arms', default='agent,batched,control', help='which arms run, comma separated (a rerun of one arm); owner: batched with a USER.md (user_md)')
     p.add_argument('--cache-key', default='none', choices=('none', 'fresh', 'stable'),
                    help="the batched calls' prompt_cache_key: none, a new one per call, or one per arm and Machine")
     a = p.parse_args()
@@ -356,7 +369,7 @@ def main():
     random.Random(7).shuffle(machines)
     spend = Spend(a.cap)
     round_id = uuid.uuid4().hex[:8]
-    arms = tuple(x for x in ('agent', 'batched', 'control') if x in a.arms.split(','))
+    arms = tuple(x for x in ('agent', 'batched', 'control', 'owner') if x in a.arms.split(','))
     results = {arm: [] for arm in arms}
     per_machine = []
     for machine in machines:

@@ -42,6 +42,7 @@ import error_feed
 import graph
 import memory_use
 import model_service
+import note_history
 import run_record
 import run_stamp
 import shared_graph
@@ -303,6 +304,7 @@ class BatchReviewApp:
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
                 run_stamp.given(db, run_id, [('review.batch_instructions', instructions())], started)
+                note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, REVIEW_SESSION_PREFIX + run_id, model, parts, extras, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
             receipt = self.batch_failed(error)
@@ -370,7 +372,7 @@ class BatchReviewApp:
         first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
-                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look)
+                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         for n, part in enumerate(chunks(views)):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
@@ -392,6 +394,14 @@ class BatchReviewApp:
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
+
+    def batch_owner_md(self):
+        """USER.md, read once per run as an agent review's turn reads it (who the owner is, what matters, what to leave
+        alone, their standing rules); '' when it is missing or unreadable."""
+        try:
+            return self.user_md().read_text(errors='replace')
+        except OSError:
+            return ''
 
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while

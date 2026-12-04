@@ -77,6 +77,24 @@ Still at the agent's quality (51 of 60, 3.61) and within the control's noise of 
 about 8% more tokens than that run for the longer prompt. The misses are the same kinds: waiting read as handled,
 and notices that need nothing.
 
+### The owner's USER.md in batched calls (2026-12-04)
+
+Batched calls had no USER.md, which an agent review always gets. The **owner** arm is the batched arm with a USER.md
+(`user_md`: who they are, what matters, what to leave alone: newsletters, marketing and notices that only confirm).
+Every arm now gets its own workspace in its throwaway folder, never this computer's. gpt-6.2-sol at low effort,
+gpt-6.1-sol as the judge, all six Machines, 182,181 tokens:
+
+| Arm | Agreement | Usefulness (0-5) | Promises | Work/Personal | Tokens per message | Seconds per message |
+|---|---|---|---|---|---|---|
+| batched | 55 of 60 (0.92) | 3.87 | 12 of 13 | all right | 1,079 | 1.0 |
+| owner | 54 of 60 (0.90) | 3.90 | 11 of 13 | all right | 1,346 | 1.1 |
+
+Within the control's noise (one item): both miss the same waiting-read-as-handled items, and each makes a to-do for
+one or two small-talk messages. The set has no item that needs USER.md, so it shows no harm, not the gain. A probe
+on m1 with one more Leave alone line ("Anything from Katrin Vogt: I answer her myself, never a to-do") did: twice
+each, the batched arm made that to-do both times and the owner arm made none, as the rule says (33,281 tokens). More
+calls (11 against 9) put the owner arm's tokens up more than its short USER.md does.
+
 ## Run
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/review-batch/run.py --model <model> [--judge <model>] [--cap 1000000]
