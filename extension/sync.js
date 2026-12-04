@@ -458,22 +458,22 @@
   const PORTLESS = typeof location === 'object' && location.protocol === 'moz-extension:';
 
   // The host permission a Machine's address needs (an origin or any URL on it): https://host[:port]/*
-  function originPattern(address, portless = PORTLESS) {
+  function originPattern(address) {
     try {
       const url = new URL(address);
-      return (portless ? url.protocol + '//' + url.hostname : url.origin) + '/*';
+      return (PORTLESS ? url.protocol + '//' + url.hostname : url.origin) + '/*';
     } catch (e) { return null; }
   }
 
   // The Machine addresses this extension still needs to reach: the paired one's and each ending still to tell. Every
   // other address permission it was given (a Machine of the person's own) is given back.
-  function neededOrigins(state, portless = PORTLESS) {
+  function neededOrigins(state) {
     const urls = [state.link && state.link.machine, state.link && state.link.upload, ...Object.values(state.revokes).map(r => r.upload)];
-    return [...new Set(urls.filter(Boolean).map(u => originPattern(u, portless)).filter(Boolean))];
+    return [...new Set(urls.filter(Boolean).map(originPattern).filter(Boolean))];
   }
 
-  function releasable(granted, state, portless = PORTLESS) {
-    const needed = new Set([...neededOrigins(state, portless), ...MANIFEST_ORIGINS]);
+  function releasable(granted, state) {
+    const needed = new Set([...neededOrigins(state), ...MANIFEST_ORIGINS]);
     return (granted || []).filter(o => !needed.has(o));
   }
 

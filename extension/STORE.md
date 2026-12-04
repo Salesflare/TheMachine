@@ -60,7 +60,7 @@ personal assistant.
 | `storage` | Keep the user's consent, the pairing with their Machine, their settings (paused, excluded sites, synced visits), the visits waiting to be sent, and the list of recently sent items the popup shows. |
 | `alarms` | Read new history every 5 minutes and retry sending later when the Machine can't be reached, without keeping the service worker running. |
 | Host `https://*.app.themachine.computer/*` | The addresses of hosted Machines: the extension sends history to the user's own Machine there and pairs with it. |
-| Optional host `https://*/*` | Asked for only when the user connects a Machine on their own server, for that one origin (`permissions.request` with that origin; Firefox takes no port in a match pattern, so there it is that host). Never asked for any other site. |
+| Optional host `https://*/*` | Asked for only when the user connects a Machine on their own server, for that one https host (`permissions.request` with that host, and its port in Chrome when it is 8443; Firefox takes no port in a match pattern). The extension sends only to the address it paired with. Never asked for any other site. |
 
 No content scripts, no `tabs`, no `webRequest`, no `cookies`, no `externally_connectable` (no web page can message the
 extension: it pairs with a code the user types). `incognito` is `not_allowed`.
