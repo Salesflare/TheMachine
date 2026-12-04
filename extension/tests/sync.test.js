@@ -433,6 +433,23 @@ test('address permissions nothing needs any more are given back', () => {
   assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}), granted.slice(0, 3));
 });
 
+// Firefox takes no port in a match pattern: a Machine on :8443 is asked for, kept and given back as its host's
+test('Firefox: an address permission is its host\'s, without the port; Chrome keeps the port', () => {
+  const own = {...LINK, machine: 'https://my.themachine.computer:8443/assistant/', upload: 'https://my.themachine.computer:8443/assistant/'};
+  const state = {link: own, revokes: {br_2: {upload: 'https://old.example.net/'}}};
+  assert.equal(Sync.originPattern(Sync.machineAddress('my.themachine.computer:8443/assistant').origin, true), 'https://my.themachine.computer/*');
+  assert.equal(Sync.originPattern('https://my.themachine.computer:8443', false), 'https://my.themachine.computer:8443/*');
+  assert.equal(Sync.originPattern('https://desk.example.net', true), 'https://desk.example.net/*');
+  assert.equal(Sync.originPattern('https://desk.example.net'), 'https://desk.example.net/*');  // Node: not Firefox
+  assert.equal(Sync.originPattern('not a url', true), null);
+  assert.deepEqual(Sync.neededOrigins(state, true), ['https://my.themachine.computer/*', 'https://old.example.net/*']);
+  const granted = ['https://my.themachine.computer/*', 'https://old.example.net/*', 'https://gone.example.net/*', 'https://*.app.themachine.computer/*'];
+  assert.deepEqual(Sync.releasable(granted, state, true), ['https://gone.example.net/*']);
+  assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}, true), granted.slice(0, 3));
+  // The port check stays in code: only 443 and 8443
+  assert.equal(Sync.machineAddress('my.themachine.computer:8080'), null);
+});
+
 test('a Machine address: hosted, or their own https on 443 or 8443', () => {
   assert.equal(Sync.machineAddress('desk.tail1234.ts.net:8443/assistant').url, 'https://desk.tail1234.ts.net:8443/assistant/');
   assert.equal(Sync.machineAddress('sam.app.themachine.computer').hosted, true);
