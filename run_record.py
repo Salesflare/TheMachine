@@ -287,6 +287,10 @@ def _started(db, request, code_version, at):
         versions = dict(db.execute(f"SELECT id,version FROM events WHERE id IN ({','.join('?' * len(events))})", events).fetchall()) if events else {}
         for event in events:
             add_input(db, run_id, 'event', event, at, versions.get(event) or '', 'todo', event, suggestion_id)
+        for read in request.get('_inline_reads') or ():  # newer messages the start carried whole (prep_reads.inline_block)
+            event = read.get('id') if isinstance(read, dict) else None
+            if isinstance(event, int) and event not in events:
+                add_input(db, run_id, 'event', event, at, read.get('version') or '', 'inline', event, suggestion_id)
         _owner_turns(db, run_id, suggestion_id, at)
         add_turn(db, run_id, 'start', message, at, 'start', 'service', '' if message.strip() else 'not_captured', suggestion_id, decision_id)
     else:  # a review, profile, skills or routine start: its hash and size above; its text once it names what it read

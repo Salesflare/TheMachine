@@ -815,13 +815,6 @@ class PreparationApp:
                 found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
             start.add('newer',newer_activity_lines(found),start_message.NEWER)
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
-        if not job.get('finish'):
-            try:  # short messages come whole, as status and events return them: the run's first reads, done (prep_reads.inline_block)
-                text,views=inline_block(self,job['job_id'],job['suggestion_id'],[x['id'] for x in found])
-                if text:  # read in this run, so a repeat events call gets a note; left out for its size, read as before
-                    self.run_reads.mark(job['job_id'],views)
-                    start.add('inline',text,start_message.INLINE,lambda views=views:self.run_reads.forget(job['job_id'],views))
-            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
@@ -845,6 +838,14 @@ class PreparationApp:
                 lines=self.skills.hint_prompt(clawhub=True)
                 if lines:start.add('hint','\n\n'+lines,start_message.HINT)
             except Exception as error:LOG.error('skill hint error=%s',type(error).__name__)
+        if not job.get('finish'):
+            try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
+                # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
+                text,views=inline_block(self,job['suggestion_id'],[x['id'] for x in found])
+                if text:  # what it holds goes with the request: run_record links them, and the start that is sent marks them read
+                    request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
+                    start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
+            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         return memory
 
     def preparation_progress(self, suggestion_id):
@@ -935,6 +936,8 @@ class PreparationApp:
         # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.note_unavailable(request,receipt)
+        if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
+            self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])

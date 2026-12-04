@@ -1,6 +1,6 @@
 # Short messages in a to-do's job message
 
-Does a Do it run that gets its to-do's short messages, newer messages and status in its job message
+Does a Do it run that gets its to-do's short messages and newer messages in its job message
 (`machine/app/prep_reads.py` `inline_block`) do as well as the run that reads them itself, for fewer turns and tokens?
 
 ## The set
@@ -11,7 +11,7 @@ messages synced, so several have newer messages in their threads.
 
 ## Arms
 
-- **before**: the job message without the block (the run reads status and events itself).
+- **before**: the job message without the block (the run reads those messages itself).
 - **after**: the job message as shipped.
 - **control**: **before** again, unchanged: the noise between two identical runs.
 
@@ -31,18 +31,20 @@ Keep the block only when, on this set:
 ## Results (2026-12-04)
 
 GPT-6.2 Sol at low effort for every arm, GPT-6.1 Sol as the judge, one round under a 1M token cap: 3 to-dos
-(786k tokens). Means per run:
+(811k tokens). Means per run:
 
 | Arm | Score (0-5) | Model turns | Tool calls | status + events calls | Input tokens (uncached) | Seconds |
 |---|---|---|---|---|---|---|
-| before | 4.00 | 7.7 | 7.0 | 3.7 | 182,616 (101,227) | 16.7 |
-| after | 4.33 | 4.3 | 4.0 | 2.0 | 103,144 (64,602) | 11.2 |
-| control | 4.33 | 6.7 | 6.0 | 4.0 | 156,565 (89,411) | 14.1 |
+| before | 4.67 | 7.0 | 6.3 | 4.0 | 161,333 (91,945) | 16.9 |
+| after | 4.33 | 5.7 | 5.7 | 3.0 | 131,301 (76,117) | 14.2 |
+| control | 4.33 | 6.7 | 6.3 | 4.0 | 156,678 (89,430) | 17.7 |
 
-Same outcome and substance: after/before 3 of 3, before/control 3 of 3. Every after run had its messages inline; none
-called status or read an inlined message again: its two events calls were searches for earlier threads, which the
-other arms made too. Passes the bar on this small set. The set's messages are all short, so the path over
-`INLINE_CHARS` is covered by the tests, not here.
+Same outcome and substance: after/before 3 of 3, before/control 3 of 3. Every after run had its messages inline and
+none read an inlined message again; each still read status itself, as the rules say, and its other events calls were
+searches the other arms made too. The score gap equals the before/control gap, so it passes the bar on this small
+set. An earlier round that also inlined status saved more (2.0 status + events calls, 103k input tokens) but put
+unmarked card text in the job message; status is now the run's own read. The set's messages are all short, so the
+path over `INLINE_CHARS` is covered by the tests, not here.
 
 ## Running it
 

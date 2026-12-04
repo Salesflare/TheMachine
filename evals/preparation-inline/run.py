@@ -119,7 +119,9 @@ def run_one(A, preparation, machine, todo, arm, base, key, model, effort, spend)
         sent = []
         off = patch.object(preparation, 'inline_block', lambda *a, **k: ('', [])) if arm != 'after' else contextlib.nullcontext()
         with off:
-            app.preparation_step(lambda request: sent.append(dict(request)) or {'status': 'admitted'})
+            # admitted as preparation_gateway admits it: what the start holds is read in this run
+            app.preparation_step(lambda request: sent.append(dict(request)) or app.run_reads.mark(request['job_id'], request.get('_inline_reads') or ())
+                                 or {'status': 'admitted'})
         request = next((r for r in sent if r.get('message')), None)
         if not request:
             return {'error': 'no start'}
