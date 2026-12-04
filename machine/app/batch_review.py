@@ -65,18 +65,27 @@ CALL_TIMEOUT = 300
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
 FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
+# Characters of one call's prompt, everything included (USER.md, status, context, a follow-up's lines): the model
+# runner takes at most 200,000 (MAX_PROMPT, model-run-service.mjs); the rest is for the re-ask's line (model_reply.AGAIN)
+PROMPT_CHARS = 195000
+MIN_ROOM = 20000     # characters left for messages, at least, or the run goes to the agent turn
 BATCH_FAILS = 2      # batched runs in a row that failed on one claim: that claim goes to agent turns until it is done
 clock = time.monotonic
 
 
 class TimeUp(ValueError):
     """The run's deadline came before a call could start."""
+
+
+class TooLong(ValueError):
+    """A call's prompt would pass PROMPT_CHARS: the run ends with an error and the next one is an agent turn."""
 # What only an agent turn can do (it looks things up with graph and events): a run with any of these goes there
 AGENT_PARTS = ('sorting', 'fitting', 'backfill', 'boards', 'orgs', 'roles', 'unnamed', 'slipped')
 # Keys of a to-do the answer may give, passed to suggest as they are (the agent's own suggest args)
 TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when', 'urgent', 'prepare_ahead', 'owner_step', 'waiting_on',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id')
+SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
 HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed')
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url')
@@ -84,10 +93,14 @@ PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 
-def batch_fits(parts, offered=()):
+def batch_fits(parts, offered=(), owner=''):
     """Whether a review run can go as batched calls: none of the blocks only an agent turn can answer was built for it,
-    and no drafts or notes to learn from were offered (they go with the agent turn, which records them as offered)."""
-    return not any(parts.get(key) for key in AGENT_PARTS) and not offered
+    no drafts or notes to learn from were offered (they go with the agent turn, which records them as offered), and the
+    prompt without its messages (the owner's USER.md included) leaves at least MIN_ROOM for them."""
+    if any(parts.get(key) for key in AGENT_PARTS) or offered:
+        return False
+    fixed = batch_prompt(['work'], [], {}, {}, owner=owner, **{k: parts.get(k) or '' for k in SLOW_PARTS})
+    return len(fixed) + MIN_ROOM <= PROMPT_CHARS
 
 
 def chunks(views, size=BATCH_SIGNALS, chars=BATCH_CHARS):
@@ -374,7 +387,10 @@ class BatchReviewApp:
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
-        for n, part in enumerate(chunks(views)):
+        room = PROMPT_CHARS - len(batch_prompt(accounts, [], status, claim, **context))  # for messages, in every call
+        if room < MIN_ROOM:
+            raise TooLong(f'room={room}')
+        for n, part in enumerate(chunks(views, chars=min(BATCH_CHARS, room))):
             batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
                 answers.released |= batch
@@ -388,7 +404,7 @@ class BatchReviewApp:
             if clock() >= deadline:
                 raise
             named = {int(i) for i in re.findall(r'\b(\d+)\b', str(refusal)) if int(i) in set(ids)}
-            part = [v for v in views if v.get('id') in named] or views[:BATCH_SIGNALS]
+            part = chunks([v for v in views if v.get('id') in named] or views, chars=min(BATCH_CHARS, room))[0]
             prompt = batch_prompt(accounts, part, status, claim, **context)
             self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=[str(refusal)], deadline=deadline)
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
@@ -407,6 +423,8 @@ class BatchReviewApp:
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while
         the run's deadline allows."""
         rounds, newer, unsaved = 0, [], set()
+        if len(prompt + (follow_up(told) if told else '')) > PROMPT_CHARS:  # one message too long for any call
+            raise TooLong(f'chars={len(prompt)}')
         try:
             answer = self.batch_ask(prompt + follow_up(told) if told else prompt, model, deadline, answers.used)
         except TimeUp:
@@ -425,6 +443,8 @@ class BatchReviewApp:
             batch |= {v['id'] for v in shown if isinstance(v.get('id'), int)} & set(newer)
             again = prompt + '\n\nYour answer: ' + encoded(answer) + follow_up(told) + (
                 '\n\nThe newer messages it names: ' + encoded(shown) if shown else '')
+            if len(again) > PROMPT_CHARS:  # as when time is up: what was applied stays, what was told back is left
+                break
             try:
                 answer = self.batch_ask(again, model, deadline, answers.used)
             except TimeUp:  # what was applied stays; what was told back is left as the service left it

@@ -438,7 +438,7 @@ class BatchedReview(unittest.TestCase):
     def test_calls_per_run_are_capped_and_the_rest_waits_for_the_next_run(self):
         ids = self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'), message('three', 'C', 'c'))
         model = Model(*[lambda prompt: {}] * 3)
-        with unittest.mock.patch.object(batch_review, 'chunks', lambda views: [[v] for v in views]), \
+        with unittest.mock.patch.object(batch_review, 'chunks', lambda views, **k: [[v] for v in views]), \
                 unittest.mock.patch.object(batch_review, 'MAX_CHUNKS', 2):
             result, _ = self.review(model)
         self.assertEqual((result, len(model.prompts)), ('ok', 2))
@@ -457,7 +457,7 @@ class BatchedReview(unittest.TestCase):
         self.commit(message('one', 'A', 'a'), message('two', 'B', 'b'))
         model = Model(lambda prompt: {})
         # the deadline is set, the first call goes, then time is up
-        with unittest.mock.patch.object(batch_review, 'chunks', lambda views: [[v] for v in views]), \
+        with unittest.mock.patch.object(batch_review, 'chunks', lambda views, **k: [[v] for v in views]), \
                 unittest.mock.patch.object(batch_review, 'clock', self.clock(0, 10, 10, 5000)):
             result, _ = self.review(model)
         self.assertEqual((result, len(model.prompts)), ('ok', 1))
@@ -507,6 +507,35 @@ class BatchedReview(unittest.TestCase):
             self.assertFalse(batch_review.batch_fits({key: 'something'}), key)
         self.assertFalse(batch_review.batch_fits({}, ['note:d1']))  # drafts or notes offered to learn from
         self.assertTrue(batch_review.batch_fits({'preferences': 'x', 'facts': 'y', 'promises': 'z', 'notes': 'n'}))
+
+    def test_a_long_user_md_leaves_room_for_messages_or_the_run_is_an_agent_turn(self):
+        self.assertTrue(batch_review.batch_fits({}, (), 'x' * 40000))  # USER.md at its cap still fits
+        self.assertFalse(batch_review.batch_fits({'facts': 'f' * 150000}, (), 'x' * 40000))  # too little room left for messages
+
+    def test_every_call_stays_within_the_runners_limit_with_user_md(self):
+        workspace = Path(self.temp.name) / 'big'
+        workspace.mkdir()
+        (workspace / 'USER.md').write_text('# About me\n' + 'Leave newsletters alone. ' * 2000)  # past the 40,000 cap
+        self.app.config['openclaw_workspace'] = str(workspace)
+        self.commit(*[message(f'm{i}', f'Long {i}', 'word ' * 600) for i in range(8)])
+        model = Model(*[lambda prompt: {}] * 12)
+        fixed = len(prompts.instructions()) + 40000  # a runner limit that leaves little room once USER.md is in
+        with unittest.mock.patch.object(batch_review, 'PROMPT_CHARS', fixed + 16000), unittest.mock.patch.object(batch_review, 'MIN_ROOM', 2000):
+            result, runner = self.review(model)
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertGreater(len(model.prompts), 1)  # the messages split over calls to leave room for USER.md
+        self.assertTrue(all(len(p) <= fixed + 16000 for p in model.prompts))
+        self.assertTrue(all('[…shortened]' in p for p in model.prompts))
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
+
+    def test_a_call_that_would_pass_the_limit_is_never_sent_and_an_agent_turn_takes_the_claim(self):
+        self.commit(message('one', 'Long', 'word ' * 3000))
+        model = Model()
+        with unittest.mock.patch.object(batch_review, 'PROMPT_CHARS', len(prompts.instructions()) + 6000), \
+                unittest.mock.patch.object(batch_review, 'MIN_ROOM', 1000):
+            result, runner = self.review(model)
+        self.assertEqual((result, model.prompts, runner.requests), ('error', [], []))
+        self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)  # unreviewed, given back
 
     def test_batches_are_bounded_by_count_and_size(self):
         views = [{'id': i, 'body': 'x' * 10} for i in range(95)]
