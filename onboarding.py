@@ -38,7 +38,7 @@ import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
-from machine.sources import browser_history, calendar_setup, groups, imap_setup, obsidian, phone_words, teams_setup
+from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
 
@@ -2117,7 +2117,8 @@ def step_microsoft(config, account, ui):
 
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'slack': step_slack, 'salesflare': step_salesflare,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
-         'browser': lambda *step: browser_history.step(*step), 'obsidian': lambda *step: obsidian.step(*step)}
+         # Browser history and Obsidian connect elsewhere; their modules load only then (their imports build a time zone)
+         **{s: lambda *step, m=m: importlib.import_module(f'machine.sources.{m}').step(*step) for s, m in (('browser', 'browser_history'), ('obsidian', 'obsidian'))}}
 
 
 def sources():
