@@ -133,6 +133,10 @@ WRITE = {
     # An owner-approved Teams reply (teams_send.TeamsTransport) in the 1:1, group or meeting chat its to-do came from,
     # with ChatMessage.Send from Teams' own consent. Never a channel post: that would need ChannelMessage.Send.
     'teams.chat.send': ('POST', '/chats/{chat}/messages', 'ChatMessage.Send'),
+    # Microsoft To Do outbound (connectors/ms_todo.py), with Tasks.ReadWrite from To Do's own consent
+    'todo.lists.create': ('POST', '/me/todo/lists', 'Tasks.ReadWrite'),
+    'todo.tasks.create': ('POST', '/me/todo/lists/{id}/tasks', 'Tasks.ReadWrite'),
+    'todo.tasks.update': ('PATCH', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
 }
 LINK_HOSTS = ('outlook.office.com', 'outlook.office365.com', 'outlook.live.com')
 # Right after connecting, Microsoft can refuse a fresh sign-in for a few minutes while it takes the new permissions:

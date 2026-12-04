@@ -1,7 +1,7 @@
 ---
 title: Microsoft To Do
 area: connections
-summary: Bring your open Microsoft To Do tasks into The Machine.
+summary: Bring your open Microsoft To Do tasks into The Machine, and see your to-dos there too. Done on either side is done on both.
 covers: connector:ms_todo
 code: connectors/ms_todo.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
@@ -16,9 +16,19 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 - Done in Microsoft To Do closes the to-do here. **Undo** brings it back.
 - Reopening a task in Microsoft To Do can reopen the to-do here. Changes to the title or due date of an open task follow here too.
-- Deleting a task in Microsoft To Do ends the link and leaves the to-do here.
+- Deleting one of your tasks in Microsoft To Do ends the link and leaves the to-do here.
 
-Changes you make in The Machine don't go back to Microsoft To Do.
+## Your to-dos in Microsoft To Do
+
+New to-dos in the connection's area (Work or Personal) show up in Microsoft To Do too, in a list called **The Machine**, with their due date and a link back to the to-do. What the to-do's messages say stays here. A to-do whose area isn't certain stays out.
+
+If **The Machine** list is shared, no copies go there. Moving a copy to another of your own unshared lists keeps the link. Moving a task to a shared list, or sharing its list, stops your Machine from changing it.
+
+- Done or Not needed here completes the task in Microsoft To Do, including your own tasks when you close them yourself. **Undo** opens it again there. Nothing is deleted in Microsoft To Do.
+- Deleting a copy in Microsoft To Do closes its to-do here as Not needed, with **Undo**.
+- Done in Microsoft To Do closes its to-do here, like for your own tasks.
+
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Microsoft To Do. With two Microsoft To Do connections in one area, copies go to the first one.
 
 ## Connect it
 
