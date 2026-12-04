@@ -252,11 +252,8 @@ def apply(db, found, node, raw, title, company, current):
             org = db.execute("SELECT o.name FROM graph_nodes p JOIN graph_nodes o ON o.id=json_extract(p.info,'$.org') WHERE p.id=?", (node,)).fetchone()
             old = {'title': (best.get('title') or (None,))[0], 'company': (best.get('company') or (None,))[0] or (org[0] if org else None)}
             moved = bool(company and old['company'] and not same_company(company, old['company']))
-        if moved:
-            crm.ensure(db)
-            crm.change(db, node, 'job', json.dumps({k: v for k, v in old.items() if v}) if (old['title'] or old['company']) else None,
-                       json.dumps({**{k: v for k, v in new.items() if v}, 'via': 'LinkedIn'}), current)
-            noted = 1
+        if moved:  # the same line LeadDelta's connections write (crm.job_change), never twice for one move
+            noted = int(crm.job_change(db, node, {k: v for k, v in old.items() if v}, {k: v for k, v in new.items() if v}, 'LinkedIn', current))
     offer = {'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',
              'linkedin_url': profile_url(raw) or '', 'linkedin_since': since(raw)}  # None: keeps the one it had
     return enrichment.offer_facts(db, [([node], offer, enrichment.STATED)], 'linkedin', current), noted

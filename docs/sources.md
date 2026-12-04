@@ -34,6 +34,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `google_meet` (plugin) | None: Connect Google Meet signs in with Meet's own Google app (`meetings.space.readonly`, `documents.readonly`), apart from Gmail (`transport` `broker`) | `email`, `bootstrap_days` (7, at most 30); config `google_meet_broker` |
 | `teams` (plugin) | None: Connect Microsoft Teams (hosted, or a paired self-hosted Machine through the control plane: `microsoft_teams`, `microsoft_grants.teams`) adds Teams scopes to the Microsoft sign-in for that address, or signs in for Teams alone (`transport` `broker`). Work or school accounts only | `email`, `bootstrap_days` (7); config `teams_consent` |
 | `granola` (plugin) | A Granola personal API key (Settings, Connectors, API keys, Personal notes; Business and Enterprise plans), pasted, read-only | `email` (the address used for Granola), `credential`, `bootstrap_days` (7), `boundary` |
+| `leaddelta` (plugin) | A LeadDelta API key (Integrations, API Key; paid plans), pasted, read-only | `credential`, `poll_seconds` (3600; the list is read about once a day) |
 | `salesforce` (plugin) | None: Connect Salesforce on a hosted Machine's setup page signs in with your own Salesforce user, through a token broker (`salesforce_broker`) | `email` |
 | `docs` (plugin) | The owner's own Google (broker) or Microsoft sign-in for that address, plus a separate consent for files | `email`, `transport` (borrowed from the mail account), `provider` (`google` or `microsoft`, else from the mail account), `boundary` |
 | `shortcut` (plugin) | Sign in with Shortcut, or a Shortcut API token | `credential` (`workspace` is filled in from the sign-in or token) |
@@ -43,7 +44,7 @@ Collectors read existing source content. The optional Salesflare `join_pipelines
 | `rss` (plugin) | none | `url` |
 | `web_page` (plugin) | none: a public https page | `url`, `display_name` (the page, set when you add it), `poll_seconds` (21600; never under an hour) |
 
-Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
+Add a plugin account with `assistant connect github` (or `stripe`, `intercom`, `x`, `linkedin`, `trello`, `google_meet`, `shortcut`, `notion`, `linear`, `todoist`, `granola`, `leaddelta`, `rss`, `web_page`): it asks for the fields that connector needs. The dashboard does the same under Connections, **+ Add** (see [Usage](usage.md#adding-a-source)). You can also add accounts to `config.json` by hand, using the keys above (each connector's header has a full example), and restart the service.
 
 ### Deleted at the source
 
@@ -282,6 +283,23 @@ What changed in the owner's Salesforce (`connectors/salesforce.py`), the way Sal
 ### Granola
 
 Granola's notes (`granola.notes`: its summary, plus the owner's own notes) and transcripts (`granola.transcript`) of meetings the owner was in (`connectors/granola.py`), GET only, from Granola's public API (`public-api.granola.ai/v1`: `/notes`, `/notes/{id}`, `/notes/{id}/transcript`) with a personal API key. Granola offers OAuth only on its MCP server, whose tool answers are free text with no documented shape, so the connector uses the documented REST API and a pasted key. The key is opaque (no prefix or length is assumed) and has no expiry field; a 401 asks for a new key. Each run lists notes updated since the last one (a two-hour overlap), reads at most 25 per run at Granola's pace (5 requests a second), and keeps a note Granola is still writing for the next run. A note matches its Calendar meeting by the calendar event id Granola gives, else by time and host (`meeting_notes.match`); attendees link to the Graph by address. Notes Granola deletes are removed here too.
+
+### LeadDelta
+
+The owner's LinkedIn connections as LeadDelta keeps them (`connectors/leaddelta.py`, `leaddelta_people.py`): GET only, one
+endpoint of LeadDelta's REST API (`api.leaddelta.com/profiles/v1/public`, paged with `skip` and `limit`), with an API
+key in an `apikey` header. LeadDelta has no OAuth, and its MCP server is in beta, so the connector uses the REST API and
+a pasted key. The key can also change the LeadDelta workspace, so the code asks nothing but that one GET, and never
+follows a redirect. It brings in no messages and makes no to-dos.
+
+The whole list is read about once a day, 25 pages of 200 a run, at most 50,000 connections, and kept in its own table
+(`leaddelta_people`): name, addresses, phones, title, company, location. After each full pass, the connections it no
+longer lists are marked gone, and the list is matched to the people already in the Graph: by address first (an address
+two people have matches nobody), else by full name when exactly one person and one connection carry it. It never makes
+a person. A match keeps title, company, location and phone as facts on that person (source LeadDelta, below what they
+say on their own profiles), and its addresses join that person in each Graph build, so a later email from one is them
+from the first message. A new title or company is a line on their page, the same one LinkedIn's connections write,
+and never twice for one move. Delete permanently removes their rows and keeps them out.
 
 ### Microsoft Teams
 

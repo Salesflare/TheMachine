@@ -1,12 +1,13 @@
 """Who is one person: identities joined on strong evidence only (merges, the directory, one message or
-conversation, a LinkedIn profile, a number in a signature, the same full name, what a chat shows), and people
-the owner added by hand."""
+conversation, a LinkedIn profile, a number in a signature, a LeadDelta contact's addresses, the same full name, what a
+chat shows), and people the owner added by hand."""
 
 import collections
 import json
 
+import leaddelta_people
 import lookalike
-from graph import Union, linkedin_key, person_name, signature_pairs
+from graph import Union, linkedin_key, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
 
 
@@ -60,6 +61,17 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
             union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, best, known):
         union.join(address, number, 'signature')
+    # ... and the addresses of one LeadDelta connection (leaddelta_people.py), on someone already in the Graph only: the
+    # person it was matched to, or an address of it that wrote under that same name (or under none). Never a shared
+    # address or the owner's own, never one that wrote under another name; its addresses that never wrote join them too,
+    # so their first email is theirs.
+    for name, node, ids in leaddelta_people.join_groups(db):
+        full = plain_name(name)
+        ids = [i for i in ids if not gone(i) and not keys.shared(i) and i[6:] not in keys.owner.emails
+               and (i not in known or best(i) is None or plain_name(best(i)) == full)]
+        anchors = ([node] if node in known else []) + [i for i in ids if i in known]
+        for other in ids if anchors and full else ():
+            union.join(anchors[0], other, 'leaddelta')
     # The same full name on different channels is one person, unless two people carry it on one channel, someone said
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
     keys.join_names(db, union, known, best)

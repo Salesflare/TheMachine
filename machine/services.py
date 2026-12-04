@@ -92,6 +92,8 @@ SERVICES = {
                'transports': ('signal_mirror', 'signal_mirror_store')},
     'linkedin': {**_NO, 'name': 'LinkedIn', 'short': 'LinkedIn', 'sharing': 'LinkedIn', 'group': CHAT, 'transports': ('linkedin-inbox',)},
     'x': {**_NO, 'name': 'X', 'short': 'X', 'sharing': 'X', 'group': CHAT, 'transports': ('x-inbox',)},
+    # LeadDelta brings in no messages: its card counts the connections it lists and the people in the Graph they are
+    'leaddelta': {**_NO, 'name': 'LeadDelta', 'short': 'LeadDelta', 'unit': 'connections', 'group': CUSTOMERS},
     'intercom': {**_NO, 'name': 'Intercom', 'read_now': True, 'short': 'Intercom', 'sharing': 'Intercom', 'unit': 'conversations', 'group': CUSTOMERS,
                  'signin': 'intercom'},
     # meetings, work, docs and the rest
