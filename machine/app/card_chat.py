@@ -441,9 +441,11 @@ class CardChatApp:
             if r['source'] == 'linear':  # every issue of it was done in Linear (Store.close_done_linear)
                 owner.append({'kind': 'event', 'text': i18n.t('Done in Linear'), 'choice': 'complete', 'at': at})
                 continue
-            if r['source'] == 'todoist':  # its task was done or reopened in Todoist (Store.follow_tasks); a rename shows as the title
+            if r['source'] == 'todoist':  # its task was done, reopened or (a copy) deleted in Todoist (Store.follow_tasks); a rename shows as the title
                 if r['choice'] in ('complete', 'reopen'):
-                    owner.append({'kind': 'event', 'text': i18n.t('Done in Todoist') if r['choice'] == 'complete' else i18n.t('Reopened in Todoist'),
+                    said = (i18n.t('Reopened in Todoist') if r['choice'] == 'reopen' else i18n.t('Deleted in Todoist') if r['id'].startswith('task-deleted:')
+                            else i18n.t('Done in Todoist'))
+                    owner.append({'kind': 'event', 'text': said,
                                   'choice': r['choice'], 'at': at})
                 continue
             if r['source'] == 'intercom':  # a teammate was assigned the conversation (Store.close_taken_intercom)

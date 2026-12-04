@@ -4,13 +4,16 @@ One row of task_links ties a task in a task app to a to-do, for one connected ac
 
     service        the app ('todoist')
     account_id     the connected account it came in on
-    external_id    the task's own id in that app
+    external_id    the task's own id in that app; NEW + a uuid while The Machine's copy of a to-do is on its way there
+                   (the outbox: the same uuid makes it once, also when an answer got lost, then the real id replaces it)
     list_id        its project or list there, as last seen (a move there keeps the link)
     suggestion_id  the to-do here
     origin         'owner': the owner's own task, brought in as their to-do; 'machine': a copy The Machine made there
                    of one of its to-dos (never brought in again as a task of the owner's)
     remote_version what the task said when it was last acted on here (its fingerprint, version_of), so a change is
                    acted on once and an Undo here holds until the task changes again
+    pushed         what The Machine last did there for this tie, and when ('close:<decision id>@<at>', 'open:...@<at>'):
+                   each is done once (to_push), and a change there older than it is not taken as the owner's answer
     unlinked_at    set when the tie ended: the task was deleted there, or the to-do went and the owner's task stays
 
 A task never gets a second to-do: of_task finds the link, also an ended one, and a task The Machine made is never the
@@ -20,18 +23,29 @@ What surfaces (surfaces): an open task that is due today or was due in the last 
 the last RECENT_DAYS days. The rest of the backlog stays context: its events are kept for search and the Graph, and no
 to-do is made from them. A backlog task that comes due later surfaces then.
 
+The Machine's side (to_copy, to_push; connectors/<app>.py sends them): an open to-do of the connection's area gets a
+copy there (one per to-do, ever, and only when its area is known for sure), and a to-do closed here, done or Not
+needed, closes its task there (Undo here opens it again). A repeating task waits for the Undo: closing it moves it on.
+Only decisions made since writing there was on count. Each app's connector turns close and reopen into its commands.
+
 card_for: the to-do for a task id, for a browser button on the task app's page (the Chrome extension, later)."""
 import datetime as dt
 import hashlib
 import json
+import uuid
 
+from machine import todo_states
 from timeutil import local_tz, now
+import todo_areas
 
 SERVICES = ('todoist',)
 ORIGINS = ('owner', 'machine')
 RECENT_DAYS = 7     # a task added this recently surfaces, with or without a due date
 OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
 ADOPT_MAX = 25      # owner tasks made into to-dos per pass: a first sync with many due tasks fills in over a few passes
+COPY_MAX = 25       # copies of to-dos made there per pass
+COPY_DAYS = 7       # at a connection's first pass, its area's open to-dos this recent get copies too
+NEW = 'new:'
 
 
 def ensure(db):
@@ -41,6 +55,8 @@ def ensure(db):
         remote_version TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, unlinked_at TEXT,
         PRIMARY KEY(service, account_id, external_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS task_links_card ON task_links(suggestion_id)')
+    if 'pushed' not in {r[1] for r in db.execute('PRAGMA table_info(task_links)')}:
+        db.execute('ALTER TABLE task_links ADD COLUMN pushed TEXT')
 
 
 def kind_of(service):
@@ -166,3 +182,82 @@ def surfaces(task, today):
         return bool(added) and dt.date.fromisoformat(added) >= today - dt.timedelta(days=RECENT_DAYS)
     except ValueError:
         return False
+
+
+# ------------------------------------------------------------------------------------------- The Machine's side
+
+def to_copy(db, area, accounts, since, limit=COPY_MAX):
+    """Open to-dos (awake) of one area made since `since` with no task anywhere yet: the ones to copy there. The area
+    must be known for sure: pinned, or every account the to-do came in on is in it (todo_areas.sources_area); one the
+    owner added that waits to be placed (owner_area_open) waits."""
+    from machine.store.decisions import owner_area_open  # noqa: PLC0415 - the store imports this module
+    out = []
+    for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} '
+                        'AND created_at>=? AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id', (since,)):
+        if len(out) >= limit:
+            break
+        found = r['area'] or todo_areas.sources_area(json.loads(r['account_ids'] or '[]'), accounts)
+        if area and found == area and not owner_area_open(db, r['id']):
+            out.append(r['id'])
+    return out
+
+
+def reserve(db, service, account_id, suggestion_id, at=None):
+    """A copy of a to-do on its way (the outbox row, NEW + its uuid), unless the to-do has a task already. Its uuid."""
+    key = str(uuid.uuid4())
+    return key if link(db, service, account_id, NEW + key, suggestion_id, 'machine', at=at) else None
+
+
+def pending(db, service, account_id):
+    """Copies on their way, oldest first, with what they say: [{external_id, suggestion_id, title, due, due_at}]. One whose
+    to-do closed before it went stays unsent."""
+    return [dict(r) for r in db.execute('SELECT l.external_id,l.suggestion_id,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
+                                        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+                                        f'AND l.external_id LIKE ? AND s.status IN {todo_states.sql(todo_states.OPEN)} ORDER BY l.created_at',
+                                        (service, str(account_id), NEW + '%'))]
+
+
+def made(db, service, account_id, key, external_id, at=None):
+    """A copy got there: its real id replaces its outbox key."""
+    db.execute('UPDATE task_links SET external_id=?,updated_at=? WHERE service=? AND account_id=? AND external_id=?',
+               (str(external_id), at or now(), service, str(account_id), NEW + key))
+
+
+def to_push(db, service, account_id, at, since):
+    """What a to-do closed or reopened here since `since` (writing there turned on) asks of its task there, once each:
+    [(link, 'close' or 'reopen', mark)]. Reopen: open again after The Machine closed it (not a repeating one, which
+    moved on). Nothing for what came from there (done or deleted there), and the owner's own task is closed only by their
+    own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself."""
+    out = []
+    for r in db.execute('SELECT l.*,s.status,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at,'
+                        '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
+                        'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
+                        'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+                        'AND l.external_id NOT LIKE ?', (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
+        meta, pushed = json.loads(r['task_meta'] or '{}'), (r['pushed'] or '').partition('@')[0]
+        if r['status'] in todo_states.CLOSED:
+            decided = str(r['closed_decision_id'] or r['status'])
+            mark = 'close:' + decided
+            if decided.startswith(('task-done:', 'task-deleted:')) or pushed == mark or meta.get('done') or str(r['decided_at'] or '') < since:
+                continue
+            if r['origin'] != 'machine' and not (r['actor'] == 'owner' or str(r['actor'] or '').startswith('ai:')):
+                continue
+            if meta.get('recurring') and (r['undo_until'] or '') > at:
+                continue  # its Undo first: a repeating task moved on can't be taken back
+            out.append((dict(r), 'close', mark))
+        elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
+            out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
+    return out
+
+
+def mark(db, service, account_id, external_id, pushed, at=None):
+    """What was done there for this tie (to_push's mark), and when."""
+    at = at or now()
+    db.execute('UPDATE task_links SET pushed=?,updated_at=? WHERE service=? AND account_id=? AND external_id=?',
+               (f'{pushed}@{at}', at, service, str(account_id), str(external_id)))
+
+
+def pushed_of(link):
+    """(mark, when) of what The Machine last did there for a tie: ('', '') when nothing."""
+    mark, _, at = str(link['pushed'] or '').partition('@')
+    return mark, at

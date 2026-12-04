@@ -31,7 +31,7 @@ class TaskSyncApp:
         if accounts:
             made = self.adopt_tasks(accounts)
         for service in sorted({a['service'] for a in accounts}):
-            self.store.follow_tasks(service)
+            self.store.follow_tasks(service, accounts={a['id'] for a in accounts if a['service'] == service})
         return made
 
     def adopt_tasks(self, accounts):

@@ -345,7 +345,7 @@ WEB_NOTES = {
     'shortcut': 'It only reads, never changes anything in Shortcut.',
     'notion': 'Replies, new pages and edits wait for your OK.',
     'linear': 'Comments and changes wait for your OK.',
-    'todoist': 'Shared projects stay out. Nothing in Todoist is changed.'}  # Get your token (SETUP token_url) opens the page
+    'todoist': 'Shared projects stay out. Your to-dos go to Todoist too, and Done syncs both ways.'}  # Get your token (SETUP token_url) opens the page
 WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}  # its help article, behind Learn more: how it reads, and that it isn't the to-dos bot
 WEB_SECRETS = {'slack': 'Maton API key', 'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
@@ -2264,14 +2264,15 @@ def check_new(config, account, ui, service):
 
 def disconnect(config_path, account_id):
     """Stop reading one account: it leaves config.json (the old file is kept as config.json.bak). What it already
-    brought in stays, and so do sign-ins and keys, which other accounts or tools may share. Telegram chats is the
-    exception (its device is logged out at Telegram, its store deleted), and Signal (its store and keys go). Returns it."""
+    brought in stays, and so do sign-ins and keys, which other accounts or tools may share. Telegram chats (logged out
+    at Telegram, its store deleted), Signal (its store and keys go) and Todoist (its sign-in goes) are the exceptions."""
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not account:
         raise SetupError('That account is not connected here')
-    if account.get('service') in ('telegram', 'signal'):  # Telegram's own login ends too; Signal's linked device keys go
-        (telegram_remove if account['service'] == 'telegram' else signal_setup.signal_remove)(config, account)
+    if account.get('service') in ('telegram', 'signal', 'todoist'):  # Telegram's own login ends too; Signal's linked device keys go
+        from connectors.todoist import forget as todoist_forget  # noqa: PLC0415 - not on the installer's path (its time zone may be unset)
+        {'telegram': telegram_remove, 'signal': signal_setup.signal_remove, 'todoist': todoist_forget}[account['service']](config, account)
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account
