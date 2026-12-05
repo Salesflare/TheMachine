@@ -96,10 +96,10 @@ class Source:
         if account.get('transport') != 'broker' or not account.get('email') or account.get('shared'):
             raise helpers.SourceError('ms_todo_not_connected')
 
-    def call(self, method, params=None, account=None, body=None, write=False):
+    def call(self, method, params=None, account=None, body=None, write=False, headers=None):
         try:
             return ms_graph.call(self.config, self.helpers.credential, account or self.account, method, params,
-                                 body=body, write=write, timeout=30)
+                                 body=body, write=write, headers=headers, timeout=30)
         except ms_graph.GraphError as error:
             category = error.category
             if category in ('outlook:microsoft_signin_pending', 'microsoft_broker_busy'):
@@ -120,8 +120,8 @@ class Source:
             raise self.helpers.SourceError('account_identity_mismatch')
         return str(me['id'])
 
-    def page(self, method, params):
-        page = self.call(method, params)
+    def page(self, method, params, headers=None):
+        page = self.call(method, params, headers=headers)
         if not isinstance(page, dict) or not isinstance(page.get('value'), list) or len(page['value']) > MAX_PAGE_ITEMS:
             raise self.helpers.SourceError('ms_todo_invalid_page')
         return page
@@ -244,17 +244,20 @@ def machine_marker(item):
 
 
 def read_page(source, lid, list_info, cursor, known, links, refs, round_, now, settled):
-    start = {'id': lid, '$expand': 'linkedResources', '$top': PAGE_SIZE}
+    # Task delta refuses $top with a 400 ("Delta query is not supported by this resource"); the page size is asked as a
+    # preference instead, and MAX_PAGE_ITEMS still bounds whatever Graph sends.
+    start = {'id': lid, '$expand': 'linkedResources'}
+    prefer = {'Prefer': [f'odata.maxpagesize={PAGE_SIZE}']}
     if not cursor:
         round_['removed'][lid] = sorted(remote for (where, remote) in refs if where == lid)
     try:
-        page = source.page('todo.delta', {'id': lid, '$link': cursor} if cursor else start)
+        page = source.page('todo.delta', {'id': lid, '$link': cursor} if cursor else start, prefer)
     except source.helpers.SourceError as error:
         if not cursor or error.status not in (400, 410):
             raise
         # Go back to a full snapshot of this list; only resolve absent tasks after reading the other lists too.
         round_['removed'][lid] = sorted(remote for (where, remote) in refs if where == lid)
-        page = source.page('todo.delta', start)
+        page = source.page('todo.delta', start, prefer)
         cursor = None
     next_link, delta = page.get('@odata.nextLink'), page.get('@odata.deltaLink')
     if bool(next_link) == bool(delta) or not isinstance(next_link or delta, str) or (next_link and next_link == cursor):
