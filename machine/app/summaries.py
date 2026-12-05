@@ -237,7 +237,7 @@ class SummariesApp:
                 steps = project_stall.parse(db, answer, found)
             # Prepared ahead only when a second check says the step is written work The Machine can do and the other
             # side asked for it (project_stall.preparable); anything else stays the owner's step, as before.
-            per_day = int(self.config.get('prepare_ahead_per_day', 10)) if self.config.get('prepare_ahead', True) is not False else 0
+            per_day, why = self.ahead_per_day()
             check = project_stall.check_prompt(steps) if steps and per_day > 0 else None
             try:
                 ready = project_stall.preparable(ask(check), steps) if check else set()
@@ -248,7 +248,7 @@ class SummariesApp:
                 for step in steps:
                     if project_stall.taken(db, step):
                         continue
-                    ahead = step['item']['node'] in ready and self.store.ahead_room(per_day, _db=db)
+                    ahead = step['item']['node'] in ready and self.store.ahead_room(per_day, _db=db, why=why)
                     db.execute('SAVEPOINT project_stall')
                     try:
                         card = self.store.suggest(project_stall.dedupe(step), step['title'], project_stall.body(step), step['event_ids'],
