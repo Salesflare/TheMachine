@@ -111,13 +111,14 @@ try{
  // US order in the US. Never one order in the range and the other in the headings under it.
  assert.deepEqual(await page.evaluate(()=>{const w=d=>[calSpan(new Date(2026,10,9)),calSpan(new Date(2026,11,28)),calDate('2026-11-13')],gb=w();DL='en-US';const us=w();DL='en-GB';return [gb,us]}),
   [['9 – 15 Nov 2026','28 Dec 2026 – 3 Jan 2027','Fri 13 Nov'],['Nov 9 – 15, 2026','Dec 28, 2026 – Jan 3, 2027','Fri, Nov 13']]);
- // A sync count with one sync reads as one, also in English (a failed one: a lone good sync draws no bars at all)
- const syncs=()=>[String(spark({sync_activity:[{status:'error',signals:0,at:'2026-10-26T10:00:00Z'}]})).match(/aria-label="([^"]*)/)[1],String(spark({sync_activity:[0,1,2,3,4].map(i=>({status:i<2?'error':'success',signals:1,at:'2026-10-26T10:00:00Z'}))})).match(/aria-label="([^"]*)/)[1],t(['{} signal','{} signals'],1)];
- assert.deepEqual(await page.evaluate(syncs),['Last sync: 1 failed','Last 5 syncs: 2 failed','1 signal']);
- assert.equal(await page.evaluate(()=>String(spark({sync_activity:[{status:'success',signals:3,at:'2026-10-26T10:00:00Z'}]}))),'');
+ // A sync count reads in the language; a lone sync, good or failed, draws no bars, nor do failures before a first good sync
+ const syncs=()=>[String(spark({last_success:'2026-10-26T10:00:00Z',sync_activity:[0,1,2,3,4].map(i=>({status:i<2?'error':'success',signals:1,at:'2026-10-26T10:00:00Z'}))})).match(/aria-label="([^"]*)/)[1],t(['{} signal','{} signals'],1)];
+ assert.deepEqual(await page.evaluate(syncs),['Last 5 syncs: 2 failed','1 signal']);
+ const fail={status:'error',signals:0,at:'2026-10-26T10:00:00Z'};
+ assert.deepEqual(await page.evaluate(f=>[spark({last_success:f.at,sync_activity:[{...f,status:'success',signals:3}]}),spark({last_success:f.at,sync_activity:[f]}),spark({sync_activity:[f,f,f]})].map(String),fail),['','','']);
  await context.close();
  locale=view('pt-BR');[context,page]=await open('en-US');await page.waitForFunction(()=>document.documentElement.lang==='pt-BR');
- assert.deepEqual(await page.evaluate(syncs),['Última sincronização: 1 com falha','Últimas 5 sincronizações: 2 com falha','1 sinal']);
+ assert.deepEqual(await page.evaluate(syncs),['Últimas 5 sincronizações: 2 com falha','1 sinal']);
  assert.equal(await page.evaluate(()=>t('Last signal {}','seg., 26 de out.')),'Último sinal seg., 26 de out.');
  await context.close();
  // A to-do's title reads as written in every language, wherever it shows: a frame like "Send {}" or "Prepare for {}"

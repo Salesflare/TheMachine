@@ -98,7 +98,12 @@ if(/rate_?limit/.test(what))return t('{} asked to slow down',name||t('The source
 if(/read_failed$|query_un/.test(what))return name?t('Couldn’t read {}',name):t('Couldn’t read the source');
 // Slack's own trouble said as a label (slack_internal_error:users.info): the same as its 5xx
 if(/^(HTTP_5|(internal_error|fatal_error|service_unavailable)(:|$))/.test(what))return t('{} had a problem on its side',name||t('The source'));
-const words=v.replace(/[_:]+/g,' ').trim();return words[0].toUpperCase()+words.slice(1)}
+// Any other code (ms_todo_http:HTTP_400): its service and the kind of trouble, never the code itself
+const k=Object.keys(SERVICE_NAMES).filter(s=>v==s||v.startsWith(s+'_')||v.startsWith(s+':')).sort((a,b)=>b.length-a.length)[0],who=SERVICE_NAMES[k];
+if(!who)return 'Sync error';
+if(/signin_expired|not_granted|not_connected|identity_mismatch|password_missing|auth_failed/.test(v))return t('Connect {} again',who);
+if(/unreachable|network/.test(v))return t('Couldn’t reach {}',who);
+return /HTTP_4\d\d$/.test(v)?t('{} turned down a request',who):t('Couldn’t read {}',who)}
 // The tools underneath (gog, wacli, msgraph-cli, the OpenClaw feed) are never a name on screen: one of their keys from
 // data reads as nothing, and the line says the source instead (the same list as machine/names.py INTERNAL)
 const INTERNAL_NAME=/^(?:gog(?:cli)?|wacli|himalaya|msgraph(?:[-_]cli)?|openclaw|codex[-_]cli|gh|journald|maton|broker|api|rest|existing_\w+|[a-z]+[-_](?:feed|local|inbox|rest|store|mirror))(?:[-_][\w-]*)?$/i;
