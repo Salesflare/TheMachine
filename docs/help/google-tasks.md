@@ -18,14 +18,14 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 - Done in Google Tasks closes the to-do here. **Undo** brings it back.
 - Reopening a task in Google Tasks can reopen the to-do here. Changes to the title or due date of an open task follow here too.
-- Moving a task to a later day snoozes its to-do until then. Moving it to today or earlier brings a snoozed to-do back.
+- Moving a task to a later day snoozes its to-do until then. Moving it to today or earlier brings a snoozed to-do back. A to-do with a Send later keeps its time.
 - Deleting one of your tasks in Google Tasks ends the link and leaves the to-do here.
 
 ## Your to-dos in Google Tasks
 
 Your to-dos in **For you** show up in Google Tasks too, with their due date and a link back to the to-do in the task's notes: Personal ones in a list called **Personal - The Machine**, Work ones in **Work - The Machine**. You can rename these lists. A to-do whose area isn't certain yet goes to Work, and moves once its area is known.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets a "Waiting on others" line in its notes and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the notes. Back in **For you**, both go back.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets a "Waiting on others" line in its notes and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the notes. Back in **For you**, only what your Machine added goes.
 
 What the to-do's messages say stays here. Moving a copy to another list keeps the link, as long as its notes keep that link.
 

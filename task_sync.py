@@ -42,7 +42,6 @@ task is tied to, or Hand to The Machine for an open task of the owner's own with
 import datetime as dt
 import hashlib
 import json
-import re
 import uuid
 
 from machine import services as service_registry, todo_states
@@ -355,16 +354,22 @@ def made(db, service, account_id, key, external_id, at=None):
 WAITING = 'waiting'                 # Todoist's label on a copy whose to-do waits on others
 WAITING_CATEGORY = 'Waiting'        # Microsoft To Do's category for the same
 WAITING_LINE = 'Waiting on others'  # Google Tasks' line in its notes for the same
-_OWN_LINE = re.compile(r'Due \d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?|' + WAITING_LINE)
+DEADLINE = 'deadline='              # in a mark's added: the Todoist deadline The Machine set ('deadline=2026-12-10')
+FRESH_MAX = 25                      # notes read fresh before a move, per pass: the rest wait for the next
 
 
-def noted(text, lines):
-    """A copy's description or notes with The Machine's own lines (due_line, WAITING_LINE) on top: the ones there
-    before go, the rest stays as it is. lines=[] takes them away."""
-    rest = str(text or '').split('\n')
-    while rest and _OWN_LINE.fullmatch(rest[0].strip()):
+def noted(text, lines, before=()):
+    """A copy's description or notes, read fresh and whole, with The Machine's lines on top: `before`, the ones it
+    put there last time (written), go first, only while the top lines are exactly those; everything else stays as
+    it is, byte for byte (its own line breaks too)."""
+    text = str(text or '')
+    nl = '\r\n' if '\r\n' in text else '\n'
+    rest = text.split(nl) if text else []
+    for line in before:
+        if not rest or rest[0] != line:
+            break
         rest.pop(0)
-    return '\n'.join([*lines, *rest]).strip()
+    return nl.join([*lines, *rest])
 
 
 def due_line(day, time=None):
@@ -422,7 +427,7 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
     A copy The Machine made whose open to-do left For you stays open there: 'park' moves its date to when the to-do is
     back (link['away']: away_of), with the to-do's own due date kept, and marks it waiting when it waits on others;
     'back' puts its date and marks back once it is in For you again. Each connector adds the day it wrote to the mark
-    ('<mark>|<day>'), so reading that date back is never taken as the owner's move (Store.follow_tasks). A copy closed
+    ('<mark>|<date>|<added>': wrote), so reading that date back is never taken as the owner's move (Store.follow_tasks). A copy closed
     for this before ('away:', by an older version) opens again with it (link['reopen']), once. The owner's own tasks
     never move for this."""
     out = []
@@ -433,7 +438,7 @@ def to_push(db, service, account_id, at, since, digest_at='08:30'):
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
                         'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
                         'AND l.external_id NOT LIKE ?', (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
-        meta, pushed = json.loads(r['task_meta'] or '{}'), (r['pushed'] or '').partition('@')[0].partition('|')[0]
+        meta, pushed = json.loads(r['task_meta'] or '{}'), written(r)[0]
         if r['status'] in todo_states.CLOSED:
             decided = str(r['closed_decision_id'] or r['status'])
             mark = 'close:' + decided
@@ -487,11 +492,36 @@ def mark(db, service, account_id, external_id, pushed, at=None):
                (f'{pushed}@{at}', at, service, str(account_id), str(external_id)))
 
 
-def wrote_due(link, meta):
-    """Whether a task's date is the one The Machine last wrote there ('park' or 'back', its day after the '|'): its
-    own move read back, never the owner's."""
+def notes_wanted(link, ask, waiting_line=False):
+    """Whether moving a copy ('park', 'back') touches its notes (or Todoist deadline): the to-do's own due date to keep
+    there, a WAITING_LINE (waiting_line: an app that marks waiting in its notes), or what The Machine added before to
+    take away. Those notes are read fresh, whole, first."""
+    real = local_due(link['due'], link['due_at'])[0]
+    day = landing(link['away']['until'])[0] if ask == 'park' else real
+    waiting = ask == 'park' and waiting_line and link['away']['waiting']
+    return bool(ask == 'park' and real and real != day or waiting or written(link)[2])
+
+
+def wrote(mark, due, added=()):
+    """A 'park' or 'back' mark with what The Machine wrote there: the date the task shows now (its time too, when it
+    has one, as the app's own due_of gives it) and what it added (its lines in the notes, a Todoist deadline)."""
+    return f"{mark}|{due or ''}|{';'.join(added)}"
+
+
+def written(link):
+    """(mark, the date The Machine wrote, [what it added]) of a tie's last change there (wrote); ('', '', []) when
+    nothing, and no date or added for a mark without them."""
     mark = pushed_of(link)[0]
-    return mark.startswith(('park:', 'back:')) and '|' in mark and mark.rpartition('|')[2] == (meta.get('due') or '')
+    head, _, rest = mark.partition('|')
+    due, _, added = rest.partition('|')
+    return head, due, [x for x in added.split(';') if x]
+
+
+def wrote_due(link, meta):
+    """Whether a task's date is the one The Machine last wrote there ('park' or 'back'), to the time when the app
+    gives one: its own move read back, never the owner's. Another time on the same day is the owner's."""
+    mark, due, _ = written(link)
+    return mark.startswith(('park:', 'back:')) and '|' in pushed_of(link)[0] and due == str(meta.get('due_at') or meta.get('due') or '')
 
 
 def pushed_of(link):

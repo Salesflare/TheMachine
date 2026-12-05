@@ -366,20 +366,26 @@ def adding(config, link):
     return body
 
 
-def moved_body(link, ask):
-    """What moves a copy for its to-do (task_sync.to_push), and the day it shows then: 'park' moves its due date to
-    the day the to-do is back, keeps the to-do's own due date as a line in its notes, and adds a "Waiting on others"
-    line while it waits on others; 'back' puts its date back and takes those lines away. Its link back and key stay
-    last. One an older version completed for this is opened again."""
+def moved_body(link, ask, fresh=None):
+    """What moves a copy for its to-do (task_sync.to_push), and its mark with what it wrote (task_sync.wrote): 'park'
+    moves its due date to the day the to-do is back, puts the to-do's own due date and, while it waits on others, a
+    "Waiting on others" line on top of its notes; 'back' puts its date back and takes away only the lines The Machine
+    added, as it added them. fresh: the task read just now, its notes whole (never the clipped event); without it
+    only the date moves. Its link back and key stay where they are. One an older version completed for this is opened
+    again."""
     real, real_time = task_sync.local_due(link['due'], link['due_at'])
     day = task_sync.landing(link['away']['until'])[0] if ask == 'park' else real
-    lines = [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else []
-    lines += [task_sync.WAITING_LINE] if ask == 'park' and link['away']['waiting'] else []
-    notes = task_sync.noted(link['task_body'], lines)
-    body = {'due': f'{day}T00:00:00.000Z' if day else None, 'notes': (notes + '\n' if notes else '') + f"tm:{link['external_id']}"}
+    body, added = {'due': f'{day}T00:00:00.000Z' if day else None}, []
+    if isinstance(fresh, dict):
+        added = [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else []
+        added += [task_sync.WAITING_LINE] if ask == 'park' and link['away']['waiting'] else []
+        text = str(fresh.get('notes') or '')
+        notes = task_sync.noted(text, added, task_sync.written(link)[2])
+        if notes != text:
+            body['notes'] = notes
     if link['reopen']:
         body.update(STATUSES['reopen'])
-    return body, day or ''
+    return body, day or '', added
 
 
 def write(source, store, state, lists):
@@ -451,9 +457,23 @@ def write(source, store, state, lists):
                 raise source.helpers.SourceError('google_tasks_invalid_page')
             created_events.append(event_of(source, moved, target, link['external_id'], meta, when, copy=True))
             written += 1
+        fresh_reads = 0
         for link, meta, ask, mark in pushes:
-            body, day = (STATUSES[ask], None) if ask in STATUSES else moved_body(link, ask)
-            mark = mark if day is None else f'{mark}|{day}'  # the day it shows now: read back, not the owner's move
+            if ask in STATUSES:
+                body = STATUSES[ask]
+            else:
+                fresh = None
+                if task_sync.notes_wanted(link, ask, waiting_line=True):  # its notes as they are now, whole
+                    if fresh_reads >= task_sync.FRESH_MAX:
+                        continue  # the next pass
+                    fresh_reads += 1
+                    try:
+                        fresh = source.call('tasks.tasks.get', {'tasklist': meta['project_id'], 'task': meta['remote_id']})
+                    except source.helpers.SourceError as error:
+                        if error.status != 404:
+                            raise
+                body, shown, added = moved_body(link, ask, fresh)
+                mark = task_sync.wrote(mark, shown, added)  # what it shows now: read back, not the owner's move
             try:
                 source.call('tasks.tasks.patch', {'tasklist': meta['project_id'], 'task': meta['remote_id']},
                             body=body, write=True)

@@ -1193,7 +1193,8 @@ class DecisionsStore:
         closed there. A copy it closed because its to-do left For you (to_push 'away:', an older version) closes nothing here.
         A task moved to a later day there snoozes its to-do until then (at the "Snoozes land at" time for a day alone);
         moved to today or before, a snoozed one comes back. Not a repeating one: its date moving is only a new due
-        date. The date The Machine itself wrote on a copy ('park', 'back': task_sync.wrote_due) is never taken as a move.
+        date. The date The Machine itself wrote on a copy ('park', 'back': task_sync.wrote_due) is never taken as a move,
+        and a to-do with an approved Send later (send_later.waiting) is never moved by a task's date.
         A task deleted there ends the tie: a copy The Machine made closes its open to-do as Not needed ("Deleted in
         Todoist", Undo for a day); the owner's own task leaves its to-do as it is. accounts: only these connected
         accounts' ties (a disconnected one's wait). Returns the counts."""
@@ -1263,6 +1264,8 @@ class DecisionsStore:
                         except OwnerError as error:
                             LOG.info('task rename skipped suggestion=%s error=%s', sid, type(error).__name__)
                     moved = fields & {'due', 'due_at'} and not task_sync.wrote_due(link, meta)  # never The Machine's own move read back
+                    if moved and send_later.waiting(db, sid):
+                        moved = False  # an approved Send later: its moment stays, whatever the task's date says
                     day, at = task_sync.due_moment(meta)
                     parked = pushed.startswith(('park:', 'away:'))  # a copy whose date says when its to-do is back
                     if moved and not reopened and not meta.get('recurring') and not meta.get('done'):

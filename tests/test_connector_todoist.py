@@ -70,6 +70,24 @@ class Todoist:
         self.token, self.fail, self.rotate, self.revoked, self.turn = 'Bearer td_access_fixture', None, True, False, 0
         self.projects, self.new_projects, self.sent, self.ran, self.project_limit, self.lose = copy.deepcopy(PROJECTS[:3]), [], [], {}, False, False
         self.premium = False  # Todoist Free: no deadlines
+        self.reads, self.cleared = [], []  # one task read fresh (GET), deadlines cleared (POST deadline_date null)
+
+    def task_api(self, request):
+        """Todoist's one-task API: GET a task (open ones only), POST to clear its deadline."""
+        if request.get_header('Authorization') != self.token:
+            raise urllib.error.HTTPError(request.full_url, 401, 'Unauthorized', {}, None)
+        tid = request.full_url[len(todoist.TASKS):]
+        task = self.items.get(tid)
+        if not task or task['checked'] or task['is_deleted']:
+            raise urllib.error.HTTPError(request.full_url, 404, 'Not Found', {}, None)
+        if request.get_method() == 'GET':
+            self.reads.append(tid)
+        else:
+            self.test.assertEqual((request.get_method(), request.get_header('Content-type'), json.loads(request.data)),
+                                  ('POST', 'application/json', {'deadline_date': None}))
+            self.cleared.append(tid)
+            self.change(tid, deadline=None)
+        return Response(json.dumps({'deadline': None, **self.items[tid]}).encode())
 
     def run(self, command):
         """One command: (status, the real id of its temp_id)."""
@@ -129,6 +147,8 @@ class Todoist:
 
     def respond(self, request, timeout):
         self.test.assertEqual(timeout, 30)
+        if request.full_url.startswith(todoist.TASKS):
+            return self.task_api(request)
         if request.full_url != todoist.API:  # the control plane's refresh: the refresh token only, with this Machine's own key
             self.test.assertEqual(request.full_url, 'https://app.example.test/api/todoist/token')
             self.test.assertEqual(request.get_header('Authorization'), 'Bearer broker-fixture')
@@ -993,6 +1013,89 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(len(self.sent('item_uncomplete')), 2)  # once
         self.assertEqual(len(self.updates()), 2)
         self.assertEqual(self.card(back)['status'], 'pending')
+
+    def test_a_long_description_is_read_whole_and_only_the_machines_line_comes_and_goes(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        long = 'Due 2020-01-01\n' + 'x' * (todoist.MAX_TEXT + 500) + '\n  ends with spaces  '  # the owner's, past what an event keeps
+        self.api.change(tid, description=long)
+        self.sync()
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertEqual(self.api.reads, [tid])  # read fresh, never from the clipped event
+        self.assertEqual(self.api.items[tid]['description'], 'Due 2026-12-05\n' + long)
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        self.sync()
+        self.assertEqual(self.api.items[tid]['description'], long)  # the owner's own "Due" line stays
+
+    def test_on_todoist_pro_the_deadline_the_machine_set_goes_when_the_to_do_is_back(self):
+        self.api.premium = True
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertEqual(self.api.items[tid]['deadline'], {'date': '2026-12-05'})
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        self.sync()
+        self.assertEqual((self.api.cleared, self.api.items[tid]['deadline']), ([tid], None))  # POST deadline_date null
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 0)
+        self.assertEqual(self.api.cleared, [tid])  # once
+
+    def test_on_todoist_pro_a_deadline_of_the_owners_is_never_changed_or_cleared(self):
+        self.api.premium = True
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.api.change(tid, deadline={'date': '2026-12-20'})  # the owner's own
+        self.sync()
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        [update] = self.updates()
+        self.assertNotIn('deadline', update)
+        self.assertEqual(update['description'].split('\n')[0], 'Due 2026-12-05')  # a line instead
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        self.sync()
+        self.assertEqual((self.api.cleared, self.api.items[tid]['deadline']), ([], {'date': '2026-12-20'}))
+
+    def test_another_time_on_the_same_day_there_is_the_owners_move(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 0)  # its own date, read back
+        day = self.api.items[tid]['due']['date']
+        self.api.change(tid, due={'date': f'{day}T15:00:00', 'is_recurring': False})  # the same day, at 15:00
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 1)
+        self.assertEqual(task_sync.landing(self.card(sid)['snoozed_until']), (day, f'{day}T15:00:00'))  # snoozed to that time
+
+    def test_a_to_do_with_a_send_later_is_never_moved_by_its_tasks_date(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        tid = self.copy_of(sid)
+        self.sync()
+        self.store.follow_tasks()
+        send_at = '2026-12-08T09:00:00+00:00'
+        with self.store.connect() as db:  # the owner approved a Send later: the to-do sleeps until then
+            db.execute("INSERT INTO scheduled_sends(id,suggestion_id,revision,payload,send_at,approved_at,approval_id,source,basis,state,"
+                       "from_id,updated_at) VALUES('w1',?,1,'{}',?,?,'a1','dashboard','','waiting',0,?)", (sid, send_at, NOW, NOW))
+            db.execute("UPDATE suggestions SET status='snoozed',snoozed_until=?,resume_status='prepared' WHERE id=?", (send_at, sid))
+        self.sync()
+        for there in ('2026-12-10', '2026-12-04'):  # later, then today
+            self.api.change(tid, due={'date': there, 'is_recurring': False})
+            self.sync()
+            self.assertEqual(self.store.follow_tasks()['edited'], 0)
+            card = self.card(sid)
+            self.assertEqual((card['status'], card['snoozed_until'], card['due']), ('snoozed', send_at, '2026-12-05'))
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['edited'], 0)  # no loop
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT state FROM scheduled_sends WHERE id='w1'").fetchone()[0], 'waiting')
 
     def test_waiting_without_a_chase_time_gets_the_usual_one_once(self):
         sid = self.new_todo('Call the plumber')

@@ -18,7 +18,7 @@ Large lists may take a few passes. **Activity** shows how many to-dos came in wh
 
 - Done in Microsoft To Do closes the to-do here. **Undo** brings it back.
 - Reopening a task in Microsoft To Do can reopen the to-do here. Changes to the title or due date of an open task follow here too.
-- Moving a task to a later day snoozes its to-do until then. Moving it to today or earlier brings a snoozed to-do back.
+- Moving a task to a later day snoozes its to-do until then. Moving it to today or earlier brings a snoozed to-do back. A to-do with a Send later keeps its time.
 - Deleting one of your tasks in Microsoft To Do ends the link and leaves the to-do here.
 
 ## Your to-dos in Microsoft To Do
@@ -27,7 +27,7 @@ Your to-dos in **For you** show up in Microsoft To Do too, with their due date a
 
 What the to-do's messages say stays here. A list called **The Machine** from before becomes **Work - The Machine**, with its tasks.
 
-When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the task's notes. Back in **For you**, both go back.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the category **Waiting** and moves to when it's time to check in. The to-do's own due date stays as a "Due" line in the task's notes, unless the notes have formatting: those are never changed. Back in **For you**, only what your Machine added goes.
 
 If one of these lists is shared, no copies go there. Moving a copy to another of your own unshared lists keeps the link. Moving a task to a shared list, or sharing its list, stops your Machine from changing it.
 

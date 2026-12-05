@@ -104,6 +104,11 @@ class GoogleTasks(unittest.TestCase):
                      if body.get('completed', 1) is not None else {k: v for k, v in {**current, **body}.items() if k != 'completed'})
             return Response(json.dumps(self.lists[lid]['tasks'][tid]).encode())
         self.reads.append((path, query))
+        if path.count('/') == 4:  # one task, read fresh before a move: its notes whole
+            lid, tid = path.split('/')[2], path.split('/')[4]
+            if tid not in self.lists.get(lid, {}).get('tasks', {}):
+                raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, None)
+            return Response(json.dumps(self.lists[lid]['tasks'][tid]).encode())
         if path == '/users/@me/lists':
             items = [{'id': lid, 'title': info['title']} for lid, info in self.lists.items()]
         else:
@@ -190,6 +195,22 @@ class GoogleTasks(unittest.TestCase):
         self.store.decide(sid, 'complete', '', 'c1', 'dashboard')  # only a real done closes it
         self.sync()
         self.assertEqual(self.writes_of('PATCH', tid)[3][1], {'status': 'completed'})
+
+    def test_long_notes_are_read_whole_and_only_the_machines_lines_come_and_go(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        lid, tid = self.copy_there(key)
+        notes = 'Waiting on others\n' + 'x' * (google_tasks.MAX_TEXT + 500) + f'\ntm:{key}\nmore after it  '
+        self.owner_moves(key, notes=notes)  # the owner's, past what an event keeps, their own "Waiting" line on top
+        self.sync()
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertIn((f'/lists/{lid}/tasks/{tid}', {}), self.reads)  # read fresh, never from the clipped event
+        self.assertEqual(self.lists[lid]['tasks'][tid]['notes'], 'Due 2026-12-05\n' + notes)
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        self.sync()
+        self.assertEqual(self.lists[lid]['tasks'][tid]['notes'], notes)
 
     def test_a_copy_moved_to_a_later_day_in_google_tasks_snoozes_its_to_do(self):
         sid = self.new_todo(due='2026-12-05')

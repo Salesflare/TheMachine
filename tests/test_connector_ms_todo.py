@@ -66,6 +66,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.graph_calls, self.broker_calls, self.writes, self.delta_prefer = [], [], [], []
         self.lists = copy.deepcopy(LISTS)
         self.created_seq = 0
+        self.notes, self.gone, self.fresh_reads = {}, set(), []  # notes as To Do holds them, tasks gone there, fresh reads
         self.lose_create = False
         self.delete_fails = {}
         self.responses = {('A', ''): page('A', [], 'a'), ('B', ''): page('B', [], 'b'),
@@ -132,6 +133,8 @@ class MicrosoftToDo(unittest.TestCase):
                     self.responses[lid, '']['value'].append(created)
                 return Response(json.dumps(created).encode())
             if method == 'PATCH':
+                if 'body' in payload:
+                    self.notes[path.split('/')[-1]] = payload['body']
                 return Response(json.dumps({'id': path.split('/')[-1], **payload}).encode())
             self.fail(f'unexpected write {method} {path}')
         self.assertEqual(method, 'GET')
@@ -141,6 +144,12 @@ class MicrosoftToDo(unittest.TestCase):
         elif path == '/me/todo/lists':
             result = {'value': self.lists[3:] if '$skiptoken' in query else self.lists[:3], **({} if '$skiptoken' in query
                       else {'@odata.nextLink': ms_graph.GRAPH + '/me/todo/lists?$skiptoken=lists2'})}
+        elif path.count('/') == 6 and not path.endswith('/delta'):  # one task, read fresh before a move: its notes as they are
+            tid = path.split('/')[-1]
+            if tid in self.gone:
+                raise urllib.error.HTTPError(request.full_url, 404, 'fixture error', {}, None)
+            self.fresh_reads.append(tid)
+            result = {'id': tid, 'body': self.notes.get(tid, {'content': '', 'contentType': 'text'})}
         elif path == '/me/messages/message':
             result = self.mail_result
         else:
@@ -544,6 +553,31 @@ class MicrosoftToDo(unittest.TestCase):
         self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
         self.sync()
         self.assertEqual(self.writes_of('PATCH', remote)[3][1], {'status': 'completed'})
+
+    def test_rich_notes_are_never_written_and_plain_ones_keep_every_byte(self):
+        rich, plain = self.new_todo('Book the garage', due='2026-12-05'), self.new_todo('Call the plumber', due='2026-12-05')
+        self.sync()
+        remotes = {}
+        for sid in (rich, plain):
+            key = next(k for k, v in self.links().items() if v['suggestion_id'] == sid)
+            remotes[sid] = json.loads(self.row(key)['metadata'])['remote_id']
+        html = {'content': '<p>Gate code <b>4411</b></p>', 'contentType': 'html'}
+        text = 'Due 2020-01-01\r\n' + 'x' * (ms_todo.MAX_TEXT + 500) + '\r\nlast  '  # the owner's, past what an event keeps
+        self.notes[remotes[rich]], self.notes[remotes[plain]] = dict(html), {'content': text, 'contentType': 'text'}
+        for sid in (rich, plain):
+            self.store.decide(sid, 'snooze', '', 'z' + sid, 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertEqual(sorted(self.fresh_reads), sorted(remotes.values()))  # read fresh, never from the event
+        [(_, rich_patch)] = self.writes_of('PATCH', remotes[rich])
+        self.assertNotIn('body', rich_patch)  # HTML stays HTML: only the date moves
+        self.assertIn('dueDateTime', rich_patch)
+        self.assertEqual(self.notes[remotes[rich]], html)
+        self.assertEqual(self.notes[remotes[plain]]['content'], 'Due 2026-12-05\r\n' + text)
+        for sid in (rich, plain):
+            self.store.decide(sid, 'accept', '', 'u' + sid, 'dashboard')
+        self.sync()
+        self.assertEqual(self.notes[remotes[plain]]['content'], text)  # only its own line goes; the owner's "Due" stays
+        self.assertNotIn('body', self.writes_of('PATCH', remotes[rich])[-1][1])
 
     def test_a_copy_moved_to_a_later_day_in_to_do_snoozes_its_to_do(self):
         sid = self.new_todo(due='2026-12-05')

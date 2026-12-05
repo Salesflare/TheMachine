@@ -68,6 +68,7 @@ READ = {
     # Google Tasks (connectors/google_tasks.py), with tasks from its own sign-in, asked for only when Google Tasks is added
     'tasks.tasklists.list': ('GET', 'https://tasks.googleapis.com/tasks/v1/users/@me/lists'),
     'tasks.tasks.list': ('GET', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks'),
+    'tasks.tasks.get': ('GET', 'https://tasks.googleapis.com/tasks/v1/lists/{tasklist}/tasks/{task}'),  # a copy's notes, whole, before a move
 }
 WRITE = {
     'gmail.users.messages.send': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send'),
