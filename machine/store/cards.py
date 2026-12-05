@@ -949,11 +949,12 @@ class CardsStore:
         (owner_card_area) goes where the messages the review linked to it are, when those are all in one area: that
         area's accounts, pinned there as after a move. Otherwise it keeps its accounts and the review's word places it."""
         stamp, sid = now(), card['id']
-        pinned = None
+        pinned, mine = None, getattr(self, 'accounts', None) or []
+        apps = {a['id'] for a in mine if a.get('service') in task_sync.SERVICES}  # a task app holds every area: no clue to one
+        accounts = [i for i in accounts if i not in apps] or accounts
         if not card['area'] and any(e['kind'] == 'owner.card' and json.loads(e['metadata'] or '{}').get('area_open') for e in evidence):
-            mine = getattr(self, 'accounts', None) or []
             where = {a['id']: todo_areas.area_of_account(a) for a in mine}
-            linked = {where.get(e['account_id']) for e in evidence if e['kind'] != 'owner.card'}
+            linked = {where.get(e['account_id']) for e in evidence if e['kind'] != 'owner.card' and e['account_id'] not in apps}
             known = {x['id'] for x in todo_areas.areas(mine)}
             if len(linked) == 1 and linked <= known:
                 pinned = next(iter(linked))

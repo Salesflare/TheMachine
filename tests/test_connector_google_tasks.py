@@ -19,6 +19,8 @@ from pinned import pinned
 import sources
 from test_connectors import Response
 import task_sync
+import todo_areas
+from machine.store import facts
 
 NOW = '2026-12-04T09:00:00+00:00'
 EMAIL = 'owner@example.test'
@@ -248,6 +250,36 @@ class GoogleTasks(unittest.TestCase):
         self.assertTrue(self.meta(key)['machine'])  # its own copy, read back: never an owner task, and its to-do stays put
         self.assertEqual(self.card(key)['id'], sid)
         self.assertEqual(self.card_by_id(sid)['account_ids'], json.dumps(['gmail-1']))
+
+    def test_the_personal_list_stays_personal_with_only_work_connections_and_the_review_never_reads_the_app_as_an_area(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [work]
+        self.account['boundary'] = 'work:Example'  # its old setting
+        self.sync()
+        self.lists['P'] = {'title': task_sync.PLACES['personal'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'personal_list_id': 'P'}, [])
+        self.put('P', task('mine', title='Renew the passport'))  # The Machine's Personal list
+        self.sync()
+        self.app.task_sync_step()
+        mine = self.card('mine')
+        self.assertEqual(mine['area'], todo_areas.PERSONAL)
+        self.assertEqual(facts.suggestion_scope(mine['account_ids'], self.config['accounts'], mine['area']), 'personal')
+        self.config['accounts'].insert(0, GMAIL)
+        self.put('A', task('loose', title='Look into it'))  # nothing says where: waits to be placed
+        self.sync()
+        self.app.task_sync_step()
+        loose = self.card('loose')
+        self.assertIsNone(loose['area'])
+        self.assertNotIn(self.account['id'], json.loads(loose['account_ids']))
+        # the review links nothing else: the task's own event places nothing
+        with self.store.connect() as db:
+            card = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (loose['id'],)).fetchone())
+            ids = json.loads(card['event_ids'])
+            evidence = [dict(r) for r in db.execute(f"SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+            self.store.fill_owner_card(db, card, 'Look into it', '', ids, [*json.loads(card['account_ids']), self.account['id']], evidence, None, False, None, ids)
+        after = self.card('loose')
+        self.assertIsNone(after['area'])
+        self.assertNotIn(self.account['id'], json.loads(after['account_ids']))
 
     def test_a_renamed_machine_list_is_still_its_own_and_never_renamed_back(self):
         self.new_todo('First one')

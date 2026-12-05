@@ -59,6 +59,12 @@ class Matching(unittest.TestCase):
             {'id': 'acme-tasks', 'service': 'ms_todo', 'email': 'alex@acme.com', 'boundary': 'personal:me'}]
         found = {a['id']: why for a, why in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
         self.assertEqual(found, {'acme-gmail': 'address', 'acme-calendar': 'address', 'acme-intercom': 'boundary', 'acme-tasks': 'address'})
+        # its old setting names no company: one at Acme set to another company never takes that company's connections
+        accounts += [{'id': 'beta-code', 'service': 'github', 'boundary': 'work:Beta'},
+                     {'id': 'acme-tasks-2', 'service': 'google_tasks', 'email': 'sam@acme.com', 'boundary': 'work:Beta'}]
+        found = {a['id'] for a, _ in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
+        self.assertNotIn('beta-code', found)
+        self.assertIn('acme-tasks-2', found)
 
 
 class Removal(unittest.TestCase):

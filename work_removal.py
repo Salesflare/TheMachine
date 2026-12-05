@@ -106,7 +106,9 @@ def matching(config, domains=(), companies=()):
     at_company = [a for a in accounts if any(_at(e, domains) for e in _addresses(a))]
     # The company's boundaries: the work ones its addresses are in (not one the owner marked as another company's),
     # and the ones named like it (Acme, Acme HQ)
-    boundaries = {str(a.get('boundary')) for a in at_company if str(a.get('boundary') or '').startswith('work:') and not marked(a)}
+    # (a task app's boundary says nothing: it holds every area, so it never names one)
+    boundaries = {str(a.get('boundary')) for a in at_company if str(a.get('boundary') or '').startswith('work:') and not marked(a)
+                  and a.get('service') not in task_sync.SERVICES}
     boundaries |= {str(a.get('boundary')) for a in accounts if str(a.get('boundary') or '').startswith('work:')
                    and _named(str(a['boundary']).split(':', 1)[1], names)}
     out = []
