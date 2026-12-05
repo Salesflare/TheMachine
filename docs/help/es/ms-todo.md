@@ -1,44 +1,46 @@
 ---
 title: Microsoft To Do
 area: connections
-summary: Trae a The Machine tus tareas abiertas de Microsoft To Do y consúltalas también allí. Si las completas en cualquiera de las dos, se completan en ambas.
+summary: Incorpora tus tareas pendientes de Microsoft To Do a The Machine y consúltalas allí también. Si completas una tarea en cualquiera de las dos, quedará completada en ambas.
 covers: connector:ms_todo
 code: connectors/ms_todo.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: a23d1220e4cd0fd7
+translated: 150a0831ddb3d939
 ---
 ## Pasa tus tareas
 
-Conecta Microsoft To Do para importar las tareas abiertas de tus listas. No hace falta exportarlas antes. También se importan sus títulos y fechas de vencimiento. Las listas compartidas no se importan. Las tareas completadas recientemente se conservan como contexto y no se convierten en tareas.
+Conecta Microsoft To Do para importar las tareas pendientes de tus propias listas. No hace falta exportarlas antes. También se importan sus títulos y fechas de vencimiento. Las listas compartidas no se importan. Cada tarea se asigna a Trabajo o Personal según el tema, igual que una tarea que añades. Si pones una tarea en **Trabajo - The Machine** o **Personal - The Machine**, se asigna a esa área. Las tareas completadas recientemente se conservan como referencia y no se convierten en tareas pendientes.
 
-Las listas grandes pueden tardar varios intentos. **Actividad** muestra cuántas tareas se han importado cuando termina la importación. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando sean relevantes. Los correos marcados incluyen un enlace a Outlook. Si ya hay una tarea abierta para esa conversación en tu buzón de Outlook conectado, se añade a esa tarea.
+Si pasas una tarea de una de esas listas a la otra, la tarea correspondiente también cambia de área. Microsoft To Do nunca se comparte con un Fleet de trabajo.
 
-## Qué se mantiene sincronizado
+Las listas grandes pueden necesitar varias pasadas. Cuando termine la importación, **Actividad** indica cuántas tareas pendientes se han importado. Después, se importan las tareas nuevas y las que vencen hoy o llevan poco tiempo vencidas, cuando corresponda. Los correos marcados incluyen un enlace a Outlook. Si la misma conversación ya tiene una tarea pendiente abierta de tu buzón de Outlook conectado, la tarea se añade a ella.
 
-- Si marcas una tarea como completada en Microsoft To Do, se cierra aquí. **Deshacer** la recupera.
-- Si vuelves a abrir una tarea en Microsoft To Do, también puede volver a abrirse aquí. Los cambios en el título o la fecha de vencimiento de una tarea abierta también se reflejan aquí.
-- Si eliminas una de tus tareas en Microsoft To Do, se rompe el vínculo y la tarea se queda aquí.
+## Qué se sincroniza
 
-## Tus tareas en Microsoft To Do
+- Si completas una tarea en Microsoft To Do, aquí se cierra la tarea pendiente. **Deshacer** la recupera.
+- Si vuelves a abrir una tarea en Microsoft To Do, la tarea pendiente también puede volver a abrirse aquí. Los cambios en el título o la fecha de vencimiento de una tarea abierta también se reflejan aquí.
+- Si eliminas una de tus tareas en Microsoft To Do, se desvincula y la tarea pendiente se mantiene aquí.
 
-Las tareas que tienes en **Para ti** también aparecen en Microsoft To Do, con su fecha de vencimiento y un enlace a la tarea: las personales, en una lista llamada **Personal - The Machine**; las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estas listas. Las tareas cuyo ámbito aún no está claro se añaden a Trabajo y se mueven cuando se conoce su ámbito.
+## Tus tareas pendientes en Microsoft To Do
 
-Los mensajes de la tarea se quedan aquí. Si ya tenías una lista llamada **The Machine**, pasa a llamarse **Trabajo - The Machine** y conserva sus tareas.
+Tus tareas pendientes de **Para ti** también aparecen en Microsoft To Do, con su fecha de vencimiento y un enlace a la tarea pendiente: las personales, en una lista llamada **Personal - The Machine**; las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estas listas. Las tareas pendientes cuyo ámbito aún no está claro se asignan a Trabajo y se mueven cuando se determina su ámbito.
 
-Cuando una tarea deja de estar en **Para ti** (porque está pendiente de otras personas o la pospones), su copia se marca como completada en Microsoft To Do. Se vuelve a abrir cuando la tarea vuelve a **Para ti**. Si compartes una de estas listas, no se añaden copias a ella. Si mueves una copia a otra de tus listas no compartidas, se mantiene el vínculo. Si mueves una tarea a una lista compartida o compartes su lista, tu Machine deja de modificarla.
+Los mensajes de la tarea pendiente se quedan aquí. Una lista llamada **The Machine** que ya tuvieras pasa a llamarse **Trabajo - The Machine**, junto con sus tareas.
 
-- Si aquí marcas una tarea como **Hecho** o **No hace falta**, se completa en Microsoft To Do, incluso si la creaste tú y la completas por tu cuenta. **Deshacer** la vuelve a abrir allí. Tus tareas nunca se eliminan de Microsoft To Do. Microsoft To Do no permite mover una tarea entre listas, así que, si cambia de ámbito, se crea de nuevo en la otra lista y se elimina la copia anterior. Si añades notas, un recordatorio o un archivo a una copia, se queda donde está.
-- Si eliminas una copia en Microsoft To Do, su tarea se cierra aquí como **No hace falta**, con la opción de **Deshacer**.
-- Si marcas una tarea como completada en Microsoft To Do, también se cierra aquí, igual que ocurre con tus propias tareas.
+Cuando una tarea pendiente deja de estar en **Para ti** (porque está a la espera de otras personas o porque la pospones), su copia se marca como completada en Microsoft To Do. Se vuelve a abrir cuando la tarea pendiente vuelve a aparecer aquí. Si una de estas listas está compartida, no se envían copias a ella. Si mueves una copia a otra de tus listas no compartidas, se mantiene el vínculo. Si mueves una tarea a una lista compartida o compartes su lista, tu Machine deja de modificarla.
 
-Si tienes conectadas varias apps de tareas (Microsoft To Do y Todoist, o dos cuentas de Microsoft To Do), cada una recibe todas las tareas. Si completas una tarea en una app, se cierra aquí y también en las demás.
+- Si aquí marcas una tarea como Hecho o No hace falta, se completa en Microsoft To Do, también si es una tarea tuya que cierras tú. **Deshacer** la vuelve a abrir allí. Tus tareas nunca se eliminan de Microsoft To Do. Microsoft To Do no puede mover una tarea entre listas, así que, si cambia de área, se crea una copia en la otra lista y se elimina la anterior. Si añades notas, un recordatorio o un archivo a una copia, se queda donde está.
+- Si eliminas una copia en Microsoft To Do, aquí se cierra su tarea pendiente como No hace falta, con **Deshacer**.
+- Si completas una tarea en Microsoft To Do, aquí se cierra su tarea pendiente, igual que con tus propias tareas.
 
-Para detenerlo, desactiva **Puede hacer cosas** en **Detalles**. Tus tareas se seguirán importando. Cuando vuelvas a activarlo, solo se enviará a Microsoft To Do lo que decidas a partir de ese momento.
+Si tienes conectadas varias aplicaciones de tareas (Microsoft To Do y Todoist, o dos cuentas de Microsoft To Do), cada una recibe todas las tareas pendientes. Si completas una tarea en una aplicación, se cierra aquí y también se cierran sus copias en las demás aplicaciones.
 
-## Conéctalo
+Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas seguirán importándose. Si vuelves a activarlo, solo se enviará a Microsoft To Do lo que decidas a partir de ese momento.
 
-En **Conexiones**, pulsa **+ Añadir**, elige Microsoft To Do y, después, **Iniciar sesión con Microsoft** y permite el acceso. Puedes usar una cuenta personal, del trabajo o del centro educativo. Si tienes una Machine alojada, también puedes encontrarla en **Más fuentes**, en la página de configuración. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
+## Conéctala
 
-## Desconéctalo
+En **Conexiones**, pulsa **+ Añadir**, elige Microsoft To Do, pulsa **Iniciar sesión con Microsoft** y permite el acceso. Puedes usar una cuenta personal, del trabajo o del centro educativo. No te pregunta si es de Trabajo o Personal: su tarjeta muestra **Trabajo y personal**. Si usas una Machine alojada, también puedes encontrarla en **Más fuentes**, en la página de configuración. Si usas The Machine por tu cuenta, primero vincúlala a tu cuenta.
 
-En **Conexiones**, abre Microsoft To Do y ve a **Detalles** y **Desconectar**. Si tienes una Machine alojada, usa **Quitar** en la página de configuración. Las tareas que ya se hayan importado se quedan aquí y tus listas de Microsoft To Do no cambian.
+## Quítala
+
+En **Conexiones**, abre Microsoft To Do y pulsa **Detalles** y **Desconectar**. Si usas una Machine alojada, pulsa **Quitar** en la página de configuración. Las tareas pendientes que ya se hayan importado se quedan aquí y tus listas de Microsoft To Do no cambian.

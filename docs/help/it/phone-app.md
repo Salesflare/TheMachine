@@ -9,7 +9,7 @@ translated: e4aaf9f64fe014d0
 ---
 Installa The Machine come app sul telefono o sul computer per ricevere una notifica per ogni attività, risultato e promemoria, durante il tuo [orario di lavoro](work-hours.md). Scegli cosa ricevere in [Notifiche](notifications.md).
 
-L’attività **Sfrutta al meglio The Machine**, in cima ad Attività, include una voce per ogni operazione: **Scarica l’app per il telefono** (vedi [L’app per dispositivi mobili](mobile-app.md)), **Scarica l’app desktop** (vedi [L’app desktop](desktop-app.md)), **Attiva le notifiche** e **Installa su questo computer**. Vengono mostrate solo le opzioni che mancano su quel dispositivo. Tocca × su una voce per chiuderla. Le stesse opzioni sono disponibili in **Impostazioni**, **Generale**, **Questo dispositivo**.
+L’attività **Sfrutta al meglio The Machine**, in cima ad Attività, include una voce per ogni operazione: **Scarica l’app per il telefono** (vedi [L’app mobile](mobile-app.md)), **Scarica l’app desktop** (vedi [L’app desktop](desktop-app.md)), **Attiva le notifiche** e **Installa su questo computer**. Vengono mostrate solo le opzioni che mancano su quel dispositivo. Tocca × su una voce per chiuderla. Le stesse opzioni sono disponibili in **Impostazioni**, **Generale**, **Questo dispositivo**.
 
 **Installa su questo computer** viene mostrato solo sui computer senza l’app desktop, per esempio un Chromebook.
 

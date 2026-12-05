@@ -1,57 +1,57 @@
 ---
 title: Notion
 area: connections
-summary: Kommentare, Erwähnungen und dir zugewiesene Aufgaben in Notion. Antworten, neue Seiten, Änderungen und das Erledigen von Aufgaben warten auf deine Zustimmung.
+summary: Kommentare, Erwähnungen und dir zugewiesene Aufgaben in Notion. Antworten, neue Seiten, Änderungen und das Erledigen von Aufgaben warten auf dein OK.
 covers: connector:notion
 code: connectors/notion.py, doc_writes.py, notion_heads_up.py
 site: Sign in with Notion, Connect, More sources, Remove
-translated: 2e93c261cc09e401
+translated: 5f2725ec4c9b760a
 ---
-## Was Notion liest
+## Was gelesen wird
 
-Die Seiten, auf die deine Notion-Verbindung zugreifen kann. Sie bringt Folgendes ein:
+Die Seiten, die deine Notion-Verbindung sehen kann. Sie ruft Folgendes ab:
 
-- Kommentare auf deinen Seiten, Antworten in Diskussionen, an denen du beteiligt bist, und Kommentare, in denen du erwähnt wirst. Ein Kommentar, der deine Aufmerksamkeit braucht, wird zu einer Aufgabe.
-- Datenbankeinträge, die dir zugewiesen sind, einschließlich Fälligkeitsdatum und Status. Jeder Eintrag wird zu einer Aufgabe, und sein Fälligkeitsdatum erscheint im **Kalender**. Sobald der Eintrag in Notion erledigt ist, wird die Aufgabe automatisch geschlossen. **Rückgängig** öffnet sie wieder.
-- Neue Seiten, die andere hinzufügen und die du sehen kannst.
-- Einen unaufdringlichen Hinweis, wenn jemand eine Seite ändert, deren Änderung du angefragt hast. Es gibt keinen Signalton.
+- Kommentare auf deinen Seiten, Antworten in Diskussionen, an denen du teilnimmst, und Kommentare, in denen du erwähnt wirst. Was deine Aufmerksamkeit braucht, wird zu einer Aufgabe.
+- Datenbankeinträge, die dir zugewiesen sind, mit Fälligkeitsdatum und Status. Jeder Eintrag wird zu einer Aufgabe, und sein Fälligkeitsdatum erscheint im **Kalender**. Wenn der Eintrag in Notion erledigt ist, wird die Aufgabe automatisch geschlossen. Mit **Rückgängig** öffnest du sie wieder.
+- Neue Seiten, die jemand anderes hinzufügt und die du sehen kannst.
+- Einen unaufdringlichen Hinweis, wenn jemand eine Seite ändert, die du bearbeiten lassen wolltest. Es gibt keinen Signalton.
 
-Die erste Synchronisierung reicht 7 Tage zurück. Personen werden über ihre E-Mail-Adresse mit deinem [Graph](graph.md) verknüpft. Wenn Notion keine E-Mail-Adresse teilt, wird stattdessen der vollständige Name verwendet, sofern genau eine Person in deinem Graph diesen Namen hat.
+Der erste Abgleich reicht 7 Tage zurück. Personen werden anhand ihrer E-Mail-Adresse mit deinem [Graph](graph.md) verknüpft. Wenn Notion keine E-Mail-Adresse bereitstellt, erfolgt die Zuordnung nur anhand eines vollständigen Namens, der genau einer Person in deinem Graph entspricht.
 
-Wenn du Notion nur zum Erledigen von Aufgaben verwenden möchtest, deaktiviere **Liefert Signale** unter **Details**.
+Wenn du Notion nur zum Ausführen von Aktionen verwenden möchtest, deaktiviere **Kommentare und Erwähnungen lesen** unter **Details**.
 
-## Was Notion tun kann
+## Was es tun kann
 
-Wenn eine Aufgabe oder ein Termin den Text einer Seite benötigt, liest deine Machine diese eine Seite, und zwar nur, während sie daran arbeitet. Bei einer Datei auf der Seite sieht sie nur den Namen. Seiten findet sie anhand ihres Titels, nicht anhand der Dateien darauf.
+Wenn eine Aufgabe oder ein Meeting den Text einer Seite benötigt, liest deine Machine diese Seite, und zwar nur, während sie daran arbeitet. Von Dateien auf dieser Seite sieht sie nur den Namen. Seiten findet sie anhand ihres Titels, nicht anhand der darauf befindlichen Dateien.
 
-Für jede dieser Aktionen wartet Notion bei der jeweiligen Aufgabe auf deine Zustimmung:
+Jede dieser Aktionen wartet in der jeweiligen Aufgabe auf dein OK:
 
-- Auf einen Kommentar in der zugehörigen Diskussion antworten.
+- Auf einen Kommentar in der dazugehörigen Diskussion antworten.
 - Eine neue Seite erstellen. Sie bleibt privat, bis du sie teilst.
-- Eine Seite bearbeiten. Wähle „**Änderungen prüfen**“, um jeden Absatz vorher und nachher zu sehen, und dann „**Speichern**“. Notion schreibt nur in die Seite, so wie du sie gesehen hast. Wenn in der Zwischenzeit jemand Änderungen vorgenommen hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin.
-- Eine dir zugewiesene Aufgabe als erledigt markieren. Dabei ändert sich nur ihr Status.
+- Eine Seite bearbeiten. Drücke **Änderungen prüfen**, um jeden Absatz vorher und nachher zu sehen, und dann **Speichern**. Deine Machine schreibt nur in die Seite, die du gesehen hast. Wenn jemand sie inzwischen geändert hat, wird nichts geschrieben und die Aufgabe weist dich darauf hin.
+- Eine dir zugewiesene Aufgabe als erledigt markieren. Nur ihr Status ändert sich.
 
-Notion löscht, teilt oder verschiebt niemals eine Seite.
+Deine Machine löscht, teilt oder verschiebt niemals eine Seite.
 
-## Notion verbinden
+## Verbindung herstellen
 
-1. Öffne im Dashboard **Verbindungen** und **Dokumente und Dateien**, dann Notion. Oder öffne auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup **Weitere Quellen** und dann Notion. Auf deinem eigenen Computer musst du zuerst dein Konto damit verknüpfen.
-2. Wähle „**Mit Notion anmelden**“, dann deinen Arbeitsbereich und die Seiten, auf die Notion zugreifen darf, und erteile den Zugriff.
-3. Zurück in The Machine prüft sie sofort die Anmeldung und zeigt den Namen des Arbeitsbereichs an.
+1. Im Dashboard: **Verbindungen**, **Dokumente und Dateien**, Notion. Oder auf der Setup-Seite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Notion. Auf deinem eigenen Computer musst du deine Machine zuerst mit deinem Konto verknüpfen.
+2. Drücke **Mit Notion anmelden**, wähle deinen Arbeitsbereich und die Seiten aus, die Notion sehen darf, und erlaube den Zugriff.
+3. Zurück in The Machine prüft sie die Anmeldung sofort und zeigt den Namen des Arbeitsbereichs an.
 
-Für einen weiteren Arbeitsbereich kannst du Notion erneut hinzufügen.
+Füge Notion für einen weiteren Arbeitsbereich erneut hinzu.
 
 ## Stattdessen ein Token einfügen
 
-Wähle unter **Oder füge ein Integrationstoken ein** die Option „**Token holen**“. Notion öffnet die Integrationsseite. Erstelle eine interne Integration und erlaube ihr, Inhalte und Kommentare zu lesen und einzufügen sowie Nutzerinformationen mit E-Mail-Adressen zu lesen. Kopiere das Token, füge es ein und wähle „**Verbinden**“.
+Drücke unter **Oder füge ein Integrationstoken ein** auf **Token holen**. Notion öffnet die Integrationsseite. Erstelle dort eine interne Integration, erlaube das Lesen und Einfügen von Inhalten und Kommentaren sowie das Lesen von Nutzerinformationen mit E-Mail-Adressen. Kopiere das Token, füge es ein und drücke **Verbinden**.
 
-Teile anschließend deine Seiten in Notion unter **Verbindungen** auf jeder Seite mit der Integration. Auf deinem eigenen Computer fragt `assistant connect notion` ebenfalls danach.
+Teile deine Seiten dann in Notion über **Verbindungen** auf jeder Seite mit der Integration. Auf deinem eigenen Computer fragt `assistant connect notion` ebenfalls danach.
 
-## Notion entfernen
+## Verbindung entfernen
 
-- Öffne im Dashboard **Verbindungen**, wähle Notion und dann **Details**. Wähle anschließend „**Trennen**“. Bereits übernommene Inhalte bleiben erhalten.
-- Auf einer gehosteten Machine kannst du Notion auch auf der Einrichtungsseite daneben über „**Entfernen**“ entfernen.
+- Im Dashboard: **Verbindungen**, öffne Notion und wähle **Details** und dann **Trennen**. Bereits abgerufene Inhalte bleiben erhalten.
+- Auf einer gehosteten Machine kannst du Notion auch über **Entfernen** daneben auf der Setup-Seite entfernen.
 
 ## Zugriff in Notion widerrufen
 
-Wähle in Notion **Einstellungen** und dann **Verbindungen**, und trenne The Machine. Bei einem eingefügten Token: Lösche die Integration auf der Integrationsseite.
+Wähle in Notion **Einstellungen**, **Verbindungen** und trenne dann The Machine. Wenn du ein Token eingefügt hast, lösche die Integration auf der Integrationsseite.
