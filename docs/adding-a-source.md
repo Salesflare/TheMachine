@@ -232,3 +232,4 @@ python3 scripts/test.py test_connector_<service>.py test_connectors.py test_new_
 - [ ] Reading notes in `source-notes/<service>.md` when reviews need to know more than the event says.
 - [ ] A one-color mark in `dashboard/logos/mono/` and `MONO` (`test_source_icons.py`).
 - [ ] A help article and every text it shows in `i18n/en.json`, with `test_i18n.py` and `test_help.py` passing.
+- [ ] The service's app marketplace or integrations directory, if it has one: list The Machine there once its sign-in is open to everyone, or say in the pull request why not.
