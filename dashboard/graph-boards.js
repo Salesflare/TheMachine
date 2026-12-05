@@ -96,8 +96,8 @@ function threadShareOpen(eventId,people){spOpen({title:'Share this thread',actio
 $('#share-people-form').addEventListener('change',e=>{const i=e.target;if(!sp||i.type!=='checkbox')return;i.checked?sp.on.add(i.value):sp.on.delete(i.value);spDraw();$('#share-people-form').querySelector(`input[value="${CSS.escape(i.value)}"]`)?.focus()});
 $('#share-people-form').addEventListener('click',e=>{if(e.target.closest('[data-sp-close]'))$('#share-people').close()});
 $('#share-people-form').addEventListener('submit',async e=>{e.preventDefault();if(!sp)return;const btn=e.submitter||$('#share-people-form button.primary'),err=$('#share-people-form [data-sp-error]');
- const chosen=[...sp.on].map(k=>{const [fleet,member]=k.split('|');return {fleet,member}}),who=namesLine((sp.people||graphTeammates).filter(p=>sp.on.has(p.fleet+'|'+p.member)).map(p=>p.name)),after=sp.after;btn.disabled=true;
- try{await graphPost(sp.action,{...sp.args,people:chosen});const msg=sp.done(who);$('#share-people').close();toast(msg);await (after?after():people(graphNode,true))}catch(x){errCaught(x);err.textContent=x.message;err.hidden=false}finally{btn.disabled=false}});
+ const chosen=[...sp.on].map(k=>{const [fleet,member]=k.split('|');return {fleet,member}}),who=namesLine((sp.people||graphTeammates).filter(p=>sp.on.has(p.fleet+'|'+p.member)).map(p=>p.name)),after=sp.after,done=sp.done;btn.disabled=true;
+ try{await graphPost(sp.action,{...sp.args,people:chosen});const msg=done(who);$('#share-people').close();toast(msg);await (after?after():people(graphNode,true))}catch(x){errCaught(x);err.textContent=x.message;err.hidden=false}finally{btn.disabled=false}});
 $('#share-people').addEventListener('close',()=>{sp=null});
 const backfillNote=f=>f.state==='running'?html`<span class="backfill-run">Looking through your history…</span>`:f.added?`${f.added} added from your history${f.review?` · ${f.review} to review`:''}`:f.review?`${f.review} from your history to review`:'Nothing more in your history';
 // A board's stage filter: the stages it shows, kept per board on this device; none picked shows them all.
@@ -207,14 +207,14 @@ $('#board-form').addEventListener('click',async e=>{const b=e.target.closest('bu
  if(b.dataset.edDrop){ed.projects=ed.projects.filter(p=>p.id!==b.dataset.edDrop);edDraw();edFocus('[name="add"]');return}
  if(b.hasAttribute('data-ed-delete')){if(!ed.sure){ed.sure=true;edDraw();edFocus('[data-ed-delete]');return}
   try{const r=await graphPost('board_delete',{board_id:ed.id});$('#board-dialog').close();boardShown='';sideStore.set('board-shown','');toast(r.projects===1?t('Deleted {}. Its project stays.',r.deleted):t('Deleted {}. Its {} projects stay.',r.deleted,r.projects));await people('',true)}catch(err){errCaught(err);toast(err.message,true)}}});
-$('#board-form').addEventListener('submit',async e=>{e.preventDefault();if(!ed)return;edSync();const err=$('#board-form [data-ed-error]'),say=t=>{err.textContent=t;err.hidden=false};
- const stages=ed.stages.map(x=>({...x,name:x.name.trim()})).filter(x=>x.name);if(!ed.name.trim())return say('Give the board a name.');if(!stages.length)return say('Add a stage.');
+$('#board-form').addEventListener('submit',async e=>{e.preventDefault();const d=ed;if(!d)return;edSync();const err=$('#board-form [data-ed-error]'),say=t=>{err.textContent=t;err.hidden=false};
+ const stages=d.stages.map(x=>({...x,name:x.name.trim()})).filter(x=>x.name);if(!d.name.trim())return say('Give the board a name.');if(!stages.length)return say('Add a stage.');
  if(new Set(stages.map(x=>x.name.toLowerCase())).size<stages.length)return say('Each stage needs its own name.');
- const chosen=ed.visibility==='people'?edChosen(ed).map(p=>({fleet:p.fleet,member:p.member})):[];if(ed.visibility==='people'&&!chosen.length)return say('Choose who gets it.');
+ const chosen=d.visibility==='people'?edChosen(d).map(p=>({fleet:p.fleet,member:p.member})):[];if(d.visibility==='people'&&!chosen.length)return say('Choose who gets it.');
  const btn=e.submitter||$('#board-form button.primary');btn.disabled=true;
- try{if(ed.was&&ed.visibility!=='people')await graphPost('graph_board_share',{board_id:ed.id,people:[]});  /* taken back from their Machines first */
-  const r=await boardSave({...(ed.id?{board_id:ed.id}:{}),...(ed.suggestion?{suggestion_id:ed.suggestion}:{}),name:ed.name.trim(),stages,side:ed.side,about:ed.about.trim(),visibility:ed.visibility==='people'?(ed.was?'people':'only_you'):ed.visibility,projects:ed.projects.map(p=>p.id)});
-  if(!ed.id){ed.id=r.board_id;delete ed.suggestion}  /* saved: a retry after a failed share edits it, never makes a second one */
+ try{if(d.was&&d.visibility!=='people')await graphPost('graph_board_share',{board_id:d.id,people:[]});  /* taken back from their Machines first */
+  const r=await boardSave({...(d.id?{board_id:d.id}:{}),...(d.suggestion?{suggestion_id:d.suggestion}:{}),name:d.name.trim(),stages,side:d.side,about:d.about.trim(),visibility:d.visibility==='people'?(d.was?'people':'only_you'):d.visibility,projects:d.projects.map(p=>p.id)});
+  if(!d.id){d.id=r.board_id;delete d.suggestion}  /* saved: a retry after a failed share edits it, never makes a second one */
   if(chosen.length){await graphPost('graph_board_share',{board_id:r.board_id,people:chosen});await people('',true)}
   $('#board-dialog').close()}catch(x){errCaught(x);say(x.message)}finally{btn.disabled=false}});
 $('#board-dialog').addEventListener('close',e=>{if(!e.currentTarget.open)ed=null});
@@ -290,27 +290,29 @@ $('#project-form').addEventListener('input',e=>{if(pj&&e.target.name==='orgq'){c
  if(x&&!pj.people.some(y=>y.id===x.id)){pjSync();pj.people.push({id:x.id,name:x.name});pjDraw();pjFocus('[name="person"]')}});
 $('#project-form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='person')e.preventDefault();
  if(e.key==='Enter'&&e.target.name==='orgq'&&pj){e.preventDefault();const q=e.target.value.trim(),x=pj.orgHits.find(x=>x.name.toLowerCase()===q.toLowerCase())||(pj.orgHits.length===1?pj.orgHits[0]:null);if(x){pjOrgPick(x);pjFocus('[data-pj-org-drop]')}}});
-$('#project-form').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!pj)return;pjSync();
+// p, not pj, after a wait: closing the dialog while a call is on its way sets pj to null (its close below), and the
+// call still finishes
+$('#project-form').addEventListener('click',async e=>{const b=e.target.closest('button'),p=pj;if(!b||!p)return;pjSync();
  const err=$('#project-form [data-pj-error]'),say=t=>{if(err){err.textContent=t;err.hidden=false}};
  try{if(b.hasAttribute('data-pj-close')){$('#project-dialog').close();return}
   if(b.dataset.pjDrop){pj.people=pj.people.filter(x=>x.id!==b.dataset.pjDrop);pjDraw();pjFocus('[name="person"]');return}
   if(b.hasAttribute('data-pj-org-drop')){pj.org_node=null;pj.orgSet=true;pj.orgHits=[];pjDraw();pjFocus('[name="orgq"]');return}
   if(b.hasAttribute('data-pj-org-new')){const q=(pj.orgq||'').trim(),site=/^[^\s@]+\.[a-z]{2,}$/i.test(q)?q:'';if(!q)return;b.disabled=true;
-   const r=await graphPost('graph_new',{kind:'org',name:site?cap(site.replace(/^(https?:\/\/)?(www\.)?/i,'').split('.')[0]):q,website:site});graphMineBoards=null;pjOrgPick({id:r.node_id,name:r.name});pjFocus('[data-pj-org-drop]');return}
+   const r=await graphPost('graph_new',{kind:'org',name:site?cap(site.replace(/^(https?:\/\/)?(www\.)?/i,'').split('.')[0]):q,website:site});graphMineBoards=null;if(pj===p){pjOrgPick({id:r.node_id,name:r.name});pjFocus('[data-pj-org-drop]')}return}
   if(b.dataset.pjOutcome){pj.mode=b.dataset.pjOutcome;pjDraw();pjFocus('[name="reason"]');return}
   if(b.hasAttribute('data-pj-ask-delete')){pj.mode='delete';pjDraw();pjFocus('[data-pj-delete]');return}
-  if(b.hasAttribute('data-pj-about-auto')){b.disabled=true;const r=await graphPost('project_about',{node_id:pj.node_id,op:'auto'});pj.about0=r.about||null;pj.about=r.about?.text||'';pjDraw();people(graphNode,true);return}
+  if(b.hasAttribute('data-pj-about-auto')){b.disabled=true;const r=await graphPost('project_about',{node_id:p.node_id,op:'auto'});p.about0=r.about||null;p.about=r.about?.text||'';if(pj===p)pjDraw();people(graphNode,true);return}
   if(b.hasAttribute('data-pj-reopen')){await pjEnd(pj.node_id,null,'');pjDone(null,'Reopened.');return}
   if(b.hasAttribute('data-pj-archive')){const was=pj.archived;$('#project-dialog').close();await pjArchive(pj.node_id,!was);return}
   if(b.hasAttribute('data-pj-delete')){b.disabled=true;const r=await graphPost('project_delete',{node_id:pj.node_id});pjDone(r,`Deleted ${r.deleted}.`)}}catch(x){errCaught(x);b.disabled=false;say(x.message)}});
-$('#project-form').addEventListener('submit',async e=>{e.preventDefault();if(!pj)return;const err=$('#project-form [data-pj-error]'),say=t=>{err.textContent=t;err.hidden=false};
+$('#project-form').addEventListener('submit',async e=>{e.preventDefault();const p=pj;if(!p)return;const err=$('#project-form [data-pj-error]'),say=t=>{err.textContent=t;err.hidden=false};
  const btn=e.submitter||$('#project-form button.primary');btn.disabled=true;
- try{if(pj.mode==='won'||pj.mode==='lost'){const reason=$('#project-form').elements.reason.value.trim(),r=await pjEnd(pj.node_id,pj.mode,reason);pjDone(r,pj.mode==='lost'?'Marked lost.':r?.deal===false?t('Project marked done.'):'Marked won.');return}
-  pjSync();if(!pj.name.trim())return say('Give the project a name.');
-  const r=await graphPost('project_save',{...(pj.node_id?{node_id:pj.node_id}:{}),name:pj.name.trim(),board_id:pj.board_id||null,stage:pj.board_id?pj.stage:'',...(pj.orgSet?{org:pj.org_node?.id||''}:{}),value:String(pj.value??'').trim(),close_date:pj.close_date||'',notes:pj.notes,people:pj.people.map(x=>x.id),...(((pj.condition||'').trim()!==(pj.condition0||'')||(pj.condition&&(pj.proof||'link')!==(pj.proof0||'link')))?{condition:(pj.condition||'').trim(),proof:pj.proof||'link'}:{})});
-  if(pj.node_id&&pj.about.trim()!==(pj.about0?.text||''))await graphPost('project_about',{node_id:pj.node_id,op:'edit',text:pj.about.trim()});  // the owner's, until Keep it updated
-  if(r.created&&pj.board_id){const b=(graphMineBoards||[]).find(x=>x.id===pj.board_id);if(b){boardShown=b.name;sideStore.set('board-shown',b.name)}}
-  if(r.created&&pj.from!=='board'){$('#project-dialog').close();graphMineBoards=null;toast(`Added ${r.name}.`);return recShow(r.node_id)}
+ try{if(p.mode==='won'||p.mode==='lost'){const reason=$('#project-form').elements.reason.value.trim(),r=await pjEnd(p.node_id,p.mode,reason);pjDone(r,p.mode==='lost'?'Marked lost.':r?.deal===false?t('Project marked done.'):'Marked won.');return}
+  pjSync();if(!p.name.trim())return say('Give the project a name.');
+  const r=await graphPost('project_save',{...(p.node_id?{node_id:p.node_id}:{}),name:p.name.trim(),board_id:p.board_id||null,stage:p.board_id?p.stage:'',...(p.orgSet?{org:p.org_node?.id||''}:{}),value:String(p.value??'').trim(),close_date:p.close_date||'',notes:p.notes,people:p.people.map(x=>x.id),...(((p.condition||'').trim()!==(p.condition0||'')||(p.condition&&(p.proof||'link')!==(p.proof0||'link')))?{condition:(p.condition||'').trim(),proof:p.proof||'link'}:{})});
+  if(p.node_id&&p.about.trim()!==(p.about0?.text||''))await graphPost('project_about',{node_id:p.node_id,op:'edit',text:p.about.trim()});  // the owner's, until Keep it updated
+  if(r.created&&p.board_id){const b=(graphMineBoards||[]).find(x=>x.id===p.board_id);if(b){boardShown=b.name;sideStore.set('board-shown',b.name)}}
+  if(r.created&&p.from!=='board'){$('#project-dialog').close();graphMineBoards=null;toast(`Added ${r.name}.`);return recShow(r.node_id)}
   pjDone(r,r.created?`Added ${r.name}.`:'Saved.')}catch(x){errCaught(x);say(x.message)}finally{btn.disabled=false}});
 $('#project-dialog').addEventListener('close',e=>{if(!e.currentTarget.open)pj=null});
 // New person and New organization: a short form (a name; for a person their email and organization, for an

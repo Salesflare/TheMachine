@@ -17,14 +17,15 @@ const fresh=(about={text:TEXT,by:'machine',at:day(1)})=>({id:'project:7',kind:'p
  ids:[],links:[],recent:[],around:[],open:{},about,
  project:{node_id:'project:7',name:'Northwind rollout',board_id:1,stage:'Agreed',org:null,value:24000,close_date:null,notes:'',people:[],archived:false,outcome:null,outcome_reason:null},
  board:{board:'Customers',stage:'Agreed',next:null,moves:[{stage:'Agreed',reason:'Mara confirmed the pilot',source:'review',at:day(3),event_id:42}],stages:stages.map(s=>s.name)}});
-let node=fresh();const calls=[];
+let node=fresh(),held=null;const calls=[];
+const until=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,20))};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?node:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:[{id:1,name:'Customers',stages,default:true,stuck:0,maybes:[],projects:[]}]}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);const a=call.args;
   if(call.action==='project_about')node={...node,about:a.op==='edit'?{text:a.text,by:'owner',at:day(0)}:{...node.about,by:'machine'}};
-  if(call.action==='project_save'){res.end(JSON.stringify({node_id:a.node_id,name:a.name}));return}
+  if(call.action==='project_save'){await held;res.end(JSON.stringify({node_id:a.node_id,name:a.name}));return}
   res.end(JSON.stringify({about:node.about}));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -102,6 +103,19 @@ try{
   await page.evaluate(()=>people(graphNode,true));await head.locator('.count').waitFor();
   assert.equal(await head.locator('.count').textContent(),'1');
   await shot(page,`project-todos-open-${tag}`);
+  // Closed (Cancel, Escape) while Save is on its way: the save still finishes and its description still goes, with
+  // no error from the closed dialog's state (it once read the project after the close had cleared it)
+  node=fresh();await page.evaluate(()=>people(graphNode,true));
+  let release;held=new Promise(r=>release=r);const before=calls.length;
+  await card.locator('.name-row [data-proj-edit]').click();await ta.waitFor();await ta.fill('Second plant next.');
+  await dialog.locator('button.primary').click();
+  await until(()=>calls.length>before);assert.equal(calls.at(-1).action,'project_save');
+  await dialog.locator('[data-pj-close]').first().click();await dialog.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>pj===null);
+  release();held=null;
+  await until(()=>calls.at(-1).action==='project_about');
+  assert.deepEqual(calls.at(-1),{action:'project_about',args:{node_id:'project:7',op:'edit',text:'Second plant next.'}});
+  await card.locator('.proj-about-text:text-is("Second plant next.")').waitFor();
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('project about dashboard ok');
