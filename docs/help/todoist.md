@@ -19,6 +19,8 @@ Its title stays yours, and so does its due date. The Machine fills in the rest, 
 
 Shared projects stay out, and so do tasks someone else added or assigned to you.
 
+Todoist holds Work and Personal alike, so each task goes to Work or Personal by what it's about, like a to-do you add. A task you put in **Work - The Machine** or **Personal - The Machine** goes to that side.
+
 ## Done on either side
 
 - Done in Todoist: its to-do closes by itself. **Undo** opens it again. A repeating task done there closes its to-do for that time; moved to another day, its to-do just moves too.
@@ -49,7 +51,7 @@ To stop this, turn off **Add and close tasks** under **Details**. Your tasks sti
 2. Press **Sign in with Todoist** and allow access.
 3. Back in The Machine, it checks the sign-in right away and shows your Todoist account.
 
-Choose **Work** or **Personal** like any connection. Its tasks become to-dos in that area.
+It doesn't ask Work or Personal: its card shows **Work and personal**.
 
 ## Paste an API token instead
 

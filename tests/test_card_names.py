@@ -18,7 +18,7 @@ from machine import names  # noqa: E402
 from machine.sources import connectors  # noqa: E402
 
 SLUG = re.compile(r'[a-z0-9]+(?:[-_.][a-z0-9]+)+|[a-z0-9_-]+')
-SCOPE = {'work', 'personal'}
+SCOPE = {'work', 'personal', 'and'}  # 'and': Work and personal, a task app's (machine/services.py both)
 LABELS = {'work:acme.com': 'Work · acme.com', 'work:Acme': 'Work · Acme'}
 
 
@@ -80,7 +80,7 @@ class CardNames(unittest.TestCase):
                     shared = (names.words(title) & names.words(subtitle)) - SCOPE
                     self.assertFalse(shared, f'{title!r} / {subtitle!r} repeat {shared}')
                     self.assertLessEqual(len(parts), 3, subtitle)  # Work (· its company) and one detail at most
-                    self.assertIn(parts[0] if parts else 'Work', ('Work', 'Personal'), subtitle)
+                    self.assertIn(parts[0] if parts else 'Work', ('Work and personal',) if service in onboarding.BOTH else ('Work', 'Personal'), subtitle)
                     if 'device_names' in state:  # a device's name, never the provider's with a counter ('Android 2')
                         self.assertNotRegex(title, r'\s\d+$', title)
 

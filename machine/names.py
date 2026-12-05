@@ -232,7 +232,8 @@ def account_card(account, accounts=(), state=None, labels=None, t=None):
     service = account_service(account)
     kinds = kind_words(service)
     company_only = lambda part: part.split(' · ', 1)[1] if ' · ' in part else ''
-    scope = scope_part(account.get('boundary'), labels, t)
+    both = (services.SERVICES.get(service) or {}).get('both')  # a task app: Work and Personal alike, whatever it is set to
+    scope = t('Work and personal') if both else scope_part(account.get('boundary'), labels, t)
     parts = []
     if scope:
         extra = company_only(scope)

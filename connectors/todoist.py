@@ -7,8 +7,9 @@ What comes in, from Todoist's Sync API (POST /api/v1/sync, incremental with its 
   (machine/app/task_sync.py) as the owner's own to-do, with their title and due date. Done in Todoist closes that to-do,
   with Undo, and the rest of what they do there follows (Store.follow_tasks).
 - Left out: tasks in shared projects (other people write there), tasks someone else added, and every task The Machine
-  made itself (its `machine` label, or its own project): never brought in as the owner's work. Its own copies are
-  read back only to follow them (done, renamed, deleted there).
+  made itself (its `machine` label): never brought in as the owner's work. Its own copies are read back only to
+  follow them (done, renamed, deleted there). A task the owner puts in The Machine's own Work or Personal project is
+  theirs, on that side.
 
 What goes out (write, after each read, while the connection's Can do things is on; task_sync.py chooses):
 - A copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in "Personal - The
@@ -338,9 +339,10 @@ def projects_of(found, known, state):
 
 
 def theirs(item, owner, projects):
-    """Whether a task is the owner's own: not in a shared project, not added by someone else, not The Machine's."""
+    """Whether a task is the owner's own: not in a shared project, not added by someone else, not The Machine's (its
+    label). One they put in The Machine's own project is theirs, on that project's side (task_event)."""
     project = projects.get(str(item.get('project_id') or ''), {})
-    if project.get('shared') or project.get('machine'):
+    if project.get('shared'):
         return False
     if item.get('added_by_uid') not in (None, '', owner) or (item.get('responsible_uid') not in (None, '', owner)):
         return False
@@ -362,6 +364,8 @@ def task_event(account, item, project, now, copy=False):
         meta['parent_id'] = str(item['parent_id'])
     if copy:
         meta['machine'] = True
+    elif project.get('machine'):
+        meta['side'] = project['machine']  # the owner's own task in The Machine's Work or Personal project
     return {'account_id': account['id'], 'source_id': 'task:' + str(item['id']), 'kind': 'todoist.task',
             'occurred_at': (at or now).isoformat(), 'title': oneline(item.get('content'), 500) or 'Todoist task',
             'body': clip(item.get('description')), 'metadata': meta, 'deleted': gone, 'reviewed': True, **({'gone': 'deleted'} if gone else {})}
@@ -388,10 +392,10 @@ def sync(store, config, account, helpers):
     events, now = [], stamp(helpers.now())
     for item in items:
         tid = str(item['id'])
-        if theirs(item, owner, projects):
-            events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
-        elif tid in copies and not projects.get(str(item.get('project_id') or ''), {}).get('shared'):
+        if tid in copies and not projects.get(str(item.get('project_id') or ''), {}).get('shared'):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now, copy=True))
+        elif theirs(item, owner, projects):
+            events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
         elif tid in known:  # deleted, or no longer the owner's own (moved to a shared project, given away): it leaves
             events.append(task_event(account, {**item, 'is_deleted': True}, {}, now))
     state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,

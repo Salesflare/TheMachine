@@ -229,6 +229,26 @@ class GoogleTasks(unittest.TestCase):
         self.sync()
         self.assertEqual(len(self.writes_of('POST', '/users/@me/lists')), 2)
 
+    def test_a_task_the_owner_puts_in_the_machines_list_takes_its_side_and_a_copy_stays_a_copy(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [GMAIL, work]
+        self.account['boundary'] = 'work:Example'  # set to Work before: it chooses nothing now
+        sid = self.store.owner_card('Book the dentist', 'gmail-1')['id']  # a Personal one: its copy goes to the Personal list
+        self.sync()
+        [key] = list(self.links())
+        self.put('M-1', task('mine', title='Pick up the kids at five'))  # the owner's own, in The Machine's Personal list
+        self.lists['W'] = {'title': task_sync.PLACES['work'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'machine_list_id': 'W'}, [])
+        self.put('W', task('theirs', title='Pick up the kids at five'))  # the same words, in the Work list: Work
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(self.meta('mine')['side'], 'personal')
+        self.assertEqual(json.loads(self.card('mine')['account_ids']), ['gmail-1'])
+        self.assertEqual(json.loads(self.card('theirs')['account_ids']), ['work-mail'])
+        self.assertTrue(self.meta(key)['machine'])  # its own copy, read back: never an owner task, and its to-do stays put
+        self.assertEqual(self.card(key)['id'], sid)
+        self.assertEqual(self.card_by_id(sid)['account_ids'], json.dumps(['gmail-1']))
+
     def test_a_renamed_machine_list_is_still_its_own_and_never_renamed_back(self):
         self.new_todo('First one')
         self.sync()

@@ -8,7 +8,7 @@ site: Sign in with Microsoft, More sources, Remove
 ---
 ## Move your tasks
 
-Connect Microsoft To Do to bring in the open tasks from your own lists. You don't need to export them first. Their titles and due dates come with them. Shared lists stay out. Recently completed tasks are kept for context and don't become to-dos.
+Connect Microsoft To Do to bring in the open tasks from your own lists. You don't need to export them first. Their titles and due dates come with them. Shared lists stay out. Each task goes to Work or Personal by what it's about, like a to-do you add. A task you put in **Work - The Machine** or **Personal - The Machine** goes to that side. Recently completed tasks are kept for context and don't become to-dos.
 
 Large lists may take a few passes. **Activity** shows how many to-dos came in when the import is done. After that, new tasks and tasks due today or recently overdue come in as they matter. A flagged email links back to Outlook. If the same conversation already has an open to-do from your connected Outlook mailbox, the task joins it.
 
@@ -36,7 +36,7 @@ To stop this, turn off **Add and close tasks** under **Details**. Your tasks sti
 
 ## Connect it
 
-In **Connections**, press **+ Add**, choose Microsoft To Do, then **Sign in with Microsoft** and allow access. You can use a personal, work, or school account. On a hosted Machine, you can also find it under **More sources** on the setup page. If you run The Machine yourself, pair it with your account first.
+In **Connections**, press **+ Add**, choose Microsoft To Do, then **Sign in with Microsoft** and allow access. You can use a personal, work, or school account. It doesn't ask Work or Personal: its card shows **Work and personal**. On a hosted Machine, you can also find it under **More sources** on the setup page. If you run The Machine yourself, pair it with your account first.
 
 ## Remove it
 

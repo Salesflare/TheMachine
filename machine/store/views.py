@@ -84,6 +84,7 @@ import skills
 from sources import CALENDAR_SERVICES, MAIL_SERVICES, short_outage
 import still_needed
 from timeutil import local_tz, now
+import task_sync
 import todo_areas
 import todo_org
 import whatsapp_images
@@ -1135,6 +1136,7 @@ class ViewsStore(ConversationStore):
             out.append({'sync_activity':activity,'last_failure':dict(last_failure) if last_failure else None,
                         'failures_24h':failures_24h,'id': account['id'], 'email': account.get('email', ''), 'boundary': account['boundary'],
                         'boundary_by': account.get('boundary_by'),
+                        **({'both': True} if account.get('service') in task_sync.SERVICES else {}),  # Work and Personal alike
                         'service': account.get('service', 'gmail'),
                         **({'last': True} if groups.last(account.get('service', 'gmail')) else {}),  # a catch-all: after the others
                         'group': source_group(account.get('service', 'gmail')),  # its + Add group, which picks its tab

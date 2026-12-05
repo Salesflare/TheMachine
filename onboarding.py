@@ -325,7 +325,7 @@ def catalog(config):
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
                       'connected': have.get(service, 0), 'broker': service in brokered or bool(setup.get('broker')),
-                      'form': web_form(config, service), **({'last': True} if groups.last(service) else {}),
+                      'form': web_form(config, service), **({'last': True} if groups.last(service) else {}), **({'both': True} if service in BOTH else {}),
                       **({'account_page': setup['account_page']} if isinstance(setup.get('account_page'), str) else {})})
     return found
 
@@ -352,7 +352,7 @@ WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'im
 WEB_SECRETS = {'slack': 'Maton API key', 'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
 TERMINAL_NOTE = re.compile(r'\b(?:openclaw|gh auth|assistant connect|wacli)\b|config\.json')  # setup-file notes stay in the terminal
-NO_SCOPE = service_registry.of(flag='no_scope')  # no Work or Personal question (machine/services.py)
+NO_SCOPE, BOTH = service_registry.of(flag='no_scope'), service_registry.of(flag='both')  # no Work or Personal question; task apps (machine/services.py)
 
 
 def web_form(config, service):
@@ -1042,8 +1042,8 @@ def new_account(config, service, account_id=None, ui=None):
         if service in ('whatsapp', 'telegram', 'signal') and getattr(ui, 'marks', False):
             account['boundary'] = ask_boundary(ui, account['boundary'])
             mark(account, ui)
-    elif setup_of(service).get('boundary') == 'workspace':
-        account['boundary'] = 'work'  # its check names the company after the workspace it connects (work:<name>)
+    elif service in BOTH or setup_of(service).get('boundary') == 'workspace':  # a task app: Work and Personal alike (task_sync.py)
+        account['boundary'] = (options[0] if options else 'personal:me') if service in BOTH else 'work'  # an area the owner has; a workspace: named by its check
     elif same or options:
         # Work (which company) or personal: the owner's own choice, which a Work Fleet's removal follows
         choice = ui.choose('Which part of your life is this account', [(b, scope_label(b)) for b in options]
@@ -2226,7 +2226,7 @@ def connect(config_path, name, ui, account_id=None, restart=True):
         raise
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
-    if not existing and getattr(ui, 'guess', False) and account.get('email'):
+    if not existing and getattr(ui, 'guess', False) and account.get('email') and service not in BOTH:  # a task app: Work and Personal alike
         boundary, by = guess_boundary(config, account['email'], account, getattr(ui, 'team_domains', ()), account.get('tenant_id'))
         if boundary:
             account['boundary'], account['boundary_by'] = boundary, by
@@ -2441,7 +2441,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
                 account = new_account(config, service, ui=AnswersUI({'part of your life': boundary, 'company': boundary, 'sign-in': email,
                                                                      'address': email}))
                 account['boundary'] = boundary
-                account['boundary_by'] = 'guess'  # guessed from the address; Work or Personal stays the owner's to set
+                account.update({} if service in BOTH else {'boundary_by': 'guess'})  # guessed from the address (a task app: nothing to set)
                 if doubt:
                     account['scope_check'] = True
             account = {**account, 'email': email, 'transport': 'broker'}

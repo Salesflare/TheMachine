@@ -49,6 +49,7 @@ import grant_history
 import kept_lessons
 import portable
 import sources
+import task_sync
 import timeutil
 from machine.store import entities, review_whys
 
@@ -97,7 +98,7 @@ def matching(config, domains=(), companies=()):
     """The accounts to remove: [(account, why)], why 'marked', 'address' or 'boundary'. The owner's own marking comes
     first: one they marked Work for this company goes, one they marked Personal (or another company) stays, whatever
     its address. Unmarked: an account at the company's domains goes; one in the company's boundary goes when it has no
-    address elsewhere (someone's personal Gmail filed under work stays)."""
+    address elsewhere (someone's personal Gmail filed under work stays). A task app goes only by its address."""
     domains = _clean_domains(domains)
     names = {_norm(c) for c in companies or [] if _norm(c)} | {_norm(d.split('.')[0]) for d in domains}
     names.discard('')
@@ -110,7 +111,10 @@ def matching(config, domains=(), companies=()):
                    and _named(str(a['boundary']).split(':', 1)[1], names)}
     out = []
     for a in accounts:
-        if marked(a):
+        if a.get('service') in task_sync.SERVICES:
+            if a in at_company:  # a task app holds Personal tasks too: it goes only when it is the company's own sign-in
+                out.append((a, 'address'))
+        elif marked(a):
             if str(a.get('boundary') or '') in boundaries:
                 out.append((a, 'marked'))
         elif a in at_company:

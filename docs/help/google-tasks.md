@@ -8,7 +8,7 @@ site: Sign in with Google
 ---
 ## Move your tasks
 
-Connect Google Tasks to bring in the open tasks from your lists. Their titles and due dates come with them. Recently completed tasks are kept for context and don't become to-dos.
+Connect Google Tasks to bring in the open tasks from your lists. Their titles and due dates come with them. Each task goes to Work or Personal by what it's about, like a to-do you add. A task you put in **Work - The Machine** or **Personal - The Machine** goes to that side, and its card shows **Work and personal**. Recently completed tasks are kept for context and don't become to-dos.
 
 Large lists may take a few passes. **Activity** shows how many to-dos came in when the import is done. After that, new tasks and tasks due today or recently overdue come in as they matter. A task you made from a Gmail message links back to it. If that conversation already has an open to-do from the same Gmail address, the task joins it.
 

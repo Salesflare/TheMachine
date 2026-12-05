@@ -373,12 +373,24 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(self.store.follow_tasks()['closed'], 1)
         self.assertEqual(self.card(other)['status'], 'completed')
 
-    def test_a_task_comes_in_in_its_connections_own_area(self):
-        self.config['accounts'].insert(0, {'id': 'work-mail', 'service': 'gmail', 'boundary': 'work:example.test'})
+    def test_a_task_goes_to_work_or_personal_by_what_it_says_or_by_the_list_of_the_machines_it_is_in(self):
+        # Todoist holds Work and Personal alike: its own Work setting chooses nothing
+        self.account.update(boundary='work:Example', boundary_by='owner')
+        self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'},
+                                       {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}]
+        self.api.projects.append(PROJECTS[3])  # Personal - The Machine
+        self.api.items['t10'] = item('t10', 'Ask anna@example.test for the deck', due='2026-12-04')
+        self.api.items['t11'] = item('t11', 'Send anna@example.test the invoice', 'p-machine', due='2026-12-04')  # put there by the owner
         self.sync()
         self.app.task_sync_step()
-        card = self.card(self.todos()['t2']['id'])
-        self.assertEqual(json.loads(card['account_ids']), [self.account['id']])
+        accounts = lambda tid: json.loads(self.card(self.todos()[tid]['id'])['account_ids'])
+        self.assertEqual(accounts('t10'), ['work-mail'])  # its words name the company
+        self.assertEqual(accounts('t11'), ['home'])  # in The Machine's Personal project: Personal, whatever it says
+        from machine.store.decisions import owner_area_open
+        with self.store.connect() as db:  # "Renew passport" points nowhere: the review places it by meaning, as a New to-do
+            self.assertTrue(owner_area_open(db, self.todos()['t2']['id']))
+        self.assertIn('t6', self.api.items)
+        self.assertNotIn('t6', self.todos())  # The Machine's own copy (its label) never comes in
 
     def test_a_send_on_its_way_holds_the_close(self):
         self.sync()
@@ -677,7 +689,7 @@ class TodoistTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(task_sync.to_copy(db, 'todoist', accounts), [sid])
             task_sync.reserve(db, 'todoist', 'todoist', sid)
-        accounts.append({'service': 'ms_todo', 'id': 'ms-todo', 'boundary': 'work:Example'})  # a work one turned on
+        accounts.insert(0, {'service': 'ms_todo', 'id': 'ms-todo', 'boundary': 'work:Example'})  # one before it turned on
         with self.store.connect() as db:
             self.assertEqual([link['suggestion_id'] for link in task_sync.pending(db, 'todoist', 'todoist', accounts)], [sid])  # kept here
             self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [sid])  # and one there too
@@ -705,6 +717,12 @@ class TodoistTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [])
             self.assertEqual(task_sync.to_copy(db, 'g-tasks', accounts), [sid])
+
+    def test_every_task_app_is_work_and_personal_alike_on_its_card(self):
+        from machine import names, services
+        self.assertEqual(set(services.of(flag='both')), set(task_sync.SERVICES))
+        self.assertEqual(names.account_card({**self.account, 'boundary': 'work:Example', 'email': 'me@example.test'})['card_subtitle'],
+                         'Work and personal')
 
     def test_every_open_to_do_gets_a_copy_a_few_at_a_pass(self):
         made = [self.new_todo(f'Old thing {n}') for n in range(task_sync.COPY_MAX + 3)]

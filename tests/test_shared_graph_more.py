@@ -347,6 +347,14 @@ class SharedGraphMore(base.SharedGraph):
         self.rounds()
         self.assertNotIn(BODY, self.received(self.mem))
 
+    def test_a_task_app_is_never_shared_even_set_to_work_at_the_company(self):
+        # it holds Personal tasks too (task_sync.py): like a personal connection, no switch and never on
+        self.own.config['accounts'] += [{'id': 'tasks', 'email': 'own1@acme.example', 'service': 'google_tasks', 'boundary': 'work:Acme'}]
+        conns = {c['id']: c for c in self.own.sharing()[0]['connections']}
+        self.assertEqual((conns['tasks']['on'], conns['tasks']['personal'], conns['work']['on']), (False, True, True))
+        with self.assertRaisesRegex(ValueError, 'Personal connections are never shared'):
+            self.own.graph_connection(FLEET, 'tasks', True)
+
     def test_a_connection_replaced_by_a_new_one_to_the_same_place_is_listed_once(self):
         # Intercom reconnected: the old account stays in the config, retired into the new one; What's shared lists one
         self.olive_mail()

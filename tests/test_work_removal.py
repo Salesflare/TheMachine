@@ -51,6 +51,16 @@ class Matching(unittest.TestCase):
         self.assertEqual({a['id'] for a, _ in work_removal.matching({'accounts': renamed}, ['acme.com'], ['Acme Inc'])}, {'hq', 'hq-slack'})
 
 
+    def test_a_task_app_goes_only_as_the_companys_own_sign_in(self):
+        # it holds Personal tasks too: being set or marked Work for the company is not enough
+        accounts = [dict(a) for a in ACCOUNTS] + [
+            {'id': 'todoist', 'service': 'todoist', 'boundary': 'work:Acme', 'boundary_by': 'owner'},
+            {'id': 'tasks', 'service': 'google_tasks', 'email': 'alex@gmail.com', 'boundary': 'work:Acme'},
+            {'id': 'acme-tasks', 'service': 'ms_todo', 'email': 'alex@acme.com', 'boundary': 'personal:me'}]
+        found = {a['id']: why for a, why in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
+        self.assertEqual(found, {'acme-gmail': 'address', 'acme-calendar': 'address', 'acme-intercom': 'boundary', 'acme-tasks': 'address'})
+
+
 class Removal(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
