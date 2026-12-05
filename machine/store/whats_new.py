@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'obsidian-sync-edits', 'date': '2026-12-05', 'weight': 1, 'title': 'Obsidian notes written in a folder too',
+     'text': 'With Can do things on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
     {'id': 'obsidian-edits', 'date': '2026-12-05', 'weight': 2, 'title': 'Your Machine can write in Obsidian',
      'text': 'Turn on Can do things on Obsidian, and a to-do can tick off a task in its note or add a new note. Each waits for your OK.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},

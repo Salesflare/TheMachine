@@ -3,10 +3,12 @@ app (machine/sources/obsidian.py), both a vault folder the Machine reads itself,
 (desktop/src/vault.rs) and the same plan(), events and manifest.
 
 - 'obsidian-folder', a self-hosted Machine only: a vault already on this computer, kept current by Obsidian itself or by
-  the owner's own sync. Read where it is; nothing here writes, moves or deletes a file in it.
+  the owner's own sync. Read where it is; the reader never writes, moves or deletes a file in it.
 - 'obsidian-sync': Obsidian Sync through Obsidian Headless (https://obsidian.md/help/sync/headless). Each read runs one
-  `ob sync` first (no process of its own between reads), in pull-only mode, into an empty folder of its own, so
-  nothing the Machine has goes back to the vault and no file of the owner's is replaced. Its sign-in and the vault's keys stay in Obsidian Headless's own store on the Machine (files only this
+  `ob sync` first (no process of its own between reads), set up pull-only in an empty folder of its own, so no file of
+  the owner's is replaced. With Can do things on, a setup the owner made and set to upload (taken in place, below)
+  gets the notes the owner approved, written before the read (obsidian_writes.write_here), and one more `ob sync` sends
+  them up. The Machine never changes a setup's mode. Its sign-in and the vault's keys stay in Obsidian Headless's own store on the Machine (files only this
   user reads), typed once in setup and never logged: the password and the vault's encryption password go to `ob` on
   its stdin, never on its command line. A folder that already syncs with another `ob` setup is taken in place, as
   that setup is (its mode too; never unlinked here): setup says to stop that other sync first (two syncs on one folder
@@ -99,11 +101,15 @@ def sync(store, config, account):
     """One read: for Sync an `ob sync` first, then what differs from the manifest goes in as the desktop app's batches
     do (obsidian.plan, commit_page with the manifest)."""
     from sources import SourceError
-    if account.get('transport') == SYNC:
-        pull(config, account)
     root = folder_of(account)
     if not str(account.get('path') or '') or not root.is_dir():
         raise SourceError('obsidian_folder_missing')
+    if account.get('transport') == SYNC:
+        pull(config, account)
+    import obsidian_writes  # noqa: PLC0415
+    wrote = obsidian_writes.write_here(store, config, account, root)
+    if wrote and account.get('transport') == SYNC:
+        pull(config, account)  # sends them up
     found, whole = scan(root, left_out('\n'.join(account.get('skip') or [])))
     with store.connect() as db:
         have = dict(db.execute('SELECT key,hash FROM obsidian_notes WHERE account_id=?', (account['id'],)).fetchall())
@@ -112,7 +118,7 @@ def sync(store, config, account):
     for path, file, mtime, size, fresh in found:
         key = obsidian.key_of(path)
         cached = hashes.get(path)
-        if fresh or (cached and cached[:2] == (mtime, size) and cached[2] == have.get(key)):
+        if (fresh and path not in wrote) or (cached and cached[:2] == (mtime, size) and cached[2] == have.get(key)):
             continue
         if len(ops) >= READ_MAX:
             more = True
@@ -210,6 +216,15 @@ def pull(config, account):
     if code:
         raise SourceError('obsidian_sync_busy' if 'already running' in out else 'obsidian_signed_out' if 'login' in out
                           else 'obsidian_sync_failed')
+
+
+def uploads(config, account):
+    """Whether what the Machine writes in this Sync vault goes up: a setup the owner made (taken in place) set to
+    bidirectional. Only read: the Machine never changes a setup's mode."""
+    try:
+        return bool(account.get('adopted')) and (existing(config, folder_of(account)) or {}).get('syncMode') == 'bidirectional'
+    except RuntimeError:
+        return False
 
 
 def existing(config, path):

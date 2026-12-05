@@ -1,19 +1,24 @@
 """Writes to Obsidian notes after the owner's OK (obsidian_writes.py, doc_writes.py): off until Can do things is turned
 on, an edit only to a note of the to-do and only onto the version approved, a new note in the vault's The Machine
-folder, the desktop app handed exactly the approved text, and the outcome read from what the app sends back."""
+folder, the desktop app handed exactly the approved text, and the outcome read from what the app sends back; a folder
+on the Machine and Obsidian Sync written by the Machine's own read, Sync only when it uploads."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import abilities
 import doc_writes
 import machine.main as machine_main
 import obsidian_writes
 from machine.sources import connectors
+from machine.owner_error import OwnerError
 from machine.sources import obsidian as ob
+from machine.sources import obsidian_local as local
 
 NOW_MS = int(time.time() * 1000)
 PLAN = '# Plan\n- [ ] Call Avery\n- [ ] Book the hall\n'
@@ -64,8 +69,8 @@ class Writes(unittest.TestCase):
         self.assertEqual(obsidian_writes.writes_on(self.config, self.account), {'create', 'edit'})
         self.assertEqual(doc_writes.targets(self.config, self.docs, connectors.CONNECTOR_HELPERS)['obsidian']['provider'], 'obsidian')
         self.assertEqual(abilities.check(self.account, {'signals': True, 'actions': False})['actions'], False)
-        for transport in ('obsidian-folder', 'obsidian-sync'):  # read only for now: no Can do things at all
-            self.assertEqual(abilities.capable({**self.account, 'transport': transport, 'actions': True}), {'signals'})
+        for transport, adopted, on in (('obsidian-folder', False, True), ('obsidian-sync', True, True), ('obsidian-sync', False, False)):
+            self.assertEqual(abilities.actions_on({**self.account, 'transport': transport, 'adopted': adopted, 'actions': True}), on)
         shared = {**self.account, 'shared': True}
         self.assertEqual(obsidian_writes.writes_on(self.config, shared), set())
 
@@ -143,13 +148,142 @@ class Writes(unittest.TestCase):
 
     def queue(self, action):
         """The approved write as action_runs leaves it while its outcome is open."""
-        job = 'job-' + str(len(action))
         with self.store.connect() as db:
+            job = 'job-' + str(db.execute('SELECT COUNT(*) FROM action_jobs').fetchone()[0])
             row = {r[1]: 0 if 'INT' in r[2].upper() else '' for r in db.execute('PRAGMA table_info(action_jobs)') if r[3] and r[4] is None}
-            row.update(id=job, suggestion_id='s1', status='uncertain', payload=json.dumps(action), created_at='2026-12-05T10:00:00+00:00')
+            row.update(id=job, suggestion_id='s-' + job, status='uncertain', payload=json.dumps(action), created_at='2026-12-05T10:00:00+00:00')
             db.execute(f"INSERT INTO action_jobs({','.join(row)}) VALUES({','.join('?' * len(row))})", list(row.values()))
         return job
 
+
+class Here(unittest.TestCase):
+    """A folder on the Machine, and Obsidian Sync: the Machine's own read writes what the owner approved."""
+    approved, queue = Writes.approved, Writes.queue
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / 'Notes'
+        self.root.mkdir()
+        (self.root / 'Plan.md').write_text(PLAN)
+        old = time.time() - 3600
+        os.utime(self.root / 'Plan.md', (old, old))
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+        self.account = {**ob.new_account({}, 'Notes', local.FOLDER), 'path': str(self.root), 'actions': True}
+        self.config = {'database': str(self.store.path), 'accounts': [self.account]}
+        obsidian_writes._STORES[str(self.store.path)] = self.store
+        self.addCleanup(obsidian_writes._STORES.clear)
+        local._HASHES.clear()
+        self.read()
+        self.docs = connectors.load_connector('docs')
+        self.transport = doc_writes.DocWriteTransport(self.config, self.docs, connectors.CONNECTOR_HELPERS)
+
+    def read(self):
+        return local.sync(self.store, self.config, self.account)
+
+    def test_a_folder_gets_the_edit_and_the_new_note_at_the_next_read(self):
+        edit = self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'find': '- [ ] Call Avery', 'replace': '- [x] Call Avery'}]})
+        made = self.approved({'kind': 'doc_write', 'op': 'create', 'account_id': 'obsidian', 'title': 'Agenda', 'body': 'Hall'})
+        self.assertEqual(doc_writes.unclear(edit), obsidian_writes.WAITING_HERE)
+        self.queue(edit)
+        self.queue(made)
+        (self.root / 'Plan.md').chmod(0o600)
+        self.read()
+        self.assertEqual((self.root / 'Plan.md').read_text(), PLAN.replace('- [ ] Call Avery', '- [x] Call Avery'))
+        self.assertEqual((self.root / 'Plan.md').stat().st_mode & 0o777, 0o600)  # as it was
+        self.assertEqual((self.root / 'The Machine/Agenda.md').read_text(), 'Hall\n')
+        self.assertEqual(self.transport.reconcile(edit, {}), {'message_id': 'docwrite:Plan.md'})  # read back at once
+        self.assertEqual(self.transport.reconcile(made, {}), {'message_id': 'docwrite:The Machine/Agenda.md'})
+        self.assertFalse([f for f in self.root.rglob('.*')])  # no temp file left
+
+    def test_a_note_changed_first_or_a_file_in_the_way_is_left(self):
+        edit = self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'append': 'More'}]})
+        made = self.approved({'kind': 'doc_write', 'op': 'create', 'account_id': 'obsidian', 'title': 'Agenda', 'body': 'Hall'})
+        self.queue(edit)
+        self.queue(made)
+        (self.root / 'Plan.md').write_text(PLAN + 'typed meanwhile\n')
+        (self.root / 'The Machine').mkdir()
+        (self.root / 'The Machine/Agenda.md').write_text('mine\n')
+        old = time.time() - 3600
+        for file in (self.root / 'Plan.md', self.root / 'The Machine/Agenda.md'):
+            os.utime(file, (old, old))
+        self.read()
+        self.assertEqual((self.root / 'Plan.md').read_text(), PLAN + 'typed meanwhile\n')
+        self.assertEqual((self.root / 'The Machine/Agenda.md').read_text(), 'mine\n')
+        self.assertEqual(self.transport.reconcile(edit, {}), {'rejected': 409})
+        self.assertEqual(self.transport.reconcile(made, {}), {'rejected': 409})
+
+    def test_only_inside_its_folder_and_never_through_a_link(self):
+        outside = self.root.parent / 'Outside'
+        outside.mkdir()
+        os.symlink(outside, self.root / 'The Machine')
+        text = 'x\n'
+        item = {'path': 'The Machine/Agenda.md', 'base': None, 'text': text, 'hash': obsidian_writes.hash_of(text)}
+        self.assertFalse(obsidian_writes.write_file(self.root, item))
+        for path in ('Plan.md', 'Projects/New.md', 'The Machine/../Plan.md', '../Outside/x.md', '.obsidian/x.md'):
+            self.assertFalse(obsidian_writes.write_file(self.root, {**item, 'path': path}), path)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertEqual((self.root / 'Plan.md').read_text(), PLAN)
+
+    def sync_account(self, mode, adopted=False):
+        self.account.update(transport=local.SYNC, adopted=adopted)
+        calls = []
+
+        def run(config, *args, stdin='', timeout=120, install=True):
+            calls.append(args)
+            if args[0] == 'sync-status':
+                return 0, json.dumps({'syncMode': mode[0]})
+            if args[0] == 'sync-config':
+                mode[0] = args[-1]
+            return 0, ''
+        return calls, run
+
+    def test_only_the_owners_own_sync_that_uploads_is_written_and_sent_up(self):
+        mode = ['bidirectional']
+        calls, run = self.sync_account(mode, adopted=True)
+        with mock.patch.object(local, 'ob', run):
+            edit = self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'append': 'More'}]})
+            self.queue(edit)
+            del calls[:]
+            self.read()
+        self.assertIn('More', (self.root / 'Plan.md').read_text())
+        self.assertEqual([c[0] for c in calls], ['sync', 'sync-status', 'sync'])  # pull, it uploads, the write sent up
+        self.assertEqual(self.transport.reconcile(edit, {}), {'message_id': 'docwrite:Plan.md'})
+
+    def test_a_sync_the_machine_set_up_only_downloads_and_has_no_can_do_things(self):
+        mode = ['bidirectional']
+        calls, run = self.sync_account(mode)  # even one that uploads: its local copy is the Machine's alone
+        self.assertEqual(abilities.capable(self.account), {'signals'})
+        self.assertEqual(obsidian_writes.writes_on(self.config, self.account), set())
+        with mock.patch.object(local, 'ob', run):
+            self.read()
+        self.assertNotIn('sync-config', [c[0] for c in calls])  # the Machine never changes a mode
+
+    def test_a_download_only_sync_of_the_owners_is_never_written_or_changed(self):
+        mode = ['pull-only']
+        calls, run = self.sync_account(mode, adopted=True)
+        with mock.patch.object(local, 'ob', run):
+            with self.assertRaises(OwnerError) as said:
+                self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'append': 'More'}]})
+            self.assertEqual(str(said.exception), obsidian_writes.DOWNLOAD_ONLY)
+            mode[0] = 'bidirectional'
+            edit = self.approved({'kind': 'doc_write', 'op': 'edit', 'file_id': 'Plan.md', 'changes': [{'append': 'More'}]})
+            self.queue(edit)
+            mode[0] = 'mirror-remote'  # set back to download only since: left
+            self.read()
+        self.assertEqual((self.root / 'Plan.md').read_text(), PLAN)
+        self.assertNotIn('sync-config', [c[0] for c in calls])
+
+    def test_no_write_into_an_empty_folder_or_one_left_out(self):
+        made = self.approved({'kind': 'doc_write', 'op': 'create', 'account_id': 'obsidian', 'title': 'Agenda', 'body': 'Hall'})
+        self.queue(made)
+        empty = self.root.parent / 'unmounted'
+        empty.mkdir()  # a drive not mounted leaves its folder empty
+        self.assertEqual(obsidian_writes.write_here(self.store, self.config, self.account, empty), [])
+        self.assertEqual(list(empty.iterdir()), [])
+        self.account['skip'] = ['The Machine']  # never read back: it would wait forever
+        self.read()
+        self.assertFalse((self.root / 'The Machine').exists())
 
 if __name__ == '__main__':
     unittest.main()

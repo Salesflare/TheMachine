@@ -660,10 +660,10 @@ NOUN = {'notion': 'page', 'obsidian': 'note'}
 
 
 def unclear(action):
-    """The to-do's line while a write's outcome is open: an Obsidian note waits for the desktop app to write it."""
+    """The to-do's line while a write's outcome is open: an Obsidian note waits for whoever reads the vault."""
     if action.get('provider') == 'obsidian':
         import obsidian_writes  # noqa: PLC0415
-        return obsidian_writes.WAITING
+        return obsidian_writes.waiting(action)
     return UNCLEAR
 
 
