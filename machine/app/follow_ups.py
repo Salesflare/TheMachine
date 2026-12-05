@@ -16,7 +16,7 @@ import follow_ups
 import graph
 import i18n
 from machine.config import WORKSPACE
-from machine.store import action_outcomes
+from machine.store import action_outcomes, ahead_budget
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail
 from machine.store import decision_rows
@@ -25,6 +25,7 @@ from machine.store.review import own_message
 from machine.text import _address
 import memory_use
 import model_budget
+import models
 import next_actions
 import own_addresses
 import skills
@@ -206,6 +207,15 @@ class FollowUpsApp:
         if limited:
             return limited
         return model_budget.follow_up_pause(self.paced_usage(), time.time(), late)
+
+    def follow_up_included_room(self, db):
+        """Follow-ups that may start drafting today on Included AI: its month's room for drafts (App.ahead_per_day),
+        less the drafts ahead and follow-ups started in 24 hours (they run on the same drafts model). PER_DAY elsewhere.
+        db: the step's open transaction, so its own new ones count."""
+        if not models.included(self.config):
+            return follow_ups.PER_DAY
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
+        return self.ahead_per_day()[0] - ahead_budget.drafts_since(db, since)
 
     def bounce_step(self):
         """Every five minutes, before follow-ups: reads newly collected mail for delivery reports (the first time, the
@@ -421,7 +431,8 @@ class FollowUpsApp:
                                 'AND p.suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards)').fetchone()[0]
             drafting = db.execute("SELECT count(*) FROM preparations p JOIN follow_up_cards f ON f.suggestion_id=p.suggestion_id "
                                   "WHERE p.status IN ('queued','starting','running')").fetchone()[0]
-            room = min(limit, follow_ups.DRAFTING - drafting, follow_ups.PER_DAY - follow_ups.drafted_today(db, now()))
+            room = min(limit, follow_ups.DRAFTING - drafting, follow_ups.PER_DAY - follow_ups.drafted_today(db, now()),
+                       self.follow_up_included_room(db))
             if others or room <= 0 or self.follow_up_pause(late=due[0]['late']):
                 return {'drafted': 0, 'waiting': len(due)}
             for item in due[:room]:
