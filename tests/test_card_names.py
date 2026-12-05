@@ -191,6 +191,21 @@ class ScopePicker(unittest.TestCase):
         for service in ('gmail', 'calendar', 'obsidian', 'whatsapp'):
             self.assertEqual([b for b in onboarding.boundaries(config, service) if b.startswith('personal')], ['personal:me'])
 
+    def test_personal_picked_in_setup_suggests_the_personal_address_also_on_an_older_boundary(self):
+        class Picks:  # the terminal's setup: Personal for the new calendar
+            interactive, marks = True, True
+            def choose(self, prompt, options):
+                return 'personal:me'
+            def ask(self, prompt, default=''):
+                return default
+            def say(self, *_):
+                pass
+        gog = {'service': 'gmail', 'transport': 'gog', 'client': 'default'}
+        config = {'database': '/nonexistent/machine.sqlite', 'credentials': {'gog-password': 'x'}, 'accounts': [{**gog, 'id': 'w', 'email': 'sam@acme.example', 'boundary': 'work:Acme'},
+                               {**gog, 'id': 'h', 'email': 'sam@home.example', 'boundary': 'personal:home'}]}
+        account = onboarding.new_account(config, 'calendar', ui=Picks())
+        self.assertEqual((account['boundary'], account['email']), ('personal:me', 'sam@home.example'))
+
 
 class NeverTheSame(unittest.TestCase):
     def assertApart(self, cards):

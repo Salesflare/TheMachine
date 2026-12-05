@@ -1004,6 +1004,12 @@ def boundaries(config, service):
     return list(dict.fromkeys('personal:me' if b.startswith('personal:') else b for b in ordered))
 
 
+def same_boundary(one, other):
+    """The same company, or both Personal: an older personal:<kind> is Personal too (boundaries)."""
+    one, other = str(one or ''), str(other or '')
+    return one == other or (one.startswith('personal:') and other.startswith('personal:'))
+
+
 def mark(account, ui):
     """Work or personal as the owner answered it: their own marking (boundary_by), unless nobody was asked (a terminal
     without input, or a form that left it to a guess: ui.marks false)."""
@@ -1072,7 +1078,7 @@ def new_account(config, service, account_id=None, ui=None):
         account['id'], number = f'{base}-{number}', number + 1
     if account.get('email') == PLACEHOLDERS['email']:
         emails = [a['email'] for a in config.get('accounts', []) if a.get('email') and a['email'] != PLACEHOLDERS['email']]
-        nearby = [e for e in emails if any(a.get('email') == e and a.get('boundary') == account.get('boundary') for a in config['accounts'])]
+        nearby = [e for e in emails if any(a.get('email') == e and same_boundary(a.get('boundary'), account.get('boundary')) for a in config['accounts'])]
         if nearby or emails:
             account['email'] = (nearby or emails)[0]
             if 'owner_emails' in account:
@@ -1193,7 +1199,7 @@ def step_google(config, account, ui):
     known = gog_accounts(gog)
     own = account.get('email') if account.get('email') not in (None, '', PLACEHOLDERS['email']) else ''
     used = {str(a.get('email', '')).lower() for a in siblings(config, account.get('service', 'gmail')) if a['id'] != account['id']}
-    nearby = [a['email'] for a in config.get('accounts', []) if a.get('transport') == 'gog' and a.get('boundary') == account.get('boundary')
+    nearby = [a['email'] for a in config.get('accounts', []) if a.get('transport') == 'gog' and same_boundary(a.get('boundary'), account.get('boundary'))
               and a['id'] != account['id'] and a.get('email') not in (None, PLACEHOLDERS['email'])]
     unused = [e for e, _ in known if e.lower() not in used]
     email = own if own and getattr(ui, 'reconnect', False) else \
