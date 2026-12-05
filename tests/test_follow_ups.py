@@ -416,14 +416,15 @@ class FollowUps(unittest.TestCase):
         self.assertEqual({p['follow_up']['state'] for p in boards[0]['projects']}, {'open'})
 
     def test_on_included_ai_follow_ups_keep_to_the_months_room_for_drafts(self):
-        # Included AI paces drafts by what is left of its month (App.ahead_per_day): follow-ups run on the same drafts
-        # model, so they start only within that room, counted with the drafts ahead started in 24 hours
+        # Included AI paces drafts by what is left of its month (App.included_per_day): follow-ups run on the same drafts
+        # model, so they start only within that room, counted with the drafts ahead started in 24 hours, also with
+        # drafts ahead off
         self.turn_on()
-        app = self.app()
-        app.ahead_per_day = lambda: (0, 'included_budget')
+        app = self.app(prepare_ahead=False)
+        app.included_per_day = lambda: 0
         with patch.object(models, 'included', return_value=True):
             self.assertEqual(app.follow_up_step(), {'drafted': 0, 'waiting': 2})  # no room this month: none drafted
-            app.ahead_per_day = lambda: (1, 'included_budget')
+            app.included_per_day = lambda: 1
             self.assertEqual(app.follow_up_step()['drafted'], 1)
             self.assertEqual(app.follow_up_step()['drafted'], 0)  # the one started today took the room
         self.assertEqual(len(self.cards()), 1)

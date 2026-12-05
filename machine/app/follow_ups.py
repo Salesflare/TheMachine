@@ -209,13 +209,13 @@ class FollowUpsApp:
         return model_budget.follow_up_pause(self.paced_usage(), time.time(), late)
 
     def follow_up_included_room(self, db):
-        """Follow-ups that may start drafting today on Included AI: its month's room for drafts (App.ahead_per_day),
-        less the drafts ahead and follow-ups started in 24 hours (they run on the same drafts model). PER_DAY elsewhere.
-        db: the step's open transaction, so its own new ones count."""
+        """Follow-ups that may start drafting today on Included AI: its month's room for drafts (App.included_per_day,
+        whether or not drafts ahead are on), less the drafts ahead and follow-ups started in 24 hours (they run on the
+        same drafts model). PER_DAY elsewhere. db: the step's open transaction, so its own new ones count."""
         if not models.included(self.config):
             return follow_ups.PER_DAY
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
-        return self.ahead_per_day()[0] - ahead_budget.drafts_since(db, since)
+        return self.included_per_day() - ahead_budget.drafts_since(db, since)
 
     def bounce_step(self):
         """Every five minutes, before follow-ups: reads newly collected mail for delivery reports (the first time, the
