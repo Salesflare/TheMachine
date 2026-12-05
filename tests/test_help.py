@@ -55,6 +55,14 @@ class HelpArticles(unittest.TestCase):
     def test_a_good_article_passes(self):
         self.assertEqual(self.problems(GOOD), [])
 
+    def test_no_article_name_has_an_underscore(self):
+        # the site's help sync and the translator skip such names, so the site could not link them
+        self.assertEqual([p.name for p in (HERE / 'docs' / 'help').rglob('*.md') if '_' in p.name], [])
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, 'ms_todo.md', GOOD.replace('connector:gmail', 'connector:slack'))
+            self.assertIn('docs/help/ms_todo.md: name it with lowercase letters, digits and dashes only (no underscores)',
+                          help_check.check(Path(d)))
+
     def test_text_the_app_no_longer_shows_fails(self):
         self.assertIn('names "Connect it now"', ' '.join(self.problems(GOOD.replace('**Connections**', '**Connect it now**'))))
         self.assertIn('route /no-such-page', ' '.join(self.problems(GOOD + 'Go to `/no-such-page`.\n')))

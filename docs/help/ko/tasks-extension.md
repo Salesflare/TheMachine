@@ -18,7 +18,7 @@ translated: c1d81dfe47bea020
 
 Microsoft To Do에서는 열어 둔 작업에만 버튼이 표시돼요.
 
-연결한 할 일 앱에서 작동해요. [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) 또는 Google Tasks에서 사용할 수 있어요. 내 Machine에 아직 가져오지 않은 작업에는 버튼이 표시되지 않아요. 작업을 추가한 뒤 몇 분 후에 다시 확인해 보세요.
+연결한 할 일 앱에서 작동해요. [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) 또는 Google Tasks에서 사용할 수 있어요. 내 Machine에 아직 가져오지 않은 작업에는 버튼이 표시되지 않아요. 작업을 추가한 뒤 몇 분 후에 다시 확인해 보세요.
 
 ## 읽는 정보
 

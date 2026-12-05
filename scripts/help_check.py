@@ -312,6 +312,8 @@ def check(folder=HELP):
     covered = {}
     for name, (fields, body) in found.items():
         where = f'docs/help/{name}.md'
+        if not re.fullmatch(r'[a-z0-9-]+', name):  # the site's help sync and the translator take only these names
+            problems.append(f'{where}: name it with lowercase letters, digits and dashes only (no underscores)')
         if fields is None:
             problems.append(f'{where}: no front matter')
             continue

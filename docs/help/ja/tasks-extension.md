@@ -18,7 +18,7 @@ translated: c1d81dfe47bea020
 
 Microsoft To Doでは、開いているタスクにボタンが表示されます。
 
-接続したタスクアプリで使えます。[Todoist](todoist.md)、[Microsoft To Do](ms_todo.md)、またはGoogle Tasksに対応しています。Machineにまだ取り込まれていないタスクにはボタンが表示されません。追加してから数分後にもう一度お試しください。
+接続したタスクアプリで使えます。[Todoist](todoist.md)、[Microsoft To Do](ms-todo.md)、またはGoogle Tasksに対応しています。Machineにまだ取り込まれていないタスクにはボタンが表示されません。追加してから数分後にもう一度お試しください。
 
 ## 読み取る情報
 

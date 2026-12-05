@@ -18,7 +18,7 @@ Er wordt niet vanzelf iets verstuurd of gedaan. Je keurt elke stap nog steeds go
 
 In Microsoft To Do verschijnt de knop bij de taak die je hebt geopend.
 
-De extensie werkt met de taakapps die je hebt gekoppeld: [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) of Google Tasks. Bij een taak die je Machine nog niet heeft binnengehaald, verschijnt geen knop. Probeer het een paar minuten nadat je de taak hebt toegevoegd opnieuw.
+De extensie werkt met de taakapps die je hebt gekoppeld: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) of Google Tasks. Bij een taak die je Machine nog niet heeft binnengehaald, verschijnt geen knop. Probeer het een paar minuten nadat je de taak hebt toegevoegd opnieuw.
 
 ## Welke gegevens de extensie leest
 
