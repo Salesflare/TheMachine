@@ -489,7 +489,8 @@ class FleetApp:
         return {'card': card_id, 'channel': channel, 'name': name}
 
     def fleet_save_config(self, change, restart):
-        """A shared connector changed (shared_connectors.py): the same change to config.json, then a restart when asked."""
+        """A shared connector changed (shared_connectors.py): the same change to config.json, then a restart when asked.
+        Not take_accounts: the change is in the running config already, so nothing would look new to it."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')
         import onboarding
@@ -636,7 +637,7 @@ class FleetApp:
 
     def fleet_connect_delivered(self, body):
         """A sign-in sealed for this paired Machine (fleet.py connects_round): connected the way the dashboard's
-        Connections, Add does (onboarding.connect_delivered), then a restart reads it. Only the `connect` command."""
+        Connections, Add does (onboarding.connect_delivered), then the running app reads it. Only the `connect` command."""
         import onboarding
         if not isinstance(body, dict) or body.get('command') != 'connect' or not isinstance(body.get('args'), dict):
             return {'ok': False, 'error': 'Not something this Machine connects this way.'}
@@ -654,7 +655,7 @@ class FleetApp:
                     LOG.warning('connect delivered source=%s failed code=%s', body['args'].get('source'), error.code)
                 return {'ok': False, 'error': error.message, **({'code': error.code} if error.code else {})}
         LOG.info('connect delivered source=%s replies=%s', body['args'].get('source'), result.get('replies'))
-        result['restarting'] = restart_self(3)
+        result['restarting'] = self.take_accounts()[1]  # the running app reads it now (follow_config); else a restart
         return result
 
     def fleet_circles(self):
