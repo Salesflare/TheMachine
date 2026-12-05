@@ -5,14 +5,14 @@
 // Notion (connectors/notion.py): a page is a doc here; done marks a task assigned to the owner done, after their OK.
 const DOC_DO={create:'New doc in {}',edit:'Edit “{}” in {}',done:'Mark “{}” done in {}'},DOC_DID={create:'Created in {}',edit:'Saved in {}',done:'Marked done in {}'};
 const DOC_LABEL={create:'Review and create',edit:'Review changes',done:'Mark done'};
-const docWhere=a=>a.provider==='microsoft'?'Word':a.provider==='notion'?'Notion':a.file_kind==='sheets'?'Google Sheets':a.file_kind?'Google Slides':'Google Docs';
+const docWhere=a=>a.provider==='microsoft'?'Word':a.provider==='notion'?'Notion':a.provider==='obsidian'?'Obsidian':a.file_kind==='sheets'?'Google Sheets':a.file_kind?'Google Slides':'Google Docs';
 // A Sheet or Slides file's edit draws in its lazy part (todos-filewrite.js), once that's in
 const docBusy=a=>a?.file_kind?'Writing the file…':'Writing the doc…';
 // (one function per shape: the html and the plain text never share a return, so text never carries markup)
 const fileWait=()=>(lazyRun('filewrite',render),'');
 const fileWHtml=a=>lazyIn('filewrite')?fileWriteHtml(a):fileWait();
 const fileWText=a=>lazyIn('filewrite')?fileWriteText(a):fileWait();
-const docHead=(a,done)=>done?t(DOC_DID[a.op]||DOC_DID.edit,docWhere(a)):a.op==='create'?t(a.provider==='notion'?'New page in {}':DOC_DO.create,docWhere(a)):t(DOC_DO[a.op]||DOC_DO.edit,a.doc_title||'',docWhere(a));
+const docHead=(a,done)=>done?t(DOC_DID[a.op]||DOC_DID.edit,docWhere(a)):a.op==='create'?t(a.provider==='notion'?'New page in {}':a.provider==='obsidian'?'New note in {}':DOC_DO.create,docWhere(a)):t(DOC_DO[a.op]||DOC_DO.edit,a.doc_title||'',docWhere(a));
 const docDoneText=(a,sent)=>a.file_kind?sentNote(sent,'Changes saved in the file.','Changes saved in the file at {}.'):a.op==='create'?(a.provider==='notion'?sentNote(sent,'Page created.','Page created at {}.'):sentNote(sent,'Doc created.','Doc created at {}.'))
  :a.op==='done'?sentNote(sent,'Marked done in Notion.','Marked done in Notion at {}.'):sentNote(sent,'Changes saved in the doc.','Changes saved in the doc at {}.');
 // New text as the doc gets it: "# " to "### " lines are headings, the rest paragraphs (doc_writes.lines). Google Docs

@@ -1,9 +1,9 @@
 ---
 title: Obsidian
 area: connections
-summary: Your Obsidian notes, read from your vault by The Machine desktop app, through Obsidian Sync, or from a folder on your Machine's computer. Read only.
+summary: Your Obsidian notes, through the desktop app, Obsidian Sync or a folder. With Can do things on, the desktop app writes notes after your OK.
 covers: connector:obsidian
-code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, desktop/src/vault.rs
+code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
 ---
 ## What it reads
@@ -31,7 +31,15 @@ Obsidian is Personal until you switch it to Work on its card. A note about work 
 
 ## What it can do
 
-Nothing in your vault. It only reads it.
+Nothing in your vault until you turn on **Can do things** under Obsidian's **Details** in **Connections**. It is off at first, and only there for a vault the desktop app reads: through Obsidian Sync or a folder, your Machine only reads.
+
+With it on, a to-do can come with a change to one of its own notes, such as ticking off a task, or with a new note. Each one waits for your OK. You see the whole new note, or each changed line before and after.
+
+- A new note goes in a folder called **The Machine** in your vault, never over a note that is there.
+- A change goes in only if the note is still as it was when you approved it. If you changed it since, nothing is written and the to-do says so.
+- The desktop app writes it, the next time it looks at your vault. It never deletes a note.
+
+A note over 40,000 characters can't be changed this way.
 
 ## Connect it
 

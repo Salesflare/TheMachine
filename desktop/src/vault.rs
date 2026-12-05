@@ -1,6 +1,6 @@
 //! Obsidian (machine/sources/obsidian.py on the Machine): an Obsidian vault is a folder of Markdown files on this computer,
-//! so the app reads it here and sends its notes to the Machine it is signed in to. Read only: nothing here writes, moves
-//! or deletes a file in a vault. The person picks the vault in Settings and saves; the Machine makes its account then
+//! so the app reads it here and sends its notes to the Machine it is signed in to. Nothing here writes, moves or deletes
+//! a file in a vault: the notes the owner approved writing go through vault_write.rs alone, right before a look. The person picks the vault in Settings and saves; the Machine makes its account then
 //! (obsidian_connect) with a connection id that every request after it carries, so only this app sends this vault's
 //! notes (another vault gets a new one). Every EVERY the app reads the vault, compares each note's hash with what the
 //! Machine has (obsidian_known) and sends what differs (obsidian_notes): a new or changed note whole, and a note the
@@ -90,7 +90,7 @@ fn skipped(path: &str, skip: &[String]) -> bool {
 }
 
 /// A name the Machine takes as part of a path (obsidian.clean_path): not hidden, no backslash or control character.
-fn plain(name: &str) -> bool {
+pub(crate) fn plain(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('.') && !name.contains('\\') && !name.chars().any(|c| c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}'))
 }
 
@@ -220,8 +220,9 @@ fn known(machine: &Machine, connection: &str) -> Result<HashMap<String, String>,
     }
 }
 
-/// One look at the vault: what differs goes to the Machine. Returns how many operations were sent.
-pub fn round(machine: &Machine, root: &Path, skip: &[String], connection: &str, memory: &mut Memory) -> Result<usize, String> {
+/// One look at the vault: what differs goes to the Machine, and a note just written (vault_write.rs) at once. Returns
+/// how many operations were sent.
+pub fn round(machine: &Machine, root: &Path, skip: &[String], connection: &str, memory: &mut Memory, wrote: &[String]) -> Result<usize, String> {
     let of = (machine.url.clone(), root.to_string_lossy().into_owned(), connection.to_string());
     if memory.of != of {
         *memory = Memory { of, ..Memory::default() };
@@ -238,7 +239,7 @@ pub fn round(machine: &Machine, root: &Path, skip: &[String], connection: &str, 
     let have = memory.known.as_ref().cloned().unwrap_or_default();
     let mut ops = Vec::new();
     let mut sent: Vec<(String, Option<String>)> = Vec::new();
-    for note in found.iter().filter(|n| !n.fresh) {
+    for note in found.iter().filter(|n| !n.fresh || wrote.contains(&n.path)) {
         let key = key_of(&note.path);
         let cached = memory.hashes.get(&note.path).filter(|(m, s, _)| *m == note.mtime_ms && *s == note.size).map(|c| c.2.clone());
         if cached.is_some() && cached.as_ref() == have.get(&key) {
@@ -344,7 +345,8 @@ pub fn start(app: &tauri::AppHandle) {
         };
         if let (Some((vault, skip, connection)), Some(machine)) = (picked, shared.machine()) {
             let mut memory = MEMORY.lock().unwrap().take().unwrap_or_default();
-            match round(&machine, Path::new(&vault), &skip, &connection, &mut memory) {
+            let wrote = crate::vault_write::run(&machine, Path::new(&vault), &connection);
+            match round(&machine, Path::new(&vault), &skip, &connection, &mut memory, &wrote) {
                 Ok(_) => memory.problem = None,
                 Err(why) => memory.problem = Some(why),
             }

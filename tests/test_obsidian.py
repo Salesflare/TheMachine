@@ -186,10 +186,10 @@ class Actions(unittest.TestCase):
             self.send(note('A.md', 'a'))
         self.assertEqual(self.events(), {})
 
-    def test_nothing_writes_to_a_vault(self):
-        # read only: the actions are connect, known and notes, and the desktop app has no write path (vault.rs)
+    def test_only_vault_write_rs_writes_to_a_vault(self):
+        # the reader never writes; the approved writes (obsidian_writes.py) go through vault_write.rs alone
         from machine.app.obsidian import ObsidianApp
-        self.assertEqual(set(ObsidianApp.ACTIONS), {'obsidian_connect', 'obsidian_known', 'obsidian_notes', 'note_find', 'note_read'})
+        self.assertEqual(set(ObsidianApp.ACTIONS), {'obsidian_connect', 'obsidian_known', 'obsidian_notes', 'obsidian_writes', 'note_find', 'note_read'})
         vault_rs = (ROOT / 'desktop/src/vault.rs').read_text().split('#[cfg(test)]\nmod tests')[0]  # its tests make vaults
         for write in ('fs::write', 'File::create', 'remove_file', 'rename(', 'OpenOptions', 'create_dir'):
             self.assertNotIn(write, vault_rs)

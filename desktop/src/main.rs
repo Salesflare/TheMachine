@@ -59,6 +59,7 @@ mod speak;
 mod touched;
 mod updates;
 mod vault;
+mod vault_write;
 #[cfg(windows)]
 mod warm;
 mod webapp;

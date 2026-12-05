@@ -18,12 +18,13 @@ from machine.store.core import checkpoint
 class ObsidianApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'obsidian_connect': 'obsidian_action', 'obsidian_known': 'obsidian_action', 'obsidian_notes': 'obsidian_action',
-               'note_find': 'note_run_action', 'note_read': 'note_run_action'}
+               'obsidian_writes': 'obsidian_action', 'note_find': 'note_run_action', 'note_read': 'note_run_action'}
 
     def obsidian_action(self, name, args, owner_dashboard=False):
         """connect: the account for a vault (made the first time and taken by the running app, no restart; named after
         the vault). known: what the Machine has, a page at a time. notes: a batch of changed and gone notes, stored with
-        the manifest in one transaction. Only from the owner's own signed-in app."""
+        the manifest in one transaction. writes: the notes the owner approved writing, for the app to write
+        (obsidian_writes.py). Only from the owner's own signed-in app."""
         if not owner_dashboard:
             raise OwnerError('Only the owner connects a vault, from The Machine desktop app')
         if name == 'obsidian_connect':
@@ -39,6 +40,9 @@ class ObsidianApp:
                 raise ValueError('Invalid key')
             with self.store.connect() as db:
                 return obsidian.known(db, account['id'], after)
+        if name == 'obsidian_writes':
+            import obsidian_writes
+            return {'writes': obsidian_writes.pending(self.store, self.config, account)}
         now_ms = int(time.time() * 1000)
         try:
             ops, left_out, vault, done = obsidian.parse(args, now_ms)

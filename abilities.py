@@ -20,6 +20,12 @@ SIGNALS, ACTIONS = 'signals', 'actions'
 ABILITIES = (SIGNALS, ACTIONS)
 REPLY_SERVICES = ('slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'x', 'teams')
 DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply to a comment and a write after the owner's OK (doc_writes.py)
+OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its vault's notes, written after their OK)
+
+
+def opt_in(account):
+    """An OPT_IN connection that can write: an Obsidian vault the desktop app reads (a folder or Sync vault only reads)."""
+    return account.get('service') in OPT_IN and account.get('transport', 'obsidian-desktop') == 'obsidian-desktop'
 
 
 def can_act(account):
@@ -31,19 +37,19 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or service == 'linear' or service in task_sync.SERVICES
+                or service in DOC_SERVICES or opt_in(account) or service == 'linear' or service in task_sync.SERVICES
                 or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 
 def switchable(account):
     """The abilities the owner can turn off on this connection's card: none with one ability; with both, both, except
     where its actions answer what it brings in (chat and Intercom replies, and task apps' copies and closes, which
-    follow their sync), which keep signals on."""
+    follow their sync), and an Obsidian vault (its writes are read back by its sync), which keep signals on."""
     has = capable(account)
     if len(has) < 2:
         return []
     service = account.get('service', 'gmail')
-    return [ACTIONS] if service in REPLY_SERVICES or service == 'intercom' or service in task_sync.SERVICES else list(ABILITIES)
+    return [ACTIONS] if service in REPLY_SERVICES or service in ('intercom', *OPT_IN) or service in task_sync.SERVICES else list(ABILITIES)
 
 
 def capable(account):
@@ -52,7 +58,10 @@ def capable(account):
 
 
 def on(account, ability):
-    """Whether the owner left this ability on: off only as an explicit false (a connection from before is on)."""
+    """Whether the owner left this ability on: off only as an explicit false (a connection from before is on), and for
+    OPT_IN's Can do things on only as an explicit true."""
+    if ability == ACTIONS and isinstance(account, dict) and account.get('service') in OPT_IN:
+        return ability in capable(account) and account.get(ability) is True
     return isinstance(account, dict) and ability in capable(account) and account.get(ability) is not False
 
 
@@ -86,6 +95,8 @@ def check(account, values):
     if any(not values[a] for a in ABILITIES if a not in switches):
         raise OwnerError('Its replies answer what it brings in, so Brings in signals stays on')
     out = {a: None if values[a] else False for a in ABILITIES}
+    if account.get('service') in OPT_IN:
+        out[ACTIONS] = values[ACTIONS]  # stored as it is: on only when turned on
     if account.get('service') in task_sync.SERVICES and values[ACTIONS] and not actions_on(account):
         out['writes_since'] = now()
     return out

@@ -1,6 +1,8 @@
 """Writes to documents: a new doc, or an owner-approved edit to a doc of the task's own doc events. Google Docs, Word
-on OneDrive and SharePoint, and Notion pages. connectors/docs.py (Writer) does the reading and writing (a Notion page
-through connectors/notion.py); this module decides what is written and checks it.
+on OneDrive and SharePoint, Notion pages and Obsidian notes. connectors/docs.py (Writer) does the reading and writing (a
+Notion page through connectors/notion.py, an Obsidian note through obsidian_writes.py, which the desktop app writes);
+this module decides what is written and checks it. An Obsidian note waits for the owner's OK like a Notion page, and
+its edit's file_id is the note's path in its vault (metadata.path).
 
 Notion differs in three ways: a new page waits for the owner's OK like an edit (Store.make_new_docs leaves it), and goes
 in their Private section or under a Notion page of the to-do (file_id); an edit's version is a digest of the page's
@@ -56,6 +58,7 @@ import re
 import uuid
 import zipfile
 from machine.owner_error import OwnerError
+import abilities
 import file_writes
 import google_links
 import timeutil
@@ -65,7 +68,7 @@ LOG = logging.getLogger('assistant')
 KIND = 'doc_write'
 NEW_DOC = 'new-doc:'  # the approval id of a new doc made while its to-do was prepared, without an OK (Store.make_new_docs)
 WRITE_KEY = 'themachine_write'  # a new Google Doc's appProperties key (connectors/docs.py WRITE_KEY): this write's token
-DOC_SERVICES = ('docs', 'notion')  # the connections a doc write goes through (abilities.DOC_SERVICES), besides a gog sign-in
+DOC_SERVICES = ('docs', 'notion', 'obsidian')  # the connections a doc write goes through, besides a gog sign-in
 OPS = ('create', 'edit', 'done')  # done: a Notion task assigned to the owner, marked done (connectors/notion.py)
 KEYS = {'kind', 'op', 'label', 'account_id', 'title', 'body', 'file_id', 'changes', 'last', 'then'}
 MAX_THEN = 300
@@ -77,7 +80,7 @@ MAX_BODY = 100_000
 MAX_TITLE = 200
 MAX_LINES = 400
 LABELS = re.compile(r'(?:Create|Save|Update|Add|Edit|Mark)\b')
-WHERE = {'google': 'Google Docs', 'microsoft': 'Word', 'notion': 'Notion'}
+WHERE = {'google': 'Google Docs', 'microsoft': 'Word', 'notion': 'Notion', 'obsidian': 'Obsidian'}
 HEADING = re.compile(r'(#{1,3}) +(.*)')
 # {format, style}: what the owner reads for each style (the dashboard translates it); link's slot is the link
 FORMATS = {'bold': 'Bold', 'italic': 'Italic', 'underline': 'Underline', 'plain': 'Plain text', 'h1': 'Heading 1',
@@ -500,7 +503,7 @@ def can_edit(account, known):
 
 
 def label(action):
-    return action.get('label') or {'create': 'Create page' if action.get('provider') == 'notion' else 'Create doc',
+    return action.get('label') or {'create': {'notion': 'Create page', 'obsidian': 'Create note'}.get(action.get('provider'), 'Create doc'),
                                    'done': 'Mark done'}.get(action['op'], 'Save changes')
 
 
@@ -541,7 +544,7 @@ def preview(action):
     if action.get('file_kind'):
         return file_writes.preview(action)
     if action['op'] == 'create':
-        return f'New {"page" if action.get("provider") == "notion" else "doc"} in {where(action)}: “{action["title"]}”\n\n{untitled(action)}'
+        return f'New {NOUN.get(action.get("provider"), "doc")} in {where(action)}: “{action["title"]}”\n\n{untitled(action)}'
     if action['op'] == 'done':
         return f'Mark “{action["doc_title"]}” done in {where(action)}'
     n = len(action['changes'])
@@ -653,6 +656,15 @@ def google_link(file_id):
 
 
 UNCLEAR = 'I couldn’t confirm the doc change. I’m checking the doc; I won’t make it twice.'
+NOUN = {'notion': 'page', 'obsidian': 'note'}
+
+
+def unclear(action):
+    """The to-do's line while a write's outcome is open: an Obsidian note waits for the desktop app to write it."""
+    if action.get('provider') == 'obsidian':
+        import obsidian_writes  # noqa: PLC0415
+        return obsidian_writes.WAITING
+    return UNCLEAR
 
 
 # ------------------------------------------------------------------------------------------- Google Docs
@@ -1212,6 +1224,11 @@ class DocWriteTransport:
                 if current['version'] != action['version']:
                     raise OwnerError('The doc changed since this was drafted. Nothing was changed; ask for a new draft.')
                 resolve(current, action['changes'])
+                if writer.provider == 'obsidian':
+                    action['proof'] = writer.proof(action)  # the hash it will have: how its outcome is read
+                return
+            if writer.provider == 'obsidian':
+                action['proof'] = writer.proof(action)
                 return
             proof = action.setdefault('proof', {})
             if writer.provider == 'notion':
@@ -1250,6 +1267,8 @@ class DocWriteTransport:
 
     def create(self, writer, action, job):
         proof = action.get('proof') or {}
+        if writer.provider == 'obsidian':
+            return {}  # the desktop app writes it: the outcome is read from the manifest (reconcile)
         if writer.provider == 'notion':
             if not proof.get('since'):
                 return {}  # never made without its start: reconcile looks for it from then
@@ -1273,6 +1292,8 @@ class DocWriteTransport:
     def edit(self, writer, action):
         if action.get('file_kind'):  # a linked Sheet or Slides file (file_writes.py)
             return file_writes.edit(writer, action, self.helpers.SourceError)
+        if writer.provider == 'obsidian':
+            return {}  # the desktop app writes it, only onto the version approved (reconcile reads how it went)
         if writer.provider == 'notion':  # read again right before, pinned to the version the owner approved
             return writer.edit(action['file_id'], action['changes'], action['version'])
         if writer.provider == 'google':
@@ -1300,6 +1321,8 @@ class DocWriteTransport:
             writer = self.writer(action)
             if action.get('file_kind'):
                 return file_writes.reconcile(writer, action)
+            if writer.provider == 'obsidian':
+                return writer.outcome(action)
             if action['op'] == 'done':
                 return {'message_id': 'docwrite:' + action['file_id']} if writer.task(action['file_id'])[2] is None else {}
             if action['op'] == 'create':
@@ -1333,7 +1356,7 @@ class DocWriteTransport:
 
 def snapshot(writer, file_id):
     """The doc as it is now, for an edit: its version, title, link and paragraphs."""
-    if writer.provider == 'notion':
+    if writer.provider in ('notion', 'obsidian'):
         return writer.snapshot(file_id)
     if writer.provider == 'google':
         return google_snapshot(writer.document(file_id), file_id)
@@ -1352,8 +1375,8 @@ def targets(config, connector, helpers, check=True):
     gog = getattr(connector, 'gog_google', lambda a: False)
     for a in config.get('accounts', []):
         own = a.get('service') in DOC_SERVICES
-        if a.get('shared') or not (own or gog(a)) or a.get('actions') is False:
-            continue  # a Fleet's share only reads; Can do things off (abilities.py) writes nothing
+        if a.get('shared') or not (own or gog(a)) or a.get('actions') is False or a.get('service') in abilities.OPT_IN and a.get('actions') is not True:
+            continue  # a Fleet's share only reads; Can do things off (abilities.py, opt-in for Obsidian) writes nothing
         writes = sorted(connector.writes_on(config, a, helpers)) if check or not own else None
         if not own and not writes:
             continue

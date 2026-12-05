@@ -24,6 +24,7 @@ from machine.browser import browser_read_failure, recover_browser
 from machine.config import ROOT
 from machine import names
 from machine.services import SERVICES as SHIPPED_SERVICES
+from machine.sources import obsidian
 from machine.sources.rows import Skips
 import next_actions
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
@@ -238,9 +239,12 @@ def doc_write_files(db, event_ids, config=None, area=None, suggestion_id=None):
             if made.get('kind') == doc_writes.KIND and made.get('op') == 'create' and made.get('account_id') and file_id:
                 found[file_id] = {'account_id': made['account_id'], 'doc_title': made.get('title'),
                                   'provider': made.get('provider'), 'made': True}
-    for r in db.execute("SELECT e.account_id,e.metadata FROM events e JOIN json_each(?) ids ON ids.value=e.id "
-                        "WHERE (e.kind LIKE 'docs.%' OR e.kind LIKE 'notion.%') ORDER BY e.occurred_at", (event_ids,)):
+    for r in db.execute("SELECT e.account_id,e.metadata,e.kind FROM events e JOIN json_each(?) ids ON ids.value=e.id "
+                        "WHERE (e.kind LIKE 'docs.%' OR e.kind LIKE 'notion.%' OR e.kind=?) ORDER BY e.occurred_at",
+                        (event_ids, obsidian.KIND)):
         m = json.loads(r[1])
+        if r[2] == obsidian.KIND:  # a note of this to-do: its path in the vault is its id (obsidian_writes.py)
+            m = {'file_id': m.get('path'), 'doc_title': str(m.get('path') or '').rsplit('/', 1)[-1][:-3], 'provider': 'obsidian'}
         if m.get('file_id') and not (found.get(str(m['file_id'])) or {}).get('made'):
             found[str(m['file_id'])] = {'account_id': r[0], 'doc_title': m.get('doc_title'), 'provider': m.get('provider'),
                                         **({'task': True} if m.get('task') else {})}
@@ -335,6 +339,11 @@ def doc_write_prompt(config):
                "page is private, in the owner's Private section; it is made only after their OK, like an edit. A task assigned to the owner "
                "(a notion.task event) is marked done with {kind:'doc_write',op:'done',file_id}, also only after their OK."
                if any(t['provider'] == 'notion' for t in found.values()) else '')
+            + ("\n- Obsidian: a note of this task (an obsidian.note event) is a doc here, its file_id the note's metadata.path; "
+               "edits are text changes only ({find,replace}, {after,insert}, {append}), in Markdown. A new note "
+               "({kind:'doc_write',op:'create',account_id:<the Obsidian connection>,title,body} in Markdown) goes in the vault's "
+               "folder The Machine. Both wait for the owner's OK, and The Machine desktop app writes them."
+               if any(t['provider'] == 'obsidian' for t in found.values()) else '')
             + ("\n- A Google Sheet or Slides file linked in this task's messages or the owner's chat is edited the same way, only with Allow edits to Sheets and "
                "Slides on: {kind:'doc_write',op:'edit',file_id:<its id>,changes:[...]}. A sheet: {tab,cells:'B2' or 'B2:C3',values:[[...]]} "
                "(values only), {tab,append:[[...]]} (rows after its last row) or {add_tab,values?}. Values go in as text; add formulas:true "

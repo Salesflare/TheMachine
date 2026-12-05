@@ -7,7 +7,7 @@ import unittest
 
 import error_feed as ef
 
-CHECKSUM = '285b358684d9e2b8eefc86db4ba38b308ea5f685a5f2518a30a97a6d52d81d0e'
+CHECKSUM = 'f72118f1daada66036e8d3545d790335dbd9aa3dde655c996c21bfbcfc394e2d'
 
 
 def checksum(feed):
