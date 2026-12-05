@@ -13,6 +13,7 @@ import chat_model
 import help_chat
 import model_service
 import history_notes
+from models import openclaw_model
 from timeutil import clock, local_tz
 
 LOG = logging.getLogger('personal-assistant')
@@ -47,11 +48,12 @@ class HistoryNotesApp:
         if given is None:
             model = (helpers or {})['model'](self.config)
             ref = '/'.join(model) if model else None
-            levels = self.turn_levels(ref)
+            levels = self.turn_levels(ref or openclaw_model(self.config))  # the model the turn runs on
 
             def given(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
-                # the nearest level the model has: the Gateway refuses any other (Included AI's models take only off)
-                thinking = chat_model.nearest(thinking, levels) if thinking and levels else thinking
+                # the nearest level the model has, none while its levels are unknown: the Gateway refuses any other
+                # (Included AI's models take only off), and without one the model's own default goes, as for extract turns
+                thinking = chat_model.nearest(thinking, levels) if thinking else None
                 return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT)
         answered = []
 

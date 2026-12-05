@@ -536,8 +536,16 @@ class HistoryNotes(unittest.TestCase):
             found = app.history_notes_run(['work'], {'model': lambda config: ('included', 'gpt-6-luna')})
         self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off')])
         self.assertEqual(len(found['items']), 1)
-        app.chat_models = lambda read=True, owner=False: None  # no reading yet: the level as asked
-        self.assertEqual(app.turn_levels('included/gpt-6-luna'), [])
+        # on the main model (no background model): its own levels, never a chat default's; unknown ones: no level
+        app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off']},
+                                                          {'ref': 'openai/gpt-6.2-sol', 'levels': ['low', 'medium', 'high']}]
+        app.config = {**CONFIG, 'chat_model': {'model': 'openai/gpt-6.2-sol'}}
+        for listed, level in ((app.chat_models, 'off'), (lambda read=True, owner=False: None, None)):
+            app.chat_models, sent[:] = listed, []
+            with patch.object(history_notes_app.model_service, 'run', run), \
+                    patch.object(history_notes_app, 'openclaw_model', return_value='included/gpt-6-luna'):
+                app.history_notes_run(['work'], {'model': lambda config: None})
+            self.assertEqual(sent[-1], (None, level))
 
     def test_a_turn_refused_after_others_answered_counts_as_a_try(self):
         app = self.app()
