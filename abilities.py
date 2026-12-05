@@ -32,7 +32,7 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or service in OPT_IN or service == 'linear' or service in task_sync.SERVICES
+                or service in DOC_SERVICES or service in OPT_IN and (account.get('transport') != 'obsidian-sync' or account.get('adopted')) or service == 'linear' or service in task_sync.SERVICES
                 or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 

@@ -8,10 +8,11 @@ an edit only while the file's hash is the version the owner approved. An approve
 state (doc_writes.unclear) until then:
 - the desktop app's vault: the app asks for it (ObsidianApp obsidian_writes) and writes it (desktop/src/vault_write.rs);
 - a folder on the Machine, or Obsidian Sync (machine/sources/obsidian_local.py): the Machine's next read writes it
-  (write_here, after the read's `ob sync`), and for Sync one more `ob sync` sends it up. That needs the Sync setup to
-  upload (bidirectional: pull-only ignores a local change, mirror-remote reverts it): a setup of the Machine's own is
-  switched to it once a write is approved; one taken in place keeps its mode, and a write to one that only downloads
-  is refused before it is queued.
+  (write_here, after the read's `ob sync`), and for Sync one more `ob sync` sends it up. That needs a Sync setup that
+  uploads (bidirectional: pull-only ignores a local change, mirror-remote reverts it), and the Machine never changes a
+  mode: only a setup the owner made and set to upload (taken in place) is written; a write to one that only downloads
+  is refused before it is queued. A setup of the Machine's own stays pull-only, so a damaged local copy never goes up:
+  it gets no writes.
 The note then comes back like any change, and the manifest says how it went (outcome): the hash of the approved text is
 the write; any other hash means the note was there or changed first, and nothing was written (409).
 
@@ -22,8 +23,8 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import stat
+import tempfile
 
 from machine.owner_error import OwnerError
 from machine.sources import obsidian
@@ -42,9 +43,15 @@ _STORES = {}
 def writes_on(config, account, helpers=None):
     """{'create', 'edit'} with Can do things on (opt-in); else nothing."""
     import abilities  # noqa: PLC0415
-    if account.get('shared') or not abilities.actions_on(account):
+    if account.get('shared') or not abilities.actions_on(account) or not writable(account):
         return set()
     return {'create', 'edit'}
+
+
+def writable(account):
+    """Whether this way in can write: the desktop app, a folder, and a Sync setup the owner made (a setup of the
+    Machine's own stays pull-only)."""
+    return account.get('transport') != 'obsidian-sync' or bool(account.get('adopted'))
 
 
 def hash_of(text):
@@ -205,11 +212,10 @@ def write_file(root, item):
     and no link on the way; a new note only in FOLDER where no file is; an edit only while the file's hash is the
     approved base, the new text whole in a hidden file renamed over it. Returns whether it was written."""
     from machine.sources import obsidian_local  # noqa: PLC0415
-    path, text, base = str(item.get('path') or ''), item.get('text'), item.get('base')
-    parts = path.split('/')
-    if (not isinstance(text, str) or hash_of(text) != item.get('hash') or not path.endswith('.md') or len(path) > obsidian.PATH_MAX
-            or not all(obsidian_local.plain(part) for part in parts) or not Path(root).is_dir()):
+    path, text, base = item.get('path'), item.get('text'), item.get('base')
+    if not isinstance(text, str) or hash_of(text) != item.get('hash') or obsidian.clean_path(path) != path or not Path(root).is_dir():
         return False
+    parts = path.split('/')
     file = Path(root)
     for part in parts:
         file = file / part
@@ -235,25 +241,31 @@ def write_file(root, item):
         mode = stat.S_IMODE(file.stat().st_mode)
     except OSError:
         return False
-    temp = file.parent / f'.{secrets.token_hex(8)}.machine'
     try:
-        with open(temp, 'xb') as handle:
+        out, temp = tempfile.mkstemp(prefix='.', suffix='.machine', dir=file.parent)
+    except OSError:
+        return False
+    try:
+        with os.fdopen(out, 'wb') as handle:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
         os.chmod(temp, mode)
         os.replace(temp, file)
     except OSError:
-        temp.unlink(missing_ok=True)
+        Path(temp).unlink(missing_ok=True)
         return False
     return True
 
 
 def write_here(store, config, account, root):
     """A vault the Machine reads itself (obsidian_local): its approved writes, written before the read. Returns the paths
-    written. A Sync vault that doesn't upload (anymore) gets none."""
+    written. None into an empty folder (a drive not mounted: the read would then take the vault for that one note), a
+    folder left out (never read back, so it would wait forever), or a Sync setup that doesn't upload (anymore)."""
     from machine.sources import obsidian_local  # noqa: PLC0415
-    items = pending(store, config, account)
-    if not items or account.get('transport') == obsidian_local.SYNC and not obsidian_local.uploads(config, account):
+    skip = account.get('skip') or []
+    items = [i for i in pending(store, config, account) if not any(i['path'].startswith(s + '/') for s in skip)]
+    if (not items or not any(Path(root).iterdir())
+            or account.get('transport') == obsidian_local.SYNC and not obsidian_local.uploads(config, account)):
         return []
     return [item['path'] for item in items if write_file(root, item)]
