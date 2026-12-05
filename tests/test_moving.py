@@ -107,6 +107,27 @@ class Moving(unittest.TestCase):
         self.assertIn('assistant import', self.read(path, 'README.txt'))
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_obsidian_headless_own_store_never_leaves(self):
+        # its sign-in, vault keys and sync state, even where XDG_CONFIG_HOME puts it in the data folder or the workspace
+        for config_home in (self.data / 'xdg', self.space / '.config-here'):
+            store = config_home / 'obsidian-headless'
+            (store / 'sync' / 'v1').mkdir(parents=True)
+            (store / 'auth_token').write_text('ob-token-example')
+            (store / 'sync' / 'v1' / 'config.json').write_text('{"encryptionKey": "ob-key-example"}')
+            (store / 'sync' / 'v1' / 'state.db').write_bytes(b'ob-state-example')
+            with patch.dict(os.environ, {'XDG_CONFIG_HOME': str(config_home)}), \
+                    patch('machine.sources.obsidian_local.sys.platform', 'linux'):
+                planned = moving.plan(self.config, self.space, self.claw)
+                self.assertFalse([p for _, p, _ in planned if p.resolve().is_relative_to(store.resolve())])
+                path, _ = self.export(keys=True, passphrase='a long passphrase for this test')
+            blob = b''.join(self.files(path).values())
+            for secret in (b'ob-token-example', b'ob-key-example', b'ob-state-example'):
+                self.assertNotIn(secret, blob)
+            self.assertIn(b'A note', blob)  # the rest of the workspace still comes
+            shutil.rmtree(self.out, ignore_errors=True)
+            shutil.rmtree(config_home)
+
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_browser_history_and_its_pairings_never_leave(self):
         import machine.main as machine_main
         from machine.sources import browser_history as bh

@@ -128,23 +128,26 @@ def sync(store, config, account):
     root = folder_of(account)
     if not str(account.get('path') or '') or not root.is_dir():
         raise SourceError('obsidian_folder_missing')
-    # the owner's own setup taken over, unless it only downloads: an ob sync sends up what the folder lacks as deletes
-    two_way = account.get('transport') == SYNC and account.get('adopted') and not downloads_only(config, account)
+    two_way = False
     if account.get('transport') == SYNC:
-        if not has_note(root):  # a drive not mounted, a folder emptied: a two-way sync would delete the vault's notes
-            if two_way:  # also on its first read
+        status = status_of(config, account)
+        # verified to only download: its sync always runs, so a vault emptied in Obsidian empties here too
+        down_only = (status or {}).get('syncMode') in DOWN_ONLY
+        # the owner's own setup taken over that can upload: an ob sync sends up what the folder lacks as deletes
+        two_way = bool(account.get('adopted')) and not down_only
+        with store.connect() as db:
+            first = not db.execute('SELECT 1 FROM obsidian_notes WHERE account_id=? LIMIT 1', (account['id'],)).fetchone()
+        if not down_only and not has_note(root):  # a drive not mounted, a folder emptied
+            if two_way or not first:  # a taken-over one also on its first read
                 raise SourceError('obsidian_folder_missing')
-            with store.connect() as db:
-                if db.execute('SELECT 1 FROM obsidian_notes WHERE account_id=? LIMIT 1', (account['id'],)).fetchone():
-                    raise SourceError('obsidian_folder_missing')
         if two_way:
-            whole_enough(config, account, root)
+            whole_enough(config, account, root, status, first)
         pull(config, account)
     import obsidian_writes  # noqa: PLC0415
     wrote = obsidian_writes.write_here(store, config, account, root)
     if wrote and account.get('transport') == SYNC:
         if two_way:
-            whole_enough(config, account, root)
+            whole_enough(config, account, root, status, first)
         pull(config, account)  # sends them up
     found, whole = scan(root, left_out('\n'.join(account.get('skip') or [])))
     with store.connect() as db:
@@ -245,32 +248,43 @@ def is_note(path):
     return all(plain(p) for p in parts) and len(parts[-1]) > 3 and parts[-1].lower().endswith('.md')
 
 
-def known_notes(vault_id):
-    """The notes ob's sync state says this vault's folder had after its last sync (local_files in its state.db, read
-    only, folders and other files left out); 0 before any sync, None when it can't be read."""
+def state_notes(vault_id):
+    """(notes in local_files, notes in server_files) of ob's sync state for this vault (its state.db, read only; folders,
+    other files and the server's deleted ones left out): the folder after ob's last sync, and the vault as ob last saw
+    it. (set(), set()) before any sync, None when it can't be read."""
     if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', str(vault_id or '')):
         return None
     db = ob_home() / 'sync' / vault_id / 'state.db'
     if not db.exists():
-        return 0
+        return set(), set()
+    out = []
     try:
         with contextlib.closing(sqlite3.connect(f'{db.as_uri()}?mode=ro', uri=True, timeout=5)) as conn:
-            rows = conn.execute('SELECT path, data FROM local_files').fetchall()
+            for table in ('local_files', 'server_files'):
+                found = set()
+                for path, data in conn.execute(f'SELECT path, data FROM {table}'):  # noqa: S608 (the two names above)
+                    try:
+                        info = json.loads(data)
+                        gone = bool(info.get('folder') or info.get('deleted'))
+                    except (ValueError, AttributeError):
+                        gone = False
+                    if is_note(path) and not gone:
+                        found.add(path)
+                out.append(found)
     except sqlite3.Error:
         return None
-    count = 0
-    for path, data in rows:
-        try:
-            folder = bool(json.loads(data).get('folder'))
-        except (ValueError, AttributeError):
-            folder = False
-        count += is_note(path) and not folder
-    return count
+    return out[0], out[1]
+
+
+def known_notes(vault_id):
+    """How many notes ob's sync state says this vault's folder had after its last sync; None when it can't be read."""
+    state = state_notes(vault_id)
+    return None if state is None else len(state[0])
 
 
 def shrunk(root, vault_id):
     """Whether the folder lacks too many of the notes ob's sync state knows (under half, or over 50 fewer), so a two-way
-    sync would send their deletes up (a vault restored in part, a drive half there). ob's state not read: yes."""
+    sync would send their deletes up (a drive half there). Deletes under that are the owner's. ob's state not read: yes."""
     known = known_notes(vault_id)
     if known is None:
         return True
@@ -278,8 +292,22 @@ def shrunk(root, vault_id):
     return bool(known) and (here * 2 < known or here < known - 50)
 
 
-def whole_enough(config, account, root):
-    """Before a two-way `ob sync` of a taken-over setup: refused when its folder shrank (shrunk)."""
+def lacking(root, vault_id, left_out=()):
+    """Before the first two-way sync of a setup taken over: whether any note ob's sync state has is missing from the
+    folder (a vault restored in part). Both of its lists count: an old sync stopped midway may have dropped a note from
+    local_files already while server_files still has it. Folders the setup leaves out don't count. Not read: yes."""
+    state = state_notes(vault_id)
+    if state is None:
+        return True
+    skip = [str(f).strip('/') for f in left_out or () if str(f).strip('/')]
+    root = Path(root)
+    return any(not os.path.lexists(root / path) for path in state[0] | state[1]
+               if not any(path == f or path.startswith(f + '/') for f in skip))
+
+
+def whole_enough(config, account, root, status, first):
+    """Before a two-way `ob sync` of a taken-over setup: its first sync needs every note ob's state has in the folder
+    (lacking); later ones are refused only when the folder shrank by much (shrunk)."""
     from sources import SourceError
     vault_id = account.get('vault_id')
     if not vault_id:
@@ -287,7 +315,7 @@ def whole_enough(config, account, root):
             vault_id = next((v for v, at in local_setups(config).items() if at.resolve() == root.resolve()), None)
         except RuntimeError:
             raise SourceError('obsidian_sync_failed') from None
-    if not vault_id or shrunk(root, vault_id):
+    if not vault_id or (lacking(root, vault_id, (status or {}).get('excludedFolders')) if first else shrunk(root, vault_id)):
         raise SourceError('obsidian_notes_missing')
 
 
@@ -298,15 +326,6 @@ def lock_held(path, config_dir='.obsidian'):
         return time.time() - (Path(path) / config_dir / '.sync.lock').stat().st_mtime < 10
     except OSError:
         return False
-
-
-def config_dir_of(vault_id):
-    """The vault's settings folder as ob's setup has it (.obsidian unless set otherwise)."""
-    try:
-        name = str(json.loads((ob_home() / 'sync' / str(vault_id) / 'config.json').read_text()).get('configDir') or '')
-    except (OSError, ValueError, AttributeError):
-        name = ''
-    return name if name.startswith('.') and '/' not in name and name not in ('.', '..') else '.obsidian'
 
 
 @contextlib.contextmanager
@@ -346,21 +365,21 @@ def pull(config, account):
                           else 'obsidian_sync_failed')
 
 
+DOWN_ONLY = ('pull-only', 'mirror-remote')  # ob's modes that send nothing up
+
+
+def status_of(config, account):
+    """The account's ob setup as `sync-status --json` has it (its mode, left-out folders, settings folder), or None."""
+    try:
+        return existing(config, folder_of(account))
+    except RuntimeError:
+        return None
+
+
 def uploads(config, account):
     """Whether what the Machine writes in this Sync vault goes up: a setup the owner made (taken in place) set to
     bidirectional. Only read: the Machine never changes a setup's mode."""
-    try:
-        return bool(account.get('adopted')) and (existing(config, folder_of(account)) or {}).get('syncMode') == 'bidirectional'
-    except RuntimeError:
-        return False
-
-
-def downloads_only(config, account):
-    """Whether this Sync setup's mode sends nothing up (pull-only, mirror-remote). Not known (ob couldn't say): no."""
-    try:
-        return (existing(config, folder_of(account)) or {}).get('syncMode') in ('pull-only', 'mirror-remote')
-    except RuntimeError:
-        return False
+    return bool(account.get('adopted')) and (status_of(config, account) or {}).get('syncMode') == 'bidirectional'
 
 
 def existing(config, path):
@@ -555,10 +574,11 @@ def sync_setup(config, ui, hosted, skip=list):
             raise RuntimeError('Obsidian Headless couldn’t list the syncs on this computer')
         apart(path, here, own)
         # its first sync could delete in the vault what the folder lacks (a drive not mounted, a vault restored in part)
-        if not has_note(path) or (have.get('syncMode') not in ('pull-only', 'mirror-remote') and shrunk(path, own)):
+        if not has_note(path) or (have.get('syncMode') not in DOWN_ONLY and lacking(path, own, have.get('excludedFolders'))):
             raise RuntimeError('That folder lacks notes your old sync had: check it’s the vault’s folder and its drive is there, then try again')
         more = {'adopted': True, 'vault_id': own, 'skip': skip()}
-        take_over(ui, path, config_dir_of(own))
+        config_dir = str(have.get('configDir') or '')  # the vault's settings folder, where ob keeps its lock
+        take_over(ui, path, config_dir if config_dir.startswith('.') and '/' not in config_dir and config_dir not in ('.', '..') else '.obsidian')
         # ob's own folder for its calls, as it reports it (a symlink kept); compared resolved only
         return Path(str(have.get('vaultPath') or path)).expanduser(), str(have.get('vaultName') or path.name), more
     if path is not None and path.is_dir() and any(path.iterdir()):

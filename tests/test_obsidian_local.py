@@ -51,14 +51,16 @@ class UI:
         return next(v for v, label in options if v == wanted or (isinstance(v, dict) and v.get('name') == wanted))
 
 
-def ob_state(home, vault_id, paths):
-    """ob's sync state for a vault, as ob 0.0.14 keeps it: local_files rows of JSON."""
+def ob_state(home, vault_id, paths, server=(), deleted=()):
+    """ob's sync state for a vault, as ob 0.0.14 keeps it: local_files and server_files rows of JSON (made anew)."""
     db = home / 'sync' / vault_id / 'state.db'
     db.parent.mkdir(parents=True, exist_ok=True)
+    db.unlink(missing_ok=True)
     with contextlib.closing(sqlite3.connect(db)) as conn:
-        conn.execute('CREATE TABLE IF NOT EXISTS local_files (path TEXT PRIMARY KEY, data TEXT NOT NULL)')
-        conn.executemany('INSERT OR REPLACE INTO local_files VALUES (?, ?)',
-                         [(p, json.dumps({'path': p, 'folder': p.endswith('/')})) for p in paths])
+        for table in ('local_files', 'server_files'):
+            conn.execute(f'CREATE TABLE {table} (path TEXT PRIMARY KEY, data TEXT NOT NULL)')
+        conn.executemany('INSERT INTO local_files VALUES (?, ?)', [(p, json.dumps({'path': p, 'folder': p.endswith('/')})) for p in paths])
+        conn.executemany('INSERT INTO server_files VALUES (?, ?)', [(p, json.dumps({'path': p, 'deleted': p in deleted})) for p in [*server, *deleted]])
         conn.commit()
     return db
 
@@ -150,8 +152,12 @@ class Reads(unittest.TestCase):
         with mock.patch.object(local, 'ob', return_value=(0, '')) as ran, self.assertRaises(SourceError) as raised:
             local.sync(self.app.store, self.app.config, {**self.account, 'transport': local.SYNC, 'path': str(empty)})
         self.assertEqual(str(raised.exception), 'obsidian_folder_missing')
-        ran.assert_not_called()  # no ob sync: a two-way one would delete in the vault what the empty folder lacks
+        self.assertNotIn('sync', [c.args[1] for c in ran.call_args_list])  # a two-way one would delete what the folder lacks
         self.assertEqual(len(self.known()), 2)
+        with mock.patch.object(local, 'ob', return_value=(0, json.dumps({'syncMode': 'pull-only'}))) as ran:
+            # verified to only download: it always syncs, so the last note deleted in the vault goes here too
+            local.sync(self.app.store, self.app.config, {**self.account, 'transport': local.SYNC, 'path': str(empty)})
+        self.assertIn('sync', [c.args[1] for c in ran.call_args_list])
         for junk in ('.obsidian/app.json', '.DS_Store', 'Empty/Deeper/', 'photo.png', '.trash/Old.md'):
             if junk.endswith('/'):  # none of these is a note
                 (empty / junk).mkdir(parents=True)
@@ -172,39 +178,50 @@ class Reads(unittest.TestCase):
         self.assertTrue(local.has_note(empty))
 
     def test_a_two_way_sync_never_runs_on_a_vault_restored_in_part(self):
-        # the folder has 4 notes; ob's state says what it had after the last sync
         adopted = {**self.account, 'transport': local.SYNC, 'adopted': True, 'vault_id': 'v1'}
         mode = ['bidirectional']
+        here = ['Plan.md', 'Projects/Spring fair.md', 'Private/Diary/Today.md', 'Big.md']  # the vault's 4 notes
 
         def run(config, *args, **kw):
-            return (0, json.dumps({'syncMode': mode[0]})) if args[0] == 'sync-status' else (0, '')
-        for known, ok in ((0, True), (5, True), (9, False), (60, False)):  # under half of it, or over 50 fewer: refused
-            ob_state(self.ob_home, 'v1', [f'Gone/{i}.md' for i in range(known)] + ['Gone/', '.obsidian/a.md', 'pic.png'])
+            return (0, json.dumps({'syncMode': mode[0], 'excludedFolders': ['Ignored']})) if args[0] == 'sync-status' else (0, '')
+
+        def attempt(ok, why):
             with mock.patch.object(local, 'ob', side_effect=run) as ran:
                 if ok:
                     local.sync(self.app.store, self.app.config, adopted)
                 else:
                     with self.assertRaises(SourceError) as raised:
                         local.sync(self.app.store, self.app.config, adopted)
-                    self.assertEqual(raised.exception.category, 'obsidian_notes_missing')
-            self.assertEqual('sync' in [c.args[1] for c in ran.call_args_list], ok, known)
-            (self.ob_home / 'sync' / 'v1' / 'state.db').unlink()
-        self.assertTrue(local.shrunk(self.root, 'v1') is False)  # no state yet: nothing to compare
-        (self.ob_home / 'sync' / 'v1').mkdir(parents=True, exist_ok=True)
+                    self.assertEqual(raised.exception.category, 'obsidian_notes_missing', why)
+            self.assertEqual('sync' in [c.args[1] for c in ran.call_args_list], ok, why)
+        # its first sync: every note ob's state has must be in the folder, one by one
+        for paths, server, deleted, ok, why in (
+                (here + ['Gone.md'], [], [], False, 'one note missing'),
+                (here, ['Gone.md'], [], False, 'an old sync stopped midway: dropped from local_files, still on the server list'),
+                (here, [], [], True, 'all there'),):
+            ob_state(self.ob_home, 'v1', paths, server, deleted)
+            self.assertEqual(bool(self.known()), False)  # still its first sync
+            attempt(ok, why)
+        # later polls: deletes are the owner's; only a big drop stops it
+        for known, ok in ((5, True), (9, False), (60, False)):  # under half of it, or over 50 fewer: refused
+            ob_state(self.ob_home, 'v1', [f'Gone/{i}.md' for i in range(known)] + ['Gone/', '.obsidian/a.md', 'pic.png'])
+            attempt(ok, known)
+        ob_state(self.ob_home, 'v1', here + ['Gone/', '.obsidian/a.md', 'pic.png'], ['Ignored/x.md'], ['Old.md'])
+        self.assertFalse(local.lacking(self.root, 'v1', ['Ignored']))  # folders, settings, other files, a left-out folder, deleted
+        self.assertTrue(local.lacking(self.root, 'v1'))
+        (self.ob_home / 'sync' / 'v1' / 'state.db').unlink()
+        self.assertFalse(local.shrunk(self.root, 'v1') or local.lacking(self.root, 'v1'))  # no state yet: nothing to compare
         (self.ob_home / 'sync' / 'v1' / 'state.db').write_text('not a database')
-        self.assertTrue(local.shrunk(self.root, 'v1'))  # ob's state not read: refused
-        self.assertTrue(local.shrunk(self.root, '../x'))
+        self.assertTrue(local.shrunk(self.root, 'v1') and local.lacking(self.root, 'v1'))  # ob's state not read: refused
+        self.assertTrue(local.shrunk(self.root, '../x') and local.lacking(self.root, '../x'))
         mode[0] = 'pull-only'  # downloads only: nothing goes up, no check
-        with mock.patch.object(local, 'ob', side_effect=run) as ran:
-            local.sync(self.app.store, self.app.config, adopted)
-        self.assertIn('sync', [c.args[1] for c in ran.call_args_list])
+        attempt(True, 'pull-only')
         big = self.root.parent / 'Big'
+        big.mkdir()
         for i in range(100):
-            (big / f'{i}.md').parent.mkdir(exist_ok=True)
             (big / f'{i}.md').write_text('x')
         ob_state(self.ob_home, 'v2', [f'{i}.md' for i in range(160)])
         self.assertTrue(local.shrunk(big, 'v2'))  # 100 of 160: over 50 fewer
-        (self.ob_home / 'sync' / 'v2' / 'state.db').unlink()
         ob_state(self.ob_home, 'v2', [f'{i}.md' for i in range(150)])  # 100 of 150: half or more, 50 fewer at most
         self.assertFalse(local.shrunk(big, 'v2'))
 
@@ -512,7 +529,13 @@ class Setup(unittest.TestCase):
                 os.utime(lock, (old, old))
                 with mock.patch.object(local, 'running_syncs', return_value=[]):
                     local.take_over(UI(yes=True), self.root)
-        self.assertEqual(local.config_dir_of('nothing-here'), '.obsidian')
+        # ob's lock sits in the vault's own settings folder, as its sync-status says
+        calls, run = self.fake_ob(have={'vaultName': 'Workspace', 'vaultPath': str(self.root), 'configDir': '.settings'},
+                                  here={'abc123': str(self.root)})
+        (self.root / '.settings' / '.sync.lock').mkdir(parents=True)
+        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'), mock.patch.object(local, 'running_syncs', return_value=[]), \
+                self.assertRaisesRegex(onboarding.SetupError, 'still runs'):
+            onboarding.connect(self.config_path, 'obsidian', UI(How='sync', yes=True))
 
     def test_a_running_ob_sync_is_found_by_its_folder_and_its_unit(self):
         proc = self.folder / 'proc'

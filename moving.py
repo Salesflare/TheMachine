@@ -271,7 +271,11 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         previous = unique.get(path.resolve())
         if previous is None or kind == 'secret' or name.startswith(('workspace/', 'secrets/workspace/')):
             unique[path.resolve()] = (kind, path, name)
-    return list(unique.values())
+    # Obsidian Headless's own store (its sign-in, vault keys and sync state) never leaves, wherever it is: also when
+    # XDG_CONFIG_HOME puts it in the data folder or the workspace (inventory.NOT_EXPORTED_HOME)
+    from machine.sources.obsidian_local import ob_home
+    ob_store = ob_home().resolve()
+    return [item for path, item in unique.items() if not path.is_relative_to(ob_store)]
 
 
 def own_connectors():
