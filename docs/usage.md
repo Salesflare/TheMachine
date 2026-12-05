@@ -180,7 +180,8 @@ One source at a time; **Stop** ends it.
 - A connection whose sign-in expired or was revoked shows **Reconnect** on Connections. It runs the same steps for that account, keeping its address, calendar and access.
 - For a Google account gog already holds, Reconnect asks Google for exactly the scopes that sign-in has now (checked with gog's dry run), never more or less. When those can't be matched, it says which command to run instead. The terminal command stays under **Or use a terminal**.
 - Each connection's **Details** also has **Reconnect** and **Disconnect**.
-- Disconnect asks first, takes the account out of `config.json` (the old file stays as `config.json.bak`), and the running service stops reading it, with no restart. Telegram, Signal, WhatsApp, the OpenClaw Gateway, Android notifications through OpenClaw, and a connection a Fleet share rests behind still restart it, since only a start sets those up. What it already brought in stays, and so do sign-ins and keys, which other accounts may share.
+- Disconnect asks first, takes the account out of `config.json` (the old file stays as `config.json.bak`), and the running service stops reading it, with no restart. What it already brought in stays, and so do sign-ins and keys, which other accounts may share.
+- Connecting, Reconnect, Disconnect, Work or Personal, and **Brings in signals** or **Can do things** never restart the service, also from your account page: it stops the old read and starts the new one itself, right away. A read under way finishes first. Telegram, Signal, WhatsApp, the OpenClaw Gateway, Android notifications through OpenClaw, and a connection a Fleet share rests behind still restart it, since only a start sets those up.
 - On a hosted Machine, Google and Microsoft accounts reconnect and disconnect on your account page.
 
 ## Calendar

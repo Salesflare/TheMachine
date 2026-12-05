@@ -115,11 +115,13 @@ def outlook_photos_ask(db, account, missing, at):
 # list before it restarts the app for them.
 LIVE_CONFIG = ('delivery_enabled', 'review_worker')
 
-# A new account in config.json (a connect from the account page, the dashboard or a terminal) starts syncing in the
-# running app, without a restart: the restart after a connect left a teammate's Connections page on "Can't reach your
-# Machine" (2026-11-10). Only a plain addition: new accounts, and new keys (a broker's address, a credential's file)
-# beside settings that stay as they were. Anything else changed, or a source with a process or store of its own, still
-# restarts. The services below keep a process or store of their own that only a start sets up.
+# Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
+# the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
+# a connect left a teammate's Connections page on "Can't reach your Machine" (2026-11-10), and the owner's dashboard
+# showed Offline for about 15 s after connecting a task app. New keys (a broker's address, a credential's file) beside
+# settings that stay as they were come along. A setting changed, a source with a process or store of its own, or a Fleet
+# share that starts or stops resting behind the owner's own connection still restart. The services below keep a
+# process or store of their own that only a start sets up.
 LIVE_SKIP = frozenset({'android', 'gateway', 'telegram', 'signal', 'whatsapp'})
 RETIRE_WAIT = 20  # seconds a Disconnect waits for a read under way (retire_account) before it restarts instead
 
@@ -134,18 +136,29 @@ def live_removal(accounts, account):
     return not any(shared_connectors.covered_by(accounts, a) == account.get('id') for a in accounts)
 
 
-def live_additions(running, saved):
-    """What config.json adds to the running config, as (new accounts, new top-level keys, new keys inside a setting),
-    or None when anything else changed (an account edited or removed, a setting changed): that takes a restart."""
+def covered(accounts):
+    """Which Fleet shares rest behind which of the owner's own connections (shared_connectors.covered_by): set up at a start."""
+    return {(a.get('id'), shared_connectors.covered_by(accounts, a)) for a in accounts if shared_connectors.covered_by(accounts, a)}
+
+
+def live_changes(running, saved):
+    """What config.json changes in the running config, as (accounts added, accounts changed as saved, ids removed, new
+    top-level keys, new keys inside a setting), or None when it takes a restart: a setting changed or removed, a source
+    a start sets up (live_removal, LIVE_SKIP) added, changed or removed, or a Fleet share that rests differently."""
     if not isinstance(saved, dict) or not isinstance(saved.get('accounts'), list):
         return None
     same = lambda a, b: json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
-    have = {a.get('id'): a for a in running.get('accounts') or []}
+    accounts = running.get('accounts') or []
+    have = {a.get('id'): a for a in accounts}
     found = {a.get('id'): a for a in saved['accounts'] if isinstance(a, dict)}
-    if len(found) != len(saved['accounts']) or any(i not in found or not same(a, found[i]) for i, a in have.items()):
+    if len(found) != len(saved['accounts']) or any(not isinstance(i, str) or not i for i in found):
         return None
-    accounts = [a for a in saved['accounts'] if a['id'] not in have]
-    if any(not isinstance(a['id'], str) or not a['id'] or a.get('service') in LIVE_SKIP for a in accounts):
+    added = [a for a in saved['accounts'] if a['id'] not in have]
+    changed = [a for a in saved['accounts'] if a['id'] in have and not same(a, have[a['id']])]
+    removed = [i for i in have if i not in found]
+    if any(a.get('service') in LIVE_SKIP for a in added + changed) \
+            or any(not live_removal(accounts, have[i]) for i in removed + [a['id'] for a in changed]) \
+            or ((added or changed or removed) and covered(accounts) != covered(saved['accounts'])):
         return None
     keys, inside = {}, {}
     if set(running) - set(saved) - set(LIVE_CONFIG):
@@ -162,7 +175,7 @@ def live_additions(running, saved):
                 inside[key] = extra
         elif not same(value, running[key]):
             return None
-    return accounts, keys, inside
+    return added, changed, removed, keys, inside
 
 
 class WorkersApp:
@@ -173,11 +186,40 @@ class WorkersApp:
         now, and whether it has all of config.json (taken). Both mean no restart. Only the local API token reaches it."""
         self.follow_config()
         try:
-            left = live_additions(self.config, json.loads(self.config_path.read_text()))
+            left = live_changes(self.config, json.loads(self.config_path.read_text()))
         except (OSError, ValueError, AttributeError, TypeError):
             left = None
-        # taken: nothing in the file the running app doesn't have (an edited account, a changed setting: a restart)
+        # taken: nothing in the file the running app doesn't have (a changed setting, a bridge's source: a restart)
         return {'accounts': [a['id'] for a in self.config.get('accounts') or []], 'taken': left is not None and not any(left)}
+
+    def take_accounts(self, delay=3, account_ids=()):
+        """After a change to config.json's accounts here (a connect, Work or Personal, the abilities): the running app
+        takes it (follow_config), with account_ids among what it reads, else it restarts (restart_self). (taken,
+        restarting)."""
+        try:
+            answer = self.accounts_follow_action('accounts_follow', {})
+            taken = answer['taken'] and set(account_ids) <= set(answer['accounts'])
+        except Exception as error:  # noqa: BLE001 - a restart reads it, as before
+            LOG.warning('accounts not taken live error=%s', type(error).__name__)
+            taken = False
+        return taken, False if taken else restart_self(delay)
+
+    def swap_accounts(self, saved, added, changed, removed, keys, inside):
+        """live_changes applied: a removed or changed account stops as at a Disconnect (retire_account: a read under way
+        finishes first, so nothing it read is lost, and its collector ends before the new one starts, so never two), then
+        the changed and added ones start as at a start (adopt_accounts), in config.json's order. False when a read held
+        on past RETIRE_WAIT: what is left is taken at the next look, or by the restart the caller makes."""
+        for account_id in removed + [a['id'] for a in changed]:
+            if not self.retire_account(account_id):
+                return False
+        self.__dict__.setdefault('read_at_once', set()).update(a['id'] for a in changed)  # its first read now (resume_wait)
+        self.adopt_accounts(added + changed, keys, inside)
+        order = {a.get('id'): i for i, a in enumerate(saved['accounts'])}
+        with self.__dict__.setdefault('config_following', threading.Lock()):
+            self.config['accounts'].sort(key=lambda a: order.get(a.get('id'), len(order)))  # in place: the store's list
+        if removed or changed:
+            LOG.info('accounts changed without a restart: %d, removed: %d', len(changed), len(removed))
+        return True
 
     def adopt_accounts(self, accounts, keys, inside):
         """New accounts start syncing now, as at a start (serve): their settings first, then a collector each."""
@@ -671,7 +713,9 @@ class WorkersApp:
         path = getattr(self, 'config_path', None)
         if not path:
             return False
-        with self.__dict__.setdefault('config_following', threading.Lock()):  # the review worker and setup's ask
+        # One look at a time (the review worker's, setup's ask). Its own lock: retire_account takes an account's sync
+        # lock and then config_following, as a Disconnect does, so this never holds config_following while it waits.
+        with self.__dict__.setdefault('config_follow', threading.Lock()):
             try:
                 stamp = path.stat().st_mtime_ns
                 if stamp == getattr(self, 'config_stamp', None):
@@ -682,7 +726,6 @@ class WorkersApp:
                 saved = json.loads(path.read_text())
             except (OSError, ValueError):
                 return False  # a file being written: the next look reads it again
-            self.config_stamp = stamp
             changed = False
             for key in LIVE_CONFIG:
                 if isinstance(saved, dict) and key in saved and saved[key] != self.config.get(key):
@@ -690,10 +733,12 @@ class WorkersApp:
                     changed = True
             if changed:
                 LOG.info('settings applied without a restart: %s', ','.join(LIVE_CONFIG))
-            added = live_additions(self.config, saved)
-            if added and added[0]:
-                self.adopt_accounts(*added)
+            found = live_changes(self.config, saved)
+            if found and any(found[:3]):
+                if not self.swap_accounts(saved, *found):
+                    return changed  # the same file is looked at again next time
                 changed = True
+            self.config_stamp = stamp
             return changed
 
     def stop_all(self):

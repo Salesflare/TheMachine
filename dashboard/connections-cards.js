@@ -549,7 +549,7 @@ function scopeRow(c){if(!c.scope_options?.length)return '';const cur=c.scope_cur
  return html`<p class="conn-scope"><label>Work or personal<select data-scope="${c.id}" data-was="${cur}">${opts.map(([v,l])=>html`<option value="${v}"${v===cur?html` selected`:''}>${l}</option>`)}</select></label>${c.boundary_by==='guess'?html` <small class="muted">Guessed. Pick one to be sure.</small>`:''}</p>`}
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-scope]');if(!s)return;let b=s.value;
  if(!b){const name=(prompt('Company name')||'').trim();if(!name){s.value=s.dataset.was;return}b='work:'+name}
- s.disabled=true;try{const r=await connectPost('connect_scope',{account:s.dataset.scope,boundary:b});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);s.disabled=false;s.value=s.dataset.was}});
+ s.disabled=true;try{const r=await connectPost('connect_scope',{account:s.dataset.scope,boundary:b});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':r.live?'Saved.':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);s.disabled=false;s.value=s.dataset.was}});
 function connActions(c){const name=connTitle(c)||c.id;
  // shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
@@ -631,7 +631,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  const next={signals:c.signals!==false,actions:c.actions!==false};next[b.dataset.ability]=b.getAttribute('aria-checked')!=='true';
  if(!next.signals&&!next.actions)return toast(t('Keep one on. To stop it, disconnect it.'),true);
  b.disabled=true;b.setAttribute('aria-checked',String(next[b.dataset.ability]));
- try{const r=await connectPost('connect_abilities',{account:c.id,...next});Object.assign(c,{signals:r.signals,actions:r.actions});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}
+ try{const r=await connectPost('connect_abilities',{account:c.id,...next});Object.assign(c,{signals:r.signals,actions:r.actions});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':r.live?'Saved.':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}
  catch(err){errCaught(err);toast(err.message,true);b.setAttribute('aria-checked',String(!next[b.dataset.ability]));b.disabled=false}});
 // The card's three tiles. A calendar counts events: how many it keeps, how many come up in the next 7 days and how many
 // were new or changed in the last 24h (as the note above the cards says; its review runs in the background, so no

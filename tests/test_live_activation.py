@@ -86,12 +86,11 @@ class LiveActivation(unittest.TestCase):
         time.sleep(0.05)
         self.assertEqual(begun, ['work-intercom'])  # once
 
-    def test_anything_but_a_plain_addition_still_restarts(self):
+    def test_a_changed_setting_or_a_bridge_still_restarts(self):
+        # an account edited or removed is taken live now (test_live_accounts.py)
         begun = self.started()
         self.app.config['credentials'] = {'api-token': '/keys/api'}
-        for change in ({'accounts': [{'id': 'work', 'service': 'gmail', 'boundary': 'personal'}]},  # an account edited
-                       {'accounts': []},  # removed
-                       {'accounts': [*self.config['accounts'], {'id': 'chat', 'service': 'whatsapp'}]},  # its own process
+        for change in ({'accounts': [*self.config['accounts'], {'id': 'chat', 'service': 'whatsapp'}]},  # its own process
                        {'accounts': [*self.config['accounts'], {'id': 'new', 'service': 'rss'}], 'port': 9999},  # a setting changed
                        {'accounts': [*self.config['accounts'], {'id': 'new', 'service': 'rss'}], 'credentials': {'api-token': '/keys/other'}}):
             with self.subTest(change=change):

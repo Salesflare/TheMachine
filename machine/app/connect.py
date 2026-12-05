@@ -207,7 +207,7 @@ class ConnectApp:
                 raise OwnerError(f"Stop sharing it with {help_['shared_with']} first")
         if name == 'connect_abilities':
             # Brings in signals and Can do things, one switch each (abilities.py): the owner's own, also for one the
-            # account page signs in. A restart starts or stops its sync.
+            # account page signs in. The running app starts or stops its sync (take_accounts).
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
                 raise OwnerError('That account is not connected here')
@@ -222,7 +222,8 @@ class ConnectApp:
                 except onboarding.SetupError as error:
                     raise OwnerError(error.message) from None
             LOG.info('connect abilities account=%s signals=%s actions=%s', account['id'], view['signals'], view['actions'])
-            return {**view, 'restarting': restart_self(3)}
+            live, restarting = self.take_accounts()
+            return {**view, 'live': live, 'restarting': restarting}
         if name == 'connect_scope':
             # Work (with its company) or Personal, for a sign-in and the accounts on the same address: the owner's
             # own marking, which a Work Fleet's removal follows (work_removal.py). Also for one the account page signs in.
@@ -241,7 +242,8 @@ class ConnectApp:
                 except onboarding.SetupError as error:
                     raise OwnerError(error.message) from None
             LOG.info('connect scope accounts=%s', len(changed))
-            return {'changed': changed, 'restarting': restart_self(3)}
+            live, restarting = self.take_accounts()
+            return {'changed': changed, 'live': live, 'restarting': restarting}
         if name == 'connect_remove':
             if not getattr(self, 'config_path', None):
                 raise OwnerError('This service cannot save its settings')
@@ -341,17 +343,13 @@ class ConnectApp:
                 except Exception as error:  # noqa: BLE001 - the next sync clears it too
                     LOG.warning('sign-in error not cleared account=%s error=%s', account['id'], type(error).__name__)
             guessed = account.get('boundary') if account.get('boundary_by') == 'guess' and not session.get('account_id') else None
-            # A new account starts syncing in the running app (follow_config); anything else restarts it to read it
-            try:
-                taken = self.accounts_follow_action('accounts_follow', {})
-                live = taken['taken'] and account['id'] in taken['accounts']
-            except Exception as error:  # noqa: BLE001 - a restart reads it as before
-                LOG.warning('live connect not taken account=%s error=%s', account['id'], type(error).__name__)
-                live = False
+            # A new account, or one signed in again, starts syncing in the running app (follow_config); anything else
+            # restarts it to read it
+            live, restarting = self.take_accounts(account_ids=[account['id']])
             # who the key turned out to be, and in which workspace (Shortcut's member check), for the Connected line
             who = {'name': account['member_name'], 'workspace': account.get('workspace_name') or account.get('workspace')} \
                 if account.get('member_name') and (account.get('workspace_name') or account.get('workspace')) else None
-            session.update(account=account['id'], restarting=False if live else restart_self(3), live=live, state='done', guessed=guessed, who=who)
+            session.update(account=account['id'], restarting=restarting, live=live, state='done', guessed=guessed, who=who)
         except onboarding.SetupError as error:
             if error.code:  # the redacted label behind the owner's words, kept where a later look finds it
                 LOG.warning('connect source=%s failed code=%s', session['source'], error.code)

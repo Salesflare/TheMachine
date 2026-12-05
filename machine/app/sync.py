@@ -879,8 +879,9 @@ class SyncApp:
     def collector(self, account):
         source = self.slack_source(account) if account.get('service') == 'slack' else None
         report = sync_report_service(account)  # the service, never the id; own:<service> for an owner's own connector
-        try:
-            wait = self.resume_wait(account)
+        try:  # changed while the app runs (WorkersApp.swap_accounts): signed in again or moved, it reads now
+            wait = 0 if account['id'] in self.__dict__.get('read_at_once', ()) else self.resume_wait(account)
+            self.__dict__.get('read_at_once', set()).discard(account['id'])
         except Exception as error:  # never keep a source from starting
             LOG.warning('resume_wait account=%s error=%s', account['id'], type(error).__name__)
             wait = 0

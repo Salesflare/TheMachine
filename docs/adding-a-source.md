@@ -101,7 +101,7 @@ SETUP = {'label': 'RSS feed',                          # name in prompts, doctor
 
 1. adds the account from `account` and asks each `ask` key (an empty answer stops it);
 2. stores the secret (with `credential_variable` in `account`, as `VARIABLE=value`, leaving other lines in that file as they were);
-3. verifies a real read, saves `config.json` and shows the first sync. The running service takes a new account at once (`App.follow_config`); a changed one restarts it. **Disconnect** stops one the same way (`App.retire_account`): its collector ends at its next look, with no restart. Other work that reads for an account and writes after it (history, bookings, ability checks, a run's mailbox search, a read's error) writes inside `App.account_fence` or the account's sync lock, and lighter passes ask `App.account_live` first, so nothing is kept for an account disconnected meanwhile. A source that keeps state of its own per account (a cached access token, a connection) drops it when Disconnect calls it (`App.forget_device_grant`, `imap_mail.forget`), since no restart clears it any more.
+3. verifies a real read, saves `config.json` and shows the first sync. The running service takes a new account at once (`App.follow_config`), and a changed or removed one too (`live_changes`, `App.swap_accounts`: the old collector ends, after a read under way, and the new one reads at once). A source in `LIVE_SKIP` (a bridge process), a changed setting, or a Fleet share that starts or stops resting behind the owner's own connection still restarts it. **Disconnect** stops one the same way (`App.retire_account`): its collector ends at its next look, with no restart. Other work that reads for an account and writes after it (history, bookings, ability checks, a run's mailbox search, a read's error) writes inside `App.account_fence` or the account's sync lock, and lighter passes ask `App.account_live` first, so nothing is kept for an account disconnected meanwhile. A source that keeps state of its own per account (a cached access token, a connection) drops it when Disconnect calls it (`App.forget_device_grant`, `imap_mail.forget`), since no restart clears it any more.
 
 When the owner already has an account of this service, the new one starts from it instead of `account`, without the identity keys (`id`, `email`, `handle`, `login`, `url`, `connection_id`, … and your first `ask` key). `assistant doctor` treats a missing `ask` key or credential file as not set up.
 
@@ -202,7 +202,7 @@ Test with saved fixtures, not live accounts, in `tests/test_connector_<service>.
 - that `304 Not Modified` keeps the checkpoint,
 - that errors raise `SourceError` with a safe label.
 
-After fixture tests, the owner can run `assistant connect <service>`: setup verifies the account, the running service starts reading it (a changed account restarts it) and setup shows its first read. A busy source remains explicitly unverified until that read succeeds. Check it later with `assistant sources`, `assistant doctor` or on the dashboard.
+After fixture tests, the owner can run `assistant connect <service>`: setup verifies the account, the running service starts reading it, also a changed account, without a restart, and setup shows its first read. A busy source remains explicitly unverified until that read succeeds. Check it later with `assistant sources`, `assistant doctor` or on the dashboard.
 
 ## 7. Help article and translations
 

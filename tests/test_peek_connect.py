@@ -500,8 +500,9 @@ class ReconnectDisconnectTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app.action('connect_scope', {'account': 'work-gmail', 'boundary': 'personal'})  # not from the dashboard
         with patch_everywhere(assistant, 'restart_self', return_value=True):
+            # restarts here only as the file's manage_url differs from the running one's (taken live: test_live_accounts.py)
             self.assertEqual(self.app.action('connect_scope', {'account': 'hosted-outlook', 'boundary': 'personal'}, owner_dashboard=True),
-                             {'changed': ['work-gmail', 'hosted-outlook'], 'restarting': True})
+                             {'changed': ['work-gmail', 'hosted-outlook'], 'live': False, 'restarting': True})
             saved = {a['id']: a for a in json.loads(self.path.read_text())['accounts']}
             self.assertEqual({k: (a.get('boundary'), a.get('boundary_by')) for k, a in saved.items()},
                              {'work-gmail': ('personal:me', 'owner'), 'hosted-outlook': ('personal:me', 'owner'), 'work-slack': (None, None)})

@@ -382,11 +382,10 @@ def model_runtime(openclaw, run=default_run, tries=2):
 
 
 def took_accounts(config, account_ids):
-    """Whether the running service took these new accounts from config.json without a restart (App.follow_config): a
-    restart leaves the dashboard waiting, and the account page's connect came back to "Can't reach your Machine"
-    (2026-11-10). An older service, an edit or anything else it cannot take live: False, and it restarts as before."""
-    if not account_ids:
-        return False
+    """Whether the running service took config.json's accounts without a restart (App.follow_config): these, added or
+    signed in again, and any changed or removed (none named: a removal, Work or Personal). A restart leaves the
+    dashboard waiting, and the account page's connect came back to "Can't reach your Machine" (2026-11-10). An older
+    service, a changed setting or anything else it cannot take live: False, and it restarts as before."""
     try:
         token = Path(config['credentials']['api-token']).expanduser().read_text().strip()
         request = urllib.request.Request(f"http://127.0.0.1:{config.get('port', 8787)}/api/action",
