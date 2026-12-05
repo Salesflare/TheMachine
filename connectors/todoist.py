@@ -393,8 +393,8 @@ def sync(store, config, account, helpers):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
         elif tid in copies and not projects.get(str(item.get('project_id') or ''), {}).get('shared'):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now, copy=True))
-        elif tid in known and item.get('is_deleted'):
-            events.append(task_event(account, item, {}, now))
+        elif tid in known:  # deleted, or no longer the owner's own (moved to a shared project, given away): it leaves
+            events.append(task_event(account, {**item, 'is_deleted': True}, {}, now))
     state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,
                  provider='todoist', writes=[], coverage_complete=True, coverage='Todoist caught up.')
     writing = abilities.actions_on(account)

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "The Machine: Tasks",
+  "short_name": "Tasks",
+  "version": "0.1.0",
+  "description": "Work on your tasks with The Machine, right inside Todoist, Microsoft To Do and Google Tasks on the web.",
+  "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.app.themachine.computer/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "content_scripts": [{
+    "matches": ["https://app.todoist.com/app/*", "https://to-do.office.com/tasks/*", "https://to-do.live.com/tasks/*", "https://tasks.google.com/*"],
+    "js": ["pages.js", "content.js"],
+    "run_at": "document_idle"
+  }],
+  "incognito": "not_allowed",
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "The Machine: Tasks", "default_icon": {"16": "icons/16.png", "32": "icons/32.png"}},
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"},
+  "minimum_chrome_version": "116"
+}

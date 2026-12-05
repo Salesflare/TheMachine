@@ -62,6 +62,12 @@ def dashboard_csrf(token, owner):
     return hmac.new(token.encode(), owner.encode(), hashlib.sha256).hexdigest()
 
 
+def tasks_key(token, owner):
+    """The Tasks browser extension's key (machine/web/handler.py task_companion), as the dashboard's CSRF token: the
+    same for every browser of this owner on this Machine, given only to an extension over the owner's sign-in."""
+    return 'tmtk1_' + hmac.new(token.encode(), b'tasks-extension\0' + owner.encode(), hashlib.sha256).hexdigest()
+
+
 def dashboard_cache_scope(token, owner):
     """Whose last data the dashboard may keep on a device (encrypted, see docs/architecture.md): another owner or a new
     Machine token is another scope, and the device drops what it kept for the old one. It says nothing about either."""

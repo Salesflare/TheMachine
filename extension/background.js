@@ -9,7 +9,7 @@
 //  - no web page can talk to it (no externally_connectable): a browser pairs with a code the person types
 //  - a Machine's address permission (one of their own) is given back once no pairing or ending still needs it
 /* global importScripts, Sync */
-if (typeof importScripts === 'function') importScripts('sanitize.js', 'sync.js');
+if (typeof importScripts === 'function') importScripts('sanitize.js', 'address.js', 'sync.js');
 
 const ext = typeof browser !== 'undefined' ? browser : chrome;
 const READ_MINUTES = 5;

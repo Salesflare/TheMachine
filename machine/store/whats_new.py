@@ -36,6 +36,10 @@ ENTRIES = [
     {'id': 'obsidian-edits', 'date': '2026-12-05', 'weight': 2, 'title': 'Your Machine can write in Obsidian',
      'text': 'Turn on Can do things on Obsidian, and a to-do can tick off a task in its note or add a new note. Each waits for your OK.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
+    {'id': 'tasks-extension', 'date': '2026-12-05', 'weight': 2, 'title': 'Your to-dos inside your task app',
+     'text': 'The Machine: Tasks, a browser extension, adds a button to your tasks in Todoist, Microsoft To Do and Google '
+             'Tasks. Open a task’s to-do, or hand it over.',
+     'art': 'taskimport'},
     {'id': 'google-tasks', 'date': '2026-12-05', 'weight': 2, 'title': 'Google Tasks',
      'text': 'Connect Google Tasks to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
