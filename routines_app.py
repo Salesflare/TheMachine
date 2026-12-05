@@ -688,7 +688,10 @@ class RoutinesApp:
             return ZoneInfo('Europe/Amsterdam')
 
     def routines_sort_step(self, db, now, stamp):
-        """The next OpenClaw job to sort, one at a time and only while fewer than three suggestions wait."""
+        """The next OpenClaw job to sort, one at a time and only while fewer than three suggestions wait. None while the
+        AI's sign-in holds background work (signed_out_hold): its run could only wait and fail."""
+        if self.signed_out_hold(db):
+            return
         row = routines.sorting(db)
         if row:
             if not db.execute("SELECT 1 FROM routine_runs WHERE routine_id=? AND state='running'", (row['id'],)).fetchone():

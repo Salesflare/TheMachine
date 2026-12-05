@@ -272,6 +272,29 @@ class Sorting(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND state='failed'", (first['id'],)).fetchone()[0], 2)
 
+    def test_a_sorting_run_that_never_got_its_turn_never_skips_the_job(self):
+        self.answer['start'] = {'status': 'unavailable'}  # held: the run waits, then fails as not_started
+        for _ in range(4):
+            self.app.routines_step()
+            with self.store.connect() as db:  # waited past WAIT_AT_MOST
+                db.execute("UPDATE routine_runs SET started_at='2026-01-01T00:00:00+00:00' WHERE state='running'")
+            self.app.routines_step()
+        first = self.rows()[0]
+        self.assertEqual(first['state'], 'sorting')
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT state,error FROM routine_runs WHERE routine_id=?', (first['id'],))],
+                             [('failed', 'not_started')] * 4)
+        self.answer['start'] = {'status': 'admitted'}
+        self.answer_run(kind='skip', why='Only posts to a chat')
+        self.assertEqual(self.rows()[0]['state'], 'skipped')
+
+    def test_no_sorting_run_starts_while_the_sign_in_holds_background_work(self):
+        with patch.object(machine_main.App, 'signed_out_hold', lambda s, db=None: True):
+            self.app.routines_step()
+        self.assertEqual((self.rows(), [s for s in self.sent if s['action'] == 'start']), ([], []))
+        self.app.routines_step()
+        self.assertEqual(self.rows()[0]['state'], 'sorting')
+
     def test_a_job_turned_off_in_openclaw_meanwhile_is_skipped_without_a_run(self):
         self.answer['start'] = {'status': 'unavailable'}
         self.app.routines_step()
