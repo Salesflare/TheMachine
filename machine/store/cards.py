@@ -1285,17 +1285,20 @@ class CardsStore:
             asked = bool(rows) and ahead_budget.asked(self, db, rows)
             cap = ahead_budget.cap(per_day, urgent_, share, asked)
             # Drafts that wait (ahead_hold.py) have their place already: a long catch-up never promises more than a day's
-            started = self.ahead_started(db) + ahead_hold.kept(db)
+            # On Included AI drafts ahead and follow-ups share the month's room for drafts (App.included_per_day): all count
+            started = self.ahead_started(db, follow_ups=why == 'included_budget') + ahead_hold.kept(db)
             if started < cap:
                 return True
             LOG.info('draft ahead refused reason=%s started=%s cap=%s per_day=%s pressing=%s asked=%s share=%s', why, started, cap,
                      per_day, int(urgent_), int(asked), 'new' if share is None else round(100 * share))
             return False
 
-    def ahead_started(self, db):
+    def ahead_started(self, db, follow_ups=False):
         """Drafts ahead started in 24 hours. Automated follow-ups count apart (follow_ups.PER_DAY): they never use up
-        the room for other to-dos."""
+        the room for other to-dos, unless follow_ups (on Included AI, where both share its month's room)."""
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
+        if follow_ups:
+            return ahead_budget.drafts_since(db, since)
         return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=? "
                           'AND suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (since,)).fetchone()[0]
 

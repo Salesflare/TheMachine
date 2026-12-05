@@ -427,6 +427,8 @@ class FollowUps(unittest.TestCase):
             app.included_per_day = lambda: 1
             self.assertEqual(app.follow_up_step()['drafted'], 1)
             self.assertEqual(app.follow_up_step()['drafted'], 0)  # the one started today took the room
+            self.assertFalse(self.store.ahead_room(1, urgent=True, why='included_budget'))  # nor a draft ahead after it
+        self.assertTrue(self.store.ahead_room(1, urgent=True))  # an own model: follow-ups count apart
         self.assertEqual(len(self.cards()), 1)
         self.assertEqual(self.app().follow_up_step()['drafted'], 1)  # an own model: follow-ups' own pacing only
 
