@@ -22,6 +22,13 @@ assert.equal(syncError('gmail:not_set_up'),'Not set up yet');
 assert.equal(syncError('google_meet:not_set_up'),'Not set up yet');
 for(const [k,name] of [['gmail','Gmail'],['calendar',SERVICE_NAMES.calendar],['github','GitHub'],['whatsapp','WhatsApp'],['docs',SERVICE_NAMES.docs],['android',SERVICE_NAMES.android],['x','X'],['linkedin','LinkedIn'],['gateway',SERVICE_NAMES.gateway]]){
  assert.ok(name,k);assert.equal(syncError(k+':not_installed'),name+' needs a program that isn’t on this computer')}
+// Any other code reads as its service and the kind of trouble, never the code (ms_todo_http:HTTP_400 read "Ms todo http HTTP 400")
+assert.equal(syncError('ms_todo_http:HTTP_400'),'Microsoft To Do turned down a request');
+assert.equal(syncError('ms_todo_invalid_page'),'Couldn’t read Microsoft To Do');
+assert.equal(syncError('ms_todo_signin_expired'),'Connect Microsoft To Do again');
+assert.equal(syncError('google_tasks_unreachable'),'Couldn’t reach Google Tasks');
+assert.equal(syncError('todoist_http:HTTP_400'),'Todoist turned down a request');
+assert.equal(syncError('mystery_code'),'Sync error');
 const health=html.slice(html.indexOf('function connectorHealth('),html.indexOf('function connectorTone('));
 const connectorHealth=new Function('t','syncError','TELEGRAM_STOP','service',health+';return connectorHealth')(t,syncError,{},v=>v);
 assert.deepEqual(connectorHealth({error:'gmail:not_set_up'}),{tone:'orange',text:'Not set up yet'});

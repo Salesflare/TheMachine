@@ -27,6 +27,8 @@ The number on **Connections** only counts sources that need your help.
 - "needs you to sign in again": press **Reconnect** and sign in.
 - "needs a program that isn't on this computer": run the command on its card in a terminal on that computer. It says what to install, or finds a program that moved.
 - Microsoft still setting up access: it tries again by itself.
+- "Connect Microsoft To Do again" (or another source): press **Reconnect** and sign in.
+- "turned down a request", "Couldn't read" or "Couldn't reach": it tries again by itself. If it keeps saying so, send a report from **Something's wrong?**.
 - Slack: press **Reconnect**. Connected with a Maton key? Check the key and the Slack connection in Maton.
 - Android: open the OpenClaw app on the phone and allow it notification access.
 

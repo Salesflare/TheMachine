@@ -1,5 +1,6 @@
 """Microsoft Graph response fixtures, exercised through the real broker/Graph call shapes. No live accounts."""
 import copy
+import io
 import json
 import sqlite3
 import tempfile
@@ -331,6 +332,19 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(json.loads(self.row('repeat')['metadata'])['completions'], 1)
         self.app.task_sync_step()
         self.assertEqual(self.card('repeat')['status'], 'pending')
+
+    def test_a_refused_call_logs_graphs_code_and_message_without_values_or_token(self):
+        said = {'error': {'code': 'BadRequest', 'message': "Invalid value 'Renew the parking permit' from owner@example.test."}}
+
+        def refuse(request, timeout):
+            raise urllib.error.HTTPError(request.full_url, 400, 'Bad Request', {}, io.BytesIO(json.dumps(said).encode()))
+        source = ms_todo.Source(self.config, self.account, self.helpers)
+        with patch('urllib.request.urlopen', side_effect=refuse), self.assertLogs('personal-assistant', 'WARNING') as logs, \
+                self.assertRaises(sources.SourceError) as caught:
+            source.page('todo.lists', {'$top': 1})
+        self.assertEqual((caught.exception.category, caught.exception.status), ('ms_todo_http', 400))
+        self.assertEqual(logs.output, ['WARNING:personal-assistant:ms_todo graph refused route=/me/todo/lists status=400 '
+                                       'code=BadRequest message=Invalid value <value> from <address>'])
 
     def test_saved_identity_refuses_a_replacement_account_with_same_address(self):
         self.sync()

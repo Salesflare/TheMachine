@@ -22,6 +22,7 @@ Abilities (abilities.py): Brings in signals is the sync; Can do things is write 
 import contextlib
 import datetime as dt
 import json
+import logging
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -51,6 +52,7 @@ SETUP = {
               'ms_todo_not_granted': 'Connect Microsoft To Do again',
               'ms_todo_signin_expired': 'Connect Microsoft To Do again'},
 }
+LOG = logging.getLogger('personal-assistant')
 MAX_LISTS = 200
 MAX_LIST_PAGES = 10
 MAX_PAGES = 20
@@ -112,6 +114,8 @@ class Source:
                 code = 'ms_todo_not_connected'
             else:
                 code = 'ms_todo_http'
+            if error.said:  # Graph's own words, so the next refusal says why (never a token or content)
+                LOG.warning('ms_todo graph refused route=%s status=%s code=%s message=%s', error.route, error.status, *error.said)
             raise self.helpers.SourceError(code, error.status, retry_after=error.retry_after) from None
 
     def verify(self):

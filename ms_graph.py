@@ -207,9 +207,21 @@ class GraphError(Exception):
     """A content-free failure: `status` is Graph's, the broker's or the sign-in's HTTP status, None when unreachable.
     `route` is the call that failed as its path template (/me/messages/{id}/$value), never an id: set by call()."""
 
-    def __init__(self, category, status=None, retry_after=None, route=None):
+    def __init__(self, category, status=None, retry_after=None, route=None, said=None):
         super().__init__(category)
         self.category, self.status, self.retry_after, self.route = category, status, retry_after, route
+        self.said = said  # Graph's own (code, message) for a refused call, for the log (_graph_said): never content
+
+
+def _graph_said(error):
+    """Graph's error code and message from a refused call's body, for the log: quoted values and addresses masked, so a
+    message that echoes something sent (a title, an address) doesn't carry it. None when the body says neither."""
+    found = _error_code(error)
+    if not isinstance(found, dict):
+        return None
+    code = str(found.get('code') or '')
+    message = re.sub(r'\S+@\S+', '<address>', re.sub(r"'[^']*'|\"[^\"]*\"", '<value>', str(found.get('message') or '')))
+    return (code if re.fullmatch(r'[\w.]{1,64}', code) else '?', ' '.join(message.split())[:200]) if code or message else None
 
 
 def _post_json(url, payload, headers, timeout=20):
@@ -488,7 +500,7 @@ def call(config, credential, account, method, params=None, body=None, write=Fals
                     raise GraphError('response_too_large')
                 return payload if raw else json.loads(payload or b'{}')
         except urllib.error.HTTPError as error:
-            error.close()
+            said = _graph_said(error)  # reads and closes it
             if error.code == 401 and not refreshed and not write:
                 refreshed = True
                 continue  # the access token expired early: one fresh one, for reads only
@@ -498,7 +510,7 @@ def call(config, credential, account, method, params=None, body=None, write=Fals
                 _pause(wait)
                 continue
             raise GraphError('outlook', error.code, retry_after=_retry_after(error.headers) if error.code in (429, 503) else None,
-                             route=route) from None
+                             route=route, said=said) from None
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             failed += 1
             wait = None if write else _again(None, None, failed)

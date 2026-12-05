@@ -1313,6 +1313,7 @@
   "other": "Connect {0}? {1} messages link to it this month."
  },
  "Connect {}": "Connect {}",
+ "Connect {} again": "Connect {} again",
  "Connected": "Connected",
  "Connected AIs": "Connected AIs",
  "Connected account": "Connected account",
@@ -1410,6 +1411,7 @@
  "Couldn’t reach the mail server. Nothing was sent; try again in a minute.": "Couldn’t reach the mail server. Nothing was sent; try again in a minute.",
  "Couldn’t reach the server": "Couldn’t reach the server",
  "Couldn’t reach your Machine. Open the app to try again.": "Couldn’t reach your Machine. Open the app to try again.",
+ "Couldn’t reach {}": "Couldn’t reach {}",
  "Couldn’t read": "Couldn’t read",
  "Couldn’t read that file.": "Couldn’t read that file.",
  "Couldn’t read the page.": "Couldn’t read the page.",
@@ -9343,6 +9345,7 @@
  "{} took this on": "{} took this on",
  "{} tried to grant permissions": "{} tried to grant permissions",
  "{} trip": "{} trip",
+ "{} turned down a request": "{} turned down a request",
  "{} unavailable": "{} unavailable",
  "{} updates to how you write": {
   "one": "{} update to how you write",
