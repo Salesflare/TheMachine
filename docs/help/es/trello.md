@@ -1,30 +1,30 @@
 ---
 title: Trello
 area: connections
-summary: Cambios en las tarjetas, comentarios y actividad de un tablero de Trello. Solo lectura.
+summary: Cambios en tarjetas, comentarios y actividad de un tablero de Trello. Solo lectura.
 covers: connector:trello
 code: connectors/trello.py
 site: Sign in with Trello, Connect, More sources, Remove
-translated: 7fc2a596ef58bd93
+translated: e746b6dccc4491ac
 ---
 ## Qué lee
 
-Cambios en las tarjetas, comentarios y actividad de un tablero de Trello por conexión. Nunca marca un tablero como visto.
+Cambios en tarjetas, comentarios y actividad de un tablero de Trello por conexión. Nunca marca un tablero como visto.
 
 ## Qué puede hacer
 
-Nada en Trello. Solo lee.
+Nada en Trello. Solo puede leer.
 
-## Conectarlo
+## Conectar Trello
 
-1. En el panel: **Conexiones**, **Proyectos y código**, Trello. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Trello. Si usas tu propio ordenador, primero vincula la Machine con tu cuenta.
-2. Pulsa **Iniciar sesión con Trello** y autoriza el acceso de solo lectura. Trello muestra que Salesflare creó la app.
+1. En el panel: **Conexiones**, **Proyectos y tareas**, Trello. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Trello. Si usas tu propio ordenador, primero vincula Trello a tu cuenta.
+2. Pulsa **Iniciar sesión con Trello** y concede acceso de solo lectura. Trello muestra que Salesflare ha creado la app.
 3. Elige el tablero que quieres seguir y pulsa **Conectar**. Para añadir otro tablero, vuelve a añadir Trello.
 
-## Quitarla
+## Quitar Trello
 
-- En el panel: **Conexiones**, abre el tablero y selecciona **Detalles** y luego **Desconectar**. Lo que ya haya importado se conserva.
-- En una Machine alojada, también puedes pulsar **Quitar** junto a Trello en la página de configuración.
+- En el panel: **Conexiones**, abre el tablero, pulsa **Detalles** y luego **Desconectar**. Se conservará lo que ya se haya importado.
+- Si usas una Machine alojada, también puedes pulsar **Quitar** junto a Trello en la página de configuración.
 
 ## Revocar el acceso en Trello
 

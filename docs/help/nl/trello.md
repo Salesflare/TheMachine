@@ -1,31 +1,31 @@
 ---
 title: Trello
 area: connections
-summary: Wijzigingen aan kaarten, reacties en activiteit op één Trello-bord. Het leest alleen.
+summary: Kaartwijzigingen, reacties en activiteit op één Trello-bord. De koppeling leest alleen gegevens.
 covers: connector:trello
 code: connectors/trello.py
 site: Sign in with Trello, Connect, More sources, Remove
-translated: 7fc2a596ef58bd93
+translated: e746b6dccc4491ac
 ---
-## Wat het leest
+## Wat de koppeling leest
 
-Wijzigingen aan kaarten, reacties en activiteit op één Trello-bord per koppeling. Het markeert een bord nooit als bekeken.
+Kaartwijzigingen, reacties en activiteit op één Trello-bord per koppeling. De koppeling markeert een bord nooit als bekeken.
 
-## Wat het kan doen
+## Wat de koppeling kan doen
 
-Niets in Trello. Het leest alleen.
+Niets in Trello. De koppeling leest alleen gegevens.
 
 ## Koppelen
 
-1. In het dashboard: **Koppelingen**, **Projecten en code**, Trello. Of op de installatiepagina van een gehoste Machine op app.themachine.computer/setup: **Meer bronnen**, Trello. Op je eigen computer koppel je eerst je Machine aan je account.
-2. Druk op **Inloggen met Trello** en sta leestoegang toe. Trello toont de app als gemaakt door Salesflare.
-3. Kies het bord om te volgen en druk op **Koppelen**. Voor een ander bord voeg je Trello opnieuw toe.
+1. Ga in het dashboard naar **Koppelingen**, **Projecten en taken** en Trello. Of ga op de installatiepagina van een gehoste Machine naar app.themachine.computer/setup en kies **Meer bronnen** en Trello. Koppel hem op je eigen computer eerst aan je account.
+2. Klik op **Inloggen met Trello** en geef toestemming om gegevens te lezen. Trello toont dat de app is gemaakt door Salesflare.
+3. Kies het bord dat je wilt volgen en klik op **Koppelen**. Voeg Trello opnieuw toe als je nog een bord wilt koppelen.
 
-## Verwijderen
+## De koppeling verwijderen
 
-- In het dashboard: **Koppelingen**, open het bord, **Details**, dan **Ontkoppelen**. Wat al binnengehaald is, blijft.
-- Op een gehoste Machine kun je ook op **Verwijderen** ernaast drukken op je installatiepagina.
+- Ga in het dashboard naar **Koppelingen**, open het bord en kies **Details** en daarna **Ontkoppelen**. De gegevens die al zijn opgehaald, blijven staan.
+- Op een gehoste Machine kun je de koppeling ook verwijderen door op de installatiepagina naast de koppeling op **Verwijderen** te klikken.
 
-## Intrekken in Trello
+## De toegang in Trello intrekken
 
-Trek The Machine in bij de accountinstellingen van Trello, onder Applications.
+Trek de toegang van The Machine in via de accountinstellingen van Trello, onder Applications.

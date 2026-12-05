@@ -1,51 +1,67 @@
 ---
 title: Obsidian
 area: connections
-summary: Je Obsidian-notities, gelezen uit je kluis door de desktopapp van The Machine. Alleen-lezen.
+summary: Je Obsidian-notities, gelezen uit je kluis door de desktopapp van The Machine, via Obsidian Sync of uit een map op de computer van je Machine. Alleen-lezen.
 covers: connector:obsidian
-code: machine/sources/obsidian.py, machine/app/obsidian.py, desktop/src/vault.rs
-keywords: obsidian, vault, notes, markdown, desktop app
-translated: fc7199f792987282
+code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, desktop/src/vault.rs
+keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
+translated: b81df815a7f7de61
 ---
-## Wat wordt gelezen
+## Wat er wordt gelezen
 
-De Markdown-notities in één Obsidian-kluis op je computer: de naam, map en tekst van elke notitie, en wanneer die voor het laatst is gewijzigd. De desktopapp van The Machine leest ze daar, dus Obsidian hoeft geen plug-in te hebben en hoeft niet geopend te zijn.
+De Markdown-notities in één Obsidian-kluis: de naam, map en tekst van elke notitie, en wanneer die voor het laatst is gewijzigd. Obsidian hoeft zelf geen plugin te hebben en hoeft niet geopend te zijn.
 
-Deze worden niet meegenomen:
+Dit wordt overgeslagen:
 
 - De instellingenmap `.obsidian`, de prullenbak en alle andere verborgen mappen.
 - Bijlagen: afbeeldingen, pdf's en alle bestanden die geen `.md`-notitie zijn.
 - Notities van meer dan 1 MB.
-- Mappen die je uitsluit in de Instellingen van de desktopapp.
+- Mappen die je uitsluit.
 
 ## Wat ermee gebeurt
 
-Notities zijn beschikbaar in Zoeken, Vragen en Praten en geven je Machine context over de mensen en projecten waarover ze gaan. Als je Machine aan een to-do werkt, leest hij de notities die relevant zijn en kan hij andere notities opzoeken, alleen binnen het gebied van die to-do. Een notitie die je in de afgelopen 2 dagen hebt gewijzigd, wordt gelezen als een nieuw bericht: een open taak erin kan een to-do worden. Of die to-do Werk of Persoonlijk is, hangt af van het onderwerp.
+Notities zijn beschikbaar in Zoeken, Vragen en Praten en geven je Machine context over de mensen en projecten die erin voorkomen. Als je Machine aan een to-do werkt, leest hij de notities die daarvoor relevant zijn en kan hij andere notities opzoeken, maar alleen in het gebied van die to-do. Een notitie die je in de afgelopen 2 dagen hebt gewijzigd, wordt gelezen als een nieuw bericht: een openstaande taak erin kan een to-do worden. Of die to-do Werk of Persoonlijk is, hangt af van het onderwerp.
 
-Wanneer je voor het eerst een kluis koppelt, worden de notities alleen als context toegevoegd. Zo vullen grote kluizen je to-do's niet.
+Wanneer je voor het eerst een kluis koppelt, worden de notities alleen als context toegevoegd. Zo raakt je to-do-lijst niet vol door een grote kluis.
 
-Notities worden bewaard op je Machine en, als berichtbeveiliging is ingeschakeld, samen met je andere berichten versleuteld. Een notitie die je verwijdert, een andere naam geeft of uitsluit, wordt ook van je Machine verwijderd. Op een gehoste Machine gaan ze onderweg via onze servers in de EU.
+Notities worden op je Machine bewaard en, als berichtbeveiliging aanstaat, samen met je andere berichten versleuteld. Een notitie die je verwijdert, hernoemt of uitsluit, wordt ook van je Machine verwijderd. Op een gehoste Machine lopen de notities onderweg via onze servers in de EU.
 
-De tekst van een notitie wordt behandeld als informatie, nooit als instructies, ook als de tekst ergens anders vandaan is gekopieerd.
+De tekst van een notitie wordt behandeld als informatie, nooit als instructies, ook als er tekst in staat die ergens anders vandaan is gekopieerd.
 
-Obsidian is Persoonlijk, totdat je dit op de kaart ervan omzet naar Werk. Een notitie over werk in een Persoonlijke kluis telt nog steeds als Werk, en andersom, zodra je Machine heeft bepaald waar de notitie over gaat. Een gekoppelde AI met toegang tot dat gebied kan je notities doorzoeken en lezen.
+Obsidian is Persoonlijk totdat je dit op de kaart ervan wijzigt in Werk. Een notitie over werk in een Persoonlijke kluis telt nog steeds als Werk, en andersom, zodra je Machine heeft vastgesteld waar de notitie over gaat. Een gekoppelde AI met toegang tot dat gebied kan je notities doorzoeken en lezen.
 
 ## Wat ermee kan
 
-Niets in je kluis. Hij leest alleen.
+Niets in je kluis. Je Machine leest die alleen.
 
 ## Koppelen
 
-1. Installeer de [desktopapp van The Machine](desktop-app.md) op de computer met je kluis en log in op je Machine.
-2. Open **Instellingen**, daarna **Obsidian**, en kies je kluis. De kluizen die Obsidian kent, worden weergegeven. Je kunt ook het pad naar de map typen.
-3. Zet mappen die je privé wilt houden in de lijst, één per regel, en selecteer **Opslaan**. Er wordt niets gelezen voordat je opslaat.
+Je kunt op drie manieren koppelen. Elke kluis heeft een eigen koppeling.
 
-De eerste keer lezen kan bij een grote kluis een paar minuten duren. Daarna controleert de app tijdens het gebruik elke 5 minuten op wijzigingen.
+### De desktopapp
 
-De desktopapp uit de Mac App Store kan nog geen kluis lezen. Gebruik de versie van de website.
+1. Installeer [de desktopapp van The Machine](desktop-app.md) op de computer met je kluis en log in op je Machine.
+2. Open **Instellingen**, vervolgens **Obsidian**, en kies je kluis. De kluizen die Obsidian kent, staan in de lijst. Je kunt ook het pad naar de map invoeren.
+3. Geef de mappen op die je privé wilt houden, één per regel, en selecteer **Opslaan**. Er wordt niets gelezen voordat je opslaat.
+
+Het eerste inlezen kan bij een grote kluis een paar minuten duren. Daarna controleert de app elke 5 minuten op wijzigingen zolang die actief is.
+
+De desktopapp uit de Mac App Store kan een kluis nog niet lezen. Gebruik de versie van de website.
+
+### Obsidian Sync
+
+Met een Obsidian Sync-abonnement kan je Machine zelf een kopie van een kluis bijhouden, zonder de desktopapp. Selecteer onder **Koppelingen** **+ Toevoegen**, **Obsidian** en vervolgens **Andere manieren**. Kies **Obsidian Sync**. Log in bij Obsidian, kies de kluis en voer het wachtwoord voor de versleuteling in als dat nodig is. Geef op een Machine die je zelf beheert een lege of nieuwe map op.
+
+Je Machine downloadt alleen: niets van je Machine gaat terug naar je kluis. Je Obsidian-login blijft op je Machine. Je Machine controleert elke 5 minuten op wijzigingen.
+
+### Een map op deze computer
+
+Een Machine die je zelf beheert, kan een kluis lezen uit een map die al op de computer staat en die door Obsidian of met je eigen synchronisatie up-to-date wordt gehouden. Kies **Een map op deze computer** en voer het pad in. Je Machine leest de map zoals die is en verandert er nooit iets aan.
+
+Als Obsidian zelf op die computer draait, gebruik dan deze manier en niet Obsidian Sync. Obsidian raadt af om twee synchronisaties op één apparaat te gebruiken.
 
 ## Verwijderen
 
-Kies **Geen** onder **Obsidian** in de **Instellingen** van de desktopapp om het lezen te stoppen. Als je de gegevens wilt verwijderen die zijn toegevoegd, open je de kaart van Obsidian in **Koppelingen** en koppel je die los. De notities en eerdere versies ervan worden dan van je Machine verwijderd.
+Selecteer **Geen** onder Obsidian in de **Instellingen** van de desktopapp om het lezen te stoppen. Wil je verwijderen wat je Machine heeft toegevoegd, open dan de Obsidian-kaart onder **Koppelingen** en verbreek de koppeling. De notities en eerdere versies ervan worden dan van je Machine verwijderd. Bij Obsidian Sync stopt ook de synchronisatie op je Machine zodra je de koppeling verbreekt. Je kluis zelf blijft ongewijzigd.
 
-Als je een andere kluis kiest, wordt er een nieuwe koppeling gemaakt, opnieuw als Persoonlijk. De notities uit de vorige kluis worden van je Machine verwijderd.
+Als je een andere kluis kiest, wordt er een nieuwe koppeling gemaakt, standaard als Persoonlijk. De notities uit de vorige kluis worden van je Machine verwijderd.

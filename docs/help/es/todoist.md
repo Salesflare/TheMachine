@@ -1,62 +1,64 @@
 ---
 title: Todoist
 area: connections
-summary: Tus tareas de Todoist que importan ahora se convierten en tareas, y tus tareas aparecen en Todoist. Si marcas una como hecha en cualquiera de los dos sitios, también queda hecha en el otro.
+summary: Las tareas de Todoist que importan ahora se convierten en tareas pendientes, y tus tareas pendientes también aparecen en Todoist. Si marcas una como hecha en un sitio, también queda hecha en el otro.
 covers: connector:todoist
 code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: c76846a55ac5e2b7
+translated: 8c4c8b693b463b2e
 ---
 ## Qué lee
 
-Tus propias tareas de Todoist. Una tarea se convierte en una tarea cuando toca ocuparse de ella:
+Tus propias tareas de Todoist. Una tarea se convierte en tarea pendiente cuando importa ahora:
 
 - Vence hoy o venció en las dos últimas semanas.
-- La añadiste en la última semana.
+- Se añadió durante la última semana.
 
-El resto de tu lista queda en segundo plano: ayuda a responder preguntas y completar tu [Graph](graph.md), pero no genera tareas. Una tarea se convierte en tarea cuando llega su fecha de vencimiento.
+El resto de tu lista queda en segundo plano: ayuda a responder preguntas y a completar tu [Graph](graph.md), pero no se convierte en tarea pendiente. Una tarea se convierte en tarea pendiente cuando vence.
 
-El título y la fecha de vencimiento siguen siendo los que elegiste. The Machine completa el resto, como con cualquier tarea que añadas.
+El título sigue siendo tuyo, igual que la fecha de vencimiento. The Machine completa el resto, como con cualquier tarea pendiente que añadas.
 
-No se incluyen los proyectos compartidos ni las tareas que otra persona haya añadido o te haya asignado.
+Los proyectos compartidos quedan fuera, al igual que las tareas que haya añadido otra persona o que te haya asignado.
 
-## Hecho en cualquiera de los dos sitios
+## Hecho en cualquiera de los dos lados
 
-- Al marcar una tarea como hecha en Todoist, la tarea correspondiente se cierra automáticamente. **Deshacer** vuelve a abrirla. Si completas allí una tarea periódica, la tarea correspondiente se cierra para esa ocasión. Si la pasas a otro día, la tarea también se mueve.
-- Si vuelves a abrir una tarea en Todoist, la tarea correspondiente vuelve a abrirse.
-- Si cambias el título o la fecha de vencimiento en Todoist, la tarea correspondiente también se actualiza.
-- Si eliminas una tarea en Todoist, la tarea correspondiente se queda aquí, pero deja de estar vinculada a ella.
+- Hecha en Todoist: la tarea pendiente se cierra automáticamente. **Deshacer** la vuelve a abrir. Si completas allí una tarea periódica, la tarea pendiente se cierra solo para esa ocasión; si la cambias a otro día, la tarea pendiente también se mueve.
+- Vuelta a abrir en Todoist: la tarea pendiente vuelve a abrirse.
+- Si cambias el título o la fecha de vencimiento en Todoist, la tarea pendiente se actualiza.
+- Si la eliminas en Todoist, la tarea pendiente se queda aquí, pero deja de estar vinculada a esa tarea.
 
-## Tus tareas en Todoist
+## Tus tareas pendientes en Todoist
 
-Las tareas nuevas del área de la conexión (**Trabajo** o **Personal**) también aparecen en Todoist, en un proyecto llamado **The Machine**, con la etiqueta **machine** y su fecha de vencimiento. En el plan gratuito de Todoist, si no hay sitio para otro proyecto, aparecen en tu Bandeja de entrada. También aparecen ahí si compartes ese proyecto. Cada una tiene un enlace a la tarea correspondiente y a su chat.
+Tus tareas pendientes de **Para ti** también aparecen en Todoist, con la etiqueta **Machine** y su fecha de vencimiento: las personales, en un proyecto llamado **Personal - The Machine**; las de trabajo, en **Trabajo - The Machine**. Puedes cambiar el nombre de estos proyectos. Si aún no se sabe a qué área pertenece una tarea pendiente, se añade a Trabajo y se mueve cuando se determina el área.
 
-Los mensajes de la tarea se quedan aquí. Las tareas cuyo área no está clara no se incluyen.
+Con el plan gratuito de Todoist, si no hay espacio para otro proyecto, las tareas se añaden a la bandeja de entrada. También se añaden allí si compartes ese proyecto. Cada una incluye un enlace a su tarea pendiente y a su chat.
 
-- Si marcas una tarea como Hecho o No hace falta aquí, también se completa en Todoist, incluso si es una de tus propias tareas. **Deshacer** la vuelve a abrir allí. No se elimina nada en Todoist.
-- Si eliminas la copia en Todoist, la tarea se cierra aquí como No hace falta. Puedes **Deshacer** la acción.
-- Si mueves una tarea a un proyecto compartido o se la asignas a otra persona, tu Machine deja de hacer cambios en ella.
-- Si completas una tarea en Todoist, también se cierra aquí, igual que si fuera una de tus propias tareas.
+Cuando una tarea pendiente deja de estar en **Para ti** (porque está esperando a otras personas o la pospones), su copia se marca como hecha en Todoist y vuelve a abrirse cuando la tarea pendiente regresa. Los mensajes de la tarea pendiente se quedan aquí. Un proyecto llamado **The Machine** que ya existía pasa a llamarse **Trabajo - The Machine**, junto con sus tareas.
 
-Para evitarlo, desactiva **Puede hacer cosas** en **Detalles**. Tus tareas seguirán sincronizándose. Si vuelves a activarlo, solo se enviará a Todoist lo que decidas a partir de ese momento. Si tienes dos conexiones de Todoist en una misma área, las copias van a la primera.
+- Si la marcas como hecha o como **No hace falta** aquí, también se marca como hecha en Todoist, incluso si es una de tus propias tareas. **Deshacer** la vuelve a abrir allí. No se elimina nada de Todoist.
+- Si eliminas la copia en Todoist, la tarea pendiente se cierra como **No hace falta**, con **Deshacer**.
+- Si mueves una tarea a un proyecto compartido o se la asignas a otra persona, tu Machine deja de modificarla.
+- Si la marcas como hecha en Todoist, la tarea pendiente se cierra aquí, igual que con tus propias tareas.
 
-## Conecta Todoist
+Para detener esto, desactiva **Puede hacer cosas** en **Detalles**. Tus tareas seguirán llegando. Si vuelves a activarlo, solo se enviará a Todoist lo que decidas a partir de ese momento. Si tienes conectada una sola aplicación de tareas, recibirá todas tus tareas pendientes. Si tienes varias (Todoist y Microsoft To Do, o dos cuentas de Todoist), cada una recibirá las de su propia área. Si hay dos en la misma área, las recibirá la primera.
 
-1. En el panel: **Conexiones**, **+ Añadir**, Todoist. O, en la página de configuración de una Machine alojada en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincula tu Machine a tu cuenta.
-2. Pulsa **Inicia sesión con Todoist** y permite el acceso.
-3. Al volver a The Machine, comprueba de inmediato que has iniciado sesión y muestra tu cuenta de Todoist.
+## Conectarla
 
-Elige **Trabajo** o **Personal**, como con cualquier conexión. Sus tareas se convierten en tareas de esa área.
+1. En el panel: **Conexiones**, **+ Añadir**, Todoist. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. En tu propio ordenador, primero vincúlala a tu cuenta.
+2. Pulsa **Iniciar sesión con Todoist** y permite el acceso.
+3. Al volver a The Machine, se comprueba la sesión al momento y aparece tu cuenta de Todoist.
 
-## Pega un token de API
+Elige **Trabajo** o **Personal**, como con cualquier conexión. Sus tareas se convertirán en tareas pendientes de esa área.
 
-En **O pega un token de API**, pulsa **Consigue tu token**. Todoist abre **Ajustes**, **Integraciones**, **Desarrollador**. Copia tu token de API, pégalo y pulsa **Conectar**. Si usas tu propio ordenador, `assistant connect todoist` también te lo pide.
+## Pegar un token de API
 
-## Quita la conexión
+En **O pega un token de API**, pulsa **Consigue tu token**. Todoist abre **Ajustes**, **Integraciones**, **Desarrollador**. Copia tu token de API, pégalo y pulsa **Conectar**. En tu propio ordenador, `assistant connect todoist` también te lo pide.
 
-- En el panel: **Conexiones**, abre Todoist y ve a **Detalles**. Después, pulsa **Desconectar**. Lo que ya se haya importado se queda aquí y nada cambia en Todoist. Tu Machine olvida el inicio de sesión.
-- Si usas una Machine alojada, también puedes pulsar **Quitar** junto a la conexión en la página de configuración.
+## Quitarla
 
-## Revoca el acceso en Todoist
+- En el panel: **Conexiones**, abre Todoist y selecciona **Detalles** y, después, **Desconectar**. Lo que ya haya importado se queda aquí y nada cambia en Todoist. Tu Machine olvida la sesión.
+- Si usas una Machine alojada, también puedes pulsar **Quitar** junto a Todoist en la página de configuración.
 
-En Todoist, ve a **Ajustes**, **Integraciones**, **Conectado** y quita The Machine. Si pegaste un token, restablécelo en **Desarrollador**.
+## Revocar el acceso en Todoist
+
+En Todoist: **Ajustes**, **Integraciones**, **Conectado** y, después, elimina The Machine. Si pegaste un token, restablécelo en **Desarrollador**.

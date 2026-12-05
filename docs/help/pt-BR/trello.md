@@ -1,31 +1,31 @@
 ---
 title: Trello
 area: connections
-summary: Mudanças em cartões, comentários e atividade em um quadro do Trello. Ela só lê.
+summary: Alterações nos cartões, comentários e atividade de um quadro do Trello por conexão. Só faz leitura.
 covers: connector:trello
 code: connectors/trello.py
 site: Sign in with Trello, Connect, More sources, Remove
-translated: 7fc2a596ef58bd93
+translated: e746b6dccc4491ac
 ---
-## O que ela lê
+## O que lê
 
-Mudanças em cartões, comentários e atividade em um quadro do Trello por conexão. Ela nunca marca um quadro como visto.
+Alterações nos cartões, comentários e atividade de um quadro do Trello por conexão. Nunca marca um quadro como visualizado.
 
-## O que ela pode fazer
+## O que pode fazer
 
-Nada no Trello. Ela só lê.
+Nada no Trello. Só faz leitura.
 
-## Conecte
+## Conectar
 
-1. No painel: **Conexões**, **Projetos e código**, Trello. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Trello. No seu próprio computador, pareie primeiro a sua Machine com a sua conta.
-2. Clique em **Entrar com Trello** e permita o acesso de leitura. O Trello mostra o app como feito pela Salesflare.
-3. Escolha o quadro a seguir e clique em **Conectar**. Para outro quadro, adicione o Trello de novo.
+1. No painel: **Conexões**, **Projetos e tarefas**, Trello. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Trello. No seu computador, vincule sua conta primeiro.
+2. Selecione **Entrar com o Trello** e permita o acesso de leitura. O Trello mostra que o app foi criado pela Salesflare.
+3. Escolha o quadro que você quer acompanhar e selecione **Conectar**. Para acompanhar outro quadro, adicione o Trello novamente.
 
-## Remova
+## Remover
 
-- No painel: **Conexões**, abra o quadro, **Detalhes** e depois **Desconectar**. O que já foi trazido continua lá.
-- Em uma Machine hospedada, você também pode clicar em **Remover** ao lado dele na sua página de configuração.
+- No painel: **Conexões**, abra o quadro, selecione **Detalhes** e depois **Desconectar**. Os dados já importados continuam disponíveis.
+- Em uma Machine hospedada, você também pode selecionar **Remover** ao lado dela na página de configuração.
 
-## Revogue no Trello
+## Revogar o acesso no Trello
 
-Revogue a The Machine nas configurações da sua conta do Trello, em Applications.
+Revogue o acesso da The Machine nas configurações da sua conta do Trello, em Aplicativos.

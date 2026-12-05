@@ -1,37 +1,37 @@
 ---
 title: Shortcut
 area: connections
-summary: Stories, deren Status sich ändert, mit Zuständigen und Fristen. Die Verbindung liest nur.
+summary: Stories, die ihren Status ändern, mit Inhabern und Fristen. Die Verbindung ist nur lesend.
 covers: connector:shortcut
 code: connectors/shortcut.py
 site: Sign in with Shortcut, Connect, More sources, Remove
-translated: 68419e11fabc157c
+translated: 1054739f57343832
 ---
 ## Was gelesen wird
 
-Stories in deinem Shortcut-Workspace, deren Status sich ändert, mit den Zuständigen und Fristen.
+Stories in deinem Shortcut-Workspace, die ihren Status ändern, mit ihren Inhabern und Fristen.
 
 ## Was die Verbindung kann
 
-In Shortcut kann sie nichts ändern. Sie liest nur.
+Nichts in Shortcut. Sie liest nur.
 
-## Shortcut verbinden
+## Verbindung einrichten
 
-1. Im Dashboard: **Verbindungen**, **Projekte und Code**, Shortcut. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Shortcut. Auf deinem eigenen Computer musst du ihn zuerst mit deinem Konto koppeln.
-2. Klicke auf **Mit Shortcut anmelden** und erlaube den Lesezugriff. Shortcut wird nur um Lesezugriff gebeten.
-3. Zurück in The Machine wird die Anmeldung sofort überprüft. The Machine zeigt dir, mit welchem Konto und in welchem Workspace die Verbindung besteht.
+1. Im Dashboard: **Verbindungen**, **Projekte und Aufgaben**, Shortcut. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Shortcut. Auf deinem eigenen Computer musst du zuerst dein Konto damit verbinden.
+2. Drücke **Bei Shortcut anmelden** und erlaube den Lesezugriff. Shortcut wird nur um Lesezugriff gebeten.
+3. Zurück in The Machine prüft sie die Anmeldung sofort und zeigt an, mit welchem Konto und in welchem Workspace die Verbindung hergestellt wurde.
 
-Nutzt du mehrere Shortcut-Workspaces? Wechsle zuerst in Shortcut zum gewünschten Workspace. Für einen weiteren Workspace musst du Shortcut erneut hinzufügen.
+Du hast mehr als einen Shortcut-Workspace? Wechsle zuerst in Shortcut zu diesem Workspace. Für einen weiteren Workspace musst du Shortcut erneut hinzufügen.
 
 ## Stattdessen einen Token einfügen
 
-Klicke unter **Oder füge einen API-Token ein** auf **Token holen**. Shortcut öffnet die API-Tokens-Seite in einem neuen Tab. Erstelle einen Token, kopiere ihn, füge ihn ein und klicke auf **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect shortcut` ebenfalls danach. Ein Token hat vollen Zugriff auf dein Konto, aber The Machine liest damit nur.
+Drücke unter **Oder füge einen API-Token ein** auf **Token holen**. Shortcut öffnet die Seite „API Tokens“ in einem neuen Tab. Erstelle einen Token, kopiere ihn, füge ihn ein und drücke **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect shortcut` ebenfalls danach. Ein Token hat vollen Zugriff auf dein Konto, aber The Machine liest damit nur Daten.
 
 ## Verbindung entfernen
 
-- Im Dashboard: **Verbindungen**, öffne Shortcut, **Details** und dann **Trennen**. Was bereits übertragen wurde, bleibt erhalten.
-- Auf einer gehosteten Machine kannst du Shortcut auch über **Entfernen** daneben auf der Einrichtungsseite entfernen.
+- Im Dashboard: **Verbindungen**, Shortcut öffnen, **Details** und dann **Trennen**. Bereits importierte Daten bleiben erhalten.
+- Auf einer gehosteten Machine kannst du auf der Einrichtungsseite auch neben Shortcut auf **Entfernen** drücken.
 
 ## Zugriff in Shortcut widerrufen
 
-Einen eingefügten Token löschst du auf der API-Tokens-Seite. Wenn du dich angemeldet hast, beendet **Trennen** hier alle Lesezugriffe.
+Wenn du einen Token eingefügt hast, lösche ihn auf der Seite „API Tokens“. Wenn du dich angemeldet hast, wird durch das Trennen der Verbindung hier jeder weitere Lesezugriff beendet.

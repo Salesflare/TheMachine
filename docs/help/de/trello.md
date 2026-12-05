@@ -1,31 +1,31 @@
 ---
 title: Trello
 area: connections
-summary: Kartenänderungen, Kommentare und Aktivitäten auf einem Trello-Board. Die Verbindung liest nur.
+summary: Änderungen an Karten, Kommentare und Aktivitäten auf einem Trello-Board. Nur lesender Zugriff.
 covers: connector:trello
 code: connectors/trello.py
 site: Sign in with Trello, Connect, More sources, Remove
-translated: 7fc2a596ef58bd93
+translated: e746b6dccc4491ac
 ---
 ## Was gelesen wird
 
-Kartenänderungen, Kommentare und Aktivitäten auf einem Trello-Board pro Verbindung. Ein Board wird nie als angesehen markiert.
+Änderungen an Karten, Kommentare und Aktivitäten auf einem Trello-Board pro Verbindung. Ein Board wird nie als angesehen markiert.
 
-## Was möglich ist
+## Was damit möglich ist
 
-In Trello kann die Verbindung nichts tun. Sie liest nur.
+Nichts in Trello. Es wird nur gelesen.
 
 ## Verbinden
 
-1. Im Dashboard: **Verbindungen**, **Projekte und Code**, Trello. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Trello. Auf deinem eigenen Computer musst du Trello zuerst mit deinem Konto verknüpfen.
-2. Klicke auf **Bei Trello anmelden** und erlaube den Lesezugriff. Trello zeigt die App als von Salesflare erstellt an.
-3. Wähle das Board aus, dem du folgen möchtest, und klicke auf **Verbinden**. Für ein weiteres Board musst du Trello erneut hinzufügen.
+1. Im Dashboard: **Verbindungen**, **Projekte und Aufgaben**, Trello. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Trello. Auf deinem eigenen Computer musst du es zuerst mit deinem Konto koppeln.
+2. Klicke auf **Bei Trello anmelden** und erlaube den Lesezugriff. Trello zeigt an, dass die App von Salesflare stammt.
+3. Wähle das Board aus, dem du folgen möchtest, und klicke auf **Verbinden**. Für ein weiteres Board fügst du Trello erneut hinzu.
 
-## Verbindung entfernen
+## Entfernen
 
-- Im Dashboard: **Verbindungen**, öffne das Board, **Details** und dann **Trennen**. Bereits importierte Inhalte bleiben erhalten.
-- Auf einer gehosteten Machine kannst du es auch über **Entfernen** daneben auf der Einrichtungsseite entfernen.
+- Im Dashboard: **Verbindungen**, öffne das Board, **Details** und dann **Trennen**. Bereits importierte Daten bleiben erhalten.
+- Auf einer gehosteten Machine kannst du es auch auf der Einrichtungsseite über **Entfernen** daneben entfernen.
 
 ## Zugriff in Trello widerrufen
 
-Widerrufe den Zugriff von The Machine in deinen Trello-Kontoeinstellungen unter „Anwendungen“.
+Widerrufe den Zugriff für The Machine in den Kontoeinstellungen von Trello unter „Applications“.
