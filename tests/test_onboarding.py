@@ -876,7 +876,7 @@ elif "show" in args: print('"ASSISTANT_CONFIG={self.path}" HOME=/elsewhere')''')
                     with mock.patch.object(onboarding.urllib.request, 'urlopen', answering(body)):
                         onboarding.restart_and_sync(config, [], FakeUI(), config_path=self.path)
                     self.assertEqual(restart.call_count, restarts)
-        self.assertEqual(asked[0], ('http://127.0.0.1:1/api/action', {'action': 'accounts_follow', 'args': {}}, 'Bearer ' + 't' * 32, 'local-cli'))
+        self.assertEqual(asked[0], ('http://127.0.0.1:1/api/action', {'action': 'accounts_follow', 'args': {'signed_in': ['intercom']}}, 'Bearer ' + 't' * 32, 'local-cli'))
 
     def test_dashboard_is_found_in_tailscale_serve(self):
         status = {'TCP': {'443': {'HTTPS': True}}, 'Web': {'box.example.ts.net:443': {'Handlers': {'/assistant': {'Proxy': 'http://127.0.0.1:8787'}}}}}

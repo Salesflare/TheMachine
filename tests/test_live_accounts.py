@@ -55,7 +55,10 @@ class LiveAccounts(unittest.TestCase):
     def write(self, accounts):
         saved = json.loads(self.path.read_text())
         self.path.write_text(json.dumps({**saved, 'accounts': accounts}))
-        stamp = self.path.stat().st_mtime_ns + 1_000_000
+        # a stamp of its own, in the past: never one the app saw, and never one a real save right after gets (a 1 ms
+        # clock tick could give that save this very stamp, and the change would look already seen)
+        self.writes = getattr(self, 'writes', 0) + 1
+        stamp = self.path.stat().st_mtime_ns - 1_000_000_000 - self.writes * 1_001
         os.utime(self.path, ns=(stamp, stamp))
 
     def start(self, account_id):
@@ -87,6 +90,98 @@ class LiveAccounts(unittest.TestCase):
         self.assertEqual(self.restarts, [])
         self.assertEqual([a['id'] for a in self.app.config['accounts']], ['work', 'home-tasks'])  # in the file's order
         self.assertIs(self.app.store.accounts, self.app.config['accounts'])
+
+    def backoff(self, account_id):
+        """An error it waits out for an hour (outage_backoff): its checkpoint's retry_at."""
+        with self.app.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO checkpoints(account_id,state,error,error_at,failures,retry_at) VALUES(?,'{}',?,?,3,?)",
+                       (account_id, 'HTTP 503', '2026-12-05T06:00:00+00:00', '2999-01-01T00:00:00+00:00'))
+
+    def test_a_sign_in_again_that_leaves_the_file_as_it_was_still_reads_now(self):
+        # only its grant changed: config.json is the same, so nothing looks new, but it must not wait out its error
+        self.backoff('home-tasks')
+        old = threading.Thread(target=self.app.collector, args=(self.app.config['accounts'][1],), daemon=True)
+        old.start()  # waiting out the error
+        time.sleep(0.3)
+        self.assertEqual(self.reads, [])
+        self.assertEqual(self.app.take_accounts(account_ids=['home-tasks']), (True, False))
+        self.wait(lambda: len(self.reads) >= 2)
+        with self.app.store.connect() as db:
+            self.assertIsNone(db.execute("SELECT retry_at FROM checkpoints WHERE account_id='home-tasks'").fetchone()['retry_at'])
+        self.assertTrue(old.is_alive())  # the same collector: none started beside it
+        self.assertEqual(self.restarts, [])
+
+    def test_a_changed_account_reads_at_once_whatever_error_it_was_waiting_out(self):
+        self.backoff('home-tasks')
+        self.write([MAIL, {**TASKS, 'connected_at': '2026-12-05T06:29:30+00:00'}])
+        self.assertEqual(self.app.action('accounts_follow', {}), {'accounts': ['work', 'home-tasks'], 'taken': True})
+        self.wait(lambda: len(self.reads) >= 1)
+        time.sleep(0.3)
+        self.assertEqual(len(self.reads), 1)  # its old collector's wake is this read, not a second one
+
+    def test_several_changed_wait_for_their_reads_then_swap_together_never_missing_or_noted_as_removed(self):
+        inside, release = threading.Event(), threading.Event()
+
+        def slow(account):
+            if account['id'] == 'work' and not inside.is_set():
+                inside.set()
+                release.wait(10)
+            return {'mode': 'incremental', 'events': 0}
+        self.read = slow
+        reader = threading.Thread(target=self.app.collector, args=(self.app.config['accounts'][0],), daemon=True)
+        reader.start()
+        self.assertTrue(inside.wait(5))
+        noted, seen, watching = [], [], threading.Event()
+        self.app.note_connections = lambda: noted.append([(a['id'], a.get('boundary')) for a in self.app.config['accounts']])
+
+        def watch():
+            while not watching.is_set():
+                seen.append(tuple(a['id'] for a in self.app.config['accounts']))
+                time.sleep(0.001)
+        watcher = threading.Thread(target=watch, daemon=True)
+        watcher.start()
+        self.app.collector = lambda account, at_once=False: None
+        self.write([{**MAIL, 'boundary': 'work:Beta'}, {**TASKS, 'boundary': 'work:Acme'}])
+        taker = threading.Thread(target=lambda: self.app.action('accounts_follow', {}), daemon=True)
+        taker.start()
+        time.sleep(0.2)
+        self.assertEqual([a['boundary'] for a in self.app.config['accounts']], ['work:Acme', 'personal:me'])  # neither swapped yet
+        release.set()
+        taker.join(5)
+        watching.set()
+        watcher.join(5)
+        self.assertEqual([a['boundary'] for a in self.app.config['accounts']], ['work:Beta', 'work:Acme'])
+        self.assertEqual(set(seen), {('work', 'home-tasks')})  # never one missing
+        self.assertEqual(noted, [[('work', 'work:Beta'), ('home-tasks', 'work:Acme')]])  # noted once, with both
+        self.assertEqual(self.restarts, [])
+
+    def test_a_replacement_has_its_exclusion_rules_before_any_read_can_see_it(self):
+        rules = [{'field': 'title', 'contains': 'Private'}]
+        self.app.store.exclusions['home-tasks'] = list(rules)
+        seen, adopt = [], self.app.adopt_accounts
+
+        def adopting(*args, **kwargs):  # the moment the old code installed them: after the lock was free again
+            seen.append(self.app.store.exclusions.get('home-tasks'))
+            return adopt(*args, **kwargs)
+        self.app.adopt_accounts = adopting
+        self.app.collector = lambda account, at_once=False: None
+        self.write([MAIL, {**TASKS, 'boundary': 'work:Acme', 'exclude': rules}])
+        self.assertEqual(self.app.take_accounts(), (True, False))
+        self.assertEqual(len(seen), 1)
+        self.assertIn(rules[0], seen[0] or [])  # already in when the lock was let go
+        self.assertIn(rules[0], self.app.store.exclusions['home-tasks'])
+
+    def test_one_deadline_for_the_whole_change(self):
+        for account_id in ('work', 'home-tasks'):
+            self.app.sync_lock(account_id).acquire()
+            self.addCleanup(self.app.sync_lock(account_id).release)
+        self.write([{**MAIL, 'boundary': 'work:Beta'}, {**TASKS, 'boundary': 'work:Acme'}])
+        with patch.object(machine_app_workers, 'RETIRE_WAIT', 0.3):
+            began = time.monotonic()
+            self.assertEqual(self.app.take_accounts(), (False, True))
+            self.assertLess(time.monotonic() - began, 0.55)  # not 0.3 for each
+        self.assertLess(machine_app_workers.RETIRE_WAIT, 10)  # under service.took_accounts' 10 s
+        self.assertEqual([a['boundary'] for a in self.app.config['accounts']], ['work:Acme', 'personal:me'])  # nothing half done
 
     def test_a_read_under_way_finishes_before_the_change_is_taken(self):
         inside, release, seen = threading.Event(), threading.Event(), []
@@ -129,7 +224,7 @@ class LiveAccounts(unittest.TestCase):
 
     def test_work_or_personal_and_the_abilities_need_no_restart(self):
         begun = []
-        self.app.collector = lambda account: begun.append(('read', account['id'], account.get('boundary')))
+        self.app.collector = lambda account, at_once=False: begun.append(('read', account['id'], account.get('boundary')))
         self.app.ability_checker = lambda account: begun.append(('check', account['id']))
         dashboard = lambda name, args: self.app.action(name, args, owner_dashboard=True)
         self.assertEqual(dashboard('connect_scope', {'account': 'home-tasks', 'boundary': 'work:Acme'}),
@@ -177,7 +272,7 @@ class LiveAccounts(unittest.TestCase):
             self.assertEqual(self.app.take_accounts(), (False, True))
         self.assertEqual(self.app.config['accounts'][1]['boundary'], 'personal:me')  # nothing half done
         lock.release()
-        self.app.collector = lambda account: None
+        self.app.collector = lambda account, at_once=False: None
         self.assertTrue(self.app.follow_config())  # the same file, looked at again
         self.assertEqual(self.app.config['accounts'][1]['boundary'], 'work:Acme')
 

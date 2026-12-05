@@ -385,11 +385,12 @@ def took_accounts(config, account_ids):
     """Whether the running service took config.json's accounts without a restart (App.follow_config): these, added or
     signed in again, and any changed or removed (none named: a removal, Work or Personal). A restart leaves the
     dashboard waiting, and the account page's connect came back to "Can't reach your Machine" (2026-11-10). An older
-    service, a changed setting or anything else it cannot take live: False, and it restarts as before."""
+    service, a changed setting or anything else it cannot take live: False, and it restarts as before. account_ids
+    read now, whatever error they were waiting out: a sign-in again may change only its grant, not config.json."""
     try:
         token = Path(config['credentials']['api-token']).expanduser().read_text().strip()
         request = urllib.request.Request(f"http://127.0.0.1:{config.get('port', 8787)}/api/action",
-                                         data=json.dumps({'action': 'accounts_follow', 'args': {}}).encode(),
+                                         data=json.dumps({'action': 'accounts_follow', 'args': {'signed_in': list(account_ids)}}).encode(),
                                          headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json',
                                                   'X-Assistant-Client': 'local-cli'})
         with urllib.request.urlopen(request, timeout=10) as response:

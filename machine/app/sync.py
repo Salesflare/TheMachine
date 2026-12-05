@@ -793,8 +793,35 @@ class SyncApp:
                 with self.store.connect() as db:
                     db.execute('UPDATE checkpoints SET retry_at=NULL WHERE account_id=?', (account['id'],))
                 return False
-            if self.stop.wait(min(seconds, 15) if expired else seconds):
+            wakes = self.__dict__.get('collector_wakes')
+            if wakes is None:
+                if self.stop.wait(min(seconds, 15) if expired else seconds):
+                    return True
+                continue
+            # signed in again while it waits (WorkersApp.read_now: its wait ended): it reads now
+            wake = wakes.setdefault(account['id'], threading.Event())
+            if wake.wait(min(seconds, 5)):
+                wake.clear()
+                with self.store.connect() as db:
+                    again = db.execute('SELECT retry_at FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+                if not again or not again['retry_at']:
+                    LOG.info('sync account=%s woken, retrying now', account['id'])
+                    return False
+                row = {**dict(row), 'retry_at': again['retry_at']}
+            if self.stop.is_set():
                 return True
+
+    def read_now(self, account_id, wake=True):
+        """An account signed in again (or changed while the app runs, WorkersApp.swap_accounts): its error's wait ends
+        (retry_at), and its collector, resting or waiting that error out, reads now (collector_wake). wake=False: a new
+        collector starts at once anyway."""
+        try:
+            with self.store.connect() as db:
+                db.execute('UPDATE checkpoints SET retry_at=NULL WHERE account_id=?', (account_id,))
+        except sqlite3.Error as error:
+            LOG.warning('retry wait not cleared account=%s error=%s', account_id, type(error).__name__)
+        if wake:
+            self.collector_wake(account_id)
 
     def collector_retired(self, account):
         """Whether this account was disconnected while the app runs (WorkersApp.retire_account): its collector reads no
@@ -876,12 +903,14 @@ class SyncApp:
             found = sources[account['id']] = Slack(self.config, account, self.stop)
         return found
 
-    def collector(self, account):
+    def collector(self, account, at_once=False):
+        """at_once: changed while the app runs (WorkersApp.swap_accounts: signed in again, moved), it reads at once."""
         source = self.slack_source(account) if account.get('service') == 'slack' else None
         report = sync_report_service(account)  # the service, never the id; own:<service> for an owner's own connector
-        try:  # changed while the app runs (WorkersApp.swap_accounts): signed in again or moved, it reads now
-            wait = 0 if account['id'] in self.__dict__.get('read_at_once', ()) else self.resume_wait(account)
-            self.__dict__.get('read_at_once', set()).discard(account['id'])
+        try:
+            wait = 0 if at_once else self.resume_wait(account)
+            if at_once:  # the old collector's wake (retire_accounts) is this very read: never a second one right after
+                self.collector_pushed(account['id'])
         except Exception as error:  # never keep a source from starting
             LOG.warning('resume_wait account=%s error=%s', account['id'], type(error).__name__)
             wait = 0
