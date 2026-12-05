@@ -73,6 +73,7 @@ READ = {
     'me': ('GET', '/me', 'User.Read'),
     'todo.lists': ('GET', '/me/todo/lists', 'Tasks.ReadWrite'),
     'todo.delta': ('GET', '/me/todo/lists/{id}/tasks/delta', 'Tasks.ReadWrite'),
+    'todo.tasks.get': ('GET', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),  # a copy's notes, whole, before a move
     'messages.list': ('GET', '/me/messages', 'Mail.Read'),
     'messages.get': ('GET', '/me/messages/{id}', 'Mail.Read'),
     'messages.mime': ('GET', '/me/messages/{id}/$value', 'Mail.Read'),

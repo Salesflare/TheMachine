@@ -33,8 +33,9 @@ A copy whose to-do later turns out to be, or is moved to, the other side moves t
 owner moved elsewhere stays. A to-do closed here, done or Not needed, closes its task in every app (Undo here opens
 them again). One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
 never again in the app it came from, so it never comes back as a second decision. A repeating task waits for the
-Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns these
-into its commands.
+Undo: closing it moves it on. Only decisions made since writing there was on count. Only a real Done or Not needed
+closes a copy: one whose to-do is snoozed or waits on others stays open, its date moved to when the to-do is back
+(to_push 'park', 'back'). Each app's connector turns these into its commands.
 
 on_page: what the Tasks browser extension (extension/tasks/) shows on a task app's page for its task ids: the to-do a
 task is tied to, or Hand to The Machine for an open task of the owner's own with none yet."""
@@ -44,7 +45,7 @@ import json
 import uuid
 
 from machine import services as service_registry, todo_states
-from timeutil import local_tz, now
+from timeutil import WORK_HOURS, hour_minute, local_tz, now
 import todo_areas
 
 SERVICES = service_registry.of(flag='both')  # the task apps: Work and Personal alike (machine/services.py, its one list)
@@ -63,7 +64,7 @@ FORMER = 'The Machine'  # the one project or list from before: renamed to the Wo
 def for_you():
     """SQL for the ids of the to-dos in For you: open and awake, and neither waiting on others nor looking done
     (machine.cards: the rule the badge, digest and pushes use, as the dashboard's waitsOnOthers and looksDone). Only
-    these get a copy, and a copy whose to-do leaves For you is closed there until it comes back (to_push 'away:')."""
+    these get a copy, and a copy whose to-do leaves For you moves to the day it comes back (to_push 'park')."""
     from machine.cards import NOT_FOR_OWNER_SQL  # noqa: PLC0415 - machine.cards' imports reach this module
     return f'(SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND NOT {NOT_FOR_OWNER_SQL})'
 
@@ -350,22 +351,94 @@ def made(db, service, account_id, key, external_id, at=None):
                (str(external_id), at or now(), service, str(account_id), NEW + key))
 
 
-def to_push(db, service, account_id, at, since):
+WAITING = 'waiting'                 # Todoist's label on a copy whose to-do waits on others
+WAITING_CATEGORY = 'Waiting'        # Microsoft To Do's category for the same
+WAITING_LINE = 'Waiting on others'  # Google Tasks' line in its notes for the same
+DEADLINE = 'deadline='              # in a mark's added: the Todoist deadline The Machine set ('deadline=2026-12-10')
+FRESH_MAX = 25                      # notes read fresh before a move, per pass: the rest wait for the next
+
+
+def noted(text, lines, before=()):
+    """A copy's description or notes, read fresh and whole, with The Machine's lines on top: `before`, the ones it
+    put there last time (written), go first, only while the top lines are exactly those; everything else stays as
+    it is, byte for byte (its own line breaks too)."""
+    text = str(text or '')
+    nl = '\r\n' if '\r\n' in text else '\n'
+    rest = text.split(nl) if text else []
+    for line in before:
+        if not rest or rest[0] != line:
+            break
+        rest.pop(0)
+    return nl.join([*lines, *rest])
+
+
+def due_line(day, time=None):
+    """The to-do's own due date, kept in a copy's notes while the copy's date says when it is back: 'Due 2026-12-10'."""
+    return f'Due {day}' + (f' {time[11:16]}' if time else '')
+
+
+def local_due(due, due_at):
+    """(day, local time 'YYYY-MM-DDTHH:MM:SS' or None) of a to-do's due date, as a task app shows it."""
+    if due_at:
+        try:
+            when = dt.datetime.fromisoformat(str(due_at)).astimezone(local_tz())
+            return when.date().isoformat(), when.strftime('%Y-%m-%dT%H:%M:%S')
+        except ValueError:
+            pass
+    return (str(due)[:10], None) if due else (None, None)
+
+
+def landing(until):
+    """(day, local time or None) a copy is moved to while its to-do is away until `until`: the day alone when it lands
+    at the owner's "Snoozes land at" time, as a snooze of a day or more does."""
+    local = dt.datetime.fromisoformat(str(until)).astimezone(local_tz())
+    if (local.hour, local.minute) == hour_minute(WORK_HOURS['morning']):
+        return local.date().isoformat(), None
+    return local.date().isoformat(), local.strftime('%Y-%m-%dT%H:%M:%S')
+
+
+def away_of(row, digest_at='08:30'):
+    """Why an open to-do is out of For you, as its copy shows it: {'waiting', 'until', 'key'}, or None (it looks done:
+    the copy stays as it is). Snoozed: until its snooze ends. Waiting on others: until it is time to chase them
+    (outcome until), else when a waiting to-do comes back by default (wait_until), else 3 days out at the "Snoozes
+    land at" time. key: what the copy was last moved for (to_push's mark), the same while nothing changed."""
+    from machine.cards import snooze_time, waits_on_others  # noqa: PLC0415 - machine.cards' imports reach this module
+    if row['status'] == todo_states.SNOOZED:
+        return {'waiting': False, 'until': row['snoozed_until'], 'key': 's:' + str(row['snoozed_until'])} if row['snoozed_until'] else None
+    if not waits_on_others(dict(row)):
+        return None
+    until = str((json.loads(row['outcome'] or '{}') or {}).get('until') or '')
+    if until:
+        return {'waiting': True, 'until': until, 'key': 'w:' + until}
+    from machine.store.cards import wait_until  # noqa: PLC0415 - the store imports this module
+    try:
+        until = wait_until(row['due'], digest_at, due_at=row['due_at'])
+    except ValueError:
+        until = snooze_time('3d')
+    return {'waiting': True, 'until': until, 'key': 'w:'}  # worked out once: the same while it waits
+
+
+def to_push(db, service, account_id, at, since, digest_at='08:30'):
     """What a to-do closed or reopened here since `since` (writing there turned on) asks of its task there, once each:
-    [(link, 'close' or 'reopen', mark)]. Reopen: open again after The Machine closed it (not a repeating one, which
-    moved on). Nothing for what came from this app (done or deleted in it): a close from another app goes on to this
-    one's tasks. The owner's own task is closed only by their own Done or Not needed (theirs, a connected AI's for
-    them, or a task of it ticked off in another app), never by a to-do that closed by itself. A copy The
-    Machine made whose open to-do left For you (waiting on others, snoozed) is closed there ('away:') and opened again
-    when it is back ('back:'); the owner's own tasks never are."""
+    [(link, ask, mark)]. 'close' and 'reopen': reopen is open again after The Machine closed it (not a repeating one,
+    which moved on). Nothing for what came from this app (done or deleted in it): a close from another app goes on to
+    this one's tasks. The owner's own task is closed only by their own Done or Not needed (theirs, a connected AI's for
+    them, or a task of it ticked off in another app), never by a to-do that closed by itself.
+    A copy The Machine made whose open to-do left For you stays open there: 'park' moves its date to when the to-do is
+    back (link['away']: away_of), with the to-do's own due date kept, and marks it waiting when it waits on others;
+    'back' puts its date and marks back once it is in For you again. Each connector adds the day it wrote to the mark
+    ('<mark>|<date>|<added>': wrote), so reading that date back is never taken as the owner's move (Store.follow_tasks). A copy closed
+    for this before ('away:', by an older version) opens again with it (link['reopen']), once. The owner's own tasks
+    never move for this."""
     out = []
     for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,'
+                        's.due,s.due_at,s.snoozed_until,s.outcome,s.handled_hint,e.body AS task_body,'
                         'd.source AS decided_by,d.created_at AS decided_at,'
                         '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
                         'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
                         'AND l.external_id NOT LIKE ?', (SOURCE, kind_of(service), service, str(account_id), NEW + '%')):
-        meta, pushed = json.loads(r['task_meta'] or '{}'), (r['pushed'] or '').partition('@')[0]
+        meta, pushed = json.loads(r['task_meta'] or '{}'), written(r)[0]
         if r['status'] in todo_states.CLOSED:
             decided = str(r['closed_decision_id'] or r['status'])
             mark = 'close:' + decided
@@ -377,11 +450,12 @@ def to_push(db, service, account_id, at, since):
             if meta.get('recurring') and (r['undo_until'] or '') > at:
                 continue  # its Undo first: a repeating task moved on can't be taken back
             out.append((dict(r), 'close', mark))
-        elif r['origin'] == 'machine' and not r['for_you']:
-            if not pushed.startswith(('away:', 'close:')) and not meta.get('done'):
-                out.append((dict(r), 'close', 'away:' + at))  # out of For you: closed there until it is back
-        elif pushed.startswith('away:'):
-            out.append((dict(r), 'reopen', 'back:' + at))
+        elif r['origin'] == 'machine' and not r['for_you'] and (away := away_of(r, digest_at)):
+            if pushed != 'park:' + away['key']:  # out of For you: its date moves to when it is back
+                reopen = bool(meta.get('done')) and pushed.startswith(('away:', 'close:'))
+                out.append(({**dict(r), 'away': away, 'reopen': reopen}, 'park', 'park:' + away['key']))
+        elif r['origin'] == 'machine' and pushed.startswith(('away:', 'park:')):
+            out.append(({**dict(r), 'reopen': bool(meta.get('done')) and pushed.startswith('away:')}, 'back', 'back:' + at))
         elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
             out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
     return out
@@ -416,6 +490,38 @@ def mark(db, service, account_id, external_id, pushed, at=None):
     at = at or now()
     db.execute('UPDATE task_links SET pushed=?,updated_at=? WHERE service=? AND account_id=? AND external_id=?',
                (f'{pushed}@{at}', at, service, str(account_id), str(external_id)))
+
+
+def notes_wanted(link, ask, waiting_line=False):
+    """Whether moving a copy ('park', 'back') touches its notes (or Todoist deadline): the to-do's own due date to keep
+    there, a WAITING_LINE (waiting_line: an app that marks waiting in its notes), or what The Machine added before to
+    take away. Those notes are read fresh, whole, first."""
+    real = local_due(link['due'], link['due_at'])[0]
+    day = landing(link['away']['until'])[0] if ask == 'park' else real
+    waiting = ask == 'park' and waiting_line and link['away']['waiting']
+    return bool(ask == 'park' and real and real != day or waiting or written(link)[2])
+
+
+def wrote(mark, due, added=()):
+    """A 'park' or 'back' mark with what The Machine wrote there: the date the task shows now (its time too, when it
+    has one, as the app's own due_of gives it) and what it added (its lines in the notes, a Todoist deadline)."""
+    return f"{mark}|{due or ''}|{';'.join(added)}"
+
+
+def written(link):
+    """(mark, the date The Machine wrote, [what it added]) of a tie's last change there (wrote); ('', '', []) when
+    nothing, and no date or added for a mark without them."""
+    mark = pushed_of(link)[0]
+    head, _, rest = mark.partition('|')
+    due, _, added = rest.partition('|')
+    return head, due, [x for x in added.split(';') if x]
+
+
+def wrote_due(link, meta):
+    """Whether a task's date is the one The Machine last wrote there ('park' or 'back'), to the time when the app
+    gives one: its own move read back, never the owner's. Another time on the same day is the owner's."""
+    mark, due, _ = written(link)
+    return mark.startswith(('park:', 'back:')) and '|' in pushed_of(link)[0] and due == str(meta.get('due_at') or meta.get('due') or '')
 
 
 def pushed_of(link):

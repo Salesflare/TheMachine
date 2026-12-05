@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 import abilities
 import activity_log
 from connectors import ms_todo
+from machine.cards import asked_snooze_time
 from machine.main import App, Store
 from machine.store.decisions import close_by_itself
 import ms_graph
@@ -65,6 +66,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.graph_calls, self.broker_calls, self.writes, self.delta_prefer = [], [], [], []
         self.lists = copy.deepcopy(LISTS)
         self.created_seq = 0
+        self.notes, self.gone, self.fresh_reads = {}, set(), []  # notes as To Do holds them, tasks gone there, fresh reads
         self.lose_create = False
         self.delete_fails = {}
         self.responses = {('A', ''): page('A', [], 'a'), ('B', ''): page('B', [], 'b'),
@@ -131,6 +133,8 @@ class MicrosoftToDo(unittest.TestCase):
                     self.responses[lid, '']['value'].append(created)
                 return Response(json.dumps(created).encode())
             if method == 'PATCH':
+                if 'body' in payload:
+                    self.notes[path.split('/')[-1]] = payload['body']
                 return Response(json.dumps({'id': path.split('/')[-1], **payload}).encode())
             self.fail(f'unexpected write {method} {path}')
         self.assertEqual(method, 'GET')
@@ -140,6 +144,12 @@ class MicrosoftToDo(unittest.TestCase):
         elif path == '/me/todo/lists':
             result = {'value': self.lists[3:] if '$skiptoken' in query else self.lists[:3], **({} if '$skiptoken' in query
                       else {'@odata.nextLink': ms_graph.GRAPH + '/me/todo/lists?$skiptoken=lists2'})}
+        elif path.count('/') == 6 and not path.endswith('/delta'):  # one task, read fresh before a move: its notes as they are
+            tid = path.split('/')[-1]
+            if tid in self.gone:
+                raise urllib.error.HTTPError(request.full_url, 404, 'fixture error', {}, None)
+            self.fresh_reads.append(tid)
+            result = {'id': tid, 'body': self.notes.get(tid, {'content': '', 'contentType': 'text'})}
         elif path == '/me/messages/message':
             result = self.mail_result
         else:
@@ -501,6 +511,109 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(settled_key, pending_key[len(task_sync.NEW):])
         self.assertTrue(json.loads(self.row(settled_key)['metadata'])['machine'])
 
+    def read_back(self, key, cursor, after, **fields):
+        """The copy as To Do has it now, read on the next pass: its marker, and fields as given."""
+        marker = {'applicationName': 'The Machine', 'displayName': 'Open in The Machine', 'externalId': f'tm:{key}'}
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
+        self.change('M', cursor, [task(remote, **{'title': 'Call the plumber about the leak', 'linkedResources': [marker],
+                                                  'body': {'contentType': 'text', 'content': ''}, 'dueDateTime': None, **fields})], after)
+        self.responses['M', after] = page('M', [], after)
+
+    def test_a_snoozed_or_waiting_to_do_keeps_its_copy_open_with_its_date_moved_until_it_is_back(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        day = task_sync.landing(self.card_by_id(sid)['snoozed_until'])[0]
+        moved = {'dateTime': f'{day}T00:00:00', 'timeZone': 'UTC'}
+        self.assertEqual(self.writes_of('PATCH', remote), [(f'/me/todo/lists/M/tasks/{remote}', {
+            'dueDateTime': moved, 'categories': [], 'body': {'content': 'Due 2026-12-05', 'contentType': 'text'}})])
+        self.read_back(key, 'm', 'm2', dueDateTime=moved, body={'contentType': 'text', 'content': 'Due 2026-12-05'})
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('ms_todo')['edited'], 0)  # its own move read back
+        self.assertEqual(self.card_by_id(sid)['status'], 'snoozed')
+        self.assertNotIn('owner_added', json.loads(self.row(key)['metadata']))  # its own line: still moves between lists
+        self.assertEqual(len(self.writes_of('PATCH', remote)), 1)
+        chase = asked_snooze_time('2026-12-09')
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        with self.store.connect() as db:  # waiting on others now
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': 'waiting', 'until': chase}), sid))
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', remote)[1][1], {
+            'dueDateTime': {'dateTime': '2026-12-09T00:00:00', 'timeZone': 'UTC'}, 'categories': ['Waiting']})  # its line is there already
+        with self.store.connect() as db:  # back in For you
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (sid,))
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', remote)[2][1], {
+            'dueDateTime': {'dateTime': '2026-12-05T00:00:00', 'timeZone': 'UTC'}, 'categories': [],
+            'body': {'content': '', 'contentType': 'text'}})
+        self.assertFalse(any('status' in body for _, body in self.writes_of('PATCH', remote)))  # never completed for it
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', remote)[3][1], {'status': 'completed'})
+
+    def test_rich_notes_are_never_written_and_plain_ones_keep_every_byte(self):
+        rich, plain = self.new_todo('Book the garage', due='2026-12-05'), self.new_todo('Call the plumber', due='2026-12-05')
+        self.sync()
+        remotes = {}
+        for sid in (rich, plain):
+            key = next(k for k, v in self.links().items() if v['suggestion_id'] == sid)
+            remotes[sid] = json.loads(self.row(key)['metadata'])['remote_id']
+        html = {'content': '<p>Gate code <b>4411</b></p>', 'contentType': 'html'}
+        text = 'Due 2020-01-01\r\n' + 'x' * (ms_todo.MAX_TEXT + 500) + '\r\nlast  '  # the owner's, past what an event keeps
+        self.notes[remotes[rich]], self.notes[remotes[plain]] = dict(html), {'content': text, 'contentType': 'text'}
+        for sid in (rich, plain):
+            self.store.decide(sid, 'snooze', '', 'z' + sid, 'dashboard', snooze_option='1w')
+        self.sync()
+        self.assertEqual(sorted(self.fresh_reads), sorted(remotes.values()))  # read fresh, never from the event
+        [(_, rich_patch)] = self.writes_of('PATCH', remotes[rich])
+        self.assertNotIn('body', rich_patch)  # HTML stays HTML: only the date moves
+        self.assertIn('dueDateTime', rich_patch)
+        self.assertEqual(self.notes[remotes[rich]], html)
+        self.assertEqual(self.notes[remotes[plain]]['content'], 'Due 2026-12-05\r\n' + text)
+        for sid in (rich, plain):
+            self.store.decide(sid, 'accept', '', 'u' + sid, 'dashboard')
+        self.sync()
+        self.assertEqual(self.notes[remotes[plain]]['content'], text)  # only its own line goes; the owner's "Due" stays
+        self.assertNotIn('body', self.writes_of('PATCH', remotes[rich])[-1][1])
+
+    def test_a_copy_moved_to_a_later_day_in_to_do_snoozes_its_to_do(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        self.app.task_sync_step()
+        self.read_back(key, 'm', 'm2', dueDateTime={'dateTime': '2026-12-05T00:00:00', 'timeZone': 'UTC'})
+        self.sync()
+        self.store.follow_tasks('ms_todo')
+        self.read_back(key, 'm2', 'm3', dueDateTime={'dateTime': '2026-12-10T00:00:00', 'timeZone': 'UTC'})
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('ms_todo')['edited'], 1)
+        card = self.card_by_id(sid)
+        self.assertEqual((card['status'], card['snoozed_until'], card['due']), ('snoozed', asked_snooze_time('2026-12-10'), '2026-12-05'))
+        self.read_back(key, 'm3', 'm4', dueDateTime={'dateTime': '2026-12-04T00:00:00', 'timeZone': 'UTC'})  # to today: back
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('ms_todo')['edited'], 1)
+        self.store.wake_snoozed()
+        self.assertEqual(self.card_by_id(sid)['status'], 'pending')
+
+    def test_a_copy_completed_for_a_snooze_before_is_opened_once_with_its_new_date(self):
+        sid = self.new_todo()
+        self.sync()
+        [key] = list(self.links())
+        remote = json.loads(self.row(key)['metadata'])['remote_id']
+        self.read_back(key, 'm', 'm2', status='completed', completedDateTime={'dateTime': '2026-12-03T09:00:00', 'timeZone': 'UTC'})
+        self.sync()
+        with self.store.connect() as db:  # as an older version left it
+            task_sync.mark(db, 'ms_todo', self.account['id'], key, 'away:2026-12-03T09:00:00+00:00', at='2026-12-03T09:00:00+00:00')
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='3d')
+        self.sync()
+        [(_, body)] = self.writes_of('PATCH', remote)
+        self.assertEqual(body['status'], 'notStarted')
+        self.sync()
+        self.assertEqual(len(self.writes_of('PATCH', remote)), 1)  # once
+
     def test_copy_moved_between_lists_keeps_its_link_and_closes_at_the_new_location(self):
         sid = self.new_todo('Renew passport')
         self.sync()
@@ -509,7 +622,7 @@ class MicrosoftToDo(unittest.TestCase):
         remote_1 = json.loads(self.row(key)['metadata'])['remote_id']
         marker = {'applicationName': 'The Machine', 'displayName': 'Open in The Machine', 'externalId': f'tm:{key}'}
         self.change('M', 'm', [{'id': remote_1, '@removed': {'reason': 'deleted'}}], 'm2')
-        self.change('B', 'b', [task('moved-2', title='Renew passport', linkedResources=[marker])], 'b2')
+        self.change('B', 'b', [task('moved-2', title='Renew passport', linkedResources=[marker], dueDateTime=None)], 'b2')
         self.sync()
         self.app.task_sync_step()
         self.assertIsNone(self.links()[key]['unlinked_at'])

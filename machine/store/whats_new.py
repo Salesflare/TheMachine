@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'task-apps-snooze-moves-date', 'date': '2026-12-05', 'weight': 2, 'title': 'Snoozes move the date in your task app',
+     'text': 'A snoozed to-do now stays open in your task app, moved to the day it comes back. Move a task to a later day there to snooze it.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'task-links-open-apps', 'date': '2026-12-05', 'weight': 1, 'title': 'Task links open the app',
      'text': 'Open in The Machine on a task in Todoist, Microsoft To Do or Google Tasks now opens the to-do in the phone '
              'app, or offers the desktop app.',

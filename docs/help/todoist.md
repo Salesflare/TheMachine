@@ -26,6 +26,7 @@ Todoist holds Work and Personal alike, so each task goes to Work or Personal by 
 - Done in Todoist: its to-do closes by itself. **Undo** opens it again. A repeating task done there closes its to-do for that time; moved to another day, its to-do just moves too.
 - Reopened in Todoist: its to-do opens again.
 - A new title or due date in Todoist: its to-do takes it.
+- Moved to a later day in Todoist: its to-do is snoozed until then. Moved to today or earlier, a snoozed to-do comes back. A to-do with a Send later keeps its time.
 - Deleted in Todoist: its to-do stays here, no longer tied to the task.
 
 ## Your to-dos in Todoist
@@ -34,8 +35,11 @@ Your to-dos in **For you** show up in Todoist too, with the label **machine** an
 
 On Todoist's free plan, when there's no room for another project, they go to your Inbox, and so do they once you share that project. Each one links back to its to-do and its chat.
 
-When a to-do leaves **For you** (it waits on others, or you snooze it), its copy is marked done in Todoist, and it opens again when the to-do is back. What the to-do's messages say stays here. A project called **The Machine** from before becomes **Work - The Machine**, with its tasks.
+When you snooze a to-do, its copy stays open and moves to the day it comes back. When it waits on others, its copy gets the label **waiting** and moves to when it's time to check in. The to-do's own due date stays as the task's deadline (Todoist Pro and Business, unless it has one of yours) or a "Due" line in its description. Back in **For you**, only what your Machine added goes.
 
+What the to-do's messages say stays here. A project called **The Machine** from before becomes **Work - The Machine**, with its tasks.
+
+- Moved a copy to a later day in Todoist: its to-do is snoozed until then, and its due date stays.
 - Done or Not needed here: its task is done in Todoist too, also one of your own tasks. **Undo** opens it again there. Nothing is deleted in Todoist.
 - Deleted the copy in Todoist: its to-do closes as Not needed, with **Undo**.
 - Moved a task to a shared project, or gave it to someone else: your Machine stops changing it.

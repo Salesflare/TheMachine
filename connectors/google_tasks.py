@@ -19,8 +19,10 @@ What goes out (write, after each finished read round, while Can do things is on;
   copy moved to another list keeps its tie and a lost create answer settles on the next read without a duplicate. A
   copy whose to-do turns out to be on the other side moves to that list (task_sync.to_move; Google's own move).
 - Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
-  it. A copy whose to-do leaves For you is completed until it is back. Nothing is deleted there. Only decisions since
-  writes were turned on go out.
+  it. A copy whose to-do leaves For you stays open (moved_body): snoozed, its due date moves to the day it is back;
+  waiting on others, to when it is time to chase them, with a "Waiting on others" line in its notes. The to-do's own
+  due date stays as a "Due ..." line there, and all goes back once it is in For you again. Nothing is deleted there.
+  Only decisions since writes were turned on go out.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
 
@@ -364,6 +366,28 @@ def adding(config, link):
     return body
 
 
+def moved_body(link, ask, fresh=None):
+    """What moves a copy for its to-do (task_sync.to_push), and its mark with what it wrote (task_sync.wrote): 'park'
+    moves its due date to the day the to-do is back, puts the to-do's own due date and, while it waits on others, a
+    "Waiting on others" line on top of its notes; 'back' puts its date back and takes away only the lines The Machine
+    added, as it added them. fresh: the task read just now, its notes whole (never the clipped event); without it
+    only the date moves. Its link back and key stay where they are. One an older version completed for this is opened
+    again."""
+    real, real_time = task_sync.local_due(link['due'], link['due_at'])
+    day = task_sync.landing(link['away']['until'])[0] if ask == 'park' else real
+    body, added = {'due': f'{day}T00:00:00.000Z' if day else None}, []
+    if isinstance(fresh, dict):
+        added = [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else []
+        added += [task_sync.WAITING_LINE] if ask == 'park' and link['away']['waiting'] else []
+        text = str(fresh.get('notes') or '')
+        notes = task_sync.noted(text, added, task_sync.written(link)[2])
+        if notes != text:
+            body['notes'] = notes
+    if link['reopen']:
+        body.update(STATUSES['reopen'])
+    return body, day or '', added
+
+
 def write(source, store, state, lists):
     """One pass of what The Machine says in Google Tasks (task_sync.to_copy, to_move and to_push), through the client
     that just read it: copies of new to-dos, moves between its two lists, then closes and reopens. Returns how many
@@ -379,7 +403,7 @@ def write(source, store, state, lists):
         moves = task_sync.to_move(db, SERVICE, mine, accounts, places(state, lists))
         moving = {link['external_id'] for link, _ in moves}
         pushes = []
-        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
+        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since, config.get('digest_at', '08:30')):
             meta = json.loads(link['task_meta'] or '{}')
             if link['external_id'] in moving:
                 continue  # what it asks goes next pass, in its new list
@@ -433,10 +457,26 @@ def write(source, store, state, lists):
                 raise source.helpers.SourceError('google_tasks_invalid_page')
             created_events.append(event_of(source, moved, target, link['external_id'], meta, when, copy=True))
             written += 1
+        fresh_reads = 0
         for link, meta, ask, mark in pushes:
+            if ask in STATUSES:
+                body = STATUSES[ask]
+            else:
+                fresh = None
+                if task_sync.notes_wanted(link, ask, waiting_line=True):  # its notes as they are now, whole
+                    if fresh_reads >= task_sync.FRESH_MAX:
+                        continue  # the next pass
+                    fresh_reads += 1
+                    try:
+                        fresh = source.call('tasks.tasks.get', {'tasklist': meta['project_id'], 'task': meta['remote_id']})
+                    except source.helpers.SourceError as error:
+                        if error.status != 404:
+                            raise
+                body, shown, added = moved_body(link, ask, fresh)
+                mark = task_sync.wrote(mark, shown, added)  # what it shows now: read back, not the owner's move
             try:
                 source.call('tasks.tasks.patch', {'tasklist': meta['project_id'], 'task': meta['remote_id']},
-                            body=STATUSES[ask], write=True)
+                            body=body, write=True)
             except source.helpers.SourceError as error:
                 if not refused(error):
                     raise
