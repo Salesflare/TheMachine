@@ -591,18 +591,15 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(self.writes_of('PATCH'), [])
         self.assertIsNotNone(self.links()['t1']['unlinked_at'])
 
-    def test_only_positively_known_area_and_oldest_connection_get_copies(self):
+    def test_every_connection_gets_a_copy_of_every_to_do_whatever_its_area(self):
         work = {'id': 'outlook', 'service': 'outlook', 'email': 'work@example.test', 'boundary': 'work:Example'}
         second = {**copy.deepcopy(self.account), 'id': 'ms-todo-2'}
         self.config['accounts'].extend([work, second])
-        self.new_todo('Work item', account_id='outlook', work=True)
-        self.new_todo('Unknown area', account_id='old-work')
-        self.new_todo('Waiting to be placed', area_open=[todo_areas.PERSONAL, 'work:example'])
-        self.new_todo('Personal item')
-        ms_todo.sync(self.store, self.config, second, self.helpers)
-        self.assertEqual(self.writes_of('POST', '/tasks'), [])  # not the oldest in Personal
-        self.sync()
-        self.assertEqual([body['title'] for _, body in self.writes_of('POST', '/tasks')], ['Personal item'])
+        made = [self.new_todo('Work item', account_id='outlook', work=True), self.new_todo('Unknown area', account_id='old-work'),
+                self.new_todo('Waiting to be placed', area_open=[todo_areas.PERSONAL, 'work:example']), self.new_todo('Personal item')]
+        with self.store.connect() as db:
+            for mine in ('ms-todo-2', self.account['id']):
+                self.assertEqual(sorted(task_sync.to_copy(db, mine, self.config['accounts'])), sorted(made))
 
     def test_the_list_from_before_is_renamed_to_work_and_a_personal_copy_moves_with_one_copy_left(self):
         old = next(row for row in self.lists if row['id'] == 'M')

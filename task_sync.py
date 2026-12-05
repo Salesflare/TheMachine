@@ -23,15 +23,18 @@ What surfaces (surfaces): an open task that is due today or was due in the last 
 the last RECENT_DAYS days. The rest of the backlog stays context: its events are kept for search and the Graph, and no
 to-do is made from them. A backlog task that comes due later surfaces then.
 
-The Machine's side (to_copy, to_move, to_push; connectors/<app>.py sends them): an open to-do gets one copy there,
-ever. With one task-app connection that may write (copier), it takes every open to-do; with several, each takes its
-own area's, known for sure. Copies go to two projects or lists of The Machine's own (PLACES): Personal ones to
-"Personal - The Machine", the rest, every company and any whose area is unsure, to "Work - The Machine". They are its
-own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely. A copy whose to-do
-later turns out to be, or is moved to, the other side moves there (to_move); one the owner moved elsewhere stays. A
-to-do closed here, done or Not needed, closes its task there (Undo here opens it again). A repeating task waits for
-the Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns
-these into its commands.
+The Machine's side (to_copy, to_move, to_push; connectors/<app>.py sends them): every task-app connection that may
+write (copiers: its Can do things is on) gets its own copy of each open to-do, once ever per connection; one that
+already has a task there (the owner's own, or a copy ended there) gets none. A connection turned on later fills in
+for the to-dos already copied elsewhere, COPY_MAX a pass. Copies go to two projects or lists of The Machine's own
+(PLACES): Personal ones to "Personal - The Machine", the rest, every company and any whose area is unsure, to "Work -
+The Machine". They are its own by the ids in the connection's checkpoint (adopt), so the owner may rename them freely.
+A copy whose to-do later turns out to be, or is moved to, the other side moves there (to_move, in each app); one the
+owner moved elsewhere stays. A to-do closed here, done or Not needed, closes its task in every app (Undo here opens
+them again). One closed from a task app (done or deleted there) closes the tasks in the other apps the same way,
+never again in the app it came from, so it never comes back as a second decision. A repeating task waits for the
+Undo: closing it moves it on. Only decisions made since writing there was on count. Each app's connector turns these
+into its commands.
 
 on_page: what the Tasks browser extension (extension/tasks/) shows on a task app's page for its task ids: the to-do a
 task is tied to, or Hand to The Machine for an open task of the owner's own with none yet."""
@@ -286,35 +289,31 @@ def side_of(area):
     return 'personal' if area == todo_areas.PERSONAL else 'work'
 
 
-def copier(area, accounts):
-    """The task-app connection a to-do of this area is copied to (its id), across every task app: the only one whose
-    Can do things is on, whatever the area, unsure too; with several, the first in that area, and none when the area is
-    unsure or none is in it."""
+def copiers(accounts):
+    """The task-app connections (their ids) that get a copy of every open to-do, across every task app: each whose Can
+    do things is on."""
     import abilities  # noqa: PLC0415 - abilities imports this module
-    apps = [a for a in accounts or () if a.get('service') in SERVICES and abilities.actions_on(a)]
-    if len(apps) == 1:
-        return apps[0]['id']
-    return next((a['id'] for a in apps if area and todo_areas.area_of_account(a) == area), None)
+    return [str(a['id']) for a in accounts or () if a.get('service') in SERVICES and abilities.actions_on(a)]
 
 
 def to_copy(db, account_id, accounts, limit=COPY_MAX):
-    """To-dos in For you (for_you) with no task anywhere yet that this connection copies (copier): the ones to copy
-    there, oldest first. Every one, also from before the connection: limit keeps a pass small."""
-    out = []
-    for r in db.execute(f'SELECT id,account_ids,area FROM suggestions s WHERE id IN {for_you()} '
-                        'AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id) ORDER BY created_at,id'):
-        if len(out) >= limit:
-            break
-        if copier(area_of(db, r, accounts), accounts) == account_id:
-            out.append(r['id'])
-    return out
+    """To-dos in For you (for_you) with no task on this connection yet, when it copies (copiers): the ones to copy
+    there, oldest first. Every one, also from before the connection or already copied to another app: limit keeps a
+    pass small."""
+    if str(account_id) not in copiers(accounts):
+        return []
+    return [r[0] for r in db.execute(f'SELECT id FROM suggestions s WHERE id IN {for_you()} AND NOT EXISTS '
+                                     '(SELECT 1 FROM task_links l WHERE l.suggestion_id=s.id AND l.account_id=?) ORDER BY created_at,id LIMIT ?',
+                                     (str(account_id), limit))]
 
 
 def to_move(db, service, account_id, accounts, places, limit=COPY_MAX):
     """Copies The Machine made on this connection that sit in its project or list for the other side: [(link, side)],
     with the to-do's title and due date. places: {project or list id: 'work' or 'personal'} of The Machine's own there.
-    A copy the owner moved elsewhere stays, and so does one whose to-do another connection would take now."""
+    A copy the owner moved elsewhere stays, and so do all while this connection doesn't copy (copiers)."""
     out = []
+    if str(account_id) not in copiers(accounts):
+        return out
     for r in db.execute('SELECT l.*,s.id,s.area,s.account_ids,s.title,s.due,s.due_at,e.metadata AS task_meta FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id JOIN events e ON e.account_id=l.account_id AND e.source_id=?||l.external_id '
                         "AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.origin='machine' AND l.unlinked_at IS NULL "
@@ -324,7 +323,7 @@ def to_move(db, service, account_id, accounts, places, limit=COPY_MAX):
             break
         where = places.get(str(json.loads(r['task_meta'] or '{}').get('project_id') or ''))
         area = area_of(db, r, accounts)
-        if where and where != side_of(area) and copier(area, accounts) == str(account_id):
+        if where and where != side_of(area):
             out.append((dict(r), side_of(area)))
     return out
 
@@ -338,18 +337,11 @@ def reserve(db, service, account_id, suggestion_id, at=None):
 def pending(db, service, account_id, accounts):
     """Copies on their way, oldest first, with what they say and where they go: [{external_id, suggestion_id, title,
     due, due_at, side}] (side_of its area now). One whose to-do closed before it went stays unsent; one whose to-do left
-    For you waits until it is back. One another connection copies now (copier: a connection turned on or a to-do placed
-    since) is let go here, so that one takes it."""
-    out = []
-    for r in db.execute('SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
-                        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
-                        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at', (service, str(account_id), NEW + '%')):
-        area = area_of(db, r, accounts)
-        if copier(area, accounts) == str(account_id):
-            out.append({**dict(r), 'side': side_of(area)})
-        else:
-            db.execute('DELETE FROM task_links WHERE service=? AND account_id=? AND external_id=?', (service, str(account_id), r['external_id']))
-    return out
+    For you waits until it is back."""
+    return [{**dict(r), 'side': side_of(area_of(db, r, accounts))} for r in db.execute(
+        'SELECT l.external_id,l.suggestion_id,s.id,s.area,s.account_ids,s.title,s.due,s.due_at FROM task_links l JOIN suggestions s '
+        'ON s.id=l.suggestion_id WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
+        f'AND l.external_id LIKE ? AND s.id IN {for_you()} ORDER BY l.created_at', (service, str(account_id), NEW + '%'))]
 
 
 def made(db, service, account_id, key, external_id, at=None):
@@ -361,12 +353,14 @@ def made(db, service, account_id, key, external_id, at=None):
 def to_push(db, service, account_id, at, since):
     """What a to-do closed or reopened here since `since` (writing there turned on) asks of its task there, once each:
     [(link, 'close' or 'reopen', mark)]. Reopen: open again after The Machine closed it (not a repeating one, which
-    moved on). Nothing for what came from there (done or deleted there), and the owner's own task is closed only by their
-    own Done or Not needed (theirs, or a connected AI's for them), never by a to-do that closed by itself. A copy The
+    moved on). Nothing for what came from this app (done or deleted in it): a close from another app goes on to this
+    one's tasks. The owner's own task is closed only by their own Done or Not needed (theirs, a connected AI's for
+    them, or a task of it ticked off in another app), never by a to-do that closed by itself. A copy The
     Machine made whose open to-do left For you (waiting on others, snoozed) is closed there ('away:') and opened again
     when it is back ('back:'); the owner's own tasks never are."""
     out = []
-    for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,d.created_at AS decided_at,'
+    for r in db.execute(f'SELECT l.*,s.status,s.id IN {for_you()} AS for_you,s.closed_decision_id,s.undo_until,e.metadata AS task_meta,d.actor,'
+                        'd.source AS decided_by,d.created_at AS decided_at,'
                         '(SELECT max(created_at) FROM decisions WHERE suggestion_id=s.id) AS last_at FROM task_links l '
                         'JOIN suggestions s ON s.id=l.suggestion_id LEFT JOIN decisions d ON d.id=s.closed_decision_id JOIN events e ON e.account_id=l.account_id '
                         'AND e.source_id=?||l.external_id AND e.kind=? AND e.deleted=0 WHERE l.service=? AND l.account_id=? AND l.unlinked_at IS NULL '
@@ -375,9 +369,10 @@ def to_push(db, service, account_id, at, since):
         if r['status'] in todo_states.CLOSED:
             decided = str(r['closed_decision_id'] or r['status'])
             mark = 'close:' + decided
-            if decided.startswith(('task-done:', 'task-deleted:')) or pushed == mark or meta.get('done') or str(r['decided_at'] or '') < since:
+            there = decided.startswith(('task-done:', 'task-deleted:'))  # closed from a task app: decided_by is which
+            if there and r['decided_by'] == service or pushed == mark or meta.get('done') or str(r['decided_at'] or '') < since:
                 continue
-            if r['origin'] != 'machine' and not (r['actor'] == 'owner' or str(r['actor'] or '').startswith('ai:')):
+            if r['origin'] != 'machine' and not (r['actor'] == 'owner' or str(r['actor'] or '').startswith('ai:') or decided.startswith('task-done:')):
                 continue
             if meta.get('recurring') and (r['undo_until'] or '') > at:
                 continue  # its Undo first: a repeating task moved on can't be taken back

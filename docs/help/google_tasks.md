@@ -28,7 +28,9 @@ What the to-do's messages say stays here. Moving a copy to another list keeps th
 - Deleting a copy in Google Tasks closes its to-do here as Not needed, with **Undo**.
 - Done in Google Tasks closes its to-do here, like for your own tasks.
 
-To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Google Tasks. With two Google Tasks connections in one area, copies go to the first one.
+With several task apps connected (Google Tasks and Todoist, or two Google Tasks accounts), each one gets every to-do. Done in one app closes the to-do here, and its copies in the other apps too.
+
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Google Tasks.
 
 ## Connect it
 

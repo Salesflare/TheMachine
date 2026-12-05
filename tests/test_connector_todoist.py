@@ -576,7 +576,7 @@ class TodoistTests(unittest.TestCase):
         self.assertIsNotNone(made['t1']['unlinked_at'])
         self.assertIsNotNone(made['t2']['unlinked_at'])
 
-    def test_a_to_do_whose_area_is_not_known_for_sure_goes_to_work_and_with_several_connections_stays_out(self):
+    def test_a_to_do_whose_area_is_not_known_for_sure_goes_to_work_also_with_several_connections(self):
         self.new_todo(account_id='old-work')  # its work source was disconnected: it would only read as Personal
         self.sync()
         self.assertEqual([c['args']['project_id'] for c in self.sent('item_add')], ['p-made'])
@@ -584,7 +584,7 @@ class TodoistTests(unittest.TestCase):
         self.config['accounts'].append({**copy.deepcopy(self.account), 'id': 'todoist-2', 'boundary': 'work:Example'})
         self.new_todo('Another unsure one', account_id='old-work')
         self.sync()
-        self.assertEqual(len(self.sent('item_add')), 1)  # several task apps: each only its own area's, known for sure
+        self.assertEqual([c['args']['project_id'] for c in self.sent('item_add')], ['p-made'] * 2)  # several task apps: each gets every one
 
     def test_decisions_from_before_writes_were_on_never_go_out(self):
         self.account['actions'] = False
@@ -670,17 +670,17 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.assertEqual([c['args'] for c in self.sent('project_add')], [{'name': 'Personal - The Machine'}] * 2)
 
-    def test_a_copy_on_its_way_goes_to_the_connection_that_takes_it_now(self):
+    def test_a_copy_on_its_way_still_goes_when_another_app_is_turned_on(self):
         self.config['accounts'].append({'id': 'work', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'})
         sid = self.new_todo('Send the quote', account_id='work', work=True)
         accounts = self.config['accounts']
         with self.store.connect() as db:
-            self.assertEqual(task_sync.to_copy(db, 'todoist', accounts), [sid])  # the only task app: it takes every one
+            self.assertEqual(task_sync.to_copy(db, 'todoist', accounts), [sid])
             task_sync.reserve(db, 'todoist', 'todoist', sid)
         accounts.append({'service': 'ms_todo', 'id': 'ms-todo', 'boundary': 'work:Example'})  # a work one turned on
         with self.store.connect() as db:
-            self.assertEqual(task_sync.pending(db, 'todoist', 'todoist', accounts), [])  # let go here
-            self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [sid])
+            self.assertEqual([link['suggestion_id'] for link in task_sync.pending(db, 'todoist', 'todoist', accounts)], [sid])  # kept here
+            self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [sid])  # and one there too
 
     def test_a_to_do_back_before_its_close_is_read_stays_open(self):
         mine = self.new_todo('Call the plumber')
@@ -694,16 +694,17 @@ class TodoistTests(unittest.TestCase):
         self.app.task_sync_step()
         self.assertEqual(self.card(mine)['status'], 'pending')
 
-    def test_one_task_app_takes_every_area_and_several_split_by_area_across_apps(self):
-        import todo_areas
+    def test_every_task_app_that_can_do_things_gets_every_to_do(self):
         todo = {'service': 'ms_todo', 'id': 'ms-todo', 'boundary': 'work:Example'}
-        accounts = [self.account]
-        self.assertEqual({task_sync.copier(area, accounts) for area in (todo_areas.PERSONAL, 'work:Example', None)}, {'todoist'})
-        accounts.append(todo)
-        self.assertEqual([task_sync.copier(area, accounts) for area in (todo_areas.PERSONAL, 'work:Example', 'work:Other', None)],
-                         ['todoist', 'ms-todo', None, None])
-        todo['actions'] = False  # Can do things off: it takes nothing, so the other takes all
-        self.assertEqual(task_sync.copier('work:Example', accounts), 'todoist')
+        tasks_ = {'service': 'google_tasks', 'id': 'g-tasks', 'boundary': 'personal'}
+        accounts = [self.account, todo, tasks_, {'service': 'gmail', 'id': 'mail'}]
+        self.assertEqual(task_sync.copiers(accounts), ['todoist', 'ms-todo', 'g-tasks'])
+        todo['actions'] = False  # Can do things off: it gets none
+        self.assertEqual(task_sync.copiers(accounts), ['todoist', 'g-tasks'])
+        sid = self.new_todo()
+        with self.store.connect() as db:
+            self.assertEqual(task_sync.to_copy(db, 'ms-todo', accounts), [])
+            self.assertEqual(task_sync.to_copy(db, 'g-tasks', accounts), [sid])
 
     def test_every_open_to_do_gets_a_copy_a_few_at_a_pass(self):
         made = [self.new_todo(f'Old thing {n}') for n in range(task_sync.COPY_MAX + 3)]
@@ -782,14 +783,121 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': 't1'}])
 
-    def test_with_two_connections_in_one_area_copies_go_to_the_oldest(self):
+    def test_with_two_connections_in_one_area_each_gets_its_own_copy_once(self):
         second = {**copy.deepcopy(self.account), 'id': 'todoist-2'}
         self.config['accounts'].append(second)
         self.new_todo()
         todoist.sync(self.store, self.config, second, self.helpers)
-        self.assertEqual(self.sent('item_add'), [])
+        self.assertEqual(len(self.sent('item_add')), 1)
+        self.sync()
+        self.sync()
+        todoist.sync(self.store, self.config, second, self.helpers)
+        self.assertEqual(len(self.sent('item_add')), 2)
+        self.assertEqual({link['account_id'] for link in self.links()}, {'todoist', 'todoist-2'})
+
+    # ---------------------------------------------------------------- several task apps: Todoist and Google Tasks
+
+    def other_app(self, sid, done=False, recurring=False):
+        """A Google Tasks connection with Can do things on and The Machine's copy of the to-do there, read in."""
+        other = {'service': 'google_tasks', 'id': 'g-tasks', 'actions': True, 'writes_since': '2026-01-01T00:00:00+00:00'}
+        if other not in self.config['accounts']:
+            self.config['accounts'].append(other)
+        with self.store.connect() as db:
+            if not task_sync.of_task(db, 'google_tasks', 'g-tasks', 'g1'):
+                task_sync.link(db, 'google_tasks', 'g-tasks', 'g1', sid, 'machine')
+        meta = {'done': done, 'recurring': recurring, 'project_id': 'L', 'machine': True}
+        self.store.commit_page('g-tasks', {}, [{'account_id': 'g-tasks', 'source_id': task_sync.SOURCE + 'g1', 'kind': 'google_tasks.task',
+                                                'occurred_at': NOW, 'title': 'Copy', 'body': '', 'metadata': meta, 'deleted': False, 'reviewed': True}])
+
+    def pushes(self, service, account_id):
+        with self.store.connect() as db:
+            return [(link['external_id'], ask, mark.partition(':')[0]) for link, ask, mark in
+                    task_sync.to_push(db, service, account_id, NOW, '2026-01-01T00:00:00+00:00')]
+
+    def links(self):
+        with self.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM task_links')]
+
+    def decisions(self, sid):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute('SELECT choice FROM decisions WHERE suggestion_id=? ORDER BY created_at,rowid', (sid,))]
+
+    def test_a_to_do_copied_to_one_app_gets_a_copy_in_an_app_turned_on_later(self):
+        sid = self.new_todo()
         self.sync()
         self.assertEqual(len(self.sent('item_add')), 1)
+        other = {'service': 'google_tasks', 'id': 'g-tasks', 'actions': False}
+        self.config['accounts'].append(other)
+        with self.store.connect() as db:
+            self.assertEqual(task_sync.to_copy(db, 'g-tasks', self.config['accounts']), [])
+        other['actions'] = True
+        with self.store.connect() as db:
+            self.assertEqual(task_sync.to_copy(db, 'g-tasks', self.config['accounts']), [sid])
+            self.assertEqual(task_sync.to_copy(db, 'todoist', self.config['accounts']), [])  # one each, once
+
+    def test_ticked_off_in_one_app_closes_the_to_do_and_the_copy_in_the_other_once(self):
+        sid = self.new_todo()
+        self.sync()
+        tid = next(iter(self.todos()))
+        self.other_app(sid)
+        self.api.change(tid, checked=True)
+        self.sync()
+        self.store.follow_tasks('todoist')
+        self.assertEqual(self.card(sid)['status'], 'completed')
+        self.assertEqual(self.pushes('google_tasks', 'g-tasks'), [('g1', 'close', 'close')])
+        self.assertEqual(self.pushes('todoist', 'todoist'), [])  # never back to the app it came from
+        with self.store.connect() as db:
+            for link, _, mark in task_sync.to_push(db, 'google_tasks', 'g-tasks', NOW, '2026-01-01T00:00:00+00:00'):
+                task_sync.mark(db, 'google_tasks', 'g-tasks', link['external_id'], mark)
+        self.other_app(sid, done=True)  # its close read back
+        self.assertEqual(self.store.follow_tasks('google_tasks')['closed'], 0)
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('todoist'), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0))
+        self.assertEqual(self.decisions(sid), ['complete'])  # one decision: no echo, no loop
+        self.assertEqual(self.pushes('google_tasks', 'g-tasks'), [])
+        self.assertEqual(self.sent('item_close'), [])
+        self.store.decide(sid, 'undo', '', 'u1', 'dashboard')
+        self.assertEqual(self.pushes('google_tasks', 'g-tasks'), [('g1', 'reopen', 'open')])  # Undo reopens the other app's copy
+
+    def test_done_here_closes_the_copy_in_every_app_and_undo_opens_them_all(self):
+        sid = self.new_todo()
+        self.sync()
+        tid = next(iter(self.todos()))
+        self.other_app(sid)
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': tid}])
+        self.assertEqual(self.pushes('google_tasks', 'g-tasks'), [('g1', 'close', 'close')])
+        self.store.decide(sid, 'undo', '', 'u1', 'dashboard')
+        self.sync()
+        self.assertEqual([c['args'] for c in self.sent('item_uncomplete')], [{'id': tid}])
+
+    def test_the_owners_own_task_closes_on_a_done_in_another_app_and_a_repeating_one_never_twice(self):
+        self.sync()
+        self.app.task_sync_step()
+        one, water = self.todos()['t1']['id'], self.todos()['t7']['id']
+        self.other_app(one, done=True)  # ticked off in Google Tasks
+        self.store.follow_tasks('google_tasks')
+        self.assertEqual(self.card(one)['status'], 'completed')
+        self.assertEqual(self.pushes('todoist', 'todoist'), [('t1', 'close', 'close')])
+        self.api.change('t7', completed_count=1, due={'date': '2026-12-05T18:00:00', 'is_recurring': True})  # the repeating one, done in Todoist
+        self.sync()
+        self.store.follow_tasks('todoist')
+        self.assertEqual(self.card(water)['status'], 'completed')
+        with pinned('2026-12-06T09:00:00+00:00'):  # its Undo is over: still never closed again in Todoist, where it was done
+            with self.store.connect() as db:
+                self.assertNotIn('t7', [link['external_id'] for link, _, _ in task_sync.to_push(db, 'todoist', 'todoist', '2026-12-06T09:00:00+00:00', NOW)])
+
+    def test_a_copy_deleted_in_one_app_closes_the_others_but_not_the_owners_own_task(self):
+        self.sync()
+        self.app.task_sync_step()
+        one = self.todos()['t1']['id']
+        self.other_app(one)
+        self.store.commit_page('g-tasks', {}, [{'account_id': 'g-tasks', 'source_id': task_sync.SOURCE + 'g1', 'kind': 'google_tasks.task',
+                                                'occurred_at': NOW, 'title': '', 'body': '', 'metadata': {}, 'deleted': True, 'reviewed': True}])
+        self.store.follow_tasks('google_tasks')
+        self.assertEqual(self.card(one)['status'], 'completed')
+        self.assertEqual(self.pushes('todoist', 'todoist'), [])  # Not needed by a delete there is not the owner's Done
 
     def test_the_owners_own_task_is_closed_never_deleted_and_not_by_a_to_do_closing_by_itself(self):
         self.sync()
