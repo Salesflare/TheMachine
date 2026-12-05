@@ -73,6 +73,9 @@ jobs:
               || { echo "::error::${b##*/} is signed without group.computer.themachine.app"; exit 1; }
             echo "${b##*/}: in the archive, with group.computer.themachine.app"
           done
+          # The app opens hosted Machines' links (universal links): the profile has to carry the associated domain
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q '<string>applinks:\*\.app\.themachine\.computer</string>' \
+            || { echo "::error::App.app is signed without applinks:*.app.themachine.computer"; exit 1; }
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

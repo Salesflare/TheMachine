@@ -21,6 +21,10 @@ On a hosted Machine the app signs in with your account. On a self-hosted one, op
 
 When the app can't reach your Machine, it says so and tries again by itself. On a Mac, the app also opens the page again by itself when its window comes back blank after sleep, and a chat message you were typing comes back with it. On a Mac or an iPad with a keyboard, Cmd+R loads the page again.
 
+## Links open the app
+
+On a hosted Machine, a link to your dashboard opens in the app when it's on your phone, like **Open in The Machine** or **Chat** on a task in Todoist, Microsoft To Do or Google Tasks. It opens that to-do or its chat. Without the app, or for someone else's Machine, the link opens in the browser as before. A self-hosted Machine's links keep opening in the browser: an app can only claim addresses it was built with.
+
 ## Notifications
 
 The app asks to allow notifications when it first opens. Tap one to open what it is about: a to-do shows in your list, highlighted, the morning opens today in the **Calendar**, the team brief opens To-dos, and a Fleet question opens its to-do. No text of a to-do passes through Apple, Google or The Machine's service: they only carry a fixed line, like "A to-do needs you".

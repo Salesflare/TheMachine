@@ -4,6 +4,7 @@ import Capacitor
 import CryptoKit
 import Network
 import QuickLook
+import SafariServices
 import UIKit
 import UserNotifications
 import WebKit
@@ -38,6 +39,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     private var connecting: ASWebAuthenticationSession?  // a connection's sign-in (startConnection)
     private var loading: NSKeyValueObservation?
     private var pendingShare: [String: Any]?
+    private var pendingPlace: String?  // a link's #card= or #chat= (openLink), for when the saved Machine's page is in
     private var mediaGate: MediaGate?
     private var filePreview: FilePreview?  // the open preview's data source (the controller holds it weakly)
     private var pageWatch: PageWatch?  // the WebView holds its navigation delegate weakly
@@ -60,6 +62,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     override public func load() {
         MachineActions.shared.install()  // in front of Capacitor's notification delegate, which it set by now
         NotificationCenter.default.addObserver(self, selector: #selector(openURL(_:)), name: .capacitorOpenURL, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(openLink(_:)), name: .capacitorOpenUniversalLink, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(cameBack), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
@@ -193,6 +196,18 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         guard let h = h, h.range(of: "^(?:connect=[a-z_]{1,32}(?:/(?:[cf]_[0-9a-f]{16}|stopped))?|signed-in=[a-z_]{1,32}(?:/again)?)\\z",
                                  options: .regularExpression) != nil else { return nil }
         return h
+    }
+
+    /// A hosted Machine's link iOS hands to the app (universal links, the cloud repo's cloud/app_links.py): where the
+    /// saved Machine opens, "card=<id>" or "chat=<id>", "" for its front page (any other #part), or nil when it isn't the
+    /// saved Machine's own address (or none is saved): Safari, as without the app. Same as Android's AppLink.place.
+    static func linkPlace(_ link: String, _ saved: String?) -> String? {
+        guard let saved = saved, link.hasPrefix(saved) else { return nil }
+        let rest = String(link.dropFirst(saved.count))
+        if rest.isEmpty || rest == "#" { return "" }
+        guard rest.hasPrefix("#") else { return nil }  // another page of it (a query, a path)
+        let part = String(rest.dropFirst())
+        return part.range(of: "^(?:card|chat)=[a-f0-9]{16}\\z", options: .regularExpression) != nil ? part : ""
     }
 
     // MARK: methods for the start page (www/app.js)
@@ -525,6 +540,26 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         }
     }
 
+    /// A hosted Machine's dashboard link (a to-do's "Open in The Machine" in a task app): the saved Machine's own opens
+    /// here at its to-do (on its page already: only its #place; else once its page is in). Another Machine's, another
+    /// page, or no Machine saved yet: in Safari's view, which never hands a link back to the app.
+    @objc private func openLink(_ note: Notification) {
+        guard let info = note.object as? [String: Any], let url = info["url"] as? URL else { return }
+        DispatchQueue.main.async {
+            guard let place = MachineShellPlugin.linkPlace(url.absoluteString, self.machine) else {
+                guard url.scheme == "https" else { return }
+                self.bridge?.viewController?.present(SFSafariViewController(url: url), animated: true)
+                return
+            }
+            guard !place.isEmpty, let saved = self.machine, let webView = self.bridge?.webView else { return }
+            if let now = webView.url, now.absoluteString.hasPrefix(saved), !now.path.hasPrefix("/_machine/") {
+                webView.evaluateJavaScript("location.hash=\"\(place)\"", completionHandler: nil) // place: checked, no quotes
+            } else {
+                self.pendingPlace = place  // onMachinePage, once the start page opened the Machine
+            }
+        }
+    }
+
     /// What the Share extension left in the app group (ShareExtension/ShareViewController.swift): read once, then gone.
     @objc private func becameActive() {
         activeAt = Date()
@@ -788,6 +823,10 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
             store.set(saved, forKey: "machine")
         }
         guard url.absoluteString.hasPrefix(saved), !url.path.hasPrefix("/_machine/") else { return }
+        if let place = pendingPlace {  // a link's to-do (openLink), now that its page is in
+            pendingPlace = nil
+            bridge?.webView?.evaluateJavaScript("location.hash=\"\(place)\"", completionHandler: nil)  // place: checked, no quotes
+        }
         #if DEBUG
         let sandbox = true
         #else

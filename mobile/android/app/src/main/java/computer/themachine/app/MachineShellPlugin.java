@@ -92,6 +92,7 @@ public class MachineShellPlugin extends Plugin {
     private JSONObject pendingShare;
     private String pendingTag;
     private boolean pendingCard;
+    private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
     private String injectSource;
 
     @Override
@@ -1128,7 +1129,12 @@ public class MachineShellPlugin extends Plugin {
             intent.setData(null);
             return;
         }
-        boolean opened = Intent.ACTION_VIEW.equals(action) && data != null && "content".equals(data.getScheme()); // Open with
+        if (Intent.ACTION_VIEW.equals(action) && data != null && "https".equals(data.getScheme())) { // App Links
+            intent.setData(null);
+            linked(data);
+            return;
+        }
+        boolean opened =Intent.ACTION_VIEW.equals(action) && data != null && "content".equals(data.getScheme()); // Open with
         if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action) || opened) {
             Intent shared = new Intent(intent);
             intent.setAction(null);
@@ -1152,6 +1158,37 @@ public class MachineShellPlugin extends Plugin {
             intent.removeExtra("card");
             String url = bridge.getWebView().getUrl();
             if (url != null && machine() != null && url.startsWith(machine())) onMachinePage(url);
+        }
+    }
+
+    /**
+     * A hosted Machine's dashboard link (a to-do's "Open in The Machine" in a task app), verified for this app: the
+     * saved Machine's own opens here at its to-do (on its page already: only its #place; else once its page is in).
+     * Another Machine's, another page, or no Machine saved yet: the browser, as without the app.
+     */
+    private void linked(Uri link) {
+        String place = AppLink.place(link.toString(), machine());
+        if (place == null) {
+            openBrowser(link);
+            return;
+        }
+        if (place.isEmpty()) return; // the app opens as it does anyway
+        String now = bridge.getWebView().getUrl(), saved = machine();
+        if (now != null && now.startsWith(saved) && !now.contains("/_machine/")) {
+            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(place) + ";", null);
+        } else {
+            pendingPlace = place; // onMachinePage, once the start page opened the Machine
+        }
+    }
+
+    /** In the phone's browser, never back in this app: the browser's own activity is picked (a selector). */
+    private void openBrowser(Uri link) {
+        Intent view = new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        view.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+        try {
+            getContext().startActivity(view);
+        } catch (Exception e) {
+            // no browser on the phone
         }
     }
 
@@ -1297,6 +1334,10 @@ public class MachineShellPlugin extends Plugin {
             ensureFiles();
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;
+        if (pendingPlace != null) { // a link's to-do (linked), now that its page is in
+            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(pendingPlace) + ";", null);
+            pendingPlace = null;
+        }
         PhoneUpload.opened(getContext()); // signed in on the dashboard: uploads held for a sign-in go now
         try {
             JSONObject payload = new JSONObject();

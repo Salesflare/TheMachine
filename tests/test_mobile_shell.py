@@ -85,7 +85,10 @@ class MobileShellTest(unittest.TestCase):
         self.assertTrue({'mimeType': 'text/*'} in filters['SEND_MULTIPLE'][0] and {'mimeType': 'application/*'} in filters['SEND_MULTIPLE'][0])
         opened = next(d for d in filters['VIEW'] if {'scheme': 'content'} in d)
         self.assertEqual(sorted(x['mimeType'] for x in opened if 'mimeType' in x), ['application/pdf', 'image/*', 'text/plain'])
-        self.assertFalse(any({'scheme': 'file'} in d or {'scheme': 'http'} in d or {'scheme': 'https'} in d for d in filters['VIEW']))
+        self.assertFalse(any({'scheme': 'file'} in d or {'scheme': 'http'} in d for d in filters['VIEW']))
+        # https only for a hosted Machine's front page (test_hosted_machine_links_open_in_the_app)
+        self.assertEqual([d for d in filters['VIEW'] if {'scheme': 'https'} in d],
+                         [[{'scheme': 'https'}, {'host': '*.app.themachine.computer'}, {'path': '/'}]])
         java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
         self.assertIn('Intent.ACTION_VIEW.equals(action) && data != null && "content".equals(data.getScheme())', java)
         self.assertIn('new Thread(() -> {\n                JSONObject share = readShare(shared);', java)
@@ -251,8 +254,8 @@ class MobileShellTest(unittest.TestCase):
         self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
         src = MOBILE / 'android/app/src'
         app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
-        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing']
-        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest']
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink']
+        suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest']
         for name in pure:  # pure: nothing of Android, so these run anywhere
             self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)
         with tempfile.TemporaryDirectory() as tmp:
@@ -375,13 +378,52 @@ class MobileShellTest(unittest.TestCase):
         self.assertEqual(flow.count('secrets.'), upload.count('secrets.'))
         # Nothing uploads unless the archive holds the app and both extensions, each with the app group
         check = upload[upload.index(' archive |'):upload.index('-exportArchive')]
-        for bundle in ('App.app', 'ShareExtension.appex', 'NotificationService.appex', 'group.computer.themachine.app'):
+        for bundle in ('App.app', 'ShareExtension.appex', 'NotificationService.appex', 'group.computer.themachine.app',
+                       r'applinks:\*\.app\.themachine\.computer'):
             self.assertIn(bundle, check)
         actions = re.findall(r'uses: (\S+)', flow)
         self.assertEqual(len(actions), flow.count('uses:'))
         self.assertGreaterEqual(len(actions), 1)
         for uses in actions:
             self.assertRegex(uses, r'@[0-9a-f]{40}$')
+
+    def test_hosted_machine_links_open_in_the_app(self):
+        """A hosted Machine's dashboard link (task_sync's "Open in The Machine" and "Chat", #card= or #chat=) opens the
+        app when it is there: Android App Links with autoVerify and iOS universal links, for *.app.themachine.computer,
+        verified with the cloud's /.well-known files (cloud repo, cloud/app_links.py). The saved Machine's own opens at
+        its to-do; anything else goes to the browser and never back into the app (AppLinkTest has the cases)."""
+        import xml.etree.ElementTree as ET
+        ns = '{http://schemas.android.com/apk/res/android}'
+        manifest = ET.parse(MOBILE / 'android/app/src/main/AndroidManifest.xml').getroot()
+        verified = [f for f in manifest.iter('intent-filter') if f.get(ns + 'autoVerify') == 'true']
+        self.assertEqual(len(verified), 1)
+        f = verified[0]
+        self.assertEqual([a.get(ns + 'name') for a in f.findall('action')], ['android.intent.action.VIEW'])
+        self.assertEqual(sorted(c.get(ns + 'name') for c in f.findall('category')),
+                         ['android.intent.category.BROWSABLE', 'android.intent.category.DEFAULT'])
+        self.assertEqual([{k.replace(ns, ''): v for k, v in d.attrib.items()} for d in f.findall('data')],
+                         [{'scheme': 'https'}, {'host': '*.app.themachine.computer'}, {'path': '/'}])
+        app = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+        shell = (app / 'MachineShellPlugin.java').read_text()
+        linked = re.search(r'private void linked\(Uri link\) \{(.*?)\n    \}', shell, re.S)[1]
+        self.assertIn('AppLink.place(link.toString(), machine())', linked)
+        self.assertIn('openBrowser(link);', linked)
+        browser = re.search(r'private void openBrowser\(Uri link\) \{(.*?)\n    \}', shell, re.S)[1]
+        self.assertIn('Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)', browser)
+        self.assertIn('evaluateJavascript("location.hash=" + JSONObject.quote(pendingPlace) + ";", null);', shell)
+        # iOS: the app's entitlement (not the extensions'), handled by the plugin; Safari's view for anything else
+        entitlements = (MOBILE / 'ios/App/App/App.entitlements').read_text()
+        domains = re.search(r'<key>com.apple.developer.associated-domains</key>\s*<array>(.*?)</array>', entitlements, re.S)[1]
+        self.assertEqual(re.findall(r'<string>(.*?)</string>', domains), ['applinks:*.app.themachine.computer'])
+        for ext in ('ShareExtension/ShareExtension.entitlements', 'NotificationService/NotificationService.entitlements'):
+            self.assertNotIn('associated-domains', (MOBILE / 'ios/App' / ext).read_text())
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        self.assertIn('name: .capacitorOpenUniversalLink', swift)
+        self.assertIn('MachineShellPlugin.linkPlace(url.absoluteString, self.machine)', swift)
+        self.assertIn('SFSafariViewController(url: url)', swift)
+        # one rule on both: the same pattern for a to-do's place
+        self.assertIn('Pattern.compile("(?:card|chat)=[a-f0-9]{16}")', (app / 'AppLink.java').read_text())
+        self.assertIn('"^(?:card|chat)=[a-f0-9]{16}\\\\z"', swift)
 
     def test_android_opens_gmail_links_in_the_gmail_app(self):
         # a mail's Open in Gmail on Android: the Gmail app by its package, else the phone's browser as any link

@@ -91,6 +91,18 @@
                 <data android:scheme="computer.themachine.app" />
             </intent-filter>
 
+            <!-- A hosted Machine's dashboard (a to-do's "Open in The Machine" in a task app): its front page only, which
+                 the app opens at the to-do (AppLink), verified at app.themachine.computer (the cloud repo's
+                 cloud/app_links.py). Without the app, or another Machine's: the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="*.app.themachine.computer" />
+                <data android:path="/" />
+            </intent-filter>
+
             <!-- Share to The Machine: text, links and files open a New to-do, filled in -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
