@@ -61,7 +61,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.app.config, self.app.store = self.config, self.store
         self.store.accounts = self.config['accounts']
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, credential=Mock(), now=lambda: NOW)
-        self.graph_calls, self.broker_calls, self.writes = [], [], []
+        self.graph_calls, self.broker_calls, self.writes, self.delta_prefer = [], [], [], []
         self.lists = copy.deepcopy(LISTS)
         self.created_seq = 0
         self.lose_create = False
@@ -144,6 +144,9 @@ class MicrosoftToDo(unittest.TestCase):
         else:
             lid = path.split('/')[4]
             cursor = query.get('$skiptoken') or query.get('$deltatoken') or ''
+            self.delta_prefer.append(request.get_header('Prefer'))
+            if '$top' in query:  # as Graph answers a personal account's task delta
+                raise urllib.error.HTTPError(request.full_url, 400, 'Delta query is not supported by this resource.', {}, None)
             if not cursor:
                 self.assertEqual(query['$expand'], 'linkedResources')
             result = self.responses[lid, cursor]
@@ -209,6 +212,14 @@ class MicrosoftToDo(unittest.TestCase):
             lines = activity_log.page(db, self.config, 'connections')
         self.assertEqual(sum(line['what'] == f'Brought in {len(open_rows)} to-dos from Microsoft To Do' for line in lines['items']), 1)
         self.assertEqual({p['scope'] for p in self.broker_calls}, {'User.Read', 'Tasks.ReadWrite'})
+
+    def test_first_delta_asks_its_page_size_as_a_preference_since_graph_refuses_top(self):
+        self.sync()
+        firsts = [query for path, query in self.graph_calls if path.endswith('/tasks/delta') and '$deltatoken' not in query]
+        self.assertTrue(firsts)
+        self.assertTrue(all('$top' not in query for query in firsts))
+        self.assertTrue(self.delta_prefer and all(f'odata.maxpagesize={ms_todo.PAGE_SIZE}' in p for p in self.delta_prefer))
+        self.assertEqual(set(self.store.checkpoint(self.account['id'])['delta_links']), {'A', 'B', 'F', 'M'})
 
     def test_large_import_obeys_adopt_max_even_when_all_pages_are_ready(self):
         self.change('A', '', [task(f't-{i}') for i in range(task_sync.ADOPT_MAX + 2)], 'a')
