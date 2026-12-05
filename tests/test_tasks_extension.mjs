@@ -69,8 +69,8 @@ try {
     const looks = await page.evaluate(() => window.sent.filter(m => m.op === 'look'));
     assert.deepEqual(looks, [{op: 'look', ids: ['6Xr7Lp2QmVw9KdTa', '6Xr7Lp2QmVw9KdTb', '6Xr7Lp2QmVw9KdTc', '6Xr7Lp2QmVw9KdTd']}]);  // ids only, once
     await shot(page, '1-todoist.png', 'Open the to-do your Machine prepared, or hand it your task');
-    // The page's own markup is as it was, but for the buttons in their own shadow roots
-    assert.equal(await page.$$eval('li.task_list_item', rows => rows.filter(r => r.lastElementChild.hasAttribute('data-the-machine')).length), 2);
+    // The page's own markup is as it was, but for the buttons in their own shadow roots, on the line under the title
+    assert.equal(await page.$$eval('li.task_list_item [data-testid=task-info-tags]', lines => lines.filter(l => l.lastElementChild.hasAttribute('data-the-machine')).length), 2);
     await page.click('[data-task="6Xr7Lp2QmVw9KdTa"]');
     await page.click('[data-task="6Xr7Lp2QmVw9KdTb"]');
     await page.waitForFunction(() => document.querySelector('[data-task="6Xr7Lp2QmVw9KdTb"]')?.getAttribute('data-the-machine') === 'card');
@@ -106,8 +106,26 @@ try {
       `{look: {tasks: {'1aBcD2eFgH3iJkLm': {card: 'c0ffee0000000003'}, '1aBcD2eFgH3iJkLn': {hand: true}}}}`);
     await page.waitForFunction(() => document.querySelectorAll('[data-the-machine]').length === 2);
     assert.deepEqual(await buttons(page), [['1aBcD2eFgH3iJkLm', 'card'], ['1aBcD2eFgH3iJkLn', 'hand']]);
-    assert.equal(await page.$$eval('[role=listitem] > [data-the-machine]', hosts => hosts.length), 2);
+    assert.equal(await page.$$eval('[role=listitem] > [data-task-id] > [data-the-machine]', hosts => hosts.length), 2);
     await shot(page, '2-google-tasks.png', 'In Google Tasks on the web too');
+    // With a task open, the live page puts its id on the whole app too: the buttons stay on the rows
+    await page.evaluate(() => {
+      document.querySelector('main').setAttribute('data-task-id', '1aBcD2eFgH3iJkLm');
+      document.querySelector('section').insertAdjacentHTML('beforeend', '<div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLp">New</div></div>');
+    });
+    await page.waitForFunction(() => window.sent.some(m => m.op === 'look' && m.ids.join() === '1aBcD2eFgH3iJkLp'));  // a scan since
+    assert.equal(await page.$$eval('main > [data-the-machine]', hosts => hosts.length), 0);
+    assert.equal(await page.$$eval('[role=listitem] > [data-task-id] > [data-the-machine]', hosts => hosts.length), 2);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+
+  // Todoist with a task open over the list (its row is on the page, under the task's view): the open task's button too
+  {
+    const {page, errors} = await open('https://app.todoist.com/app/task/water-the-plants-6Xr7Lp2QmVw9KdTd', 'todoist.html',
+      `{look: {tasks: {'6Xr7Lp2QmVw9KdTd': {card: 'c0ffee0000000005'}}}}`);
+    await page.waitForSelector('body > [data-the-machine]');
+    assert.deepEqual(await buttons(page), [['6Xr7Lp2QmVw9KdTd', 'card'], ['6Xr7Lp2QmVw9KdTd', 'card open']]);
     assert.deepEqual(errors, []);
     await page.close();
   }
