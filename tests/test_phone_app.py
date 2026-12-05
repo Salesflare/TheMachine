@@ -739,10 +739,12 @@ class Collector(unittest.TestCase):
         app = self.app = object.__new__(machine_main.App)
         app.config, app.store, app.stop = {'accounts': [self.POLLED]}, self.store, threading.Event()
         app.check, app.collector_wakes, app.collector_reads, app.collector_resting = None, {}, {}, set()
-        self.addCleanup(app.stop.set)
         self.rests, real_rest = [], app.collector_rest
         app.collector_rest = lambda a, s: (self.rests.append(s), real_rest(a, s))
         self.thread = threading.Thread(target=app.collector, args=(self.POLLED,), daemon=True)
+        # stopped and ended before its folder goes: a read still under way writes the store's files while it is removed
+        self.addCleanup(lambda: self.thread.is_alive() and self.thread.join(10))
+        self.addCleanup(app.stop.set)
 
     def upload(self, key):
         phone_app.accept(self.store, self.app.config, self.token, batch(note(key, at=int(time.time() * 1000))), self.limits)
