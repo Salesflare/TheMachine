@@ -1,83 +1,83 @@
 ---
 title: Connessioni
 area: connections
-summary: Le tue fonti in un unico posto: controlla come stanno, aggiungine una o disconnettila.
+summary: Tutte le tue fonti in un unico posto: scopri come funzionano, aggiungine una o disconnettila.
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 528a0ac84b79a4f4
+translated: f0b908e223714763
 ---
-## Come stanno
+## Come funzionano
 
-La scheda **Connessioni** elenca le tue fonti per tipo, con **Accessi** e **Controlli** separati da una linea. Sul telefono, tocca un tipo per aprirlo e **Connessioni** per tornare indietro. Si apre per prima la categoria con una fonte che richiede il tuo intervento. Ogni fonte è una riga che mostra il suo stato (Connessa, In attesa della prima sincronizzazione, Riconnessione automatica o Serve il tuo aiuto) e cosa è arrivato di recente. Tocca la fonte per aprire la scheda e i **Dettagli**.
+La scheda **Connessioni** mostra le tue fonti divise per tipo, con **Accessi** e **Controlli** sotto una linea. Sul telefono, tocca un tipo per aprirlo e **Connessioni** per tornare indietro. Se un tipo include una fonte che richiede il tuo intervento, si apre per prima. Ogni fonte è una riga che mostra come funziona (Connessa, In attesa della prima sincronizzazione, Riconnessione automatica o Serve il tuo intervento) e cosa ha importato di recente. Tocca la riga per aprire la scheda della fonte e **Dettagli**.
 
-Una sincronizzazione non riuscita, poi recuperata da quella successiva, è mostrata in grigio. Solo un errore ancora presente nell’ultima sincronizzazione è indicato come problema, insieme all’ora del prossimo tentativo.
+Gli errori di sincronizzazione risolti da una sincronizzazione successiva sono mostrati in grigio. Solo un errore che è ancora il più recente viene mostrato come problema, con l’orario del prossimo tentativo.
 
-I conteggi mostrano tutto ciò che la fonte ha importato, compresa la [cronologia](history.md), cosa è arrivato nelle ultime 24 ore e cosa non è ancora stato controllato. Per un calendario, il conteggio indica gli eventi.
+I conteggi mostrano tutto ciò che la fonte ha importato, compresa la [cronologia](history.md), ciò che è arrivato nelle ultime 24 ore e gli elementi ancora da controllare. Per un calendario, il conteggio riguarda gli eventi.
 
-Ogni fonte prende il nome dal suo account, così come lo chiama il servizio: il tuo indirizzo, un profilo X, uno spazio di lavoro Slack o la persona a cui appartiene Signal o Telegram. Sotto il nome trovi prima **Lavoro** o **Personale**, oltre all’indirizzo o al nome utente se il nome non lo indica già. Se due fonti dello stesso tipo hanno lo stesso nome, viene aggiunto un dettaglio che le distingue, come Slack o X, oppure l’indirizzo dello spazio di lavoro.
+Ogni fonte ha il nome del suo account, come indicato dal servizio: il tuo indirizzo, un profilo X, un’area di lavoro Slack o la persona a cui appartiene l’account Signal o Telegram. Sotto il nome trovi prima **Lavoro** o **Personale**, poi l’indirizzo o il nome utente, se non è già indicato nel nome. Se due fonti dello stesso tipo hanno lo stesso nome, viene mostrato anche un dettaglio che le distingue, come Slack o X, oppure l’indirizzo dell’area di lavoro.
 
-Ogni fonte indica anche in una riga cosa importa e, se può agire, che lo farà solo dopo che avrai premuto **Invia** o dato l’OK.
+Ogni fonte descrive in una riga cosa importa e, se può anche agire, specifica che lo fa solo dopo che premi **Invia** o confermi con OK.
 
 ## Aggiungere una fonte
 
-Apri un tipo (**Email**, **Calendario**, **Chat**, **Riunioni**, **Documenti e file**, **Clienti**, **Progetti e attività**, **Codice**, **Altro**) e scegli una fonte sotto **Aggiungine un altro**, oppure sotto l’elenco se non ne hai ancora collegate. In fondo trovi le opzioni generiche: **Altra email** sotto Email, **Link del calendario (ICS)** e **Altro calendario** sotto Calendario. Exchange Server legge le riunioni, quindi si trova sotto Calendario.
+Apri un tipo (**Email**, **Calendario**, **Chat**, **Riunioni**, **Documenti e file**, **Clienti**, **Progetti e attività**, **Codice**, **Altro**) e scegli una fonte sotto **Aggiungine un altro** oppure sotto l’elenco, se non ne hai ancora connesse. In fondo trovi le opzioni generiche: **Altra email** sotto Email, **Link del calendario (ICS)** e **Altro calendario** sotto Calendario. Exchange Server importa le riunioni, quindi si trova sotto Calendario.
 
-Ogni tipo mostra solo le fonti pertinenti. Su una Machine ospitata, **Email** include anche **Collega Google**, **Collega Microsoft** e **Collega un’altra email**. In fondo a ogni tipo trovi **Ti manca una fonte? Chiedi di aggiungerla.** Quando è aperto il modulo di una fonte, vengono mostrati solo il modulo e **Indietro**.
+Ogni tipo offre solo le fonti pertinenti. Su una Machine ospitata, **Email** include anche **Collega Google**, **Collega Microsoft** e **Collega un’altra email**. Alla fine di ogni tipo trovi **Ti manca una fonte? Chiedila.** Quando è aperto il modulo di una fonte, vengono mostrati solo il modulo e **Indietro**.
 
-Se la tua Machine rileva un motivo per suggerire una fonte, in cima a **Connessioni** trovi **Suggerito per te**, con una breve spiegazione: email da Stripe, riunioni Zoom nel calendario, messaggi con link a Google Docs o una configurazione non completata. La fonte resta anche nel suo gruppo, contrassegnata come **Suggerito**. Questi dati vengono conteggiati sulla tua Machine e non escono da lì. Una fonte già collegata non viene mai suggerita.
+Quando la tua Machine rileva un motivo per consigliarti una fonte, in cima a **Connessioni** trovi **Suggerito per te**, con una breve spiegazione: email da Stripe, riunioni Zoom nel calendario, messaggi con link a Google Docs o una configurazione non completata. La fonte resta anche nel suo gruppo, contrassegnata come **Suggerito**. Questi dati vengono conteggiati sulla tua Machine e non escono da lì. Una fonte già connessa non viene mai suggerita.
 
-Microsoft Teams compare due volte: sotto **Chat** per le chat e sotto **Riunioni** come **Riunioni Teams** per gli appunti delle riunioni. Entrambe usano lo stesso accesso Microsoft, quindi collegandone una colleghi anche l’altra.
+Microsoft Teams compare due volte: sotto **Chat** per le chat e sotto **Riunioni** come **Riunioni Teams** per le note delle riunioni. Entrambe le opzioni usano lo stesso accesso Microsoft, quindi connettendone una si connette anche l’altra.
 
-L’elenco indica se hai già collegato una fonte e mostra il relativo account. Selezionala per aggiungerne un’altra: il modulo lo specifica e include un link a quella che hai già.
+Se una fonte è già connessa, lo vedi nell’elenco insieme al suo account. Selezionala per aggiungerne un’altra accanto: il modulo lo indica e contiene un link a quella già connessa.
 
-Inserisci i dati richiesti, come una chiave o un indirizzo, scegli **Lavoro** con il nome dell’azienda o **Personale**, poi premi **Collega**. Per email e calendari, la scelta viene chiesta solo se l’indirizzo non è sufficiente a stabilirla. Si apre nel browser della tua Machine la pagina di accesso di un sito come LinkedIn o X. Una volta effettuato l’accesso, la procedura prosegue da sola. GitHub, WhatsApp e Codex mostrano un codice da inserire; per le chat di Telegram e Signal mostrano un codice QR da scansionare.
+Inserisci le informazioni richieste, come una chiave o un indirizzo, scegli **Lavoro** con il nome dell’azienda oppure **Personale** (per email e calendari, la scelta viene chiesta solo se l’indirizzo non basta a determinarlo) e premi **Collega**. Per siti come LinkedIn o X, si apre la pagina di accesso nel browser della tua Machine e la procedura continua da sola una volta effettuato l’accesso. GitHub, WhatsApp e Codex mostrano un codice da inserire; per le chat di Telegram e Signal, invece, mostrano un codice QR da scansionare.
 
-Premi **Annulla** per interrompere l’aggiunta. Se hai chiuso prima di finire, riapri **Connessioni** da qualsiasi dispositivo: riprenderai dal passaggio in cui ti eri fermato. Una volta collegata la fonte, la tua Machine inizia subito a leggerla e mostra l’andamento della prima sincronizzazione.
+Premi **Annulla** per interrompere la procedura. Se l’hai chiusa prima di terminarla, riapri **Connessioni** da qualsiasi dispositivo: riprenderai dal passaggio in cui eri rimasto. Una volta connessa, la tua Machine inizia subito a leggerla e mostra lo stato della prima sincronizzazione.
 
-Su una Machine ospitata, le fonti con un proprio accesso ti permettono di accedere direttamente qui: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
+Su una Machine ospitata, le fonti con una pagina di accesso dedicata si collegano da qui: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-Scegli **Lavoro** o **Personale** e premi il pulsante di accesso, per esempio **Accedi con Google**. Tornerai a questo modulo, che mostra l’esito dell’accesso. Anche GitHub, WhatsApp, Codex, le chat di Telegram e il tuo telefono Android mostrano qui il codice.
+Scegli **Lavoro** o **Personale** e premi il pulsante di accesso, per esempio **Accedi con Google**. Torni al modulo, che mostra l’esito della procedura. Anche i codici di GitHub, WhatsApp, Codex, delle chat di Telegram e del tuo telefono Android vengono mostrati qui.
 
-Sul tuo computer, puoi accedere alle stesse fonti dopo aver abbinato la tua Machine al tuo account: la prima volta, premi **Abbina questa Machine**. Alcune fonti offrono anche un altro metodo, come la tua app o una chiave.
+Sul tuo computer, le stesse fonti si collegano dopo che abbini la tua Machine al tuo account: la prima volta, premi **Abbina questa Machine**. Alcune offrono anche un altro metodo, come un’app o una chiave personale.
 
-Premendo **Riconnetti** sulla fonte o in **Serve il tuo intervento** si apre lo stesso modulo. Sul tuo computer, `assistant connect` fa la stessa cosa da terminale.
+Premi **Riconnetti** sulla fonte o in **Serve il tuo intervento** per aprire lo stesso modulo. Sul tuo computer, `assistant connect` fa la stessa cosa da un terminale.
 
 ## Lavoro o personale
 
-Ogni fonte è classificata come di lavoro, per un’azienda che indichi, o personale. Puoi cambiare la classificazione in **Dettagli**. **Stimato** significa che la tua Machine l’ha dedotta dall’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi.
+Ogni fonte è classificata come lavoro (per un’azienda che indichi) o personale. Puoi modificarla in **Dettagli**. **Stimato** indica che la tua Machine ha dedotto la categoria dall’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi.
 
-Per le email e i calendari Google e Microsoft, la classificazione viene dedotta dall’indirizzo, se è chiaro: un servizio di posta come Gmail o Outlook.com è personale, il dominio del tuo team è di lavoro. Altrimenti ti viene chiesto una volta, subito dopo l’accesso. Con **Cambia** puoi scegliere tu. Se in seguito la posta indica l’altra opzione, l’attività **Sfrutta al meglio The Machine** ti chiederà una volta se vuoi cambiare la classificazione.
+Per le email e i calendari Google e Microsoft, la categoria viene dedotta dall’indirizzo quando è chiara: un provider di posta come Gmail o Outlook.com indica Personale, mentre il dominio della tua azienda indica Lavoro. Altrimenti, la scelta viene chiesta subito dopo aver effettuato l’accesso. **Cambia** ti permette di impostarla manualmente. Se in seguito le email indicano l’altra categoria, l’attività **Sfrutta al meglio The Machine** ti chiede una volta se vuoi cambiarla.
 
-## Funzioni
+## Funzionalità
 
-Una fonte può importare segnali, che diventano attività, svolgere azioni per le tue attività, come leggere un documento o inviare, rispondere o modificare qualcosa dopo la tua conferma, oppure fare entrambe le cose. Se fa entrambe le cose, in **Dettagli** trovi un interruttore per ciascuna funzione: **Raccoglie segnali** e **Può fare cose**. Una delle due deve restare attiva. Per disattivarle entrambe, disconnetti la fonte. Una chat, Todoist, Microsoft To Do e Google Tasks hanno solo **Può fare cose**.
+Una fonte può importare segnali (che diventano attività), svolgere operazioni per le tue attività (leggere un documento, inviare, rispondere o modificare qualcosa dopo la tua conferma) oppure fare entrambe le cose. Se fa entrambe le cose, in **Dettagli** trovi un interruttore per ciascuna funzionalità: **Raccoglie segnali** e **Può fare cose**. Una delle due deve restare attiva. Per disattivarle entrambe, disconnetti la fonte. Una chat, Todoist, Microsoft To Do, Google Tasks e Obsidian hanno solo **Può fare cose**.
 
-Se **Raccoglie segnali** è disattivato, la fonte non si sincronizza. Se **Può fare cose** è disattivato, la tua Machine non legge, prepara bozze o modifica nulla tramite quella fonte.
+Se disattivi **Raccoglie segnali**, la fonte non si sincronizza. Se disattivi **Può fare cose**, la tua Machine non legge, prepara bozze o modifica nulla tramite quella fonte. Per Obsidian, **Può fare cose** è disattivato finché non lo attivi.
 
 ## Rimuovere una fonte
 
-Apri la fonte, vai in **Dettagli** e premi **Disconnetti**. La tua Machine smette di leggerla, ma i dati già importati restano. Su una Machine ospitata, per una fonte il cui accesso è gestito dalla pagina di configurazione (Google, Microsoft, Google Meet, Slack, Zoom, Stripe e Salesforce) trovi **Disconnetti ↗**, che apre quella pagina.
+Apri la fonte, poi **Dettagli** e **Disconnetti**. La fonte smette di essere letta. I dati già importati restano disponibili. Su una Machine ospitata, per una fonte il cui accesso è gestito dalla pagina di configurazione (Google, Microsoft, Google Meet, Slack, Zoom, Stripe e Salesforce), viene mostrato **Disconnetti ↗**: si apre la pagina di configurazione.
 
-**Disconnesso di recente** mostra gli account Google, Microsoft, Zoom, Slack, Stripe e Salesforce che hai rimosso negli ultimi 30 giorni, con la data. Finché il servizio non conferma la rimozione, viene mostrato lo stato In attesa e la procedura continua a riprovare. Un account Google compare una sola volta, anche se Google Meet o Docs aveva un accesso separato. Ogni account è mostrato sotto il proprio tipo: un account Google o Microsoft sotto **Email**, Slack sotto **Chat**.
+**Disconnesso di recente** mostra gli account Google, Microsoft, Zoom, Slack, Stripe e Salesforce che hai rimosso negli ultimi 30 giorni, insieme alla data. Finché il servizio non conferma la disconnessione, viene indicato lo stato In attesa e la Machine continua a riprovare. Un account Google compare una sola volta, anche se Google Meet o Docs avevano un accesso separato. Ogni account appare sotto il suo tipo: un account Google o Microsoft sotto **Email**, Slack sotto **Chat**.
 
 ## Accessi salvati
 
-Per siti come LinkedIn o X, seleziona **Salva per la prossima volta** quando accedi. L’account comparirà in **Accessi** e, se il sito disconnette la tua Machine, potrai accedere di nuovo con un tocco. Le password restano crittografate sulla tua Machine. Premi **Dimentica** per rimuovere un accesso.
+Per siti come LinkedIn o X, seleziona **Salva per la prossima volta** quando effettui l’accesso. A quel punto, **Accessi** mostra il sito e, quando il sito disconnette la tua Machine, puoi accedere di nuovo con un solo tocco. Le password restano cifrate sulla tua Machine. Premi **Dimentica** per rimuovere un accesso.
 
-Un sito può avere più account, per esempio **Lavoro** e **Personale**. **Salva come** parte dall’ambito dell’attività; con **Altro nome…** puoi scegliere un nome personalizzato. L’attività accede con l’account adatto. Se non è chiaro quale usare, una finestra di dialogo ti chiede una volta quale scegliere e lo ricorda per quell’attività.
+Un sito può avere più account, per esempio **Lavoro** e **Personale**. **Salva come** parte dal lato dell’attività, mentre **Altro nome…** ti permette di scegliere un nome. Un’attività accede con l’account più adatto. Se non è chiaro quale usare, una finestra di dialogo ti chiede di scegliere e memorizza la scelta per quell’attività.
 
-**Accessi** mostra ogni sito una sola volta, con i relativi account sotto: il nome utente e un menu con il relativo ambito. Puoi cambiarlo in qualsiasi momento da lì. Gli accessi salvati prima che fossero disponibili gli account mostrano **Lavoro o personale?** finché non scegli un’opzione. Se cambi l’ambito di un accesso usato da un’attività, l’attività chiederà di scegliere di nuovo.
+**Accessi** mostra ogni sito una sola volta, con gli account sotto: il nome utente e un menu con la categoria. Puoi modificarla in qualsiasi momento da lì. Gli accessi salvati prima che fossero disponibili gli account mostrano **Lavoro o personale?** finché non ne scegli una. Se cambi la categoria, un’attività che ha usato quell’accesso ti chiede di scegliere di nuovo.
 
-Con **Importa** puoi importare gli accessi da un gestore di password. Scegline uno:
+**Importa** aggiunge gli accessi da un gestore di password. Scegline uno:
 
-- **LastPass**, **Bitwarden** o **Google Password Manager**: la pagina di esportazione si apre nel browser della tua Machine e viene mostrata direttamente nella finestra di dialogo, come quando esegui l’azione di un’attività con **Fallo**. Accedi lì: la tua Machine proseguirà fino all’esportazione. Una riga indica cosa devi ancora fare, per esempio inserire la password principale. LastPass invia un link per confermare l’esportazione. La tua Machine avvia la procedura una volta e apre il link automaticamente se l’email arriva in una casella collegata entro 10 minuti; altrimenti ti chiede di confermare ed esportare di nuovo. Sul telefono, la vista si ingrandisce sul punto in cui devi digitare. Se la pagina è diversa dal previsto, vengono mostrati i passaggi per completare l’operazione manualmente. La tua Machine recupera il file, lo legge una volta e lo elimina.
-- **1Password**: esporta un CSV dall’app 1Password su un computer, poi seleziona il file. Se `op` di 1Password è collegato alla tua Machine, i dati vengono letti direttamente da lì (lo stesso vale per `lpass` di LastPass).
-- **Da un file esportato**: un CSV di 1Password, LastPass, Bitwarden o Chrome. Eliminalo quando hai finito.
+- **LastPass**, **Bitwarden** o **Google Password Manager**: la pagina di esportazione si apre nel browser della tua Machine, direttamente nella finestra di dialogo, come quando usi **Fallo** per un’attività. Accedi e la tua Machine prosegue con l’esportazione. Un messaggio ti indica cosa devi fare, per esempio inserire la password principale. LastPass invia un link per confermare l’esportazione: la tua Machine avvia la procedura una volta e apre il link automaticamente quando l’email arriva in una casella connessa entro 10 minuti. Altrimenti, ti chiede di confermare e avviare di nuovo l’esportazione. Sul telefono, la pagina si ingrandisce nel punto in cui devi digitare. Se la pagina è diversa da quella prevista, vengono mostrate le istruzioni per completare la procedura manualmente. La tua Machine importa il file, lo legge una volta e lo elimina.
+- **1Password**: esporta un CSV dall’app 1Password su un computer, poi seleziona il file. Se `op` di 1Password è connesso sulla tua Machine, importa i dati direttamente da lì (lo stesso vale per `lpass` di LastPass).
+- **Da un file esportato**: un CSV esportato da 1Password, LastPass, Bitwarden o Chrome. Eliminalo quando hai finito.
 
-Seleziona poi gli accessi da conservare. La tua Machine non accede mai al gestore di password per te, non digita né legge la password principale e non mostra la pagina all’assistente: inserisci tu la password direttamente nella pagina.
+Poi seleziona gli accessi da conservare. La tua Machine non accede mai al gestore di password al posto tuo, non inserisce né legge la password principale e non mostra la pagina all’assistente: la password la inserisci tu nella pagina.
 
-Un accesso salvato viene usato solo per il suo indirizzo web: stesso sito, `https` e porta. Non viene usato per un indirizzo simile o per un altro sottodominio.
+Un accesso salvato viene usato solo per il suo indirizzo web, lo stesso sito, `https` e la stessa porta. Non viene usato per un indirizzo simile o per un altro sottodominio.
 
 ## Controlli
 
