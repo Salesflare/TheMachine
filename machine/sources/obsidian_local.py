@@ -248,66 +248,50 @@ def is_note(path):
     return all(plain(p) for p in parts) and len(parts[-1]) > 3 and parts[-1].lower().endswith('.md')
 
 
-def state_notes(vault_id):
-    """(notes in local_files, notes in server_files) of ob's sync state for this vault (its state.db, read only; folders,
-    other files and the server's deleted ones left out): the folder after ob's last sync, and the vault as ob last saw
-    it. (set(), set()) before any sync, None when it can't be read."""
+def missing_files(root, vault_id, left_out=()):
+    """The files ob's sync state tracks for this vault that the folder lacks, and how many it tracks: (missing, count).
+    Every tracked file counts (notes, PDFs, pictures, settings; not folders or the server's deleted ones), from both of
+    its lists in its state.db (read only): local_files, and server_files too, since an old sync stopped midway may have
+    dropped a file from local_files already. Folders the setup leaves out don't count. ([], 0) before any sync, None
+    when the state can't be read."""
     if not re.fullmatch(r'[0-9A-Za-z_-]{1,64}', str(vault_id or '')):
         return None
     db = ob_home() / 'sync' / vault_id / 'state.db'
     if not db.exists():
-        return set(), set()
-    out = []
+        return [], 0
+    known = set()
     try:
         with contextlib.closing(sqlite3.connect(f'{db.as_uri()}?mode=ro', uri=True, timeout=5)) as conn:
             for table in ('local_files', 'server_files'):
-                found = set()
                 for path, data in conn.execute(f'SELECT path, data FROM {table}'):  # noqa: S608 (the two names above)
                     try:
                         info = json.loads(data)
                         gone = bool(info.get('folder') or info.get('deleted'))
                     except (ValueError, AttributeError):
                         gone = False
-                    if is_note(path) and not gone:
-                        found.add(path)
-                out.append(found)
+                    if path and not gone and not str(path).endswith('/'):
+                        known.add(str(path))
     except sqlite3.Error:
         return None
-    return out[0], out[1]
-
-
-def known_notes(vault_id):
-    """How many notes ob's sync state says this vault's folder had after its last sync; None when it can't be read."""
-    state = state_notes(vault_id)
-    return None if state is None else len(state[0])
-
-
-def shrunk(root, vault_id):
-    """Whether the folder lacks too many of the notes ob's sync state knows (under half, or over 50 fewer), so a two-way
-    sync would send their deletes up (a drive half there). Deletes under that are the owner's. ob's state not read: yes."""
-    known = known_notes(vault_id)
-    if known is None:
-        return True
-    here = sum(1 for note in notes(root) if note is not None)
-    return bool(known) and (here * 2 < known or here < known - 50)
-
-
-def lacking(root, vault_id, left_out=()):
-    """Before the first two-way sync of a setup taken over: whether any note ob's sync state has is missing from the
-    folder (a vault restored in part). Both of its lists count: an old sync stopped midway may have dropped a note from
-    local_files already while server_files still has it. Folders the setup leaves out don't count. Not read: yes."""
-    state = state_notes(vault_id)
-    if state is None:
-        return True
     skip = [str(f).strip('/') for f in left_out or () if str(f).strip('/')]
+    known = {p for p in known if not any(p == f or p.startswith(f + '/') for f in skip)}
     root = Path(root)
-    return any(not os.path.lexists(root / path) for path in state[0] | state[1]
-               if not any(path == f or path.startswith(f + '/') for f in skip))
+    return sorted(p for p in known if not os.path.lexists(root / p)), len(known)
+
+
+def lacking(root, vault_id, left_out=(), first=True):
+    """Whether a two-way `ob sync` must not run, as it would send up what the folder lacks as deletes: at takeover and
+    its first sync, any tracked file missing (a vault restored in part); later, many at once (half of them, or over
+    50), as fewer deletes are the owner's. ob's state not read: yes."""
+    found = missing_files(root, vault_id, left_out)
+    if found is None:
+        return True
+    gone, count = found
+    return bool(gone) if first else (len(gone) * 2 > count or len(gone) > 50)
 
 
 def whole_enough(config, account, root, status, first):
-    """Before a two-way `ob sync` of a taken-over setup: its first sync needs every note ob's state has in the folder
-    (lacking); later ones are refused only when the folder shrank by much (shrunk)."""
+    """Before a two-way `ob sync` of a taken-over setup: refused when its folder lacks what lacking says."""
     from sources import SourceError
     vault_id = account.get('vault_id')
     if not vault_id:
@@ -315,7 +299,7 @@ def whole_enough(config, account, root, status, first):
             vault_id = next((v for v, at in local_setups(config).items() if at.resolve() == root.resolve()), None)
         except RuntimeError:
             raise SourceError('obsidian_sync_failed') from None
-    if not vault_id or (lacking(root, vault_id, (status or {}).get('excludedFolders')) if first else shrunk(root, vault_id)):
+    if not vault_id or lacking(root, vault_id, (status or {}).get('excludedFolders'), first):
         raise SourceError('obsidian_notes_missing')
 
 

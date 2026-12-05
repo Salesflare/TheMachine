@@ -194,36 +194,39 @@ class Reads(unittest.TestCase):
                         local.sync(self.app.store, self.app.config, adopted)
                     self.assertEqual(raised.exception.category, 'obsidian_notes_missing', why)
             self.assertEqual('sync' in [c.args[1] for c in ran.call_args_list], ok, why)
-        # its first sync: every note ob's state has must be in the folder, one by one
+        # its first sync: every file ob's state tracks must be in the folder, one by one
         for paths, server, deleted, ok, why in (
                 (here + ['Gone.md'], [], [], False, 'one note missing'),
-                (here, ['Gone.md'], [], False, 'an old sync stopped midway: dropped from local_files, still on the server list'),
-                (here, [], [], True, 'all there'),):
+                (here + ['Scans/Invoice.pdf'], [], [], False, 'a PDF left out of a restore'),
+                (here + ['.obsidian/app.json'], [], [], False, 'a settings file left out'),
+                (here, ['photo.png'], [], False, 'an old sync stopped midway: dropped from local_files, still on the server list'),
+                (here + ['Gone/'], ['Ignored/x.md'], ['Old.md'], True, 'all there: a folder, a left-out folder, deleted on the server'),):
             ob_state(self.ob_home, 'v1', paths, server, deleted)
             self.assertEqual(bool(self.known()), False)  # still its first sync
             attempt(ok, why)
-        # later polls: deletes are the owner's; only a big drop stops it
-        for known, ok in ((5, True), (9, False), (60, False)):  # under half of it, or over 50 fewer: refused
-            ob_state(self.ob_home, 'v1', [f'Gone/{i}.md' for i in range(known)] + ['Gone/', '.obsidian/a.md', 'pic.png'])
-            attempt(ok, known)
-        ob_state(self.ob_home, 'v1', here + ['Gone/', '.obsidian/a.md', 'pic.png'], ['Ignored/x.md'], ['Old.md'])
-        self.assertFalse(local.lacking(self.root, 'v1', ['Ignored']))  # folders, settings, other files, a left-out folder, deleted
-        self.assertTrue(local.lacking(self.root, 'v1'))
+        # later polls: deletes are the owner's; only many tracked files missing at once stops it
+        for gone, ok in ((1, True), (4, True), (5, False)):  # over half of the tracked files: refused
+            ob_state(self.ob_home, 'v1', here + [f'Gone/{i}.pdf' for i in range(gone)])
+            attempt(ok, gone)
+        self.assertEqual(local.missing_files(self.root, 'v1'), ([f'Gone/{i}.pdf' for i in range(5)], 9))
+        self.assertEqual(local.missing_files(self.root, 'v1', ['Gone']), ([], 4))
         (self.ob_home / 'sync' / 'v1' / 'state.db').unlink()
-        self.assertFalse(local.shrunk(self.root, 'v1') or local.lacking(self.root, 'v1'))  # no state yet: nothing to compare
+        self.assertEqual(local.missing_files(self.root, 'v1'), ([], 0))  # no state yet: nothing to compare
+        self.assertFalse(local.lacking(self.root, 'v1'))
         (self.ob_home / 'sync' / 'v1' / 'state.db').write_text('not a database')
-        self.assertTrue(local.shrunk(self.root, 'v1') and local.lacking(self.root, 'v1'))  # ob's state not read: refused
-        self.assertTrue(local.shrunk(self.root, '../x') and local.lacking(self.root, '../x'))
+        self.assertTrue(local.lacking(self.root, 'v1') and local.lacking(self.root, 'v1', first=False))  # not read: refused
+        self.assertTrue(local.lacking(self.root, '../x', first=False))
         mode[0] = 'pull-only'  # downloads only: nothing goes up, no check
         attempt(True, 'pull-only')
         big = self.root.parent / 'Big'
         big.mkdir()
         for i in range(100):
-            (big / f'{i}.md').write_text('x')
-        ob_state(self.ob_home, 'v2', [f'{i}.md' for i in range(160)])
-        self.assertTrue(local.shrunk(big, 'v2'))  # 100 of 160: over 50 fewer
-        ob_state(self.ob_home, 'v2', [f'{i}.md' for i in range(150)])  # 100 of 150: half or more, 50 fewer at most
-        self.assertFalse(local.shrunk(big, 'v2'))
+            (big / f'{i}.png').write_text('x')
+        ob_state(self.ob_home, 'v2', [f'{i}.png' for i in range(151)])
+        self.assertTrue(local.lacking(big, 'v2', first=False))  # 51 missing: over 50
+        ob_state(self.ob_home, 'v2', [f'{i}.png' for i in range(150)])  # 50 of 150 missing: not half, 50 at most
+        self.assertFalse(local.lacking(big, 'v2', first=False))
+        self.assertTrue(local.lacking(big, 'v2'))  # but before a first sync, any is too many
 
     def test_a_missing_folder_is_an_error_not_an_empty_vault(self):
         local.sync(self.app.store, self.app.config, self.account)

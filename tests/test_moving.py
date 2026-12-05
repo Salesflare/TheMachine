@@ -108,24 +108,31 @@ class Moving(unittest.TestCase):
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_obsidian_headless_own_store_never_leaves(self):
-        # its sign-in, vault keys and sync state, even where XDG_CONFIG_HOME puts it in the data folder or the workspace
-        for config_home in (self.data / 'xdg', self.space / '.config-here'):
-            store = config_home / 'obsidian-headless'
+        # its sign-in, vault keys and sync state, even where XDG_CONFIG_HOME puts it in the data folder or the workspace,
+        # also when XDG_CONFIG_HOME at setup isn't the one at export, or a copy of the store has another name
+        elsewhere = self.tmp / 'other-config'
+        for store, config_home in ((self.data / 'xdg' / 'obsidian-headless', self.data / 'xdg'),
+                                   (self.space / '.config-here' / 'obsidian-headless', elsewhere),
+                                   (self.data / 'Obsidian-Headless', elsewhere),
+                                   (self.space / 'old-sync-copy', elsewhere)):
             (store / 'sync' / 'v1').mkdir(parents=True)
             (store / 'auth_token').write_text('ob-token-example')
-            (store / 'sync' / 'v1' / 'config.json').write_text('{"encryptionKey": "ob-key-example"}')
+            (store / 'sync' / 'v1' / 'config.json').write_text('{"encryptionKey": "ob-key-example", "encryptionSalt": "s"}')
             (store / 'sync' / 'v1' / 'state.db').write_bytes(b'ob-state-example')
             with patch.dict(os.environ, {'XDG_CONFIG_HOME': str(config_home)}), \
                     patch('machine.sources.obsidian_local.sys.platform', 'linux'):
                 planned = moving.plan(self.config, self.space, self.claw)
-                self.assertFalse([p for _, p, _ in planned if p.resolve().is_relative_to(store.resolve())])
+                self.assertFalse([p for _, p, _ in planned if p.resolve().is_relative_to(store.resolve())], store)
                 path, _ = self.export(keys=True, passphrase='a long passphrase for this test')
             blob = b''.join(self.files(path).values())
             for secret in (b'ob-token-example', b'ob-key-example', b'ob-state-example'):
-                self.assertNotIn(secret, blob)
+                self.assertNotIn(secret, blob, store)
             self.assertIn(b'A note', blob)  # the rest of the workspace still comes
             shutil.rmtree(self.out, ignore_errors=True)
-            shutil.rmtree(config_home)
+            shutil.rmtree(store)
+        (self.space / 'sync' / 'notes').mkdir(parents=True)  # a config.json without keys is the owner's own file
+        (self.space / 'sync' / 'notes' / 'config.json').write_text('{"theme": "dark"}')
+        self.assertFalse(moving.ob_store_file(self.space / 'sync' / 'notes' / 'config.json'))
 
     @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
     def test_browser_history_and_its_pairings_never_leave(self):
