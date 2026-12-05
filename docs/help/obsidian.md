@@ -62,7 +62,9 @@ With an Obsidian Sync subscription, your Machine can keep its own copy of a vaul
 
 Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. A new connection syncs every minute, from the moment your Machine starts, and tries again by itself after a failure. What went wrong shows on Obsidian's card.
 
-Already syncing a vault with Obsidian Headless on that computer? Your Machine fills in that folder and takes over that sync as it is, also when it uploads. It first stops your own sync, after your yes if it runs as a service, so only one sync ever runs on the folder. A folder with no notes in it is never taken over. It never sets that vault up again in another folder.
+Already syncing a vault with Obsidian Headless on that computer? Your Machine fills in that folder and takes over that sync as it is, also when it uploads. It first stops your own sync, after your yes if it runs as a service, and asks you to confirm nothing else starts it again, so only one sync ever runs on the folder.
+
+It never takes over a folder with no notes in it, or a folder inside another sync’s folder or holding one. It never sets that vault up again in another folder.
 
 ### A folder on this computer
 

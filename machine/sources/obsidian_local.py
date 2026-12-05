@@ -23,7 +23,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import time
@@ -68,13 +67,31 @@ def scan(root, skip=(), now=None):
     files, links (never followed), notes over FILE_MAX and the folders left out; fresh for one changed in the last STILL
     seconds. whole is False when a folder or an entry couldn't be read: nothing is then sent as gone."""
     now = time.time() if now is None else now
-    found, whole, folders = [], True, [(Path(root), '', 0)]
+    found, whole = [], True
+    for note in notes(root, skip):
+        if note is None:
+            whole = False
+        elif note[2].st_size <= FILE_MAX:
+            path, file, info = note
+            found.append((path, file, max(int(info.st_mtime * 1000), 1), info.st_size, now - info.st_mtime < STILL))
+    return sorted(found), whole
+
+
+def has_note(root):
+    """Whether the vault at root holds at least one note by scan's rules (empty folders, .obsidian, .DS_Store and other
+    files don't count): it stops at the first one."""
+    return any(note is not None for note in notes(root))
+
+
+def notes(root, skip=()):
+    """(path, file, stat) for each note scan would read, any size, and None for a folder or entry that couldn't be."""
+    folders = [(Path(root), '', 0)]
     while folders:
         folder, at, depth = folders.pop()
         try:
             entries = list(os.scandir(folder))
         except OSError:
-            whole = False
+            yield None
             continue
         for entry in entries:
             name = entry.name
@@ -92,20 +109,13 @@ def scan(root, skip=(), now=None):
                     continue
                 info = entry.stat(follow_symlinks=False)
             except OSError:
-                whole = False
+                yield None
                 continue
-            if info.st_size <= FILE_MAX:
-                found.append((path, entry.path, max(int(info.st_mtime * 1000), 1), info.st_size, now - info.st_mtime < STILL))
-    return sorted(found), whole
+            yield path, entry.path, info
 
 
 def folder_of(account):
     return Path(str(account.get('path') or '')).expanduser()
-
-
-def bare(root):
-    """Whether a vault folder holds nothing but Obsidian's own settings (`.obsidian`): no notes to sync from."""
-    return all(entry.name == '.obsidian' for entry in root.iterdir())
 
 
 def sync(store, config, account):
@@ -116,8 +126,8 @@ def sync(store, config, account):
     if not str(account.get('path') or '') or not root.is_dir():
         raise SourceError('obsidian_folder_missing')
     if account.get('transport') == SYNC:
-        if bare(root):  # a drive not mounted, a folder emptied: a two-way sync would delete the vault's notes
-            if account.get('adopted'):  # the owner's own setup, maybe two-way: never, also on its first read
+        if not has_note(root):  # a drive not mounted, a folder emptied: a two-way sync would delete the vault's notes
+            if account.get('adopted') and not downloads_only(config, account):  # the owner's own: also on its first read
                 raise SourceError('obsidian_folder_missing')
             with store.connect() as db:
                 if db.execute('SELECT 1 FROM obsidian_notes WHERE account_id=? LIMIT 1', (account['id'],)).fetchone():
@@ -244,6 +254,14 @@ def uploads(config, account):
         return False
 
 
+def downloads_only(config, account):
+    """Whether this Sync setup's mode sends nothing up (pull-only, mirror-remote). Not known (ob couldn't say): no."""
+    try:
+        return (existing(config, folder_of(account)) or {}).get('syncMode') in ('pull-only', 'mirror-remote')
+    except RuntimeError:
+        return False
+
+
 def existing(config, path):
     """The `ob` setup this folder already has (another sync, or one set up by hand), or None."""
     code, out = ob(config, 'sync-status', '--path', str(path), '--json')
@@ -264,6 +282,24 @@ def local_setups(config):
     if not isinstance(vaults, list):
         raise RuntimeError('Obsidian Headless couldn’t list the syncs on this computer')
     return {str(v['id']): Path(str(v['path'])).expanduser() for v in vaults if isinstance(v, dict) and v.get('id') and v.get('path')}
+
+
+def overlapping(path, here, nested_only=False):
+    """The folders of ob setups (`here`, from local_setups) that hold this folder or sit inside it, compared resolved;
+    nested_only leaves out the setup in this very folder (one taken over)."""
+    want = Path(path).resolve()
+    out = []
+    for at in here.values():
+        at = at.resolve()
+        if (at == want and not nested_only) or at in want.parents or want in at.parents:
+            out.append(at)
+    return out
+
+
+def apart(path, here, nested_only=False):
+    """Raises when this folder overlaps an ob setup's folder (overlapping)."""
+    if overlapping(path, here, nested_only):
+        raise RuntimeError('That folder is inside another Obsidian Headless sync’s folder, or holds one: give a folder apart from it')
 
 
 def syncs_folder(args, cwd, want):
@@ -295,27 +331,6 @@ def running_syncs(path, proc=Path('/proc')):
     return found
 
 
-def enabled_syncs(path, run=subprocess.run):
-    """The user systemd services, enabled but maybe stopped now, that run an `ob sync` for this folder: they would start
-    it again with the computer. [] where there is no systemctl."""
-    want = Path(path).resolve()
-    try:
-        units = run(['systemctl', '--user', 'list-unit-files', '--type=service', '--state=enabled', '--no-legend', '--plain'],
-                    capture_output=True, text=True, timeout=30).stdout.splitlines()
-        units = [line.split()[0] for line in units if line.split()]
-    except (OSError, subprocess.SubprocessError):
-        return []
-    found = []
-    for unit in units:
-        show = run(['systemctl', '--user', 'show', unit, '-p', 'ExecStart', '-p', 'WorkingDirectory', '--value'],
-                   capture_output=True, text=True, timeout=30).stdout.split('\n')
-        argv = re.search(r'argv\[\]=([^;]*);', show[0] if show else '')
-        cwd = (show[1].strip() if len(show) > 1 else '') or str(Path.home())
-        if argv and syncs_folder(shlex.split(argv[1]), Path(cwd.lstrip('!-')).expanduser(), want):
-            found.append(unit)
-    return found
-
-
 def _unit(entry):
     """The user systemd service a process runs in (from its cgroup), or None."""
     try:
@@ -328,21 +343,24 @@ def _unit(entry):
 def take_over(ui, path):
     """A folder that syncs already: the Machine takes that setup over as it is (its folder, mode and sync state, so its
     first sync is the one the old sync would have run next), and the old sync ends first, never two on one folder. A
-    user systemd service, running or enabled, is stopped and turned off with the owner's yes, so it doesn't start again
-    with the computer; any other (a terminal) the owner stops, and setup waits for that."""
+    running user service is stopped and turned off with the owner's yes, so it doesn't start again with the computer;
+    any other (a terminal) the owner stops, and setup waits for that. What would start it again while stopped now (a
+    service, a scheduled job) the Machine can't tell for sure, so the owner confirms it's turned off."""
+    import service  # noqa: PLC0415
     ui.say('This folder already syncs with Obsidian Headless: your Machine takes over that sync, its settings as they are.')
     running = running_syncs(path)
     if any(not unit for _, unit in running):
         raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
-    # running now, or set to start with the computer though stopped now
-    for unit in dict.fromkeys([unit for _, unit in running] + enabled_syncs(path)):
+    for unit in dict.fromkeys(unit for _, unit in running):
         ui.say(f'  {unit} syncs this folder.')
         if not ui.yes('Stop and turn off that sync, so only your Machine syncs this folder?', True):
             raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
-        if subprocess.run(['systemctl', '--user', 'disable', '--now', unit], capture_output=True, text=True, timeout=60).returncode:
+        if service.disable_now(unit).returncode:
             raise RuntimeError(f'Your Machine couldn’t turn off {unit}: stop and turn it off yourself, then try again')
-    if running_syncs(path) or enabled_syncs(path):
+    if running_syncs(path):
         raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
+    if not ui.yes('Is anything else that starts your old sync turned off, like a stopped service or a scheduled job?', False):
+        raise RuntimeError('Turn off what starts your old sync, so only your Machine syncs this folder, then try again')
 
 
 def unlink(config, account):
@@ -445,13 +463,16 @@ def sync_setup(config, ui, hosted):
         taken(config, path)
     have = existing(config, path) if path is not None and path.is_dir() else None
     if have:
-        if bare(path):  # its first sync could delete in the vault what the folder lacks (a drive not mounted?)
+        if not has_note(path):  # its first sync could delete in the vault what the folder lacks (a drive not mounted?)
             raise RuntimeError('That folder has no notes: check it’s the vault’s folder and its drive is there, then try again')
+        apart(path, local_setups(config), nested_only=True)  # one sync's files inside another's
         take_over(ui, path)
         # ob's own folder for its calls, as it reports it (a symlink kept); compared resolved only
         return Path(str(have.get('vaultPath') or path)).expanduser(), str(have.get('vaultName') or path.name), {'adopted': True}
     if path is not None and path.is_dir() and any(path.iterdir()):
         raise RuntimeError('Give an empty or new folder: for a vault already on this computer, pick A folder on this computer')
+    if path is not None:
+        apart(path, here, nested_only=True)  # its own folder: refused below, after the password
     sign_in(config, ui)
     code, out = ob(config, 'sync-list-remote', '--json')
     try:
@@ -472,6 +493,7 @@ def sync_setup(config, ui, hosted):
         raise RuntimeError('That vault already syncs to another folder on this computer: give that folder to take its sync over')
     if any(at.resolve() == path.resolve() for at in here.values()):  # a hosted Machine's own unsaved one too
         raise RuntimeError('That folder already syncs with Obsidian Headless, and your Machine couldn’t read that sync')
+    apart(path, here)
     if path.is_dir() and any(path.iterdir()):
         raise RuntimeError('Give an empty or new folder: for a vault already on this computer, pick A folder on this computer')
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
