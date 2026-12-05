@@ -18,7 +18,7 @@ No se envía ni se hace nada automáticamente. Sigues dando el visto bueno a cad
 
 En Microsoft To Do, el botón solo aparece en la tarea que tienes abierta.
 
-Funciona con las aplicaciones de tareas que has conectado: [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) o Google Tasks. Si tu Machine aún no ha incorporado una tarea, no aparecerá ningún botón. Vuelve a probar unos minutos después de añadirla.
+Funciona con las aplicaciones de tareas que has conectado: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) o Google Tasks. Si tu Machine aún no ha incorporado una tarea, no aparecerá ningún botón. Vuelve a probar unos minutos después de añadirla.
 
 ## Qué lee
 

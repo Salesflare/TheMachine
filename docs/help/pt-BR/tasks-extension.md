@@ -18,7 +18,7 @@ Nada é enviado nem feito automaticamente. Você ainda aprova cada etapa na sua 
 
 No Microsoft To Do, o botão aparece na tarefa que está aberta.
 
-A extensão funciona com os apps de tarefas que você conectou: [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) ou Google Tasks. Uma tarefa que sua Machine ainda não importou não terá botão. Tente novamente alguns minutos depois de adicioná-la.
+A extensão funciona com os apps de tarefas que você conectou: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou Google Tasks. Uma tarefa que sua Machine ainda não importou não terá botão. Tente novamente alguns minutos depois de adicioná-la.
 
 ## O que ela lê
 

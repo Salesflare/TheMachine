@@ -18,7 +18,7 @@ translated: c1d81dfe47bea020
 
 在Microsoft To Do中，按钮只会显示在当前打开的任务上。
 
-扩展适用于你已连接的任务应用：[Todoist](todoist.md)、[Microsoft To Do](ms_todo.md)或Google Tasks。你的Machine尚未导入的任务不会显示按钮。添加任务几分钟后再试。
+扩展适用于你已连接的任务应用：[Todoist](todoist.md)、[Microsoft To Do](ms-todo.md)或Google Tasks。你的Machine尚未导入的任务不会显示按钮。添加任务几分钟后再试。
 
 ## 读取的内容
 

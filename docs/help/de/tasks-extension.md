@@ -18,7 +18,7 @@ Es wird nichts von selbst gesendet oder erledigt. Du bestätigst weiterhin jeden
 
 In Microsoft To Do wird die Schaltfläche für die gerade geöffnete Aufgabe angezeigt.
 
-Die Erweiterung funktioniert mit den Aufgaben-Apps, die du verbunden hast: [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) oder Google Tasks. Für Aufgaben, die deine Machine noch nicht übernommen hat, wird keine Schaltfläche angezeigt. Versuch es ein paar Minuten nach dem Hinzufügen noch einmal.
+Die Erweiterung funktioniert mit den Aufgaben-Apps, die du verbunden hast: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) oder Google Tasks. Für Aufgaben, die deine Machine noch nicht übernommen hat, wird keine Schaltfläche angezeigt. Versuch es ein paar Minuten nach dem Hinzufügen noch einmal.
 
 ## Was die Erweiterung liest
 

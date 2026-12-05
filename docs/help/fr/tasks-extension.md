@@ -18,7 +18,7 @@ Rien n’est envoyé ni effectué automatiquement. Vous validez toujours chaque 
 
 Dans Microsoft To Do, le bouton s’affiche pour la tâche ouverte.
 
-L’extension fonctionne avec les applications de tâches que vous avez connectées : [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) ou Google Tasks. Une tâche que votre Machine n’a pas encore importée n’affiche aucun bouton. Réessayez quelques minutes après l’avoir ajoutée.
+L’extension fonctionne avec les applications de tâches que vous avez connectées : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou Google Tasks. Une tâche que votre Machine n’a pas encore importée n’affiche aucun bouton. Réessayez quelques minutes après l’avoir ajoutée.
 
 ## Données consultées
 

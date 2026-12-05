@@ -18,7 +18,7 @@ Non viene inviato né eseguito nulla automaticamente. Approvi comunque ogni pass
 
 In Microsoft To Do, il pulsante compare per l’attività che hai aperto.
 
-Funziona con le app per le attività che hai collegato: [Todoist](todoist.md), [Microsoft To Do](ms_todo.md) o Google Tasks. Le attività che la tua Machine non ha ancora importato non hanno un pulsante. Riprova qualche minuto dopo averle aggiunte.
+Funziona con le app per le attività che hai collegato: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) o Google Tasks. Le attività che la tua Machine non ha ancora importato non hanno un pulsante. Riprova qualche minuto dopo averle aggiunte.
 
 ## Cosa legge
 
