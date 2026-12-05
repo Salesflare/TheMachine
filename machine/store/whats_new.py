@@ -33,14 +33,17 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'connection-switch-words', 'date': '2026-12-05', 'weight': 1, 'title': 'Clearer connection switches',
+     'text': 'A connection’s switches now say what they do there, like Read mail or Send emails you approve.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'task-apps-all-to-dos', 'date': '2026-12-05', 'weight': 1, 'title': 'Every task app gets your to-dos',
      'text': 'With several task apps connected, each one now gets all your to-dos. Done in one is done in all of them.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'obsidian-sync-edits', 'date': '2026-12-05', 'weight': 1, 'title': 'Obsidian notes written in a folder too',
-     'text': 'With Can do things on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.',
+     'text': 'With Edit notes you approve on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
     {'id': 'obsidian-edits', 'date': '2026-12-05', 'weight': 2, 'title': 'Your Machine can write in Obsidian',
-     'text': 'Turn on Can do things on Obsidian, and a to-do can tick off a task in its note or add a new note. Each waits for your OK.',
+     'text': 'Turn on Edit notes you approve on Obsidian, and a to-do can tick off a task in its note or add a new note. Each waits for your OK.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},
     {'id': 'tasks-extension', 'date': '2026-12-05', 'weight': 2, 'title': 'Your to-dos inside your task app',
      'text': 'The Machine: Tasks, a browser extension, adds a button to your tasks in Todoist, Microsoft To Do and Google '

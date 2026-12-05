@@ -30,7 +30,7 @@ What the to-do's messages say stays here. Moving a copy to another list keeps th
 
 With several task apps connected (Google Tasks and Todoist, or two Google Tasks accounts), each one gets every to-do. Done in one app closes the to-do here, and its copies in the other apps too.
 
-To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Google Tasks.
+To stop this, turn off **Add and close tasks** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Google Tasks.
 
 ## Connect it
 

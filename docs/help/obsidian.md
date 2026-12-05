@@ -1,7 +1,7 @@
 ---
 title: Obsidian
 area: connections
-summary: Your Obsidian notes, through the desktop app, Obsidian Sync or a folder. With Can do things on, the desktop app writes notes after your OK.
+summary: Your Obsidian notes, through the desktop app, Obsidian Sync or a folder. With Edit notes you approve on, the desktop app writes notes after your OK.
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
@@ -31,14 +31,14 @@ Obsidian is Personal until you switch it to Work on its card. A note about work 
 
 ## What it can do
 
-Nothing in your vault until you turn on **Can do things** under Obsidian's **Details** in **Connections**. It is off at first.
+Nothing in your vault until you turn on **Edit notes you approve** under Obsidian's **Details** in **Connections**. It is off at first.
 
 With it on, a to-do can come with a change to one of its own notes, such as ticking off a task, or with a new note. Each one waits for your OK. You see the whole new note, or each changed line before and after.
 
 - A new note goes in a folder called **The Machine** in your vault, never over a note that is there.
 - A change goes in only if the note is still as it was when you approved it. If you changed it since, nothing is written and the to-do says so.
 - Whatever reads your vault writes it, the next time it looks: the desktop app, or your Machine for a folder or Obsidian Sync. It never deletes a note.
-- Through Obsidian Sync, your Machine sends the change up to your vault. That works with an Obsidian Headless sync you set up yourself and your Machine took over, set to upload too (bidirectional). A sync your Machine set up only downloads, so it has no **Can do things**.
+- Through Obsidian Sync, your Machine sends the change up to your vault. That works with an Obsidian Headless sync you set up yourself and your Machine took over, set to upload too (bidirectional). A sync your Machine set up only downloads, so it has no **Edit notes you approve**.
 
 A note over 40,000 characters can't be changed this way.
 
@@ -64,7 +64,7 @@ Your Machine only downloads: nothing it has goes back to your vault. Your Obsidi
 
 ### A folder on this computer
 
-On a Machine you run yourself, it can read a vault folder that is already on its computer, kept current by Obsidian or by your own sync. Select **Set up** under **A folder on this computer** and give its path. It reads the folder where it is, and changes it only with **Can do things** on.
+On a Machine you run yourself, it can read a vault folder that is already on its computer, kept current by Obsidian or by your own sync. Select **Set up** under **A folder on this computer** and give its path. It reads the folder where it is, and changes it only with **Edit notes you approve** on.
 
 If Obsidian itself runs on that computer, use this way, not Obsidian Sync. Obsidian advises against two syncs on one device.
 

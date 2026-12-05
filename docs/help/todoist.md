@@ -41,7 +41,7 @@ When a to-do leaves **For you** (it waits on others, or you snooze it), its copy
 
 With several task apps connected (Todoist and Microsoft To Do, or two Todoist accounts), each one gets every to-do. Done in one app closes the to-do here, and its copies in the other apps too.
 
-To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Todoist.
+To stop this, turn off **Add and close tasks** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Todoist.
 
 ## Connect it
 

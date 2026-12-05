@@ -33,6 +33,7 @@ A service's row:
   the Android apps those calls go through on the phone. While a connection of it reads well, the phone's own copy of
   a call through one of them stays out (machine/sources/phone_calls.py); a call the phone made itself always comes in.
   Empty for every service today: no connection here brings in calls yet.
+- reads, does: the words of its connection card's two switches (SWITCHES below).
 
 Where names disagree, each is kept as it is today and said here, never picked silently:
 - name and label: 'caldav' and 'ics' are both 'Calendar' on a line, 'Other calendar' and 'Calendar link (ICS)' in + Add; 'exchange' is 'Exchange' and 'Exchange Server';
@@ -57,7 +58,7 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        'video': None, 'video_links': (), 'android': (), 'calls': (),
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
        # reads for), Obsidian (Personal until its card says Work)
-       'no_scope': False}
+       'no_scope': False, 'reads': None, 'does': None}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {
@@ -137,6 +138,34 @@ for _key, _apps in {'gmail': ('com.google.android.gm', 'com.google.android.gm.li
                     'x': ('com.twitter.android', 'com.twitter.android.lite'), 'intercom': ('com.intercom.android',),
                     'stripe': ('com.stripe.android.dashboard',), 'github': ('com.github.android',), 'teams': ('com.microsoft.teams',)}.items():
     SERVICES[_key]['android'] = _apps
+# Each row's `reads` and `does`: the words of a connection's two switches (abilities.labels), what each lets The Machine
+# do there. reads: what Brings in signals brings in, for every service. does: what Can do things does, for every
+# service a connection of which can do things (abilities.can_act), else None. A few words each, never the generic name
+# (tests/test_abilities.py checks every row).
+SWITCHES = {
+    'gmail': ('Read mail', 'Send emails you approve'), 'outlook': ('Read mail', 'Send emails you approve'),
+    'imap': ('Read mail', 'Send emails you approve'), 'calendar': ('Read events', 'Add and change events you approve'),
+    'outlook_calendar': ('Read events', None), 'icloud_calendar': ('Read events', None), 'caldav': ('Read events', None),
+    'proton_calendar': ('Read events', None), 'ics': ('Read events', None), 'exchange': ('Read events', None),
+    'slack': ('Read messages', 'Send messages you approve'), 'whatsapp': ('Read messages', 'Send messages you approve'),
+    'telegram': ('Read messages', 'Send messages you approve'), 'signal': ('Read messages', 'Send messages you approve'),
+    'linkedin': ('Read messages', 'Send messages you approve'), 'x': ('Read messages', 'Send messages you approve'),
+    'teams': ('Read messages', 'Send messages you approve'), 'intercom': ('Read conversations', 'Send replies you approve'),
+    'salesflare': ('Read CRM updates', None), 'salesforce': ('Read CRM updates', None), 'leaddelta': ('Read connections', None),
+    'android': ('Read notifications', None), 'zoom': ('Read meeting notes', None), 'google_meet': ('Read meeting notes', None),
+    'granola': ('Read meeting notes', None), 'stripe': ('Read billing events', None), 'github': ('Read notifications', None),
+    'trello': ('Read card changes', None), 'shortcut': ('Read story changes', None),
+    'linear': ('Read issues', 'Add and update issues you approve'),
+    'todoist': ('Bring in tasks', 'Add and close tasks'), 'ms_todo': ('Bring in tasks', 'Add and close tasks'),
+    'google_tasks': ('Bring in tasks', 'Add and close tasks'),
+    'docs': ('Read comments and shares', 'Open docs, make edits you approve'),
+    'google_docs': ('Read comments and shares', 'Open docs, make edits you approve'),
+    'notion': ('Read comments and mentions', 'Open pages, make edits you approve'),
+    'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
+    'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None),
+}
+for _key, (_reads, _does) in SWITCHES.items():
+    SERVICES[_key]['reads'], SERVICES[_key]['does'] = _reads, _does
 # What the page gets of each row (dashboard_parts.kinds_json): only what its scripts read
 PAGE_FIELDS = ('short', 'sharing', 'unit', 'group')
 

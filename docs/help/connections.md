@@ -50,9 +50,19 @@ Google and Microsoft mail and calendars take it from their address when it's cle
 
 ## Abilities
 
-A source can bring in signals (what comes in becomes to-dos), do things for your to-dos (read a doc, or send, reply or change something after your OK), or both. With both, **Details** has a switch for each: **Brings in signals** and **Can do things**. One stays on: to stop both, disconnect it. A chat, Todoist, Microsoft To Do, Google Tasks and Obsidian only have **Can do things**.
+A source can bring things in (what comes in becomes to-dos), do things for your to-dos (read a doc, or send, reply or change something after your OK), or both. **Details** has a switch for each, in that source's own words:
 
-With **Brings in signals** off, it doesn't sync. With **Can do things** off, your Machine never reads, drafts or changes anything with it. On Obsidian, **Can do things** is off until you turn it on.
+- Mail: **Read mail** and **Send emails you approve**.
+- Google Calendar: **Read events** and **Add and change events you approve**.
+- Chats: **Send messages you approve**. Intercom: **Send replies you approve**.
+- Docs and Notion: **Read comments and shares** (Notion: **Read comments and mentions**) and **Open docs, make edits you approve** (Notion: **Open pages, make edits you approve**).
+- Linear: **Read issues** and **Add and update issues you approve**.
+- Todoist, Microsoft To Do and Google Tasks: **Add and close tasks**.
+- Obsidian: **Edit notes you approve**.
+
+One stays on: to stop both, disconnect it. A chat, a task app and Obsidian only have the second switch: what they bring in always comes in.
+
+With the first switch off, it doesn't sync. With the second off, your Machine never reads, drafts or changes anything with it. On Obsidian, **Edit notes you approve** is off until you turn it on.
 
 ## Remove one
 

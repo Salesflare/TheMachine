@@ -8,6 +8,6 @@ function obsidianBody(back){const card=(state.connectors||[]).find(c=>c.transpor
  return html`${obWay('Obsidian Sync',t('If you pay for Obsidian Sync.'),'sync')}
 ${obWay(t('Desktop app'),html`<ol><li><a href="https://themachine.computer/help/obsidian" target="_blank" rel="noopener">${t('Install The Machine desktop app on the computer with your vault.')}</a></li><li>${t('In its Settings, pick your Obsidian vault.')}</li></ol>`)}
 ${state.manage_url?'':obWay(t('A folder on this computer'),t('A vault already on your Machine.'),'folder')}
-<section class="ob-way"><div class="actions">${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}${back}</div></section><p class="muted">${t('Personal until you switch it to Work on its card. Edits need Can do things and your OK.')}</p>`}
+<section class="ob-way"><div class="actions">${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}${back}</div></section><p class="muted">${t('Personal until you switch it to Work on its card. Edits need Edit notes you approve and your OK.')}</p>`}
 // Set up: its setup's run takes the page over at once (connectStart); one started again replaces it there
 document.addEventListener('click',e=>{const w=e.target.closest('[data-ob]');if(w){connectSignin=null;connectStart('obsidian',0,{form:true,answers:{way:w.dataset.ob}})}});

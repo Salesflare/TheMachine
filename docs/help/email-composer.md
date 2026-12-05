@@ -38,4 +38,4 @@ What you typed stays in this browser only, encrypted, for 30 days. It goes when 
 
 **Open in email** opens your own mail app instead, with what you typed so far. A click on the address with Ctrl or Cmd held does that too.
 
-Only mailboxes with **Can do things** on can send. Without one, a click on an address opens your mail app, as before.
+Only mailboxes with **Send emails you approve** on can send. Without one, a click on an address opens your mail app, as before.

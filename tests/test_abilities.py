@@ -1,4 +1,4 @@
-"""A connection's two abilities (abilities.py): Brings in signals and Can do things. Made-up accounts, nothing reaches
+"""A connection's two abilities (abilities.py): Brings in signals and Can do things, and the words of their switches. Made-up accounts, nothing reaches
 Google, Microsoft or a broker: which connections get which switches, how they are saved (a connection from before keeps
 both on), that Can do things off stops every action and read on demand, and Docs as an action-only connection."""
 import json
@@ -15,6 +15,8 @@ import doc_writes
 from machine.app import serve
 from machine.owner_error import OwnerError
 import mail_grants
+from machine import services
+from machine.sources import connectors
 import onboarding
 from test_connectors import a
 from test_connector_docs import ACCOUNT, GMAIL, OWNER, GoogleFake, helpers_for
@@ -24,14 +26,61 @@ SLACK = {'id': 'acme-slack', 'service': 'slack', 'transport': 'maton', 'boundary
 RSS = {'id': 'news', 'service': 'rss', 'url': 'https://news.example/feed'}
 
 
+def every_kind_of_account(service):
+    """Made-up accounts of this service in every shape that changes what it can do: each transport it has and the ones
+    that send or write (gog, broker, graph), a calendar marked writable, an Other email that sends, Intercom with its
+    reply sign-in, an Obsidian vault taken in place."""
+    row = services.SERVICES.get(service) or {}
+    for transport in (*row.get('transports', ()), 'gog', 'broker', 'graph', 'maton', None):
+        yield {'id': f'{service}-{transport}', 'service': service, 'transport': transport, 'boundary': 'work:Acme',
+               'email': 'owner@acme.example', 'writable': True, 'adopted': True, 'smtp_host': 'smtp.acme.example',
+               'credential': 'read', 'reply_credential': 'reply', 'reply_admin_id': '42'}
+
+
+GENERIC = {'brings in signals', 'can do things', 'signals', 'actions', 'do things', 'bring in signals'}
+
+
 class Kinds(unittest.TestCase):
     def test_which_connections_get_which_switches(self):
         self.assertEqual(abilities.view(GMAIL), {'abilities': ['signals', 'actions'], 'signals': True, 'actions': True,
-                                                 'ability_switches': ['signals', 'actions']})
+                                                 'ability_switches': ['signals', 'actions'],
+                                                 'ability_labels': {'signals': 'Read mail', 'actions': 'Send emails you approve'}})
         self.assertEqual(abilities.view(ACCOUNT)['ability_switches'], ['signals', 'actions'])
         self.assertEqual(abilities.view(SLACK)['ability_switches'], ['actions'])  # its replies answer what it brings in
-        self.assertEqual(abilities.view({'id': 'todo', 'service': 'ms_todo', 'boundary': 'personal'})['ability_switches'], ['actions'])
-        self.assertEqual(abilities.view(RSS), {'abilities': ['signals'], 'signals': True, 'actions': False, 'ability_switches': []})
+        todo = abilities.view({'id': 'todo', 'service': 'ms_todo', 'boundary': 'personal'})
+        self.assertEqual((todo['ability_switches'], todo['ability_labels']['actions']), (['actions'], 'Add and close tasks'))
+        self.assertEqual(abilities.view(RSS), {'abilities': ['signals'], 'signals': True, 'actions': False, 'ability_switches': [],
+                                               'ability_labels': {'signals': 'Read the feed'}})
+
+    def test_every_service_says_what_its_switches_do(self):
+        """Registry-wide: every service's switches have their own few words, never the generic names, and every
+        connection that can do things says what (a new service without `does` in machine/services.py SWITCHES fails)."""
+        acting = set()
+        shipped = set(services.SERVICES) | set(connectors.connector_services()) - {'__init__'}
+        for service in sorted(shipped):
+            with self.subTest(service):
+                row = services.SERVICES.get(service)
+                self.assertIsNotNone(row, 'a connector The Machine ships has its row in machine/services.py')
+                for words in filter(None, (row['reads'], row['does'])):
+                    self.assertNotIn(words.lower(), GENERIC)
+                    self.assertLessEqual(len(words.split()), 6, f'{words!r}: a few words')
+                    self.assertTrue(words[:1].isupper() and not words.endswith('.'), words)
+                self.assertTrue(row['reads'], 'what its first switch brings in')
+                for account in every_kind_of_account(service):
+                    words = abilities.labels(account)
+                    self.assertEqual(words['signals'], row['reads'])
+                    if abilities.can_act(account):
+                        acting.add(service)
+                        self.assertEqual(words['actions'], row['does'])
+                        self.assertTrue(words['actions'], f'{account}: can do things, so its switch says what')
+                    else:
+                        self.assertNotIn('actions', words)
+        self.assertEqual(acting, {k for k, r in services.SERVICES.items() if r['does']} - {'google_docs'},
+                         'a service with words for its second switch can do things, and the other way around')
+        self.assertGreater(len(acting), 15)
+
+    def test_a_connector_the_owner_added_still_has_words(self):
+        self.assertEqual(abilities.labels({'id': 'mine', 'service': 'my_feed'}), {'signals': abilities.OWN_READS})
         shared = {**GMAIL, 'shared': {'fleet': 'f1'}}
         self.assertEqual(abilities.view(shared)['abilities'], ['signals'])  # a Fleet's share only reads
 
@@ -53,7 +102,8 @@ class Kinds(unittest.TestCase):
 
     def test_the_refusal_names_the_connection(self):
         config = {'accounts': [{**GMAIL, 'actions': False, 'display_name': 'Acme mail'}, SLACK, RSS]}
-        self.assertIn('Acme mail', abilities.refuse(config, 'acme-gmail'))
+        self.assertEqual(abilities.refuse(config, 'acme-gmail'),
+                         '“Send emails you approve” is off for Acme mail. Turn it on under Connections first.')
         self.assertIsNone(abilities.refuse(config, 'acme-slack'))
         self.assertIsNone(abilities.refuse(config, 'news'))  # can't act anyway: nothing to refuse
         self.assertIsNone(abilities.refuse(config, 'gone'))
@@ -180,7 +230,7 @@ class DocsActionOnly(unittest.TestCase):
         self.account['actions'] = False
         with self.assertRaisesRegex(ValueError, 'can do things'):
             self.app.doc_find({'job_id': 'job-1', 'words': 'Q4'})
-        with self.assertRaisesRegex(ValueError, 'Can do things is off'):
+        with self.assertRaisesRegex(ValueError, '” is off for'):
             self.app.doc_text({'job_id': 'job-1', 'file_id': 'found-doc-1'})
         with self.assertRaisesRegex(ValueError, 'can do things'):
             self.app.doc_text({'job_id': 'job-1', 'file_id': 'linked-doc-1'})
