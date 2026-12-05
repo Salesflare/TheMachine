@@ -39,7 +39,9 @@ When a to-do leaves **For you** (it waits on others, or you snooze it), its copy
 - Moved a task to a shared project, or gave it to someone else: your Machine stops changing it.
 - Done in Todoist: its to-do closes here, like for your own tasks.
 
-To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Todoist. With one task app connected, it gets all your to-dos. With several (Todoist and Microsoft To Do, or two Todoist accounts), each gets its own area's, and with two in one area, the first one.
+With several task apps connected (Todoist and Microsoft To Do, or two Todoist accounts), each one gets every to-do. Done in one app closes the to-do here, and its copies in the other apps too.
+
+To stop this, turn off **Can do things** under **Details**. Your tasks still come in. Turned on again, only what you decide from then on goes to Todoist.
 
 ## Connect it
 

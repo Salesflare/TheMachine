@@ -12,13 +12,13 @@ What comes in (an updatedMin cursor per list; Google Tasks lists are always the 
   as owner tasks). A task made from a Gmail message ties to its mail thread, joining only an open to-do.
 
 What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
-- One copy of each to-do in For you this connection takes (task_sync.copier), in a "Personal - The Machine" or "Work -
+- One copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in a "Personal - The Machine" or "Work -
   The Machine" list (unsure ones too) made when first needed (recreated if deleted). The lists are The Machine's by
   their ids in the checkpoint (task_sync.adopt), so the owner may rename them; nothing is renamed back. Copies carry
   only the title, due date and, in notes, a link back to the to-do and its key (tm:<key>), never message text, so a
   copy moved to another list keeps its tie and a lost create answer settles on the next read without a duplicate. A
   copy whose to-do turns out to be on the other side moves to that list (task_sync.to_move; Google's own move).
-- Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
+- Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
   it. A copy whose to-do leaves For you is completed until it is back. Nothing is deleted there. Only decisions since
   writes were turned on go out.
 

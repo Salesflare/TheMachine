@@ -6,8 +6,7 @@ What comes in (delta cursor per owned, unshared list):
   are followed (never brought in as owner tasks).
 
 What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
-- One copy of each to-do in For you this connection takes (task_sync.copier: every one when it is the only task app
-  that writes; with several, its area's, known for sure), in an owned, unshared "Personal - The Machine" or "Work -
+- One copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in an owned, unshared "Personal - The Machine" or "Work -
   The Machine" list (unsure ones too) made when first needed (recreated if deleted; skipped if shared). The lists are
   The Machine's by their ids in the checkpoint (task_sync.adopt), so the owner may rename them; a "The Machine" list
   from before is renamed to the Work one, once. Copies carry only title, due date and a Machine linkedResource back to
@@ -15,7 +14,7 @@ What goes out (write, after each finished read round, while Can do things is on;
   settles on the next read without duplicating. A copy whose to-do turns out to be on the other side moves to that list:
   To Do has no move, so it is made there again and The Machine's old copy deleted (not one the owner added notes, a
   reminder or a file to; a lost answer is settled next pass through stale_copies).
-- Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
+- Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
   wait for Undo); Undo reopens it. A copy whose to-do leaves For you is completed until it is back. Nothing of the
   owner's is deleted there. Only decisions since writes were enabled go out.
 
@@ -512,7 +511,7 @@ def refused(error):
 
 def write(source, store, state, lists):
     """One pass of what The Machine says in Microsoft To Do (task_sync.to_copy and to_push), through the client that
-    just read it: copies of new to-dos (only from the area's oldest Microsoft To Do connection), then closes and
+    just read it: copies of new to-dos (task_sync.to_copy: every task app that writes gets its own), then closes and
     reopens. Returns how many writes went."""
     config, account = source.config, source.account
     when, mine, accounts = timestamp(source.helpers.now()), account['id'], config.get('accounts', [])

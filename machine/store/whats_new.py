@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'task-apps-all-to-dos', 'date': '2026-12-05', 'weight': 1, 'title': 'Every task app gets your to-dos',
+     'text': 'With several task apps connected, each one now gets all your to-dos. Done in one is done in all of them.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},
     {'id': 'obsidian-sync-edits', 'date': '2026-12-05', 'weight': 1, 'title': 'Obsidian notes written in a folder too',
      'text': 'With Can do things on, a vault in a folder, or your own Obsidian Headless sync, gets your approved note changes too.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},

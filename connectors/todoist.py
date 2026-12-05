@@ -11,16 +11,15 @@ What comes in, from Todoist's Sync API (POST /api/v1/sync, incremental with its 
   read back only to follow them (done, renamed, deleted there).
 
 What goes out (write, after each read, while the connection's Can do things is on; task_sync.py chooses):
-- A copy of each to-do in For you this connection takes (task_sync.copier: every one when it is the only task app that
-  writes; with several, its area's, known for sure), in "Personal - The Machine" or "Work - The Machine" (unsure ones
-  too), projects it makes when first needed and again once deleted (the Inbox on a plan with no room for another
+- A copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in "Personal - The
+  Machine" or "Work - The Machine" (unsure ones too), projects it makes when first needed and again once deleted (the Inbox on a plan with no room for another
   project, or once that project is shared). They are its own by their ids in the checkpoint (task_sync.adopt), so the
   owner may rename them; a "The Machine" project from before is renamed to the Work one, once. Labeled `machine`, its due date,
   and links to the to-do and its chat as the description: nothing the to-do's messages say. Each goes out once:
   task_links holds its uuid first (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again
   safely. A copy whose to-do turns out to be on the other side moves to that project (item_move, task_sync.to_move).
-- A to-do closed here since writing was on, done or Not needed, closes its task there (item_close), the owner's own
-  too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you (waiting on others, snoozed) is
+- A to-do closed here since writing was on, done or Not needed, also from another task app, closes its task there
+  (item_close), the owner's own too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you (waiting on others, snoozed) is
   closed there until it is back. Nothing is deleted there. A task moved to a shared project or given
   to someone else ends its tie: nothing is written to it again.
 
