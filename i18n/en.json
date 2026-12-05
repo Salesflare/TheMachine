@@ -833,6 +833,10 @@
  "Bringing in your chat history: {} messages so far.": "Bringing in your chat history: {} messages so far.",
  "Brings in signals": "Brings in signals",
  "Brought back.": "Brought back.",
+ "Brought in {} to-dos from Google Tasks": {
+  "one": "Brought in {} to-do from Google Tasks",
+  "other": "Brought in {} to-dos from Google Tasks"
+ },
  "Brought in {} to-dos from Microsoft To Do": {
   "one": "Brought in {} to-do from Microsoft To Do",
   "other": "Brought in {} to-dos from Microsoft To Do"
@@ -1261,6 +1265,8 @@
  "Connect Google": "Connect Google",
  "Connect Google Docs": "Connect Google Docs",
  "Connect Google Meet again": "Connect Google Meet again",
+ "Connect Google Tasks again": "Connect Google Tasks again",
+ "Connect Google Tasks to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Connect Google Tasks to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.",
  "Connect LeadDelta and the people you already know get the email, phone and job it has for them. It only reads.": "Connect LeadDelta and the people you already know get the email, phone and job it has for them. It only reads.",
  "Connect Linear with permission to make changes, in this to-do’s area, to create an issue": "Connect Linear with permission to make changes, in this to-do’s area, to create an issue",
  "Connect Microsoft": "Connect Microsoft",
@@ -2264,6 +2270,9 @@
  "Google Sheets": "Google Sheets",
  "Google Sheets and Slides, read too": "Google Sheets and Slides, read too",
  "Google Slides": "Google Slides",
+ "Google Tasks": "Google Tasks",
+ "Google Tasks needs its own Google sign-in": "Google Tasks needs its own Google sign-in",
+ "Google Tasks task": "Google Tasks task",
  "Google account": "Google account",
  "Google did not accept that sign-in": "Google did not accept that sign-in",
  "Google sign-in could not store the OAuth client": "Google sign-in could not store the OAuth client",
@@ -5731,6 +5740,7 @@
  "Sign in to {} on your Machine": "Sign in to {} on your Machine",
  "Sign in to {} on your Machine. This goes on by itself once you’re in.": "Sign in to {} on your Machine. This goes on by itself once you’re in.",
  "Sign in with Google and allow reading Meet and Google Docs.": "Sign in with Google and allow reading Meet and Google Docs.",
+ "Sign in with Google from Connections, + Add.": "Sign in with Google from Connections, + Add.",
  "Sign in with Intercom from Connections, + Add.": "Sign in with Intercom from Connections, + Add.",
  "Sign in with Linear from Connections, + Add. Or make a personal API key in Linear under Settings, Security & access, and paste it here.": "Sign in with Linear from Connections, + Add. Or make a personal API key in Linear under Settings, Security & access, and paste it here.",
  "Sign in with Microsoft for this address": "Sign in with Microsoft for this address",

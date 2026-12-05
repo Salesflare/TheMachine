@@ -19,6 +19,7 @@ Simple Icons lists them. One-color marks are drawn dark and inverted in the dark
 | --- | --- | --- |
 | `github.svg` | GitHub | github |
 | `google_docs.svg` | Google Docs | googledocs |
+| `google_tasks.svg` | Google Tasks | googletasks |
 | `icloud_calendar.svg` | iCloud Calendar | icloud |
 | `intercom.svg` | Intercom | intercom |
 | `linear.svg` | Linear | linear |

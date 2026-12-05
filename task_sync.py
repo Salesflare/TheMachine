@@ -1,8 +1,8 @@
-"""Task apps (Todoist and Microsoft To Do): which task there is which to-do here.
+"""Task apps (Todoist, Microsoft To Do and Google Tasks): which task there is which to-do here.
 
 One row of task_links ties a task in a task app to a to-do, for one connected account of that app:
 
-    service        the app ('todoist' or 'ms_todo')
+    service        the app ('todoist', 'ms_todo' or 'google_tasks')
     account_id     the connected account it came in on
     external_id    the task's own id in that app; NEW + a uuid while The Machine's copy of a to-do is on its way there
                    (the outbox: the same uuid makes it once, also when an answer got lost, then the real id replaces it)
@@ -43,8 +43,9 @@ from machine import todo_states
 from timeutil import local_tz, now
 import todo_areas
 
-SERVICES = ('todoist', 'ms_todo')
-DISPLAY_NAMES = {'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do'}
+SERVICES = ('todoist', 'ms_todo', 'google_tasks')
+DISPLAY_NAMES = {'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks'}
+IMPORTS = ('ms_todo', 'google_tasks')  # apps whose first sync brings in every open task (migrate_until), not only those that surface
 ORIGINS = ('owner', 'machine')
 RECENT_DAYS = 7     # a task added this recently surfaces, with or without a due date
 OVERDUE_DAYS = 14   # one due longer ago than this is backlog: context only
@@ -343,6 +344,30 @@ def to_push(db, service, account_id, at, since):
         elif pushed.startswith('close:') and not meta.get('recurring') and str(r['last_at'] or '') >= since:
             out.append((dict(r), 'reopen', 'open:' + pushed[len('close:'):]))
     return out
+
+
+def previous(store, service, account_id):
+    """({key: its event's metadata}, {key: link}) of an account's tasks: stable keys and remote references, never what
+    a task says. Read through the store's message protection."""
+    with store.connect() as db:
+        events = {r['source_id'][len(SOURCE):]: json.loads(r['metadata'] or '{}') for r in db.execute(
+            'SELECT source_id,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0', (account_id, kind_of(service)))}
+        return events, linked(db, service, account_id)
+
+
+def imported(store, service, account_id):
+    """How many of the owner's tasks a first import tied to to-dos, or None while an open one still waits for its to-do
+    (machine/app/task_sync.py adopt_tasks)."""
+    with store.connect() as db:
+        for row in db.execute("SELECT e.metadata FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
+                              "AND NOT EXISTS (SELECT 1 FROM task_links l "
+                              "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id)",
+                              (account_id, kind_of(service), service, SOURCE)):
+            meta = json.loads(row['metadata'] or '{}')  # sealed on a protected Machine: decided here, not in SQL
+            if not meta.get('machine') and not meta.get('done'):
+                return None
+        return db.execute("SELECT count(*) FROM task_links WHERE service=? AND account_id=? AND origin='owner'",
+                          (service, account_id)).fetchone()[0]
 
 
 def mark(db, service, account_id, external_id, pushed, at=None):

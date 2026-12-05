@@ -49,7 +49,7 @@ import journal_scrub
 # The sign-ins a connection signed in from this Machine's dashboard keeps here (onboarding.connect_grant), which a
 # Disconnect forgets (FleetApp.forget_device_grant) and the start's sweep forgets when no connection uses them
 # (FleetApp.grant_sweep). Google Docs' own sign-in (a hosted Machine's) is not one of them.
-SWEPT_SIGNINS = ('google', 'microsoft', 'zoom', 'stripe', 'slack', 'google_meet', 'salesforce')
+SWEPT_SIGNINS = ('google', 'microsoft', 'zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce')
 GRANT_SWEEP_GRACE = 3600  # seconds a sign-in kept here is left alone by the sweep: a setup in another process may still save its account
 GRANT_SWEEP_EVERY = 6 * 3600  # the sweep after the start's: one left alone for its grace goes at a later one
 
@@ -558,7 +558,7 @@ class FleetApp:
         if provider == 'slack':
             import slack_api
             slack_api.forget_token(account)
-        elif provider in ('google', 'google_meet'):
+        elif provider in ('google', 'google_meet', 'google_tasks'):
             import google_api
             google_api.forget_tokens(provider, email)
         elif provider in ('zoom', 'stripe', 'salesforce'):

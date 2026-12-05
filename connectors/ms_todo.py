@@ -234,28 +234,6 @@ def event_of(source, item, lid, list_kind, key, before, now, copy=False):
             'body': text[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
 
 
-def previous(store, aid):
-    """Stable keys and current remote references, without task text. Read through the store's message protection."""
-    with store.connect() as db:
-        events = {r['source_id'][len(task_sync.SOURCE):]: json.loads(r['metadata'] or '{}')
-                  for r in db.execute('SELECT source_id,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0', (aid, KIND))}
-        links = task_sync.linked(db, SERVICE, aid)
-    return events, links
-
-
-def imported(store, aid):
-    """How many tasks the import tied to to-dos, or None while an open task still waits for one (adopt_tasks)."""
-    with store.connect() as db:
-        for row in db.execute("SELECT e.metadata FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
-                              "AND json_extract(e.metadata,'$.status') IS NOT 'completed' AND NOT EXISTS (SELECT 1 FROM task_links l "
-                              "WHERE l.service=? AND l.account_id=e.account_id AND e.source_id=?||l.external_id)",
-                              (aid, KIND, SERVICE, task_sync.SOURCE)):
-            if not json.loads(row['metadata'] or '{}').get('machine'):
-                return None
-        return db.execute("SELECT count(*) FROM task_links WHERE service=? AND account_id=? AND origin='owner'",
-                          (SERVICE, aid)).fetchone()[0]
-
-
 def machine_marker(item):
     """The key inside a Machine linkedResource ('tm:<key>'), or None."""
     for resource in item.get('linkedResources') or ():
@@ -354,11 +332,11 @@ def sync_round(store, source):
         state.update(member_id=uid, migrate_until=now.isoformat())
     elif state.get('migrate_until') and state.get('caught_up') and not state.get('round'):
         # The first round was read and every open task since has its to-do: the import is done.
-        count = imported(store, aid)
+        count = task_sync.imported(store, SERVICE, aid)
         if count is not None:
             state.pop('migrate_until')
             state['ms_todo_import'] = {'at': now.isoformat(), 'count': count}
-    known, links = previous(store, aid)
+    known, links = task_sync.previous(store, SERVICE, aid)
     refs = {(meta.get('project_id'), meta.get('remote_id')): key for key, meta in known.items()}
     cursors = state.setdefault('delta_links', {})
     round_ = state.get('round')

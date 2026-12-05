@@ -226,9 +226,9 @@ def account_card(account, accounts=(), state=None, labels=None, t=None):
     return {'card_title': title, 'card_subtitle': ' · '.join(p for p in parts if p)}
 
 
-# Disconnected lately: a sign-in by the provider it was made with. Google Meet and Google Docs are Google sign-ins of
+# Disconnected lately: a sign-in by the provider it was made with. Google Meet, Docs and Tasks are Google sign-ins of
 # their own (mail_grants.PROVIDERS), but to the owner they are the Google account they removed, so they fold into it.
-SIGNINS = {'google': 'google', 'google_meet': 'google', 'google_docs': 'google', 'microsoft': 'microsoft', 'zoom': 'zoom',
+SIGNINS = {'google': 'google', 'google_meet': 'google', 'google_docs': 'google', 'google_tasks': 'google', 'microsoft': 'microsoft', 'zoom': 'zoom',
            'stripe': 'stripe', 'slack': 'slack', 'salesforce': 'salesforce'}
 SIGNIN_NAMES = {'google': 'Google', 'microsoft': 'Microsoft', 'zoom': 'Zoom', 'stripe': 'Stripe', 'slack': 'Slack',
                 'salesforce': 'Salesforce'}

@@ -74,9 +74,10 @@ class ConnectApp:
                         source['signin'] = fleet.SIGNIN_OF[source['service']]
                         if available is not None and source['signin'] not in available:
                             source['signin_off'] = True
-                # Google Meet has no other way: shown only once the control plane says it opens Meet's sign-in for this
-                # owner (for everyone, or only the owners it lists)
-                found['sources'] = [x for x in found['sources'] if x['service'] != 'google_meet' or (available is not None and 'google_meet' in available)]
+                # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
+                # own sign-in for this owner (for everyone, or only the owners it lists)
+                found['sources'] = [x for x in found['sources'] if x['service'] not in ('google_meet', 'google_tasks')
+                                    or (available is not None and x['service'] in available)]
                 # Teams and To Do likewise wait for their own Microsoft consent to be offered here.
                 found['sources'] = [x for x in found['sources'] if x['service'] not in ('teams', 'ms_todo')
                                     or (available is not None and x['signin'] in available)]

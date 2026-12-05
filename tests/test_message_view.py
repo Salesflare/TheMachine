@@ -182,6 +182,8 @@ SAMPLES = {
                        **{'provider': 'todoist', 'source_url': 'https://app.todoist.com/app/task/6X7rM8997g3RQmvh', 'due': '2026-11-20'}),
     'ms_todo.task': ev('ms-todo', 'mt1', 'ms_todo.task', 'Renew the parking permit', 'Bring the form and an ID.',
                        **{'provider': 'ms_todo', 'source_url': 'https://to-do.office.com/tasks', 'due': '2026-11-20'}),
+    'google_tasks.task': ev('google-tasks', 'gt1', 'google_tasks.task', 'Renew the parking permit', 'Bring the form and an ID.',
+                            **{'provider': 'google_tasks', 'source_url': 'https://tasks.google.com/', 'due': '2026-11-20'}),
     'rss.item': ev('rss', 'r1', 'rss.item', 'Release notes 4.2', 'Faster exports and a new dark mode.', **{'source_url': 'https://blog.example/4-2'}),
     'web_page.change': ev('page', 'p1', 'web_page.change', 'Pricing | Example Tools',
                           'Pro\n− $49 per user a month\n+ $59 per user a month\nBilled yearly',

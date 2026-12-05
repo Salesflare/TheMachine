@@ -397,11 +397,12 @@ def _memory(db, limit, tables):
 
 
 def _connections(db, limit, tables):
-    if 'checkpoints' in tables:
-        for r in db.execute("SELECT account_id,json_extract(state,'$.ms_todo_import.at') AS at,json_extract(state,'$.ms_todo_import.count') AS n "
-                            "FROM checkpoints WHERE json_extract(state,'$.ms_todo_import') IS NOT NULL ORDER BY at DESC LIMIT ?", (limit,)):
-            yield _line('connections', 'ms-todo-import:' + r['account_id'], r['at'],
-                        i18n.t('Brought in {} to-dos from Microsoft To Do', r['n']), 'done', i18n.t('Done'))
+    imports = {'ms_todo': lambda n: i18n.t('Brought in {} to-dos from Microsoft To Do', n),
+               'google_tasks': lambda n: i18n.t('Brought in {} to-dos from Google Tasks', n)}
+    for service, said in imports.items() if 'checkpoints' in tables else ():  # a task app's first import (task_sync.IMPORTS)
+        for r in db.execute(f"SELECT account_id,json_extract(state,'$.{service}_import.at') AS at,json_extract(state,'$.{service}_import.count') AS n "
+                            f"FROM checkpoints WHERE json_extract(state,'$.{service}_import') IS NOT NULL ORDER BY at DESC LIMIT ?", (limit,)):
+            yield _line('connections', service.replace('_', '-') + '-import:' + r['account_id'], r['at'], said(r['n']), 'done', i18n.t('Done'))
     if 'activity_accounts' not in tables:
         return
     for r in db.execute('SELECT account_id,service,label,added_at,removed_at FROM activity_accounts WHERE added_at IS NOT NULL OR removed_at IS NOT NULL '

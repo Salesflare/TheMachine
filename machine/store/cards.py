@@ -181,7 +181,7 @@ def thread_keys(rows):
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         if r['kind'] == 'gmail.message' and m.get('thread_id'):
             keys.add(('mail', r['account_id'], str(m['thread_id'])))
-        elif r['kind'] == 'ms_todo.task' and (mail := m.get('mail_thread')) and mail.get('account') and mail.get('thread'):
+        elif r['kind'] in map(task_sync.kind_of, task_sync.IMPORTS) and (mail := m.get('mail_thread')) and mail.get('account') and mail.get('thread'):
             keys.add(('mail', mail['account'], str(mail['thread'])))
         elif r['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
             keys.add(('slack', r['account_id'], m['channel_id'], str(m['thread_ts'])))

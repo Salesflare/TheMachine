@@ -1,7 +1,8 @@
-"""Task apps, the owner's side: tasks that matter now become to-dos. Microsoft To Do imports all open tasks once.
+"""Task apps, the owner's side: tasks that matter now become to-dos. Microsoft To Do and Google Tasks import all open
+tasks once (task_sync.IMPORTS).
 
 An open task of theirs that surfaces (task_sync.surfaces: due today or lately overdue, or newly added) becomes a to-do
-of theirs, as if they had typed it (Store.owner_card). For Microsoft To Do, New to-do rules pick its area, with the
+of theirs, as if they had typed it (Store.owner_card). For those two, New to-do rules pick its area, with the
 connection's area as a fallback. Its title is theirs and stays (title_kept), its due date is the to-do's, the task is
 evidence, and the next review fills it in like any to-do they add. Only the title is
 their words here: a task's description can hold text pasted from others, so it stays sealed in the task's event, where
@@ -43,7 +44,7 @@ class TaskSyncApp:
         service_of = {a['id']: a['service'] for a in accounts}
         all_accounts = self.config.get('accounts') or accounts
         with self.store.connect() as db:
-            migrating = {a['id'] for a in accounts if a['service'] == 'ms_todo' and (checkpoint(db, a['id']) or {}).get('migrate_until')}
+            migrating = {a['id'] for a in accounts if a['service'] in task_sync.IMPORTS and (checkpoint(db, a['id']) or {}).get('migrate_until')}
             rows = db.execute(f"SELECT e.id,e.account_id,e.source_id,e.kind,e.title,e.metadata FROM events e WHERE e.deleted=0 AND e.account_id IN ({','.join('?' * len(ids))}) "
                               "AND e.kind IN (" + ','.join('?' * len(task_sync.SERVICES)) + ") AND e.source_id LIKE ? "
                               "AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.account_id=e.account_id AND l.external_id=substr(e.source_id,?) AND e.kind=l.service||'.task') "
@@ -56,7 +57,7 @@ class TaskSyncApp:
             meta = json.loads(row['metadata'] or '{}')
             title = ' '.join(str(row['title'] or '').split())
             account_id = row['account_id']
-            # Microsoft To Do's import (connectors/ms_todo.py migrate_until): every open task, not only those that surface
+            # Microsoft To Do's and Google Tasks' import (migrate_until): every open task, not only those that surface
             if not title or not meta.get('from_me') or meta.get('machine') or meta.get('done') or (
                     account_id not in migrating and not task_sync.surfaces(meta, today)):
                 continue
@@ -70,7 +71,7 @@ class TaskSyncApp:
 
             try:
                 account, area_open, attach = account_id, [], [row['id']]
-                if service == 'ms_todo':
+                if service in task_sync.IMPORTS:
                     mail = (meta.get('mail_thread') or {}).get('account')
                     if mail and any(a['id'] == mail for a in all_accounts):
                         if self.store.attach_flagged_task(row, tie):
