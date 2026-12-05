@@ -121,7 +121,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|todoist|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>x.browser_ext?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -277,6 +277,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
  // selfAbout: a self-hosted Machine's sign-in reads chats only (no channels or meeting notes step there yet)
  microsoft_teams:{label:'Microsoft',title:'Microsoft Teams',about:'Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.',
   selfAbout:'Your chats and meeting chats. Replies only after you press Send.'},
+ google_tasks:{many:1,label:'Google',title:'Google Tasks',about:'Tasks and to-dos sync both ways, Done included.'},
  microsoft_todo:{many:1,label:'Microsoft',title:'Microsoft To Do',about:'Bring in your open tasks, and sync to-dos both ways, Done included.'},
  google_docs:{label:'Google',title:'Google Docs',about:'Reads and edits the docs you point it to, and makes new ones. Edits wait for your OK.'},
  google_docs_files:{label:'Google',title:'Google Docs',about:'Reads the Sheets and Slides your to-dos link to. Never changes them.'},
@@ -319,7 +320,7 @@ function hostedSigninBody(s,copy,back){const scope=NO_SCOPE_SIGNIN.includes(s.pr
  if(s.state==='done')return html`<p class="note sent-ok"><span>Connected.</span> <span>Restarting to start reading it…</span></p><div class="actions">${back}</div>`;
  if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  if(s.provider==='whatsapp')return html`<p class="muted">${copy.about||''}</p>${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Show the QR code</button>${back}</div><details class="connect-alt"><summary>On your phone? Link with a code instead</summary><label>Your WhatsApp number<br><input type="tel" name="signin-phone" maxlength="24" placeholder="+32 470 12 34 56" autocomplete="off"></label><div class="actions"><button type="button" data-signin-go data-way="code">Get a code</button></div></details>`;
- if(s.provider==='android')return html`<p class="muted">${copy.about||''}</p><ol class="fine"><li>Install OpenClaw from Google Play on your Android phone.</li><li>Press Show a setup code. In the app, add a Gateway and scan it.</li><li>Allow notification access when the app asks.</li><li>In the app’s settings, turn on Forward Notification Events, so notifications come in as they arrive.</li></ol><div class="actions"><button type="button" class="primary" data-signin-go>Show a setup code</button>${back}</div>`;
+ if(s.provider==='android')return lazyIn('phone')?phoneIntro(copy,back):phoneWait();
  const other=copy.other&&s.own&&connectList?.manage_url?html`<p class="fine"><a href="${safeHref(connectList.manage_url+(HOSTED_TILE[s.provider]||'#source-'+s.provider))}" target="_blank" rel="noopener"><span>${copy.other}</span> ↗</a></p>`:'';
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';

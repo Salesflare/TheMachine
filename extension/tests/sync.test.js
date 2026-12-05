@@ -3,6 +3,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const Sync = require('../sync.js');
 
 const DAY = 24 * 3600 * 1000;
@@ -431,6 +434,38 @@ test('address permissions nothing needs any more are given back', () => {
   const granted = ['https://desk.tail1234.ts.net:8443/*', 'https://old.example.net/*', 'https://gone.example.net/*', 'https://*.app.themachine.computer/*'];
   assert.deepEqual(Sync.releasable(granted, state), ['https://gone.example.net/*']);
   assert.deepEqual(Sync.releasable(granted, {link: null, revokes: {}}), granted.slice(0, 3));
+});
+
+// The scripts as an extension page loads them (no module), at a Firefox or a Chrome extension address
+function inBrowser(protocol) {
+  const ctx = {location: {protocol}, URL, TextEncoder, console};
+  ctx.self = ctx;
+  for (const f of ['sanitize.js', 'sync.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+  return ctx.Sync;
+}
+
+// Firefox takes no port in a match pattern: a Machine on :8443 is asked for, kept and given back as its host's
+test('Firefox: an address permission is its host\'s, without the port; Chrome keeps the port', () => {
+  const firefox = inBrowser('moz-extension:'), chrome = inBrowser('chrome-extension:');
+  const origin = firefox.machineAddress('my.themachine.computer:8443/assistant').origin;
+  assert.equal(firefox.originPattern(origin), 'https://my.themachine.computer/*');
+  assert.equal(chrome.originPattern(origin), 'https://my.themachine.computer:8443/*');
+  assert.equal(firefox.originPattern('https://desk.example.net'), 'https://desk.example.net/*');
+  assert.equal(chrome.originPattern('https://desk.example.net'), 'https://desk.example.net/*');
+  assert.equal(firefox.originPattern('not a url'), null);
+  // Paired on :8443 with an ending still to tell on 443 of the same host: either keeps the grant, the last one gives it back
+  const own = 'https://my.themachine.computer:8443/assistant/';
+  const both = {link: {...LINK, machine: own, upload: own}, revokes: {br_2: {upload: 'https://my.themachine.computer/'}}};
+  const granted = ['https://my.themachine.computer/*', 'https://gone.example.net/*', 'https://*.app.themachine.computer/*'];
+  assert.deepEqual([...firefox.neededOrigins(both)], ['https://my.themachine.computer/*']);
+  assert.deepEqual(firefox.releasable(granted, both), ['https://gone.example.net/*']);
+  assert.deepEqual(firefox.releasable(granted, {link: both.link, revokes: {}}), ['https://gone.example.net/*']);
+  assert.deepEqual(firefox.releasable(granted, {link: null, revokes: both.revokes}), ['https://gone.example.net/*']);
+  assert.deepEqual(firefox.releasable(granted, {link: null, revokes: {}}), granted.slice(0, 2));
+  // Chrome: the :8443 grant is its own, as before
+  assert.deepEqual(chrome.releasable(['https://my.themachine.computer:8443/*', ...granted], {link: both.link, revokes: {}}), granted.slice(0, 2));
+  // The port check stays in code: only 443 and 8443
+  assert.equal(firefox.machineAddress('my.themachine.computer:8080'), null);
 });
 
 test('a Machine address: hosted, or their own https on 443 or 8443', () => {

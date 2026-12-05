@@ -33,7 +33,7 @@ from timeutil import local_tz, now
 import task_sync
 import todo_areas
 from machine import todo_states
-from machine.store import ahead_hold, todo_moves
+from machine.store import ahead_budget, ahead_hold, todo_moves
 from machine.store import proposals, row_sides
 from machine.owner_error import OwnerError
 
@@ -52,7 +52,6 @@ USE_MAIL_KINDS = ('gmail.message', 'ms_graph.message')
 WROTE_AGAIN_PREFIX = 'wrote-again:'  # the decision noting a reply on their promise's to-do, which stays open (settle_awaiting)
 CHAT_ASK_CHARS = 60  # a chat ask is a tap, one short line (set_chat_asks)
 PRESSING_DAYS = 2  # urgent, or due within this many days: prepared ahead first, and on the room held for it (ahead_room)
-AHEAD_HELD = 3  # of the day's prepared-ahead room, the last ones are kept for pressing work
 
 
 def pressing_cutoff():
@@ -181,7 +180,7 @@ def thread_keys(rows):
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         if r['kind'] == 'gmail.message' and m.get('thread_id'):
             keys.add(('mail', r['account_id'], str(m['thread_id'])))
-        elif r['kind'] == 'ms_todo.task' and (mail := m.get('mail_thread')) and mail.get('account') and mail.get('thread'):
+        elif r['kind'] in map(task_sync.kind_of, task_sync.IMPORTS) and (mail := m.get('mail_thread')) and mail.get('account') and mail.get('thread'):
             keys.add(('mail', mail['account'], str(mail['thread'])))
         elif r['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
             keys.add(('slack', r['account_id'], m['channel_id'], str(m['thread_ts'])))
@@ -1273,20 +1272,36 @@ class CardsStore:
             self.decide(other['id'], 'other', own['owner_words'], decision_id + ':note', source)
         return {'id': other['id'], 'merged': True, 'from': own['id']}
 
-    def ahead_room(self, per_day, urgent=False, due=None, _db=None):
-        """Room to prepare one more to-do ahead today. The last AHEAD_HELD of per_day are held for pressing work
-        (urgent, or due within PRESSING_DAYS), so a busy morning of routine drafts doesn't leave none for it.
-        _db: a caller's open transaction, so drafts it started and hasn't committed yet count."""
+    def ahead_room(self, per_day, urgent=False, due=None, _db=None, event_ids=(), why='cap'):
+        """Room to prepare one more to-do ahead today (ahead_budget.py): all of per_day for pressing work (urgent, or
+        due within PRESSING_DAYS), for other work a part by how often the owner uses drafts ahead of its kind of signal
+        and whether a person asked them directly. event_ids: the to-do's signals. _db: a caller's open transaction, so
+        drafts it started and hasn't committed yet count. why: what set per_day (App.ahead_per_day). A refusal leaves
+        one log line with the counts and that reason."""
         with contextlib.nullcontext(_db) if _db is not None else self.connect() as db:
+            urgent_ = pressing(urgent, due)
+            rows = [] if urgent_ else ahead_budget.evidence(db, event_ids)
+            share = ahead_budget.share(db, rows[0]['kind']) if rows else None
+            asked = bool(rows) and ahead_budget.asked(self, db, rows)
+            cap = ahead_budget.cap(per_day, urgent_, share, asked)
             # Drafts that wait (ahead_hold.py) have their place already: a long catch-up never promises more than a day's
-            return self.ahead_started_room(db, per_day if pressing(urgent, due) else per_day - min(AHEAD_HELD, per_day // 3), ahead_hold.kept(db))
+            started = self.ahead_started(db) + ahead_hold.kept(db)
+            if started < cap:
+                return True
+            LOG.info('draft ahead refused reason=%s started=%s cap=%s per_day=%s pressing=%s asked=%s share=%s', why, started, cap,
+                     per_day, int(urgent_), int(asked), 'new' if share is None else round(100 * share))
+            return False
+
+    def ahead_started(self, db):
+        """Drafts ahead started in 24 hours. Automated follow-ups count apart (follow_ups.PER_DAY): they never use up
+        the room for other to-dos."""
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
+        return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=? "
+                          'AND suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (since,)).fetchone()[0]
 
     def ahead_started_room(self, db, cap, taken=0):
         """Whether fewer than cap drafts ahead were started in 24 hours."""
-        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()
-        # Automated follow-ups count apart (follow_ups.PER_DAY): they never use up the room for other to-dos
-        return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=? "
-                          'AND suggestion_id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (since,)).fetchone()[0] + taken < cap
+        return self.ahead_started(db) + taken < cap
 
     def settle_ahead(self, db):
         return settle_ahead(db)

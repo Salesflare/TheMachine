@@ -1,0 +1,457 @@
+"""Google Tasks through its own Google sign-in, asked for only when Google Tasks is added.
+
+The tasks scope (https://www.googleapis.com/auth/tasks) is never part of the first Google sign-in. It is asked for
+only when the owner adds Google Tasks under + Add, as incremental consent on The Machine's own Google app (the
+control plane's, never the mail sign-in's). Its refresh token is kept here (mail_grants.py, provider google_tasks)
+and access tokens come from its own broker (google_tasks_broker, google_api.py), as for Google Meet. Declining it,
+or removing Google Tasks, leaves Gmail and Calendar as they are.
+
+What comes in (an updatedMin cursor per list; Google Tasks lists are always the owner's own):
+- All open tasks on first sync (migrate_until), then tasks that surface (task_sync.surfaces); completed tasks from the
+  last 30 days as context only. In The Machine's own lists, only its tracked copies are followed (never brought in
+  as owner tasks). A task made from a Gmail message ties to its mail thread, joining only an open to-do.
+
+What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
+- One copy of each to-do in For you this connection takes (task_sync.copier), in a "Personal - The Machine" or "Work -
+  The Machine" list (unsure ones too) made when first needed (recreated if deleted). The lists are The Machine's by
+  their ids in the checkpoint (task_sync.adopt), so the owner may rename them; nothing is renamed back. Copies carry
+  only the title, due date and, in notes, a link back to the to-do and its key (tm:<key>), never message text, so a
+  copy moved to another list keeps its tie and a lost create answer settles on the next read without a duplicate. A
+  copy whose to-do turns out to be on the other side moves to that list (task_sync.to_move; Google's own move).
+- Done or Not needed here completes the task there (owner-made tasks only on the owner's own decision); Undo reopens
+  it. A copy whose to-do leaves For you is completed until it is back. Nothing is deleted there. Only decisions since
+  writes were turned on go out.
+
+Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
+
+Config (a hosted Machine gets it from its control plane; a paired self-hosted one from pairing):
+    "google_tasks_broker": {"url": "https://app.example.com/api/google-tasks/token"},
+    "credentials": {"google_tasks-broker": "~/.local/share/personal-assistant/google-broker"}
+"""
+import datetime as dt
+import json
+import re
+from urllib.parse import urlsplit
+
+import abilities
+import google_api
+import task_sync
+from machine import kinds
+from machine.dashboard_link import dashboard_link
+
+APP = 'Google Tasks'
+SERVICE = PROVIDER = 'google_tasks'  # its own sign-in and broker, never Gmail's
+SCOPE = 'https://www.googleapis.com/auth/tasks'
+LIST_KEYS = {'work': 'machine_list_id', 'personal': 'personal_list_id'}  # in its checkpoint: its lists' ids (task_sync.PLACES)
+KIND = task_sync.kind_of(SERVICE)
+KINDS = {KIND: kinds.KINDS[KIND]['name']}
+VIEWS = {KIND: 'card'}
+WHAT = 'Bring in your open tasks, and sync to-dos both ways, Done included.'
+SETUP = {
+    'label': APP, 'what': WHAT, 'broker': True,
+    'account': {'id': 'google-tasks', 'service': SERVICE, 'transport': 'broker', 'boundary': 'personal', 'poll_seconds': 300},
+    # Connect Google Tasks: on a hosted Machine under + Add (its control plane's own sign-in); on a paired self-hosted
+    # one the same through the control plane (fleet.SIGNIN_OF, onboarding.connect_grant)
+    'account_page': 'source-google_tasks',
+    'note': 'Sign in with Google from Connections, + Add.',
+    'hints': {'google_tasks_not_connected': 'Connect Google Tasks again',
+              'google_tasks_signin_expired': 'Connect Google Tasks again'},
+}
+MAX_LISTS = 200
+PAGE_SIZE = 100   # Google's most per page
+MAX_PAGES = 20
+MAX_TEXT = 4000
+COMPLETED_DAYS = 30
+PUSH_MAX = 50
+STATUSES = {'close': {'status': 'completed'}, 'reopen': {'status': 'needsAction', 'completed': None}}
+ID = re.compile(r'[A-Za-z0-9_-]{1,256}')
+MARKER = re.compile(r'^tm:([0-9a-f-]{36})$', re.M)
+GMAIL_THREAD = re.compile(r'[0-9a-f]{8,32}')
+NOT_CONNECTED = ('google_scope_not_granted', 'google_broker_not_configured', 'google_broker_not_https', 'google_signin_unreadable')
+
+
+def identifier(value):
+    return isinstance(value, str) and bool(ID.fullmatch(value))
+
+
+def timestamp(value):
+    try:
+        when = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
+
+
+class Source:
+    def __init__(self, config, account, helpers):
+        self.config, self.account, self.helpers = config, account, helpers
+        if account.get('transport') != 'broker' or not account.get('email') or account.get('shared'):
+            raise helpers.SourceError('google_tasks_not_connected')
+        self.signin = {'id': account['id'], 'email': account['email'].strip().lower(), 'transport': 'broker'}
+
+    def call(self, method, params=None, body=None, write=False):
+        try:
+            return google_api.call(self.config, self.helpers.credential, self.signin, method, params, SCOPE, body=body,
+                                   write=write, timeout=30, provider=PROVIDER)
+        except google_api.BrokerError as error:
+            status = error.status
+            if error.category == 'tasks' and status != 401:
+                code = 'google_tasks_http'  # Google's own answer (refused() reads it)
+            elif error.category in NOT_CONNECTED or (error.category == 'google_broker' and status == 404):
+                code = 'google_tasks_not_connected'
+            elif status == 401:
+                code = 'google_tasks_signin_expired'
+            else:
+                code = 'google_tasks_unreachable'
+            raise self.helpers.SourceError(code, status, retry_after=error.retry_after or (60 if status == 429 else None)) from None
+
+    def page(self, method, params, token):
+        page = self.call(method, {**params, **({'pageToken': token} if token else {})})
+        items, following = (page.get('items', []), page.get('nextPageToken') or '') if isinstance(page, dict) else (None, '')
+        if (not isinstance(items, list) or len(items) > PAGE_SIZE or not isinstance(following, str) or (token and following == token)
+                or not all(isinstance(item, dict) and identifier(item.get('id')) for item in items)):
+            raise self.helpers.SourceError('google_tasks_invalid_page')
+        return items, following
+
+    def lists(self, state):
+        """Every list: {list_id: {'machine': the side of The Machine's own ones, else None}} (list names are not kept).
+        Its own are known by their ids in the checkpoint (state; task_sync.adopt goes by names only on the first pass),
+        so the owner may rename them."""
+        found, token = {}, ''
+        for _ in range(MAX_LISTS // PAGE_SIZE + 1):
+            items, token = self.page('tasks.tasklists.list', {'maxResults': PAGE_SIZE}, token)
+            for row in items:
+                found[row['id']] = task_sync.place_of(row.get('title'))
+            if not token:
+                # Google Tasks had no list of The Machine's before: one the owner calls "The Machine" stays theirs
+                own = task_sync.adopt(state, LIST_KEYS, {lid: named for lid, named in found.items() if named != 'former'})
+                return {lid: {'machine': own.get(lid)} for lid in found}
+        raise self.helpers.SourceError('google_tasks_too_many_lists')
+
+    def mail_thread(self, item, before):
+        """A task made from a Gmail message: its Gmail link, and (only on the same connected Gmail address) its thread."""
+        for link in item.get('links') or ():
+            url = str(link.get('link') or '') if isinstance(link, dict) and link.get('type') == 'email' else ''
+            parts = urlsplit(url)
+            if parts.scheme != 'https' or parts.hostname != 'mail.google.com':
+                continue
+            if before.get('source_url') == url and before.get('mail_thread'):
+                return url, before['mail_thread']
+            thread = parts.fragment.rpartition('/')[2]
+            mail = next((a for a in self.config.get('accounts', []) if a.get('service') == 'gmail' and not a.get('shared')
+                         and str(a.get('email') or '').lower() == self.signin['email']), None)
+            if not mail or not GMAIL_THREAD.fullmatch(thread):
+                return url, None
+            # A Gmail thread's id is its first message's id: the mail the task was made from, or the thread it started
+            return url, {'account': mail['id'], 'thread': thread, 'message': thread}
+        return None, None
+
+
+def event_of(source, item, lid, key, before, now, copy=False):
+    """Keep only the task's title as its owner's words; its notes stay sealed evidence. copy: one The Machine made
+    (never brought in as the owner's)."""
+    status = item.get('status')
+    if status not in ('needsAction', 'completed'):
+        raise source.helpers.SourceError('google_tasks_invalid_page')
+    done = status == 'completed'
+    completed = timestamp(item.get('completed')) if item.get('completed') else None
+    if not copy and done and not before and (not completed or completed < now - dt.timedelta(days=COMPLETED_DAYS)):
+        return None
+    url, thread = (None, None) if copy else source.mail_thread(item, before)
+    due = str(item.get('due') or '')[:10]
+    view = str(item.get('webViewLink') or '')
+    changed = timestamp(item.get('updated')) or now
+    meta = {'provider': SERVICE, 'task_id': key, 'remote_id': item['id'], 'project_id': lid, 'from_me': True,
+            # Google Tasks keeps no creation time: when the task was first seen changed
+            'added_at': before.get('added_at') or changed.isoformat(), 'status': status, 'done': done, 'recurring': False,
+            'completions': 0, 'due': due if re.fullmatch(r'\d{4}-\d{2}-\d{2}', due) else None,
+            'source_url': url or (view if view.startswith('https://tasks.google.com/') else 'https://tasks.google.com/'),
+            **({'mail_thread': thread} if thread else {}), **({'machine': True} if copy else {})}
+    return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
+            'occurred_at': (completed if done and completed else changed).isoformat(),
+            'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Google Tasks task',
+            'body': MARKER.sub('', str(item.get('notes') or '')).strip()[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
+
+
+def gone_event(aid, key, now):
+    return {'account_id': aid, 'source_id': task_sync.SOURCE + key, 'kind': KIND, 'occurred_at': now.isoformat(),
+            'title': '', 'body': '', 'metadata': {}, 'deleted': True, 'reviewed': True, 'gone': 'deleted'}
+
+
+def machine_marker(item):
+    """The key in a copy's notes ('tm:<key>' on a line of its own), or None."""
+    found = MARKER.search(str(item.get('notes') or ''))
+    return found.group(1) if found else None
+
+
+def read_page(source, lid, info, since, round_, known, links, refs, now, settled):
+    """One page of a list's tasks: all of them on its first read, then those changed since its cursor (deletions too).
+    A deletion is resolved only at the round's end, after a move into another list could claim the task."""
+    params = {'tasklist': lid, 'maxResults': PAGE_SIZE, 'showCompleted': True, 'showHidden': True}
+    if since:
+        params.update(updatedMin=since, showDeleted=True)
+    items, token = source.page('tasks.tasks.list', params, round_['next'])
+    events = {}
+    for item in items:
+        remote, when = item['id'], timestamp(item.get('updated'))
+        if when and (not round_.get('top') or when > timestamp(round_['top'])):
+            round_['top'] = when.isoformat()
+        if item.get('deleted'):
+            if (lid, remote) in refs:
+                round_['gone'].append([lid, remote])
+            continue
+        marker = machine_marker(item)
+        if marker and task_sync.NEW + marker in links:
+            # Lost create answer: settle the outbox row to its key so it is never made a second time.
+            key, copy = marker, True
+            settled.append(key)
+            links[key] = {**links.pop(task_sync.NEW + key), 'external_id': key}
+        elif marker and marker in links:
+            key, copy = marker, links[marker].get('origin') == 'machine'
+        elif marker:
+            continue  # an unknown or unlinked Machine marker: never adopted as an owner task
+        elif info.get('machine'):
+            key = refs.get((lid, remote))
+            if not key or (links.get(key) or {}).get('origin') != 'machine':
+                continue  # in The Machine's own list, only tracked copies
+            copy = True
+        else:
+            key = refs.get((lid, remote), remote)
+            copy = (links.get(key) or {}).get('origin') == 'machine'
+        before = known.get(key) or {}
+        event = event_of(source, item, lid, key, before, now, copy=copy)
+        if event:
+            refs.pop((before.get('project_id'), before.get('remote_id')), None)
+            refs[lid, remote], known[key] = key, event['metadata']
+            events[key] = event
+    return list(events.values()), token
+
+
+def cursor_after(top):
+    """updatedMin for a list's next read: just after the latest change seen (Google's times have milliseconds)."""
+    when = timestamp(top) + dt.timedelta(milliseconds=1)
+    return when.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.') + f'{when.microsecond // 1000:03d}Z'
+
+
+def sync(store, config, account, helpers):
+    return sync_round(store, Source(config, account, helpers))
+
+
+def sync_round(store, source):
+    aid = source.account['id']
+    state, email = store.checkpoint(aid) or {}, source.signin['email']
+    now = timestamp(source.helpers.now())
+    if state.get('email', email) != email:
+        # Another Google account under this connection's id (removed, then added again): the old one's ties end here,
+        # so nothing it read or queued reaches this account, and its tasks missing from this one close nothing.
+        state = {}
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for key in task_sync.linked(db, SERVICE, aid):
+                task_sync.unlink(db, SERVICE, aid, key, at=now.isoformat())
+    if not state:
+        state.update(migrate_until=now.isoformat(), email=email)
+    elif state.get('migrate_until') and state.get('caught_up') and not state.get('round'):
+        # The first round was read and every open task since has its to-do: the import is done.
+        count = task_sync.imported(store, SERVICE, aid)
+        if count is not None:
+            state.pop('migrate_until')
+            state['google_tasks_import'] = {'at': now.isoformat(), 'count': count}
+    known, links = task_sync.previous(store, SERVICE, aid)
+    refs = {(meta.get('project_id'), meta.get('remote_id')): key for key, meta in known.items()}
+    cursors = state.setdefault('cursors', {})
+    round_ = state.get('round')
+    if not round_:
+        all_lists = state['lists'] = source.lists(state)
+        round_ = state['round'] = {'lists': list(all_lists), 'next': None, 'top': None,
+                                   'gone': [[lid, remote] for lid, remote in refs if lid not in all_lists]}
+        for lid in cursors.keys() - all_lists.keys():
+            del cursors[lid]
+    writing = abilities.actions_on(source.account)
+    count, mode = 0, 'incremental' if state.get('caught_up') else 'full'
+    for _ in range(MAX_PAGES):
+        settled = []
+        if round_['lists']:
+            lid = round_['lists'][0]
+            try:
+                events, token = read_page(source, lid, state['lists'].get(lid) or {}, cursors.get(lid), round_, known,
+                                          links, refs, now, settled)
+            except source.helpers.SourceError as error:
+                if error.category != 'google_tasks_http' or error.status != 404:
+                    raise
+                # The list was deleted since the round began: its tasks are gone, unless a move took them elsewhere.
+                events, token, round_['top'] = [], None, None
+                round_['gone'] += [[lid, remote] for (where, remote) in refs if where == lid]
+                state['lists'].pop(lid, None)
+                cursors.pop(lid, None)
+            round_['next'] = token or None
+            if not token:
+                if round_['top']:
+                    cursors[lid] = cursor_after(round_['top'])
+                round_['lists'].pop(0)
+                round_['top'] = None
+        else:
+            # Deleted there (or its list is): only those still where they were deleted; a move kept its tie.
+            gone, round_['gone'] = round_['gone'][:PAGE_SIZE], round_['gone'][PAGE_SIZE:]
+            events = [gone_event(aid, key, now) for lid, remote in gone if (key := refs.pop((lid, remote), None))]
+        more = bool(round_['lists'] or round_['gone'])
+        count += len(events)
+        if settled:
+            with store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                for key in settled:
+                    task_sync.made(db, SERVICE, aid, key, key, at=now.isoformat())
+        state.update(provider=SERVICE, writes=[], mode='incremental' if not more or state.get('caught_up') else 'full',
+                     coverage_complete=not more)
+        if not more:
+            state.pop('round', None)
+            state['caught_up'] = True
+            if writing:  # only what is decided from then on goes out (turned on again: abilities.check keeps when)
+                state.setdefault('writes_since', now.isoformat())
+        store.commit_page(aid, state, events, empty_receipt=False)
+        if not more:
+            if writing:
+                write(source, store, state, state['lists'])
+            return {'mode': mode, 'events': count, 'more': False}
+    return {'mode': mode, 'events': count, 'more': True}
+
+
+def check(config, account, helpers):
+    Source(config, account, helpers).call('tasks.tasklists.list', {'maxResults': 1})
+
+
+def writes_on(config, account, helpers, source=None):
+    """No drafts for a run to write to Google Tasks: what goes there is write's, by itself."""
+    return set()
+
+
+# ------------------------------------------------------------------------------------------- The Machine's side
+
+def refused(error):
+    """Google refused this write itself (not auth, a rate limit or the broker): don't send it again."""
+    return error.category == 'google_tasks_http' and isinstance(error.status, int) and 400 <= error.status < 500 \
+        and error.status not in (403, 429)
+
+
+def places(state, lists):
+    """{list id: 'work' or 'personal'}: The Machine's own lists (their ids: task_sync.adopt) that are still there."""
+    return {state[key]: side for side, key in LIST_KEYS.items() if state.get(key) in lists}
+
+
+def destination(source, state, lists, side):
+    """Where copies of one side go (task_sync.PLACES): The Machine's own list by its id (renaming it changes nothing),
+    made when first needed and again only if it was deleted; None when Google refused it."""
+    key = LIST_KEYS[side]
+    if state.get(key) in lists:
+        return state[key]
+    try:
+        created = source.call('tasks.tasklists.insert', body={'title': task_sync.PLACES[side]}, write=True)
+    except source.helpers.SourceError as error:
+        if refused(error):
+            return None
+        raise
+    if not isinstance(created, dict) or not identifier(created.get('id')):
+        raise source.helpers.SourceError('google_tasks_invalid_page')
+    state[key] = created['id']
+    lists[created['id']] = {'machine': side}
+    return created['id']
+
+
+def adding(config, link):
+    """One copy for Google Tasks: its title, due date and, in notes, a link back to the to-do and its key. No message text."""
+    key, sid = link['external_id'][len(task_sync.NEW):], link['suggestion_id']
+    root = dashboard_link(config)
+    body = {'title': ' '.join(str(link['title'] or '').split())[:500] or 'To-do',
+            'notes': (f'Open in The Machine: {root}#card={sid}\n' if root else '') + f'tm:{key}'}
+    due = str(link['due'] or link['due_at'] or '')[:10]
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', due):
+        body['due'] = f'{due}T00:00:00.000Z'  # Google Tasks keeps the date only
+    return body
+
+
+def write(source, store, state, lists):
+    """One pass of what The Machine says in Google Tasks (task_sync.to_copy, to_move and to_push), through the client
+    that just read it: copies of new to-dos, moves between its two lists, then closes and reopens. Returns how many
+    writes went."""
+    config, account = source.config, source.account
+    when, mine, accounts = timestamp(source.helpers.now()), account['id'], config.get('accounts', [])
+    at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        for sid in task_sync.to_copy(db, mine, accounts):
+            task_sync.reserve(db, SERVICE, mine, sid, at=at)
+        news = task_sync.pending(db, SERVICE, mine, accounts)[:task_sync.COPY_MAX]
+        moves = task_sync.to_move(db, SERVICE, mine, accounts, places(state, lists))
+        moving = {link['external_id'] for link, _ in moves}
+        pushes = []
+        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
+            meta = json.loads(link['task_meta'] or '{}')
+            if link['external_id'] in moving:
+                continue  # what it asks goes next pass, in its new list
+            if meta.get('project_id') in lists and identifier(meta.get('remote_id')):
+                pushes.append((link, meta, ask, mark))
+            else:
+                task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)  # its list is gone: never written to
+    pushes = pushes[:PUSH_MAX]
+    sides = {link['side'] for link in news} | {side for _, side in moves}
+    if not sides and not pushes:
+        return 0
+    written, created_events, before_lists = 0, [], [state.get(key) for key in LIST_KEYS.values()]
+    try:
+        targets = {side: destination(source, state, lists, side) for side in sorted(sides)}
+        for link in news:
+            target, key = targets[link['side']], link['external_id'][len(task_sync.NEW):]
+            if not target:
+                continue
+            payload = adding(config, link)
+            try:
+                created = source.call('tasks.tasks.insert', {'tasklist': target}, body=payload, write=True)
+            except source.helpers.SourceError as error:
+                if error.status == 404:  # The Machine's list was deleted after the read: made again next pass
+                    state.pop(LIST_KEYS[link['side']], None)
+                    lists.pop(target, None)
+                    targets[link['side']] = None
+                    continue
+                if refused(error):
+                    with store.connect() as db:
+                        task_sync.unlink(db, SERVICE, mine, link['external_id'], at=at)
+                    continue
+                raise
+            if not isinstance(created, dict) or not identifier(created.get('id')):
+                raise source.helpers.SourceError('google_tasks_invalid_page')
+            with store.connect() as db:
+                task_sync.made(db, SERVICE, mine, key, key, at=at)
+            created_events.append(event_of(source, {**payload, 'status': 'needsAction', **created}, target, key, {}, when, copy=True))
+            written += 1
+        for link, side in moves:  # Google moves a task between lists itself: its tie and the owner's edits stay
+            meta, target = json.loads(link['task_meta'] or '{}'), targets[side]
+            if not target:
+                continue
+            try:
+                moved = source.call('tasks.tasks.move', {'tasklist': meta['project_id'], 'task': meta['remote_id'],
+                                                         'destinationTasklist': target}, write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+                continue  # moved or deleted since the read, or refused: the next read finds where it is
+            if not isinstance(moved, dict) or not identifier(moved.get('id')):
+                raise source.helpers.SourceError('google_tasks_invalid_page')
+            created_events.append(event_of(source, moved, target, link['external_id'], meta, when, copy=True))
+            written += 1
+        for link, meta, ask, mark in pushes:
+            try:
+                source.call('tasks.tasks.patch', {'tasklist': meta['project_id'], 'task': meta['remote_id']},
+                            body=STATUSES[ask], write=True)
+            except source.helpers.SourceError as error:
+                if not refused(error):
+                    raise
+                if error.status == 404:
+                    continue  # moved or deleted since the read: the next read finds where it went, or that it's gone
+                written -= 1  # Google refused it: marked, never sent again
+            with store.connect() as db:
+                task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+            written += 1
+    finally:
+        if created_events or [state.get(key) for key in LIST_KEYS.values()] != before_lists:
+            store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)
+    return written

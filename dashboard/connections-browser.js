@@ -8,10 +8,11 @@ const browserRedraw=()=>{$('#connect-add').dataset.sig='';if(connectSignin)rende
 const browserCard=(k='extension')=>(state.connectors||[]).find(c=>c.transport===k);
 async function browserAsk(){if(browserAsking)return;browserAsking=true;
  try{browserCode={...await connectPost('browser_history_pair',{}),at:Date.now()}}catch(err){errCaught(err);toast(err.message,true)}finally{browserAsking=false;browserRedraw()}}
-// Obsidian (machine/sources/obsidian.py): The Machine desktop app reads the vault, so this page only says where
+// Obsidian (machine/sources/obsidian.py): The Machine desktop app reads the vault, so this page says where; Other ways
+// starts its setup here (obsidian_local.connect: Obsidian Sync, or a folder on a self-hosted Machine's computer)
 function desktopBody(back){const card=browserCard('obsidian-desktop');
  return html`<ol class="browser-steps"><li><a href="https://themachine.computer/help/obsidian" target="_blank" rel="noopener">${t('Install The Machine desktop app on the computer with your vault.')}</a></li><li>${t('In its Settings, pick your Obsidian vault.')}</li></ol>
-<div class="actions browser-actions">${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}${back}</div>
+<div class="actions browser-actions">${card?html`<button type="button" data-connect-card="${card.id}">${t('Open its card')}</button>`:''}<button type="button" data-connect="obsidian">${t('Other ways')}</button>${back}</div>
 <p class="muted">${t('Read only. Personal until you switch it to Work on its card.')}</p>`}
 function browserBody(back,s){if(s.source=='obsidian')return desktopBody(back);const card=browserCard(),live=card?.browsers||[];
  const fresh=browserCode&&Date.now()-browserCode.at<(browserCode.expires_in||600)*1000-30e3;

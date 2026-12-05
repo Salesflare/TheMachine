@@ -94,7 +94,7 @@ class Preparation(unittest.TestCase):
     def test_do_it_on_a_to_do_waiting_to_be_prepared_ahead_starts_it_now_ahead_of_the_queue(self):
         # Paused for usage, a to-do prepared ahead waits hours with nothing to press; Do it is the owner asking: it
         # starts now, before the older ones still waiting (also past the batch the dispatcher reads), outside the pacing
-        self.app.config={'accounts':[],'prepare_ahead_per_day':40,'preparation_concurrency':1}
+        self.app.config={'accounts':[],'prepare_ahead_per_day':60,'preparation_concurrency':1}  # no history: 25 of 60
         ids=[self.app.action('suggest',{'dedupe_key':f'wait-{n}','title':f'Reply to sender {n}','body':'I can draft the reply.','event_ids':[1],'when':'now','prepare_ahead':True})['id'] for n in range(24)]
         last=ids[-1];self.assertEqual(self.q('SELECT status,early FROM suggestions WHERE id=?',last),{'status':'accepted','early':1})
         self.paced();calls=[]
@@ -814,17 +814,24 @@ class Preparation(unittest.TestCase):
     def test_the_last_ahead_drafts_of_the_day_are_held_for_pressing_work(self):
         self.app.config={'accounts':[]}
         with self.store.connect() as db:
-            for n in range(7):  # 7 of the default 10 used today
+            for n in range(10):  # a kind with no history yet takes 10 of the default 24
                 db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)",
                            (f'used-{n}',self.sid,'prepare_ahead','','assistant',timeutil.now()))
         day=lambda n:(dt.datetime.fromisoformat(timeutil.now()).astimezone(timeutil.local_tz()).date()+dt.timedelta(days=n)).isoformat()
         ask=lambda key,**extra:self.app.action('suggest',dict({'dedupe_key':key,'title':'Task '+key,'body':'B','event_ids':[1],'prepare_ahead':True},**extra))['status']
-        self.assertEqual(ask('routine'),'pending')
+        with self.assertLogs(machine_config.LOG,'INFO') as logs:
+            self.assertEqual(ask('routine'),'pending')
+        self.assertIn('draft ahead refused reason=cap started=10 cap=10 per_day=24 pressing=0 asked=0 share=new',logs.output[-1])
+        self.assertNotIn('Task',logs.output[-1])  # counts only, never a title
         self.assertEqual(ask('next-week',due=day(6)),'pending')
         self.assertEqual(ask('urgent',urgent=True),'accepted')
         self.assertEqual(ask('tomorrow',due=day(1)),'accepted')
         self.assertEqual(ask('day-after',due=day(2)),'accepted')
-        self.assertEqual(ask('one-more',urgent=True),'pending')  # the day's 10 are used
+        with self.store.connect() as db:
+            for n in range(11):  # 24 started now
+                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)",
+                           (f'more-{n}',self.sid,'prepare_ahead','','assistant',timeutil.now()))
+        self.assertEqual(ask('one-more',urgent=True),'pending')  # the day's 24 are used
         with self.store.connect() as db:db.execute("DELETE FROM decisions WHERE choice='prepare_ahead'")
         self.assertTrue(self.store.ahead_room(1))  # a small cap holds nothing back
 

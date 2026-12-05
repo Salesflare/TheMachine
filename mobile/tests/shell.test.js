@@ -50,20 +50,30 @@ test('only a Machine\'s own manifest (or its refusal) counts as a Machine', () =
   }
 });
 
-// Under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on that
-// tenant's own Machine, so a look-alike there would get the owner's sign-in. The rest is the cloud's.
+// Deeper under themachine.computer only a hosted dashboard is a Machine's: <name>.mcp.themachine.computer ends TLS on
+// that tenant's own Machine, so a look-alike there would get the owner's sign-in. Right under it, the names the cloud
+// serves itself are no Machine's. The same addresses as extension/tests/sync.test.js.
 const TENANT_OR_CLOUD = ['https://sam.mcp.themachine.computer/', 'Sam.MCP.TheMachine.Computer:8443/assistant',
-  'https://mcp.themachine.computer/', 'https://network.themachine.computer/', 'https://relay.themachine.computer/',
-  'https://my.themachine.computer/', 'https://a.b.themachine.computer/', 'https://themachine.computer/',
-  'https://www.themachine.computer/', 'https://sam.mcp.themachine.computer./'];
+  'https://x.mcp.themachine.computer/', 'https://my.mcp.themachine.computer/', 'https://a.b.mcp.themachine.computer/',
+  'https://mcp.themachine.computer/', 'https://www.themachine.computer/',
+  'https://api.themachine.computer/', 'https://network.themachine.computer/', 'https://network2.themachine.computer/',
+  'https://relay.themachine.computer/', 'https://mail.themachine.computer/', 'https://themachine.computer/',
+  'https://a.b.themachine.computer/', 'https://my.x.themachine.computer/', 'https://sam.mcp.themachine.computer./',
+  'https://my.themachine.computer./', 'https://a.b.app.themachine.computer/', 'https://app.themachine.computer:8443/'];
 
-test('no address under themachine.computer but a hosted dashboard is a Machine, typed or saved', () => {
+test('under themachine.computer: a hosted dashboard, or a self-hosted name right under it that is not the cloud\'s', () => {
   for (const bad of TENANT_OR_CLOUD) {
     assert.deepEqual(MachineUrl.parse(bad), {error: 'address'}, bad);
     assert.ok(!MachineUrl.valid(bad), bad);  // one saved before no longer opens
   }
   assert.ok(!MachineUrl.ownHost('sam.mcp.themachine.computer'));
+  assert.ok(!MachineUrl.ownHost('app.themachine.computer'));
   assert.ok(MachineUrl.valid('https://sam.app.themachine.computer/'));
+  assert.deepEqual(MachineUrl.parse('https://sam.app.themachine.computer/'), {url: 'https://app.themachine.computer/', kind: 'hosted'});
+  assert.deepEqual(MachineUrl.parse('https://my.themachine.computer/'), {url: 'https://my.themachine.computer/', kind: 'own'});
+  assert.deepEqual(MachineUrl.parse('My.TheMachine.Computer:8443/assistant'), {url: 'https://my.themachine.computer:8443/assistant/', kind: 'own'});
+  assert.ok(MachineUrl.valid('https://my.themachine.computer/'));
+  assert.ok(MachineUrl.ownHost('my.themachine.computer'));
   assert.deepEqual(MachineUrl.parse('themachine.computer.example.net'), {url: 'https://themachine.computer.example.net/', kind: 'own'});
 });
 

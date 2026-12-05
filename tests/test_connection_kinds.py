@@ -91,7 +91,7 @@ class DisconnectedUnderItsOwnKind(unittest.TestCase):
             [row] = names.disconnected_rows([{'provider': provider, 'email': 'sam@acme.example', 'state': 'removed', 'at': '2026-11-01T10:00:00+00:00'}])
             kinds[provider] = row['group']
         self.assertTrue(set(kinds.values()) <= set(groups.GROUPS) - {'other'})
-        self.assertEqual(kinds, {'google': 'mail', 'google_meet': 'mail', 'google_docs': 'mail', 'microsoft': 'mail', 'zoom': 'meetings',
+        self.assertEqual(kinds, {'google': 'mail', 'google_meet': 'mail', 'google_docs': 'mail', 'google_tasks': 'mail', 'microsoft': 'mail', 'zoom': 'meetings',
                                  'stripe': 'customers', 'slack': 'chat', 'salesforce': 'customers'})
         self.assertEqual(names.SIGNIN_KINDS, {p: groups.group_of(s) for p, s in names.SIGNIN_SOURCES.items()})
 

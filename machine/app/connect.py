@@ -74,9 +74,10 @@ class ConnectApp:
                         source['signin'] = fleet.SIGNIN_OF[source['service']]
                         if available is not None and source['signin'] not in available:
                             source['signin_off'] = True
-                # Google Meet has no other way: shown only once the control plane says it opens Meet's sign-in for this
-                # owner (for everyone, or only the owners it lists)
-                found['sources'] = [x for x in found['sources'] if x['service'] != 'google_meet' or (available is not None and 'google_meet' in available)]
+                # Google Meet and Google Tasks have no other way: shown only once the control plane says it opens their
+                # own sign-in for this owner (for everyone, or only the owners it lists)
+                found['sources'] = [x for x in found['sources'] if x['service'] not in ('google_meet', 'google_tasks')
+                                    or (available is not None and x['service'] in available)]
                 # Teams and To Do likewise wait for their own Microsoft consent to be offered here.
                 found['sources'] = [x for x in found['sources'] if x['service'] not in ('teams', 'ms_todo')
                                     or (available is not None and x['signin'] in available)]
@@ -265,8 +266,10 @@ class ConnectApp:
                     self.store.phone_revoke(why='disconnected')
                 if account.get('transport') == browser_history.TRANSPORT:  # its browsers' tokens end with it, and codes not used yet
                     browser_history.revoke(self.store, why='disconnected')
-                if account.get('transport') == obsidian.TRANSPORT:  # a vault's notes, their versions and manifest go with it
+                if account.get('service') == obsidian.SERVICE:  # a vault's notes, their versions and manifest go with it
                     obsidian.forget(self.store, account['id'])
+                    from machine.sources import obsidian_local
+                    obsidian_local.unlink(self.config, account)  # Obsidian Sync: the vault unlinked from it here
             LOG.info('connect removed account=%s live=%s', account['id'], live)
             return {'removed': account['id'], 'live': live, 'restarting': False if live else restart_self(3)}
         if name == 'connect_start':

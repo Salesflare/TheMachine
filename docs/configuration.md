@@ -47,6 +47,7 @@
 | `stripe_broker` | none | `url` of a Stripe token broker, for Stripe accounts signed in with Sign in with Stripe ([sources](sources.md)) |
 | `slack_broker` | none | `url` of a Slack token broker, for Slack accounts signed in with Sign in with Slack ([sources](sources.md)) |
 | `google_meet_broker` | none | `url` of a Google Meet token broker, for Google Meet accounts ([sources](sources.md)) |
+| `google_tasks_broker` | none | `url` of a Google Tasks token broker, for Google Tasks accounts ([sources](sources.md)) |
 | `google_docs_broker` | none | `url` of a Google Docs token broker, for Google Docs signed in on their own (a hosted Machine's Connect Google Docs, [sources](sources.md#docs)) |
 | `salesforce_broker` | none | `url` of a Salesforce token broker, for Salesforce accounts (a hosted Machine's Connect Salesforce, [sources](sources.md#salesforce)) |
 | `signal_cli` | the pinned signal-cli | Path of a signal-cli of your own for [Signal chats](sources.md#signal-chats) instead of the pinned one |
@@ -90,7 +91,7 @@
 | `keep_proposals` | `true` | [The proposal log](intelligence.md#the-proposal-log): every version of a to-do The Machine put forward is kept as it was, with which one was shown to you. `false`: nothing new is logged; what was kept stays and deletion still reaches it |
 | `outcomes` | `true` | [Outcomes with proof](intelligence.md#outcomes-with-proof): every state a sent action passed through, and what came of it (sent as written or after an edit, a reply, a bounce, a close), each with what proves it. `false`: nothing new is kept; what was kept stays and deletion still reaches it |
 | `ai_ledger` | `true` | [The ledger](ai-connections.md#the-ledger): a content-free line per connected-AI call (when, which connection, which tool, the outcome, the access in force), kept for good, also after the connection is removed. `false`: nothing new is kept; what was kept stays |
-| `prepare_ahead`, `prepare_ahead_per_day` | `true`, `10` | [Prepared ahead](usage.md#prepared-ahead): to-dos you'd very likely say yes to arrive done up to their last step; the last 3 of the day are kept for urgent work or work due within 2 days |
+| `prepare_ahead`, `prepare_ahead_per_day` | `true`, `24` | [Prepared ahead](usage.md#prepared-ahead): to-dos you'd very likely say yes to arrive done up to their last step; the last quarter of the day is kept for urgent work or work due within 2 days, and the rest goes mostly to the kinds of to-dos whose drafts you use; on Included AI fewer, paced so they never use up the month |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
 | `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching email subjects are never stored |

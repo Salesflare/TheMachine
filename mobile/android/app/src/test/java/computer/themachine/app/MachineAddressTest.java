@@ -29,17 +29,25 @@ public class MachineAddressTest {
     }
 
     @Test
-    public void noNameUnderTheMachineComputerButAHostedOne() {
-        // <name>.mcp.themachine.computer ends TLS on that tenant's own Machine; the rest is the cloud's
+    public void underTheMachineComputerAHostedOneOrASelfHostedNameRightUnderIt() {
+        // Deeper, <name>.mcp.themachine.computer ends TLS on that tenant's own Machine; right under it, the cloud's own
+        // names (CLOUD_NAMES) are no Machine's
         String[] bad = {
             "https://sam.mcp.themachine.computer/", "https://sam.mcp.themachine.computer:8443/assistant/",
-            "https://mcp.themachine.computer/", "https://network.themachine.computer/", "https://my.themachine.computer/",
+            "https://my.mcp.themachine.computer/", "https://mcp.themachine.computer/", "https://network.themachine.computer/",
+            "https://network2.themachine.computer/", "https://relay.themachine.computer/", "https://api.themachine.computer/",
+            "https://mail.themachine.computer/", "https://app.themachine.computer/assistant/", "https://my.x.themachine.computer/",
             "https://a.b.themachine.computer/", "https://themachine.computer/", "https://www.themachine.computer/",
+            "https://my.themachine.computer./",
         };
         for (String url : bad) assertNull(url, MachineShellPlugin.normalMachine(url));
         assertFalse(MachineShellPlugin.ownHost("sam.mcp.themachine.computer"));
         assertFalse(MachineShellPlugin.ownHost("themachine.computer"));
+        assertFalse(MachineShellPlugin.ownHost("app.themachine.computer"));
+        assertTrue(MachineShellPlugin.ownHost("my.themachine.computer"));
         assertTrue(MachineShellPlugin.ownHost("themachine.computer.example.net"));
+        assertEquals("https://my.themachine.computer/", MachineShellPlugin.normalMachine("https://my.themachine.computer/"));
+        assertEquals("https://my.themachine.computer:8443/assistant/", MachineShellPlugin.normalMachine("https://My.TheMachine.Computer:8443/assistant"));
         assertEquals("https://sam.app.themachine.computer/", MachineShellPlugin.normalMachine("https://sam.app.themachine.computer/"));
     }
 

@@ -11,7 +11,7 @@ const MONO=['airbnb','android','bol','booking','calendar','claude','discord','do
  'telegram','tiktok','ms_todo','todoist','trello','uber','vinted','waze','web_page','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)
-const MONO_ALIAS={browser:'browser',crm:'salesflare',codex:'openai',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
+const MONO_ALIAS={google_tasks:'googletasks',browser:'browser',crm:'salesflare',codex:'openai',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
 // A phone notification by the app that posted it, when it's a brand with a mark here (machine/sources/android.py names them):
 // the package's maker word when that is a mark's name (com.strava, com.whatsapp.w4b), else listed here
 const MONO_APPS={'com.google.android.gm':'gmail','com.google.android.apps.tasks':'googletasks','com.android.chrome':'googlechrome',

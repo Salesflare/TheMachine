@@ -1,0 +1,344 @@
+"""Obsidian from a folder on the Machine's own computer (docs/sources.md, Obsidian): two more ways in beside the desktop
+app (machine/sources/obsidian.py), both a vault folder the Machine reads itself, with the desktop app's rules
+(desktop/src/vault.rs) and the same plan(), events and manifest.
+
+- 'obsidian-folder', a self-hosted Machine only: a vault already on this computer, kept current by Obsidian itself or by
+  the owner's own sync. Read where it is; nothing here writes, moves or deletes a file in it.
+- 'obsidian-sync': Obsidian Sync through Obsidian Headless (https://obsidian.md/help/sync/headless). Each read runs one
+  `ob sync` first (no process of its own between reads), in pull-only mode, into an empty folder of its own, so
+  nothing the Machine has goes back to the vault and no file of the owner's is replaced. Its sign-in and the vault's keys stay in Obsidian Headless's own store on the Machine (files only this
+  user reads), typed once in setup and never logged: the password and the vault's encryption password go to `ob` on
+  its stdin, never on its command line. A folder that already syncs with another `ob` setup is taken in place, as
+  that setup is (its mode too; never unlinked here): setup says to stop that other sync first (two syncs on one folder
+  fight; `ob` refuses a second at once).
+- Obsidian advises against its desktop Sync and Obsidian Headless on one computer: where Obsidian runs, setup says to
+  take the folder.
+- Bounded: a read sends at most READ_MAX changed notes (the rest come in the next read, `more`), in pages of
+  obsidian.OPS_MAX; a vault keeps obsidian.NOTES_MAX notes. A read that couldn't open a folder or an entry, or found
+  no note at all (a drive not mounted), sends no gone notes. Disconnecting removes the notes (obsidian.forget) and, for Sync, unlinks the vault
+  from Obsidian Headless; a folder the Machine made for it on a hosted Machine goes too, after the unlink."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import unicodedata
+from pathlib import Path
+
+from machine.sources import obsidian
+
+FOLDER, SYNC = 'obsidian-folder', 'obsidian-sync'
+LOCAL = (FOLDER, SYNC)
+OB_VERSION = '0.0.14'  # obsidian-headless, pinned: installed beside the Machine's data the first time Sync is set up
+FILE_MAX, PATH_MAX, DEPTH_MAX, STILL = 1_000_000, obsidian.PATH_MAX, 32, 120  # as desktop/src/vault.rs
+READ_MAX = 400  # notes a read sends (each at most TEXT_MAX characters): the rest in the next read
+READ_SECONDS = 300
+OB_TIMEOUT = 1800  # one `ob sync`: a big vault's first download
+SKIP_MAX = 100
+_HASHES = {}  # (account, folder) -> {path: (mtime_ms, size, hash)}: a note that didn't change is never read again
+
+
+def plain(name):
+    """A name read as part of a path (vault.rs plain, obsidian.clean_path): not hidden, no backslash or control character."""
+    return bool(name) and not name.startswith('.') and '\\' not in name and not any(unicodedata.category(c) in ('Cc', 'Cf') for c in name)
+
+
+def left_out(typed):
+    """The folders left out, as typed (commas or lines): relative to the vault, '/' between folders."""
+    out = []
+    for part in re.split(r'[,\n]', str(typed or '')):
+        part = part.strip().replace('\\', '/').strip('/')
+        if part and not any(p in ('', '.', '..') for p in part.split('/')) and part not in out:
+            out.append(part)
+    return out[:SKIP_MAX]
+
+
+def scan(root, skip=(), now=None):
+    """([(path, file, mtime_ms, size, fresh)], whole) for the vault at root: its Markdown notes less hidden folders and
+    files, links (never followed), notes over FILE_MAX and the folders left out; fresh for one changed in the last STILL
+    seconds. whole is False when a folder or an entry couldn't be read: nothing is then sent as gone."""
+    now = time.time() if now is None else now
+    found, whole, folders = [], True, [(Path(root), '', 0)]
+    while folders:
+        folder, at, depth = folders.pop()
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            whole = False
+            continue
+        for entry in entries:
+            name = entry.name
+            try:
+                if not plain(name) or entry.is_symlink():
+                    continue
+                path = f'{at}/{name}' if at else name
+                if len(path) > PATH_MAX or any(path == s or path.startswith(s + '/') for s in skip):
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    if depth < DEPTH_MAX:
+                        folders.append((Path(entry.path), path, depth + 1))
+                    continue
+                if not entry.is_file(follow_symlinks=False) or len(name) <= 3 or not name.lower().endswith('.md'):
+                    continue
+                info = entry.stat(follow_symlinks=False)
+            except OSError:
+                whole = False
+                continue
+            if info.st_size <= FILE_MAX:
+                found.append((path, entry.path, max(int(info.st_mtime * 1000), 1), info.st_size, now - info.st_mtime < STILL))
+    return sorted(found), whole
+
+
+def folder_of(account):
+    return Path(str(account.get('path') or '')).expanduser()
+
+
+def sync(store, config, account):
+    """One read: for Sync an `ob sync` first, then what differs from the manifest goes in as the desktop app's batches
+    do (obsidian.plan, commit_page with the manifest)."""
+    from sources import SourceError
+    if account.get('transport') == SYNC:
+        pull(config, account)
+    root = folder_of(account)
+    if not str(account.get('path') or '') or not root.is_dir():
+        raise SourceError('obsidian_folder_missing')
+    found, whole = scan(root, left_out('\n'.join(account.get('skip') or [])))
+    with store.connect() as db:
+        have = dict(db.execute('SELECT key,hash FROM obsidian_notes WHERE account_id=?', (account['id'],)).fetchall())
+    hashes = _HASHES.setdefault((account['id'], str(root)), {})
+    now_ms, ops, more = int(time.time() * 1000), [], False
+    for path, file, mtime, size, fresh in found:
+        key = obsidian.key_of(path)
+        cached = hashes.get(path)
+        if fresh or (cached and cached[:2] == (mtime, size) and cached[2] == have.get(key)):
+            continue
+        if len(ops) >= READ_MAX:
+            more = True
+            break
+        try:
+            data = Path(file).read_bytes()
+        except OSError:
+            whole = False
+            continue
+        digest = hashlib.sha256(data).hexdigest()[:16]
+        hashes[path] = (mtime, size, digest)
+        if have.get(key) != digest:
+            try:
+                ops.append(obsidian._op({'op': 'note', 'path': path, 'mtime_ms': mtime, 'hash': digest,
+                                         'text': data.decode('utf-8', 'replace')}, now_ms))
+            except ValueError:
+                continue
+    here = {obsidian.key_of(f[0]) for f in found}
+    for path in set(hashes) - {f[0] for f in found}:
+        del hashes[path]
+    if whole and not more and found:
+        ops += [{'op': 'gone', 'key': key} for key in sorted(have) if key not in here]
+    vault, stored = obsidian.label_of(account.get('display_name') or root.name), 0
+    pages = [ops[i:i + obsidian.OPS_MAX] for i in range(0, len(ops), obsidian.OPS_MAX)] or [[]]
+    for n, page in enumerate(pages):
+        state = store.checkpoint(account['id'])
+        with store.connect() as db:
+            try:
+                events, changes, state = obsidian.plan(db, account, state, page, vault,
+                                                       whole and not more and n == len(pages) - 1, now_ms)
+            except obsidian.Refused:
+                raise SourceError('obsidian_too_many_notes') from None
+        store.commit_page(account['id'], state, events, empty_receipt=False,
+                          after=lambda db, rules, left, c=changes: obsidian.write_manifest(db, account['id'], c))
+        stored += len(events)
+    return {'mode': 'incremental', 'events': stored, 'more': more}
+
+
+# ---------------------------------------------------------------- Obsidian Headless (`ob`)
+
+def data_dir(config):
+    return Path(config['database']).expanduser().parent
+
+
+def ob_cli(config, ui=None, install=True):
+    """[node, cli.js] for Obsidian Headless OB_VERSION, installed beside the Machine's data when missing (npm, its own
+    folder; better-sqlite3 needs its install script) unless install is False. Raises RuntimeError with what to do."""
+    from machine.model_usage import node_bin
+    node = node_bin(config)
+    try:
+        major = int(subprocess.run([node, '--version'], capture_output=True, text=True, timeout=20).stdout.strip().lstrip('v').split('.')[0])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        major = 0
+    if major < 22:
+        raise RuntimeError('Obsidian Sync needs Node.js 22 or later on this computer')
+    home = data_dir(config) / 'obsidian-headless'
+    cli = home / 'node_modules' / 'obsidian-headless' / 'cli.js'
+    try:
+        current = json.loads((cli.parent / 'package.json').read_text()).get('version') == OB_VERSION
+    except (OSError, ValueError):
+        current = False
+    if not current:
+        if not install:
+            raise RuntimeError('Obsidian Headless isn’t installed')
+        if ui:
+            ui.say('  Installing Obsidian Headless…')
+        npm = Path(node).parent / 'npm'
+        npm = str(npm) if npm.exists() else shutil.which('npm')
+        home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        done = subprocess.run([npm, 'install', '--prefix', str(home), f'obsidian-headless@{OB_VERSION}', '--no-audit', '--no-fund', '--omit=dev'],
+                              capture_output=True, text=True, timeout=900) if npm else None
+        if not done or done.returncode or not cli.exists():
+            raise RuntimeError('Obsidian Headless couldn’t be installed (npm)')
+    return [node, str(cli)]
+
+
+def ob(config, *args, stdin='', timeout=120, install=True):
+    """One `ob` command: (exit code, its output). Output stays here: it may name the account, so it is never logged."""
+    command = ob_cli(config, install=install)
+    try:
+        done = subprocess.run([*command, *args], input=stdin, capture_output=True, text=True, timeout=timeout,
+                              env={**os.environ, 'PATH': f"{Path(command[0]).parent}{os.pathsep}{os.environ.get('PATH', '')}"})
+    except subprocess.TimeoutExpired:
+        return 124, ''
+    return done.returncode, (done.stdout or '') + (done.stderr or '')
+
+
+def pull(config, account):
+    """`ob sync` once for the account's folder: what changed in the vault comes down (pull-only, set at setup)."""
+    from sources import SourceError
+    try:
+        code, out = ob(config, 'sync', '--path', str(folder_of(account)), timeout=OB_TIMEOUT)
+    except RuntimeError:
+        raise SourceError('obsidian_headless_missing') from None
+    if code:
+        raise SourceError('obsidian_sync_busy' if 'already running' in out else 'obsidian_signed_out' if 'login' in out
+                          else 'obsidian_sync_failed')
+
+
+def existing(config, path):
+    """The `ob` setup this folder already has (another sync, or one set up by hand), or None."""
+    code, out = ob(config, 'sync-status', '--path', str(path), '--json')
+    try:
+        return json.loads(out[out.index('{'):]) if code == 0 else None
+    except ValueError:
+        return None
+
+
+def unlink(config, account):
+    """Disconnected: the vault unlinked from Obsidian Headless (its keys go from ob's store; the files stay), and a folder
+    the Machine made for it (a hosted Machine's) removed after that. Never raises: the notes are gone already."""
+    if account.get('transport') != SYNC or account.get('adopted'):
+        return
+    try:
+        code, _ = ob(config, 'sync-unlink', '--path', str(folder_of(account)), install=False)
+    except RuntimeError:
+        return
+    root = folder_of(account)
+    if code == 0 and account.get('managed') and root.is_relative_to(data_dir(config) / 'obsidian'):
+        shutil.rmtree(root, ignore_errors=True)
+
+
+# ---------------------------------------------------------------- setup (`assistant connect obsidian`, + Add)
+
+def connect(config_path, ui, account_id=None, restart=True):
+    """`assistant connect obsidian` and + Add, Obsidian (onboarding.connect hands it here): which way in, then the
+    folder or the Sync sign-in. The desktop app's way is set up in the app. Reconnect (account_id) keeps the account:
+    Sync signs in again when ob has no sign-in."""
+    import onboarding
+    config = onboarding.load(config_path)
+    again = next((a for a in config.get('accounts', []) if account_id and a.get('id') == account_id), None)
+    if again and again.get('transport') in (FOLDER, SYNC):
+        if again.get('transport') == SYNC:
+            try:
+                ob_cli(config, ui)
+                sign_in(config, ui)
+            except RuntimeError as error:
+                raise onboarding.SetupError(str(error), 'try again') from None
+        if restart:
+            onboarding.restart_and_sync(config, [again['id']], ui, config_path=config_path)
+        return again
+    hosted = str(config.get('manage_url') or '').startswith('https://')
+    # + Add's Other ways already passed the desktop app by: a hosted Machine goes straight to Obsidian Sync
+    ways = ([] if getattr(ui, 'web', False) else [('desktop', 'The Machine desktop app, on the computer with your vault')]) + [
+        ('sync', 'Obsidian Sync, without the desktop app')]
+    if not hosted:
+        ui.say('Obsidian runs on this computer? Pick A folder on this computer: Obsidian advises against two syncs on one device.')
+        ways.append(('folder', 'A folder on this computer'))
+    way = ui.choose('How should your Machine read your vault', ways)
+    if way == 'desktop':
+        raise onboarding.SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')
+    try:
+        found = sync_setup(config, ui, hosted) if way == 'sync' else folder_setup(config, ui)
+    except RuntimeError as error:
+        raise onboarding.SetupError(str(error), 'try again, or connect it from The Machine desktop app') from None
+    path, vault = found[:2]
+    account = {**obsidian.new_account(config, vault, SYNC if way == 'sync' else FOLDER), 'poll_seconds': READ_SECONDS, 'path': str(path),
+               **found[2]}
+    skip = left_out(ui.ask('Folders to leave out, comma-separated (optional)', ''))
+    if skip:
+        account['skip'] = skip
+    config['accounts'] = [*config.get('accounts', []), account]
+    onboarding.save(config_path, config)
+    ui.say('  ✓ Obsidian connected')
+    if restart:
+        onboarding.restart_and_sync(config, [account['id']], ui, config_path=config_path)
+    return account
+
+
+def folder_setup(config, ui):
+    path = Path(ui.ask('Vault folder on this computer')).expanduser()
+    if not path.is_absolute() or not path.is_dir():
+        raise RuntimeError('That folder isn’t on this computer')
+    taken(config, path)
+    return path.resolve(), path.name, {}
+
+
+def taken(config, path):
+    """A folder another Obsidian connection reads already: refused (disconnect that one first)."""
+    if any(a.get('service') == obsidian.SERVICE and a.get('path') and folder_of(a).resolve() == path.resolve() for a in config.get('accounts', [])):
+        raise RuntimeError('That folder is connected already')
+
+
+def sync_setup(config, ui, hosted):
+    """(folder, vault name, more for the account). A folder that syncs already with another `ob` setup is taken as it
+    is, its mode too (the owner stops the other sync); else a sign-in when ob has none, the vault, and its pull-only setup
+    in an empty folder (pull-only replaces what differs from the vault)."""
+    ob_cli(config, ui)
+    path = None if hosted else Path(ui.ask('Vault folder on this computer (a new one, or one your own Obsidian Headless sync uses)', '~/Obsidian')).expanduser()
+    if path is not None and not path.is_absolute():
+        raise RuntimeError('Give the folder’s full path')
+    if path is not None:
+        taken(config, path)
+    have = existing(config, path) if path is not None and path.is_dir() else None
+    if have:
+        ui.say('This folder already syncs with Obsidian Headless: stop that other sync first (its service or terminal), so only your Machine syncs it.')
+        return path.resolve(), str(have.get('vaultName') or path.name), {'adopted': True}
+    if path is not None and path.is_dir() and any(path.iterdir()):
+        raise RuntimeError('Give an empty or new folder: for a vault already on this computer, pick A folder on this computer')
+    sign_in(config, ui)
+    code, out = ob(config, 'sync-list-remote', '--json')
+    try:
+        vaults = json.loads(out[out.index('{'):]).get('vaults') or []
+    except ValueError:
+        vaults = []
+    if code or not vaults:
+        raise RuntimeError('No Obsidian Sync vault on that account')
+    picked = ui.choose('Which vault', [(v, obsidian.label_of(v.get('name')) or v.get('id')) for v in vaults[:50]])
+    vault, more = obsidian.label_of(picked.get('name')) or 'Obsidian', {}
+    if path is None:
+        path, more = data_dir(config) / 'obsidian' / re.sub(r'[^0-9A-Za-z_-]', '', str(picked.get('id')))[:64], {'managed': True}
+        taken(config, path)
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    secret = ui.secret('The vault’s end-to-end encryption password (leave empty if it has none)')
+    if ob(config, 'sync-setup', '--vault', str(picked.get('id')), '--path', str(path), '--device-name', 'The Machine', stdin=secret, timeout=120)[0]:
+        raise RuntimeError('Obsidian Sync couldn’t set up that vault here (its encryption password?)')
+    if ob(config, 'sync-config', '--path', str(path), '--mode', 'pull-only')[0]:
+        raise RuntimeError('Obsidian Sync couldn’t be set to download only')
+    return path.resolve(), vault, more
+
+
+def sign_in(config, ui):
+    """Obsidian's sign-in in Obsidian Headless, asked only when it has none (its password on stdin)."""
+    if ob(config, 'sync-list-remote', '--json')[0]:
+        email = ui.ask('Your Obsidian account’s email')
+        password = ui.secret('Your Obsidian password')
+        code = ui.ask('Two-factor code (leave empty if you don’t use one)', '')
+        if ob(config, 'login', '--email', email, *(('--mfa', code) if code else ()), stdin=password, timeout=60)[0]:
+            raise RuntimeError('Obsidian didn’t take that sign-in')

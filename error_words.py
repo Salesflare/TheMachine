@@ -62,6 +62,7 @@ imap_uidvalidity_reset invalid_client_metadata invalid_grant invalid_redirect_ur
 linear_graphql_error linear_invalid_viewer linear_writes_unsupported linkedin_security_check
 microsoft_broker_not_configured microsoft_graph_not_configured microsoft_scope_not_granted missing_history_id
 no_lasting_access not_installed not_set_up notion_credential_unwritable notion_invalid_me notion_owner_unknown
+obsidian_folder_missing obsidian_headless_missing obsidian_signed_out obsidian_sync_busy obsidian_sync_failed obsidian_too_many_notes obsidian_note_not_whole
 openclaw_add_failed password_wrong qr_expired repeated_graph_page rss_invalid_item rss_invalid_xml rss_redirects
 salesforce_broker_not_configured salesforce_invalid_opportunity salesforce_invalid_task sent_message_not_confirmed
 shortcut_credential_unwritable slack_accesslimited slack_broker_not_configured slack_channel_not_found
@@ -70,15 +71,16 @@ slack_org_login_required slack_team_access_not_granted slack_token_revoked slack
 slack_user_not_visible smtp_not_configured smtp_password_missing smtp_plaintext_refused stripe_broker_not_configured
 teams_not_connected teams_not_granted teams_send_not_granted teams_work_only telegram_app_blocked
 todoist_credential_unwritable unexpected_graph_link
-obsidian_note_not_whole
 ms_todo_not_connected ms_todo_not_granted ms_todo_signin_expired ms_todo_http ms_todo_invalid_page ms_todo_too_many_lists
+google_tasks_not_connected google_tasks_signin_expired google_tasks_http google_tasks_unreachable google_tasks_invalid_page
+google_tasks_too_many_lists tasks docs_tasks
 unknown_purpose unsupported_grant_type users.conversations users.info web_page_redirects x_invalid_item
 zoom_broker_not_configured'''.split())
 SAFE_CODES = CODES | {'android_feed_unavailable', 'delivery_outcome_unknown', 'conversations.history', 'HTTP_'}
 # The services a source error names (SourceError categories: salesflare:HTTP_401, trello_http, google_meet_invalid_page)
 SERVICES = set('''gmail calendar outlook slack salesflare hubspot pipedrive intercom leaddelta stripe zoom trello shortcut github google
 meet linkedin x rss whatsapp android docs journal maton telegram openclaw gog wacli microsoft gbrain codex claude openai
-anthropic crm imap smtp graph fleet notion granola jira linear todoist ms_todo asana airtable teams salesforce web'''.split())
+anthropic crm imap smtp graph fleet notion granola jira linear todoist ms_todo google_tasks asana airtable teams salesforce web'''.split())
 # Words those codes are made of besides (each part of a snake_case or dotted code must be a known word or service)
 SAFE_WORDS |= set('''invalid page cursor broker credential unreachable signin expired unreadable http missing timezone window feed
 advancing opportunities join disabled method note transcript ratelimited browser busy reader signed story member move history workspace

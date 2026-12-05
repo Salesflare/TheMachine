@@ -69,7 +69,8 @@ class CalendarClashesApp:
         for group in plan['raise'][:max(room, 0)]:
             side, about, key = group['side'], group['about'], next(c['key'] for c in group['pairs'] if not c.get('row'))
             title, body = clash_text(group)
-            ahead = self.config.get('prepare_ahead', True) is not False and self.store.ahead_room(int(self.config.get('prepare_ahead_per_day', 10)), due=about['start'].isoformat())
+            per_day, why = self.ahead_per_day()
+            ahead = why != 'off' and self.store.ahead_room(per_day, due=about['start'].isoformat(), why=why)
             try:
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')

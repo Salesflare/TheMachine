@@ -64,6 +64,8 @@ class Writes(unittest.TestCase):
         self.assertEqual(obsidian_writes.writes_on(self.config, self.account), {'create', 'edit'})
         self.assertEqual(doc_writes.targets(self.config, self.docs, connectors.CONNECTOR_HELPERS)['obsidian']['provider'], 'obsidian')
         self.assertEqual(abilities.check(self.account, {'signals': True, 'actions': False})['actions'], False)
+        for transport in ('obsidian-folder', 'obsidian-sync'):  # read only for now: no Can do things at all
+            self.assertEqual(abilities.capable({**self.account, 'transport': transport, 'actions': True}), {'signals'})
         shared = {**self.account, 'shared': True}
         self.assertEqual(obsidian_writes.writes_on(self.config, shared), set())
 
