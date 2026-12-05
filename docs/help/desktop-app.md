@@ -2,7 +2,7 @@
 title: The desktop app
 area: getting-started
 summary: The Machine on Windows, Mac and Linux: your dashboard in a window of its own, and a robot in a corner of the screen.
-code: desktop/README.md, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
+code: desktop/README.md, desktop/src/link.rs, dashboard/settings-device.js, desktop/src/updates.rs, desktop/windows/hooks.nsh, desktop/linux/PKGBUILD, desktop/tools/version.py
 order: 3
 keywords: desktop, computer, windows, mac, macos, mac app store, linux, omarchy, arch, ubuntu, debian, appimage, robot, download, install
 ---
@@ -44,7 +44,9 @@ Every file has GitHub's build provenance, which shows it was built from The Mach
 
 The first time, its window opens to sign in. For a hosted Machine or one on The Machine Network, it opens your account in your browser and comes back. A self-hosted Machine takes its own address, from a computer on your Tailscale network.
 
-A page of your Machine can bring the app to the front with its own link, `computer.themachine.desktop://open`. The link only opens the app and carries nothing.
+A page of your Machine can bring the app to the front with its own link, `computer.themachine.desktop://open`. The link only opens the app, or one of your to-dos in it.
+
+When **Open in The Machine** or **Chat** on a task in Todoist, Microsoft To Do or Google Tasks opens in your browser, on a computer where you use the desktop app, the page asks **Open this to-do in the desktop app?** **Open** opens it there. The browser page keeps working too. **Open in the desktop app** is in the command palette then too.
 
 To have the dashboard as an app of Chrome or Edge instead, see [Install the app](phone-app.md).
 

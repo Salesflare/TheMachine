@@ -43,6 +43,8 @@ async function appInstall(){const e=installEvt;if(!e){toast(DEV.ios?iosHint:'Fin
 // The desktop robot opens the dashboard with ?desk=<its id>: this browser is on its computer, so a to-do's notification
 // shows in one place there (machine/delivery/desk.py). Kept, and said again when notifications here turn on.
 // Also with a link the installed app caught while it was open (launchQueue, todos-list.js).
+// A to-do's link from a task app, opened in a browser on a computer with the desktop app (desk): it offers the app (link.rs)
+const deskPlace=!desktopApp&&!onPhone()&&!/desk=/.test(location.search)&&devStore.get('desk')&&/^#((?:card|chat)=[a-f0-9]{16})$/.exec(location.hash)?.[1];
 const deskTaken=u=>{const d=/\?desk=([a-f0-9]{32})/.exec(u);if(d)devStore.set('desk',d[1]);return d};
 if(deskTaken(location.href))history.replaceState(null,'',location.pathname+location.hash);
 const deskSay=()=>{const desk=devStore.get('desk');if(desk)fleetPost('push_desk',{desk,endpoint:pushOn()?devicePush.sub.endpoint:''}).catch(()=>{})};
@@ -64,7 +66,9 @@ const deviceTest=async said=>{await lazyPart('settings');return pushTest(said)};
 const DEVICE_ACTIONS=window.deviceActions=[
  {id:'install-app',label:'Install app',available:()=>!!installEvt||(!appInstalled()&&(DEV.ios||DEV.macSafari)),run:appInstall},
  {id:'push-on',label:'Turn on notifications',available:()=>pushOK&&!pushOn()&&devicePush.perm!=='denied',run:pushEnable},
- {id:'push-test',label:'Send test notification',available:pushOn,run:()=>deviceTest()}];
+ {id:'push-test',label:'Send test notification',available:pushOn,run:()=>deviceTest()},
+ {id:'desk-open',label:'Open in the desktop app',available:()=>!!deskPlace,run:()=>{location.href='computer.themachine.desktop://open?'+deskPlace}}];
+if(deskPlace)addEventListener('load',()=>toastAct('Open this to-do in the desktop app?',{id:'desk-open',label:'Open'}));
 const deviceRun=id=>DEVICE_ACTIONS.find(a=>a.id===id)?.run();
 // Still setting up: no state yet, no source yet, or the first look running. The setup to-do waits for it.
 const settingUp=()=>!state?.suggestions||!(state.connectors||[]).length||!!firstLookInfo(state.review_live||{});

@@ -375,8 +375,11 @@ when it returns, the app quits or it next starts. After a crash in between, what
 `~/.local/share/applications/the-machine-desktop-handler.desktop` with its line in `~/.config/mimeapps.list`. On a Mac the
 app itself names them, as every Mac app does: they go with the app.
 
-Its own link, `computer.themachine.desktop://open`, brings it to the front, as starting it again does (`src/link.rs`). It
-carries nothing: any other link of that scheme, with a path, a query or a fragment, does nothing. Windows and Linux
+Its own link, `computer.themachine.desktop://open`, brings it to the front, as starting it again does (`src/link.rs`).
+`?card=<id>` or `?chat=<id>` (16 hex) opens its own Machine's dashboard at that to-do or its chat, as a notification
+does: the dashboard offers it when a to-do's link from a task app opened in the browser on a computer that has the app
+(`dashboard/settings-device.js`). As the first start's argument too (Windows, Linux), or in a Mac's open event. Any
+other link of that scheme, with another path, query or a fragment, does nothing. Windows and Linux
 register it at every start (`HKCU\Software\Classes\computer.themachine.desktop`, which uninstalling removes; on Linux in
 that same handler file); a Mac app names it in its Info.plist.
 
