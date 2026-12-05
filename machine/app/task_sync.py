@@ -107,9 +107,9 @@ class TaskSyncApp:
             with self.store.connect() as db:
                 account, area_open = owner_card_area(db, pool, text=title)
         else:
-            # Nothing on its side (or no connection but task apps): Personal when its list says so; else it stays on the
-            # task app's own account, never moved to the other side, and the review places one in no list
-            account, area_open, area = account_id, [], todo_areas.PERSONAL if side == 'personal' else None
+            # Nothing on its side (or no connection but task apps): pinned to its list's side on the task app's own
+            # account, never moved to the other side; the review places one in no list
+            account, area_open, area = account_id, [], {'personal': todo_areas.PERSONAL, 'work': todo_areas.WORK}.get(side)
         area = area or (None if area_open else next((todo_areas.area_of_account(a) for a in pool if a['id'] == account), None))
         # placed, as a move is: the task app's own account (its evidence) never pulls it to that account's setting; one
         # still to be placed keeps only the account it was made on, so the review places it by what it links to

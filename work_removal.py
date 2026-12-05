@@ -193,9 +193,13 @@ def _leaving(db, account_ids):
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
+    # A task app's task (task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
+    # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data
+    tasks = {r[0] for r in db.execute('SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?))',
+                                      (json.dumps([task_sync.kind_of(s) for s in task_sync.SERVICES]),))} - events
     cards = set()
     for r in db.execute('SELECT id,event_ids,account_ids FROM suggestions'):
-        accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])}
+        accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])} - tasks
         if (linked and linked <= events) or (not linked and accounts and accounts <= gone_accounts):
             cards.add(r['id'])  # made only from them; a card that also used a personal source stays
     decisions = set()

@@ -108,9 +108,10 @@ def current(account_ids, accounts, pinned=None):
     """The one area a to-do is in now, from its accounts: a company when its Work accounts are all that company's,
     Personal when it has no Work account, Work (no company) when its Work accounts are in none. None when it spans
     several companies (a merged one) or none is known. pinned: the to-do's area column; Personal there is Personal,
-    whatever its accounts (a family matter on a work mailbox, when there is no Personal area)."""
-    if pinned == PERSONAL:
-        return PERSONAL
+    whatever its accounts (a family matter on a work mailbox, when there is no Personal area), and Work there is Work
+    (a task in The Machine's Work list when no Work connection is set up, task_sync.py)."""
+    if pinned in (PERSONAL, WORK):
+        return pinned
     ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or ())
     mine = {area_of_account(a) for a in accounts or () if a.get('id') in ids} - {None}
     work = {x for x in mine if x != PERSONAL}

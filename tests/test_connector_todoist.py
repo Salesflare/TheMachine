@@ -411,7 +411,57 @@ class TodoistTests(unittest.TestCase):
         self.api.items['t21'] = item('t21', 'Send the deck', 'p-work', due='2026-12-04')
         self.sync()
         self.app.task_sync_step()
-        self.assertEqual(json.loads(self.card(self.todos()['t21']['id'])['account_ids']), [self.account['id']])
+        from machine.store import facts
+        import todo_areas
+        sid = self.todos()['t21']['id']
+        card = self.card(sid)
+        self.assertEqual((json.loads(card['account_ids']), card['area']), ([self.account['id']], todo_areas.WORK))  # pinned Work
+        self.assertEqual(facts.suggestion_scope(card['account_ids'], self.config['accounts'], card['area']), 'work')
+        self.assertEqual(todo_areas.current(card['account_ids'], self.config['accounts'], card['area']), todo_areas.WORK)
+
+    def test_a_move_between_lists_moves_its_to_do_also_with_nothing_connected_on_that_side(self):
+        from machine.store import facts
+        import todo_areas
+        self.account.update(boundary='work:Example', boundary_by='owner')  # Todoist set Work; no Personal connection
+        self.store.accounts = self.config['accounts']
+        self.api.projects += [PROJECTS[3], {'id': 'p-work', 'name': task_sync.PLACES['work'], 'shared': False, 'is_deleted': False, 'is_archived': False}]
+        self.api.items['t22'] = item('t22', 'Send the deck', 'p-work', due='2026-12-04')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t22']['id']
+        scope = lambda: facts.suggestion_scope(self.card(sid)['account_ids'], self.config['accounts'], self.card(sid)['area'])
+        self.assertEqual(scope(), 'work')
+        self.api.change('t22', project_id='p-machine', updated_at='2026-12-04T08:10:00.000000Z')  # into Personal
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['moved'], 1)
+        self.assertEqual((self.card(sid)['area'], scope()), (todo_areas.PERSONAL, 'personal'))
+        self.api.change('t22', project_id='p-work', updated_at='2026-12-04T08:20:00.000000Z')  # and back
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['moved'], 1)
+        self.assertEqual(scope(), 'work')
+
+    def test_the_review_places_a_work_list_task_only_among_the_companies_it_was_left_open_to(self):
+        import todo_areas
+        self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'},
+                                       {'id': 'acme', 'service': 'gmail', 'email': 'me@acme.test', 'boundary': 'work:Acme'},
+                                       {'id': 'beta', 'service': 'gmail', 'email': 'me@beta.test', 'boundary': 'work:Beta'}]
+        self.store.accounts = self.config['accounts']
+        self.api.projects.append({'id': 'p-work', 'name': task_sync.PLACES['work'], 'shared': False, 'is_deleted': False, 'is_archived': False})
+        self.api.items['t23'] = item('t23', 'Sort out the thing', 'p-work', due='2026-12-04')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t23']['id']
+        from machine.store.decisions import owner_area_open
+        with self.store.connect() as db:
+            self.assertEqual(sorted(owner_area_open(db, sid)), ['work:Acme', 'work:Beta'])
+            owner_event = db.execute("SELECT e.id FROM events e JOIN json_each(?) j ON j.value=e.id WHERE e.kind='owner.card'",
+                                     (self.card(sid)['event_ids'],)).fetchone()[0]
+        # the review's word for Personal never takes it out of Work
+        self.store.suggest('k1', 'Sort out the thing', 'body', [owner_event], personal=True, match=True)
+        self.assertEqual((self.card(sid)['area'], json.loads(self.card(sid)['account_ids'])), (None, ['acme']))  # unmoved
+        # a company it was left open to places it
+        self.store.suggest('k2', 'Sort out the thing', 'body', [owner_event], company='work:Beta', match=True)
+        self.assertEqual((self.card(sid)['area'], json.loads(self.card(sid)['account_ids'])), ('work:Beta', ['beta']))
 
     def test_a_task_goes_to_work_or_personal_by_what_it_says_or_by_the_list_of_the_machines_it_is_in(self):
         # Todoist holds Work and Personal alike: its own Work setting chooses nothing

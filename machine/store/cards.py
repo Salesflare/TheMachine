@@ -683,7 +683,10 @@ class CardsStore:
                 # The review places it; the owner's own choice stands. Personal only from who is on it (own_life_evidence)
                 # is no judgment of the matter: the review's word on a company replaces it.
                 by_people = company_said and target['area'] == todo_areas.PERSONAL and own_life_evidence(db, json.loads(target['event_ids'] or '[]'))
-                if company and (by_people or not target['area']) and not owner_placed(db, target):
+                # one the owner added unplaced: only among the areas it was left open to (a task in the Work list: Work only)
+                from machine.store.decisions import owner_area_open  # here: decisions reads this module
+                left = target['origin'] != 'owner' or company in owner_area_open(db, target['id'])
+                if company and left and (by_people or not target['area']) and not owner_placed(db, target):
                     db.execute('UPDATE suggestions SET account_ids=coalesce(?,account_ids),area=? WHERE id=?', (placed and encoded(placed), company, target['id']))
                 if owner_step is not None and not saved.get('attached'):
                     db.execute('UPDATE suggestions SET owner_step=? WHERE id=?', (int(bool(owner_step)), target['id']))
@@ -952,11 +955,12 @@ class CardsStore:
         pinned, mine = None, getattr(self, 'accounts', None) or []
         apps = {a['id'] for a in mine if a.get('service') in task_sync.SERVICES}  # a task app holds every area: no clue to one
         accounts = [i for i in accounts if i not in apps] or accounts
-        if not card['area'] and any(e['kind'] == 'owner.card' and json.loads(e['metadata'] or '{}').get('area_open') for e in evidence):
+        from machine.store.decisions import owner_area_open  # here: decisions reads this module
+        open_to = set(owner_area_open(db, sid))  # only among those it was left open to: a task in the Work list, Work only
+        if open_to:
             where = {a['id']: todo_areas.area_of_account(a) for a in mine}
             linked = {where.get(e['account_id']) for e in evidence if e['kind'] != 'owner.card' and e['account_id'] not in apps}
-            known = {x['id'] for x in todo_areas.areas(mine)}
-            if len(linked) == 1 and linked <= known:
+            if len(linked) == 1 and linked <= open_to & {x['id'] for x in todo_areas.areas(mine)}:
                 pinned = next(iter(linked))
                 accounts = todo_areas.accounts_in(pinned, mine)
         # Done or dismissed, it keeps the title it had: Done shows what the to-do was, its status line how it ended.
@@ -1140,13 +1144,15 @@ class CardsStore:
             db.execute('BEGIN IMMEDIATE')
             return rename_in(db, suggestion_id, title, reset, decision_id, source)
 
-    def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None):
+    def move_card(self, suggestion_id, area=None, decision_id=None, source='dashboard', undo=None, pinned_only=False):
         """The owner moves a to-do to another of their areas (todo_areas.py): Personal to Work at their company, or back.
         Its accounts become that area's, so what it may read and send from, its Work or Personal label, timing, sharing
         and handoffs all follow; the messages it came from stay where they are. undo: the decision id of the move to take
         back (its toast's Undo), which puts its accounts back as they were. A to-do whose run stopped to ask for this
         very move (preparation move_to) carries on by itself, as one does after its sign-in; any other stuck one keeps
-        Try again. Returns {'id', 'area', 'label', 'line', 'decision_id', 'resumed'}."""
+        Try again. pinned_only: a task moved between The Machine's Work and Personal lists (task_side_move) with nothing
+        connected on that side: Personal or Work pinned on the accounts it has. Returns {'id', 'area', 'label', 'line',
+        'decision_id', 'resumed'}."""
         if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}', str(decision_id or '')):
             raise OwnerError('Moves come from the owner’s controls')
         accounts = getattr(self, 'accounts', None) or []
@@ -1171,6 +1177,10 @@ class CardsStore:
                 ids, pinned = json.loads(last['accounts_before']), last['area_before']
                 area = todo_areas.current(ids, accounts, pinned) or todo_areas.PERSONAL
                 db.execute('UPDATE card_moves SET undone_at=? WHERE decision_id=?', (now(), undo))
+            elif pinned_only:  # nothing connected on that side: pinned there on the accounts it has
+                if area not in (todo_areas.PERSONAL, todo_areas.WORK):
+                    raise OwnerError('Pick one of your areas')
+                ids, pinned = json.loads(row['account_ids'] or '[]'), area
             else:
                 area = todo_areas.check(area, row['account_ids'], accounts, row['area'])
                 ids, pinned = todo_areas.accounts_in(area, accounts), area

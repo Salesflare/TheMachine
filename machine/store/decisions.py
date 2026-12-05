@@ -1295,12 +1295,9 @@ class DecisionsStore:
                 'SELECT accounts_before,area_before FROM card_moves WHERE suggestion_id=? ORDER BY created_at DESC,rowid DESC', (sid,))]
             recent = db.execute('SELECT account_ids,area FROM suggestions ORDER BY created_at DESC LIMIT 500').fetchall() if len(firms) > 1 else []
         picks = [todo_areas.mentioned(title, accounts), *before, todo_areas.most_used([(r['account_ids'], r['area']) for r in recent], work)]
-        area = todo_areas.PERSONAL if side == 'personal' else next((x for x in picks if x in firms), firms[0] if firms else None)
-        if area is None or not todo_areas.accounts_in(area, accounts):
-            LOG.info('task list move left as it is suggestion=%s side=%s', sid, side)
-            return False
-        try:
-            self.move_card(sid, area, decision_id=decision_id, source=service)
+        area = todo_areas.PERSONAL if side == 'personal' else next((x for x in picks if x in firms), firms[0] if firms else todo_areas.WORK)
+        try:  # nothing connected on that side: it still moves, pinned there (todo_areas.current)
+            self.move_card(sid, area, decision_id=decision_id, source=service, pinned_only=not todo_areas.accounts_in(area, accounts))
         except (OwnerError, ValueError) as error:
             LOG.info('task list move skipped suggestion=%s error=%s', sid, type(error).__name__)
             return False
