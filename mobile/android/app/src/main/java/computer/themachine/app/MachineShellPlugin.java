@@ -3,6 +3,7 @@ package computer.themachine.app;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.provider.Settings;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -92,6 +93,7 @@ public class MachineShellPlugin extends Plugin {
     private JSONObject pendingShare;
     private String pendingTag;
     private boolean pendingCard;
+    private String pendingPlace; // a link's #card= or #chat= (AppLink), for when the saved Machine's page is in
     private String injectSource;
 
     @Override
@@ -853,7 +855,7 @@ public class MachineShellPlugin extends Plugin {
         if (part == null || saved == null) return;
         String now = bridge.getWebView().getUrl();
         if (now != null && now.startsWith(saved)) {
-            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(part) + ";", null);
+            showPart(part);
         } else {
             bridge.getWebView().loadUrl(saved + "#" + part);
         }
@@ -1128,7 +1130,12 @@ public class MachineShellPlugin extends Plugin {
             intent.setData(null);
             return;
         }
-        boolean opened = Intent.ACTION_VIEW.equals(action) && data != null && "content".equals(data.getScheme()); // Open with
+        if (Intent.ACTION_VIEW.equals(action) && data != null && "https".equals(data.getScheme())) { // App Links
+            intent.setData(null);
+            linked(data);
+            return;
+        }
+        boolean opened =Intent.ACTION_VIEW.equals(action) && data != null && "content".equals(data.getScheme()); // Open with
         if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action) || opened) {
             Intent shared = new Intent(intent);
             intent.setAction(null);
@@ -1152,6 +1159,52 @@ public class MachineShellPlugin extends Plugin {
             intent.removeExtra("card");
             String url = bridge.getWebView().getUrl();
             if (url != null && machine() != null && url.startsWith(machine())) onMachinePage(url);
+        }
+    }
+
+    /** The saved Machine's dashboard, already open, at a checked #part (connectedPart, AppLink.place). */
+    private void showPart(String part) {
+        bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(part) + ";", null);
+    }
+
+    /**
+     * A hosted Machine's dashboard link (a to-do's "Open in The Machine" in a task app), verified for this app: the
+     * saved Machine's own to-do opens here (on its page already: only its #place; else once its page is in), its bare
+     * front page just opens the app. Anything else (another Machine's, another page or #part, no Machine saved yet):
+     * the browser, at that same address.
+     */
+    private void linked(Uri link) {
+        String place = AppLink.place(link.toString(), machine());
+        if (place == null) {
+            openBrowser(link);
+            return;
+        }
+        if (place.isEmpty()) return; // the app opens as it does anyway
+        String now = bridge.getWebView().getUrl(), saved = machine();
+        if (now != null && now.startsWith(saved) && !now.contains("/_machine/")) {
+            showPart(place);
+        } else {
+            pendingPlace = place; // onMachinePage, once the start page opened the Machine
+        }
+    }
+
+    /**
+     * In the phone's browser, never back in this app: a plain https view, pinned to the browser that opens an https
+     * link no app claims (AppLink.browser; the browsers are visible through the manifest's queries).
+     */
+    private void openBrowser(Uri link) {
+        PackageManager pm = getContext().getPackageManager();
+        Intent any = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE);
+        ResolveInfo preferred = pm.resolveActivity(any, PackageManager.MATCH_DEFAULT_ONLY);
+        List<String> browsers = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentActivities(any, 0)) browsers.add(r.activityInfo.packageName);
+        String browser = AppLink.browser(preferred == null ? null : preferred.activityInfo.packageName, browsers, getContext().getPackageName());
+        if (browser == null) return; // no browser on the phone
+        Intent view = new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(browser);
+        try {
+            getContext().startActivity(view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            // that browser went away meanwhile
         }
     }
 
@@ -1297,6 +1350,10 @@ public class MachineShellPlugin extends Plugin {
             ensureFiles();
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;
+        if (pendingPlace != null) { // a link's to-do (linked), now that its page is in
+            showPart(pendingPlace);
+            pendingPlace = null;
+        }
         PhoneUpload.opened(getContext()); // signed in on the dashboard: uploads held for a sign-in go now
         try {
             JSONObject payload = new JSONObject();

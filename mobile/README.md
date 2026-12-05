@@ -50,6 +50,16 @@ dashboard release reaches the app at once, with no store update. The app itself 
   dashboard says "The page didn't load" with Try again when its script doesn't come.
 - **Back** (Android): closes the dashboard's open dialog or sheet first (`machineBack`, `dashboard/shell-back.js`),
   then goes back in the Machine's pages; from the first page it leaves the app.
+- **Links that open the app**: a hosted Machine's dashboard address, `https://<name>.app.themachine.computer/` (a
+  to-do's "Open in The Machine" and "Chat" in Todoist, Microsoft To Do and Google Tasks copies, with `#card=<id>` or
+  `#chat=<id>`), opens in the app: Android App Links (`autoVerify`, an intent filter for `*.app.themachine.computer`
+  with path `/` only) and iOS universal links (`applinks:*.app.themachine.computer` in `App.entitlements`), verified
+  with the files the cloud serves (the cloud repo's `cloud/app_links.py`, which names the app's team, id and signing
+  certificates; a new signing key goes there first). The saved Machine's own link opens at its to-do (`AppLink.place`,
+  `linkPlace` on iOS; at once, or once its page is in), its bare front page just opens the app; another Machine's,
+  another page or `#part` of it, or no Machine saved yet opens in the browser at that same address (Android a plain
+  https view pinned to the default browser, `AppLink.browser`; iOS Safari's view), never back into the app. Self-hosted Machines
+  keep the browser: an app can only claim the names it is built with, and each has to serve those files itself.
 
 Native code is kept small and stable on purpose: new features belong in the dashboard.
 
