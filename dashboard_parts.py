@@ -60,7 +60,8 @@ LAZY = {
     'connections': ('base-layout.css', 'connections-cards.js'),
     'phone': ('connections-phone.js',),  # the Android phone's steps and rows; not in 'connections', which is at its budget
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
-    'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card; Obsidian's page
+    'browser': ('connections-browser.css', 'connections-browser.js'),  # Browser history: its pairing page under + Add and its browsers on the card
+    'obsidian': ('connections-obsidian.css', 'connections-obsidian.js'),  # Obsidian's page under + Add; not in 'browser', which is at its budget
     'pushask': ('settings-push-ask.css', 'settings-push-ask.js'),  # the phone app's question before the phone's (pushAskMaybe)
     'fleet': ('fleet-manage.css', 'fleet-rules.js', 'fleet-sharing.js', 'fleet-tabs.js', 'fleet-manage.js'),
     'fleetask': ('fleet-questions.css', 'fleet-questions.js'),
@@ -118,6 +119,7 @@ LAZY_WITH = {
     'phone': ('connections',),  # asked for only by connections-cards.js
     'phoneapp': ('connections',),  # the same
     'browser': ('connections',),  # the same
+    'obsidian': ('connections',),  # the same
     'kept': ('compose', 'followups'),  # only while their dialogs are open
     'keptbox': ('kept', 'newtodo'),  # waits for Kept; New to-do's chips only for its own box
     'backup': ('settings',),  # an EXPORT_OPTIONS entry: Settings, Export asks for it
