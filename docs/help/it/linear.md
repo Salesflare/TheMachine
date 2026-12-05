@@ -1,51 +1,51 @@
 ---
 title: Linear
 area: connections
-summary: I tuoi ticket, menzioni, commenti, revisioni e date di scadenza in Linear. Commenti, modifiche allo stato e all’assegnatario e nuovi ticket restano in attesa della tua approvazione.
+summary: Le tue segnalazioni, menzioni, commenti, richieste di revisione e scadenze su Linear. Commenti, modifiche dello stato e dell’assegnatario e nuove segnalazioni attendono la tua conferma.
 covers: connector:linear
 code: connectors/linear.py, linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: 1e16b6abdf4fefad
+translated: 6176859bb522b662
 ---
 ## Cosa legge
 
-La tua inbox di Linear e i ticket assegnati a te. Importa:
+La tua casella di posta di Linear e le segnalazioni assegnate a te. Importa:
 
-- I ticket assegnati a te: quelli nuovi e quelli con stato, data di scadenza o titolo modificati. Quando un ticket viene completato o annullato in Linear, la relativa attività si chiude automaticamente. **Annulla** la riapre.
-- Le menzioni che ti riguardano e i commenti e le risposte sui ticket che segui.
-- Le richieste di revisione e i ticket aggiunti al triage.
-- I promemoria per le date di scadenza.
+- Le segnalazioni assegnate a te: quelle nuove e quelle con stato, scadenza o titolo modificato. Quando una segnalazione viene completata o annullata in Linear, la relativa attività si chiude automaticamente. **Annulla** la riapre.
+- Le menzioni che ti riguardano e i commenti e le risposte sulle segnalazioni che segui.
+- Le richieste di revisione e le segnalazioni aggiunte al triage.
+- I promemoria delle scadenze.
 
-Ogni elemento diventa un’attività solo quando richiede il tuo intervento, in base al suo contenuto. Le modifiche che apporti tu non vengono importate. La prima sincronizzazione include gli ultimi 7 giorni. Le persone vengono collegate al tuo [Graph](graph.md) tramite l’indirizzo email che Linear mostra per loro.
+Ogni elemento diventa un’attività solo quando richiede il tuo intervento, in base al suo contenuto. Le modifiche che fai tu non vengono importate. La prima sincronizzazione risale a 7 giorni prima. Le persone vengono collegate al tuo [Graph](graph.md) usando l’indirizzo email che Linear mostra per loro.
 
-Per usarlo solo per fare cose, disattiva **Raccoglie segnali** in **Dettagli**.
+Per usarlo solo per svolgere attività, disattiva **Leggere le segnalazioni** in **Dettagli**.
 
 ## Cosa può fare
 
-Ognuna di queste azioni resta in attesa della tua approvazione nell’attività:
+Per ognuna di queste azioni, l’attività attende la tua conferma:
 
-- Commentare il ticket a cui si riferisce l’attività o rispondere nel thread di un commento. Il commento viene pubblicato a tuo nome.
-- Modificare lo stato del ticket, scegliendone uno tra quelli disponibili per il suo team.
-- Assegnare il ticket a una persona del suo team o a te.
-- Creare un nuovo ticket in uno dei tuoi team.
+- Commentare una segnalazione a cui si riferisce l’attività o rispondere nella discussione di un commento. Il commento viene pubblicato a tuo nome.
+- Modificare lo stato della segnalazione, scegliendone uno tra quelli del team.
+- Assegnarla a una persona del team o a te.
+- Creare una nuova segnalazione in uno dei tuoi team.
 
-Non elimina né archivia mai un ticket e non lo sposta in un altro team.
+Non elimina, archivia né sposta mai una segnalazione in un altro team.
 
 ## Collegalo
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Linear. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Linear. Sul tuo computer, prima abbina la tua Machine al tuo account.
-2. Premi **Accedi con Linear**, scegli l’area di lavoro e consenti l’accesso.
-3. Quando torni in The Machine, la connessione verifica subito l’accesso e mostra il nome dell’area di lavoro.
+1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Linear. Oppure, nella pagina di configurazione di una Machine ospitata, all’indirizzo app.themachine.computer/setup: **Altre fonti**, Linear. Sul tuo computer, prima associala al tuo account.
+2. Premi **Accedi con Linear**, scegli il tuo spazio di lavoro e autorizza l’accesso.
+3. Tornato su The Machine, verifica subito l’accesso e mostra il nome dello spazio di lavoro.
 
-Per aggiungere un’altra area di lavoro, aggiungi di nuovo Linear. Scegli **Lavoro** o **Personale**, come per qualsiasi altra connessione.
+Per aggiungere un altro spazio di lavoro, aggiungi di nuovo Linear. Scegli **Lavoro** o **Personale**, come per qualsiasi connessione.
 
-## Incolla invece una chiave API
+## Incolla una chiave API
 
-In **Oppure incolla una chiave API**, premi **Recupera il tuo token**. Linear apre **Impostazioni**, **Sicurezza e accesso**: crea una chiave API personale, copiala, incollala e premi **Collega**. Anche sul tuo computer, `assistant connect linear` te la chiede.
+In **Oppure incolla una chiave API**, premi **Recupera il tuo token**. Linear apre **Impostazioni**, **Sicurezza e accesso**: crea una chiave API personale, copiala, incollala e premi **Collega**. Sul tuo computer, anche `assistant connect linear` te la chiede.
 
 ## Rimuovilo
 
-- Nella dashboard: **Connessioni**, apri Linear, **Dettagli**, poi **Disconnetti**. I dati già importati restano.
+- Nella dashboard: **Connessioni**, apri Linear, **Dettagli**, poi **Disconnetti**. Gli elementi già importati restano.
 - Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Linear nella pagina di configurazione.
 
 ## Revoca l’accesso in Linear

@@ -9,7 +9,7 @@ translated: e4aaf9f64fe014d0
 ---
 Installez The Machine comme une app sur votre téléphone ou votre ordinateur pour recevoir une notification pour chaque tâche, résultat et rappel, pendant vos [heures de travail](work-hours.md). Choisissez ce qu’elle vous envoie dans [Notifications](notifications.md).
 
-La tâche **Tirez le meilleur de The Machine**, en haut de la liste des tâches, comporte une ligne pour chaque option : **Télécharger l’app mobile** (voir [L’app mobile](mobile-app.md)), **Télécharger l’app de bureau** (voir [L’application de bureau](desktop-app.md)), **Activer les notifications** et **Installer sur cet ordinateur**. Seules les options qui ne sont pas encore disponibles sur l’appareil s’affichent. Touchez × sur une ligne pour la fermer. Les mêmes options se trouvent dans **Paramètres**, **Général**, **Cet appareil**.
+La tâche **Tirez le meilleur de The Machine**, en haut de la liste des tâches, comporte une ligne pour chaque option : **Télécharger l’app mobile** (voir [L’application mobile](mobile-app.md)), **Télécharger l’app de bureau** (voir [L’application de bureau](desktop-app.md)), **Activer les notifications** et **Installer sur cet ordinateur**. Seules les options qui ne sont pas encore disponibles sur l’appareil s’affichent. Touchez × sur une ligne pour la fermer. Les mêmes options se trouvent dans **Paramètres**, **Général**, **Cet appareil**.
 
 **Installer sur cet ordinateur** s’affiche uniquement sur un ordinateur sans l’app de bureau, comme un Chromebook.
 

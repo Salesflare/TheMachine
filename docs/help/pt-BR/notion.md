@@ -1,57 +1,57 @@
 ---
 title: Notion
 area: connections
-summary: Comentários, menções e tarefas atribuídas a você no Notion. Respostas, novas páginas, edições e conclusão de tarefas aguardam sua aprovação.
+summary: Comentários, menções e tarefas atribuídas a você no Notion. Respostas, novas páginas, edições e conclusão de tarefas só acontecem com sua aprovação.
 covers: connector:notion
 code: connectors/notion.py, doc_writes.py, notion_heads_up.py
 site: Sign in with Notion, Connect, More sources, Remove
-translated: 2e93c261cc09e401
+translated: 5f2725ec4c9b760a
 ---
-## O que ela lê
+## O que a integração lê
 
-As páginas às quais sua conexão com o Notion tem acesso. Ela traz:
+As páginas às quais sua conexão com o Notion tem acesso. Ela importa:
 
-- Comentários nas suas páginas, respostas em discussões das quais você participa e comentários que mencionam você. Os que precisam da sua atenção viram tarefas.
-- Itens de banco de dados atribuídos a você, com prazo e status. Cada um vira uma tarefa, e o prazo aparece no **Calendário**. Quando o item é concluído no Notion, a tarefa é encerrada automaticamente. **Desfazer** reabre a tarefa.
-- Novas páginas que outras pessoas adicionam e que você pode ver.
-- Um aviso discreto quando alguém altera uma página que você pediu para ser alterada. Ele nunca toca.
+- Comentários nas suas páginas, respostas em discussões das quais você participa e comentários que mencionam você. Um comentário que exige uma ação sua vira uma tarefa.
+- Itens de banco de dados atribuídos a você, com prazo e status. Cada item vira uma tarefa, e o prazo aparece em **Calendário**. Quando o item é concluído no Notion, a tarefa é fechada automaticamente. **Desfazer** reabre a tarefa.
+- Novas páginas adicionadas por outras pessoas às quais você tem acesso.
+- Um aviso discreto quando alguém altera uma página que você pediu para alterarem. Ele nunca emite um som.
 
-A primeira sincronização inclui os últimos 7 dias. As pessoas são associadas à sua [Graph](graph.md) pelo endereço de e-mail. Quando o Notion não informa um endereço, a associação é feita pelo nome completo somente se exatamente uma pessoa na sua Graph tiver esse nome.
+A primeira sincronização busca dados dos últimos 7 dias. As pessoas são associadas ao seu [Graph](graph.md) pelo endereço de e-mail. Quando o Notion não compartilha um endereço, a associação só acontece pelo nome completo, se houver exatamente uma pessoa com esse nome no seu Graph.
 
-Para usar a integração apenas para realizar ações, desative **Traz sinais** em **Detalhes**.
+Para usar a integração só para executar ações, desative **Ler comentários e menções** em **Detalhes**.
 
 ## O que ela pode fazer
 
-Quando uma tarefa ou reunião precisa do texto de uma página, sua Machine lê essa página, somente enquanto trabalha nela. De um arquivo nessa página, ela vê apenas o nome. Ela encontra páginas pelo título, não pelos arquivos nelas.
+Quando uma tarefa ou reunião precisa do texto de uma página, sua Machine lê somente aquela página, apenas enquanto trabalha nela. De um arquivo nessa página, ela vê apenas o nome. Ela encontra páginas pelo título, não pelos arquivos nelas.
 
-Cada uma destas ações aguarda sua aprovação na tarefa correspondente:
+Para cada uma destas ações, sua aprovação é solicitada na tarefa correspondente:
 
 - Responder a um comentário na discussão correspondente.
 - Criar uma nova página. Ela fica privada até você compartilhá-la.
-- Editar uma página. Pressione **Revisar alterações** para ver cada parágrafo antes e depois e, em seguida, **Salvar**. Ela só escreve na página como você a viu. Se alguém a alterar nesse meio-tempo, nada será escrito e a tarefa avisará você.
-- Marcar como concluída uma tarefa atribuída a você. Somente o status muda.
+- Editar uma página. Pressione **Revisar alterações** para comparar cada parágrafo antes e depois e, em seguida, **Salvar**. A Machine só escreve na página como você a viu. Se alguém tiver feito alterações nesse meio-tempo, nada será salvo e a tarefa avisará.
+- Marcar como concluída uma tarefa atribuída a você. Só o status muda.
 
-Ela nunca exclui, compartilha ou move uma página.
+Ela nunca exclui, compartilha nem move páginas.
 
 ## Conectar
 
-1. No painel: **Conexões**, **Documentos e arquivos**, Notion. Ou, na página de configuração de uma Machine hospedada em app.themachine.computer/setup: **Mais fontes**, Notion. No seu próprio computador, primeiro pareie sua conta.
-2. Pressione **Entrar com Notion**, escolha seu espaço de trabalho e as páginas às quais ela pode ter acesso e autorize o acesso.
-3. De volta à The Machine, ela verifica o login na hora e mostra o nome do espaço de trabalho.
+1. No painel: **Conexões**, **Documentos e arquivos**, Notion. Ou, na página de configuração de uma Machine hospedada em app.themachine.computer/setup: **Mais fontes**, Notion. Em um computador próprio, primeiro conecte sua Machine à sua conta.
+2. Pressione **Entrar com Notion**, escolha seu espaço de trabalho e as páginas às quais a integração pode ter acesso e autorize o acesso.
+3. Ao voltar para The Machine, ela verifica a conexão imediatamente e mostra o nome do espaço de trabalho.
 
 Para conectar outro espaço de trabalho, adicione o Notion novamente.
 
-## Colar um token
+## Usar um token
 
-Em **Ou cole um token de integração**, pressione **Criar seu token**. O Notion abre a página de integrações: crie uma integração interna, permita que ela leia e insira conteúdo e comentários, e leia informações de usuário com endereços de e-mail. Copie o token, cole-o e pressione **Conectar**.
+Em **Ou cole um token de integração**, pressione **Criar seu token**. O Notion abre a página de integrações: crie uma integração interna, permita que ela leia e insira conteúdo e comentários e leia informações de usuários com endereços de e-mail. Copie o token, cole-o e pressione **Conectar**.
 
-Depois, compartilhe suas páginas com ela no Notion, em **Conexões** em cada página. No seu próprio computador, `assistant connect notion` também solicita o token.
+Depois, compartilhe suas páginas com a integração no Notion, em **Conexões**, na página de cada uma. Em um computador próprio, `assistant connect notion` também solicita o token.
 
-## Remover a integração
+## Remover a conexão
 
-- No painel: **Conexões**, abra o Notion, selecione **Detalhes** e pressione **Desconectar**. O conteúdo que ela já trouxe permanece.
-- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado da integração na página de configuração.
+- No painel: **Conexões**, abra o Notion, selecione **Detalhes** e pressione **Desconectar**. O conteúdo já importado permanece.
+- Em uma Machine hospedada, você também pode pressionar **Remover** ao lado do Notion na página de configuração.
 
 ## Revogar o acesso no Notion
 
-No Notion: **Configurações**, **Conexões** e desconecte a conexão com a The Machine. Se você colou um token, exclua a integração na página de integrações.
+No Notion: **Configurações**, **Conexões** e desconecte The Machine. Se você usou um token, exclua a integração na página de integrações.
