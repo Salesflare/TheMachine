@@ -1,4 +1,5 @@
-# Translates what English has and the other languages don't yet, once a day: catalog keys (i18n/<code>.json) and help
+# Translates what English has and the other languages don't yet, once a day and after a push to main that changes
+# English (i18n/en.json, docs/help/*.md): catalog keys (i18n/<code>.json) and help
 # articles (docs/help/<code>/), with scripts/translate.py (gpt-6-luna behind Salesflare's Azure API gateway, the
 # glossary in every request). Pull requests change the English; this run writes every other language, so main may
 # show English for a day, and scripts/release.py cut refuses a commit with anything left.
@@ -19,8 +20,14 @@ on:
   schedule:
     - cron: '37 4 * * *'  # after the night's test runs and heavy jobs (01:30-03:30 UTC), before Europe's morning
   workflow_dispatch:
+  # New English on main gets translated soon after it merges, so a release cut doesn't wait for the night. Only the
+  # English: top-level docs/help/*.md matches no docs/help/<code>/ file, so this run's own pull request never starts one.
+  push:
+    branches: [main]
+    paths: ['docs/help/*.md', 'i18n/en.json']
 permissions: {}  # none by default; the job below asks for what it needs
 concurrency:
+  # One run at a time; a run that queues replaces the one waiting before it, so a burst of merges makes one more run
   group: translate
   cancel-in-progress: false
 jobs:
@@ -64,9 +71,18 @@ jobs:
           persist-credentials: false
           fetch-depth: 0  # main's history: the run rebases its commit onto main as it is then
           filter: blob:none
+      - name: Anything to translate
+        id: todo
+        if: steps.key.outputs.ready
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A push whose English an earlier run translated already stops here (no model calls); the daily run goes on
+          # (it also closes a pull request with nothing left)
+          if [ "$EVENT" = push ] && python3 scripts/translate.py all --check; then echo "Everything is translated already."; else echo "go=1" >> "$GITHUB_OUTPUT"; fi
       - name: Translate what is missing
         id: translate
-        if: steps.key.outputs.ready
+        if: steps.todo.outputs.go
         env:
           AZ_TRANSLATE_KEY: ${{ secrets.AZ_TRANSLATE_KEY }}
         run: |

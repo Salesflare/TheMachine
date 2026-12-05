@@ -42,6 +42,15 @@ class TranslateWorkflowTest(unittest.TestCase):
         self.assertIn('select(.autoMergeRequest != null)', wait)
         self.assertIn('seq 1 60', wait)  # bounded: then this run replaces it, as before
 
+    def test_push_runs_on_english_only(self):
+        # The run's own pull request changes docs/help/<code>/ and i18n/<code>.json: a filter matching those would loop
+        text = FLOW.read_text()
+        self.assertIn("paths: ['docs/help/*.md', 'i18n/en.json']", text)
+        self.assertNotIn('docs/help/**', text)
+        todo = steps()['Anything to translate']
+        self.assertIn('[ "$EVENT" = push ] && python3 scripts/translate.py all --check', todo)
+        self.assertIn('if: steps.todo.outputs.go', steps()['Translate what is missing'])
+
     def test_approve_loop_names_a_conflict(self):
         pr = steps()['Open or update the pull request']
         self.assertIn('[ "$mergeable" = CONFLICTING ]', pr)
