@@ -1,44 +1,47 @@
 ---
 title: Google Tasks
 area: connections
-summary: Importez vos tâches Google Tasks ouvertes dans The Machine et retrouvez-y aussi vos tâches à faire. Une tâche terminée dans l’un ou l’autre est terminée dans les deux.
+summary: Importez vos tâches Google Tasks en cours dans The Machine et retrouvez-y aussi vos tâches. Une tâche terminée d’un côté l’est aussi de l’autre.
 covers: connector:google_tasks
 code: connectors/google_tasks.py, task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: b02c4e22d47cc0d1
+translated: 9f64aef6d942ab94
 ---
 ## Déplacer vos tâches
 
-Connectez Google Tasks pour importer les tâches ouvertes de vos listes. Leurs titres et leurs échéances sont importés avec elles. Chaque tâche est classée dans Travail ou Personnel selon son contenu, comme une tâche que vous ajoutez. Une tâche ajoutée dans **Travail - The Machine** ou **Personnel - The Machine** est classée dans la catégorie correspondante, et sa carte affiche **Professionnel et personnel**. Les tâches terminées récemment sont conservées pour référence, mais ne deviennent pas des tâches à faire.
+Connectez Google Tasks pour importer les tâches en cours de vos listes, avec leur titre et leur date d’échéance. Chaque tâche est classée dans Travail ou Personnel selon son sujet, comme une tâche que vous ajoutez. Une tâche placée dans **Travail - The Machine** ou **Personnel - The Machine** est classée dans la catégorie correspondante, et sa fiche affiche **Professionnel et personnel**. Les tâches terminées récemment sont conservées pour fournir du contexte et ne deviennent pas des tâches.
 
-Déplacez une tâche entre ces deux listes pour déplacer aussi la tâche à faire correspondante. Google Tasks n’est jamais partagé avec une Fleet Travail.
+Déplacez une tâche d’une liste à l’autre, et la tâche associée change aussi de catégorie. Google Tasks n’est jamais partagé avec un Fleet Travail.
 
-L’importation des grandes listes peut nécessiter plusieurs passages. **Activité** indique le nombre de tâches à faire importées une fois l’importation terminée. Ensuite, les nouvelles tâches et celles dont l’échéance est aujourd’hui ou qui sont en retard depuis peu sont importées au fur et à mesure. Une tâche créée à partir d’un e-mail Gmail renvoie vers celui-ci. Si cette conversation comporte déjà une tâche à faire ouverte provenant de la même adresse Gmail, la tâche la rejoint.
+L’importation de listes volumineuses peut nécessiter plusieurs passages. **Activité** indique le nombre de tâches importées une fois l’importation terminée. Ensuite, les nouvelles tâches et celles qui sont à échéance aujourd’hui ou en retard depuis peu sont importées au moment opportun. Une tâche créée à partir d’un message Gmail renvoie vers ce message. Si la conversation contient déjà une tâche en cours associée à la même adresse Gmail, la tâche vient s’y ajouter.
 
-## Éléments synchronisés
+## Synchronisation
 
-- Une tâche marquée comme terminée dans Google Tasks clôture la tâche à faire ici. **Annuler** la rétablit.
-- La réouverture d’une tâche dans Google Tasks peut aussi rouvrir la tâche à faire ici. Les modifications apportées au titre ou à l’échéance d’une tâche ouverte sont également répercutées ici.
-- La suppression d’une de vos tâches dans Google Tasks met fin au lien et conserve la tâche à faire ici.
+- Une tâche marquée comme terminée dans Google Tasks clôt la tâche correspondante ici. **Annuler** la rétablit.
+- La réouverture d’une tâche dans Google Tasks peut aussi rouvrir la tâche correspondante ici. Les modifications du titre ou de la date d’échéance d’une tâche en cours sont également répercutées ici.
+- Si vous déplacez une tâche à une date ultérieure, sa tâche correspondante est mise en attente jusqu’à cette date. Si vous la déplacez à aujourd’hui ou à une date antérieure, la tâche mise en attente réapparaît. Une tâche avec un envoi programmé conserve son heure d’envoi.
+- Si vous supprimez l’une de vos tâches dans Google Tasks, le lien est supprimé et la tâche reste ici.
 
-## Vos tâches à faire dans Google Tasks
+## Vos tâches dans Google Tasks
 
-Vos tâches à faire dans **Pour vous** apparaissent aussi dans Google Tasks, avec leur échéance et un lien vers la tâche à faire dans les notes de la tâche : les tâches personnelles dans une liste appelée **Personnel - The Machine**, et les tâches professionnelles dans **Travail - The Machine**. Vous pouvez renommer ces listes. Une tâche à faire dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée lorsque sa catégorie est connue.
+Vos tâches dans **Pour vous** apparaissent aussi dans Google Tasks, avec leur date d’échéance et un lien vers la tâche dans les notes : les tâches personnelles dans une liste appelée **Personnel - The Machine**, et les tâches professionnelles dans **Travail - The Machine**. Vous pouvez renommer ces listes. Une tâche dont la catégorie n’est pas encore déterminée est classée dans Travail, puis déplacée une fois sa catégorie connue.
 
-Le contenu des messages associés à la tâche à faire reste ici. Déplacer une copie dans une autre liste conserve le lien, tant que les notes de la copie le contiennent.
+Quand vous mettez une tâche en attente, sa copie reste ouverte et est déplacée à la date à laquelle elle réapparaît. Quand elle attend une réponse, sa copie reçoit la mention « En attente d’une réponse » dans ses notes et est déplacée à la date de la relance. La date d’échéance de la tâche reste indiquée dans les notes sous « Échéance ». Dans **Pour vous**, seules les tâches ajoutées par votre Machine sont synchronisées.
 
-- Marquer une tâche comme **Fait** ou **Pas nécessaire** ici termine la tâche dans Google Tasks, y compris vos propres tâches lorsque vous les clôturez vous-même. **Annuler** la rouvre là-bas. Rien n’est supprimé dans Google Tasks.
-- Supprimer une copie dans Google Tasks clôture la tâche à faire ici en la marquant **Pas nécessaire**. Vous pouvez **Annuler** cette action.
-- Marquer une tâche comme terminée dans Google Tasks clôture la tâche à faire correspondante ici, comme pour vos propres tâches.
+Le contenu des messages de la tâche reste ici. Si vous déplacez une copie dans une autre liste, le lien est conservé tant que les notes contiennent ce lien.
 
-Si plusieurs applications de gestion des tâches sont connectées (Google Tasks et Todoist, ou deux comptes Google Tasks), chacune reçoit toutes vos tâches à faire. Une tâche terminée dans une application clôture la tâche à faire ici, ainsi que ses copies dans les autres applications.
+- Marquer une tâche comme terminée ou comme pas nécessaire ici la termine dans Google Tasks, y compris si vous la terminez vous-même. **Annuler** la rouvre dans Google Tasks. Rien n’est supprimé dans Google Tasks.
+- Si vous supprimez une copie dans Google Tasks, la tâche correspondante est marquée comme pas nécessaire ici. Vous pouvez **Annuler** cette action.
+- Une tâche terminée dans Google Tasks clôt la tâche correspondante ici, comme pour vos propres tâches.
 
-Pour arrêter cette synchronisation, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continueront d’être importées. Si vous réactivez cette option, seules les tâches que vous choisissez à partir de ce moment seront envoyées dans Google Tasks.
+Si plusieurs applications de tâches sont connectées (Google Tasks et Todoist, ou deux comptes Google Tasks), chacune reçoit toutes les tâches. Terminer une tâche dans une application la clôt ici, ainsi que ses copies dans les autres applications.
+
+Pour arrêter cette synchronisation, désactivez **Ajouter et clôturer des tâches** dans **Détails**. Vos tâches continueront d’être importées. Si vous réactivez l’option, seules les tâches que vous choisirez à partir de ce moment seront envoyées dans Google Tasks.
 
 ## Connecter Google Tasks
 
-Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google vous le demande directement, uniquement lorsque vous ajoutez Google Tasks. Cette autorisation n’est jamais incluse lors de votre première connexion à Google. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous gérez The Machine vous-même, associez-la d’abord à votre compte.
+Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google vous le demande séparément, uniquement lorsque vous ajoutez Google Tasks. Votre première connexion à Google n’inclut jamais cette autorisation. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
 
 ## Supprimer la connexion
 
-Dans **Connexions**, ouvrez Google Tasks, puis **Détails** et **Déconnecter**. Seul l’accès à vos tâches est supprimé : Gmail et Agenda restent connectés. Les tâches à faire déjà importées restent ici et vos listes Google Tasks ne changent pas.
+Dans **Connexions**, ouvrez Google Tasks, puis **Détails** et **Déconnecter**. Seul l’accès à vos tâches est supprimé : Gmail et Agenda restent connectés. Les tâches déjà importées restent ici, et vos listes Google Tasks ne changent pas.
