@@ -9,7 +9,7 @@ const iosTab=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==
 const iosHint='On iPhone and iPad: tap Share, then Add to Home Screen. Open The Machine from there to turn on notifications.';
 const keyBytes=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4)),c=>c.charCodeAt(0));
 const pushPost=(action,sub)=>{const {endpoint,keys}=sub.toJSON();return fleetPost(action,{endpoint,keys})};
-const devStore={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}};
+const devStore={get:k=>{try{return localStorage.getItem(k)}catch{}},set:(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}};
 const DEV=(()=>{const ua=navigator.userAgent;let framed=true;try{framed=window.top!==window}catch{}
  return {phoneApp:/ TheMachineApp\//.test(ua),ios:iosTab,android:/Android/.test(ua),mobile:iosTab||/Android|Mobi/.test(ua),framed,chromium:'onbeforeinstallprompt' in window,
   macSafari:!iosTab&&/Macintosh/.test(ua)&&/Version\/(1[7-9]|[2-9]\d)\b.*Safari/.test(ua)&&!/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|OPR/.test(ua)}})();
@@ -43,6 +43,8 @@ async function appInstall(){const e=installEvt;if(!e){toast(DEV.ios?iosHint:'Fin
 // The desktop robot opens the dashboard with ?desk=<its id>: this browser is on its computer, so a to-do's notification
 // shows in one place there (machine/delivery/desk.py). Kept, and said again when notifications here turn on.
 // Also with a link the installed app caught while it was open (launchQueue, todos-list.js).
+// A to-do's link (a task app's): settings-desk-link.js may offer the desktop app
+if(/^#(card|chat)=/.test(location.hash))lazyPart('desk');
 const deskTaken=u=>{const d=/\?desk=([a-f0-9]{32})/.exec(u);if(d)devStore.set('desk',d[1]);return d};
 if(deskTaken(location.href))history.replaceState(null,'',location.pathname+location.hash);
 const deskSay=()=>{const desk=devStore.get('desk');if(desk)fleetPost('push_desk',{desk,endpoint:pushOn()?devicePush.sub.endpoint:''}).catch(()=>{})};
@@ -127,7 +129,7 @@ function deviceRender(){pushAskMaybe();const k=nudgeKind()||'',el=nudgeBox,h=k&&
 let phonePush='';
 async function phonePushCheck(){const p=window.machinePhone;if(!p)return;let s='';try{s=await p.state('push')}catch{}if(s==='prompt'&&devStore.get('app-push-asked'))s='blocked';if(s!==phonePush){phonePush=s;deviceRender()}}
 function phoneAppPush(){if(!document.documentElement.classList.contains('in-app'))return null;
- try{const k=JSON.parse(localStorage.getItem('machine-app-push')||'null');return {id:typeof k?.id==='string'?k.id:null}}catch{return {id:null}}}
+ try{const k=JSON.parse(devStore.get('machine-app-push'));return {id:typeof k?.id==='string'?k.id:null}}catch{return {id:null}}}
 // In the mobile app: says once when its notifications can't work (off The Machine Network). How the app finds this
 // Machine (sign-in, or a code off the Network) is in Settings, Apps (appsSignIn in settings-apps.js).
 function phoneAppRender(){if(!document.documentElement.classList.contains('in-app'))return;if(!phonePush)phonePushCheck();

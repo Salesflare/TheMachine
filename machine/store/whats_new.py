@@ -33,6 +33,10 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'task-links-open-apps', 'date': '2026-12-05', 'weight': 1, 'title': 'Task links open the app',
+     'text': 'Open in The Machine on a task in Todoist, Microsoft To Do or Google Tasks now opens the to-do in the phone '
+             'app, or offers the desktop app.',
+     'art': 'taskimport'},
     {'id': 'connection-switch-words', 'date': '2026-12-05', 'weight': 1, 'title': 'Clearer connection switches',
      'text': 'A connection’s switches now say what they do there, like Read mail or Send emails you approve.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},

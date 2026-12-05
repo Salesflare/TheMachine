@@ -1213,10 +1213,14 @@ fn watch(app: AppHandle) {
 }
 
 /// Started again: --toggle (for a key the person binds), --quit, or just show the robot. Or a sign-in comes back. Its own
-/// link (link.rs) is as a start again; one of its scheme with anything more does nothing.
+/// link (link.rs) is as a start again, or opens a to-do's place in the dashboard; one of its scheme with anything more
+/// does nothing.
 fn started_again(app: &AppHandle, args: Vec<String>) {
     if args.get(1).is_some_and(|a| a == "--quit") {
         return quit::quit(app);
+    }
+    if let Some(place) = args.get(1).and_then(|a| link::place(a)) {
+        return later(app, move |app| dash::show(app, &place));
     }
     if args.get(1).is_some_and(|a| link::ours(a) && !link::open(a)) {
         return;
@@ -1406,7 +1410,9 @@ fn main() {
             #[cfg(any(windows, target_os = "macos"))]
             tray(app.handle())?;
             notify::start(app.handle());
-            if opens {
+            if let Some(place) = std::env::args().nth(1).and_then(|a| link::place(&a)) {
+                dash::show(app.handle(), &place); // started by a to-do's link (link.rs)
+            } else if opens {
                 dash::show_at_start(app.handle()); // also to sign in
             } else if app.state::<Shared>().machine().is_none() {
                 open(app.handle()); // it says what it is, and signs in
@@ -1428,9 +1434,11 @@ fn main() {
             match &event {
                 // The Dock icon, or started again from Finder
                 RunEvent::Reopen { .. } => later(app, |app| dash::show(app, "")),
-                // Its own link (link.rs) brings it to the front; else a sign-in comes back
+                // Its own link (link.rs) brings it to the front, or to a to-do; else a sign-in comes back
                 RunEvent::Opened { urls } if app.try_state::<Shared>().is_some() => {
-                    if urls.iter().any(|url| link::open(url.as_str())) {
+                    if let Some(place) = urls.iter().find_map(|url| link::place(url.as_str())) {
+                        later(app, move |app| dash::show(app, &place));
+                    } else if urls.iter().any(|url| link::open(url.as_str())) {
                         later(app, front);
                     } else {
                         for url in urls.iter().filter(|url| !link::ours(url.as_str())) {
