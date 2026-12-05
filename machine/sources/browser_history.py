@@ -257,7 +257,7 @@ def new_account(config):
     on its card (connect_scope): browsing is the owner's own, whatever profile it came from."""
     taken = {a.get('id') for a in config.get('accounts', [])}
     name = next(n for n in ('browser', *(f'browser-{i}' for i in range(2, 100))) if n not in taken)
-    return {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:browser', 'poll_seconds': 15}
+    return {'id': name, 'service': SERVICE, 'transport': TRANSPORT, 'boundary': 'personal:me', 'poll_seconds': 15}
 
 
 def new_code(store, account_id):

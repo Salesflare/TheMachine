@@ -82,7 +82,7 @@ def new_account(config):
     """An Android account for the app's phones, named as the owner's other ids are not needed: 'phone', or 'phone-2'."""
     taken = {a.get('id') for a in config.get('accounts', [])}
     name = next(n for n in ('phone', *(f'phone-{i}' for i in range(2, 100))) if n not in taken)
-    return {'id': name, 'service': 'android', 'transport': TRANSPORT, 'boundary': 'personal:phone', 'poll_seconds': 15}
+    return {'id': name, 'service': 'android', 'transport': TRANSPORT, 'boundary': 'personal:me', 'poll_seconds': 15}
 
 
 def register(store, label, replaces=None, notes=True):

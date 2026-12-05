@@ -196,6 +196,8 @@ class FormTest(unittest.TestCase):
         self.app.store, self.app.config = assistant.Store(str(Path(self.temp.name) / 'status.sqlite')), config
         status = self.act('status', {'full': True})
         self.assertEqual(status['work_labels']['work:Moreaudesign'], 'Work')  # what the cards read
+        self.assertEqual(next(c for c in status['connectors'] if c['id'] == 'c')['scope_options'],  # and their pickers
+                         [['work:Moreaudesign', 'Work'], ['work:Initech Corp', 'Work · Initech Corp'], ['personal:me', 'Personal']])
         self.assertEqual({a['id']: a.get('name') for a in status['areas']},  # the to-do area picker, the same way
                          {'personal': None, 'work:Initech Corp': 'Initech Corp', 'work:Moreaudesign': 'moreaudesign.io'})
         config['accounts'].append(acct('d', 'lee@globex.dev', 'work:Globex', 'guess'))  # the Graph knows Globex Corporation

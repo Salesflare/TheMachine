@@ -394,9 +394,9 @@ if args[:2] == ["pairing", "list"]:
         work = onboarding.new_account({'accounts': []}, 'whatsapp', ui=Picked(answers=['Acme']))
         self.assertEqual((work['boundary'], work['boundary_by']), ('work:Acme', 'owner'))
         personal = onboarding.new_account({'accounts': []}, 'whatsapp', ui=Picked(answers=['personal']))
-        self.assertEqual((personal['boundary'], personal['boundary_by']), ('personal:whatsapp', 'owner'))
+        self.assertEqual((personal['boundary'], personal['boundary_by']), ('personal:me', 'owner'))  # the plain Personal
         unasked = onboarding.new_account({'accounts': []}, 'whatsapp', ui=FakeUI())  # nobody picked: the example's, a guess
-        self.assertEqual(unasked['boundary'], 'personal:whatsapp')
+        self.assertEqual(unasked['boundary'], 'personal:me')
         self.assertNotIn('boundary_by', unasked)
 
     def test_work_or_personal_nobody_answered_is_marked_a_guess(self):

@@ -167,7 +167,7 @@ class Setup(unittest.TestCase):
         ui = UI(How='folder', **{'Vault folder': str(self.root), 'leave out': 'Private, Projects/Old'})
         made = onboarding.connect(self.config_path, 'obsidian', ui)
         self.assertEqual((made['transport'], made['path'], made['skip'], made['boundary']),
-                         (local.FOLDER, str(self.root.resolve()), ['Private', 'Projects/Old'], 'personal:obsidian'))
+                         (local.FOLDER, str(self.root.resolve()), ['Private', 'Projects/Old'], 'personal:me'))
         self.assertTrue(any('advises against two syncs' in line for line in ui.lines))
         with self.assertRaises(onboarding.SetupError):  # the same folder twice
             onboarding.connect(self.config_path, 'obsidian', UI(How='folder', **{'Vault folder': str(self.root)}))

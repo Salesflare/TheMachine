@@ -540,12 +540,11 @@ const docsConnect=c=>/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected
 function reconnectButton(c,label=docsConnect(c)){return c.hosted_signin&&state.manage_url?hostedReconnect(c,label,'browser-link'):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="browser-link" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (work_removal.py); personal ones stay.
-// A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain
+// A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
 const scopeLabel=b=>{b=String(b||'');const named=/^work:./.test(b)&&Object.prototype.hasOwnProperty.call(state.work_labels||{},b)?String(state.work_labels[b]):'';
- return /^owner:/.test(b)?'':named?named.replace(/^Work(?= · |$)/,t('Work')): /^work:./.test(b)?t('Work')+' · '+b.slice(5):b==='work'?t('Work'):b==='personal:me'||b==='personal'?'Personal':/^personal:./.test(b)?t('Personal')+' · '+b.slice(9):b};
-function scopeRow(c){const b=String(c.boundary||'');if(!b||/^owner:/.test(b)||c.service==='gateway')return '';
- const all=[...new Set([...(state.connectors||[]).map(x=>String(x.boundary||'')),b])],cur=b==='personal'?'personal:me':b;
- const opts=[...all.filter(x=>/^work:./.test(x)),...new Set(['personal:me',...all.filter(x=>/^personal:./.test(x))])].map(v=>[v,scopeLabel(v)]).concat([['','Work, another company…']]);
+ return named?named.replace(/^Work(?= · |$)/,t('Work')):/^work:./.test(b)?t('Work')+' · '+b.slice(5):b==='work'?t('Work'):/^personal\b/.test(b)?t('Personal'):''};
+// The options come from the Machine (names.scope_choices): each company, Personal, and a person's own boundary only on its own card
+function scopeRow(c){if(!c.scope_options?.length)return '';const cur=c.scope_current,opts=c.scope_options.concat([['','Work, another company…']]);
  return html`<p class="conn-scope"><label>Work or personal<select data-scope="${c.id}" data-was="${cur}">${opts.map(([v,l])=>html`<option value="${v}"${v===cur?html` selected`:''}>${l}</option>`)}</select></label>${c.boundary_by==='guess'?html` <small class="muted">Guessed. Pick one to be sure.</small>`:''}</p>`}
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-scope]');if(!s)return;let b=s.value;
  if(!b){const name=(prompt('Company name')||'').trim();if(!name){s.value=s.dataset.was;return}b='work:'+name}

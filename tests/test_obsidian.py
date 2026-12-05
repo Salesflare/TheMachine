@@ -102,7 +102,7 @@ class Actions(unittest.TestCase):
         self.assertEqual((made['account'], made['notes']), ('obsidian', 0))
         self.assertEqual(self.connect('Work notes', made['connection'])['account'], 'obsidian')  # the same vault, renamed
         account = ob.app_account(self.app.config)
-        self.assertEqual((account['boundary'], account['display_name']), ('personal:obsidian', 'Work notes'))
+        self.assertEqual((account['boundary'], account['display_name']), ('personal:me', 'Work notes'))
         saved = ob.app_account(json.loads(self.config_path.read_text()))
         self.assertEqual(saved['display_name'], 'Work notes')
         from machine import names
@@ -150,7 +150,7 @@ class Actions(unittest.TestCase):
         self.send(note('A.md', 'a'), done=True)
         other = self.connect('Diary')  # another vault picked: no connection id of its own yet
         self.assertNotEqual(other['connection'], first['connection'])
-        self.assertEqual(ob.app_account(self.app.config)['boundary'], 'personal:obsidian')  # never the old one's area
+        self.assertEqual(ob.app_account(self.app.config)['boundary'], 'personal:me')  # never the old one's area
         self.assertEqual((self.events(), self.known()), ({}, {}))  # the old vault's notes went with it
         for name in ('obsidian_known', 'obsidian_notes'):  # a second computer, or the vault picked before
             with self.assertRaises(OwnerError):

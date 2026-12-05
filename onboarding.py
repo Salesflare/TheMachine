@@ -998,8 +998,10 @@ def boundaries(config, service):
     covered = {a.get('boundary') for a in siblings(config, service)}
     people = {a.get('boundary') for a in config.get('accounts', []) if a.get('service', 'gmail') in ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'slack', 'salesflare')}
     # Boundaries with a mailbox or calendar (a company, a person) first, ones this source does not cover yet before
-    # ones it does, then the busiest.
-    return sorted(dict.fromkeys(known), key=lambda b: (b not in people, b in covered, -known.count(b)))
+    # ones it does, then the busiest. Every personal boundary is one choice, Personal (names.scope_choices): a
+    # source's kind or a family member's calendar is never offered for another account.
+    ordered = sorted(dict.fromkeys(known), key=lambda b: (b not in people, b in covered, -known.count(b)))
+    return list(dict.fromkeys('personal:me' if b.startswith('personal:') else b for b in ordered))
 
 
 def mark(account, ui):
@@ -1036,12 +1038,10 @@ def new_account(config, service, account_id=None, ui=None):
     account.pop('exclude', None)  # example noise rules are not yours
     options = boundaries(config, service)
     if service in ('android', 'whatsapp', 'telegram', 'signal', 'gateway') and not same:
-        # the example's device boundary, unless the owner picked Work or Personal for it (the setup page asks for
-        # WhatsApp): then their pick, marked as theirs, so it never shows as guessed
+        # the example's Personal (personal:me), unless the owner picked Work or Personal for it (the setup page asks
+        # for WhatsApp): then their pick, marked as theirs, so it never shows as guessed
         if service in ('whatsapp', 'telegram', 'signal') and getattr(ui, 'marks', False):
-            picked = ask_boundary(ui, account['boundary'])
-            if not (picked.startswith('personal:') and str(account.get('boundary', '')).startswith('personal:')):
-                account['boundary'] = picked  # Personal keeps the example's personal:whatsapp (personal:telegram)
+            account['boundary'] = ask_boundary(ui, account['boundary'])
             mark(account, ui)
     elif setup_of(service).get('boundary') == 'workspace':
         account['boundary'] = 'work'  # its check names the company after the workspace it connects (work:<name>)
@@ -1066,7 +1066,7 @@ def new_account(config, service, account_id=None, ui=None):
     else:
         kind, _, named = str(account.get('boundary', '')).partition(':')
         named = slug(named)
-        account['id'] = f"{slug(kind) if named in (suffix, service, '') else named}-{suffix}"  # personal-telegram, not telegram-telegram
+        account['id'] = f"{slug(kind) if named in (suffix, service, '', 'me') else named}-{suffix}"  # personal-telegram, not telegram-telegram or me-telegram
     base, number = account['id'], 2
     while account['id'] in taken:
         account['id'], number = f'{base}-{number}', number + 1

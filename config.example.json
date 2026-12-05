@@ -162,7 +162,7 @@
       "transport": "openclaw-feed",
       "node_id": "replace-with-your-openclaw-node-id",
       "reconcile_seconds": 600,
-      "boundary": "personal:phone",
+      "boundary": "personal:me",
       "exclude": [
         {
           "packages": [
@@ -178,7 +178,7 @@
       "transport": "wacli",
       "store": "~/.local/share/wacli",
       "identity_sha256": "sha256-of-your-linked-whatsapp-jid",
-      "boundary": "personal:whatsapp"
+      "boundary": "personal:me"
     },
     {
       "id": "personal-telegram",
@@ -186,7 +186,7 @@
       "transport": "telegram_mirror",
       "store": "~/.local/share/personal-assistant/telegram/personal-telegram",
       "identity_sha256": "sha256-of-your-telegram-user-id",
-      "boundary": "personal:telegram"
+      "boundary": "personal:me"
     },
     {
       "id": "personal-signal",
@@ -194,7 +194,7 @@
       "transport": "signal_mirror",
       "store": "~/.local/share/personal-assistant/signal/personal-signal",
       "identity_sha256": "sha256-of-your-linked-signal-number",
-      "boundary": "personal:signal"
+      "boundary": "personal:me"
     },
     {
       "id": "openclaw-gateway",

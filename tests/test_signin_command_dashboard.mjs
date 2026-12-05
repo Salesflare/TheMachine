@@ -14,6 +14,7 @@ const dashboard=await dashboardPage();
 const command='GOG_KEYRING_BACKEND=file GOG_KEYRING_PASSWORD="$(cat /home/owner/private/keyring-password)" gog auth add owner@example.com --client existing';
 let statusCalls=0,manage=null;const actions=[];
 const connectors=[{id:'work-gmail',service:'gmail',group:'mail',email:'owner@example.com',boundary:'work:Example',boundary_by:'guess',display_name:'owner@example.com',
+ scope_options:[['work:Example','Work · Example'],['personal:me','Personal']],scope_current:'work:Example',
  error:'gmail:google_signin_expired_run_gog_auth_add',retry_at:new Date(Date.now()+3600e3).toISOString(),failures:2,sign_in_command:command,connect_name:'gmail',
  sync_activity:[{at:new Date().toISOString(),status:'failed',error:'gmail:google_signin_expired_run_gog_auth_add'}]}];
 const server=createServer((req,res)=>{

@@ -95,7 +95,7 @@ def new_account(config, vault, transport=TRANSPORT):
     is about (todo_areas). transport: the desktop app's, or a folder on the Machine (obsidian_local)."""
     taken = {a.get('id') for a in config.get('accounts', [])}
     name = next(n for n in ('obsidian', *(f'obsidian-{i}' for i in range(2, 100))) if n not in taken)
-    account = {'id': name, 'service': SERVICE, 'transport': transport, 'boundary': 'personal:obsidian', 'poll_seconds': 3600,
+    account = {'id': name, 'service': SERVICE, 'transport': transport, 'boundary': 'personal:me', 'poll_seconds': 3600,
                'connection': secrets.token_hex(16)}
     if label_of(vault):
         account['display_name'] = label_of(vault)

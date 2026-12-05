@@ -156,6 +156,7 @@ def scope_label(boundary):
     kind, _, name = str(boundary or '').partition(':')
     if kind == 'work' and name:
         return 'Work · ' + name
-    if kind == 'personal':
-        return 'Personal' if name in ('', 'me') else 'Personal · ' + name
+    if kind == 'personal':  # a source's kind (personal:whatsapp) is plain Personal, a person's name stays (names.scope_part)
+        from machine.names import scope_part  # noqa: PLC0415
+        return scope_part(boundary, t=lambda text: text)
     return str(boundary or '')
