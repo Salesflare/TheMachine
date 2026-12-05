@@ -34,6 +34,11 @@ class AheadHoldApp:
             return 0, 'off'
         if not models.included(self.config):
             return per_day, 'cap'
+        return min(per_day, self.included_per_day()), 'included_budget'
+
+    def included_per_day(self):
+        """Drafts a day Included AI's month allows (ahead_budget.included_room): drafts ahead and automated follow-ups
+        together, since both run on its drafts model. 0 while its month is unknown."""
         # Read as last asked (the preparation worker asks, never a save), so a save never waits on the control plane
         budget = getattr(self, 'included_budget_seen', (None, None))[1]
         current = dt.datetime.fromisoformat(now())
@@ -47,7 +52,7 @@ class AheadHoldApp:
                 pending = ahead_budget.drafts_since(db, covered)
                 room = ahead_budget.included_room(budget, ahead_budget.drafts_since(db, month) - pending, pending,
                                                   ahead_budget.idle_days(db, current), current.timestamp())
-        return min(per_day, room), 'included_budget'
+        return room
 
     def included_budget(self):
         """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker

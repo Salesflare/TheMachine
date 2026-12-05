@@ -67,4 +67,4 @@ With no other address, follow-ups move to LinkedIn or WhatsApp when that's allow
 
 The board header says "Follow-ups on, next Thu". A project on the board shows its next follow-up, or that one is ready. The project's page lists what went out, including what was sent automatically.
 
-Follow-ups wait while your Machine is busy or near its usage limit, and catch up later. On a shared board, only the project owner's Machine follows up.
+Follow-ups wait while your Machine is busy or near its usage limit, and catch up later. On Included AI they share the month's room for drafts with to-dos prepared ahead, so they never use it up. On a shared board, only the project owner's Machine follows up.

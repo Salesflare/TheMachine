@@ -415,6 +415,23 @@ class FollowUps(unittest.TestCase):
         self.assertEqual(boards[0]['follow_ups']['next_at'], None)  # both have a to-do out now
         self.assertEqual({p['follow_up']['state'] for p in boards[0]['projects']}, {'open'})
 
+    def test_on_included_ai_follow_ups_keep_to_the_months_room_for_drafts(self):
+        # Included AI paces drafts by what is left of its month (App.included_per_day): follow-ups run on the same drafts
+        # model, so they start only within that room, counted with the drafts ahead started in 24 hours, also with
+        # drafts ahead off
+        self.turn_on()
+        app = self.app(prepare_ahead=False)
+        app.included_per_day = lambda: 0
+        with patch.object(models, 'included', return_value=True):
+            self.assertEqual(app.follow_up_step(), {'drafted': 0, 'waiting': 2})  # no room this month: none drafted
+            app.included_per_day = lambda: 1
+            self.assertEqual(app.follow_up_step()['drafted'], 1)
+            self.assertEqual(app.follow_up_step()['drafted'], 0)  # the one started today took the room
+            self.assertFalse(self.store.ahead_room(1, urgent=True, why='included_budget'))  # nor a draft ahead after it
+        self.assertTrue(self.store.ahead_room(1, urgent=True))  # an own model: follow-ups count apart
+        self.assertEqual(len(self.cards()), 1)
+        self.assertEqual(self.app().follow_up_step()['drafted'], 1)  # an own model: follow-ups' own pacing only
+
     def test_a_project_overrides_its_board(self):
         self.turn_on()
         self.turn_on('project', self.kim, on=False)
