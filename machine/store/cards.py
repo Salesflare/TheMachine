@@ -1041,13 +1041,17 @@ class CardsStore:
                 db.execute(f"UPDATE events SET title=?,body=? WHERE kind='fleet.brief' AND id IN ({','.join('?' * len(ids))})", (title, body, *ids))
             return True
 
-    def attach_flagged_task(self, row, then):
+    def attach_flagged_task(self, row, then, side=None):
         """Tie a flagged task to an open to-do for its Outlook thread, adding the task as evidence. A closed one stays
-        closed: the open task gets a to-do of its own."""
+        closed: the open task gets a to-do of its own. side: the task is in The Machine's own Work or Personal list
+        (task_sync.py), so only a to-do on that side takes it; one on the other side leaves it a to-do of its own."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             card = same_thread_card(db, [row])
             if not card or card['status'] not in todo_states.OPEN:
+                return False
+            if side and (todo_areas.current(card['account_ids'], getattr(self, 'accounts', None) or [], card['area'])
+                         == todo_areas.PERSONAL) != (side == 'personal'):
                 return False
             then(db, card['id'])
             ids = json.loads(card['event_ids'] or '[]')
@@ -1170,6 +1174,8 @@ class CardsStore:
             else:
                 area = todo_areas.check(area, row['account_ids'], accounts, row['area'])
                 ids, pinned = todo_areas.accounts_in(area, accounts), area
+                # a task app holds every area (task_sync.py): it never joins one by its setting
+                ids = [i for i in ids if not any(a['id'] == i and a.get('service') in task_sync.SERVICES for a in accounts)] or ids
                 if not ids:
                     raise OwnerError('Pick one of your areas')
                 resume = (row['prep'] == 'blocked' and not row['error'] and row['move_to'] == area

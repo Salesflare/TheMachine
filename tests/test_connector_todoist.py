@@ -373,6 +373,46 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(self.store.follow_tasks()['closed'], 1)
         self.assertEqual(self.card(other)['status'], 'completed')
 
+    def test_the_work_list_stays_work_among_several_companies_and_a_move_between_lists_moves_its_to_do(self):
+        from machine.store import facts
+        import todo_areas
+        self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'},
+                                       {'id': 'acme', 'service': 'gmail', 'email': 'me@acme.test', 'boundary': 'work:Acme'},
+                                       {'id': 'beta', 'service': 'gmail', 'email': 'me@beta.test', 'boundary': 'work:Beta'}]
+        self.store.accounts = self.config['accounts']
+        self.api.projects += [PROJECTS[3], {'id': 'p-work', 'name': task_sync.PLACES['work'], 'shared': False, 'is_deleted': False, 'is_archived': False}]
+        # its words point to Personal (a Personal mailbox's address): in the Work project, it stays Work
+        self.api.items['t20'] = item('t20', 'Pick up the kids, tell me@home.test', 'p-work', due='2026-12-04')
+        self.sync()
+        self.app.task_sync_step()
+        sid = self.todos()['t20']['id']
+        card = self.card(sid)
+        self.assertLessEqual(set(json.loads(card['account_ids'])), {'acme', 'beta'})
+        self.assertEqual(facts.suggestion_scope(card['account_ids'], self.config['accounts'], card['area']), 'work')
+        from machine.store.decisions import owner_area_open
+        with self.store.connect() as db:  # placement picks among the Work companies only
+            self.assertLessEqual(set(owner_area_open(db, sid) or ()), {'work:Acme', 'work:Beta'})
+        # the owner moves it to The Machine's Personal project: its to-do goes to Personal, once
+        self.api.change('t20', project_id='p-machine', updated_at='2026-12-04T08:10:00.000000Z')
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['moved'], 1)
+        self.assertEqual((json.loads(self.card(sid)['account_ids']), self.card(sid)['area']), (['home'], todo_areas.PERSONAL))
+        self.assertEqual(self.store.follow_tasks()['moved'], 0)
+        # and back to Work: the company it was in before, never Personal
+        self.api.change('t20', project_id='p-work', updated_at='2026-12-04T08:20:00.000000Z')
+        self.sync()
+        self.assertEqual(self.store.follow_tasks()['moved'], 1)
+        self.assertIn(self.card(sid)['area'], ('work:Acme', 'work:Beta'))
+        self.assertEqual(facts.suggestion_scope(self.card(sid)['account_ids'], self.config['accounts'], self.card(sid)['area']), 'work')
+
+    def test_a_work_list_task_with_no_work_connection_never_goes_to_a_personal_one(self):
+        self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'}]
+        self.api.projects.append({'id': 'p-work', 'name': task_sync.PLACES['work'], 'shared': False, 'is_deleted': False, 'is_archived': False})
+        self.api.items['t21'] = item('t21', 'Send the deck', 'p-work', due='2026-12-04')
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(json.loads(self.card(self.todos()['t21']['id'])['account_ids']), [self.account['id']])
+
     def test_a_task_goes_to_work_or_personal_by_what_it_says_or_by_the_list_of_the_machines_it_is_in(self):
         # Todoist holds Work and Personal alike: its own Work setting chooses nothing
         self.account.update(boundary='work:Example', boundary_by='owner')
@@ -870,7 +910,7 @@ class TodoistTests(unittest.TestCase):
         self.other_app(sid, done=True)  # its close read back
         self.assertEqual(self.store.follow_tasks('google_tasks')['closed'], 0)
         self.sync()
-        self.assertEqual(self.store.follow_tasks('todoist'), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0))
+        self.assertEqual(self.store.follow_tasks('todoist'), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked', 'moved'), 0))
         self.assertEqual(self.decisions(sid), ['complete'])  # one decision: no echo, no loop
         self.assertEqual(self.pushes('google_tasks', 'g-tasks'), [])
         self.assertEqual(self.sent('item_close'), [])

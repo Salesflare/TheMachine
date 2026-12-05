@@ -37,7 +37,7 @@ import fleet_learnings
 import fleet_trust as ft
 import graph
 from i18n import t
-from machine import services as service_registry, stamps
+from machine import stamps
 from machine.kinds import of
 import shared_graph_private
 from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
@@ -1711,7 +1711,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             if not a.get('id') or a.get('retired'):
                 continue  # one replaced by a new connection to the same place (it moved its messages there): listed once, as the new one
             kind = self._account_kind(a)
-            personal = str(a.get('boundary') or '').startswith('personal:') or a['id'] not in any_work or a.get('service') in service_registry.of(flag='both')  # a task app: never shared
+            personal = str(a.get('boundary') or '').startswith('personal:') or a['id'] not in any_work
             required = a['id'] in company and kind in require
             # another person's calendar read through the owner's sign-in (calendar_id: theirs) is its own connection,
             # not a second copy of the owner's calendar on that address: it is named for the calendar it reads

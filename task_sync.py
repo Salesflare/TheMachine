@@ -43,12 +43,12 @@ import hashlib
 import json
 import uuid
 
-from machine import todo_states
+from machine import services as service_registry, todo_states
 from timeutil import local_tz, now
 import todo_areas
 
-SERVICES = ('todoist', 'ms_todo', 'google_tasks')
-DISPLAY_NAMES = {'todoist': 'Todoist', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks'}
+SERVICES = service_registry.of(flag='both')  # the task apps: Work and Personal alike (machine/services.py, its one list)
+DISPLAY_NAMES = {s: service_registry.SERVICES[s]['name'] for s in SERVICES}
 IMPORTS = ('ms_todo', 'google_tasks')  # apps whose first sync brings in every open task (migrate_until), not only those that surface
 ORIGINS = ('owner', 'machine')
 RECENT_DAYS = 7     # a task added this recently surfaces, with or without a due date

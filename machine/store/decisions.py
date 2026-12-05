@@ -1193,7 +1193,7 @@ class DecisionsStore:
         A task deleted there ends the tie: a copy The Machine made closes its open to-do as Not needed ("Deleted in
         Todoist", Undo for a day); the owner's own task leaves its to-do as it is. accounts: only these connected
         accounts' ties (a disconnected one's wait). Returns the counts."""
-        stamp, out = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked'), 0)
+        stamp, out, moves = now(), dict.fromkeys(('closed', 'reopened', 'edited', 'unlinked', 'moved'), 0), []
         today = dt.datetime.fromisoformat(stamp).astimezone(local_tz()).date().isoformat()
         with self.connect() as db:
             if not db.execute('SELECT 1 FROM task_links WHERE service=? AND unlinked_at IS NULL LIMIT 1', (service,)).fetchone():
@@ -1265,10 +1265,46 @@ class DecisionsStore:
                                             who=decision_rows.AS_NAMED)
                         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
                         out['edited'] += 1
+                    if 'list' in fields and link['origin'] == 'owner' and meta.get('side') in ('work', 'personal'):
+                        moves.append((sid, meta['side'], link['task_title'], 'task-list:' + mark))
                 task_sync.seen(db, *key, version, list_id=meta.get('project_id') or None, at=stamp)
+        for sid, side, title, decision_id in moves:
+            # the owner moved their own task to The Machine's Work or Personal list: its to-do goes to that side too
+            if self.task_side_move(sid, side, title, decision_id, service):
+                out['moved'] += 1
         if any(out.values()):
             LOG.info('tasks followed service=%s %s', service, ' '.join(f'{k}={v}' for k, v in out.items()))
         return out
+
+    def task_side_move(self, sid, side, title, decision_id, service):
+        """An owner's task moved to The Machine's Work or Personal list (follow_tasks): its open to-do moves to that side
+        (move_card), once per change. Work with several companies, as a New to-do is placed (owner_card_area): the one
+        its title names, the one it was in before, the one most recent to-dos are in, else the first. A task app's own
+        account says nothing (it holds every area)."""
+        accounts = [a for a in getattr(self, 'accounts', None) or [] if a.get('service') not in task_sync.SERVICES]
+        with self.connect() as db:
+            card = db.execute('SELECT status,account_ids,area FROM suggestions WHERE id=?', (sid,)).fetchone()
+            if not card or card['status'] not in todo_states.OPEN:
+                return False
+            now_in = todo_areas.current(card['account_ids'], accounts, card['area'])
+            if now_in is not None and (now_in == todo_areas.PERSONAL) == (side == 'personal'):
+                return False  # already on that side
+            firms = sorted(todo_areas.companies(accounts), key=str.lower)
+            work = [a for a in accounts if todo_areas.area_of_account(a) in firms]
+            before = [todo_areas.current(r['accounts_before'], accounts, r['area_before']) for r in db.execute(
+                'SELECT accounts_before,area_before FROM card_moves WHERE suggestion_id=? ORDER BY created_at DESC,rowid DESC', (sid,))]
+            recent = db.execute('SELECT account_ids,area FROM suggestions ORDER BY created_at DESC LIMIT 500').fetchall() if len(firms) > 1 else []
+        picks = [todo_areas.mentioned(title, accounts), *before, todo_areas.most_used([(r['account_ids'], r['area']) for r in recent], work)]
+        area = todo_areas.PERSONAL if side == 'personal' else next((x for x in picks if x in firms), firms[0] if firms else None)
+        if area is None or not todo_areas.accounts_in(area, accounts):
+            LOG.info('task list move left as it is suggestion=%s side=%s', sid, side)
+            return False
+        try:
+            self.move_card(sid, area, decision_id=decision_id, source=service)
+        except (OwnerError, ValueError) as error:
+            LOG.info('task list move skipped suggestion=%s error=%s', sid, type(error).__name__)
+            return False
+        return True
 
     def close_handled_intercom(self, undo_hours=24):
         """Open to-dos made only from Intercom conversations that Intercom shows handled since the to-do was made close by

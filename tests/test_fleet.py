@@ -554,6 +554,20 @@ class Fleet(unittest.TestCase):
                                                       'app_address': None})
         self.assertEqual(fleet.dashboard_address({'dashboard_host': 'a.example', 'dashboard_path': '/assistant/'}), 'https://a.example/assistant/')
 
+    def test_a_task_app_never_reaches_the_directory_or_a_work_share(self):
+        # Work and personal alike (task_sync.py): its address can be a personal one, whatever boundary it was given
+        for service in ('todoist', 'ms_todo', 'google_tasks'):
+            with self.subTest(service=service):
+                tasks = {'id': 'tasks', 'service': service, 'email': 'me@private.example', 'boundary': 'work:Acme'}
+                config = {'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'owner@acme.example', 'boundary': 'work:Acme'}, tasks]}
+                self.assertEqual(fleet.work_accounts(config), ['work'])
+                self.assertEqual(fleet.account_emails(config), ['owner@acme.example'])
+                self.assertEqual(fleet.work_accounts({'accounts': [tasks]}), [])  # also with no other Work connection
+                self.fleet.config = dict(self.fleet.config, accounts=config['accounts'])
+                self.fleet.directory(refresh=True)
+                self.assertNotIn('me@private.example', self.relay.sent('/me')[-1]['emails'])
+                self.assertEqual(fleet.scope_accounts(config, None), ['work'])  # what a teammate's question reads
+
     def test_pairing_trades_the_code_for_a_token_and_says_why_not(self):
         import io
         import urllib.error

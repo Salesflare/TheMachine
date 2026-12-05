@@ -208,6 +208,28 @@ class GoogleTasks(unittest.TestCase):
         self.assertNotIn('mail_thread', self.meta('other-task'))  # another address's mailbox is never tied
         self.assertEqual(self.meta('other-task')['source_url'], other['link'])
 
+    def test_a_personal_list_task_never_joins_a_work_todo_on_its_thread(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.org', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [GMAIL, work]
+        self.store.commit_page('gmail-1', None, [{'account_id': 'gmail-1', 'kind': 'gmail.message', 'source_id': '18c2f0a1b2c3d4e5',
+                                                  'title': 'Lease', 'body': 'Please sign the lease', 'occurred_at': NOW,
+                                                  'metadata': {'thread_id': '18c2f0a1b2c3d4e5'}, 'deleted': False}])
+        with self.store.connect() as db:
+            eid = db.execute("SELECT id FROM events WHERE source_id='18c2f0a1b2c3d4e5'").fetchone()[0]
+        sid = self.store.owner_card('Sign the office lease', 'gmail-1', attach=[eid])['id']
+        self.store.move_card(sid, 'work:Example', decision_id='move-1')  # the owner moved it to Work
+        self.sync()
+        self.lists['P'] = {'title': task_sync.PLACES['personal'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'personal_list_id': 'P'}, [])
+        link = {'type': 'email', 'description': 'Lease', 'link': 'https://mail.google.com/mail/#all/18c2f0a1b2c3d4e5'}
+        self.put('P', task('mail-task', title='Sign the lease', links=[link]))  # in The Machine's Personal list
+        self.sync()
+        self.app.task_sync_step()
+        mine = self.card('mail-task')
+        self.assertNotEqual(mine['id'], sid)  # a to-do of its own
+        self.assertEqual(facts.suggestion_scope(mine['account_ids'], self.config['accounts'], mine['area']), 'personal')
+        self.assertEqual(self.card_by_id(sid)['account_ids'], json.dumps(['work-mail']))  # the Work one keeps its evidence
+
     # ------------------------------------------------------------------------------------------------- going out
 
     def test_a_new_todo_makes_the_machine_list_once_with_a_link_and_no_message_text(self):

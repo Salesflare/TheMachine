@@ -87,13 +87,15 @@ class TaskSyncApp:
         attach = [row['id']]
         # A task app holds Work and Personal alike: New to-do's area rules place each task by what it says, among the
         # owner's other connections. One in The Machine's own Work or Personal list (side) stays on that side.
-        side = meta.get('side')
+        side = meta.get('side')  # 'work', 'personal', or None: in none of The Machine's own lists
         fits = lambda a: not side or (todo_areas.area_of_account(a) == todo_areas.PERSONAL) == (side == 'personal')
+        # the one pool it may go to: the owner's other connections in an area, on its list's side (several companies
+        # for a Work one: placement picks among them only)
         pool = [a for a in all_accounts if a['id'] not in apps and todo_areas.area_of_account(a) and fits(a)]
         mail = (meta.get('mail_thread') or {}).get('account')  # a Google Tasks task made from a Gmail message
         area = None
-        if mail and any(a['id'] == mail and fits(a) for a in all_accounts):
-            if self.store.attach_flagged_task(row, tie):
+        if mail and any(a['id'] == mail for a in pool):
+            if self.store.attach_flagged_task(row, tie, side=side):
                 return 'attached'
             account, area_open = mail, []
             with self.store.connect() as db:
@@ -101,17 +103,18 @@ class TaskSyncApp:
                                       (mail, meta['mail_thread']['message'])).fetchone()
             if original:
                 attach.insert(0, original['id'])
-        elif side == 'personal' and not pool:  # Personal, and no other connection is: the list says it
-            account, area_open, area = account_id, [], todo_areas.PERSONAL
-        else:
-            others = [a for a in all_accounts if a['id'] not in apps]
+        elif pool:
             with self.store.connect() as db:
-                account, area_open = owner_card_area(db, pool or others or all_accounts, text=title)
-        area = area or (None if area_open else next((todo_areas.area_of_account(a) for a in all_accounts if a['id'] == account), None))
+                account, area_open = owner_card_area(db, pool, text=title)
+        else:
+            # Nothing on its side (or no connection but task apps): Personal when its list says so; else it stays on the
+            # task app's own account, never moved to the other side, and the review places one in no list
+            account, area_open, area = account_id, [], todo_areas.PERSONAL if side == 'personal' else None
+        area = area or (None if area_open else next((todo_areas.area_of_account(a) for a in pool if a['id'] == account), None))
         # placed, as a move is: the task app's own account (its evidence) never pulls it to that account's setting; one
         # still to be placed keeps only the account it was made on, so the review places it by what it links to
         ids = ([i for i in todo_areas.placed(area, all_accounts) if i not in apps] if area else []) or [account]
-        self.store.owner_card(title, account, work=bool(area) and area != todo_areas.PERSONAL, due=day, due_at=at, attach=attach,
+        self.store.owner_card(title, account, work=side == 'work' or bool(area) and area != todo_areas.PERSONAL, due=day, due_at=at, attach=attach,
                               area_open=area_open, title_kept=True, then=tie, placed=(ids, area))
         return 'made'
 

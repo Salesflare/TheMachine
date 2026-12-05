@@ -19,7 +19,7 @@ Its title stays yours, and so does its due date. The Machine fills in the rest, 
 
 Shared projects stay out, and so do tasks someone else added or assigned to you.
 
-Todoist holds Work and Personal alike, so each task goes to Work or Personal by what it's about, like a to-do you add. A task you put in **Work - The Machine** or **Personal - The Machine** goes to that side.
+Todoist holds Work and Personal alike, so each task goes to Work or Personal by what it's about, like a to-do you add. A task you put in **Work - The Machine** or **Personal - The Machine** goes to that side. Move it to the other one and its to-do moves too. Todoist is never shared with a Work Fleet.
 
 ## Done on either side
 
