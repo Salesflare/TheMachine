@@ -8,8 +8,8 @@ or removing Google Tasks, leaves Gmail and Calendar as they are.
 
 What comes in (an updatedMin cursor per list; Google Tasks lists are always the owner's own):
 - All open tasks on first sync (migrate_until), then tasks that surface (task_sync.surfaces); completed tasks from the
-  last 30 days as context only. In The Machine's own lists, only its tracked copies are followed (never brought in
-  as owner tasks). A task made from a Gmail message ties to its mail thread, joining only an open to-do.
+  last 30 days as context only. A task the owner puts in The Machine's own Work or Personal list is theirs, on that
+  side; its copies there are never brought in as owner tasks. A task made from a Gmail message ties to its mail thread, joining only an open to-do.
 
 What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
 - One copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in a "Personal - The Machine" or "Work -
@@ -147,9 +147,9 @@ class Source:
         return None, None
 
 
-def event_of(source, item, lid, key, before, now, copy=False):
+def event_of(source, item, lid, key, before, now, copy=False, side=None):
     """Keep only the task's title as its owner's words; its notes stay sealed evidence. copy: one The Machine made
-    (never brought in as the owner's)."""
+    (never brought in as the owner's). side: the owner's own task in The Machine's Work or Personal list."""
     status = item.get('status')
     if status not in ('needsAction', 'completed'):
         raise source.helpers.SourceError('google_tasks_invalid_page')
@@ -166,7 +166,7 @@ def event_of(source, item, lid, key, before, now, copy=False):
             'added_at': before.get('added_at') or changed.isoformat(), 'status': status, 'done': done, 'recurring': False,
             'completions': 0, 'due': due if re.fullmatch(r'\d{4}-\d{2}-\d{2}', due) else None,
             'source_url': url or (view if view.startswith('https://tasks.google.com/') else 'https://tasks.google.com/'),
-            **({'mail_thread': thread} if thread else {}), **({'machine': True} if copy else {})}
+            **({'mail_thread': thread} if thread else {}), **({'machine': True} if copy else {'side': side} if side else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': (completed if done and completed else changed).isoformat(),
             'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Google Tasks task',
@@ -210,16 +210,11 @@ def read_page(source, lid, info, since, round_, known, links, refs, now, settled
             key, copy = marker, links[marker].get('origin') == 'machine'
         elif marker:
             continue  # an unknown or unlinked Machine marker: never adopted as an owner task
-        elif info.get('machine'):
-            key = refs.get((lid, remote))
-            if not key or (links.get(key) or {}).get('origin') != 'machine':
-                continue  # in The Machine's own list, only tracked copies
-            copy = True
-        else:
+        else:  # one the owner put in The Machine's own list is theirs, on that list's side (adopt_task)
             key = refs.get((lid, remote), remote)
             copy = (links.get(key) or {}).get('origin') == 'machine'
         before = known.get(key) or {}
-        event = event_of(source, item, lid, key, before, now, copy=copy)
+        event = event_of(source, item, lid, key, before, now, copy=copy, side=info.get('machine'))
         if event:
             refs.pop((before.get('project_id'), before.get('remote_id')), None)
             refs[lid, remote], known[key] = key, event['metadata']

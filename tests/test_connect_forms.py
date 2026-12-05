@@ -59,6 +59,7 @@ class FormTest(unittest.TestCase):
         self.assertEqual(forms['github']['ask'], [])  # its login is read from gh once signed in
         self.assertTrue(forms['whatsapp']['personal'] and forms['whatsapp']['ask'][0][0] == 'phone')
         self.assertFalse(forms['intercom']['scope'] or forms['gateway']['scope'] or forms['android']['scope'])
+        self.assertFalse(forms['todoist']['scope'])  # a task app holds Work and Personal alike: no question
         self.assertEqual(forms['rss']['company'], 'Acme')  # Work prefilled with the company the owner already has
         for name, form in forms.items():
             self.assertNotRegex(form['note'] or '', r'\bopenclaw\b|gh auth|assistant connect|wacli', name)

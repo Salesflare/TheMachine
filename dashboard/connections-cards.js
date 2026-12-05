@@ -293,7 +293,7 @@ const SIGNIN_COPY={intercom:{many:1,label:'Intercom',about:'Reads your conversat
 // a reconnect for a personal Microsoft account (Outlook.com) has no admin to ask: no link then
 const msAdmin=s=>{const path={microsoft:'',microsoft_teams:'/teams',microsoft_todo:'/todo'}[s.provider];if(path==null||s.personal)return '';const link='https://themachine.computer/m365-admin-consent'+path;return html`<div class="connect-admin"><p>Need your admin’s approval? Send them this link.</p><div class="connect-admin-link"><a href="${link}" target="_blank" rel="noopener" translate="no">${link.slice(8)}</a><button type="button" data-copy-link="${link}">Copy link</button></div></div>`};
 const signinOf=(x,state,command)=>{if(x.browser_ext&&!command)return {source:x.name,provider:'browser',label:x.label,browserExt:1,state};if(x.phone_app&&!command)return {source:x.name,provider:'android',label:x.label,phoneApp:true,state};const hosted=!!(connectList?.manage_url&&x.hosted_signin),p=hosted?x.hosted_signin:x.signin===true?x.service:x.signin;
- return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
+ return {source:x.name,provider:p,label:SIGNIN_COPY[p]?.label||x.label,own:!x.broker,hosted,another:!!x.connected,state,...(x.both?{both:1}:{}),...(command?{command}:{}),...(!hosted&&x.signin_off?{off:true}:{})}};
 // A hosted Machine: Work or Personal here, then Sign in goes to the provider in this tab and comes back to this form.
 // Pasting a key or token stays on the account page's tile: #source-<provider>, or one of these.
 const HOSTED_TILE={google:'#google',microsoft:'#microsoft'};
@@ -306,7 +306,7 @@ const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-q
 // The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
 // The Machine app's own pages (notifications, calls) the same in theirs (connections-phone-app.js, 'phoneapp')
 const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs()}),'');
-function hostedSigninBody(s,copy,back){const scope=NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
+function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;
  if(s.state==='code'&&GITHUB_DEVICE.test(s.url||''))return connectCodeHTML({code:s.code,url:s.url});
@@ -327,7 +327,7 @@ function hostedSigninBody(s,copy,back){const scope=NO_SCOPE_SIGNIN.includes(s.pr
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
 function hostedSigninGo(s,way){const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
- if(!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
+ if(!s.both&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
  if(SIGNIN_COPY[s.provider]?.many&&s.another)add('another','1');
  // Reconnect on its card: that address
  if(s.email)add('email',s.email);
@@ -545,7 +545,7 @@ function reconnectButton(c,label=docsConnect(c)){return c.hosted_signin&&state.m
 const scopeLabel=b=>{b=String(b||'');const named=/^work:./.test(b)&&Object.prototype.hasOwnProperty.call(state.work_labels||{},b)?String(state.work_labels[b]):'';
  return named?named.replace(/^Work(?= · |$)/,t('Work')):/^work:./.test(b)?t('Work')+' · '+b.slice(5):b==='work'?t('Work'):/^personal\b/.test(b)?t('Personal'):''};
 // The options come from the Machine (names.scope_choices): each company, Personal, and a person's own boundary only on its own card
-function scopeRow(c){if(!c.scope_options?.length)return '';const cur=c.scope_current,opts=c.scope_options.concat([['','Work, another company…']]);
+function scopeRow(c){if(c.both)return html`<p class="conn-scope">Each task goes to Work or Personal by what it’s about.</p>`;if(!c.scope_options?.length)return '';const cur=c.scope_current,opts=c.scope_options.concat([['','Work, another company…']]);
  return html`<p class="conn-scope"><label>Work or personal<select data-scope="${c.id}" data-was="${cur}">${opts.map(([v,l])=>html`<option value="${v}"${v===cur?html` selected`:''}>${l}</option>`)}</select></label>${c.boundary_by==='guess'?html` <small class="muted">Guessed. Pick one to be sure.</small>`:''}</p>`}
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-scope]');if(!s)return;let b=s.value;
  if(!b){const name=(prompt('Company name')||'').trim();if(!name){s.value=s.dataset.was;return}b='work:'+name}

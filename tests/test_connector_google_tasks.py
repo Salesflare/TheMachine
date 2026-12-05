@@ -19,6 +19,8 @@ from pinned import pinned
 import sources
 from test_connectors import Response
 import task_sync
+import todo_areas
+from machine.store import facts
 
 NOW = '2026-12-04T09:00:00+00:00'
 EMAIL = 'owner@example.test'
@@ -206,6 +208,28 @@ class GoogleTasks(unittest.TestCase):
         self.assertNotIn('mail_thread', self.meta('other-task'))  # another address's mailbox is never tied
         self.assertEqual(self.meta('other-task')['source_url'], other['link'])
 
+    def test_a_personal_list_task_never_joins_a_work_todo_on_its_thread(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.org', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [GMAIL, work]
+        self.store.commit_page('gmail-1', None, [{'account_id': 'gmail-1', 'kind': 'gmail.message', 'source_id': '18c2f0a1b2c3d4e5',
+                                                  'title': 'Lease', 'body': 'Please sign the lease', 'occurred_at': NOW,
+                                                  'metadata': {'thread_id': '18c2f0a1b2c3d4e5'}, 'deleted': False}])
+        with self.store.connect() as db:
+            eid = db.execute("SELECT id FROM events WHERE source_id='18c2f0a1b2c3d4e5'").fetchone()[0]
+        sid = self.store.owner_card('Sign the office lease', 'gmail-1', attach=[eid])['id']
+        self.store.move_card(sid, 'work:Example', decision_id='move-1')  # the owner moved it to Work
+        self.sync()
+        self.lists['P'] = {'title': task_sync.PLACES['personal'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'personal_list_id': 'P'}, [])
+        link = {'type': 'email', 'description': 'Lease', 'link': 'https://mail.google.com/mail/#all/18c2f0a1b2c3d4e5'}
+        self.put('P', task('mail-task', title='Sign the lease', links=[link]))  # in The Machine's Personal list
+        self.sync()
+        self.app.task_sync_step()
+        mine = self.card('mail-task')
+        self.assertNotEqual(mine['id'], sid)  # a to-do of its own
+        self.assertEqual(facts.suggestion_scope(mine['account_ids'], self.config['accounts'], mine['area']), 'personal')
+        self.assertEqual(self.card_by_id(sid)['account_ids'], json.dumps(['work-mail']))  # the Work one keeps its evidence
+
     # ------------------------------------------------------------------------------------------------- going out
 
     def test_a_new_todo_makes_the_machine_list_once_with_a_link_and_no_message_text(self):
@@ -228,6 +252,56 @@ class GoogleTasks(unittest.TestCase):
         self.new_todo('Second one')
         self.sync()
         self.assertEqual(len(self.writes_of('POST', '/users/@me/lists')), 2)
+
+    def test_a_task_the_owner_puts_in_the_machines_list_takes_its_side_and_a_copy_stays_a_copy(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [GMAIL, work]
+        self.account['boundary'] = 'work:Example'  # set to Work before: it chooses nothing now
+        sid = self.store.owner_card('Book the dentist', 'gmail-1')['id']  # a Personal one: its copy goes to the Personal list
+        self.sync()
+        [key] = list(self.links())
+        self.put('M-1', task('mine', title='Pick up the kids at five'))  # the owner's own, in The Machine's Personal list
+        self.lists['W'] = {'title': task_sync.PLACES['work'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'machine_list_id': 'W'}, [])
+        self.put('W', task('theirs', title='Pick up the kids at five'))  # the same words, in the Work list: Work
+        self.sync()
+        self.app.task_sync_step()
+        self.assertEqual(self.meta('mine')['side'], 'personal')
+        self.assertEqual(json.loads(self.card('mine')['account_ids']), ['gmail-1'])
+        self.assertEqual(json.loads(self.card('theirs')['account_ids']), ['work-mail'])
+        self.assertTrue(self.meta(key)['machine'])  # its own copy, read back: never an owner task, and its to-do stays put
+        self.assertEqual(self.card(key)['id'], sid)
+        self.assertEqual(self.card_by_id(sid)['account_ids'], json.dumps(['gmail-1']))
+
+    def test_the_personal_list_stays_personal_with_only_work_connections_and_the_review_never_reads_the_app_as_an_area(self):
+        work = {'id': 'work-mail', 'service': 'gmail', 'email': 'me@example.test', 'boundary': 'work:Example'}
+        self.config['accounts'][:0] = [work]
+        self.account['boundary'] = 'work:Example'  # its old setting
+        self.sync()
+        self.lists['P'] = {'title': task_sync.PLACES['personal'], 'tasks': {}}
+        self.store.commit_page(self.account['id'], {**self.store.checkpoint(self.account['id']), 'personal_list_id': 'P'}, [])
+        self.put('P', task('mine', title='Renew the passport'))  # The Machine's Personal list
+        self.sync()
+        self.app.task_sync_step()
+        mine = self.card('mine')
+        self.assertEqual(mine['area'], todo_areas.PERSONAL)
+        self.assertEqual(facts.suggestion_scope(mine['account_ids'], self.config['accounts'], mine['area']), 'personal')
+        self.config['accounts'].insert(0, GMAIL)
+        self.put('A', task('loose', title='Look into it'))  # nothing says where: waits to be placed
+        self.sync()
+        self.app.task_sync_step()
+        loose = self.card('loose')
+        self.assertIsNone(loose['area'])
+        self.assertNotIn(self.account['id'], json.loads(loose['account_ids']))
+        # the review links nothing else: the task's own event places nothing
+        with self.store.connect() as db:
+            card = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (loose['id'],)).fetchone())
+            ids = json.loads(card['event_ids'])
+            evidence = [dict(r) for r in db.execute(f"SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+            self.store.fill_owner_card(db, card, 'Look into it', '', ids, [*json.loads(card['account_ids']), self.account['id']], evidence, None, False, None, ids)
+        after = self.card('loose')
+        self.assertIsNone(after['area'])
+        self.assertNotIn(self.account['id'], json.loads(after['account_ids']))
 
     def test_a_renamed_machine_list_is_still_its_own_and_never_renamed_back(self):
         self.new_todo('First one')

@@ -177,16 +177,16 @@ class MicrosoftToDo(unittest.TestCase):
         self.responses['A', ''] = page('A', open_rows[:10], 'a-page', more=True)
         self.change('A', 'a-page', [*open_rows[10:], task('old', status='completed', completedDateTime=old),
                                     task('recent', status='completed', completedDateTime=closed)], 'a')
-        self.change('M', '', [task('stray-in-machine', title='Not a Machine copy')], 'm')
+        self.change('M', '', [task('stray-in-machine', title='Not a Machine copy')], 'm')  # the owner's own, in its list
         with patch.object(ms_todo, 'MAX_PAGES', 1):
             self.assertTrue(self.sync()['more'])
             self.assertEqual(self.app.task_sync_step(), 10)
             self.assertIn('migrate_until', self.store.checkpoint(self.account['id']))
         self.assertFalse(self.sync()['more'])
-        self.assertEqual(self.app.task_sync_step(), len(open_rows) - 10)
+        self.assertEqual(self.app.task_sync_step(), len(open_rows) - 10 + 1)
         self.assertEqual(self.app.task_sync_step(), 0)
-        self.assertIsNone(self.row('stray-in-machine'))
-        self.assertIsNone(self.card('stray-in-machine'))
+        self.assertEqual(json.loads(self.row('stray-in-machine')['metadata'])['side'], 'personal')  # brought in on that list's side
+        self.assertIsNotNone(self.card('stray-in-machine'))
         self.assertIn('migrate_until', self.store.checkpoint(self.account['id']))  # the next read records the import
         self.assertIsNone(self.card('recent'))
         self.assertIsNotNone(self.row('recent'))
@@ -204,14 +204,14 @@ class MicrosoftToDo(unittest.TestCase):
         self.sync()
         saved = self.store.checkpoint(self.account['id'])
         self.assertNotIn('migrate_until', saved)
-        self.assertEqual(saved['ms_todo_import']['count'], len(open_rows))
+        self.assertEqual(saved['ms_todo_import']['count'], len(open_rows) + 1)  # with the one in its list
         self.assertEqual(set(saved['delta_links']), {'A', 'B', 'F', 'M'})
         self.assertEqual(self.app.task_sync_step(), 1)
         self.assertIsNone(self.card('stale'))
         self.assertIsNotNone(self.card('new'))
         with self.store.connect() as db:
             lines = activity_log.page(db, self.config, 'connections')
-        self.assertEqual(sum(line['what'] == f'Brought in {len(open_rows)} to-dos from Microsoft To Do' for line in lines['items']), 1)
+        self.assertEqual(sum(line['what'] == f'Brought in {len(open_rows) + 1} to-dos from Microsoft To Do' for line in lines['items']), 1)
         self.assertEqual({p['scope'] for p in self.broker_calls}, {'User.Read', 'Tasks.ReadWrite'})
 
     def test_first_delta_asks_its_page_size_as_a_preference_since_graph_refuses_top(self):

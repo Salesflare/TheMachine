@@ -57,8 +57,10 @@ GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  #
 _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': None, 'last': False, 'read_now': False, 'signin': None, 'transports': (),
        'video': None, 'video_links': (), 'android': (), 'calls': (),
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
-       # reads for), Obsidian (Personal until its card says Work)
-       'no_scope': False, 'reads': None, 'does': None}
+       # reads for), Obsidian (Personal until its card says Work), a task app
+       'no_scope': False, 'reads': None, 'does': None,
+       # Work and Personal alike, each item placed by what it says (a task app: task_sync.py): its card says so
+       'both': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 SERVICES = {
@@ -108,9 +110,9 @@ SERVICES = {
     'trello': {**_NO, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
     'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
     'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
-    'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist'},
-    'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo'},
-    'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks'},
+    'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist', 'no_scope': True, 'both': True},
+    'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo', 'no_scope': True, 'both': True},
+    'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks', 'no_scope': True, 'both': True},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
     'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion'},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',

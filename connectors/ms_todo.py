@@ -2,8 +2,8 @@
 
 What comes in (delta cursor per owned, unshared list):
 - All open tasks on first sync (migrate_until), then tasks that surface (task_sync.surfaces); completed tasks from the
-  last 30 days as context only. Shared and unowned lists stay out. In The Machine's own list, only its tracked copies
-  are followed (never brought in as owner tasks).
+  last 30 days as context only. Shared and unowned lists stay out. A task the owner puts in The Machine's own Work or
+  Personal list is theirs, on that side; its copies there are never brought in as owner tasks.
 
 What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
 - One copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in an owned, unshared "Personal - The Machine" or "Work -
@@ -202,9 +202,9 @@ def private(info):
     return bool(info) and info.get('owner') is True and info.get('shared') is False
 
 
-def event_of(source, item, lid, list_kind, key, before, now, copy=False):
+def event_of(source, item, lid, list_kind, key, before, now, copy=False, side=None):
     """Keep only the task's title as its owner's words. Pasted descriptions stay in sealed evidence. copy: one The
-    Machine made (never brought in as the owner's)."""
+    Machine made (never brought in as the owner's). side: the owner's own task in The Machine's Work or Personal list."""
     day, due_at = due_of(item)
     completed = moment(item.get('completedDateTime'))
     if completed and completed.tzinfo is None:
@@ -229,7 +229,7 @@ def event_of(source, item, lid, list_kind, key, before, now, copy=False):
             'importance': item.get('importance'), 'categories': item.get('categories') or [],
             'source_url': url or 'https://to-do.office.com/tasks',
             **({'due_at': due_at} if due_at else {}), **({'mail_thread': thread} if thread else {}),
-            **({'machine': True} if copy else {}),
+            **({'machine': True} if copy else {'side': side} if side else {}),
             # notes, a reminder or a file the owner put on a copy: it is never made again elsewhere (write's moves)
             **({'owner_added': True} if copy and (text.strip() or item.get('isReminderOn') or item.get('hasAttachments')) else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
@@ -268,7 +268,6 @@ def read_page(source, lid, list_info, cursor, known, links, refs, round_, now, s
         raise source.helpers.SourceError('ms_todo_invalid_page')
     removed = set(round_['removed'].get(lid) or ())
     events = {}
-    is_machine_list = bool(list_info.get('machine'))
     list_kind = str(list_info.get('kind') or 'none')
     for item in page['value']:
         if not isinstance(item, dict) or not identifier(item.get('id')):
@@ -289,16 +288,11 @@ def read_page(source, lid, list_info, cursor, known, links, refs, round_, now, s
             key, copy = marker, links[marker].get('origin') == 'machine'
         elif marker:
             continue  # unrecognized or unlinked Machine marker: never adopt as an owner task
-        elif is_machine_list:
-            key = refs.get((lid, remote))
-            if not key or (links.get(key) or {}).get('origin') != 'machine':
-                continue  # in The Machine's own list, follow only tracked copies
-            copy = True
-        else:
+        else:  # one the owner put in The Machine's own list is theirs, on that list's side (adopt_task)
             key = refs.get((lid, remote), remote)
             copy = (links.get(key) or {}).get('origin') == 'machine'
         before = known.get(key) or {}
-        event = event_of(source, item, lid, list_kind, key, before, now, copy=copy)
+        event = event_of(source, item, lid, list_kind, key, before, now, copy=copy, side=list_info.get('machine'))
         if event:
             refs.pop((before.get('project_id'), before.get('remote_id')), None)
             refs[lid, remote], known[key] = key, event['metadata']

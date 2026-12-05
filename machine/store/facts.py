@@ -299,6 +299,8 @@ def suggestion_scope(account_ids, accounts, area=None):
     area: the to-do's area column; a to-do pinned Personal (todo_areas.py: its own life, on a work mailbox) is personal."""
     if area == todo_areas.PERSONAL:
         return 'personal'
+    if area == todo_areas.WORK:  # pinned Work with no Work account (todo_areas.current)
+        return 'work'
     ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else (account_ids or [])
     return 'work' if any(a['id'] in ids and a.get('scope', 'work' if a.get('boundary', '').startswith('work:') else 'personal') == 'work' for a in accounts) else 'personal'
 

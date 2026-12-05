@@ -63,7 +63,7 @@ import mail_senders
 import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
-from machine import stamps, todo_states
+from machine import services as service_registry, stamps, todo_states
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
@@ -157,7 +157,7 @@ UNDATED = frozenset({'owner.card'})  # a record the owner made about someone: wh
 # A person's identifiers, one per channel (touches) plus someone added by hand (manual_nodes): the ids Merge takes.
 PERSON_ID = re.compile(r'(?:email|wa|tg|sig|slack|li|x|gh|manual):\S+')
 DECISION_WEIGHT = {'accept': 1.0, 'send': 1.0, 'complete': 1.0, 'other': 0.5, 'reject': -0.5}
-DOC_KINDS, NOTION_KINDS, LINEAR_KINDS = of(service='docs'), of(service='notion'), of(service='linear')  # machine/kinds.py
+DOC_KINDS, NOTION_KINDS, LINEAR_KINDS, TASK_APPS = of(service='docs'), of(service='notion'), of(service='linear'), service_registry.of(flag='both')
 OPEN_CARD = todo_states.OPEN
 # Boards: projects of one kind (partner listings, buyers, onboardings) in stages. Every board ends in this row too.
 STALLED = 'Stalled or declined'
@@ -769,7 +769,7 @@ def thread_key(kind, m):
         return 'cal:' + str(m['recurring_event_id']), True
     if kind in LINEAR_KINDS and m.get('issue_id'):  # everything on one Linear issue
         return 'linear:' + str(m['issue_id']), True
-    if (app := kind.removesuffix('.task')) in ('todoist', 'ms_todo', 'google_tasks') and m.get('task_id'):  # one task-app task (task_sync.SERVICES), as it changed
+    if (app := kind.removesuffix('.task')) in TASK_APPS and m.get('task_id'):  # one task-app task, as it changed
         return app + ':' + str(m['task_id']), True
     if kind in ('docs.comment', 'docs.mention', 'notion.comment', 'notion.mention') and m.get('file_id') and m.get('comment_id'):
         return 'doc:' + str(m['file_id']) + ':' + str(m['comment_id']), True

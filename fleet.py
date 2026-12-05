@@ -275,6 +275,7 @@ SIGNIN_SOURCES = {'intercom', 'google', 'microsoft', 'zoom', 'microsoft_docs', '
 # a dashboard source -> the sign-in that connects it (Google: Gmail and Calendar together; Microsoft: Outlook mail and
 # calendar): each service's `signin` in machine/services.py
 SIGNIN_OF = services.field('signin')
+TASK_APPS = services.of(flag='both')  # task_sync.SERVICES
 SIGNIN_EXPIRES = 30 * 60  # a sign-in started on the dashboard and not finished by then is shown as stopped
 # While a sign-in started on the dashboard waits, this Machine asks the control plane for it this often itself
 # (Fleet.connects_watch), so it lands a moment after consent even while the Fleet's own loop is busy (a Shared Graph
@@ -692,8 +693,9 @@ Relay = NetworkClient  # its name before the rename, for code that still says Re
 def work_accounts(config):
     """The accounts whose people a Fleet may hear about: the work ones (boundary work:...). An install without
     boundaries counts everything but personal ones."""
-    # Browser history (machine/sources/browser_history.py) never goes to a Fleet or the Shared Graph, Work or not
-    accounts = [a for a in config.get('accounts', []) if a.get('service') != 'browser']
+    # Browser history (machine/sources/browser_history.py) never goes to a Fleet or the Shared Graph, Work or not; nor
+    # does a task app (Work and personal alike, task_sync.py): its address and tasks can be personal, whatever its boundary
+    accounts = [a for a in config.get('accounts', []) if a.get('service') != 'browser' and a.get('service') not in TASK_APPS]
     work = [a['id'] for a in accounts if str(a.get('boundary') or '').startswith('work:')]
     return work or [a['id'] for a in accounts if not str(a.get('boundary') or '').startswith('personal:')]
 

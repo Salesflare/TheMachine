@@ -49,6 +49,7 @@ import grant_history
 import kept_lessons
 import portable
 import sources
+import task_sync
 import timeutil
 from machine.store import entities, review_whys
 
@@ -97,7 +98,7 @@ def matching(config, domains=(), companies=()):
     """The accounts to remove: [(account, why)], why 'marked', 'address' or 'boundary'. The owner's own marking comes
     first: one they marked Work for this company goes, one they marked Personal (or another company) stays, whatever
     its address. Unmarked: an account at the company's domains goes; one in the company's boundary goes when it has no
-    address elsewhere (someone's personal Gmail filed under work stays)."""
+    address elsewhere (someone's personal Gmail filed under work stays). A task app goes only by its address."""
     domains = _clean_domains(domains)
     names = {_norm(c) for c in companies or [] if _norm(c)} | {_norm(d.split('.')[0]) for d in domains}
     names.discard('')
@@ -105,12 +106,17 @@ def matching(config, domains=(), companies=()):
     at_company = [a for a in accounts if any(_at(e, domains) for e in _addresses(a))]
     # The company's boundaries: the work ones its addresses are in (not one the owner marked as another company's),
     # and the ones named like it (Acme, Acme HQ)
-    boundaries = {str(a.get('boundary')) for a in at_company if str(a.get('boundary') or '').startswith('work:') and not marked(a)}
+    # (a task app's boundary says nothing: it holds every area, so it never names one)
+    boundaries = {str(a.get('boundary')) for a in at_company if str(a.get('boundary') or '').startswith('work:') and not marked(a)
+                  and a.get('service') not in task_sync.SERVICES}
     boundaries |= {str(a.get('boundary')) for a in accounts if str(a.get('boundary') or '').startswith('work:')
                    and _named(str(a['boundary']).split(':', 1)[1], names)}
     out = []
     for a in accounts:
-        if marked(a):
+        if a.get('service') in task_sync.SERVICES:
+            if a in at_company:  # a task app holds Personal tasks too: it goes only when it is the company's own sign-in
+                out.append((a, 'address'))
+        elif marked(a):
             if str(a.get('boundary') or '') in boundaries:
                 out.append((a, 'marked'))
         elif a in at_company:
@@ -187,9 +193,13 @@ def _leaving(db, account_ids):
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
+    # A task app's task (task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
+    # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data
+    tasks = {r[0] for r in db.execute('SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?))',
+                                      (json.dumps([task_sync.kind_of(s) for s in task_sync.SERVICES]),))} - events
     cards = set()
     for r in db.execute('SELECT id,event_ids,account_ids FROM suggestions'):
-        accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])}
+        accounts, linked = set(map(str, _ids(r['account_ids']))), {_int(i) for i in _ids(r['event_ids'])} - tasks
         if (linked and linked <= events) or (not linked and accounts and accounts <= gone_accounts):
             cards.add(r['id'])  # made only from them; a card that also used a personal source stays
     decisions = set()

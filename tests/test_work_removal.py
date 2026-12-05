@@ -51,6 +51,22 @@ class Matching(unittest.TestCase):
         self.assertEqual({a['id'] for a, _ in work_removal.matching({'accounts': renamed}, ['acme.com'], ['Acme Inc'])}, {'hq', 'hq-slack'})
 
 
+    def test_a_task_app_goes_only_as_the_companys_own_sign_in(self):
+        # it holds Personal tasks too: being set or marked Work for the company is not enough
+        accounts = [dict(a) for a in ACCOUNTS] + [
+            {'id': 'todoist', 'service': 'todoist', 'boundary': 'work:Acme', 'boundary_by': 'owner'},
+            {'id': 'tasks', 'service': 'google_tasks', 'email': 'alex@gmail.com', 'boundary': 'work:Acme'},
+            {'id': 'acme-tasks', 'service': 'ms_todo', 'email': 'alex@acme.com', 'boundary': 'personal:me'}]
+        found = {a['id']: why for a, why in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
+        self.assertEqual(found, {'acme-gmail': 'address', 'acme-calendar': 'address', 'acme-intercom': 'boundary', 'acme-tasks': 'address'})
+        # its old setting names no company: one at Acme set to another company never takes that company's connections
+        accounts += [{'id': 'beta-code', 'service': 'github', 'boundary': 'work:Beta'},
+                     {'id': 'acme-tasks-2', 'service': 'google_tasks', 'email': 'sam@acme.com', 'boundary': 'work:Beta'}]
+        found = {a['id'] for a, _ in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
+        self.assertNotIn('beta-code', found)
+        self.assertIn('acme-tasks-2', found)
+
+
 class Removal(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -118,6 +134,29 @@ class Removal(unittest.TestCase):
         os.utime(folder, (old, old))
         self.assertEqual(work_removal.prune(self.config), 1)
         self.assertFalse(folder.exists())
+
+    def test_a_task_imported_as_a_work_to_do_goes_with_the_companys_data_and_the_task_app_stays(self):
+        import task_sync
+        tasks = {'id': 'todoist', 'service': 'todoist', 'email': 'alex@gmail.com', 'boundary': 'work:Acme'}
+        self.config['accounts'].append(tasks)
+        self.path.write_text(json.dumps(self.config))
+        self.store.commit_page('todoist', None, [{**event('todoist', task_sync.SOURCE + 't1', 'Send Acme the deck'), 'kind': 'todoist.task'},
+                                                 {**event('todoist', task_sync.SOURCE + 't2', 'Book the dentist'), 'kind': 'todoist.task'}])
+        self.store.commit_page('acme-gmail', None, [{**event('acme-gmail', 'owner:w1', 'Send Acme the deck'), 'kind': 'owner.card'}])
+        self.store.commit_page('personal-gmail', None, [{**event('personal-gmail', 'owner:p1', 'Book the dentist'), 'kind': 'owner.card'}])
+        with self.store.connect() as db:
+            ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            task_sync.ensure(db)
+            for card, events, account, external in (('task-work', ['owner:w1', task_sync.SOURCE + 't1'], 'acme-gmail', 't1'),
+                                                    ('task-home', ['owner:p1', task_sync.SOURCE + 't2'], 'personal-gmail', 't2')):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)",
+                           (card, card, card, card, json.dumps([ids[e] for e in events]), json.dumps([account]), NOW))
+                task_sync.link(db, 'todoist', 'todoist', external, card, 'owner')
+        work_removal.remove(self.path, ['acme.com'], ['Acme'], restart=lambda: None, store=self.store)
+        self.assertEqual(self.rows("SELECT id FROM suggestions WHERE id LIKE 'task-%'"), [('task-home',)])  # the Work one went
+        self.assertEqual(self.rows('SELECT suggestion_id FROM task_links ORDER BY 1'), [('task-home',)])
+        self.assertEqual(len(self.rows("SELECT id FROM events WHERE account_id='todoist'")), 2)  # the app's own tasks stay
+        self.assertIn('todoist', [a['id'] for a in json.loads(self.path.read_text())['accounts']])
 
     def kept_files(self):
         """A WhatsApp photo and a file added to a to-do on each side, and the Do it job folders of two to-dos."""

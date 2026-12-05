@@ -2,8 +2,9 @@
 tasks once (task_sync.IMPORTS).
 
 An open task of theirs that surfaces (task_sync.surfaces: due today or lately overdue, or newly added) becomes a to-do
-of theirs, as if they had typed it (Store.owner_card). For those two, New to-do rules pick its area, with the
-connection's area as a fallback. Its title is theirs and stays (title_kept), its due date is the to-do's, the task is
+of theirs, as if they had typed it (Store.owner_card). A task app holds Work and Personal alike, so New to-do rules
+pick each one's area by what it says; one the owner put in The Machine's own Work or Personal list stays on that side
+(its event's side). Its title is theirs and stays (title_kept), its due date is the to-do's, the task is
 evidence, and the next review fills it in like any to-do they add. Only the title is
 their words here: a task's description can hold text pasted from others, so it stays sealed in the task's event, where
 the review reads it as evidence. A task becomes one to-do, ever (task_sync.link; its tie stays also once ended), and
@@ -82,26 +83,39 @@ class TaskSyncApp:
             if not task_sync.link(db, service, account_id, external, sid, 'owner', list_id=meta.get('project_id') or None, remote_version=version):
                 raise OwnerError('That task already has a to-do')  # another pass took it first: this one is undone
 
-        account, area_open, attach = account_id, [], [row['id']]
-        if service in task_sync.IMPORTS:
-            mail = (meta.get('mail_thread') or {}).get('account')
-            if mail and any(a['id'] == mail for a in all_accounts):
-                if self.store.attach_flagged_task(row, tie):
-                    return 'attached'
-                account = mail
-                with self.store.connect() as db:
-                    original = db.execute("SELECT id FROM events WHERE account_id=? AND source_id=? AND kind='gmail.message' AND deleted=0",
-                                          (mail, meta['mail_thread']['message'])).fetchone()
-                if original:
-                    attach.insert(0, original['id'])
-            else:
-                # A list name says nothing about where a task belongs. Use the same area rules as New to-do.
-                with self.store.connect() as db:
-                    picked, area_open = owner_card_area(db, all_accounts, text=title)
-                account = account_id if area_open else picked
-        work = any(a['id'] == account and (todo_areas.area_of_account(a) or '').startswith('work') for a in all_accounts)
-        self.store.owner_card(title, account, work=work, due=day, due_at=at, attach=attach, area_open=area_open,
-                              title_kept=True, then=tie)
+        apps = {a['id'] for a in all_accounts if a.get('service') in task_sync.SERVICES}
+        attach = [row['id']]
+        # A task app holds Work and Personal alike: New to-do's area rules place each task by what it says, among the
+        # owner's other connections. One in The Machine's own Work or Personal list (side) stays on that side.
+        side = meta.get('side')  # 'work', 'personal', or None: in none of The Machine's own lists
+        fits = lambda a: not side or (todo_areas.area_of_account(a) == todo_areas.PERSONAL) == (side == 'personal')
+        # the one pool it may go to: the owner's other connections in an area, on its list's side (several companies
+        # for a Work one: placement picks among them only)
+        pool = [a for a in all_accounts if a['id'] not in apps and todo_areas.area_of_account(a) and fits(a)]
+        mail = (meta.get('mail_thread') or {}).get('account')  # a Google Tasks task made from a Gmail message
+        area = None
+        if mail and any(a['id'] == mail for a in pool):
+            if self.store.attach_flagged_task(row, tie, side=side):
+                return 'attached'
+            account, area_open = mail, []
+            with self.store.connect() as db:
+                original = db.execute("SELECT id FROM events WHERE account_id=? AND source_id=? AND kind='gmail.message' AND deleted=0",
+                                      (mail, meta['mail_thread']['message'])).fetchone()
+            if original:
+                attach.insert(0, original['id'])
+        elif pool:
+            with self.store.connect() as db:
+                account, area_open = owner_card_area(db, pool, text=title)
+        else:
+            # Nothing on its side (or no connection but task apps): pinned to its list's side on the task app's own
+            # account, never moved to the other side; the review places one in no list
+            account, area_open, area = account_id, [], {'personal': todo_areas.PERSONAL, 'work': todo_areas.WORK}.get(side)
+        area = area or (None if area_open else next((todo_areas.area_of_account(a) for a in pool if a['id'] == account), None))
+        # placed, as a move is: the task app's own account (its evidence) never pulls it to that account's setting; one
+        # still to be placed keeps only the account it was made on, so the review places it by what it links to
+        ids = ([i for i in todo_areas.placed(area, all_accounts) if i not in apps] if area else []) or [account]
+        self.store.owner_card(title, account, work=side == 'work' or bool(area) and area != todo_areas.PERSONAL, due=day, due_at=at, attach=attach,
+                              area_open=area_open, title_kept=True, then=tie, placed=(ids, area))
         return 'made'
 
     def task_page(self, service, ids, hand=False):
