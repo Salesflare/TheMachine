@@ -20,8 +20,9 @@ const crm={id:'work-crm',service:'salesflare',email:'owner@acme.example',display
 const mail={id:'work-gmail',service:'gmail',email:'owner@acme.example',boundary:'work:Acme',last_success:ago(0.05),total:40,
  state:JSON.stringify({mode:'incremental',history_id:'991',after:1790966948}),failures_24h:1,last_failure:{at:ago(5),error:'timeout'},
  sync_activity:[{at:ago(0.05),status:'success',signals:3},{at:ago(5),status:'failed',error:'timeout'}]};
-const phone={id:'personal-whatsapp',service:'whatsapp',boundary:'personal:whatsapp',last_success:ago(0.1)};  // linked before boundary_by existed
-const guessed={id:'home-cal',service:'calendar',email:'me@example.com',boundary:'personal:me',boundary_by:'guess',last_success:ago(0.1)};
+const scope={scope_options:[['work:Acme','Work · Acme'],['personal:me','Personal']],scope_current:'personal:me'};  // the menu the Machine sends (names.scope_choices)
+const phone={id:'personal-whatsapp',service:'whatsapp',boundary:'personal:whatsapp',last_success:ago(0.1),...scope};  // linked before boundary_by existed
+const guessed={id:'home-cal',service:'calendar',email:'me@example.com',boundary:'personal:me',boundary_by:'guess',last_success:ago(0.1),...scope};
 const locale=language=>({locale:'en-BE',region:'BE',language,clock:'auto',hour12:false,auto_hour12:false,date_locale:'en-GB',languages:{en:'English',nl:'Nederlands'},saveable:true});
 let connectors=[mail,phone,guessed],away=0,polls=0,language='en';
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://x.invalid');res.setHeader('Content-Type','application/json');

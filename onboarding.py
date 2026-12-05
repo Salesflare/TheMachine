@@ -928,7 +928,7 @@ def slug(text):
 
 
 from work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL, ask_boundary, ask_scope,  # noqa: F401
-                              boundary_label, company_of, guess_boundary, organization_of, scope_label)
+                              boundary_label, company_of, guess_boundary, organization_of, same_boundary, scope_label)
 
 
 def same_signin(config, account):
@@ -998,8 +998,9 @@ def boundaries(config, service):
     covered = {a.get('boundary') for a in siblings(config, service)}
     people = {a.get('boundary') for a in config.get('accounts', []) if a.get('service', 'gmail') in ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'slack', 'salesflare')}
     # Boundaries with a mailbox or calendar (a company, a person) first, ones this source does not cover yet before
-    # ones it does, then the busiest.
-    return sorted(dict.fromkeys(known), key=lambda b: (b not in people, b in covered, -known.count(b)))
+    # ones it does, then the busiest. Every personal boundary is one choice, Personal (names.scope_choices).
+    ordered = sorted(dict.fromkeys(known), key=lambda b: (b not in people, b in covered, -known.count(b)))
+    return list(dict.fromkeys('personal:me' if b.startswith('personal:') else b for b in ordered))
 
 
 def mark(account, ui):
@@ -1036,12 +1037,10 @@ def new_account(config, service, account_id=None, ui=None):
     account.pop('exclude', None)  # example noise rules are not yours
     options = boundaries(config, service)
     if service in ('android', 'whatsapp', 'telegram', 'signal', 'gateway') and not same:
-        # the example's device boundary, unless the owner picked Work or Personal for it (the setup page asks for
-        # WhatsApp): then their pick, marked as theirs, so it never shows as guessed
+        # the example's Personal (personal:me), unless the owner picked Work or Personal for it (the setup page asks
+        # for WhatsApp): then their pick, marked as theirs, so it never shows as guessed
         if service in ('whatsapp', 'telegram', 'signal') and getattr(ui, 'marks', False):
-            picked = ask_boundary(ui, account['boundary'])
-            if not (picked.startswith('personal:') and str(account.get('boundary', '')).startswith('personal:')):
-                account['boundary'] = picked  # Personal keeps the example's personal:whatsapp (personal:telegram)
+            account['boundary'] = ask_boundary(ui, account['boundary'])
             mark(account, ui)
     elif setup_of(service).get('boundary') == 'workspace':
         account['boundary'] = 'work'  # its check names the company after the workspace it connects (work:<name>)
@@ -1066,13 +1065,13 @@ def new_account(config, service, account_id=None, ui=None):
     else:
         kind, _, named = str(account.get('boundary', '')).partition(':')
         named = slug(named)
-        account['id'] = f"{slug(kind) if named in (suffix, service, '') else named}-{suffix}"  # personal-telegram, not telegram-telegram
+        account['id'] = f"{slug(kind) if named in (suffix, service, '', 'me') else named}-{suffix}"  # personal-telegram, not telegram-telegram or me-telegram
     base, number = account['id'], 2
     while account['id'] in taken:
         account['id'], number = f'{base}-{number}', number + 1
     if account.get('email') == PLACEHOLDERS['email']:
         emails = [a['email'] for a in config.get('accounts', []) if a.get('email') and a['email'] != PLACEHOLDERS['email']]
-        nearby = [e for e in emails if any(a.get('email') == e and a.get('boundary') == account.get('boundary') for a in config['accounts'])]
+        nearby = [e for e in emails if any(a.get('email') == e and same_boundary(a.get('boundary'), account.get('boundary')) for a in config['accounts'])]
         if nearby or emails:
             account['email'] = (nearby or emails)[0]
             if 'owner_emails' in account:
@@ -1193,7 +1192,7 @@ def step_google(config, account, ui):
     known = gog_accounts(gog)
     own = account.get('email') if account.get('email') not in (None, '', PLACEHOLDERS['email']) else ''
     used = {str(a.get('email', '')).lower() for a in siblings(config, account.get('service', 'gmail')) if a['id'] != account['id']}
-    nearby = [a['email'] for a in config.get('accounts', []) if a.get('transport') == 'gog' and a.get('boundary') == account.get('boundary')
+    nearby = [a['email'] for a in config.get('accounts', []) if a.get('transport') == 'gog' and same_boundary(a.get('boundary'), account.get('boundary'))
               and a['id'] != account['id'] and a.get('email') not in (None, PLACEHOLDERS['email'])]
     unused = [e for e, _ in known if e.lower() not in used]
     email = own if own and getattr(ui, 'reconnect', False) else \

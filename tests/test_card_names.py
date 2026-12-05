@@ -144,6 +144,69 @@ def page(accounts, labels=None):
     return names.tell_apart(cards, accounts)
 
 
+class ScopePicker(unittest.TestCase):
+    """The Work or personal picker on a card (names.scope_choices) for every kind of connection: each company, then
+    Personal. A personal boundary named after a source (personal:whatsapp, personal:obsidian) or a device is plain
+    Personal, and a family member's own (personal:Robin) shows only on its own card, never as a choice for another."""
+    FAMILY = {'id': 'robin-cal', 'service': 'calendar', 'boundary': 'personal:Robin', 'calendar_id': 'robin@example.net'}
+
+    def test_no_picker_shows_a_source_id_or_a_raw_boundary_suffix(self):
+        kinds = registry()
+        others = [self.FAMILY, {'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme'},
+                  *({'id': f'p-{k}', 'service': k, 'boundary': f'personal:{k}'} for k in kinds),
+                  *({'id': f'd-{d}', 'service': 'android', 'boundary': f'personal:{d}'} for d in names.DEVICE_SCOPES)]
+        raw = set(kinds) | set(names.DEVICE_SCOPES) | {a['id'] for a in others}
+        for service in kinds:
+            for case, account, accounts, _ in fixtures(service):
+                with self.subTest(service=service, case=case):
+                    picker = names.scope_choices(account, [*others, *accounts, account], LABELS, t=lambda s: s)
+                    if service == 'gateway':  # The Machine's own health: no picker
+                        self.assertEqual(picker, {})
+                        continue
+                    labels = [label for _, label in picker['scope_options']]
+                    self.assertEqual(len(labels), len(set(labels)), labels)
+                    self.assertIn(picker['scope_current'], [v for v, _ in picker['scope_options']])
+                    self.assertEqual(sum(label == 'Personal' for label in labels), 1, labels)
+                    for label in labels:
+                        self.assertRegex(label, r'^(Work|Personal)( · |$)')
+                        self.assertFalse(names.words(label) & {w.casefold() for w in raw}, f'{label!r} shows a source id')
+                        self.assertNotIn('Robin', label, 'a family member’s boundary is no choice for another connection')
+                    if account['boundary'].startswith('personal'):
+                        self.assertEqual(picker['scope_current'], 'personal:me')
+
+    def test_a_family_members_calendar_keeps_its_own_boundary_on_its_own_card(self):
+        accounts = [self.FAMILY, {'id': 'obsidian', 'service': 'obsidian', 'boundary': 'personal:obsidian'}]
+        picker = names.scope_choices(self.FAMILY, accounts, {}, t=lambda s: s)
+        self.assertEqual(picker, {'scope_options': [['personal:me', 'Personal'], ['personal:Robin', 'Personal · Robin']],
+                                  'scope_current': 'personal:Robin'})
+        self.assertEqual(names.scope_choices({'id': 'gateway', 'service': 'gateway', 'boundary': 'owner:system'}, accounts), {})
+
+    def test_new_connections_marked_personal_join_plain_personal(self):
+        from machine.sources import browser_history, obsidian, phone_app
+        for module in (browser_history, phone_app):
+            self.assertEqual(module.new_account({'accounts': []})['boundary'], 'personal:me')
+        self.assertEqual(obsidian.new_account({'accounts': []}, 'Notes')['boundary'], 'personal:me')
+        config = {'accounts': [self.FAMILY, {'id': 'o', 'service': 'obsidian', 'boundary': 'personal:obsidian'},
+                               {'id': 'w', 'service': 'gmail', 'email': 'sam@acme.com', 'boundary': 'work:Acme'}]}
+        for service in ('gmail', 'calendar', 'obsidian', 'whatsapp'):
+            self.assertEqual([b for b in onboarding.boundaries(config, service) if b.startswith('personal')], ['personal:me'])
+
+    def test_personal_picked_in_setup_suggests_the_personal_address_also_on_an_older_boundary(self):
+        class Picks:  # the terminal's setup: Personal for the new calendar
+            interactive, marks = True, True
+            def choose(self, prompt, options):
+                return 'personal:me'
+            def ask(self, prompt, default=''):
+                return default
+            def say(self, *_):
+                pass
+        gog = {'service': 'gmail', 'transport': 'gog', 'client': 'default'}
+        config = {'database': '/nonexistent/machine.sqlite', 'credentials': {'gog-password': 'x'}, 'accounts': [{**gog, 'id': 'w', 'email': 'sam@acme.example', 'boundary': 'work:Acme'},
+                               {**gog, 'id': 'h', 'email': 'sam@home.example', 'boundary': 'personal:home'}]}
+        account = onboarding.new_account(config, 'calendar', ui=Picks())
+        self.assertEqual((account['boundary'], account['email']), ('personal:me', 'sam@home.example'))
+
+
 class NeverTheSame(unittest.TestCase):
     def assertApart(self, cards):
         seen = {}

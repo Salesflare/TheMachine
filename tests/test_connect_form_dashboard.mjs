@@ -19,7 +19,8 @@ const RUNS={
  outlook:{session:'s6',state:'running',label:'Outlook',lines:[],question:{id:1,kind:'choose',prompt:'Is this account work or personal?',options:['Personal','Work']}}};
 // Gmail and Outlook: Work or Personal from the address once it is known, no question up front. A guess shows with
 // Change; an address that doesn't say (its own domain) asks the one question, and the answer is the owner's.
-const GMAIL_CARD={id:'work-gmail',service:'gmail',email:'sam@gmail.com',boundary:'personal:me',boundary_by:'guess'};
+const GMAIL_CARD={id:'work-gmail',service:'gmail',email:'sam@gmail.com',boundary:'personal:me',boundary_by:'guess',
+ scope_options:[['personal:me','Personal']],scope_current:'personal:me'};
 let connectors=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');

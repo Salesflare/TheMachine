@@ -185,9 +185,28 @@ def scope_part(boundary, labels=None, t=None):
         label = str((labels or {}).get(boundary) or ('Work · ' + name if name else 'Work'))
         return re.sub(r'^Work(?= · |$)', t('Work'), label)
     if kind == 'personal':
-        plain = not name or name in ('me', 'personal') or name.casefold() in DEVICE_SCOPES or name.casefold() in SERVICES or name.casefold() in TRANSPORT_SERVICES
+        plain = not name or name.casefold() in ('me', 'personal', 'home', 'private', 'mail', 'email') or name.casefold() in DEVICE_SCOPES or name.casefold() in SERVICES or name.casefold() in TRANSPORT_SERVICES
         return t('Personal') if plain else t('Personal') + ' · ' + name
     return ''  # owner:system, The Machine's own health: neither
+
+
+def scope_choices(account, accounts=(), labels=None, t=None):
+    """The Work or personal picker on a connection's card: each of the owner's companies, then Personal. Every personal
+    boundary is Personal there (personal:whatsapp, personal:obsidian are kinds, not choices); a person's own boundary (a
+    family member's calendar, personal:<name>) is offered only on its own card, so it is never a choice for another
+    connection. {} for The Machine's own sources."""
+    t = t or _t()
+    boundary = str((account or {}).get('boundary') or '')
+    if not boundary or boundary.startswith('owner:') or (account or {}).get('service') == 'gateway':
+        return {}
+    works = [str(a.get('boundary')) for a in accounts or () if str(a.get('boundary') or '').startswith('work:') and len(a['boundary']) > 5]
+    works = list(dict.fromkeys(works + ([boundary] if boundary.partition(':')[0] == 'work' else [])))
+    options = [[b, scope_part(b, labels, t)] for b in works] + [['personal:me', t('Personal')]]
+    own = scope_part(boundary, labels, t) if boundary.startswith('personal:') else ''
+    if ' · ' in own:
+        options.append([boundary, own])
+    plain = boundary.partition(':')[0] == 'personal' and ' · ' not in own
+    return {'scope_options': options, 'scope_current': 'personal:me' if plain else boundary}
 
 
 def card_detail(account):

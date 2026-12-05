@@ -1763,7 +1763,7 @@ class WizardTest(unittest.TestCase):
         self.assertEqual([a['id'] for a in config['accounts']], ['work-gmail', 'personal-android', 'personal-whatsapp'])
         self.assertEqual(config['accounts'][0]['client'], 'default')
         self.assertTrue(installer.onboarding.missing(config, config['accounts'][1]))  # assistant connect android picks the phone
-        self.assertEqual(config['accounts'][1]['boundary'], 'personal:phone')
+        self.assertEqual(config['accounts'][1]['boundary'], 'personal:me')  # the plain Personal, as every personal source
         self.assertEqual(config['accounts'][2]['store'], str(home / '.local/share/wacli'))
         self.assertEqual(config['credentials']['gog-password'], str(home / '.local/share/personal-assistant/gog-password'))
         self.assertEqual(config['dashboard_host'], 'box.example-tailnet.ts.net:8443')
