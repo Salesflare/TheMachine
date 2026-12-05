@@ -31,13 +31,14 @@ Obsidian is Personal until you switch it to Work on its card. A note about work 
 
 ## What it can do
 
-Nothing in your vault until you turn on **Can do things** under Obsidian's **Details** in **Connections**. It is off at first, and only there for a vault the desktop app reads: through Obsidian Sync or a folder, your Machine only reads.
+Nothing in your vault until you turn on **Can do things** under Obsidian's **Details** in **Connections**. It is off at first.
 
 With it on, a to-do can come with a change to one of its own notes, such as ticking off a task, or with a new note. Each one waits for your OK. You see the whole new note, or each changed line before and after.
 
 - A new note goes in a folder called **The Machine** in your vault, never over a note that is there.
 - A change goes in only if the note is still as it was when you approved it. If you changed it since, nothing is written and the to-do says so.
-- The desktop app writes it, the next time it looks at your vault. It never deletes a note.
+- Whatever reads your vault writes it, the next time it looks: the desktop app, or your Machine for a folder or Obsidian Sync. It never deletes a note.
+- Through Obsidian Sync, your Machine sends the change up to your vault. A sync your Machine set up starts sending once you approve the first write. A sync you set up yourself must upload too (bidirectional): one that only downloads gets no writes.
 
 A note over 40,000 characters can't be changed this way.
 

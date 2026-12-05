@@ -23,11 +23,6 @@ DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply t
 OPT_IN = ('obsidian',)  # Can do things is off until the owner turns it on (its vault's notes, written after their OK)
 
 
-def opt_in(account):
-    """An OPT_IN connection that can write: an Obsidian vault the desktop app reads (a folder or Sync vault only reads)."""
-    return account.get('service') in OPT_IN and account.get('transport', 'obsidian-desktop') == 'obsidian-desktop'
-
-
 def can_act(account):
     """Whether this kind of connection can do things at all (switch or not): send mail, reply in a chat, change a
     calendar, or work with docs. Never one a Fleet shares."""
@@ -37,7 +32,7 @@ def can_act(account):
         return False
     service = account.get('service', 'gmail')
     return bool(next_actions.mail_account(account) or calendar_writes.writable(account) or service in REPLY_SERVICES
-                or service in DOC_SERVICES or opt_in(account) or service == 'linear' or service in task_sync.SERVICES
+                or service in DOC_SERVICES or service in OPT_IN or service == 'linear' or service in task_sync.SERVICES
                 or service == 'intercom' and next_actions.intercom_replies_on(account))
 
 
