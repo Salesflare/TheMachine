@@ -234,7 +234,8 @@ def ob_cli(config, ui=None, install=True):
 def ob_home():
     """Obsidian Headless's own store (its sign-in, and per vault sync/<id>/config.json and state.db), as ob finds it."""
     if sys.platform.startswith('linux'):
-        return Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'obsidian-headless'
+        xdg = os.environ.get('XDG_CONFIG_HOME')
+        return Path(xdg) / 'obsidian-headless' if xdg else Path.home() / '.config/obsidian-headless'
     return Path.home() / '.obsidian-headless'
 
 
