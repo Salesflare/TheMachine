@@ -169,6 +169,11 @@ class CardChatApp:
             catalog = self.chat_catalog = chat_model.Catalog()
         return catalog.refresh(self.config, owner=owner) if read else catalog.models
 
+    def turn_levels(self, ref):
+        """The thinking levels the last reading of the model list gives this model ref; [] when it doesn't say (no
+        reading yet, or the model isn't listed). The Gateway refuses a level not among them."""
+        return next((m.get('levels') or [] for m in self.chat_models(read=False) or [] if m.get('ref') == ref), [])
+
     def chat_model_view(self):
         """Settings, Model and the chat pill: the models the sign-in offers, with their thinking levels, and the default
         for chats (chat_model.view). The list is the last reading; none yet reads `known: False`."""

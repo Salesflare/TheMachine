@@ -563,13 +563,7 @@ class SearchAskApp:
         import chat_model
         swap = background_model(self.config)
         model = '/'.join(swap) if swap else None
-        try:
-            models = self.chat_models(read=False)
-        except (OSError, ValueError):
-            models = None
-        ref = model or chat_model.resolve(self.config, models)['model']
-        entry = next((m for m in models or [] if m.get('ref') == ref), None)
-        return model, chat_model.nearest('low', (entry or {}).get('levels') or [])
+        return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
     def search_ask(self, question, area=None, plan=None, before=None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
