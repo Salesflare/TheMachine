@@ -38,6 +38,10 @@ FILE_MAX, PATH_MAX, DEPTH_MAX, STILL = 1_000_000, obsidian.PATH_MAX, 32, 120  # 
 READ_MAX = 400  # notes a read sends (each at most TEXT_MAX characters): the rest in the next read
 READ_SECONDS = 300
 WAY = 'How should your Machine read your vault'  # setup's question; + Add's page answers it (connect_form)
+# Obsidian Sync: one `ob sync` and a read each minute, run by the collector (machine/app/sync.py): it starts with the
+# Machine, backs off after a failure, keeps each failure on the card and in the error feed, and is one thread per
+# connection, so never two syncs (ob's own lock refuses a second one too)
+SYNC_SECONDS = 60
 OB_TIMEOUT = 1800  # one `ob sync`: a big vault's first download
 SKIP_MAX = 100
 _HASHES = {}  # (account, folder) -> {path: (mtime_ms, size, hash)}: a note that didn't change is never read again
@@ -237,6 +241,66 @@ def existing(config, path):
         return None
 
 
+def local_setups(config):
+    """{vault id: folder} of every Obsidian Headless setup on this computer (`ob sync-list-local`: ob's own store, the
+    owner's own syncs too). Raises when ob can't say: a new setup never goes ahead unchecked."""
+    code, out = ob(config, 'sync-list-local', '--json')
+    try:
+        vaults = json.loads(out[out.index('{'):]).get('vaults') if code == 0 else None
+    except ValueError:
+        vaults = None
+    if not isinstance(vaults, list):
+        raise RuntimeError('Obsidian Headless couldn’t list the syncs on this computer')
+    return {str(v['id']): Path(str(v['path'])).expanduser() for v in vaults if isinstance(v, dict) and v.get('id') and v.get('path')}
+
+
+def running_syncs(path, proc=Path('/proc')):
+    """[(pid, its user systemd unit or None)] of the `ob sync` processes for this folder, this Machine's own left out
+    (Linux: /proc; elsewhere none are seen, and ob's own lock still refuses a second sync)."""
+    own, want, found = _unit(proc / str(os.getpid())), str(Path(path).resolve()), []
+    for entry in proc.glob('[0-9]*'):
+        try:
+            args = [a.decode('utf-8', 'replace') for a in (entry / 'cmdline').read_bytes().split(b'\0') if a]
+            if 'sync' not in args or not any(a == 'ob' or a.endswith(('/ob', 'obsidian-headless/cli.js')) for a in args):
+                continue
+            at = args.index('--path') + 1 if '--path' in args else 0
+            cwd = Path(os.readlink(entry / 'cwd'))  # ob's own default folder, and where a relative --path starts
+            if str((cwd / args[at] if 0 < at < len(args) else cwd).resolve()) != want:
+                continue
+        except (OSError, ValueError):
+            continue
+        unit = _unit(entry)
+        if not (own and unit == own):
+            found.append((int(entry.name), unit))
+    return found
+
+
+def _unit(entry):
+    """The user systemd service a process runs in (from its cgroup), or None."""
+    try:
+        match = re.search(r'/user@\d+\.service/(?:[^/\n]+\.slice/)*([\w@.\\-]+\.service)$', (entry / 'cgroup').read_text().strip(), re.M)
+    except OSError:
+        return None
+    return match[1] if match else None
+
+
+def take_over(ui, path):
+    """A folder that syncs already: the Machine takes that setup over as it is (its folder, mode and sync state, so its
+    first sync is the one the old sync would have run next), and the old sync ends first, never two on one folder. A
+    user systemd service is stopped and turned off with the owner's yes, so it doesn't start again with the computer;
+    any other (a terminal) the owner stops, and setup waits for that."""
+    ui.say('This folder already syncs with Obsidian Headless: your Machine takes over that sync, its settings as they are.')
+    for _, unit in running_syncs(path):
+        if not unit:
+            raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
+        ui.say(f'  {unit} syncs this folder now.')
+        if not ui.yes('Stop and turn off that sync, so only your Machine syncs this folder?', True):
+            raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
+        subprocess.run(['systemctl', '--user', 'disable', '--now', unit], capture_output=True, text=True, timeout=60)
+    if running_syncs(path):
+        raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
+
+
 def unlink(config, account):
     """Disconnected: the vault unlinked from Obsidian Headless (its keys go from ob's store; the files stay), and a folder
     the Machine made for it (a hosted Machine's) removed after that. Never raises: the notes are gone already."""
@@ -286,7 +350,7 @@ def connect(config_path, ui, account_id=None, restart=True):
     except RuntimeError as error:
         raise onboarding.SetupError(str(error), 'try again, or connect it from The Machine desktop app') from None
     path, vault = found[:2]
-    account = {**obsidian.new_account(config, vault, SYNC if way == 'sync' else FOLDER), 'poll_seconds': READ_SECONDS, 'path': str(path),
+    account = {**obsidian.new_account(config, vault, SYNC if way == 'sync' else FOLDER), 'poll_seconds': SYNC_SECONDS if way == 'sync' else READ_SECONDS, 'path': str(path),
                **found[2]}
     skip = left_out(ui.ask('Folders to leave out, comma-separated (optional)', ''))
     if skip:
@@ -309,23 +373,35 @@ def folder_setup(config, ui):
 
 def taken(config, path):
     """A folder another Obsidian connection reads already: refused (disconnect that one first)."""
-    if any(a.get('service') == obsidian.SERVICE and a.get('path') and folder_of(a).resolve() == path.resolve() for a in config.get('accounts', [])):
+    if connected(config, path):
         raise RuntimeError('That folder is connected already')
+
+
+def connected(config, path):
+    return any(a.get('service') == obsidian.SERVICE and a.get('path') and folder_of(a).resolve() == path.resolve() for a in config.get('accounts', []))
 
 
 def sync_setup(config, ui, hosted):
     """(folder, vault name, more for the account). A folder that syncs already with another `ob` setup is taken as it
     is, its mode too (the owner stops the other sync); else a sign-in when ob has none, the vault, and its pull-only setup
-    in an empty folder (pull-only replaces what differs from the vault)."""
+    in an empty folder (pull-only replaces what differs from the vault). ob keeps one setup per vault, so a vault set up
+    here already is only ever taken over in its own folder: a second sync-setup would rewrite the first one's folder and
+    mode and share its sync state, and that sync then deletes in the vault what its folder lacks."""
     ob_cli(config, ui)
-    path = None if hosted else Path(ui.ask('Vault folder on this computer (a new one, or one your own Obsidian Headless sync uses)', '~/Obsidian')).expanduser()
-    if path is not None and not path.is_absolute():
-        raise RuntimeError('Give the folder’s full path')
-    if path is not None:
+    here = local_setups(config)
+    path = None
+    if not hosted:
+        free = [str(p) for p in here.values() if not connected(config, p)]  # the owner's own syncs, not this Machine's
+        if free:  # the folder question shows, also after + Add's form (always), with the sync already here filled in
+            ui.say('Obsidian Headless already syncs here: ' + ', '.join(free) + '. Give that folder and your Machine takes over that sync, its settings as they are.')
+        path = Path(ui.ask('Vault folder on this computer (a new one, or one your own Obsidian Headless sync uses)',
+                           next(iter(free), '~/Obsidian'), always=True)).expanduser()
+        if not path.is_absolute():
+            raise RuntimeError('Give the folder’s full path')
         taken(config, path)
     have = existing(config, path) if path is not None and path.is_dir() else None
     if have:
-        ui.say('This folder already syncs with Obsidian Headless: stop that other sync first (its service or terminal), so only your Machine syncs it.')
+        take_over(ui, path)
         return path.resolve(), str(have.get('vaultName') or path.name), {'adopted': True}
     if path is not None and path.is_dir() and any(path.iterdir()):
         raise RuntimeError('Give an empty or new folder: for a vault already on this computer, pick A folder on this computer')
@@ -342,6 +418,8 @@ def sync_setup(config, ui, hosted):
     if path is None:
         path, more = data_dir(config) / 'obsidian' / re.sub(r'[^0-9A-Za-z_-]', '', str(picked.get('id')))[:64], {'managed': True}
         taken(config, path)
+    if str(picked.get('id')) in here and here[str(picked.get('id'))].resolve() != path.resolve():
+        raise RuntimeError('That vault already syncs to another folder on this computer: give that folder to take its sync over')
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     secret = ui.secret('The vault’s end-to-end encryption password (leave empty if it has none)')
     if ob(config, 'sync-setup', '--vault', str(picked.get('id')), '--path', str(path), '--device-name', 'The Machine', stdin=secret, timeout=120)[0]:

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -25,12 +26,17 @@ class UI:
     def __init__(self, **answers):
         self.answers, self.lines, self.asked = answers, [], []
 
-    def _get(self, prompt, default=''):
+    def _get(self, prompt, default='', always=False):
         self.asked.append(prompt)
+        self.defaults = {**getattr(self, 'defaults', {}), prompt: (default, always)}
         return next((v for k, v in self.answers.items() if k in prompt), default)
 
     def say(self, text=''):
         self.lines.append(text)
+
+    def yes(self, prompt, default=True):
+        self.asked.append(prompt)
+        return self.answers.get('yes', default)
 
     ask = secret = _get
 
@@ -186,11 +192,13 @@ class Setup(unittest.TestCase):
             onboarding.connect(self.config_path, 'obsidian', ui)
         self.assertEqual(ui.offered, ['sync'])
 
-    def fake_ob(self, have=None, logged_in=False):
+    def fake_ob(self, have=None, logged_in=False, here=None):
         calls = []
 
         def run(config, *args, stdin='', timeout=120, install=True):
             calls.append((args, stdin))
+            if args[0] == 'sync-list-local':
+                return 0, json.dumps({'vaults': [{'id': k, 'path': v, 'host': 'sync.example'} for k, v in (here or {}).items()]})
             if args[0] == 'sync-status':
                 return (0, json.dumps(have)) if have else (3, 'No sync configuration found')
             if args[0] == 'sync-list-remote':
@@ -199,15 +207,17 @@ class Setup(unittest.TestCase):
         return calls, run
 
     def test_an_existing_ob_folder_is_taken_in_place_without_a_new_sign_in(self):
-        calls, run = self.fake_ob(have={'vaultName': 'Workspace', 'vaultPath': str(self.root)})
-        ui = UI(How='sync', **{'Vault folder': str(self.root)})
-        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'):
+        calls, run = self.fake_ob(have={'vaultName': 'Workspace', 'vaultPath': str(self.root)}, here={'abc123': str(self.root)})
+        ui = UI(How='sync')  # the folder question takes the sync already here as its answer
+        with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'), mock.patch.object(local, 'running_syncs', return_value=[]):
             made = onboarding.connect(self.config_path, 'obsidian', ui)
+        self.assertEqual(ui.defaults[next(p for p in ui.defaults if p.startswith('Vault folder'))], (str(self.root), True))
         self.assertEqual((made['transport'], made['path'], made['display_name']), (local.SYNC, str(self.root.resolve()), 'Workspace'))
         self.assertTrue(made['adopted'])
         self.assertNotIn('managed', made)
-        self.assertTrue(any('stop that other sync first' in line for line in ui.lines))
-        self.assertEqual([c[0][0] for c in calls], ['sync-status'])  # no login, no setup, no move, its mode kept
+        self.assertEqual(made['poll_seconds'], local.SYNC_SECONDS)
+        self.assertTrue(any('takes over that sync' in line for line in ui.lines))
+        self.assertEqual([c[0][0] for c in calls], ['sync-list-local', 'sync-status'])  # no login, no setup, no move, its mode kept
         with mock.patch.object(local, 'ob') as ran:  # Disconnect leaves the owner's own setup alone
             local.unlink(json.loads(self.config_path.read_text()), made)
         ran.assert_not_called()
@@ -241,6 +251,82 @@ class Setup(unittest.TestCase):
             self.assertEqual(onboarding.connect(self.config_path, 'obsidian', ui, account_id=made['id'])['id'], made['id'])
         self.assertEqual(len(self.saved()), 1)
         self.assertEqual(ui.asked, [])  # signed in still: nothing asked
+
+    def test_a_vault_set_up_here_already_is_never_set_up_again_in_another_folder(self):
+        # The owner's own two-way sync of this vault in one folder, and a new empty folder given for it: ob keeps one
+        # setup per vault, so a sync-setup there would move that sync's folder and mode, and share its sync state
+        theirs = self.folder / 'Workspace'
+        theirs.mkdir()
+        for hosted in (False, True):
+            calls, run = self.fake_ob(logged_in=True, here={'abc123': str(theirs)})
+            config = json.loads(self.config_path.read_text())
+            self.config_path.write_text(json.dumps({**config, 'manage_url': 'https://app.example' if hosted else ''}))
+            ui = UI(How='sync', Which='Life', **{'Vault folder': str(self.folder / 'New')})
+            with mock.patch.object(local, 'ob', run), mock.patch.object(local, 'ob_cli'), self.assertRaises(onboarding.SetupError) as raised:
+                onboarding.connect(self.config_path, 'obsidian', ui)
+            self.assertIn('already syncs to another folder', str(raised.exception))
+            self.assertFalse({'sync-setup', 'sync-config'} & {c[0][0] for c in calls})
+            self.assertEqual(self.saved(), [])
+
+    def test_no_new_setup_when_ob_cant_list_its_syncs(self):
+        calls, run = self.fake_ob(logged_in=True)
+        failing = lambda config, *args, **kw: (1, 'broken') if args[0] == 'sync-list-local' else run(config, *args, **kw)  # noqa: E731
+        with mock.patch.object(local, 'ob', failing), mock.patch.object(local, 'ob_cli'), self.assertRaises(onboarding.SetupError):
+            onboarding.connect(self.config_path, 'obsidian', UI(How='sync', Which='Life', **{'Vault folder': str(self.folder / 'New')}))
+        self.assertNotIn('sync-setup', [c[0][0] for c in calls])
+
+    def test_the_folder_question_shows_after_the_form_too(self):
+        # + Add's form answers what it asks; the folder is never taken from its default without being shown
+        ui = onboarding.WebUI()
+        ui.prefill({'You already have': 'add another Obsidian account'})
+        self.assertEqual(ui.ask('Folders to leave out', 'x'), 'x')
+        got = []
+        worker = threading.Thread(target=lambda: got.append(ui.ask('Vault folder on this computer', '/home/me/vault', always=True)))
+        worker.start()
+        for _ in range(200):
+            if ui.view()['question']:
+                break
+            time.sleep(0.01)
+        question = ui.view()['question']
+        self.assertEqual((question['kind'], question['default']), ('ask', '/home/me/vault'))
+        ui.answer(question['id'], '/home/me/other')
+        worker.join(5)
+        self.assertEqual(got, ['/home/me/other'])
+
+    def test_the_old_sync_ends_before_the_machine_takes_its_folder_over(self):
+        stops = []
+        run = lambda args, **kw: stops.append(args)  # noqa: E731
+        with mock.patch.object(local.subprocess, 'run', run), \
+                mock.patch.object(local, 'running_syncs', side_effect=[[(41, 'obsidian-headless-sync.service')], []]):
+            local.take_over(UI(), self.root)
+        self.assertEqual(stops, [['systemctl', '--user', 'disable', '--now', 'obsidian-headless-sync.service']])
+        for running, ui in (([(41, None)], UI()), ([(41, 'obsidian-headless-sync.service')], UI(yes=False))):
+            stops.clear()  # one in a terminal, or a no: refused, nothing stopped
+            with mock.patch.object(local.subprocess, 'run', run), mock.patch.object(local, 'running_syncs', return_value=running), \
+                    self.assertRaises(RuntimeError):
+                local.take_over(ui, self.root)
+            self.assertEqual(stops, [])
+        with mock.patch.object(local.subprocess, 'run', run), self.assertRaises(RuntimeError), \
+                mock.patch.object(local, 'running_syncs', return_value=[(41, 'obsidian-headless-sync.service')]):
+            local.take_over(UI(), self.root)  # still running after the stop: never two syncs
+
+    def test_a_running_ob_sync_is_found_by_its_folder_and_its_unit(self):
+        proc = self.folder / 'proc'
+        cli = '/home/me/.local/lib/node_modules/obsidian-headless/cli.js'
+        cg = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/{}\n'
+        for pid, args, cwd, cgroup in (
+                (41, ['node', cli, 'sync', '--path', str(self.root), '--continuous'], '/', cg.format('obsidian-headless-sync.service')),
+                (42, ['ob', 'sync', '--continuous'], str(self.root), '0::/user.slice/user-1000.slice/session-2.scope\n'),  # a terminal, its folder by cwd
+                (43, ['node', cli, 'sync', '--path', 'Notes'], str(self.folder), cg.format('machine.service')),  # this Machine's own
+                (44, ['node', cli, 'sync', '--path', str(self.folder)], '/', cg.format('other.service')),  # another folder
+                (45, ['vim', 'sync', str(self.root)], '/', cg.format('editor.service'))):
+            (proc / str(pid)).mkdir(parents=True)
+            (proc / str(pid) / 'cmdline').write_bytes(b'\0'.join(a.encode() for a in args) + b'\0')
+            (proc / str(pid) / 'cwd').symlink_to(cwd)
+            (proc / str(pid) / 'cgroup').write_text(cgroup)
+        (proc / str(os.getpid())).mkdir()
+        (proc / str(os.getpid()) / 'cgroup').write_text(cg.format('machine.service'))
+        self.assertEqual(sorted(local.running_syncs(self.root, proc)), [(41, 'obsidian-headless-sync.service'), (42, None)])
 
     def test_unlink_removes_only_a_folder_the_machine_made(self):
         config = json.loads(self.config_path.read_text())
