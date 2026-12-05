@@ -688,8 +688,10 @@ def last_pattern_offered_at(db):
 
 
 def sort_again(db, row, stamp):
-    """The sorting row's run didn't work: once more, then the job is skipped (its failed runs kept). The new run id or None."""
-    failed = db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND state='failed'", (row['id'],)).fetchone()[0]
+    """The sorting row's run didn't work: once more, then the job is skipped (its failed runs kept). The new run id or None.
+    A run that never got its turn (not_started: the AI's sign-in or usage held it) says nothing about the job: it doesn't count."""
+    failed = db.execute("SELECT count(*) FROM routine_runs WHERE routine_id=? AND state='failed' AND coalesce(error,'')!='not_started'",
+                        (row['id'],)).fetchone()[0]
     if failed >= 2:
         db.execute("UPDATE routines SET state='skipped',updated_at=? WHERE id=?", (stamp, row['id']))
         return None
