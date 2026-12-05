@@ -1,7 +1,7 @@
 //! The app's own link, computer.themachine.desktop://open: a page opens it to bring this app to the front, as starting it
 //! again does. It carries no command and no data. The one thing it may add is a to-do's place in the owner's own
 //! dashboard, `?card=<id>` or `?chat=<id>` (16 hex characters), which the dashboard offers on a computer that opened a
-//! to-do's link from a task app (dashboard/settings-device.js deskOffer): the app then opens its own Machine's dashboard
+//! to-do's link from a task app (dashboard/settings-desk-link.js): the app then opens its own Machine's dashboard
 //! there, as a tap on its notification does. Any other link of this scheme (another path, query or a fragment) does
 //! nothing at all. Not the sign-in's computer.themachine.app://, which the phone app shares and which is only taken while
 //! a sign-in runs (signin.rs).

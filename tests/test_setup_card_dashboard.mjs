@@ -126,7 +126,7 @@ try{
   assert.deepEqual(actions.map(a=>a.action).filter(a=>a.startsWith('push_')),['push_test']);await context.close()}
  // The command palette's actions, in one place.
  {reset();const {context,page}=await open();
-  assert.deepEqual(await page.evaluate(()=>window.deviceActions.map(a=>[a.id,a.label])),[['install-app','Install app'],['push-on','Turn on notifications'],['push-test','Send test notification'],['desk-open','Open in the desktop app']]);
+  assert.deepEqual(await page.evaluate(()=>window.deviceActions.map(a=>[a.id,a.label])),[['install-app','Install app'],['push-on','Turn on notifications'],['push-test','Send test notification']]);
   const pal=()=>page.evaluate(()=>actsFor(kbCtx()).filter(a=>a.group==='Actions').map(a=>a.id).filter(id=>window.deviceActions.some(d=>d.id===id)));
   assert.deepEqual(await pal(),['push-on']);
   await page.evaluate(()=>__installPrompt());assert.deepEqual(await pal(),['install-app','push-on']);

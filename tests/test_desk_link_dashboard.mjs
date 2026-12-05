@@ -5,7 +5,7 @@ const {chromium}=await import('./browser.mjs');
 
 // A to-do's link from a task app (task_sync's "Open in The Machine", #card=<id>, or "Chat", #chat=<id>) opened in a
 // browser on a computer with the desktop app (its robot left 'desk' here, settings-device.js deskTaken) offers that app
-// (settings-device.js deskPlace): a toast with Open, and the palette's "Open in the desktop app", which go to
+// (settings-desk-link.js, a lazy part): a toast with Open, which goes to
 // computer.themachine.desktop://open?card=<id> (desktop/src/link.rs). Nothing is clicked: a test never opens a desktop
 // app. No offer without the desktop app, on a phone, inside the desktop app, for another hash, or on the robot's own
 // ?desk= opening. Made-up to-dos; nothing leaves 127.0.0.1.
@@ -43,13 +43,13 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port+'/'+at,{waitUntil:'load'});
   await page.locator('#task-'+ID).waitFor({state:'attached'});
   const offer=page.locator('#toast [data-toast-device="desk-open"]');
-  const action=()=>page.evaluate(()=>window.deviceActions.find(a=>a.id==='desk-open').available());
+  const action=()=>page.evaluate(()=>!!window.deviceActions.find(a=>a.id==='desk-open')?.available());
   if(place){
    await offer.waitFor();
    assert.equal(await offer.textContent(),'Open',name);
    assert.match(await page.locator('#toast').textContent(),/Open this to-do in the desktop app\?/,name);
    assert.equal(await action(),true,name);
-   assert.equal(await page.evaluate(()=>deskPlace),place,name);  // run: computer.themachine.desktop://open?<place>
+   assert.equal(await page.evaluate(()=>deskAt),place,name);  // run: computer.themachine.desktop://open?<place>
    if(process.env.SHOTS)for(const [w,h] of [[1440,900],[1440,700]]){await page.setViewportSize({width:w,height:h});
     await page.screenshot({path:`${process.env.SHOTS}/desk-offer-${place.slice(0,4)}-${w}x${h}.png`})}
   }else{

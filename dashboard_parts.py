@@ -98,6 +98,7 @@ LAZY = {
     'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (kept_lessons.py); not in 'learning', which is at its budget
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
+    'desk': ('settings-desk-link.js',),  # a to-do's link opened in a browser: perhaps an offer of the desktop app
 }
 # Groups the page fetches together with its main script (a preload link, serving.py) and runs at start: they draw over the
 # to-dos, so coming in after the first to-dos they pushed them down. A first drawing that needs one still on its way
