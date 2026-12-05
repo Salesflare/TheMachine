@@ -103,7 +103,13 @@ def says(selector, name='box'):
 
 def here(app, selector, name='app'):
     """Where something in a window is on the screen: its page may be zoomed, under the title bar."""
-    at = page(name, f'(() => {{ const e = document.querySelector({json.dumps(selector)}).getBoundingClientRect(); return [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio) }})()')
+    script = f'(e => e && [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio))(document.querySelector({json.dumps(selector)})?.getBoundingClientRect())'
+    for _ in range(20):  # a page still loading or being replaced right after its window shows says nothing yet
+        at = page(name, script)
+        if at:
+            break
+        time.sleep(0.5)
+    need(at, f'it shows {selector}')
     r = {'app': app.window, 'settings': app.settings, 'box': app.box, 'card': app.card}[name]()
     need(r, f'the window is there: {name}')
     point = w.POINT(0, 0)
