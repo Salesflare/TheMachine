@@ -110,6 +110,10 @@ def sync(store, config, account):
     if not str(account.get('path') or '') or not root.is_dir():
         raise SourceError('obsidian_folder_missing')
     if account.get('transport') == SYNC:
+        if not any(root.iterdir()):  # a drive not mounted, a folder emptied: a two-way sync would delete the vault's notes
+            with store.connect() as db:
+                if db.execute('SELECT 1 FROM obsidian_notes WHERE account_id=? LIMIT 1', (account['id'],)).fetchone():
+                    raise SourceError('obsidian_folder_missing')
         pull(config, account)
     import obsidian_writes  # noqa: PLC0415
     wrote = obsidian_writes.write_here(store, config, account, root)
@@ -261,10 +265,13 @@ def running_syncs(path, proc=Path('/proc')):
     for entry in proc.glob('[0-9]*'):
         try:
             args = [a.decode('utf-8', 'replace') for a in (entry / 'cmdline').read_bytes().split(b'\0') if a]
-            if 'sync' not in args or not any(a == 'ob' or a.endswith(('/ob', 'obsidian-headless/cli.js')) for a in args):
+            cwd = Path(os.readlink(entry / 'cwd'))  # ob's own default folder, and where a relative path starts
+            # ob itself (its bin, or node running the package's cli.js) with `sync` as its command, not sync-status
+            cli = next((i for i, a in enumerate(args[:2]) if Path(a).name == 'ob' or (
+                Path(a).name == 'cli.js' and 'obsidian-headless' in str((cwd / a).resolve()))), None)
+            if cli is None or args[cli + 1:cli + 2] != ['sync']:
                 continue
             at = args.index('--path') + 1 if '--path' in args else 0
-            cwd = Path(os.readlink(entry / 'cwd'))  # ob's own default folder, and where a relative --path starts
             if str((cwd / args[at] if 0 < at < len(args) else cwd).resolve()) != want:
                 continue
         except (OSError, ValueError):
@@ -296,7 +303,8 @@ def take_over(ui, path):
         ui.say(f'  {unit} syncs this folder now.')
         if not ui.yes('Stop and turn off that sync, so only your Machine syncs this folder?', True):
             raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
-        subprocess.run(['systemctl', '--user', 'disable', '--now', unit], capture_output=True, text=True, timeout=60)
+        if subprocess.run(['systemctl', '--user', 'disable', '--now', unit], capture_output=True, text=True, timeout=60).returncode:
+            raise RuntimeError(f'Your Machine couldn’t turn off {unit}: stop and turn it off yourself, then try again')
     if running_syncs(path):
         raise RuntimeError('Another Obsidian Headless sync runs for this folder: stop it, then try again')
 
@@ -418,8 +426,12 @@ def sync_setup(config, ui, hosted):
     if path is None:
         path, more = data_dir(config) / 'obsidian' / re.sub(r'[^0-9A-Za-z_-]', '', str(picked.get('id')))[:64], {'managed': True}
         taken(config, path)
-    if str(picked.get('id')) in here and here[str(picked.get('id'))].resolve() != path.resolve():
+    # listed again after the questions; only a hosted Machine's own folder for this vault (a setup left unsaved) is set up again
+    here, vid = local_setups(config), str(picked.get('id'))
+    if vid in here and here[vid].resolve() != path.resolve():
         raise RuntimeError('That vault already syncs to another folder on this computer: give that folder to take its sync over')
+    if any(at.resolve() == path.resolve() and (v != vid or not more.get('managed')) for v, at in here.items()):
+        raise RuntimeError('That folder already syncs with Obsidian Headless, and your Machine couldn’t read that sync')
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     secret = ui.secret('The vault’s end-to-end encryption password (leave empty if it has none)')
     if ob(config, 'sync-setup', '--vault', str(picked.get('id')), '--path', str(path), '--device-name', 'The Machine', stdin=secret, timeout=120)[0]:
