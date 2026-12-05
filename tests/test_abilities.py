@@ -13,6 +13,7 @@ import assistant
 from connectors import docs
 import doc_writes
 from machine.app import serve
+from machine.owner_error import OwnerError
 import mail_grants
 import onboarding
 from test_connectors import a
@@ -92,6 +93,28 @@ class Saved(unittest.TestCase):
         self.assertIs(self.saved('acme-gmail')['actions'], False)
         with self.assertRaisesRegex(ValueError, 'not connected'):
             self.app.action('connect_abilities', {'account': 'gone', 'signals': True, 'actions': True}, owner_dashboard=True)
+
+    def test_the_owners_refusals_are_owner_errors_and_a_malformed_request_stays_a_bug(self):
+        # Both switches off, or a mark that isn't Work or Personal: the owner reads why, and it isn't counted as an
+        # error (machine/web/handler.py counts any other ValueError for the error reports)
+        def refused(name, args):
+            with patch_everywhere(assistant, 'restart_self', return_value=True), self.assertRaises(ValueError) as caught:
+                self.app.action(name, args, owner_dashboard=True)
+            return caught.exception
+        both_off = refused('connect_abilities', {'account': 'acme-docs', 'signals': False, 'actions': False})
+        self.assertIsInstance(both_off, OwnerError)
+        self.assertEqual(str(both_off), 'Keep one on. To stop it, disconnect it.')
+        self.assertIsInstance(refused('connect_abilities', {'account': 'machine', 'signals': True, 'actions': True}), OwnerError)
+        self.assertIsInstance(refused('connect_scope', {'account': 'acme-docs', 'boundary': 'owner:me'}), OwnerError)
+        malformed = refused('connect_abilities', {'account': 'acme-docs', 'signals': 'no', 'actions': True})
+        self.assertNotIsInstance(malformed, OwnerError)
+        self.assertIsNone(self.saved('acme-docs').get('signals'))  # nothing was saved
+
+    def test_the_dashboard_never_sends_both_switches_off(self):
+        # the card disables the last switch on, but until it refreshes (a restart) the other one could still be clicked
+        page = (Path(assistant.__file__).parent / 'dashboard' / 'connections-cards.js').read_text(encoding='utf-8')
+        click = page.split("closest('button[data-ability]')", 1)[1].split("connectPost('connect_abilities'", 1)[0]
+        self.assertIn("if(!next.signals&&!next.actions)return toast(t('Keep one on. To stop it, disconnect it.'),true)", click)
 
 
 class Off(unittest.TestCase):

@@ -38,6 +38,7 @@ import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from machine import openclaw_cli
 from machine import services as service_registry
+from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
 from sources import NOT_INSTALLED, NOT_SET_UP
@@ -977,7 +978,7 @@ def set_abilities(config_path, account_id, values):
         raise SetupError('This source belongs to your Machine itself')
     try:
         fields = abilities.check(account, values)
-    except ValueError as error:
+    except OwnerError as error:  # a malformed request stays a ValueError: a bug, not the owner's
         raise SetupError(str(error)) from None
     for key, value in fields.items():
         if value is None:
