@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- A saved-page stand-in for Google Tasks (tasks.google.com): rows carry data-task-id, and a row may hold an inner
-     element with the same id, as the real page's do. Made-up tasks. For extension/tasks/tests and the store screenshots. -->
+<!-- A saved-page stand-in for Google Tasks (tasks.google.com): a row carries data-task-id inside its role=listitem,
+     and an inner element (the date chip) the same id, as the live page's do. Made-up tasks. For extension/tasks/tests
+     and the store screenshots. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -13,7 +14,7 @@
   main { flex: 1; padding: 24px 40px; }
   section { background: #fff; border-radius: 16px; max-width: 560px; padding: 18px 8px 10px; }
   h2 { font-size: 18px; font-weight: 500; margin: 0 16px 10px; }
-  [role=listitem] { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
   .check { width: 18px; height: 18px; border: 2px solid #444746; border-radius: 50%; flex: none; }
   .title { flex: 1; }
   .title small { display: block; color: #444746; font-size: 12px; }
@@ -24,9 +25,9 @@
 <main>
   <section data-task-list-id="~list01">
     <h2>My Tasks</h2>
-    <div role="listitem" data-task-id="1aBcD2eFgH3iJkLm"><span class="check"></span><div class="title" data-task-id="1aBcD2eFgH3iJkLm">Renew the car insurance<small>Tomorrow</small></div></div>
-    <div role="listitem" data-task-id="1aBcD2eFgH3iJkLn"><span class="check"></span><div class="title">Send the signed lease to the landlord<small>Fri, Dec 11</small></div></div>
-    <div role="listitem" data-task-id="1aBcD2eFgH3iJkLo"><span class="check"></span><div class="title">Pick up the dry cleaning</div></div>
+    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLm"><span class="check"></span><div class="title">Renew the car insurance<small data-task-id="1aBcD2eFgH3iJkLm">Tomorrow</small></div></div></div>
+    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLn"><span class="check"></span><div class="title">Send the signed lease to the landlord<small data-task-id="1aBcD2eFgH3iJkLn">Fri, Dec 11</small></div></div></div>
+    <div role="listitem"><div class="row" data-task-id="1aBcD2eFgH3iJkLo"><span class="check"></span><div class="title">Pick up the dry cleaning</div></div></div>
   </section>
 </main>
 </body>

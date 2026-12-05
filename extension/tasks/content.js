@@ -128,13 +128,15 @@
       const open = TaskPages.openTask(service, location.href);
       const asked = [...new Set([...items.map(i => i.id), ...(open ? [open] : [])])].filter(id => !fresh(id)).slice(0, 100);
       if (asked.length && !asking && Date.now() >= quietUntil) look(asked);
-      for (const {row, id} of items) place(row, id, row);
-      if (open && !items.some(i => i.id === open)) place(document.body, open, null);
+      for (const {row, id} of items) place(TaskPages.slot(service, row), id, row);
+      // The open task gets its own button even when its row is on the page: Todoist shows it over the list, which
+      // hides the row's
+      if (open) place(document.body, open, null);
       // A button whose row no longer shows its task (the id changed or went), or an open task that closed: gone
       for (const old of document.querySelectorAll('[data-the-machine]')) {
         const at = old.parentElement;
-        const kept = at === document.body ? open && !items.some(i => i.id === open) && old.dataset.task === open
-          : items.some(i => i.row === at && i.id === old.dataset.task);
+        const kept = at === document.body ? old.dataset.task === open
+          : items.some(i => TaskPages.slot(service, i.row) === at && i.id === old.dataset.task);
         if (!kept) old.remove();
       }
     } catch (e) {

@@ -2,7 +2,8 @@
 // (extension/tasks/tests). Only ids, from the page's address and one attribute per task row: never a task's title,
 // notes or anything else on the page.
 //  - Todoist (app.todoist.com/app): rows carry data-item-id; an open task is /app/task/<words>-<id>
-//  - Google Tasks (tasks.google.com): rows carry data-task-id; an open task is /task/<id>
+//  - Google Tasks (tasks.google.com): rows carry data-task-id, right inside a role=listitem (a task's date chip carries
+//    it too, and with a task open the whole app does); an open task is /task/<id>
 //  - Microsoft To Do (to-do.office.com, to-do.live.com): the open task only, /tasks/.../id/<id>/details
 (function (root) {
   'use strict';
@@ -15,6 +16,11 @@
     google_tasks: /\/task\/([A-Za-z0-9_-]+)\/?$/,
   };
   const ROWS = {todoist: 'data-item-id', google_tasks: 'data-task-id'};
+  // The elements that are task rows, when not every element with the id attribute is one
+  const ROW_SELECTORS = {google_tasks: '[role="listitem"] > [data-task-id]'};
+  // Where in a row the button goes, when not at the row's end: Todoist's line under the title (with the due date and
+  // labels), so the button sits in the row instead of on a line of its own below it
+  const SLOTS = {todoist: '[data-testid="task-info-tags"]'};
 
   // The app a page belongs to ('todoist', 'ms_todo', 'google_tasks'), or null
   function serviceOf(url) {
@@ -46,7 +52,7 @@
     if (!name) return [];
     const seen = new Set();
     const out = [];
-    for (const row of doc.querySelectorAll('[' + name + ']')) {
+    for (const row of doc.querySelectorAll(ROW_SELECTORS[service] || '[' + name + ']')) {
       const id = taskId(row.getAttribute(name));
       if (id && !seen.has(id)) {
         seen.add(id);
@@ -61,7 +67,12 @@
     return ROWS[service] ? taskId(row.getAttribute(ROWS[service])) : null;
   }
 
-  const api = {serviceOf, openTask, rows, rowId, taskId, APPS, ROWS};
+  // The element in a row the button is added to: the row's slot when the app has one and it is there, else the row
+  function slot(service, row) {
+    return (SLOTS[service] && row.querySelector(SLOTS[service])) || row;
+  }
+
+  const api = {serviceOf, openTask, rows, rowId, slot, taskId, APPS, ROWS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.TaskPages = api;
 })(typeof self !== 'undefined' ? self : this);
