@@ -56,6 +56,7 @@ from machine.web.serving import (
     dashboard_base,
     dashboard_cache_scope,
     dashboard_csrf,
+    tasks_key,
     dashboard_hosts,
     dashboard_files,
     dashboard_status,
@@ -74,6 +75,7 @@ import places
 import record_log
 import shared_graph
 import shared_graph_logos
+import task_sync
 from sources import SourceError
 from timeutil import now
 import voice_input
@@ -86,6 +88,8 @@ UPLOAD_REQUEST_BYTES = 9 * 1024 * 1024
 PHONE_UPLOAD = '/api/phone/notifications'  # The Machine app's notification batches (machine/sources/phone_app.py)
 BROWSER_UPLOAD = '/api/browser/history'  # the browser extension's visits (machine/sources/browser_history.py)
 BROWSER_PAIR = '/api/browser/pair'  # its pairing code for its token, over the owner's sign-in only
+TASKS_EXTENSION = '/api/tasks/extension'  # the Tasks browser extension on a task app's page (extension/tasks/)
+TASK_ID = re.compile(r'[A-Za-z0-9_+=/.-]{1,512}')  # a task id as Todoist, Microsoft To Do and Google Tasks spell them
 # A browser no person sits at (headless Chrome, PhantomJS, Playwright's own headless shell): its page never counts as
 # the owner using the dashboard (notify_active), so it can't wake the night's reviews (machine/night_pause.py)
 AUTOMATED_AGENT = re.compile(r'Headless|PhantomJS|Playwright', re.I)
@@ -1254,8 +1258,53 @@ def make_handler(app):
             except sqlite3.OperationalError:  # a busy database: the browser keeps them and tries again
                 self.output(503, {'error': 'busy', 'retry_after': 60})
 
+        def task_companion(self):
+            """The Tasks browser extension (extension/tasks/): the owner's sign-in always, and only a browser
+            extension's request (its own Origin; never a web page's, which can't set one). pair gives it this Machine's
+            tasks_key; look and hand take that key back (X-Tasks-Key), so another extension or site that can only send
+            blind requests with the owner's cookies can't act. look: what each task id on the page is here; hand: Hand
+            to The Machine (TaskSyncApp.task_page). Nothing from the request is logged."""
+            origin = self.headers.get('Origin') or ''
+            if not self.owner() or not origin.startswith(('chrome-extension://', 'moz-extension://')):
+                self.output(403, {'error': 'Unauthorized'})
+                return
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                size = -1
+            if not 0 < size <= 16384:
+                self.close_connection = True
+                self.output(400, {'error': 'invalid'})
+                return
+            try:
+                request = json.loads(self.rfile.read(size))
+                op, service, ids = request.get('op'), request.get('service'), request.get('ids') or []
+                key = tasks_key(app.token, app.config['tailscale_owner'])
+                if op == 'pair':
+                    self.output(200, {'key': key})
+                    return
+                if not hmac.compare_digest(self.headers.get('X-Tasks-Key', '').encode(), key.encode()):
+                    self.output(401, {'error': 'unknown_key'})
+                    return
+                if op not in ('look', 'hand') or not isinstance(ids, list) or not 0 < len(ids) <= task_sync.PAGE_IDS_MAX \
+                        or not all(isinstance(i, str) and TASK_ID.fullmatch(i) for i in ids):
+                    raise ValueError('ids')
+                if service not in task_sync.SERVICES:
+                    self.output(200, {'tasks': {}})  # an app this Machine doesn't sync (yet): no buttons
+                    return
+                self.output(200, {'tasks': app.task_page(service, ids, hand=op == 'hand')})
+            except OwnerError as error:
+                self.output(409, {'error': str(error)})
+            except (ValueError, AttributeError):
+                self.output(400, {'error': 'invalid'})
+            except sqlite3.OperationalError:
+                self.output(503, {'error': 'busy'})
+
         def do_POST(self):
             route = urllib.parse.urlsplit(self.path).path
+            if route == TASKS_EXTENSION:
+                self.task_companion()
+                return
             if route in ai_access.PUBLIC_POST:
                 self.ai('POST')
                 return

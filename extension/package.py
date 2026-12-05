@@ -10,7 +10,7 @@ import sys
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-FILES = ('background.js', 'sanitize.js', 'sync.js', 'consent.html', 'consent.js', 'options.html', 'options.js', 'popup.html',
+FILES = ('background.js', 'sanitize.js', 'address.js', 'sync.js', 'consent.html', 'consent.js', 'options.html', 'options.js', 'popup.html',
          'popup.js', 'page.css', 'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png')
 # Fixed time for every entry, so the same files give the same zip
 STAMP = (2026, 1, 1, 0, 0, 0)

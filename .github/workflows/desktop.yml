@@ -1021,7 +1021,7 @@ jobs:
           name: the-machine-desktop-arch
           path: arch
       # The skill that ships with the MCP connection, from the tag: the claude.ai zip and the ClawHub one (scripts/skill_package.py).
-      # And the browser extension's Chrome and Edge zip (extension/package.py), to load by hand until the stores list it
+      # And the browser extensions' Chrome and Edge zips (extension/package.py, extension/tasks/package.py), to load by hand until the stores list them
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -1040,6 +1040,8 @@ jobs:
           python3 src/scripts/skill_package.py out
           python3 src/extension/package.py extension
           cp extension/the-machine-browser-history-chrome-*.zip "out/the-machine-browser-extension-$(jq -r .version src/extension/manifest.json).zip"
+          python3 src/extension/tasks/package.py tasks
+          cp tasks/the-machine-tasks-chrome-*.zip "out/the-machine-tasks-extension-$(jq -r .version src/extension/tasks/manifest.json).zip"
           cp linux/the-machine-desktop-x86_64.AppImage linux/the-machine-desktop-amd64.deb arch/PKGBUILD arch/the-machine-desktop-bin-*.pkg.tar.zst out/
           [ "$(jq -r .version out/latest.json)" = "$VERSION" ]
           grep -q "^_tag=$RELEASE$" out/PKGBUILD
@@ -1055,4 +1057,4 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$RELEASE" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "The Machine desktop app $VERSION" \
-            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage, the .deb, and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extension for Chrome and Edge, to load unpacked until the stores list it: the-machine-browser-extension-<version>.zip (docs/help/browser.md)."
+            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage, the .deb, and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extension for Chrome and Edge, to load unpacked until the stores list it: the-machine-browser-extension-<version>.zip (docs/help/browser.md), and the Tasks extension: the-machine-tasks-extension-<version>.zip (docs/help/tasks-extension.md)."
