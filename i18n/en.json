@@ -6338,6 +6338,7 @@
  "That file is too big: up to 8 MB": "That file is too big: up to 8 MB",
  "That file is too big: up to 8 MB.": "That file is too big: up to 8 MB.",
  "That folder already syncs with Obsidian Headless, and your Machine couldn’t read that sync": "That folder already syncs with Obsidian Headless, and your Machine couldn’t read that sync",
+ "That folder has no notes: check it’s the vault’s folder and its drive is there, then try again": "That folder has no notes: check it’s the vault’s folder and its drive is there, then try again",
  "That folder is connected already": "That folder is connected already",
  "That folder is too big (6 MB at most)": "That folder is too big (6 MB at most)",
  "That folder is too big (6 MB at most).": "That folder is too big (6 MB at most).",

@@ -60,9 +60,9 @@ The desktop app for the Mac App Store can't read a vault yet. Use the one from t
 
 With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. Select **Set up** under **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one. On a Machine you run yourself, give an empty or new folder for it.
 
-Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. It syncs every minute, from the moment your Machine starts, and tries again by itself after a failure. What went wrong shows on Obsidian's card.
+Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. A new connection syncs every minute, from the moment your Machine starts, and tries again by itself after a failure. What went wrong shows on Obsidian's card.
 
-Already syncing a vault with Obsidian Headless on that computer? Your Machine fills in that folder and takes over that sync as it is, also when it uploads. It first stops your own sync, after your yes if it runs as a service, so only one sync ever runs on the folder. It never sets that vault up again in another folder.
+Already syncing a vault with Obsidian Headless on that computer? Your Machine fills in that folder and takes over that sync as it is, also when it uploads. It first stops your own sync, after your yes if it runs as a service, so only one sync ever runs on the folder. A folder with no notes in it is never taken over. It never sets that vault up again in another folder.
 
 ### A folder on this computer
 
