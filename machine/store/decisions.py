@@ -24,6 +24,7 @@ import meeting_prep
 from machine import action_basis
 from machine.cards import (
     ask_blocked,
+    asked_snooze_time,
     blocker_questions,
     CHAT_STOPPED,
     current_title,
@@ -1189,7 +1190,10 @@ class DecisionsStore:
         the to-do's (their edit wins; the review's title waits behind it). A repeating task's date moving on is only a
         new due date: only its count of times done going up says it was done (a reschedule moves the date the same way),
         and going down (done undone there) reopens it. A to-do The Machine closed there (task_sync.to_push) counts as
-        closed there. A copy it closed because its to-do left For you (to_push 'away:') closes nothing here.
+        closed there. A copy it closed because its to-do left For you (to_push 'away:', an older version) closes nothing here.
+        A task moved to a later day there snoozes its to-do until then (at the "Snoozes land at" time for a day alone);
+        moved to today or before, a snoozed one comes back. Not a repeating one: its date moving is only a new due
+        date. The date The Machine itself wrote on a copy ('park', 'back': task_sync.wrote_due) is never taken as a move.
         A task deleted there ends the tie: a copy The Machine made closes its open to-do as Not needed ("Deleted in
         Todoist", Undo for a day); the owner's own task leaves its to-do as it is. accounts: only these connected
         accounts' ties (a disconnected one's wait). Returns the counts."""
@@ -1258,8 +1262,24 @@ class DecisionsStore:
                                 out['edited'] += 1
                         except OwnerError as error:
                             LOG.info('task rename skipped suggestion=%s error=%s', sid, type(error).__name__)
-                    if fields & {'due', 'due_at'}:
-                        day, at = task_sync.due_moment(meta)
+                    moved = fields & {'due', 'due_at'} and not task_sync.wrote_due(link, meta)  # never The Machine's own move read back
+                    day, at = task_sync.due_moment(meta)
+                    parked = pushed.startswith(('park:', 'away:'))  # a copy whose date says when its to-do is back
+                    if moved and not reopened and not meta.get('recurring') and not meta.get('done'):
+                        if day and day > today:  # moved to a later day there: snoozed until then
+                            try:
+                                self._decide(db, sid, 'snooze', '', 'task-snooze:' + mark, service,
+                                             snoozed_until=at if at and at > stamp else asked_snooze_time(day))
+                                out['edited'] += 1
+                            except OwnerError as error:
+                                LOG.info('task snooze skipped suggestion=%s error=%s', sid, type(error).__name__)
+                            moved = link['origin'] == 'owner'  # the owner's own task: its date is the to-do's too
+                        elif card['status'] == todo_states.SNOOZED:  # moved to today or before: back now (wake_snoozed)
+                            db.execute('UPDATE suggestions SET snoozed_until=? WHERE id=?', (stamp, sid))
+                            decision_rows.write(db, 'task-back:' + mark, sid, 'update', 'Brought back in ' + task_sync.DISPLAY_NAMES[service], service, stamp,
+                                                who=decision_rows.AS_NAMED)
+                            out['edited'] += 1
+                    if moved and not parked:
                         db.execute('UPDATE suggestions SET due=?,due_at=? WHERE id=?', (day, at, sid))
                         decision_rows.write(db, 'task-due:' + mark, sid, 'update', 'Due date changed in ' + task_sync.DISPLAY_NAMES[service], service, stamp,
                                             who=decision_rows.AS_NAMED)

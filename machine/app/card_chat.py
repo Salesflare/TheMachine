@@ -447,9 +447,12 @@ class CardChatApp:
             if r['source'] == 'linear':  # every issue of it was done in Linear (Store.close_done_linear)
                 owner.append({'kind': 'event', 'text': i18n.t('Done in Linear'), 'choice': 'complete', 'at': at})
                 continue
-            if r['source'] in task_sync.SERVICES:  # its task was done, reopened or (a copy) deleted there (Store.follow_tasks); a rename shows as the title
-                if r['choice'] in ('complete', 'reopen'):
-                    name = task_sync.DISPLAY_NAMES[r['source']]
+            if r['source'] in task_sync.SERVICES:  # its task was done, reopened, moved or (a copy) deleted there (Store.follow_tasks); a rename shows as the title
+                name = task_sync.DISPLAY_NAMES[r['source']]
+                if r['choice'] == 'snooze' or r['id'].startswith('task-back:'):  # moved to a later day there, or to today
+                    owner.append({'kind': 'event', 'text': i18n.t('Snoozed in {}', name) if r['choice'] == 'snooze' else i18n.t('Brought back in {}', name),
+                                  'choice': 'snooze' if r['choice'] == 'snooze' else 'unsnooze', 'at': at})
+                elif r['choice'] in ('complete', 'reopen'):
                     said = (i18n.t('Reopened in {}', name) if r['choice'] == 'reopen' else i18n.t('Deleted in {}', name) if r['id'].startswith('task-deleted:')
                             else i18n.t('Done in {}', name))
                     owner.append({'kind': 'event', 'text': said,

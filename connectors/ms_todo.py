@@ -15,8 +15,10 @@ What goes out (write, after each finished read round, while Can do things is on;
   To Do has no move, so it is made there again and The Machine's old copy deleted (not one the owner added notes, a
   reminder or a file to; a lost answer is settled next pass through stale_copies).
 - Done or Not needed here, also from another task app, completes the task there (owner-made tasks only on the owner's own decision; repeating tasks
-  wait for Undo); Undo reopens it. A copy whose to-do leaves For you is completed until it is back. Nothing of the
-  owner's is deleted there. Only decisions since writes were enabled go out.
+  wait for Undo); Undo reopens it. A copy whose to-do leaves For you stays open (moved_body): snoozed, its due date
+  moves to the day it is back; waiting on others, to when it is time to chase them, with the category Waiting. The
+  to-do's own due date stays as a "Due ..." line in its notes, and all goes back once it is in For you again. Nothing
+  of the owner's is deleted there. Only decisions since writes were enabled go out.
 
 Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
@@ -231,7 +233,7 @@ def event_of(source, item, lid, list_kind, key, before, now, copy=False, side=No
             **({'due_at': due_at} if due_at else {}), **({'mail_thread': thread} if thread else {}),
             **({'machine': True} if copy else {'side': side} if side else {}),
             # notes, a reminder or a file the owner put on a copy: it is never made again elsewhere (write's moves)
-            **({'owner_added': True} if copy and (text.strip() or item.get('isReminderOn') or item.get('hasAttachments')) else {})}
+            **({'owner_added': True} if copy and (task_sync.noted(text, []) or item.get('isReminderOn') or item.get('hasAttachments')) else {})}
     return {'account_id': source.account['id'], 'source_id': task_sync.SOURCE + key, 'kind': KIND,
             'occurred_at': changed.isoformat(), 'title': ' '.join(str(item.get('title') or '').split())[:500] or 'Microsoft To Do task',
             'body': text[:MAX_TEXT], 'metadata': meta, 'deleted': False, 'reviewed': True}
@@ -490,6 +492,30 @@ def due_body(link):
     return None
 
 
+def moved_body(link, ask):
+    """What moves a copy for its to-do (task_sync.to_push), and the day it shows then: 'park' moves its due date to
+    the day the to-do is back (To Do keeps the day only), keeps the to-do's own due date as a line in its notes, and
+    gives it the category Waiting while it waits on others; 'back' puts its date back and takes those away. One an
+    older version completed for this is opened again."""
+    meta = json.loads(link['task_meta'] or '{}')
+    real, real_time = task_sync.local_due(link['due'], link['due_at'])
+    if ask == 'park':
+        due = {'dateTime': f"{task_sync.landing(link['away']['until'])[0]}T00:00:00", 'timeZone': 'UTC'}
+    else:
+        due = due_body(link)
+    day = due_of({'dueDateTime': due})[0] or ''
+    waiting = ask == 'park' and link['away']['waiting']
+    body = {'dueDateTime': due, 'categories': [c for c in meta.get('categories') or [] if c != task_sync.WAITING_CATEGORY]
+            + ([task_sync.WAITING_CATEGORY] if waiting else [])}
+    text = str(link['task_body'] or '').strip()
+    notes = task_sync.noted(text, [task_sync.due_line(real, real_time)] if ask == 'park' and real and real != day else [])
+    if notes != text:
+        body['body'] = {'content': notes, 'contentType': 'text'}
+    if link['reopen']:
+        body['status'] = 'notStarted'
+    return body, day
+
+
 def adding(config, link):
     """One copy for Microsoft To Do: its title, due date and a Machine linkedResource back to the to-do. No message text."""
     key, sid = link['external_id'].removeprefix(task_sync.NEW), link['suggestion_id']
@@ -533,7 +559,7 @@ def write(source, store, state, lists):
                  if side not in blocked and link['external_id'] not in stale and not json.loads(link['task_meta'] or '{}').get('owner_added')]
         moving = {link['external_id'] for link, _ in moves}
         pushes = []
-        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since):
+        for link, ask, mark in task_sync.to_push(db, SERVICE, mine, at, since, config.get('digest_at', '08:30')):
             meta = json.loads(link['task_meta'] or '{}')
             lid, remote = meta.get('project_id'), meta.get('remote_id')
             if link['external_id'] in moving:
@@ -619,16 +645,18 @@ def write(source, store, state, lists):
         for link, lid, remote, ask, mark in pushes:
             if ms_graph.left() is not None and ms_graph.left() < 5:
                 break
+            body, day = ({'status': STATUSES[ask]}, None) if ask in STATUSES else moved_body(link, ask)
+            done = mark if day is None else f'{mark}|{day}'  # the day it shows now: read back, not the owner's move
             try:
-                source.call('todo.tasks.update', {'id': lid, 'task': remote}, body={'status': STATUSES[ask]}, write=True)
+                source.call('todo.tasks.update', {'id': lid, 'task': remote}, body=body, write=True)
             except source.helpers.SourceError as error:
                 if refused(error):
                     with store.connect() as db:
-                        task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+                        task_sync.mark(db, SERVICE, mine, link['external_id'], done, at=at)
                     continue
                 raise
             with store.connect() as db:
-                task_sync.mark(db, SERVICE, mine, link['external_id'], mark, at=at)
+                task_sync.mark(db, SERVICE, mine, link['external_id'], done, at=at)
             written += 1
     finally:
         store.commit_page(mine, state, created_events, record_sync=False, empty_receipt=False)  # where copies go, kept

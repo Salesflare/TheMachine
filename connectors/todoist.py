@@ -20,8 +20,11 @@ What goes out (write, after each read, while the connection's Can do things is o
   task_links holds its uuid first (the outbox), and Todoist runs a command uuid once, so a lost answer is sent again
   safely. A copy whose to-do turns out to be on the other side moves to that project (item_move, task_sync.to_move).
 - A to-do closed here since writing was on, done or Not needed, also from another task app, closes its task there
-  (item_close), the owner's own too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you (waiting on others, snoozed) is
-  closed there until it is back. Nothing is deleted there. A task moved to a shared project or given
+  (item_close), the owner's own too; Undo here opens it again (item_uncomplete). A copy whose to-do leaves For you
+  stays open: snoozed, its date moves to the snooze's day (and time, unless it lands at the "Snoozes land at" time);
+  waiting on others, to when it is time to chase them, labeled `waiting`. The to-do's own due date stays as its
+  deadline (Pro and Business: the user's is_premium) or a "Due ..." line in its description, and all goes back
+  once it is in For you again (moving). Nothing is deleted there. A task moved to a shared project or given
   to someone else ends its tie: nothing is written to it again.
 
 Two ways in:
@@ -362,8 +365,8 @@ def task_event(account, item, project, now, copy=False):
             'source_url': 'https://app.todoist.com/app/task/' + str(item['id'])}
     if item.get('parent_id'):
         meta['parent_id'] = str(item['parent_id'])
-    if copy:
-        meta['machine'] = True
+    if copy:  # its labels too: The Machine's own (LABEL, task_sync.WAITING) are set again with the owner's kept
+        meta.update(machine=True, labels=[str(x) for x in item.get('labels') or ()][:50])
     elif project.get('machine'):
         meta['side'] = project['machine']  # the owner's own task in The Machine's Work or Personal project
     return {'account_id': account['id'], 'source_id': 'task:' + str(item['id']), 'kind': 'todoist.task',
@@ -398,6 +401,8 @@ def sync(store, config, account, helpers):
             events.append(task_event(account, item, projects.get(str(item.get('project_id') or ''), {}), now))
         elif tid in known:  # deleted, or no longer the owner's own (moved to a shared project, given away): it leaves
             events.append(task_event(account, {**item, 'is_deleted': True}, {}, now))
+    if isinstance(answer.get('user'), dict):  # deadlines are Todoist Pro and Business only: Free gets a line in the description
+        state['deadlines'] = bool(answer['user'].get('is_premium'))
     state.update(sync_token=str(answer.get('sync_token') or state.get('sync_token') or ''), projects=projects,
                  provider='todoist', writes=[], coverage_complete=True, coverage='Todoist caught up.')
     writing = abilities.actions_on(account)
@@ -432,7 +437,7 @@ def writes_on(config, account, helpers, source=None):
 
 # ------------------------------------------------------------------------------------------- The Machine's side
 
-COMMANDS = {'close': 'item_close', 'reopen': 'item_uncomplete'}  # task_sync.to_push's asks, as Sync API commands
+COMMANDS = {'close': 'item_close', 'reopen': 'item_uncomplete'}  # task_sync.to_push's asks, as Sync API commands ('park', 'back': moving)
 
 
 def writable(item, owner, projects):
@@ -455,7 +460,7 @@ def write(source, store, state, projects):
         news = task_sync.pending(db, 'todoist', mine, accounts)[:task_sync.COPY_MAX]
         moves = task_sync.to_move(db, 'todoist', mine, accounts, places)
         pushes = []
-        for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since):
+        for link, ask, mark in task_sync.to_push(db, 'todoist', mine, at, since, config.get('digest_at', '08:30')):
             if projects.get(str(json.loads(link['task_meta'] or '{}').get('project_id') or ''), {}).get('shared'):
                 task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # its project is shared now: never written to
             else:
@@ -468,7 +473,14 @@ def write(source, store, state, projects):
     # a move again is harmless, so each pass's has its own uuid (one keyed by place alone would skip a later move back)
     commands += [{'type': 'item_move', 'uuid': command_id(link['external_id'], f'move:{targets[side]}:{at}'),
                   'args': {'id': link['external_id'], 'project_id': targets[side]}} for link, side in moves if targets[side]]
-    commands += [{'type': COMMANDS[ask], 'uuid': command_id(link['external_id'], mark), 'args': {'id': link['external_id']}} for link, ask, mark in pushes]
+    updates = {}  # (task id, mark): (its item_update's uuid, the day it shows then, whether it set a deadline)
+    for link, ask, mark in pushes:
+        if ask in COMMANDS:
+            commands.append({'type': COMMANDS[ask], 'uuid': command_id(link['external_id'], mark), 'args': {'id': link['external_id']}})
+        else:
+            added = moving(link, ask, mark, at, state.get('deadlines'))
+            commands += added
+            updates[(link['external_id'], mark)] = (added[-1]['uuid'], due_of(added[-1]['args'])[0] or '', 'deadline' in added[-1]['args'])
     commands = commands[:100]  # Todoist's most per request: the rest goes next time
     if not commands:
         return 0
@@ -484,9 +496,12 @@ def write(source, store, state, projects):
             elif refused(status.get(key)):
                 task_sync.unlink(db, 'todoist', mine, link['external_id'], at=at)  # refused (a plan's task limit): never sent again
         for link, ask, mark in pushes:
-            result = status.get(command_id(link['external_id'], mark))
-            if result == 'ok' or refused(result):  # a refused one (the task went meanwhile) is not tried again
-                task_sync.mark(db, 'todoist', mine, link['external_id'], mark, at=at)
+            uuid_, day, deadline = updates.get((link['external_id'], mark)) or (command_id(link['external_id'], mark), None, False)
+            result = status.get(uuid_)
+            if deadline and refused(result):
+                state['deadlines'] = False  # no deadlines on this plan after all: next pass, a line in the description
+            elif result == 'ok' or refused(result):  # a refused one (the task went meanwhile) is not tried again
+                task_sync.mark(db, 'todoist', mine, link['external_id'], mark if day is None else f'{mark}|{day}', at=at)
     return len(commands)
 
 
@@ -545,6 +560,28 @@ def adding(config, link, project):
     if root:
         args['description'] = f'[Open in The Machine]({root}#card={sid}) · [Chat]({root}#chat={sid})'
     return {'type': 'item_add', 'uuid': key, 'temp_id': key, 'args': args}
+
+
+def moving(link, ask, mark, at, deadlines):
+    """The commands that move a copy for its to-do (task_sync.to_push): 'park' moves its date to when the to-do is back,
+    keeps the to-do's own due date as its deadline (Todoist Pro and Business) or a line in its description, and labels
+    it waiting while it waits on others; 'back' puts its date back and takes those away. One that an older version
+    closed for this is opened first. Each pass's own uuid: the same move again later is a new one."""
+    tid, meta = link['external_id'], json.loads(link['task_meta'] or '{}')
+    real, real_time = task_sync.local_due(link['due'], link['due_at'])
+    day, time = task_sync.landing(link['away']['until']) if ask == 'park' else (real, real_time)
+    waiting = ask == 'park' and link['away']['waiting']
+    labels = [x for x in meta.get('labels') or [LABEL] if x.casefold() != task_sync.WAITING] + ([task_sync.WAITING] if waiting else [])
+    args = {'id': tid, 'due': {'date': time or day} if day else None, 'labels': labels}
+    keep = ask == 'park' and real and real != day
+    if keep and deadlines:
+        args['deadline'] = {'date': real}
+    body = str(link['task_body'] or '').strip()
+    described = task_sync.noted(body, [task_sync.due_line(real, real_time)] if keep and not deadlines else [])
+    if described != body:
+        args['description'] = described
+    out = [{'type': 'item_uncomplete', 'uuid': command_id(tid, f'{mark}:open:{at}'), 'args': {'id': tid}}] if link['reopen'] else []
+    return [*out, {'type': 'item_update', 'uuid': command_id(tid, f'{mark}:{at}'), 'args': args}]
 
 
 def command_id(task_id, mark):

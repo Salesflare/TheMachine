@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 import activity_log
 import google_api
 from connectors import google_tasks
+from machine.cards import asked_snooze_time
 from machine.main import App, Store
 import onboarding
 from pinned import pinned
@@ -147,6 +148,85 @@ class GoogleTasks(unittest.TestCase):
 
     def new_todo(self, text='Call the plumber about the leak', **extra):
         return self.store.owner_card(text, self.account['id'], **extra)['id']
+
+    # ------------------------------------------------------------------------------------------------- snoozed and waiting
+
+    def copy_there(self, key):
+        """(list id, task id) of a copy there."""
+        meta = self.meta(key)
+        return meta['project_id'], meta['remote_id']
+
+    def owner_moves(self, key, **fields):
+        lid, tid = self.copy_there(key)
+        self.put(lid, {**self.lists[lid]['tasks'][tid], **fields})
+
+    def test_a_snoozed_or_waiting_to_do_keeps_its_copy_open_with_its_date_moved_until_it_is_back(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        lid, tid = self.copy_there(key)
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='1w')
+        self.sync()
+        day = task_sync.landing(self.card_by_id(sid)['snoozed_until'])[0]
+        self.assertEqual(self.writes_of('PATCH', tid), [(f'/lists/{lid}/tasks/{tid}', {'due': f'{day}T00:00:00.000Z', 'notes': f'Due 2026-12-05\ntm:{key}'})])
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['edited'], 0)  # its own move read back
+        self.assertEqual(self.card_by_id(sid)['status'], 'snoozed')
+        self.assertEqual(len(self.writes_of('PATCH', tid)), 1)
+        self.store.decide(sid, 'accept', '', 'u1', 'dashboard')
+        with self.store.connect() as db:  # waiting on others now
+            db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?",
+                       (json.dumps({'state': 'waiting', 'until': asked_snooze_time('2026-12-09')}), sid))
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid)[1][1], {'due': '2026-12-09T00:00:00.000Z', 'notes': f'Due 2026-12-05\nWaiting on others\ntm:{key}'})
+        self.assertEqual(self.lists[lid]['tasks'][tid]['status'], 'needsAction')
+        with self.store.connect() as db:  # back in For you
+            db.execute("UPDATE suggestions SET status='pending',outcome=NULL WHERE id=?", (sid,))
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid)[2][1], {'due': '2026-12-05T00:00:00.000Z', 'notes': f'tm:{key}'})
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['edited'], 0)
+        self.assertEqual(self.card_by_id(sid)['due'], '2026-12-05')
+        self.store.decide(sid, 'complete', '', 'c1', 'dashboard')  # only a real done closes it
+        self.sync()
+        self.assertEqual(self.writes_of('PATCH', tid)[3][1], {'status': 'completed'})
+
+    def test_a_copy_moved_to_a_later_day_in_google_tasks_snoozes_its_to_do(self):
+        sid = self.new_todo(due='2026-12-05')
+        self.sync()
+        [key] = list(self.links())
+        self.sync()
+        self.store.follow_tasks('google_tasks')
+        self.owner_moves(key, due='2026-12-10T00:00:00.000Z')
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['edited'], 1)
+        card = self.card_by_id(sid)
+        self.assertEqual((card['status'], card['snoozed_until'], card['due']), ('snoozed', asked_snooze_time('2026-12-10'), '2026-12-05'))
+        self.sync()  # the due date goes in its notes; the day stays
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['edited'], 0)  # no loop
+        self.owner_moves(key, due='2026-12-03T00:00:00.000Z')  # earlier: back
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['edited'], 1)
+        self.store.wake_snoozed()
+        self.assertEqual(self.card_by_id(sid)['status'], 'pending')
+
+    def test_a_copy_completed_for_a_snooze_before_is_opened_once_with_its_new_date(self):
+        sid = self.new_todo()
+        self.sync()
+        [key] = list(self.links())
+        lid, tid = self.copy_there(key)
+        self.owner_moves(key, status='completed', completed='2026-12-03T09:00:00.000Z')
+        self.sync()
+        with self.store.connect() as db:  # as an older version left it
+            task_sync.mark(db, 'google_tasks', self.account['id'], key, 'away:2026-12-03T09:00:00+00:00', at='2026-12-03T09:00:00+00:00')
+        self.store.decide(sid, 'snooze', '', 'z1', 'dashboard', snooze_option='3d')
+        self.sync()
+        self.assertEqual(self.lists[lid]['tasks'][tid]['status'], 'needsAction')
+        self.sync()
+        self.assertEqual(self.store.follow_tasks('google_tasks')['closed'], 0)
+        self.assertEqual(len(self.writes_of('PATCH', tid)), 1)  # once
+        self.assertEqual(self.card_by_id(sid)['status'], 'snoozed')
 
     # ------------------------------------------------------------------------------------------------- coming in
 
