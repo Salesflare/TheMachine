@@ -3,6 +3,9 @@ package computer.themachine.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
+import java.util.Arrays;
+import java.util.Collections;
+
 import org.junit.Test;
 
 /** A hosted Machine's link the phone hands to the app (AppLink). All names and ids are made up. */
@@ -18,13 +21,17 @@ public class AppLinkTest {
     }
 
     @Test
-    public void itsFrontPageOrAnyOtherPartOpensTheAppAsItIs() {
+    public void itsBareFrontPageOpensTheAppAsItIs() {
         assertEquals("", AppLink.place(SAVED, SAVED));
         assertEquals("", AppLink.place(SAVED + "#", SAVED));
-        assertEquals("", AppLink.place(SAVED + "#settings/general", SAVED));
-        assertEquals("", AppLink.place(SAVED + "#card=" + ID + "&x=1", SAVED));
-        assertEquals("", AppLink.place(SAVED + "#card=" + ID.toUpperCase(), SAVED));
-        assertEquals("", AppLink.place(SAVED + "#chat=\"x", SAVED));
+    }
+
+    @Test
+    public void anotherPartOfItsDashboardGoesToTheBrowserAsItIs() {
+        assertNull(AppLink.place(SAVED + "#settings/hours", SAVED));
+        assertNull(AppLink.place(SAVED + "#card=" + ID + "&x=1", SAVED));
+        assertNull(AppLink.place(SAVED + "#card=" + ID.toUpperCase(), SAVED));
+        assertNull(AppLink.place(SAVED + "#chat=\"x", SAVED));
     }
 
     @Test
@@ -35,5 +42,18 @@ public class AppLinkTest {
         assertNull(AppLink.place(SAVED + "x#card=" + ID, SAVED));
         assertNull(AppLink.place(SAVED + "#card=" + ID, null));
         assertNull(AppLink.place(null, SAVED));
+    }
+
+    @Test
+    public void aLinkForTheBrowserLandsInTheDefaultBrowserNeverInTheApp() {
+        String own = "computer.themachine.app";
+        assertEquals("org.mozilla.firefox", AppLink.browser("org.mozilla.firefox", Arrays.asList("com.android.chrome", "org.mozilla.firefox"), own));
+        // no default picked (the system's chooser) or the app itself: the first other browser
+        assertEquals("com.android.chrome", AppLink.browser("android", Arrays.asList(own, "com.android.chrome"), own));
+        assertEquals("com.android.chrome", AppLink.browser(own, Arrays.asList(own, "com.android.chrome"), own));
+        assertEquals("com.android.chrome", AppLink.browser(null, Arrays.asList("com.android.chrome"), own));
+        // only the app, or nothing: nowhere, rather than back into the app
+        assertNull(AppLink.browser(own, Arrays.asList(own, "android"), own));
+        assertNull(AppLink.browser(null, Collections.emptyList(), own));
     }
 }

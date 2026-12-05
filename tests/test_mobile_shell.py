@@ -408,9 +408,20 @@ class MobileShellTest(unittest.TestCase):
         linked = re.search(r'private void linked\(Uri link\) \{(.*?)\n    \}', shell, re.S)[1]
         self.assertIn('AppLink.place(link.toString(), machine())', linked)
         self.assertIn('openBrowser(link);', linked)
+        # Where a link for the browser lands is AppLink.browser (AppLinkTest: the default browser, never the app); the
+        # intent is a plain https view pinned to it, and the manifest lets the app see the browsers
         browser = re.search(r'private void openBrowser\(Uri link\) \{(.*?)\n    \}', shell, re.S)[1]
-        self.assertIn('Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)', browser)
-        self.assertIn('evaluateJavascript("location.hash=" + JSONObject.quote(pendingPlace) + ";", null);', shell)
+        self.assertIn('AppLink.browser(', browser)
+        self.assertIn('new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(browser)', browser)
+        self.assertNotIn('setSelector', browser)
+        seen = [f for q in manifest.iter('queries') for f in q.findall('intent')
+                if [a.get(ns + 'name') for a in f.findall('action')] == ['android.intent.action.VIEW']]
+        self.assertTrue(any({'scheme': 'https'} == {k.replace(ns, ''): v for d in f.findall('data') for k, v in d.attrib.items()}
+                            for f in seen))
+        # One place sets a checked #part on the open dashboard, on each platform
+        self.assertEqual(shell.count('location.hash='), 1)
+        self.assertIn('private void showPart(String part) {', shell)
+        self.assertGreaterEqual(shell.count('showPart('), 4)
         # iOS: the app's entitlement (not the extensions'), handled by the plugin; Safari's view for anything else
         entitlements = (MOBILE / 'ios/App/App/App.entitlements').read_text()
         domains = re.search(r'<key>com.apple.developer.associated-domains</key>\s*<array>(.*?)</array>', entitlements, re.S)[1]
@@ -421,6 +432,11 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('name: .capacitorOpenUniversalLink', swift)
         self.assertIn('MachineShellPlugin.linkPlace(url.absoluteString, self.machine)', swift)
         self.assertIn('SFSafariViewController(url: url)', swift)
+        self.assertEqual(swift.count('location.hash='), 1)
+        self.assertIn('private func showPart(_ part: String) {', swift)
+        # another #part of the dashboard goes to the browser as it is, on both (no "" for it)
+        self.assertIn('options: .regularExpression) != nil ? part : nil', swift)
+        self.assertIn('PLACE.matcher(part).matches() ? part : null;', (app / 'AppLink.java').read_text())
         # one rule on both: the same pattern for a to-do's place
         self.assertIn('Pattern.compile("(?:card|chat)=[a-f0-9]{16}")', (app / 'AppLink.java').read_text())
         self.assertIn('"^(?:card|chat)=[a-f0-9]{16}\\\\z"', swift)

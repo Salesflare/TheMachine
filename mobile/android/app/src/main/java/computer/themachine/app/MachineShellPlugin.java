@@ -3,6 +3,7 @@ package computer.themachine.app;
 import android.Manifest;
 import android.content.ContentResolver;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.provider.Settings;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -854,7 +855,7 @@ public class MachineShellPlugin extends Plugin {
         if (part == null || saved == null) return;
         String now = bridge.getWebView().getUrl();
         if (now != null && now.startsWith(saved)) {
-            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(part) + ";", null);
+            showPart(part);
         } else {
             bridge.getWebView().loadUrl(saved + "#" + part);
         }
@@ -1161,10 +1162,16 @@ public class MachineShellPlugin extends Plugin {
         }
     }
 
+    /** The saved Machine's dashboard, already open, at a checked #part (connectedPart, AppLink.place). */
+    private void showPart(String part) {
+        bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(part) + ";", null);
+    }
+
     /**
      * A hosted Machine's dashboard link (a to-do's "Open in The Machine" in a task app), verified for this app: the
-     * saved Machine's own opens here at its to-do (on its page already: only its #place; else once its page is in).
-     * Another Machine's, another page, or no Machine saved yet: the browser, as without the app.
+     * saved Machine's own to-do opens here (on its page already: only its #place; else once its page is in), its bare
+     * front page just opens the app. Anything else (another Machine's, another page or #part, no Machine saved yet):
+     * the browser, at that same address.
      */
     private void linked(Uri link) {
         String place = AppLink.place(link.toString(), machine());
@@ -1175,20 +1182,29 @@ public class MachineShellPlugin extends Plugin {
         if (place.isEmpty()) return; // the app opens as it does anyway
         String now = bridge.getWebView().getUrl(), saved = machine();
         if (now != null && now.startsWith(saved) && !now.contains("/_machine/")) {
-            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(place) + ";", null);
+            showPart(place);
         } else {
             pendingPlace = place; // onMachinePage, once the start page opened the Machine
         }
     }
 
-    /** In the phone's browser, never back in this app: the browser's own activity is picked (a selector). */
+    /**
+     * In the phone's browser, never back in this app: a plain https view, pinned to the browser that opens an https
+     * link no app claims (AppLink.browser; the browsers are visible through the manifest's queries).
+     */
     private void openBrowser(Uri link) {
-        Intent view = new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        view.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+        PackageManager pm = getContext().getPackageManager();
+        Intent any = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE);
+        ResolveInfo preferred = pm.resolveActivity(any, PackageManager.MATCH_DEFAULT_ONLY);
+        List<String> browsers = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentActivities(any, 0)) browsers.add(r.activityInfo.packageName);
+        String browser = AppLink.browser(preferred == null ? null : preferred.activityInfo.packageName, browsers, getContext().getPackageName());
+        if (browser == null) return; // no browser on the phone
+        Intent view = new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(browser);
         try {
-            getContext().startActivity(view);
+            getContext().startActivity(view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
-            // no browser on the phone
+            // that browser went away meanwhile
         }
     }
 
@@ -1335,7 +1351,7 @@ public class MachineShellPlugin extends Plugin {
         }
         if (!url.startsWith(saved) || url.contains("/_machine/")) return;
         if (pendingPlace != null) { // a link's to-do (linked), now that its page is in
-            bridge.getWebView().evaluateJavascript("location.hash=" + JSONObject.quote(pendingPlace) + ";", null);
+            showPart(pendingPlace);
             pendingPlace = null;
         }
         PhoneUpload.opened(getContext()); // signed in on the dashboard: uploads held for a sign-in go now

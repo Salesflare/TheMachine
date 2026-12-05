@@ -1,5 +1,6 @@
 package computer.themachine.app;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -14,17 +15,29 @@ final class AppLink {
     private AppLink() {}
 
     /**
-     * Where the saved Machine opens for this link: "card=&lt;id&gt;" or "chat=&lt;id&gt;", or "" for its front page
-     * (any other #part). null when it is not the saved Machine's own address, or no Machine is saved: that link goes to
-     * the browser, as before the app was there. saved is the app's normal form ("https://host/", MachineShellPlugin
+     * Where the saved Machine opens for this link: "card=&lt;id&gt;" or "chat=&lt;id&gt;", or "" for its bare front
+     * page (the app opens as it is). null otherwise: another Machine's address, another page of it (a path, a query),
+     * another #part of its dashboard (like #settings/hours), or no Machine saved. That link goes to the browser as it
+     * is, as before the app was there. saved is the app's normal form ("https://host/", MachineShellPlugin
      * normalMachine), so the host matches exactly.
      */
     static String place(String link, String saved) {
         if (link == null || saved == null || !link.startsWith(saved)) return null;
         String rest = link.substring(saved.length());
         if (rest.isEmpty() || rest.equals("#")) return "";
-        if (!rest.startsWith("#")) return null; // another page of it (a query, a path): the browser
+        if (!rest.startsWith("#")) return null;
         String part = rest.substring(1);
-        return PLACE.matcher(part).matches() ? part : "";
+        return PLACE.matcher(part).matches() ? part : null;
+    }
+
+    /**
+     * The browser a link the app doesn't open goes to, by package: the phone's default browser (what an https link
+     * opens with no app claiming it), else the first other browser. Never this app, so the link can't come back here;
+     * null with no browser at all. "android" is the system's chooser, not a browser.
+     */
+    static String browser(String preferred, List<String> browsers, String own) {
+        if (preferred != null && !preferred.equals(own) && !preferred.equals("android")) return preferred;
+        for (String b : browsers) if (b != null && !b.equals(own) && !b.equals("android")) return b;
+        return null;
     }
 }

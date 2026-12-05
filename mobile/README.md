@@ -56,8 +56,9 @@ dashboard release reaches the app at once, with no store update. The app itself 
   with path `/` only) and iOS universal links (`applinks:*.app.themachine.computer` in `App.entitlements`), verified
   with the files the cloud serves (the cloud repo's `cloud/app_links.py`, which names the app's team, id and signing
   certificates; a new signing key goes there first). The saved Machine's own link opens at its to-do (`AppLink.place`,
-  `linkPlace` on iOS; at once, or once its page is in); another Machine's, another page or no Machine saved yet opens
-  in the browser (Android picks the browser itself, iOS Safari's view), never back into the app. Self-hosted Machines
+  `linkPlace` on iOS; at once, or once its page is in), its bare front page just opens the app; another Machine's,
+  another page or `#part` of it, or no Machine saved yet opens in the browser at that same address (Android a plain
+  https view pinned to the default browser, `AppLink.browser`; iOS Safari's view), never back into the app. Self-hosted Machines
   keep the browser: an app can only claim the names it is built with, and each has to serve those files itself.
 
 Native code is kept small and stable on purpose: new features belong in the dashboard.

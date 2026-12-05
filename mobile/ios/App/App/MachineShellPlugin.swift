@@ -199,15 +199,16 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     }
 
     /// A hosted Machine's link iOS hands to the app (universal links, the cloud repo's cloud/app_links.py): where the
-    /// saved Machine opens, "card=<id>" or "chat=<id>", "" for its front page (any other #part), or nil when it isn't the
-    /// saved Machine's own address (or none is saved): Safari, as without the app. Same as Android's AppLink.place.
+    /// saved Machine opens, "card=<id>" or "chat=<id>", "" for its bare front page (the app opens as it is), or nil
+    /// otherwise: another Machine's address, another page or #part of it (like #settings/hours), or none saved. That
+    /// link opens in Safari as it is, as without the app. Same as Android's AppLink.place.
     static func linkPlace(_ link: String, _ saved: String?) -> String? {
         guard let saved = saved, link.hasPrefix(saved) else { return nil }
         let rest = String(link.dropFirst(saved.count))
         if rest.isEmpty || rest == "#" { return "" }
         guard rest.hasPrefix("#") else { return nil }  // another page of it (a query, a path)
         let part = String(rest.dropFirst())
-        return part.range(of: "^(?:card|chat)=[a-f0-9]{16}\\z", options: .regularExpression) != nil ? part : ""
+        return part.range(of: "^(?:card|chat)=[a-f0-9]{16}\\z", options: .regularExpression) != nil ? part : nil
     }
 
     // MARK: methods for the start page (www/app.js)
@@ -481,12 +482,17 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     }
 
     /// Back from a connection's sign-in: the saved Machine's dashboard at that part (on it already: only its #part).
+    /// The saved Machine's dashboard, already open, at a checked #part (connectedPart, linkPlace: no quotes in it).
+    private func showPart(_ part: String) {
+        bridge?.webView?.evaluateJavaScript("location.hash=\"\(part)\"", completionHandler: nil)
+    }
+
     private func connected(_ url: URL) {
         let h = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "h" })?.value
         guard let part = MachineShellPlugin.connectedPart(h), let saved = machine, let webView = bridge?.webView,
               let target = URL(string: saved + "#" + part) else { return }
         if let now = webView.url?.absoluteString, now.hasPrefix(saved) {
-            webView.evaluateJavaScript("location.hash=\"\(part)\"", completionHandler: nil) // part: checked, no quotes
+            showPart(part)
         } else {
             webView.load(URLRequest(url: target))
         }
@@ -541,8 +547,9 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     }
 
     /// A hosted Machine's dashboard link (a to-do's "Open in The Machine" in a task app): the saved Machine's own opens
-    /// here at its to-do (on its page already: only its #place; else once its page is in). Another Machine's, another
-    /// page, or no Machine saved yet: in Safari's view, which never hands a link back to the app.
+    /// here at its to-do (on its page already: only its #place; else once its page is in); its bare front page just opens
+    /// the app. Anything else (another Machine's, another page or #part, no Machine saved yet): Safari's view at that
+    /// same address, which never hands a link back to the app.
     @objc private func openLink(_ note: Notification) {
         guard let info = note.object as? [String: Any], let url = info["url"] as? URL else { return }
         DispatchQueue.main.async {
@@ -553,7 +560,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
             }
             guard !place.isEmpty, let saved = self.machine, let webView = self.bridge?.webView else { return }
             if let now = webView.url, now.absoluteString.hasPrefix(saved), !now.path.hasPrefix("/_machine/") {
-                webView.evaluateJavaScript("location.hash=\"\(place)\"", completionHandler: nil) // place: checked, no quotes
+                self.showPart(place)
             } else {
                 self.pendingPlace = place  // onMachinePage, once the start page opened the Machine
             }
@@ -825,7 +832,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         guard url.absoluteString.hasPrefix(saved), !url.path.hasPrefix("/_machine/") else { return }
         if let place = pendingPlace {  // a link's to-do (openLink), now that its page is in
             pendingPlace = nil
-            bridge?.webView?.evaluateJavaScript("location.hash=\"\(place)\"", completionHandler: nil)  // place: checked, no quotes
+            showPart(place)
         }
         #if DEBUG
         let sandbox = true
