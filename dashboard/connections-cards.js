@@ -629,6 +629,7 @@ function connAbilities(c){const keys=c.ability_switches||[];if(!keys.length||c.s
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-ability]');if(!b||b.disabled)return;
  const c=(state.connectors||[]).find(x=>x.id===b.dataset.account);if(!c)return;
  const next={signals:c.signals!==false,actions:c.actions!==false};next[b.dataset.ability]=b.getAttribute('aria-checked')!=='true';
+ if(!next.signals&&!next.actions)return toast(t('Keep one on. To stop it, disconnect it.'),true);
  b.disabled=true;b.setAttribute('aria-checked',String(next[b.dataset.ability]));
  try{const r=await connectPost('connect_abilities',{account:c.id,...next});Object.assign(c,{signals:r.signals,actions:r.actions});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}
  catch(err){errCaught(err);toast(err.message,true);b.setAttribute('aria-checked',String(!next[b.dataset.ability]));b.disabled=false}});

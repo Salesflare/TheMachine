@@ -220,7 +220,7 @@ class ConnectApp:
                     view = onboarding.set_abilities(self.config_path, account['id'],
                                                     {k: args.get(k) for k in abilities.ABILITIES})
                 except onboarding.SetupError as error:
-                    raise ValueError(error.message) from None
+                    raise OwnerError(error.message) from None
             LOG.info('connect abilities account=%s signals=%s actions=%s', account['id'], view['signals'], view['actions'])
             return {**view, 'restarting': restart_self(3)}
         if name == 'connect_scope':
@@ -239,7 +239,7 @@ class ConnectApp:
                 try:
                     changed = onboarding.set_boundary(self.config_path, account['id'], args['boundary'])
                 except onboarding.SetupError as error:
-                    raise ValueError(error.message) from None
+                    raise OwnerError(error.message) from None
             LOG.info('connect scope accounts=%s', len(changed))
             return {'changed': changed, 'restarting': restart_self(3)}
         if name == 'connect_remove':
@@ -251,7 +251,7 @@ class ConnectApp:
                 try:
                     onboarding.disconnect(self.config_path, account['id'])
                 except onboarding.SetupError as error:
-                    raise ValueError(error.message) from None
+                    raise OwnerError(error.message) from None
                 # The running app stops reading it itself (retire_account); only a source a start sets up still
                 # restarts. Under the same lock as the file's change, so a setup or a phone's register (both take it)
                 # never sees the file without the account while the running app still reads it. A read under way ends
