@@ -147,6 +147,12 @@ def boundary_label(text, default='work:Main'):
     return 'work:' + (name.strip() if colon else text)
 
 
+def same_boundary(one, other):
+    """The same company, or both Personal: an older personal:<kind> is Personal too (onboarding.boundaries)."""
+    one, other = str(one or ''), str(other or '')
+    return one == other or (one.startswith('personal:') and other.startswith('personal:'))
+
+
 def ask_boundary(ui, default):
     return boundary_label(ui.ask('Company name, or "personal" (stored as work:<Company> or personal:<name>)', default), default)
 

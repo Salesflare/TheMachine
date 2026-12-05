@@ -928,7 +928,7 @@ def slug(text):
 
 
 from work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL, ask_boundary, ask_scope,  # noqa: F401
-                              boundary_label, company_of, guess_boundary, organization_of, scope_label)
+                              boundary_label, company_of, guess_boundary, organization_of, same_boundary, scope_label)
 
 
 def same_signin(config, account):
@@ -998,16 +998,9 @@ def boundaries(config, service):
     covered = {a.get('boundary') for a in siblings(config, service)}
     people = {a.get('boundary') for a in config.get('accounts', []) if a.get('service', 'gmail') in ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'slack', 'salesflare')}
     # Boundaries with a mailbox or calendar (a company, a person) first, ones this source does not cover yet before
-    # ones it does, then the busiest. Every personal boundary is one choice, Personal (names.scope_choices): a
-    # source's kind or a family member's calendar is never offered for another account.
+    # ones it does, then the busiest. Every personal boundary is one choice, Personal (names.scope_choices).
     ordered = sorted(dict.fromkeys(known), key=lambda b: (b not in people, b in covered, -known.count(b)))
     return list(dict.fromkeys('personal:me' if b.startswith('personal:') else b for b in ordered))
-
-
-def same_boundary(one, other):
-    """The same company, or both Personal: an older personal:<kind> is Personal too (boundaries)."""
-    one, other = str(one or ''), str(other or '')
-    return one == other or (one.startswith('personal:') and other.startswith('personal:'))
 
 
 def mark(account, ui):
