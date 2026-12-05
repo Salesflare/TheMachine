@@ -63,6 +63,11 @@ def dashboard(seconds=20):
     return until(lambda: 'Stand-in dashboard' in says('h1', 'app'), seconds)
 
 
+def kept():
+    """What is kept, but what the app writes by itself while it runs: where its window is, what the person saw."""
+    return {k: v for k, v in saved().items() if k not in ('window', 'seen')}
+
+
 def sign_in(loopback):
     account.loopback = loopback
     del account.links[:], account.asked[:]
@@ -177,7 +182,6 @@ def _():
     start(signed_in=True)
     need(dashboard(), text())
     # Its place is kept as another comes in front, and what was seen as the dashboard shows the list: that is its own, not the copy's
-    kept = lambda: {k: v for k, v in saved().items() if k not in ('window', 'seen')}
     was = kept()
     on.other()
     ended = subprocess.run([str(copy)], env=app.env, timeout=20).returncode
@@ -198,7 +202,7 @@ def _():
 def _():
     start(signed_in=True)
     need(dashboard(), text())
-    at, was = level(kernel.OpenProcess(0x1000, False, app.process.pid)), saved()
+    at, was = level(kernel.OpenProcess(0x1000, False, app.process.pid)), kept()
     need(at == 12288, f'this computer runs it with {at}')
     on.other()
     ended = plainly(program)
@@ -207,7 +211,7 @@ def _():
     png('started-as-the-person')
     wrong = [f'two of them: {found}'] if found != app.pids() else []
     wrong += [] if forward else ['the one that runs does not come forward']
-    wrong += [] if saved() == was else [f'what is kept is now {saved()}']
+    wrong += [] if kept() == was else [f'what is kept is now {kept()}']
     start()
     sign_in(False)
     its = handler()
