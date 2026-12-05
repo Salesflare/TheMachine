@@ -17,7 +17,9 @@ from machine.store.review import signal_weight
 from timeutil import now
 
 CHECK_SECONDS = 60  # how often the step asks again whether the Machine is still behind
-BUDGET_SECONDS = 900  # how often Included AI's month is asked for (ahead_per_day)
+BUDGET_SECONDS = 900  # how often Included AI's month is asked for (included_budget)
+BUDGET_KEPT_HOURS = 24  # the last answer counts this long while the control plane can't be reached; none after
+RUN_HOURS = 1  # a draft ahead started this long before the answer is in its cost; later ones are kept aside
 
 
 class AheadHoldApp:
@@ -32,30 +34,38 @@ class AheadHoldApp:
             return 0, 'off'
         if not models.included(self.config):
             return per_day, 'cap'
-        budget = self.included_budget()
+        # Read as last asked (the preparation worker asks, never a save), so a save never waits on the control plane
+        budget = getattr(self, 'included_budget_seen', (None, None))[1]
         current = dt.datetime.fromisoformat(now())
-        month = current.astimezone(dt.timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
-        with self.store.connect() as db:
-            room = ahead_budget.included_room(budget, ahead_budget.drafts_since(db, month), ahead_budget.idle_days(db, current), current.timestamp())
+        if budget and current - dt.datetime.fromisoformat(budget['at']) > dt.timedelta(hours=BUDGET_KEPT_HOURS):
+            budget = None
+        room = 0
+        if budget:
+            month = current.astimezone(dt.timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+            covered = (dt.datetime.fromisoformat(budget['at']) - dt.timedelta(hours=RUN_HOURS)).isoformat()
+            with self.store.connect() as db:
+                pending = ahead_budget.drafts_since(db, covered)
+                room = ahead_budget.included_room(budget, ahead_budget.drafts_since(db, month) - pending, pending,
+                                                  ahead_budget.idle_days(db, current), current.timestamp())
         return min(per_day, room), 'included_budget'
 
     def included_budget(self):
         """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker
-        credential, as Todoist's refresh), asked at most every BUDGET_SECONDS; the last answer while it can't be
-        reached; None before any."""
+        credential, as Todoist's refresh), asked at most every BUDGET_SECONDS from ahead_hold_step: its amounts and
+        reset as numbers, and when it was asked ('at'). The last answer while it can't be reached; None before any."""
         at, kept = getattr(self, 'included_budget_seen', (None, None))
         if at is not None and time.monotonic() - at < BUDGET_SECONDS:
             return kept
         try:
-            parts = urllib.parse.urlsplit(str((self.config.get('google_broker') or {}).get('url') or self.config.get('manage_url') or ''))
+            parts = urllib.parse.urlsplit(str((self.config.get('google_broker') or {}).get('url') or ''))
             if parts.scheme != 'https' or not parts.netloc:
                 raise ValueError  # no control plane to ask
             request = urllib.request.Request(f'https://{parts.netloc}/api/included-ai/budget',
                                              headers={'Authorization': 'Bearer ' + sources.credential(self.config, 'google-broker')})
             with urllib.request.build_opener(NoRedirect()).open(request, timeout=10) as answer:
                 found = json.loads(answer.read(10_000))
-            kept = found if isinstance(found, dict) else kept
-        except (OSError, ValueError, KeyError) as error:
+            kept = {k: float(found[k]) for k in ('used', 'drafts_used', 'cap', 'resets_at')} | {'at': now()}
+        except (OSError, ValueError, KeyError, TypeError) as error:
             LOG.info('included budget unavailable error=%s', type(error).__name__)
         self.included_budget_seen = (time.monotonic(), kept)
         return kept
@@ -89,6 +99,8 @@ class AheadHoldApp:
         """Every few seconds: the drafts that waited, dropped or started (ahead_hold.ready), inside the usage budget and
         the day's room, as many as can run. Pressing ones and those the owner opened first, the others one after
         another. Returns the to-dos started."""
+        if models.included(self.config):
+            self.included_budget()
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
             if ahead_hold.empty(db):

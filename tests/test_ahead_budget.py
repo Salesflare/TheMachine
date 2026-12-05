@@ -47,7 +47,7 @@ class IncludedRoom(unittest.TestCase):
         return {'used': used, 'drafts_used': drafts_used, 'cap': cap, 'resets_at': self.NOW + days * 86400}
 
     def test_paced_from_what_is_left_of_the_month(self):
-        room = lambda budget, drafts=0, idle=0.0: ahead_budget.included_room(budget, drafts, idle, self.NOW)
+        room = lambda budget, drafts=0, idle=0.0, pending=0: ahead_budget.included_room(budget, drafts, pending, idle, self.NOW)
         self.assertEqual(room(self.budget(0, days=2)), 2)               # $4 for drafts over 2 days at $0.75: 2 a day
         self.assertEqual(room(self.budget(0, 2.0, days=2), drafts=20), 20)  # measured $0.10 a draft: 20
         self.assertEqual(room(self.budget(7.0, days=20)), 0)           # one every 12.5 days, and one just started
@@ -57,7 +57,10 @@ class IncludedRoom(unittest.TestCase):
         self.assertEqual(room(self.budget(12.0)), 0)
         self.assertEqual(room(None), 0)                                # not known: none
         self.assertEqual(room(self.budget(0.0, cap=0)), 0)             # a cap of 0: the control plane lets nothing through
-        self.assertEqual(room(self.budget(0, days=0)), 5)              # the last day counts as one
+        self.assertEqual(room(self.budget(0, days=0.5)), 5)            # the last day counts as one
+        self.assertEqual(room(self.budget(0, days=0)), 0)              # a month that reset since it was asked: none
+        self.assertEqual(room(self.budget(2.0, days=1)), 4)            # $8 left, $3.20 for drafts at $0.75
+        self.assertEqual(room(self.budget(2.0, days=1), pending=4), 2)  # four started since it was asked: their cost kept aside
 
     def test_drafts_ahead_never_use_up_the_month(self):
         """A month of drafts ahead at the paced room, each costing what was assumed: a day's drafts never take more than
@@ -66,7 +69,7 @@ class IncludedRoom(unittest.TestCase):
             used, idle = 0.0, float('inf')
             for day in range(30):
                 budget = {'used': used, 'drafts_used': 0, 'cap': 10.0, 'resets_at': self.NOW + 30 * 86400}
-                n = ahead_budget.included_room(budget, 0, idle, self.NOW + day * 86400)
+                n = ahead_budget.included_room(budget, 0, 0, idle, self.NOW + day * 86400)
                 self.assertLessEqual(n * ahead_budget.DRAFT_USD, max(0, 10.0 - used) * ahead_budget.INCLUDED_SHARE, (other_per_day, day))
                 idle = 1 if n else idle + 1
                 used += n * ahead_budget.DRAFT_USD + other_per_day
@@ -143,11 +146,16 @@ class Stored(unittest.TestCase):
     def app(self, included, budget=None):
         app = object.__new__(machine_main.App)
         app.store, app.config = self.store, {'accounts': []}
-        app.included_budget_seen = (time.monotonic(), budget)  # as asked a moment ago: no call to the control plane
+        self.seen(app, budget)
         on = patch.object(app_hold.models, 'included', return_value=included)
         on.start()
         self.addCleanup(on.stop)
         return app
+
+    def seen(self, app, budget, hours_ago=0):
+        """As asked of the control plane hours_ago (App.included_budget)."""
+        at = (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(hours=hours_ago)).isoformat()
+        app.included_budget_seen = (time.monotonic(), budget and {**budget, 'at': at})
 
     def save(self, app, key, **extra):
         return app.action('suggest', {'dedupe_key': key, 'title': 'Task ' + key, 'body': 'B', 'event_ids': [self.events[0]],
@@ -160,10 +168,18 @@ class Stored(unittest.TestCase):
         with self.assertLogs(machine_config.LOG, 'INFO') as logs:
             self.assertEqual(self.save(app, 'near', urgent=True), 'pending')  # not even pressing work
         self.assertIn('draft ahead refused reason=included_budget started=0 cap=0 per_day=0', logs.output[-1])
-        app.included_budget_seen = (time.monotonic(), {'used': 2.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400})
+        last_day = {'used': 2.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400}
+        self.seen(app, last_day, hours_ago=2)
         self.assertEqual(app.ahead_per_day(), (4, 'included_budget'))  # $8 left on the last day: $3.20 for drafts at $0.75
-        self.assertEqual(self.save(app, 'urgent', urgent=True), 'accepted')
-        app.included_budget_seen = (time.monotonic(), None)  # never reached the control plane: none
+        self.assertEqual([self.save(app, f'urgent{n}', urgent=True) for n in range(3)], ['accepted'] * 3)
+        # Started after the control plane was asked, so not in its spend yet: their cost is kept aside, the room shrinks
+        self.assertEqual(app.ahead_per_day(), (3, 'included_budget'))  # $5.75 left after them
+        self.assertEqual(self.save(app, 'urgent3', urgent=True), 'pending')
+        self.seen(app, last_day, hours_ago=25)  # the control plane unreachable for over a day: none
+        self.assertEqual(app.ahead_per_day(), (0, 'included_budget'))
+        self.seen(app, {**last_day, 'resets_at': time.time() - 60})  # the month reset since: none until asked again
+        self.assertEqual(app.ahead_per_day(), (0, 'included_budget'))
+        self.seen(app, None)  # never reached the control plane: none
         self.assertEqual(app.ahead_per_day(), (0, 'included_budget'))
 
     def test_the_month_comes_from_its_own_control_plane(self):
@@ -172,7 +188,8 @@ class Stored(unittest.TestCase):
         key = Path(self.store.path).parent / 'broker'
         key.write_text('app-token\n')
         app.config.update({'google_broker': {'url': 'https://app.example.test/api/google/token'}, 'credentials': {'google-broker': str(key)}})
-        asked, answers = [], [b'{"used": 1, "drafts_used": 0, "cap": 10, "resets_at": 0}', OSError('down')]
+        asked, answers = [], [b'{"used": 1, "drafts_used": 0, "cap": 10, "resets_at": 0}', OSError('down'),
+                              b'{"used": 2, "drafts_used": 0, "cap": 10, "resets_at": "soon"}']
 
         class Opener:
             def open(self, request, timeout):
@@ -186,7 +203,9 @@ class Stored(unittest.TestCase):
             self.assertEqual(app.included_budget()['used'], 1)  # asked once per BUDGET_SECONDS
             app.included_budget_seen = (time.monotonic() - app_hold.BUDGET_SECONDS, app.included_budget_seen[1])
             self.assertEqual(app.included_budget()['used'], 1)  # unreachable: the last answer
-        self.assertEqual(asked, [('https://app.example.test/api/included-ai/budget', 'Bearer app-token')] * 2)
+            app.included_budget_seen = (time.monotonic() - app_hold.BUDGET_SECONDS, app.included_budget_seen[1])
+            self.assertEqual(app.included_budget()['used'], 1)  # an answer that isn't numbers: the last answer
+        self.assertEqual(asked, [('https://app.example.test/api/included-ai/budget', 'Bearer app-token')] * 3)
 
     def test_own_keys_are_unaffected(self):
         app = self.app(False, {'used': 10.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400})

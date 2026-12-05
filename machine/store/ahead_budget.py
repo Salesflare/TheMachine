@@ -39,20 +39,21 @@ def day_room(config):
     return int(config.get('prepare_ahead_per_day', PER_DAY)) if config.get('prepare_ahead', True) is not False else 0
 
 
-def included_room(budget, drafts, idle_days, now_s):
+def included_room(budget, drafts, pending, idle_days, now_s):
     """Drafts ahead a day on Included AI, paced so they never use up the month: INCLUDED_SHARE of what is left of it,
-    spread over the days left, at the drafts' own cost per draft (drafts_used over this month's drafts ahead, follow-ups
+    spread over the days left, at the drafts' own cost per draft (drafts_used over the drafts ahead it covers, follow-ups
     too, once MEASURED; DRAFT_USD before). So a day's drafts never take more than INCLUDED_SHARE of what is left. Under
     one a day, one every so many days (idle_days: since the last draft ahead started). budget: GET
-    /api/included-ai/budget's answer; None (unknown) or a cap of 0 (the control plane lets no call through): none."""
-    if not budget:
+    /api/included-ai/budget's answer (App.included_budget); drafts: those it covers; pending: those started since, whose
+    cost it may not have yet, kept aside from what is left. None (unknown), a month that has reset since, or a cap of 0
+    (the control plane lets no call through): none."""
+    if not budget or now_s >= budget['resets_at']:
         return 0
-    cap, used, spent = (float(budget.get(k) or 0) for k in ('cap', 'used', 'drafts_used'))
-    left = cap - used
+    per_draft = budget['drafts_used'] / drafts if drafts >= MEASURED and budget['drafts_used'] > 0 else DRAFT_USD
+    left = budget['cap'] - budget['used'] - pending * per_draft
     if left <= 0:
         return 0
-    per_draft = spent / drafts if drafts >= MEASURED and spent > 0 else DRAFT_USD
-    days = max(1.0, (float(budget.get('resets_at') or 0) - now_s) / 86400)
+    days = max(1.0, (budget['resets_at'] - now_s) / 86400)
     paced = left * INCLUDED_SHARE / days / per_draft
     # Under one a day: one every 1/paced days, and only while one fits in the share of what is left
     return int(paced) if paced >= 1 else int(idle_days >= 1 / paced and per_draft <= left * INCLUDED_SHARE)
