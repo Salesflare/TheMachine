@@ -1,43 +1,43 @@
 ---
 title: GitHub
 area: connections
-summary: Passez en revue les demandes de revue, les mentions, les tâches qui vous sont attribuées et les échecs CI. Les issues ne sont créées qu’après votre confirmation.
+summary: Consultez les demandes de revue, les mentions, les tâches qui vous sont attribuées et les échecs CI. Les issues ne sont créées qu’après confirmation.
 covers: connector:github
 code: connectors/github.py, onboarding.py
 site: Sign in with GitHub, More sources, Remove
-translated: e97127e156e56f7d
+translated: d58f37a28346ee35
 ---
-## Ce que The Machine lit
+## Ce qu’elle lit
 
 Vos notifications GitHub : demandes de revue, mentions, tâches qui vous sont attribuées, réponses et échecs CI. Elle ne les marque jamais comme lues.
 
 ## Ce qu’elle peut faire
 
-La lecture ne modifie rien sur GitHub. Lorsqu’une tâche comporte une étape GitHub, comme la création d’une issue, la tâche vous l’indique. Cette étape ne s’exécute qu’une fois que vous avez appuyé sur **Confirmer**, ou si vous l’avez demandée précisément dans le chat. Les captures d’écran passent par le navigateur de votre Machine. Si GitHub n’est pas connecté, la tâche indique qu’elle utilisera le navigateur et affiche **Connecter GitHub**.
+La lecture ne change rien sur GitHub. Quand une tâche se termine par une étape GitHub, comme créer une issue, la tâche l’indique et l’étape s’exécute uniquement après que vous avez appuyé sur **Confirmer**, ou si vous l’avez demandée précisément dans son chat. Les captures d’écran sont envoyées via le navigateur de votre Machine. Si GitHub n’est pas connecté, la tâche indique qu’elle utilisera le navigateur et affiche **Connecter GitHub**.
 
-## Connecter GitHub
+## Connecter le compte
 
 Sur une Machine hébergée :
 
-1. Ouvrez **Connexions**, puis **Projets et code**, et choisissez GitHub.
+1. Ouvrez **Connexions**, puis **Code**, et choisissez GitHub.
 2. Choisissez **Travail** ou **Perso**, puis appuyez sur **Se connecter avec GitHub**.
-3. Appuyez sur **Ouvrir GitHub ↗**, saisissez le code affiché et autorisez la connexion. Elle se fait automatiquement.
+3. Appuyez sur **Ouvrir GitHub ↗**, saisissez le code affiché et autorisez la connexion. Elle se connecte automatiquement.
 
-La page de configuration de votre Machine, à l’adresse app.themachine.computer/setup, propose la même connexion dans **Plus de sources**.
+La page de configuration sur app.themachine.computer/setup propose la même connexion sous **Plus de sources**.
 
 Sur votre propre ordinateur :
 
-1. Ouvrez **Connexions**, puis **Projets et code**, et choisissez GitHub.
-2. Choisissez **Travail** avec le nom de votre entreprise, ou **Perso**, puis appuyez sur **Connecter**.
-3. Si vous y êtes invité, appuyez sur **Ouvrir GitHub ↗**, saisissez le code et autorisez la connexion. Elle se fait automatiquement.
+1. Ouvrez **Connexions**, puis **Code**, et choisissez GitHub.
+2. Choisissez **Travail** avec son entreprise, ou **Perso**, puis appuyez sur **Connecter**.
+3. Si vous y êtes invité, appuyez sur **Ouvrir GitHub ↗**, saisissez le code et autorisez la connexion. Elle se connecte automatiquement.
 
-Vous pouvez aussi lancer `assistant connect github` et confirmer votre connexion à GitHub.
+Vous pouvez aussi exécuter `assistant connect github` et confirmer votre connexion à GitHub.
 
 ## Supprimer la connexion
 
-- Ouvrez **Connexions**, puis GitHub, **Détails** et **Déconnecter**. La lecture s’arrête. Les éléments déjà importés restent.
-- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté de GitHub sur votre page de configuration.
+- Ouvrez **Connexions**, puis GitHub, **Détails** et **Déconnecter**. La lecture s’arrête. Les informations déjà importées restent.
+- Sur une Machine hébergée, vous pouvez aussi appuyer sur **Retirer** à côté de GitHub sur la page de configuration.
 
-## Désinstaller sur GitHub
+## Révoquer l’accès sur GitHub
 
-Sur GitHub, ouvrez Paramètres, Applications, puis Applications OAuth autorisées, et révoquez GitHub CLI. Sur votre propre ordinateur, `gh auth logout` vous déconnecte également.
+Sur GitHub, ouvrez Settings, Applications, Authorized OAuth Apps et révoquez l’accès de GitHub CLI. Sur votre propre ordinateur, `gh auth logout` vous déconnecte également.

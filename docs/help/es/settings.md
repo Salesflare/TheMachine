@@ -17,7 +17,7 @@ Abre **Ajustes** con el icono del engranaje de arriba. Estas son sus pestañas:
 - **Redacción**: firmas y tu forma de escribir. Consulta [Redacción](writing.md).
 - **Habilidades**: guías que sigue tu Machine. Consulta [Habilidades](skills.md).
 - **Apps**: las apps de The Machine para tu móvil y ordenador, seguidas de Claude, ChatGPT y otras IA que hayas conectado, y lo que puede hacer cada una. En un ordenador, aparece la app de escritorio para Windows, Mac y Linux. Para Windows y Linux, verás **Descargar**; para Mac, la **Mac App Store**. La app correspondiente a **Este equipo** aparece marcada. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
-- **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También verás **Codex y Claude Code**. Consulta [Pasar tareas a Claude Code o Codex](hand-to-agent.md). Y más abajo, **Búsqueda por significado**.
+- **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También verás **Codex y Claude Code**. Consulta [Pasar a Claude Code o Codex](hand-to-agent.md). Y más abajo, **Búsqueda por significado**.
 
 Las pestañas sin contenido no se muestran.
 

@@ -5,33 +5,33 @@ summary: Historias que cambian de estado, con sus responsables y fechas límite.
 covers: connector:shortcut
 code: connectors/shortcut.py
 site: Sign in with Shortcut, Connect, More sources, Remove
-translated: 68419e11fabc157c
+translated: 1054739f57343832
 ---
 ## Qué lee
 
-Historias de tu espacio de trabajo de Shortcut que cambian de estado, con sus responsables y fechas límite.
+Las historias de tu espacio de trabajo de Shortcut que cambian de estado, con sus responsables y fechas límite.
 
 ## Qué puede hacer
 
 Nada en Shortcut. Solo lee.
 
-## Conectar Shortcut
+## Conéctalo
 
-1. En el panel: **Conexiones**, **Proyectos y código**, Shortcut. O en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Shortcut. En tu propio ordenador, primero vincúlala a tu cuenta.
-2. Pulsa **Iniciar sesión con Shortcut** y permite el acceso de lectura. Solo solicita a Shortcut acceso de lectura.
-3. Al volver a The Machine, verifica el inicio de sesión de inmediato y muestra con qué cuenta y en qué espacio de trabajo se conectó.
+1. En el panel de control: **Conexiones**, **Proyectos y tareas**, Shortcut. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Shortcut. Si usas tu propio ordenador, primero vincúlala a tu cuenta.
+2. Pulsa **Iniciar sesión con Shortcut** y permite el acceso de lectura. Solo solicita acceso de lectura a Shortcut.
+3. Al volver a The Machine, comprueba el inicio de sesión al momento y muestra con qué cuenta se ha conectado y en qué espacio de trabajo.
 
-¿Tienes más de un espacio de trabajo de Shortcut? Primero cambia a ese espacio en Shortcut. Para otro espacio de trabajo, añade Shortcut de nuevo.
+¿Tienes más de un espacio de trabajo de Shortcut? Primero, cambia a ese espacio en Shortcut. Para conectar otro espacio de trabajo, añade Shortcut de nuevo.
 
-## Pegar un token en su lugar
+## Pega un token en su lugar
 
-Debajo de **O pega un token de API**, pulsa **Consigue tu token**. Shortcut abre su página API Tokens en una pestaña nueva: crea un token, cópialo, pégalo y pulsa **Conectar**. En tu propio ordenador, `assistant connect shortcut` también te lo pide. Un token tiene acceso completo a tu cuenta, pero The Machine solo lo usa para leer.
+En **O pega un token de API**, pulsa **Consigue tu token**. Shortcut abre la página de API Tokens en una pestaña nueva: crea un token, cópialo, pégalo y pulsa **Conectar**. Si usas tu propio ordenador, `assistant connect shortcut` también te lo pide. Un token tiene acceso completo a tu cuenta, pero The Machine solo lo usa para leer.
 
-## Quitarla
+## Quítalo
 
-- En el panel: **Conexiones**, abre Shortcut, **Detalles** y luego **Desconectar**. Lo que ya importó se conserva.
-- En una Machine alojada, también puedes pulsar **Quitar** junto a Shortcut en su página de configuración.
+- En el panel de control: **Conexiones**, abre Shortcut, **Detalles** y, después, **Desconectar**. Lo que ya haya importado se queda.
+- Si tienes una Machine alojada, también puedes pulsar **Quitar** a su lado en la página de configuración.
 
-## Revocarlo en Shortcut
+## Revoca el acceso en Shortcut
 
-Si pegaste un token, elimínalo en la página API Tokens. Si iniciaste sesión, desconectarlo aquí detiene toda lectura.
+Si pegaste un token, elimínalo en la página de API Tokens. Si iniciaste sesión, desconectarlo aquí detiene todas las lecturas.
