@@ -64,6 +64,24 @@ class Reliability(unittest.TestCase):
         self.assertEqual((row['failures'], row['error']), (0, None))
         self.assertEqual(app.stop.waited, 1800)
 
+    def test_a_good_read_that_wrote_no_checkpoint_yet_is_not_a_failure(self):
+        # A new LinkedIn connection read first outside its waking hours returns without writing a checkpoint; the
+        # collector then read None as the state and reported an AttributeError.
+        class Stop:
+            calls = 0
+            def is_set(self): return self.calls >= 1
+            def wait(self, seconds): self.calls += 1; self.waited = seconds; return self.is_set()
+        account = {'id': 'li', 'service': 'linkedin', 'poll_seconds': 3600}
+        app = object.__new__(a.App)
+        app.config, app.store, app.stop = {'accounts': [account]}, self.store, Stop()
+        with patch.object(a.App, 'resume_wait', return_value=0), \
+                patch_everywhere(a, 'sync_source', return_value={'mode': 'incremental', 'events': 0}), \
+                patch.object(a.App, 'collector_failed') as failed:
+            app.collector(account)
+        failed.assert_not_called()
+        self.assertIsNone(self.store.checkpoint('li'))
+        self.assertEqual(app.stop.waited, 3600)
+
     def test_database_error_outside_sync_does_not_end_collector_thread(self):
         class Stop:
             calls = 0
