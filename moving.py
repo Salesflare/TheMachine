@@ -271,7 +271,25 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
         previous = unique.get(path.resolve())
         if previous is None or kind == 'secret' or name.startswith(('workspace/', 'secrets/workspace/')):
             unique[path.resolve()] = (kind, path, name)
-    return list(unique.values())
+    return [item for path, item in unique.items() if not ob_store_file(path)]
+
+
+def ob_store_file(path):
+    """Whether a file is Obsidian Headless's own (its sign-in, vault keys or sync state), which never leaves, wherever it
+    is: in its store now, in any obsidian-headless folder (XDG_CONFIG_HOME was another at setup, or puts it in the data
+    folder or the workspace), its auth_token, or a vault's config.json with its keys and what sits beside it
+    (inventory.NOT_EXPORTED_HOME)."""
+    from machine.sources.obsidian_local import ob_home
+    path = Path(path).resolve()
+    if path.is_relative_to(ob_home().resolve()) or path.name == 'auth_token':
+        return True
+    if any(part.lower() in ('obsidian-headless', '.obsidian-headless') for part in path.parts):
+        return True
+    try:
+        setup = json.loads((path.parent / 'config.json').read_text()) if path.parent.parent.name == 'sync' else None
+    except (OSError, ValueError):
+        setup = None
+    return isinstance(setup, dict) and bool({'encryptionKey', 'encryptionSalt'} & setup.keys())
 
 
 def own_connectors():

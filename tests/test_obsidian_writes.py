@@ -226,7 +226,11 @@ class Here(unittest.TestCase):
         self.assertEqual((self.root / 'Plan.md').read_text(), PLAN)
 
     def sync_account(self, mode, adopted=False):
-        self.account.update(transport=local.SYNC, adopted=adopted)
+        self.account.update(transport=local.SYNC, adopted=adopted, **({'vault_id': 'v1'} if adopted else {}))
+        home = self.root.parent / 'ob-home'  # ob's own store: none yet, so no notes known to compare
+        patch = mock.patch.object(local, 'ob_home', lambda: home)
+        patch.start()
+        self.addCleanup(patch.stop)
         calls = []
 
         def run(config, *args, stdin='', timeout=120, install=True):
@@ -247,7 +251,7 @@ class Here(unittest.TestCase):
             del calls[:]
             self.read()
         self.assertIn('More', (self.root / 'Plan.md').read_text())
-        self.assertEqual([c[0] for c in calls], ['sync', 'sync-status', 'sync'])  # pull, it uploads, the write sent up
+        self.assertEqual([c[0] for c in calls], ['sync-status', 'sync', 'sync-status', 'sync'])  # two-way, pull, it uploads, the write sent up
         self.assertEqual(self.transport.reconcile(edit, {}), {'message_id': 'docwrite:Plan.md'})
 
     def test_a_sync_the_machine_set_up_only_downloads_and_has_no_can_do_things(self):

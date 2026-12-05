@@ -152,7 +152,7 @@ class UI:
     def say(self, text=''):
         print(text, flush=True)
 
-    def ask(self, prompt, default=''):
+    def ask(self, prompt, default='', always=False):
         if not self.interactive:
             return default
         answer = input(f'{prompt}{f" [{default}]" if default else ""}: ').strip()
@@ -265,12 +265,12 @@ class WebUI:
                 raise SetupError('No answer in time', 'start again')
             return self._answer[0]
 
-    def ask(self, prompt, default=''):
+    def ask(self, prompt, default='', always=False):
         given = self._match(self.answers, prompt)
         if given not in (None, ''):
             return str(given).strip()
-        if self.answers and default:
-            return default  # the form left it: its default, as on the setup page
+        if self.answers and default and not always:
+            return default  # the form left it: its default, as on the setup page (always: a question the form can't ask)
         answer = str(self._ask('ask', prompt, default) or '').strip()
         return answer or default
 
@@ -2328,7 +2328,7 @@ class AnswersUI(UI):
     def say(self, text=''):
         pass
 
-    def ask(self, prompt, default=''):
+    def ask(self, prompt, default='', always=False):
         found = self._match(self.answers, prompt)
         return str(found) if found not in (None, '') else default
 

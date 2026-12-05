@@ -653,6 +653,8 @@ NOT_EXPORTED_HOME = [
     ('.claude/.credentials.json', "Claude Code's sign-in, tied to this computer (only its date is read, to notice a new sign-in)"),
     ('.claude/settings.json', "Claude Code's settings, with a hosted Machine's Claude sign-in"),
     ('.claude/the-machine-token.json', "when a hosted Machine's Claude sign-in ends, kept with it"),
+    ('.config/obsidian-headless', "Obsidian Headless's sign-in, vault keys and sync state: Obsidian Sync is set up again"),
+    ('.obsidian-headless', "Obsidian Headless's sign-in, vault keys and sync state (a Mac's): Obsidian Sync is set up again"),
 ]
 
 DATA_HOME = '.local/share/personal-assistant'  # the data folder's usual place: exported whole, whatever is in it
