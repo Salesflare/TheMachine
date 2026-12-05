@@ -10,13 +10,16 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+import help_chat  # noqa: E402
 import history_notes  # noqa: E402
+import history_notes_app  # noqa: E402
 import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
 from machine.store.facts import history_fact  # noqa: E402
@@ -510,6 +513,57 @@ class HistoryNotes(unittest.TestCase):
         app.history_notes_thread.join(10)
         with self.store.connect() as db:
             self.assertEqual(history_notes.due(db, config['accounts'], config), [])
+
+    def app(self):
+        app = object.__new__(a.App)
+        app.store, app.config = self.store, CONFIG
+        app.owner_emails = lambda: {ME}
+        self.mail(50, 'I only send contracts as PDF, never as Word files.')
+        self.in_()
+        return app
+
+    def test_the_review_turn_takes_the_nearest_level_the_model_has(self):
+        # Included AI's models list only off: a medium review turn was refused, so the pass never finished
+        app = self.app()
+        app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off', 'ultra']}]
+        reply = self.model([{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': 'I only send contracts as PDF'}])
+        sent = []
+
+        def run(config, prompt, model=None, thinking=None, timeout=None):
+            sent.append((model, thinking))
+            return reply(prompt)
+        with patch.object(history_notes_app.model_service, 'run', run):
+            found = app.history_notes_run(['work'], {'model': lambda config: ('included', 'gpt-6-luna')})
+        self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off')])
+        self.assertEqual(len(found['items']), 1)
+        app.chat_models = lambda read=True, owner=False: None  # no reading yet: the level as asked
+        self.assertEqual(app.turn_levels('included/gpt-6-luna'), [])
+
+    def test_a_turn_refused_after_others_answered_counts_as_a_try(self):
+        app = self.app()
+        answer = self.model([{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': 'I only send contracts as PDF'}])
+        calls = []
+
+        def refused_review(prompt, thinking=None):
+            calls.append(prompt)
+            if thinking:
+                raise help_chat.Unavailable('refused')
+            return answer(prompt)
+        for n in range(1, history_notes_app.TRIES + 1):
+            self.assertEqual(app.history_notes_run(['work'], ask=refused_review), {'error': 'Unavailable'})
+            with self.store.connect() as db:
+                self.assertEqual(history_notes.due(db, CONFIG['accounts'], CONFIG), [] if n == history_notes_app.TRIES else ['work'])
+        self.assertEqual(len(calls), 2 * history_notes_app.TRIES)  # bounded: the turns of TRIES passes, then left alone
+
+    def test_a_model_that_is_not_there_is_no_try(self):
+        app = self.app()
+
+        def away(prompt, thinking=None):
+            raise help_chat.Unavailable('down')
+        for _ in range(history_notes_app.TRIES + 1):
+            app.history_notes_run(['work'], ask=away)
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, CONFIG['accounts'], CONFIG), ['work'])  # nothing was spent: tried again later
 
     def test_step_runs_once_in_the_background_after_the_first_look(self):
         app = object.__new__(a.App)

@@ -9,6 +9,7 @@ or a reply."""
 import logging
 import threading
 
+import chat_model
 import help_chat
 import model_service
 import history_notes
@@ -42,12 +43,22 @@ class HistoryNotesApp:
     def history_notes_run(self, account_ids, helpers=None, ask=None):
         """One pass over these connections: each model turn outside any connection, the notes saved together, and the
         connections marked read. A pass that fails is tried again on a later step."""
-        ask = ask or getattr(self, 'history_notes_model', None)  # tests and the sandbox: (prompt) -> reply
-        if ask is None:
+        given = ask or getattr(self, 'history_notes_model', None)  # tests and the sandbox: (prompt) -> reply
+        if given is None:
             model = (helpers or {})['model'](self.config)
+            ref = '/'.join(model) if model else None
+            levels = self.turn_levels(ref)
 
-            def ask(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
-                return model_service.run(self.config, prompt, '/'.join(model) if model else None, thinking=thinking, timeout=history_notes.TIMEOUT)
+            def given(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
+                # the nearest level the model has: the Gateway refuses any other (Included AI's models take only off)
+                thinking = chat_model.nearest(thinking, levels) if thinking and levels else thinking
+                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT)
+        answered = []
+
+        def ask(prompt, thinking=None):
+            reply = given(prompt, thinking=thinking) if thinking else given(prompt)
+            answered.append(True)
+            return reply
         today = f'{clock(local_tz()):%B %d, %Y}'
         try:
             found = history_notes.run(self.store, self.config.get('accounts') or [], account_ids, self.owner_emails(), today, ask)
@@ -55,7 +66,9 @@ class HistoryNotesApp:
                 db.execute('BEGIN IMMEDIATE')
                 history_notes.mark_read(db, account_ids, found)
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
-            if isinstance(error, help_chat.Unavailable):  # the model isn't there now: a later step tries again
+            # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
+            # counts as a try like any failure, so a pass never spends its turns again every step
+            if isinstance(error, help_chat.Unavailable) and not answered:
                 LOG.info('history notes: the model is not there, tried again later')
                 return {'error': 'Unavailable'}
             tries = self.__dict__.setdefault('history_notes_tries', {})
