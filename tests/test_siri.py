@@ -248,7 +248,7 @@ class Siri(unittest.TestCase):
     def test_can_do_things_off_is_refused_with_its_reason_not_asked_again(self):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})
-        why = 'Can do things is off for Work mail. Turn it on under Connections first.'
+        why = '“Send emails you approve” is off for Work mail. Turn it on under Connections first.'
         with patch('abilities.refuse', return_value=why):
             out = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
         self.assertEqual(out, {'status': 'refused', 'say': why})

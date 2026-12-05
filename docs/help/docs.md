@@ -29,7 +29,7 @@ It can draft a reply to a comment. Word has no way to post replies from outside,
 
 It never accepts a suggestion, resolves a comment, shares a file or changes a doc without your OK.
 
-To use it only for doing things, turn off **Brings in signals** under **Details**. It then only finds and reads the files your to-dos need, and makes new ones.
+To use it only for doing things, turn off **Read comments and shares** under **Details**. It then only finds and reads the files your to-dos need, and makes new ones.
 
 ## Create and edit docs
 

@@ -430,7 +430,8 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'network_crypto.py', 'message_seal.py
 SERVER_TEXT = {
     'own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['WHAT', 'LABELS'],
-    'machine/services.py': ['SERVICES'],  # each service's names and what its card counts (the page's SERVICE_ROWS)
+    'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
+    'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
     'machine/app/ai_signin.py': ['TEXT', 'SOON'],  # and the same, told on Telegram and by email

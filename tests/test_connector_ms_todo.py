@@ -708,7 +708,8 @@ class MicrosoftToDo(unittest.TestCase):
 
     def test_can_do_things_off_stops_writes_and_turning_it_on_keeps_cutoff(self):
         self.assertEqual(abilities.view(self.account), {'abilities': ['signals', 'actions'], 'signals': True,
-                                                        'actions': True, 'ability_switches': ['actions']})
+                                                        'actions': True, 'ability_switches': ['actions'],
+                                                        'ability_labels': {'signals': 'Bring in tasks', 'actions': 'Add and close tasks'}})
         self.change('A', '', [task('t1'), task('t2')], 'a')
         self.account['actions'] = False
         self.new_todo('Local to-do stays local')

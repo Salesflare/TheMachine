@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage(),MANAGE='https://app.example.org/setup',posted=[],errors=[];
 const docs=extra=>({id:'google-docs',display_name:'Google Docs',email:'owner@example.com',service:'docs',transport:'broker',boundary:'work',events:0,recent_events:0,
   signals:false,actions:true,abilities:['signals','actions'],ability_switches:['signals','actions'],
-  last_success:new Date().toISOString(),docs_provider:'google',docs_linked_only:true,docs_writes:['create','edit'],hosted_signin:'google_docs',...extra});
+  ability_labels:{signals:'Read comments and shares',actions:'Open docs, make edits you approve'},last_success:new Date().toISOString(),docs_provider:'google',docs_linked_only:true,docs_writes:['create','edit'],hosted_signin:'google_docs',...extra});
 let connectors=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');

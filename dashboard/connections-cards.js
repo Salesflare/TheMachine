@@ -620,12 +620,12 @@ function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.sig
  const what=signals?span(c.what):'',act=span(CONN_ACTS[c.acts]);
  return what||act?html`<p class="muted conn-what">${what}${what&&act?' ':''}${act}</p>`:''}
 // Brings in signals and Can do things, a switch each under Details, on a connection that has both (assistant.py
-// connect_abilities). A chat's replies answer what it brings in, so there only Can do things has one.
+// connect_abilities), each in its kind's own words (c.ability_labels, abilities.labels: "Read mail"). A chat's replies
+// answer what it brings in, so there only Can do things has one.
 // The one left on can't be turned off here: with both off it would do nothing, which is Disconnect.
-const ABILITY_LABEL={signals:'Brings in signals',actions:'Can do things'};
 function connAbilities(c){const keys=c.ability_switches||[];if(!keys.length||c.shared_by)return '';
- return html`<div class="conn-abilities">${keys.map(k=>{const on=c[k]!==false,last=on&&c[k==='signals'?'actions':'signals']===false;
-  return html`<label class="conn-ability"><span>${t(ABILITY_LABEL[k])}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" aria-label="${t(ABILITY_LABEL[k])}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
+ return html`<div class="conn-abilities">${keys.map(k=>{const on=c[k]!==false,last=on&&c[k==='signals'?'actions':'signals']===false,label=t(c.ability_labels[k]);
+  return html`<label class="conn-ability"><span>${label}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" aria-label="${label}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-ability]');if(!b||b.disabled)return;
  const c=(state.connectors||[]).find(x=>x.id===b.dataset.account);if(!c)return;
  const next={signals:c.signals!==false,actions:c.actions!==false};next[b.dataset.ability]=b.getAttribute('aria-checked')!=='true';

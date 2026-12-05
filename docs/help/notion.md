@@ -17,7 +17,7 @@ The pages your Notion connection can see. It brings in:
 
 The first sync goes back 7 days. People link to your [Graph](graph.md) by their email address. When Notion doesn't share one, only by a full name exactly one person in your Graph has.
 
-To use it only for doing things, turn off **Brings in signals** under **Details**.
+To use it only for doing things, turn off **Read comments and mentions** under **Details**.
 
 ## What it can do
 

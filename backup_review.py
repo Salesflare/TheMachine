@@ -114,6 +114,10 @@ def _shown(item, db, config, found):
     elif kind == 'account':
         out['what'] = _account_name(config, ref)
         out['setting'] = 'account_' + head
+        account = next((a for a in config.get('accounts') or [] if isinstance(a, dict) and str(a.get('id')) == ref), None)
+        if account and head in ('signals', 'actions'):
+            import abilities  # noqa: PLC0415
+            out['asked'] = abilities.labels(account).get(head, '')  # its switch's words on the card
     elif kind in ('board', 'project'):
         out['setting'] = head
     return out

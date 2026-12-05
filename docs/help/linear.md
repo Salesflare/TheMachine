@@ -17,7 +17,7 @@ Your own Linear inbox and the issues assigned to you. It brings in:
 
 Each becomes a to-do only when it needs you, judged by what it says. Your own changes never come in. The first sync goes back 7 days. People link to your [Graph](graph.md) by the email address Linear shows for them.
 
-To use it only for doing things, turn off **Brings in signals** under **Details**.
+To use it only for doing things, turn off **Read issues** under **Details**.
 
 ## What it can do
 

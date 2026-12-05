@@ -456,9 +456,9 @@ class SendLater(unittest.TestCase):
 
     def test_can_do_things_turned_off_since(self):
         self.scheduled()
-        with patch('abilities.refuse', return_value='Can do things is off for it. Turn it on under Connections first.'):
+        with patch('abilities.refuse', return_value='“Send emails you approve” is off for it. Turn it on under Connections first.'):
             self.run_step(plus(LATER, seconds=2))
-        self.assertAsked('stopped', 'Can do things is off for it. Turn it on under Connections first.')
+        self.assertAsked('stopped', '“Send emails you approve” is off for it. Turn it on under Connections first.')
 
     # ------------------------------------------------------------------ two workers, and Cancel
 

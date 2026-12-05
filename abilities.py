@@ -10,13 +10,16 @@ gets a switch for each on its card (switchable), at least one of them on (both o
 Intercom's replies answer what came in, so there only Can do things has a switch. Off is stored on the account
 as "signals": false or "actions": false in config.json; a key that isn't there is on, so every connection from before
 keeps what it did (no migration step). A connection with signals off is action-only: no sync runs, and its card shows no
-sync counts."""
+sync counts. The card never says "Brings in signals" or "Can do things": each switch says what it does for that kind
+of connection (labels: "Read mail", "Send emails you approve")."""
 from __future__ import annotations
+from machine import services
 from machine.owner_error import OwnerError
 import task_sync
 from timeutil import now
 
 SIGNALS, ACTIONS = 'signals', 'actions'
+OWN_READS = 'Read its updates'  # Brings in signals' words for a connector the owner added (no row in machine/services.py)
 ABILITIES = (SIGNALS, ACTIONS)
 REPLY_SERVICES = ('slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'x', 'teams')
 DOC_SERVICES = ('docs', 'notion')  # pages and docs: read for a to-do, a reply to a comment and a write after the owner's OK (doc_writes.py)
@@ -69,11 +72,23 @@ def actions_on(account):
     return on(account, ACTIONS)
 
 
+def labels(account):
+    """{ability: its switch's words} for the abilities this connection has: what each lets The Machine do there, by its
+    service (machine/services.py SWITCHES): 'Read mail', 'Send emails you approve'. English; the page translates."""
+    row = services.SERVICES.get(account.get('service', 'gmail')) or {}
+    out = {SIGNALS: row.get('reads') or OWN_READS}
+    if ACTIONS in capable(account):
+        out[ACTIONS] = row['does']
+    return out
+
+
 def view(account):
-    """The card's abilities: which it has, which are on, and whether it gets switches (only with both)."""
+    """The card's abilities: which it has, which are on, their switches' words, and whether it gets switches (only with
+    both)."""
     has = capable(account)
     return {'abilities': [a for a in ABILITIES if a in has], 'signals': signals_on(account),
-            'actions': ACTIONS in has and actions_on(account), 'ability_switches': switchable(account)}
+            'actions': ACTIONS in has and actions_on(account), 'ability_switches': switchable(account),
+            'ability_labels': labels(account)}
 
 
 def check(account, values):
@@ -88,7 +103,7 @@ def check(account, values):
     if not any(values.values()):
         raise OwnerError('Keep one on. To stop it, disconnect it.')
     if any(not values[a] for a in ABILITIES if a not in switches):
-        raise OwnerError('Its replies answer what it brings in, so Brings in signals stays on')
+        raise OwnerError('What it brings in stays on here. To stop it, disconnect it.')
     out = {a: None if values[a] else False for a in ABILITIES}
     if account.get('service') in OPT_IN:
         out[ACTIONS] = values[ACTIONS]  # stored as it is: on only when turned on
@@ -98,11 +113,12 @@ def check(account, values):
 
 
 def refuse(config, account_id):
-    """Why the Machine may not do things with this account (its Can do things is off), else None."""
+    """Why the Machine may not do things with this account (its Can do things is off), else None. Names the switch by
+    its words on the card ("Send emails you approve")."""
     account = next((a for a in (config or {}).get('accounts') or () if a.get('id') == account_id), None)
     if account is None or not can_act(account) or actions_on(account):
         return None
     import i18n  # noqa: PLC0415
     from machine import names  # noqa: PLC0415
-    return i18n.t('Can do things is off for {}. Turn it on under Connections first.',
+    return i18n.t('“{}” is off for {}. Turn it on under Connections first.', i18n.t(labels(account)[ACTIONS]),
                   names.account_name(account, (config or {}).get('accounts') or (), account_id))

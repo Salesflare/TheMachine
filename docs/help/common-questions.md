@@ -24,7 +24,7 @@ The dashboard is dark, unless **Light mode** is on. Turn it off for dark, or on 
 
 ## Fewer to-dos
 
-Press **Not needed** on what you don't want to see, and pick why: your Machine learns from it. Or tell it in a to-do's chat, like "I never need these". To stop a whole source, open **Connections**, its **Details**, and turn off **Brings in signals**. **Dismiss all** clears everything under **Older** at once.
+Press **Not needed** on what you don't want to see, and pick why: your Machine learns from it. Or tell it in a to-do's chat, like "I never need these". To stop a whole source, open **Connections**, its **Details**, and turn off its first switch, like **Read mail**. **Dismiss all** clears everything under **Older** at once.
 
 ## To-dos from one newsletter or sender
 
