@@ -37,6 +37,7 @@ OB_VERSION = '0.0.14'  # obsidian-headless, pinned: installed beside the Machine
 FILE_MAX, PATH_MAX, DEPTH_MAX, STILL = 1_000_000, obsidian.PATH_MAX, 32, 120  # as desktop/src/vault.rs
 READ_MAX = 400  # notes a read sends (each at most TEXT_MAX characters): the rest in the next read
 READ_SECONDS = 300
+WAY = 'How should your Machine read your vault'  # setup's question; + Add's page answers it (connect_form)
 OB_TIMEOUT = 1800  # one `ob sync`: a big vault's first download
 SKIP_MAX = 100
 _HASHES = {}  # (account, folder) -> {path: (mtime_ms, size, hash)}: a note that didn't change is never read again
@@ -270,13 +271,14 @@ def connect(config_path, ui, account_id=None, restart=True):
             onboarding.restart_and_sync(config, [again['id']], ui, config_path=config_path)
         return again
     hosted = str(config.get('manage_url') or '').startswith('https://')
-    # + Add's Other ways already passed the desktop app by: a hosted Machine goes straight to Obsidian Sync
+    # + Add's Obsidian page shows the desktop app's steps and a button for each other way (connect_form answers WAY);
+    # a hosted Machine has only Obsidian Sync
     ways = ([] if getattr(ui, 'web', False) else [('desktop', 'The Machine desktop app, on the computer with your vault')]) + [
         ('sync', 'Obsidian Sync, without the desktop app')]
     if not hosted:
         ui.say('Obsidian runs on this computer? Pick A folder on this computer: Obsidian advises against two syncs on one device.')
         ways.append(('folder', 'A folder on this computer'))
-    way = ui.choose('How should your Machine read your vault', ways)
+    way = ui.choose(WAY, ways)
     if way == 'desktop':
         raise onboarding.SetupError('Obsidian connects from The Machine desktop app', 'open its Settings, then Obsidian, and pick your vault')
     try:

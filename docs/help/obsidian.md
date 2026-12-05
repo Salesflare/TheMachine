@@ -44,7 +44,7 @@ A note over 40,000 characters can't be changed this way.
 
 ## Connect it
 
-There are three ways in. Each vault is its own connection.
+In **Connections**, select **+ Add**, then **Obsidian**. The page shows every way in: **Obsidian Sync**, the **Desktop app**, and on a Machine you run yourself, **A folder on this computer**. Each vault is its own connection.
 
 ### The desktop app
 
@@ -58,13 +58,13 @@ The desktop app for the Mac App Store can't read a vault yet. Use the one from t
 
 ### Obsidian Sync
 
-With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. In **Connections**, select **+ Add**, **Obsidian**, then **Other ways**, and pick **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one. On a Machine you run yourself, give an empty or new folder for it.
+With an Obsidian Sync subscription, your Machine can keep its own copy of a vault, without the desktop app. Select **Set up** under **Obsidian Sync**. Sign in to Obsidian, pick the vault and give its encryption password if it has one. On a Machine you run yourself, give an empty or new folder for it.
 
 Your Machine only downloads: nothing it has goes back to your vault. Your Obsidian sign-in stays on your Machine. It looks for changes every 5 minutes.
 
 ### A folder on this computer
 
-On a Machine you run yourself, it can read a vault folder that is already on its computer, kept current by Obsidian or by your own sync. Pick **A folder on this computer** and give its path. It reads the folder where it is and never changes it.
+On a Machine you run yourself, it can read a vault folder that is already on its computer, kept current by Obsidian or by your own sync. Select **Set up** under **A folder on this computer** and give its path. It reads the folder where it is, and changes it only with **Can do things** on.
 
 If Obsidian itself runs on that computer, use this way, not Obsidian Sync. Obsidian advises against two syncs on one device.
 

@@ -104,7 +104,7 @@ class ConnectApp:
                 if source['service'] == browser_history.SERVICE:
                     source['browser_ext'] = True  # pairs with a code (connections-browser.js)
                 if source['service'] == obsidian.SERVICE:
-                    source['browser_ext'] = 'desktop'  # connects from The Machine desktop app, not a browser (connections-browser.js says how)
+                    source['browser_ext'] = 'desktop'  # connects from The Machine desktop app, not a browser (connections-obsidian.js: every way in)
                 if source['service'] == 'android':
                     source['phone_app'] = True
                     if notes is False:
@@ -450,6 +450,9 @@ def connect_form(source, args):
             if len(value) > 200 or (options and value.strip() not in options[0]):
                 raise OwnerError('Check the server settings')
             answers[prompt] = value.strip()
+    if source.get('service') == obsidian.SERVICE and given.get('way') in ('sync', 'folder'):
+        from machine.sources import obsidian_local  # its page's button: Obsidian Sync, or a folder (offered where it applies)
+        answers[obsidian_local.WAY] = given['way']
     secret = args.get('secret')
     if form.get('secret') and isinstance(secret, str) and secret.strip():
         if len(secret) > 4096:

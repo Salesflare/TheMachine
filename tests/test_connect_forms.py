@@ -618,6 +618,19 @@ class CodeTest(unittest.TestCase):
         with self.assertRaisesRegex(onboarding.SetupError, 'country code'):
             onboarding.whatsapp_pair('/nonexistent/wacli', '/nonexistent', ui)
 
+    def test_obsidians_page_answers_its_way_and_nothing_else(self):
+        # + Add, Obsidian: each way's Set up starts its setup with the way answered (connections-obsidian.js); only
+        # Obsidian Sync or a folder, and only for Obsidian. A hosted Machine has no folder to pick (obsidian_local.connect)
+        from machine.app.connect import connect_form
+        from machine.sources import obsidian_local
+        source = {'service': 'obsidian', 'label': 'Obsidian', 'form': {'ask': [], 'scope': False}}
+        for given, want in (('sync', 'sync'), ('folder', 'folder'), ('desktop', None), (['folder'], None), (None, None)):
+            self.assertEqual(connect_form(source, {'answers': {'way': given}})[0].get(obsidian_local.WAY), want, given)
+        self.assertNotIn(obsidian_local.WAY, connect_form({**source, 'service': 'rss'}, {'answers': {'way': 'sync'}})[0])
+        ui = onboarding.WebUI(wait=5)
+        ui.prefill(*connect_form(source, {'answers': {'way': 'folder'}}))
+        self.assertEqual(ui.choose(obsidian_local.WAY, [('sync', 'Obsidian Sync'), ('folder', 'A folder on this computer')]), 'folder')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -378,7 +378,7 @@ function renderConnectSignin(){const s=connectSignin,box=$('#connect-add'),paire
  // Codex: its own code, on a hosted or a self-hosted Machine; a hosted Machine: its own form, never the pairing one
  if(s.provider==='codex')body=codexBody(s,back);
  else if(s.phoneApp)body=lazyIn('phoneapp')?phoneAppBody(back,s):phoneWait('phoneapp');
- else if(s.browserExt)body=lazyIn('browser')?browserBody(back,s):phoneWait('browser');
+ else if(s.browserExt)body=s.source=='obsidian'?lazyIn('obsidian')?obsidianBody(back):phoneWait('obsidian'):lazyIn('browser')?browserBody(back):phoneWait('browser');
  else if(s.hosted)body=hostedSigninBody(s,copy,back);
  else if(s.state==='started')body=html`<p>Sign in at ${s.label} in the tab that opened. This updates by itself.</p><div class="actions"><button type="button" data-signin-go>Start again</button>${back}</div>`;
  else if(s.state==='connecting')body=html`<p class="muted">Connecting…</p>`;

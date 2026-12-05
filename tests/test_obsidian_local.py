@@ -177,7 +177,7 @@ class Setup(unittest.TestCase):
         config = json.loads(self.config_path.read_text())
         self.config_path.write_text(json.dumps({**config, 'manage_url': 'https://app.example'}))
         ui = UI(How='desktop')
-        ui.web = False  # the terminal: + Add's Other ways leaves the desktop app out
+        ui.web = False  # the terminal: + Add's page shows the desktop app's steps itself
         with self.assertRaises(onboarding.SetupError):
             onboarding.connect(self.config_path, 'obsidian', ui)
         self.assertEqual(ui.offered, ['desktop', 'sync'])
