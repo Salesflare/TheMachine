@@ -5,37 +5,37 @@ summary: Une extension de navigateur qui ajoute The Machine à vos tâches dans 
 covers: tasks-extension
 code: extension/tasks/content.js, extension/tasks/background.js, machine/web/handler.py, machine/app/task_sync.py, task_sync.py
 keywords: chrome, edge, extension, todoist, microsoft to do, google tasks, button, hand over
-translated: c1d81dfe47bea020
+translated: a869d7ef654eb330
 ---
-## Fonctionnement
+## Ce qu’elle fait
 
-Dans Todoist, Microsoft To Do et Google Tasks sur le Web, l’extension ajoute un petit bouton à vos tâches :
+Dans Todoist, Microsoft To Do et Google Tasks sur le Web, elle ajoute un petit bouton à vos tâches :
 
-- **The Machine** sur une tâche qui figure déjà parmi les tâches de votre Machine. Le bouton ouvre cette tâche avec son brouillon, les éléments trouvés et **Faire**.
-- **Confier à The Machine** sur l’une de vos tâches qui n’est pas encore une tâche de votre Machine. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche arrivée à échéance.
+- **The Machine** sur une tâche qui est une tâche de votre Machine. Le bouton ouvre cette tâche, avec son brouillon, les éléments trouvés et **Faire**.
+- **Confier à The Machine** sur l’une de vos tâches qui n’est pas encore une tâche. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche dont l’échéance approche.
 
-Rien n’est envoyé ni effectué automatiquement. Vous validez toujours chaque étape sur votre Machine.
+Rien n’est envoyé ni fait automatiquement. Vous approuvez toujours chaque étape dans votre Machine.
 
-Dans Microsoft To Do, le bouton s’affiche pour la tâche ouverte.
+La tâche ouverte comporte aussi un bouton en bas à droite. Dans Microsoft To Do, c’est le seul bouton ajouté.
 
-L’extension fonctionne avec les applications de tâches que vous avez connectées : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou Google Tasks. Une tâche que votre Machine n’a pas encore importée n’affiche aucun bouton. Réessayez quelques minutes après l’avoir ajoutée.
+L’extension fonctionne avec les applications de tâches auxquelles vous l’avez connectée : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou Google Tasks. Aucune tâche que votre Machine n’a pas encore importée n’a de bouton. Réessayez quelques minutes après l’avoir ajoutée.
 
-## Données consultées
+## Ce qu’elle lit
 
-L’extension consulte uniquement les identifiants des tâches sur ces pages et l’adresse de la tâche ouverte. Elle ne consulte jamais le titre d’une tâche, ses notes ni aucun autre élément de la page. Elle envoie les identifiants uniquement à votre Machine et ne conserve que l’identité de la Machine à laquelle elle est connectée.
+Uniquement les identifiants des tâches affichées sur ces pages et l’adresse de la tâche ouverte. Elle ne lit jamais le titre d’une tâche, ses notes ni aucun autre élément de la page. Elle envoie les identifiants uniquement à votre Machine et mémorise seulement à quelle Machine elle est connectée.
 
-C’est une extension distincte de [Historique de navigation](browser.md), et elle ne demande aucun accès à votre historique.
+C’est une extension distincte de [Historique de navigation](browser.md) et elle ne demande aucun accès à votre historique.
 
-## Connexion
+## La connecter
 
-1. Installez The Machine: Tasks dans Chrome ou Edge. Sa page de paramètres s’ouvre.
+1. Installez The Machine: Tasks dans Chrome ou Edge. La page des paramètres de l’extension s’ouvre.
 2. Connectez-vous à votre Machine dans le même navigateur.
-3. Saisissez l’adresse de votre Machine et cliquez sur **Connecter**.
+3. Saisissez l’adresse de votre Machine, puis cliquez sur **Connecter**.
 
-Une Machine installée sur votre ordinateur nécessite une adresse `https`. L’extension demande l’autorisation d’accéder à cette adresse lors de la connexion.
+Une Machine installée sur votre ordinateur doit avoir une adresse `https`. Lorsque vous la connectez, l’extension demande l’autorisation d’accéder à cette adresse.
 
-Pour arrêter l’extension, cliquez sur **Déconnecter** dans sa page de paramètres, ou supprimez-la.
+Pour arrêter, cliquez sur **Déconnecter** dans les paramètres de l’extension ou supprimez l’extension.
 
-## Avant sa disponibilité dans la boutique
+## Avant sa mise en ligne dans la boutique
 
-Téléchargez `the-machine-tasks-extension-<version>.zip` depuis la dernière version publiée sur [GitHub](https://github.com/Salesflare/TheMachine/releases), puis décompressez le fichier. Ouvrez `chrome://extensions` (dans Edge, `edge://extensions`), activez le mode développeur, cliquez sur Charger l’extension non empaquetée, puis sélectionnez le dossier décompressé.
+Téléchargez `the-machine-tasks-extension-<version>.zip` depuis la dernière version publiée sur [GitHub](https://github.com/Salesflare/TheMachine/releases), puis décompressez-le. Ouvrez `chrome://extensions` (dans Edge, `edge://extensions`), activez le mode développeur, cliquez sur « Charger l’extension non empaquetée », puis sélectionnez le dossier décompressé.
