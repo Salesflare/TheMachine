@@ -76,6 +76,21 @@ HEARTBEAT_FILE = 'heartbeat'  # touched in the job folder while a turn's worker 
 HEARTBEAT = 60  # seconds between touches
 STALE = 10 * 60  # no heartbeat, transcript line or update this long: nothing works on the job any more
 LOST = 'Its result could not be read back. Its work is still in its folder: try again to carry on.'
+# Failures the Claude Code and Codex CLIs word in ways we know: the code a job keeps (error_kind, what the error feed
+# counts), what the owner reads instead of the CLI's words, and the feed's own text (never the CLI's or the job's words).
+LOGIN = {'claude': 'run claude in a terminal and type /login', 'codex': 'run codex login in a terminal'}
+FAILURES = (
+    ('signed_out', re.compile(r'(?i)not logged in|/login\b|codex login|invalid api key|oauth token (?:has )?expired|authentication_error|'
+                              r'api error:? ?401|\bunauthorized\b'),
+     '{tool} is signed out on this computer. To sign in again, {login}, then try again.', 'signed out'),
+    ('limit', re.compile(r'(?i)usage limit|limit reached|hit your limit|rate_limit|api error:? ?429|credit balance is too low|quota'),
+     '{tool} hit its usage limit. Try again once it resets.', 'quota exceeded'),
+    ('unavailable', re.compile(r'(?i)overloaded|api error:? ?5\d\d|internal server error|service unavailable'),
+     '{tool} could not reach its service, or it was busy. Try again in a few minutes.', 'service unavailable'),
+    ('max_turns', re.compile(r'(?i)error_max_turns|max(?:imum)? turns'),
+     '{tool} ran out of turns before it finished. Try again to let it carry on.', 'iteration limit exceeded'),
+)
+OTHER_FAILURE = ('cli_error', '{tool} stopped with an error partway through. Try again to carry on.', 'unknown error')
 QUEUED_FILE = 'queued.json'  # a follow-up the Codex app runs (it has the thread open): what this job follows there
 URL = re.compile(r'https?://[^\s<>()"\'`\]]+')
 JOB_ID = re.compile(r'aj_[0-9a-f]{16}')  # a job's id, and its folder's name under root()
@@ -330,6 +345,18 @@ RESTARTED = 'The Machine restarted (an update, or the computer) while it worked 
 # What Try again tells a session that stopped during the handoff itself.
 CARRY_ON = ('You were stopped before you finished (The Machine restarted or the run was cut off). Carry on with the task '
             'from where you left off, then end with the summary it asks for.')
+
+
+def failure(tool, text):
+    """A run the CLI said failed: (code, what the owner reads, the error feed's text). The CLI's own words stay when
+    they aren't a failure we know, unless they are only its bare code (error_during_execution) or nothing."""
+    text = str(text or '').strip()
+    fill = {'tool': TOOLS.get(tool, 'The agent'), 'login': LOGIN.get(tool, 'sign in to it again in a terminal')}
+    for kind, pattern, says, feed in FAILURES:
+        if pattern.search(text):
+            return kind, says.format(**fill), feed
+    kind, says, feed = OTHER_FAILURE
+    return kind, text if text and not re.fullmatch(r'error_[a-z_]+', text) else says.format(**fill), feed
 
 
 class Stopped(Exception):
@@ -2071,14 +2098,18 @@ class AgentJobs:
 
     def finish(self, job_id, status, error=None, error_kind=None, only_if=None, turn=None):
         with self.connect() as db:
+            tool = db.execute('SELECT tool FROM agent_jobs WHERE id=?', (job_id,)).fetchone()
+            tool = tool[0] if tool else 'job'
+            feed = ''
+            if status == 'failed' and error_kind in (None, 'failed'):  # the CLI's failure (here or on a remote computer) as its own code
+                error_kind, error, feed = failure(tool, error)
             where = f" AND status IN ({','.join('?' * len(only_if))})" if only_if else ''
             changed = db.execute(f'UPDATE agent_jobs SET status=?,error=?,error_kind=?,progress=NULL,updated_at=?,finished_at=? WHERE id=?{where} AND (? IS NULL OR turns=?)',
                                  (status, error, error_kind, now(), now(), job_id, *(only_if or ()), turn, turn)).rowcount
             card = db.execute('SELECT suggestion_id FROM agent_jobs WHERE id=?', (job_id,)).fetchone() if changed else None
-            if changed and status == 'failed':  # the error reports: the tool and its error kind, never the job's text (error_feed.py)
+            if changed and status == 'failed':  # the error reports: the tool, its error kind and our own words for it, never the job's text (error_feed.py)
                 try:
-                    row = db.execute('SELECT tool FROM agent_jobs WHERE id=?', (job_id,)).fetchone()
-                    error_feed.record(db, 'job', error_kind or 'failed', '', 'agent_jobs.py', row[0] if row else 'job', None, self.version)
+                    error_feed.record(db, 'job', error_kind or 'failed', feed, 'agent_jobs.py', tool, None, self.version)
                 except Exception:
                     pass  # recording an error must never cause one
         if card:
