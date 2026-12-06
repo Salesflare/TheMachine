@@ -237,6 +237,18 @@ class HistoryApp:
         self.history_rested = time.monotonic() + max(RATE_LIMIT_REST, int(getattr(error, 'retry_after', None) or 0))
         return True
 
+    def first_look_holds(self, db, current=None):
+        """The first look hasn't ended, so work that can wait spends nothing it needs (history here, a memory import's
+        model turn in memory_import_app.py): no first_dig_done yet, and no source read yet, a first look running, or
+        the first read under FIRST_LOOK_GRACE ago (a Machine from before the first look is held that long at most)."""
+        if db.execute("SELECT 1 FROM milestones WHERE name='first_dig_done'").fetchone():
+            return False
+        current = current or dt.datetime.fromisoformat(now())
+        first = db.execute("SELECT min(at) FROM sync_activity WHERE status='success'").fetchone()[0]
+        return bool(not first or db.execute('SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN '
+                                            "('starting','running','recovering') LIMIT 1").fetchone()
+                    or dt.datetime.fromisoformat(first) > current - FIRST_LOOK_GRACE)
+
     def history_hold(self, current=None):
         """What holds back every kind of history work (the backfill, a Graph pass over history, history embeddings),
         or None: the first look hasn't ended, a review or a first import runs, a source asked to slow down (a history
@@ -245,12 +257,8 @@ class HistoryApp:
             return 'rate_limit'
         current = current or dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
-            if not db.execute("SELECT 1 FROM milestones WHERE name='first_dig_done'").fetchone():
-                first = db.execute("SELECT min(at) FROM sync_activity WHERE status='success'").fetchone()[0]
-                if (not first or db.execute('SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN '
-                                            "('starting','running','recovering') LIMIT 1").fetchone()
-                        or dt.datetime.fromisoformat(first) > current - FIRST_LOOK_GRACE):
-                    return 'first_look'
+            if self.first_look_holds(db, current):
+                return 'first_look'
             if check_now.reviewing(db):
                 return 'review'
             for (state,) in db.execute('SELECT state FROM checkpoints'):

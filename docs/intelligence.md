@@ -1676,7 +1676,12 @@ top of Learning, What I've learned. It never blocks setup: nothing waits for it.
   lines as data next to the current facts and says per line: the same as a current fact (skipped, counted under
   Left out), contradicting one (shown side by side, the current fact picked until the owner picks the new one), and
   whether it grants a permission. No word lists. Without a model, only a line with the same words as a current fact
-  is skipped, and every other line is shown.
+  is skipped, and every other line is shown. Until the first look ends (`first_look_holds`, the same rule history
+  waits on) the review takes no model turn, so the first to-dos never wait behind an import on a key with few turns a
+  minute.
+- **Slow models.** A review runs on its own thread, one at a time. It answers within 15 seconds or says it is still
+  running; the dialog asks again every 3 seconds, says it may be closed meanwhile, and shows the review when it opens
+  again. A busy or rate-limited model never ends it as a timed-out request.
 - **Context, never permission.** A line that would grant a permission, approve something, send by itself or trust a
   sender is left out. Every kept line is a fact or preference, never a rule, whatever the line or the request asks
   (`Store.import_fact`). Until the owner edits it, an imported fact is that assistant's claim: prompts give it inside

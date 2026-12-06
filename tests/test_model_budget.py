@@ -261,6 +261,31 @@ class Checks(unittest.TestCase):
     def test_a_rate_limited_run_without_a_usage_reading_is_tried_again_as_before(self):
         self.retried(None)
 
+    def test_an_api_key_whose_check_hit_the_providers_limit_pauses_and_offers_included_ai(self):
+        # 2026-12-06: a new owner's free-tier API key refused every turn (429). With no usage windows to read, each
+        # review was a "model retry" a few minutes later, and nothing on the dashboard said why or offered Included AI.
+        self.app.config['manage_url'] = 'https://app.example/account'
+        check = {'model': 'google/gemini-test', 'ok': False, 'limit': 'limit', 'error': 'needs a short break', 'failed': 4}
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
+        with patch.object(model_pacing, 'main_model', lambda: 'google/gemini-test'), \
+                patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
+                patch.object(model_pacing, 'usage_status', lambda config: None):  # an API key: no usage windows
+            receipt = {'status': 'error', 'error': 'rate_limited'}
+            until = self.app.note_usage_limit(receipt)
+            self.assertEqual(receipt['error'], 'usage_limited')
+            self.assertAlmostEqual(until, time.time() + b.LIMIT_WAIT, delta=5)
+            self.assertTrue(self.app.background_pause()['limited'])  # every background turn waits for it
+            self.assertEqual(self.app.model_pause(), {'window': 'limit', 'until': until, 'name': None, 'standin': True})
+            # a check of another model, or one that passed, keeps a rate limit a hiccup, tried again as before
+            self.app.usage_limit = None
+            for other in ({**check, 'model': 'google/other'}, {**check, 'ok': True}, {k: v for k, v in check.items() if k != 'limit'}):
+                with self.store.connect() as db:
+                    db.execute("UPDATE milestones SET detail=? WHERE name='model_check'", (json.dumps(other),))
+                receipt = {'status': 'error', 'error': 'rate_limited'}
+                self.assertIsNone(self.app.note_usage_limit(receipt))
+                self.assertEqual(receipt['error'], 'rate_limited')
+
     def test_the_plan_is_read_at_most_once_a_minute_and_not_while_a_fallback_carries_the_work(self):
         read, reset = [], int(time.time()) + 2 * DAY
         with patch.object(model_pacing, 'usage_status', lambda config: read.append(1) or self.usage_reply(100, reset)):

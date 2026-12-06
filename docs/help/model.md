@@ -56,7 +56,7 @@ On a hosted Machine, your Machine sees and uses resets once Codex on your Machin
 
 The top of the dashboard says which limit was reached and when it resets. Work waits, then picks up where it left off. Nothing is lost. If your ChatGPT plan has resets, **Use a reset** starts the limits over. On a hosted Machine without Codex signed in, **Turn on resets** opens your setup page instead. Otherwise **See resets in ChatGPT** opens ChatGPT's page.
 
-If the limit is reached before your first look, To-dos says so, and the first look starts by itself once the limit resets. If an API key's account is out of credits, add credits with your provider; the first look then starts by itself within minutes.
+If the limit is reached before your first look, To-dos says so, and the first look starts by itself once the limit resets. If an API key's account is out of credits, add credits with your provider; the first look then starts by itself within minutes. An API key with no usage limits to read, such as a free Gemini key, counts as limited when the provider keeps refusing it: work then waits half an hour between tries.
 
 A hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. The same line shows on your setup page's AI step.
 

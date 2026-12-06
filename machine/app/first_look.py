@@ -530,5 +530,8 @@ class FirstLookApp:
             same = before.get('used') is not None and (before.get('reset') == window['reset'] or (
                 isinstance(before.get('reset'), (int, float)) and isinstance(window['reset'], (int, float)) and abs(before['reset'] - window['reset']) < 600))
             return window['used'] - (before['used'] if same else 0) >= FIRST_DIG_USAGE
-        planned = db.execute('SELECT coalesce(sum(planned),0) FROM review_runs WHERE started_at>=?', (start,)).fetchone()[0]
+        # A run the provider refused for a limit used none of it (2026-12-06: a key that refused every turn ended the
+        # first look as "used its share" after four refused runs, with no to-do and "Nothing came in" on the dashboard)
+        planned = db.execute("SELECT coalesce(sum(planned),0) FROM review_runs WHERE started_at>=? AND "
+                             "coalesce(error,'') NOT IN ('rate_limited','usage_limited')", (start,)).fetchone()[0]
         return planned >= FIRST_DIG_SIGNALS
