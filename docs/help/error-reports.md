@@ -30,7 +30,7 @@ What your messages, to-dos, drafts or chats say. Names, email addresses, phone n
 - background work: checks of new messages, preparing to-dos, chat, connections and syncs;
 - the dashboard, in your browser or the app, including errors it showed you;
 - requests from the dashboard that fail or time out: which one, never what it sent;
-- coding agent jobs that fail: the tool and the kind of failure only;
+- coding agent jobs that fail: the tool and the kind of failure only, like signed out or usage limit, in our own words;
 - your AI's short test when it fails: the AI's error, with anything specific taken out.
 
 A check that stopped at your AI plan's usage limit is not an error and isn't sent: it waits for the reset. Neither is one that failed because your AI is signed out: **Needs you** asks you to sign in again.

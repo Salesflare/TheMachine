@@ -1078,6 +1078,36 @@ class AgentJobs(unittest.TestCase):
         # It had a session: Try again carries on there, and starts over from the brief only if that is gone.
         launch.assert_called_once_with(job['id'], agent_jobs.CARRY_ON, resume=job_session(jobs, job['id']), fresh='this will fail')
 
+    def test_a_cli_failure_gets_its_own_code_owner_text_and_feed_text(self):
+        jobs = self.jobs()
+        cases = [('claude', 'Invalid API key · Please run /login', 'signed_out', 'run claude in a terminal and type /login', 'signed out'),
+                 ('codex', 'unexpected status 401 Unauthorized', 'signed_out', 'run codex login', 'signed out'),
+                 ('claude', 'Claude AI usage limit reached|1764990000', 'limit', 'usage limit', 'quota exceeded'),
+                 ('claude', 'API Error: 529 {"type":"error","error":{"type":"overloaded_error"}}', 'unavailable', 'Try again in a few minutes', 'service unavailable'),
+                 ('claude', 'error_max_turns', 'max_turns', 'ran out of turns', 'iteration limit exceeded'),
+                 ('claude', 'error_during_execution', 'cli_error', 'stopped with an error partway through', 'unknown error'),
+                 ('claude', '', 'cli_error', 'stopped with an error partway through', 'unknown error'),
+                 ('claude', 'It broke', 'cli_error', 'It broke', 'unknown error')]
+        for tool, said, kind, shown, feed in cases:
+            with self.subTest(said=said):
+                job_id = jobs.start(self.sid, tool, 'sleep then stop')['id']
+                jobs.cancel(job_id)
+                with self.store.connect() as db:
+                    db.execute("UPDATE agent_jobs SET status='running' WHERE id=?", (job_id,))
+                    db.execute('DELETE FROM error_feed')
+                jobs.finish(job_id, 'failed', error=said, error_kind='failed')
+                job = jobs.get(job_id)
+                self.assertEqual(job['error_kind'], kind)
+                self.assertIn(shown, job['error'])
+                with self.store.connect() as db:  # the feed gets the code and our own words: never empty, never the CLI's
+                    self.assertEqual([tuple(r) for r in db.execute('SELECT kind,message,location FROM error_feed')],
+                                     [(kind, feed, 'agent_jobs.py:' + tool)])
+        # A code a runner already gave (timeout, missing, ...) stays as it was
+        job_id = jobs.start(self.sid, 'claude', 'sleep then stop')['id']
+        jobs.cancel(job_id)
+        jobs.finish(job_id, 'failed', error='It ran too long', error_kind='timeout')
+        self.assertEqual((jobs.get(job_id)['error_kind'], jobs.get(job_id)['error']), ('timeout', 'It ran too long'))
+
     def test_try_again_after_a_restart_carries_on_in_the_same_codex_thread(self):
         jobs = self.jobs()
         job = wait(jobs, jobs.start(self.sid, 'codex', 'Write out.txt')['id'])
