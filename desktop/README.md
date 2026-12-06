@@ -80,6 +80,8 @@ To try a build that isn't released: the newest run of
 `the-machine-desktop-windows` and `the-machine-desktop-mac` (signed, from this branch or main), the unsigned ones of a pull
 request (`-unsigned`: Windows warns, **More info**, **Run anyway**; macOS stops it: **Done**, then System Settings, Privacy &
 Security, **Open Anyway**), `the-machine-desktop-linux` and `the-machine-desktop-arch` (the package, for `sudo pacman -U`).
+A pull request's push that leaves `desktop/` and `desktop.yml` as they were in a run of it that passed doesn't build and
+use the Windows and Mac ones again: that earlier run has them.
 
 To build it yourself (below), it needs WebKitGTK 4.1 and gtk-layer-shell (`libgtk-layer-shell.so.0`, from
 the system or in `lib/` next to the program); start `target/release/the-machine-desktop`. The one in `lib/` is read-only: a
