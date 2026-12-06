@@ -1,55 +1,55 @@
 ---
 title: Fehlerberichte
 area: security
-summary: Wenn etwas nicht funktioniert, teilt deine Machine dem Team von The Machine mit, was fehlgeschlagen ist und wo im Code. Niemals deine Nachrichten, Namen oder Adressen.
+summary: Wenn etwas schiefläuft, teilt deine Machine dem Team von The Machine mit, was fehlgeschlagen ist und wo im Code. Niemals deine Nachrichten, Namen oder Adressen.
 covers: error-reports
 code: error_feed.py, error_words.py, pacing.py, dashboard.html, sw.js
 order: 4
-translated: 14aa05877f25473b
+translated: cb79f8a995350fdb
 ---
 ## Was das ist
 
-Wenn etwas in The Machine nicht funktioniert, sendet deine Machine unserem Team eine kurze, anonyme Fehlernotiz. So können wir den Fehler beheben, bevor ihn jemand meldet. Die Funktion ist standardmäßig aktiviert und benötigt [The Machine Network](/network).
+Wenn in The Machine etwas schiefläuft, sendet deine Machine unserem Team eine kurze, anonyme Fehlermeldung. So können wir den Fehler beheben, bevor ihn jemand meldet. Die Funktion ist standardmäßig aktiviert und benötigt [The Machine Network](/network).
 
-## Was gesendet wird
+## Welche Daten gesendet werden
 
-Nur diese Angaben, je nach Fehlerart:
+Nur diese Daten, je nach Fehlerart:
 
-- die Fehlerart, etwa `KeyError`, und bei einem Fehler im eigenen Dienst von The Machine der Schritt, bei dem er auftrat;
-- bei einer Synchronisierung oder einer Seite der App die Fehlermeldung, bereinigt um konkrete Angaben: Zahlen, IDs, zitierte Texte, E-Mail-Adressen, Links, Dateipfade, Schlüssel und alle Wörter, die Namen sein könnten. Bei einem Fehler im Dienst selbst wird keine Fehlermeldung gesendet;
-- die Stelle im eigenen Code von The Machine, an der der Fehler auftrat, niemals ein Ordner auf deinem Computer;
-- die App-Version, wie oft der Fehler auftrat und wann er zum ersten und letzten Mal auftrat.
+- die Fehlerart, zum Beispiel `KeyError`, und bei einem Fehler im eigenen Dienst von The Machine der Schritt, bei dem der Fehler aufgetreten ist;
+- bei einer Synchronisierung oder auf einer App-Seite die Fehlermeldung, nachdem alle spezifischen Angaben entfernt wurden: Zahlen, IDs, zitierter Text, E-Mail-Adressen, Links, Dateipfade, Schlüssel und alle Wörter, die Namen sein könnten. Bei einem Fehler im Dienst selbst wird keine Meldung gesendet;
+- die Stelle im eigenen Code von The Machine, an der der Fehler aufgetreten ist, niemals ein Ordner auf deinem Computer;
+- die App-Version, wie oft der Fehler aufgetreten ist und wann er zum ersten und letzten Mal aufgetreten ist.
 
-Zum Beispiel: `IndexError.fault_event`, bei `machine/faults.py:fault_event:246`, Version `05b17ee6ac79`, 1-mal.
+Zum Beispiel: `IndexError.fault_event`, at `machine/faults.py:fault_event:246`, version `05b17ee6ac79`, 1 time.
 
-## Was niemals gesendet wird
+## Welche Daten niemals gesendet werden
 
 Der Inhalt deiner Nachrichten, Aufgaben, Entwürfe oder Chats. Namen, E-Mail-Adressen, Telefonnummern, Links oder Passwörter. Um welches Konto oder welche Person es ging.
 
-## Woher Fehler kommen
+## Woher Fehler stammen
 
-- Hintergrundaufgaben: neue Nachrichten prüfen, Aufgaben vorbereiten, Chats, Verbindungen und Synchronisierungen;
+- Hintergrundaufgaben: neue Nachrichten abrufen, Aufgaben vorbereiten, Chats, Verbindungen und Synchronisierungen;
 - das Dashboard in deinem Browser oder in der App, einschließlich der dort angezeigten Fehler;
-- fehlgeschlagene oder abgelaufene Anfragen des Dashboards: welche Anfrage es war, niemals was sie gesendet hat;
-- fehlgeschlagene Jobs des Coding-Agenten: nur das Tool und die Fehlerart;
-- der kurze Test deiner KI, wenn er fehlschlägt: der Fehler der KI, bereinigt um konkrete Angaben.
+- fehlgeschlagene oder abgelaufene Anfragen des Dashboards: welche Anfrage es war, niemals, was sie gesendet hat;
+- fehlgeschlagene Jobs des Coding-Agenten: nur das Tool und die Fehlerart, zum Beispiel abgemeldet oder Nutzungslimit erreicht, in unseren eigenen Worten;
+- der kurze Test deiner KI, wenn er fehlschlägt: der Fehler der KI, nachdem alle spezifischen Angaben entfernt wurden.
 
-Eine Prüfung, die wegen des Nutzungslimits deines KI-Plans angehalten wurde, ist kein Fehler und wird nicht gesendet. Sie wartet, bis das Limit zurückgesetzt wird. Dasselbe gilt, wenn ein Fehler auftritt, weil du von deiner KI abgemeldet bist: **Braucht dich** fordert dich auf, dich erneut anzumelden.
+Ein Check, der wegen des Nutzungslimits deines KI-Tarifs angehalten wurde, ist kein Fehler und wird nicht gesendet. Er wartet, bis das Limit zurückgesetzt wird. Auch ein Check, der fehlschlägt, weil deine KI abgemeldet ist, zählt nicht als Fehler. **Braucht dich** fordert dich auf, dich wieder anzumelden.
 
-Wenn Signal, WhatsApp oder Telegram angehalten wird, bis du die Verbindung wiederherstellst, wird das beim Anhalten einmal gezählt, nicht bei jeder Synchronisierung. Auf der Karte unter **Verbindungen** wirst du aufgefordert, die Verbindung wiederherzustellen.
+Wenn Signal, WhatsApp oder Telegram angehalten wird, bis du es erneut verknüpfst, wird das einmal beim Anhalten erfasst, nicht bei jeder Synchronisierung. Die zugehörige Karte unter **Verbindungen** fordert dich auf, es erneut zu verknüpfen.
 
-Ein Connector, den du selbst hinzugefügt hast (deine eigene Datei in `connectors/`), sendet nur den Namen seines Dienstes und die Bezeichnung des Fehlers, etwa `notes` und `notes_http: HTTP unauthorized`, damit wir bei der Fehlerbehebung helfen können. Aus seinem Code wird nichts anderes gesendet. Auf der Verbindungskarte wird der vollständige Fehler angezeigt.
+Ein Connector, den du selbst hinzugefügt hast (deine eigene Datei in `connectors/`), sendet nur den Namen des Dienstes und die Bezeichnung des Fehlers, zum Beispiel `notes` und `notes_http: HTTP unauthorized`, damit wir dir helfen können, den Fehler zu beheben. Aus seinem Code wird nichts anderes gesendet. Auf seiner Verbindungskarte wird der vollständige Fehler angezeigt.
 
-Wiederholungen desselben Fehlers werden gezählt, aber nicht noch einmal gesendet. Es wird höchstens alle 10 Minuten ein Paket gesendet. Wir speichern die Daten 30 Tage lang.
+Wiederholungen desselben Fehlers werden gezählt, aber nicht erneut gesendet. Es wird höchstens alle 10 Minuten ein Paket gesendet. Wir speichern die Daten 30 Tage lang.
 
 ## Drosselung
 
-Hintergrundaufgaben werden pausiert, wenn sich die Limits deines KI-Plans dem Ende nähern. So bleibt Kapazität für deine eigenen Chats (siehe [Dein KI-Modell](model.md)).
+Hintergrundaufgaben werden angehalten, wenn die Limits deines KI-Tarifs knapp werden. So bleibt Kapazität für deine eigenen Chats (siehe [Dein KI-Modell](model.md)).
 
-Wenn Fehlerberichte aktiviert sind, teilt deine Machine uns außerdem einmal täglich mit, wie oft das passiert ist: für jede Pause die Stunde, das betroffene Limit, die Dauer und die Anzahl der wartenden Jobs. Es wird nichts darüber mitgeteilt, worum es bei den Jobs ging.
+Wenn Fehlerberichte aktiviert sind, teilt uns deine Machine außerdem einmal täglich mit, wie oft das passiert ist: für jede Pause die Stunde, welches Limit erreicht wurde, wie lange sie dauerte und wie viele Jobs gewartet haben. Es wird nichts darüber mitgeteilt, worum es bei den Jobs ging.
 
 ## Deaktivieren
 
-Deaktiviere unter **Einstellungen** > **Sicherheit** die Option **Fehlerberichte senden**. Danach werden keine weiteren Daten aufgezeichnet oder gesendet, und wartende Daten werden gelöscht. Fehler werden weiterhin auf deiner Machine angezeigt, wo dir möglicherweise eine Lösung angeboten wird.
+Deaktiviere unter **Einstellungen** unter **Sicherheit** die Option **Fehlerberichte senden**. Danach werden keine weiteren Daten erfasst oder gesendet, und bereits wartende Daten werden gelöscht. Fehler werden weiterhin auf deiner Machine angezeigt. Sie kann dir auch eine Lösung anbieten.
 
 Weitere Informationen findest du unter [Sicherheit und Datenschutz](security-and-privacy.md).
