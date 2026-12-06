@@ -4,7 +4,7 @@ to-dos, has looked through the week, or used FIRST_DIG_USAGE percent of the 5-ho
 on a sign-in without usage windows). A failed first review comes back within the backoff (at most five minutes), also
 when its runtime reported a failure after the work was saved; a usage limit holds it until the reset. No Gateway,
 nothing is sent."""
-import datetime as dt, importlib.util, tempfile, time, unittest
+import datetime as dt, importlib.util, json, tempfile, time, unittest
 from pathlib import Path
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
@@ -302,6 +302,52 @@ class FirstReviewDig(unittest.TestCase):
             # runs that failed otherwise (the model answered, then the run broke) still count, as before
             db.execute("UPDATE review_runs SET error='runtime_error' WHERE run_id LIKE 'refused%'")
             self.assertTrue(self.app.first_dig_spent(db, start))
+
+    def test_a_first_look_ended_on_refused_runs_digs_again_once_the_ai_answers(self):
+        # 2026-12-06: before refused runs stopped counting, a key that refused every turn ended the first look as
+        # "used its share" with no to-do. It digs again, once, when the AI answers (another key, Included AI), with a
+        # day of its own; a look that really used its share or found a to-do stays ended.
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 2 + 1) for n in range(a.FIRST_DIG_SIGNALS + 40)])
+        self.step(Runner('admitted'))
+        self.review(2)
+        check = lambda ok: db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) VALUES('model_check',?,?)",
+                                      (a.now(), json.dumps({'model': 'm', 'ok': ok})))
+        with self.store.connect() as db:
+            start = db.execute('SELECT min(started_at) FROM review_runs').fetchone()[0]
+            for n in range(8):
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,error,planned,promising) "
+                           "VALUES(?,'error',?,?,?,'rate_limited',?,1)", (f'refused{n}', start, start, start, a.FIRST_LOOK_NEXT_SIGNALS))
+            # as the release before this fix stored it
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'usage')", (start,))
+            check(False)
+        self.assertEqual(self.dig(3), {'done': 'usage'})  # the AI still refuses: it waits
+        with self.store.connect() as db:
+            check(True)
+        dig = self.dig(60 * (a.FIRST_DIG_HOURS + 2))  # long after the first try: the reopened look has its own day
+        self.assertEqual(dig['cards'], 0)
+        self.assertGreater(dig['left'], 0)
+        with self.store.connect() as db:
+            reopened = json.loads(db.execute("SELECT detail FROM milestones WHERE name='first_dig_reopened'").fetchone()[0])
+            self.assertEqual(reopened, {'why': 'usage', 'at': start})  # the ending it replaced is kept
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'usage')", (a.now(),))
+        self.assertEqual(self.dig(60 * (a.FIRST_DIG_HOURS + 3)), {'done': 'usage'})  # once only
+
+    def test_a_first_look_that_really_used_its_share_or_found_a_to_do_stays_ended(self):
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 2 + 1) for n in range(a.FIRST_DIG_SIGNALS + 40)])
+        self.step(Runner('admitted'))
+        self.review(2, cards=1)
+        with self.store.connect() as db:
+            start = db.execute('SELECT min(started_at) FROM review_runs').fetchone()[0]
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,error,planned,promising) "
+                       "VALUES('refused','error',?,?,?,'rate_limited',40,1)", (start, start, start))
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('first_dig_done',?,'usage')", (start,))
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps({'ok': True})))
+        self.assertEqual(self.dig(3), {'done': 'usage'})  # it found a to-do
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET created_at='2000-01-01T00:00:00+00:00'")  # from before the first look
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,planned,promising) "
+                       "VALUES('ran','ok',?,?,?,?,1)", (start, start, start, a.FIRST_DIG_SIGNALS))
+        self.assertEqual(self.dig(3), {'done': 'usage'})  # runs that answered used the share
 
     def test_an_install_whose_first_review_was_long_ago_does_not_start_digging(self):
         self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n + 1) for n in range(60)])
