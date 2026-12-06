@@ -376,19 +376,21 @@ class FirstLookApp:
         to-dos since it started), 'covered' (nothing of the last PREVIEW_DAYS left to review), 'usage' (first_dig_spent) or
         'expired' (it started more than FIRST_DIG_HOURS ago); else {'cards', 'left'}: it digs on, next with the most promising of the `left` signals of the week."""
         done = db.execute("SELECT detail FROM milestones WHERE name='first_dig_done'").fetchone()
-        if done:
+        if done and not self.first_dig_reopen(db, done[0]):
             return {'done': done[0]}
         start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
         if not start:
             return None
         current = current or dt.datetime.fromisoformat(now())
+        reopened = db.execute("SELECT at FROM milestones WHERE name='first_dig_reopened'").fetchone()
+        since = max(start, reopened[0] if reopened else '')  # a reopened look gets its own FIRST_DIG_HOURS
         cards = db.execute('SELECT count(*) FROM suggestions WHERE created_at>=?', (start,)).fetchone()[0]
         sources = [a['id'] for a in self.config.get('accounts', []) if a.get('service') not in SYSTEM_SERVICES]
         left = db.execute(f"SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? "
                           f"AND account_id IN ({','.join('?' for _ in sources)})",
                           (SET_ASIDE_AFTER, (current - dt.timedelta(days=PREVIEW_DAYS)).isoformat(), *sources)).fetchone()[0] if sources else 0
         why = 'cards' if cards >= FIRST_DIG_CARDS else 'usage' if self.first_dig_spent(db, start) else \
-            'expired' if start < (current - dt.timedelta(hours=FIRST_DIG_HOURS)).isoformat() else None
+            'expired' if since < (current - dt.timedelta(hours=FIRST_DIG_HOURS)).isoformat() else None
         if not why and not left and not self.mail_backfill(db)['filling']:  # a mailbox still importing may bring more
             why = 'covered'
         if why:
@@ -396,6 +398,27 @@ class FirstLookApp:
             LOG.info('first review done why=%s cards=%s', why, cards)
             return {'done': why}
         return {'cards': cards, 'left': left}
+
+    def first_dig_reopen(self, db, why):
+        """A first look that ended as 'usage' with no to-do, on runs the provider refused for a limit, digs again, once,
+        as soon as the AI answers its check (model_check.answering). Before 2026-12-06 first_dig_spent counted refused
+        runs, so a key that refused every turn ended the first look as "used its share" with nothing found; today's
+        count says whether its share was really used. True when it reopened (first_dig_reopened, kept)."""
+        if why != 'usage' or not model_check.answering(db) or \
+                db.execute("SELECT 1 FROM milestones WHERE name='first_dig_reopened'").fetchone():
+            return False
+        start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
+        if not start or self.first_dig_spent(db, start) \
+                or db.execute('SELECT 1 FROM suggestions WHERE created_at>=? LIMIT 1', (start,)).fetchone() \
+                or not db.execute("SELECT 1 FROM review_runs WHERE started_at>=? AND error IN ('rate_limited','usage_limited') LIMIT 1",
+                                  (start,)).fetchone():
+            return False
+        ended = db.execute("SELECT at FROM milestones WHERE name='first_dig_done'").fetchone()[0]
+        db.execute("DELETE FROM milestones WHERE name='first_dig_done'")
+        db.execute("INSERT OR IGNORE INTO milestones(name,at,detail) VALUES('first_dig_reopened',?,?)",  # the ending it replaces
+                   (now(), encoded({'why': why, 'at': ended})))
+        LOG.info('first review reopened why=refused')
+        return True
 
     def first_dig_live(self, db, current=None):
         """While the first look digs (first_dig, from its quick first review on, also between its batches): how far it got
