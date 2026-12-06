@@ -287,6 +287,22 @@ class FirstReviewDig(unittest.TestCase):
         self.assertEqual(self.dig(minutes), {'done': 'usage'})
         self.assertEqual(sum(r['planned'] for r in self.runs()), a.FIRST_DIG_SIGNALS)
 
+    def test_runs_the_provider_refused_for_a_limit_do_not_use_the_first_looks_share(self):
+        # 2026-12-06: a key that refused every turn ended the first look as "used its share" after four refused runs,
+        # and the dashboard said nothing came in from the past week
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 2 + 1) for n in range(a.FIRST_DIG_SIGNALS + 40)])
+        self.step(Runner('admitted'))
+        self.review(2)
+        with self.store.connect() as db:
+            start = db.execute('SELECT min(started_at) FROM review_runs').fetchone()[0]
+            for n, error in enumerate(('rate_limited', 'usage_limited') * 4):
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,error,planned,promising) "
+                           "VALUES(?,'error',?,?,?,?,?,1)", (f'refused{n}', start, start, start, error, a.FIRST_LOOK_NEXT_SIGNALS))
+            self.assertFalse(self.app.first_dig_spent(db, start))
+            # runs that failed otherwise (the model answered, then the run broke) still count, as before
+            db.execute("UPDATE review_runs SET error='runtime_error' WHERE run_id LIKE 'refused%'")
+            self.assertTrue(self.app.first_dig_spent(db, start))
+
     def test_an_install_whose_first_review_was_long_ago_does_not_start_digging(self):
         self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n + 1) for n in range(60)])
         self.step(Runner('admitted'))

@@ -14,8 +14,9 @@ import graph_board_reviews
 from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 import model_budget
+import model_check
 import model_fallback
-from models import INCLUDED, claude_plan_route, included as models_included, openclaw_model
+from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
 import pacing
 from timeutil import now
 
@@ -36,7 +37,7 @@ class ModelPacingApp:
         if not isinstance(receipt, dict):
             return None
         vague = receipt.get('error') == 'rate_limited' or (receipt.get('error') == 'runtime_error' and receipt.get('reason') == 'unclassified')
-        if vague and self.plan_full():
+        if vague and (self.plan_full() or self.check_limited()):
             receipt['error'] = 'usage_limited'
             receipt.pop('reason', None)
         if receipt.get('error') != 'usage_limited':
@@ -63,6 +64,22 @@ class ModelPacingApp:
             except Exception as error:  # noqa: BLE001 - the last reading counts
                 LOG.error('usage reading error=%s', type(error).__name__)
         return bool(model_budget.full_windows(model_budget.for_model(getattr(self, 'model_usage', None), openclaw_model(self.config))))
+
+    def check_limited(self):
+        """The main model's last check (model_check.py) failed on the provider's own limit (model_check.limit: a usage
+        or rate limit, or no credits). An API key has no usage windows to read (plan_full), so this is how a run that
+        ended rate limited on one is known for a limit, not a hiccup (2026-12-06: a new owner's free-tier key refused
+        every turn, and reviews tried again every few minutes with nothing on the dashboard to say why or to offer
+        Included AI). Never while a working fallback carries the work."""
+        store = getattr(self, 'store', None)
+        if store is None or self.fallback_covers():
+            return False
+        try:
+            with store.connect() as db:
+                found = model_check.last(db) or {}
+        except (sqlite3.Error, OSError):
+            return False
+        return found.get('ok') is False and bool(found.get('limit')) and found.get('model') == main_model()
 
     def fallback_health(self):
         health = getattr(self, '_fallback_health', None)
