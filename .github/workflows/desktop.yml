@@ -91,8 +91,24 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.release && format('refs/tags/{0}', inputs.release) || '' }}
+      # A pull request's push with desktop/ and this file as in one of its runs that passed on this system already (a
+      # rebase, a change elsewhere in it, a rerun): nothing new to build or use. Releases and pushes always build.
+      - name: Passed already
+        id: passed
+        if: github.event_name == 'pull_request'
+        run: echo "key=desktop-passed-$RUNNER_OS-$(git rev-parse HEAD:desktop)-$(git rev-parse HEAD:.github/workflows/desktop.yml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: before
+        if: steps.passed.outputs.key
+        with:
+          path: ${{ runner.temp }}/desktop-passed
+          key: ${{ steps.passed.outputs.key }}
+          lookup-only: true
+      - if: steps.before.outputs.cache-hit == 'true'
+        run: echo "::notice::desktop/ passed on Windows as it is in an earlier run of this pull request; its builds and screenshots are there"
       - name: Test and build
         id: build
+        if: steps.before.outputs.cache-hit != 'true'
         run: | # the sandbox's installers: this one and a newer, with a key made here
           if [ -n "$RELEASE" ]; then python tools/version.py "$RELEASE"; fi
           rustup toolchain install stable --profile minimal --no-self-update
@@ -115,12 +131,14 @@ jobs:
           cp README.md ../LICENSE out/
           echo "sha=$(sha256sum out/the-machine-desktop.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.before.outputs.cache-hit != 'true'
         with:
           name: the-machine-desktop-windows-unsigned
           path: desktop/out/
           if-no-files-found: error
           retention-days: 14
       - name: Use it, with a made-up Machine
+        if: steps.before.outputs.cache-hit != 'true'
         timeout-minutes: 60
         run: | # its own certificate is trusted on this runner while this runs, for 127.0.0.1 only, and never by the build for people
           grep -q MACHINE_SANDBOX_ROOT sandbox-build/the-machine-desktop.exe
@@ -139,11 +157,19 @@ jobs:
           MACHINE_SANDBOX_UPDATES_KEY="$(cat "$RUNNER_TEMP/made-up.key.pub")" python smoke/updates.py sandbox-build/setup-0.0.1.exe sandbox-build/setup-9999.0.0.exe shots/updates || failed=1
           exit $failed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: always() && steps.before.outputs.cache-hit != 'true'
         with:
           name: the-machine-desktop-windows-screenshots
           path: desktop/shots/
           retention-days: 14
+      - name: It passed
+        if: steps.passed.outputs.key && steps.before.outputs.cache-hit != 'true'
+        run: touch "$RUNNER_TEMP/desktop-passed"
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        if: steps.passed.outputs.key && steps.before.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/desktop-passed
+          key: ${{ steps.passed.outputs.key }}
 
   mac:
     needs: release
@@ -161,8 +187,23 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.release && format('refs/tags/{0}', inputs.release) || '' }}
+      # As in the windows job
+      - name: Passed already
+        id: passed
+        if: github.event_name == 'pull_request'
+        run: echo "key=desktop-passed-$RUNNER_OS-$(git rev-parse HEAD:desktop)-$(git rev-parse HEAD:.github/workflows/desktop.yml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: before
+        if: steps.passed.outputs.key
+        with:
+          path: ${{ runner.temp }}/desktop-passed
+          key: ${{ steps.passed.outputs.key }}
+          lookup-only: true
+      - if: steps.before.outputs.cache-hit == 'true'
+        run: echo "::notice::desktop/ passed on macOS as it is in an earlier run of this pull request; its builds and screenshots are there"
       - name: Test and build
         id: build
+        if: steps.before.outputs.cache-hit != 'true'
         env:
           MACOSX_DEPLOYMENT_TARGET: '13.0'
         run: |
@@ -188,6 +229,7 @@ jobs:
           (cd out && ditto -c -k --keepParent "The Machine.app" the-machine-desktop-mac.zip)
           echo "sha=$(shasum -a 256 out/the-machine-desktop-mac.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.before.outputs.cache-hit != 'true'
         with:
           name: the-machine-desktop-mac-unsigned
           path: |
@@ -198,6 +240,7 @@ jobs:
           retention-days: 14
       - name: Use it, with a made-up Machine
         id: use
+        if: steps.before.outputs.cache-hit != 'true'
         timeout-minutes: 45
         run: | # its own certificate is trusted on this runner while this runs, for 127.0.0.1 only, and never by the build for people
           grep -q MACHINE_SANDBOX_ROOT "sandbox-build/The Machine.app/Contents/MacOS/the-machine-desktop"
@@ -216,11 +259,19 @@ jobs:
         if: always() && steps.use.outcome != 'skipped'
         run: if security verify-cert -c "$RUNNER_TEMP/certificate/cert.pem" -p ssl -s 127.0.0.1 -L; then exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: always() && steps.before.outputs.cache-hit != 'true'
         with:
           name: the-machine-desktop-mac-screenshots
           path: desktop/shots/
           retention-days: 14
+      - name: It passed
+        if: steps.passed.outputs.key && steps.before.outputs.cache-hit != 'true'
+        run: touch "$RUNNER_TEMP/desktop-passed"
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        if: steps.passed.outputs.key && steps.before.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/desktop-passed
+          key: ${{ steps.passed.outputs.key }}
 
   # What can keep it waiting, on an older macOS and on Intel too: there WebKit itself waits on the main thread for more
   mac-hangs:
