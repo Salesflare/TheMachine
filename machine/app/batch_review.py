@@ -216,15 +216,24 @@ def message_id(value):
 
 
 def malformed(answer):
-    """The key of the answer's moves (stages) or team entries when they aren't a list of objects, each with a message
-    id and its text fields as text; None when they are (or are left out)."""
+    """What is wrong with the answer's moves (stages) or team entries, as fixed words of this code ('stages' when the
+    value is no list, 'stages.entry' for an entry that is no object, 'stages.event_id' for one with no message id,
+    'stages.<field>' for a text field that isn't text); None when they are fine. Empty means none, in any shape
+    (shaped): [], {}, "" carry no move to lose."""
     for key, text in (('stages', STAGE_TEXT), ('team', ('share', 'line', 'group'))):
         value = answer.get(key)
-        if value is None or value == []:
+        if value is None or value == [] or value == {} or value == '':
             continue
-        if not isinstance(value, list) or any(not isinstance(e, dict) or not message_id(e.get('event_id'))
-                                              or any(e.get(k) is not None and not isinstance(e[k], str) for k in text) for e in value):
+        if not isinstance(value, list):
             return key
+        for e in value:
+            if not isinstance(e, dict):
+                return f'{key}.entry'
+            if not message_id(e.get('event_id')):
+                return f'{key}.event_id'
+            wrong = [k for k in text if e.get(k) is not None and not isinstance(e[k], str)]
+            if wrong:
+                return f'{key}.{wrong[0]}'
     return None
 
 
@@ -238,8 +247,9 @@ class Answers:
         self.released = set()  # never asked (the run's cap or deadline): unreviewed, with no deferral counted
 
     def add(self, answer, batch):
-        if malformed(answer):  # before anything is left out: the key only, never the answer's text
-            raise MalformedAnswer(malformed(answer))
+        wrong = malformed(answer)
+        if wrong:  # before anything is left out: fixed words only (key and field), never the answer's text
+            raise MalformedAnswer(wrong)
         for key, into in (('no_todo', self.no_todo), ('replies', self.replies)):
             for entry in entries(answer, key):
                 if str(entry.get('event_id') or '').isdigit() and int(entry['event_id']) in batch and str(entry.get('why') or '').strip():
@@ -355,7 +365,8 @@ class BatchReviewApp:
             if isinstance(error, Unread):  # a body only an agent turn reads whole: handed over as meant
                 LOG.info('batch review handed over: body too long to read whole')
                 return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime'}
-            kind = type(error).__name__
+            # a malformed answer names what was wrong (malformed: fixed words of this code), so its cause can be found
+            kind = type(error).__name__ + (f'.{error.args[0]}' if isinstance(error, MalformedAnswer) and error.args else '')
             inner, step = failed_at(error)
             LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
             inner = inner or {'file': 'machine/app/batch_review.py', 'function': 'batch_review', 'line': None}

@@ -734,15 +734,15 @@ class BatchedReview(unittest.TestCase):
 
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
-        for answer in ({'stages': {'project': 'Order', 'stage': 'Won'}}, {'stages': {}}, {'team': ''},
-                       {'stages': [{'project': ['Order'], 'stage': 'Won', 'event_id': 0}]},
-                       {'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': []}]},
-                       {'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': '\u00b9'}]},
-                       {'stages': [{'project': 'Order', 'stage': 'Won'}]},
-                       {'stages': ['Order to Won']},
-                       {'team': [{'event_id': 0, 'share': {'verdict': 'client'}, 'line': 'Sam signed'}]},
-                       {'team': [{'event_id': True, 'share': 'client', 'line': 'Sam signed'}]},
-                       {'team': [{'event_id': 0, 'share': 'client', 'line': {'text': 'Sam signed'}}]}):
+        for answer, wrong in (({'stages': {'project': 'Order', 'stage': 'Won'}}, 'stages'), ({'team': 'client'}, 'team'),
+                              ({'stages': [{'project': ['Order'], 'stage': 'Won', 'event_id': 0}]}, 'stages.project'),
+                              ({'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': []}]}, 'stages.event_id'),
+                              ({'stages': [{'project': 'Order', 'stage': 'Won', 'event_id': '\u00b9'}]}, 'stages.event_id'),
+                              ({'stages': [{'project': 'Order', 'stage': 'Won'}]}, 'stages.event_id'),
+                              ({'stages': ['Order to Won']}, 'stages.entry'),
+                              ({'team': [{'event_id': 0, 'share': {'verdict': 'client'}, 'line': 'Sam signed'}]}, 'team.share'),
+                              ({'team': [{'event_id': True, 'share': 'client', 'line': 'Sam signed'}]}, 'team.event_id'),
+                              ({'team': [{'event_id': 0, 'share': 'client', 'line': {'text': 'Sam signed'}}]}, 'team.line')):
             with self.subTest(answer=answer):
                 self.setUp()
                 ids = self.commit(message('one', 'Order', 'Order signed'))
@@ -753,8 +753,20 @@ class BatchedReview(unittest.TestCase):
                 self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'retryable')
                 self.assertEqual(len(self.rows('SELECT id FROM events WHERE analyzed_version<version')), 1)
                 feed = self.rows("SELECT kind,message FROM error_feed WHERE kind LIKE 'BatchReview.%'")
-                self.assertEqual([r['kind'] for r in feed], ['BatchReview.MalformedAnswer.add'])
+                self.assertEqual([r['kind'] for r in feed], [f'BatchReview.MalformedAnswer.{wrong}.add'])
                 self.assertNotIn('Sam', json.dumps(feed))
+
+    def test_no_moves_or_team_lines_in_any_empty_shape_is_no_reason_to_fail(self):
+        # an empty object or text carries no move to lose, as an empty list doesn't (shaped reads all three as none)
+        for answer in ({'stages': {}}, {'team': ''}, {'stages': '', 'team': {}}, {'stages': [], 'team': None}):
+            with self.subTest(answer=answer):
+                self.setUp()
+                ids = self.commit(message('one', 'Order', 'Order signed'))
+                result, runner = self.review(Model({**answer, 'no_todo': [{'event_id': ids['one'], 'why': 'Signed'}]}))
+                self.assertEqual((result, runner.requests), ('ok', []))
+                self.assertTrue(self.app.batch_review_on())
+                self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
+                self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
     def test_a_failed_run_reports_where_it_was_raised_never_what_it_said(self):
         ids = self.commit(message('one', 'Re: Order', 'Signed, see attached'))
