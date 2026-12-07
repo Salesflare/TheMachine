@@ -397,6 +397,29 @@ class MailSync(Base):
         pdf = message['payload']['parts'][1]['body']['data']
         self.assertEqual(base64.urlsafe_b64decode(pdf + '=' * (-len(pdf) % 4)), b'%PDF-1')
 
+    def test_a_message_too_large_to_read_whole_comes_in_without_its_files(self):
+        """A message over MAX_RESPONSE whole (big files) failed every round at that message, so no later mail came in.
+        It comes in from Graph's fields: its text, its people and its files by name, never their bytes."""
+        self.fake.add('big', INBOX, '2099-01-01T08:00:00Z', '2099-01-01T08:00:00Z', b'x' * 5000)
+        self.fake.messages['big'].update(
+            subject='Site photos', sentDateTime='2099-01-01T07:59:00Z', internetMessageHeaders=[{'name': 'In-Reply-To', 'value': '<m0@acme.test>'}],
+            **{'from': {'emailAddress': {'name': 'Bo Café', 'address': 'bo@client.test'}}},
+            toRecipients=[{'emailAddress': {'name': 'alex@acme.test', 'address': 'alex@acme.test'}}],
+            body={'contentType': 'html', 'content': '<p>All photos from today attached.</p>'})
+        self.fake.files = {'a1': {'id': 'a1', 'name': 'photos.zip', 'contentType': 'application/zip', 'size': 4900, 'isInline': False}}
+        self.fake.add('next', INBOX, '2099-01-01T09:00:00Z', '2099-01-01T09:00:00Z', mime('Quote', 'Bo <bo@client.test>', 'alex@acme.test', 'Hi', '<n@client.test>'))
+        with mock.patch.object(ms_graph, 'MAX_RESPONSE', 4000), self.assertLogs('personal-assistant', 'INFO'):
+            machine_sources_gmail.sync_gmail(self.store, self.config, self.mail)
+        with self.store.connect() as db:
+            rows = {r['source_id']: r for r in db.execute('SELECT * FROM events')}
+        self.assertEqual(set(rows), {'big', 'next'})
+        meta = json.loads(rows['big']['metadata'])
+        self.assertEqual((rows['big']['title'], meta['from'], meta['to'], meta['in-reply-to']),
+                         ('Site photos', 'Bo Café <bo@client.test>', 'alex@acme.test', '<m0@acme.test>'))
+        self.assertIn('All photos from today attached.', rows['big']['body'])
+        self.assertEqual(meta['attachments'], [{'name': 'photos.zip', 'type': 'application/zip'}])
+        self.assertNotIn('waiting', self.store.checkpoint('acme-outlook'))
+
     def test_a_header_python_cannot_parse_never_stops_the_first_read(self):
         """Python 3.12's header parser raises IndexError on headers such as `Message-ID: <>` or a lone quote in From. A
         mailbox's first read stopped at such a message and failed again every few minutes, so no mail ever came in.
