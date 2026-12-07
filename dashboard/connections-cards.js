@@ -131,6 +131,10 @@ const LOGOS=/^(android|calendar|codex|crm|docs|exchange|github|gmail|google_docs
 // on a Google sign-in). Named as its card is (connTitle), never "Zoom".
 const connectHave=x=>x?.connected?(state.connectors||[]).filter(c=>x.via?x.via.includes(c.id):c.service===x.service&&!c.shared_by):[],connectHaveName=c=>c.card_title||c.display_name||c.email||c.id;
 // the phone's calls: the phones that send them now (connect_sources phones), not every phone on the card
+// Its row goes by the card as it is now (its phones' calls, phone_app.phones), as its page and the notifications row
+// do, not by the list from before the phone's first upload said so
+const callsNow=x=>{if(x.name!=='android_calls')return x;const a=appPhones(),on=(a?.phones||[]).filter(p=>p.calls).map(p=>p.label);
+ return {...x,connected:on.length,via:on[0]&&[a.id],phones:on}};
 function connectHaveLine(x){const have=x.connected&&x.phones||connectHave(x).map(connectHaveName);return !have.length?x.away?t('Phone disconnected'):'':have.length===1?t('Connected: {}',have[0]):t(['Connected: {} and {} more','Connected: {} and {} more'],have[0],have.length-1)}
 function connectHaveNote(x){const have=connectHave(x);if(!have.length)return '';
  return html`<p class="fine connect-note connect-have"><span>${connectHaveLine(x)}</span> <button type="button" class="browser-link" data-connect-card="${have[0].id}">${t('Open its card')}</button><br><span>${t('This adds a new connection. Existing ones stay.')}</span></p>`}
@@ -148,14 +152,14 @@ function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefine
  return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
 // a setup ended before the list came: leave it
 function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!connectList?.sources)return connectDraw(box,'grid',html``);
- const by=new Map(connectList.sources.map(x=>[x.name,x])),why=new Map();
+ const src=connectList.sources.map(callsNow),by=new Map(src.map(x=>[x.name,x])),why=new Map();
  // only one it can show
  for(const s of connectList.suggested||[]){const x=by.get(s.name),w=x&&!x.connected&&why.size<3&&connectWhy(s,x);if(w&&connectTile(x,w))why.set(s.name,w)}
  // A to Z in each group; a catch-all (last, groups.CATCH_ALL: Other email) after the rest
  const groups=new Map(CONNECT_GROUPS.map(([k])=>[k,[]])),on=[],add=(g,label,tile,last,x)=>{if(!tile)return;g=connCat(g)?g:'other';groups.get(g).push([label,tile,!!last]);if(x?.connected)on.push([g,x])};
  // Teams: one Microsoft sign-in, two tiles. Its chats under Chat, its meeting notes under Meetings as Teams meetings; either
  // one connects both, and both show it connected. Its card on Connections keeps the whole line (connectors/teams.py).
- for(const x of connectList.sources){const teams=x.service==='teams'&&x.group==='chat';
+ for(const x of src){const teams=x.service==='teams'&&x.group==='chat';
   add(x.group,x.label,connectTile(teams?{...x,what:t('Chats and meeting chats from Teams. Replies only after you press Send.')}:x,'',why.has(x.name)),x.last,x);
   // meeting notes and transcripts need the admin's step, which only a hosted Machine's account page adds: on a self-hosted
   // one its Teams sign-in reads the meeting chats
