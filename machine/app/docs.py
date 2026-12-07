@@ -137,7 +137,7 @@ class DocsApp:
             found = (context or {}).get('snapshots', {}).get(file_id)
             if found is None:
                 if files[file_id].get('kind'):
-                    raise ValueError('Edits are not allowed for this Docs connection yet (Allow edits to Sheets and Slides on its connection)')
+                    raise ValueError('Editing Sheets and Slides is not on for this Docs connection')
                 raise ValueError('Edits are not allowed for this Docs connection yet (Allow edits on its connection)')
             if isinstance(found, str):
                 raise ValueError(found)

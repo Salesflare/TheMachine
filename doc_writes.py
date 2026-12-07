@@ -1438,7 +1438,11 @@ def snapshot_of(config, connector, helpers, account_id, file_id, known, changes)
                 changes = file_writes.parse(known['kind'], changes)
             except ValueError:
                 changes = []  # validate says what is wrong with them
-            return file_writes.snapshot(connector.Writer(config, account, helpers), file_id, known['kind'], changes)
+            writer = connector.Writer(config, account, helpers)
+            found = file_writes.snapshot(writer, file_id, known['kind'], changes)
+            if not writer.file_opens(known['kind'], file_id):  # drive.file can't reach it yet: Give access, on the to-do
+                found['access'] = file_writes.access_link(config, known['kind'], file_id, account.get('email') or '')
+            return found
         return snapshot(connector.Writer(config, account, helpers), file_id)
     except helpers.SourceError as error:
         return error
@@ -1446,7 +1450,7 @@ def snapshot_of(config, connector, helpers, account_id, file_id, known, changes)
 
 def read_error(error):
     """What an edit's draft hears when its file could not be read."""
-    return {'docs_files_not_granted': 'Editing Sheets and Slides is not allowed for this connection yet (Allow edits to Sheets and Slides on its connection)',
+    return {'docs_files_not_granted': 'Reading Sheets and Slides is not allowed for this connection yet (Allow Sheets and Slides on its connection)',
             'docs_no_access': 'That file is not shared with the Google account connected here',
             'docs_gone': 'That file was deleted, or its link is wrong',
             'docs_file_kind': 'That file is not a Google Sheet or Slides file (an Excel or PowerPoint file in Drive)',

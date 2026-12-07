@@ -3,9 +3,11 @@ is one of these two kinds ({file_kind: sheets | slides}). Everything else is the
 file as it is, pinned to that version, shown in the to-do before and after, written only after the owner's Save (or
 their own word in the chat, do_now), once, and checked by reading back when the outcome is unclear.
 
-Scopes: spreadsheets and presentations, from Google Docs' own sign-in with Allow edits to Sheets and Slides (a hosted
-Machine's account page, docs_files_write_consent), or drive where a Docs connection already holds it. Reading with
-them only reads; nothing here asks for a scope. A gog sign-in edits no Sheet or Slides file.
+Scopes (write_scope): drive.file, which every hosted Google Docs sign-in holds, where its account page turns these edits
+on (docs_files_write_consent) and the sign-in reads that kind. drive.file reaches only a file the owner opened with the
+app: once, with Give access (the control plane's Google Picker page, access_link), before the first Save. A sign-in from
+before that holds spreadsheets, presentations or drive keeps writing with those. Reads stay read-only scopes; nothing
+here asks for a scope. A gog sign-in edits no Sheet or Slides file.
 
 Sheets, at most MAX_CELLS cells in one write:
 - {tab, cells, values}: values into cells of a tab ("B2", or "B2:C3" the size of values), the cells' values only.
@@ -25,14 +27,18 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import urllib.parse
 import uuid
 
 import google_files
 from google_files import A1, SHEETS, SLIDES, letters, number
 
 KINDS = (SHEETS, SLIDES)
-EDIT_SCOPE = {SHEETS: 'https://www.googleapis.com/auth/spreadsheets',
+EDIT_SCOPE = {SHEETS: 'https://www.googleapis.com/auth/spreadsheets',  # only sign-ins from before hold these
               SLIDES: 'https://www.googleapis.com/auth/presentations'}
+DRIVE = 'https://www.googleapis.com/auth/drive'
+FILE = 'https://www.googleapis.com/auth/drive.file'
+PICK = '/google/docs/pick'  # the control plane's Give access page (Google Picker), for one file
 WHERE = {SHEETS: 'Google Sheets', SLIDES: 'Google Slides'}
 MAX_CHANGES = 20
 MAX_CELLS = 200      # cells one write sets, over all its changes
@@ -46,6 +52,31 @@ TEXT = 'text(textElements(textRun(content)))'
 SHAPES = f'objectId,shape({TEXT}),table(tableRows(tableCells({TEXT})))'
 SLIDE_FIELDS = f'title,revisionId,slides(objectId,pageElements({SHAPES},elementGroup(children({SHAPES}))))'
 CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]')
+
+
+# ------------------------------------------------------------------------------------------- who may write
+def write_scope(kind, granted):
+    """The scope a write to this kind uses: spreadsheets or presentations, else drive, where a sign-in from before holds
+    one; else drive.file (only the files the owner gave access to)."""
+    return next((s for s in (EDIT_SCOPE[kind], DRIVE) if s in granted), FILE)
+
+
+def can_write(kind, granted, offered):
+    """Whether a sign-in with these scopes edits this kind: with a scope from before, or with drive.file where its account
+    page turns these edits on (offered: docs_files_write_offered) and it reads that kind."""
+    if write_scope(kind, granted) != FILE:
+        return True
+    return bool(offered and FILE in granted and google_files.scope_for(kind, granted))
+
+
+def access_link(config, kind, file_id, email=''):
+    """The control plane's Give access page for this one file (the Google Picker, drive.file), or None off a hosted
+    Machine. The owner signs in there; nothing about the file but its id and kind goes along."""
+    manage = str((config or {}).get('manage_url') or '')
+    if not manage.startswith('https://') or kind not in KINDS:
+        return None
+    query = urllib.parse.urlencode({'file': file_id, 'kind': kind, **({'email': email} if email else {})})
+    return urllib.parse.urljoin(manage, PICK) + '?' + query
 
 
 # ------------------------------------------------------------------------------------------- what the owner approves
@@ -283,14 +314,16 @@ def validate(value, known, account, snapshot, result):
     if set(value) - {'kind', 'op', 'label', 'file_id', 'changes', 'account_id', 'last', 'then'}:
         raise ValueError('An edit has file_id and changes only')
     if not account or kind not in (account.get('writes') or ()):
-        raise ValueError(f'Editing {WHERE[kind]} is not allowed for this Google Docs connection yet (Allow edits to Sheets and '
-                         'Slides on its connection). Give the changes as text in the to-do instead')
+        raise ValueError(f'Editing {WHERE[kind]} is not allowed for this Google Docs connection. Give the changes as text in '
+                         'the to-do instead')
     changes = parse(kind, value.get('changes'))
     if not isinstance(snapshot, dict):
         raise ValueError(str(snapshot or 'The file could not be read just now') + '. Nothing was saved; try again')
     result.update(account_id=known['account_id'], provider='google', file_id=snapshot['file_id'], file_kind=kind,
                   doc_title=str(snapshot.get('title') or 'the file')[:200], version=snapshot['version'], url=snapshot['url'],
                   changes=resolve(kind, snapshot, changes))
+    if snapshot.get('access'):  # drive.file can't reach it yet: the to-do shows Give access before Save
+        result['access'] = snapshot['access']
     return result
 
 
@@ -454,6 +487,9 @@ def outline(found):
 # ------------------------------------------------------------------------------------------- the one write
 
 def preflight(writer, action):
+    if not writer.file_opens(action['file_kind'], action['file_id']):
+        from machine.owner_error import OwnerError  # noqa: PLC0415
+        raise OwnerError('The Machine can’t open this file yet. Give access to it, then press Save again. Nothing was changed.')
     if action['file_kind'] == SLIDES:  # set once, before the write: a new slide's id, what reconcile looks for
         action.setdefault('proof', {}).setdefault('token', uuid.uuid4().hex)
     current = snapshot(writer, action['file_id'], action['file_kind'], action['changes'])
