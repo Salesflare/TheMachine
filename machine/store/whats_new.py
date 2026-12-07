@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'siri', 'date': '2026-12-07', 'weight': 2, 'title': 'Siri on iPhone',
+     'text': 'Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.',
+     'art': 'siri'},
     {'id': 'task-apps-work-personal', 'date': '2026-12-05', 'weight': 2, 'title': 'Task apps hold Work and Personal',
      'text': 'Each task from Todoist, Microsoft To Do or Google Tasks now goes to Work or Personal by what it’s about.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'taskimport'},

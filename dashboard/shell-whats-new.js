@@ -82,6 +82,10 @@ const WN_ART={
   +wnGo(196,90,14,2)
   +wnR('c',230,14,158,152,12)+wnBar(246,30,20,'b')+wnBar(274,30,84,'s')+`<path class="e" d="M230 46h158M230 74h158"/>`+wnBar(246,57,110,'s')
   +wnBar(246,88,126)+wnBar(246,102,112)+wnBar(246,116,84)+`${wnR('m',312,134,62,22,11)}<g class="k" transform="translate(330 137) scale(.66)"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></g>`+wnBar(350,142,14,'t'),
+ // Siri: a spoken request (its sound wave over the words said) becomes a to-do
+ siri:()=>wnR('c',34,18,216,148,12)+wnC('f',142,70,30)+`<path class="l" d="M130 66v8M136 58v24M142 52v36M148 58v24M154 66v8"/>`
+  +wnBar(82,118,120,'s',8)+wnBar(102,134,80)+wnGo(258,112,22)
+  +`${wnR('c',304,74,118,76,12)}${wnC('m',326,96,9)}`+wnBar(342,92,64,'s',8)+wnBar(318,116,90)+wnBar(318,130,66),
  // The Machine in the middle, with chats, a mailbox and a calendar connected to it, and room for more
  connect:()=>`<path class="l" stroke-dasharray="2 7" d="M118 90h76M246 78l76-36M246 102l76 36"/>`+wnR('f',190,60,60,60,14)+wnStar(220,87.5,13.5)
   +[[62,62,'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'],[326,14,'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'],[326,110,'<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>']]
