@@ -1,0 +1,425 @@
+"""Wear OS companion app (mobile/android/wear): talks only through the owner's phone app, under the owner's sign-in.
+
+- wear_talk: takes spoken words from the watch, chooses by meaning (reusing search_ask.plan, no keyword lists) between
+  a Chat question (search_ask) and a new to-do (card_new_repeating with via 'wear'), and returns a short reply.
+- wear_todos: returns the "For you" count and top open to-dos (title, one-line summary, due) using the same rules as
+  the dashboard and phone notifications. Never exposes Send or Do it actions; the watch only marks done or snoozes via
+  the existing decide action (surface 'wear').
+- wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
+  through the Machine's configured transcription path (voice_input: OpenAI / local faster-whisper, or OpenClaw's
+  configured audio provider via whatsapp_voice), discards the audio immediately, keeps only the text segment in bounded
+  memory, and returns the text so the phone and watch can delete the audio as soon as the Machine confirms receipt.
+- wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
+  at that time (meeting_notes.match) when there is one, saves the verbatim transcript through meeting_notes and
+  Store.save_meeting_notes, and starts structured note generation (meeting_writer) so notes and follow-up to-dos flow
+  through the same pipeline other meeting notes use."""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import hashlib
+import io
+import json
+import logging
+import re
+import secrets
+import threading
+import time
+import wave
+
+import agent_jobs
+import i18n
+import locale_prefs
+import meeting_notes
+import meeting_writer
+import notify
+import search_ask
+import still_needed
+import voice_input
+import whatsapp_voice
+from machine.actions import WEAR_ACTIONS
+from machine.app import ask_connections
+from machine.app.new_cards import owner_card_area
+from machine.cards import NOT_FOR_OWNER_SQL
+from machine.delivery.push import app_next_step
+from machine.owner_error import OwnerError
+from machine import todo_states
+from models import has_model
+from sources import CALENDAR_SERVICES
+from timeutil import local_tz, now
+
+LOG = logging.getLogger('personal-assistant')
+
+SESSION_ID = re.compile(r'[A-Za-z0-9_-]{8,64}')
+TEXT_MAX = 2000
+TODOS_LIMIT = 10
+TITLE_CHARS = 80
+SUMMARY_CHARS = 120
+REPLY_CHARS = 400
+MAX_SESSIONS = 8
+MAX_CHUNKS = 245      # 2 hours at 30 s per chunk, with room for rounding
+MAX_SECONDS = 7300    # 2 hours + rounding
+SESSION_TTL = 4 * 3600
+SEGMENT_CHARS = 8000
+
+
+def _read_wav_pcm(data):
+    """(frames, seconds) from 16 kHz mono 16-bit WAV; raises OwnerError on bad format or overlong chunk."""
+    try:
+        with wave.open(io.BytesIO(data)) as clip:
+            if clip.getnchannels() != 1 or clip.getsampwidth() != 2 or clip.getframerate() != voice_input.RATE:
+                raise OwnerError('That recording couldn’t be read. Try again.')
+            frames = clip.readframes(clip.getnframes())
+    except (wave.Error, EOFError) as error:
+        raise OwnerError('That recording couldn’t be read. Try again.') from error
+    seconds = len(frames) / (voice_input.RATE * 2)
+    if seconds > voice_input.MAX_SECONDS + 5:
+        raise OwnerError(f'Recordings can be up to {voice_input.MAX_SECONDS // 60} minutes.')
+    return frames, seconds
+
+
+def _format_stamp(total_seconds):
+    total = max(0, int(total_seconds))
+    hours, rem = divmod(total, 3600)
+    minutes, secs = divmod(rem, 60)
+    return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes:02d}:{secs:02d}'
+
+
+def _join_transcript(chunks):
+    """Build a clean timestamped transcript from ordered {seq, text, seconds} segments."""
+    lines, elapsed = [], 0.0
+    for seq in sorted(chunks):
+        seg = chunks[seq]
+        text = voice_input.clean(seg.get('text') or '')
+        if text:
+            lines.append(f'[{_format_stamp(elapsed)}] {text}')
+        elapsed += max(0.0, float(seg.get('seconds') or 0.0))
+    joined = '\n\n'.join(lines).strip()
+    return joined[:meeting_notes.MAX_CHARS].rstrip()
+
+
+def _iso_utc(value, fallback):
+    parsed = meeting_notes.stamp(value) if value else None
+    return (parsed or meeting_notes.stamp(fallback)).astimezone(dt.timezone.utc).isoformat()
+
+
+def _due_soon(row, local_now):
+    if not row.get('due'):
+        return False
+    due_at = row.get('due_at')
+    if due_at:
+        parsed = meeting_notes.stamp(due_at)
+        if parsed and parsed < local_now:
+            return True
+    tomorrow = (local_now + dt.timedelta(days=1)).date().isoformat()
+    return str(row['due'])[:10] <= tomorrow
+
+
+class WearApp:
+    ACTIONS = dict.fromkeys(WEAR_ACTIONS, 'wear_action')
+
+    def wear_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner uses the watch app, through their own phone app')
+        args = args if isinstance(args, dict) else {}
+        return getattr(self, name)(args)
+
+    def _wear_sessions(self):
+        if not hasattr(self, '_wear_lock'):
+            self._wear_lock = threading.Lock()
+            self._wear_recordings = {}
+        return self._wear_lock, self._wear_recordings
+
+    def _wear_prune_locked(self, sessions, monotonic_now):
+        stale = [sid for sid, s in sessions.items() if monotonic_now - s['updated'] > SESSION_TTL]
+        for sid in stale:
+            sessions.pop(sid, None)
+        while len(sessions) > MAX_SESSIONS:
+            oldest = min(sessions, key=lambda sid: sessions[sid]['updated'])
+            sessions.pop(oldest, None)
+
+    # ------------------------------------------------------------------ Feature 1: One press to talk
+
+    def wear_talk(self, args):
+        """Spoken words from the watch: choose by meaning (search_ask.plan, no keyword lists) between Chat
+        (search_ask) and a new to-do (card_new_repeating), and return a short reply."""
+        text = ' '.join(str(args.get('text') or '').split())[:TEXT_MAX]
+        if not text:
+            raise OwnerError(i18n.t('Say something first.'))
+        before = search_ask.earlier(args.get('before'))
+        stand_in = getattr(self, 'ask_model', None)
+        if not stand_in and not has_model(self.config, wait=False):
+            return self._wear_add_todo(text)
+        if len(text.split()) < 2 and not before:
+            return self._wear_add_todo(text)
+        import help_chat
+        _, plan_run = self.search_ask_runners()
+        lang = locale_prefs.language_of(self.config)
+        today = self.search_ask_today()
+        listed = ask_connections.listed(self, None)
+        browsing = any(a.get('service') == 'browser' for a in self.config.get('accounts', []))
+        try:
+            read = search_ask.plan(text, plan_run, today, lang, listed, before, browsing)
+        except (search_ask.Unavailable, help_chat.Unavailable):
+            return self._wear_add_todo(text)
+        if read is None or not read['question']:
+            return self._wear_add_todo(text)
+        answer = self.search_ask(text, area=None, before=before, _planned=read, _counted=True)
+        if answer.get('answer'):
+            return {'kind': 'chat', 'reply': notify.clip(answer['answer'], REPLY_CHARS)}
+        if answer.get('error'):
+            return {'kind': 'chat', 'reply': notify.clip(str(answer.get('message') or i18n.t('Couldn’t reach your Machine. Try again in a moment.')), REPLY_CHARS)}
+        return {'kind': 'chat', 'reply': i18n.t('I found nothing about that.')}
+
+    def _wear_add_todo(self, text):
+        saved = self.card_new_repeating({'text': text, 'via': 'wear'}) if hasattr(self, 'card_new_repeating') else self.new_card({'text': text, 'via': 'wear'})
+        title = notify.clip(saved.get('title') or text, TITLE_CHARS)
+        return {'kind': 'todo', 'id': saved['id'], 'title': title, 'reply': i18n.t('Added: {}', title)}
+
+    # ------------------------------------------------------------------ Feature 2: To-dos on the wrist
+
+    def wear_todos(self, args):
+        """Count of 'For you' to-dos and the top items (title + one-line summary) in the dashboard's order.
+        Never exposes Send or Do it actions: the watch only marks done or snoozes via decide."""
+        current = now()
+        tz = local_tz()
+        local_now = dt.datetime.fromisoformat(current).astimezone(tz)
+        open_sql = todo_states.sql(todo_states.OPEN_NOT_SNOOZED)
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute(
+                f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason '
+                f'FROM (SELECT * FROM suggestions WHERE status IN {open_sql} AND NOT {NOT_FOR_OWNER_SQL} '
+                'AND (deliver_after IS NULL OR deliver_after<=?) LIMIT 2000) s '
+                'LEFT JOIN preparations p ON p.suggestion_id=s.id', (current,))]
+            folded = still_needed.folded(db, current, tz) if rows else set()
+            rows = [r for r in rows if r['id'] not in folded]
+            still_needed.older(db, rows, current, tz)
+        rows = [r for r in rows if not (r.get('older') and not _due_soon(r, local_now))]
+        ordered = notify.open_order(rows, local_now)
+        items = []
+        for row in ordered[:TODOS_LIMIT]:
+            blocked = row.get('preparation_status') == 'blocked'
+            summary = notify.clip(app_next_step(row, blocked), SUMMARY_CHARS)
+            item = {'id': row['id'], 'title': notify.clip(row.get('title') or '', TITLE_CHARS), 'summary': summary}
+            if row.get('due'):
+                item['due'] = str(row['due'])[:10]
+            items.append(item)
+        return {'count': len(ordered), 'todos': items, 'updated_at': current}
+
+    # ------------------------------------------------------------------ Feature 3: Meeting notes
+
+    def _wear_transcribe(self, frames, seconds, language=''):
+        """Transcribe 16 kHz mono 16-bit PCM using the Machine's configured transcription engine.
+        Audio lives only in memory (or a private mode-0700 temp file deleted before returning)."""
+        stand_in = getattr(self, 'wear_transcriber', None)
+        if stand_in is not None:
+            return stand_in(frames, seconds, language)
+        with self.store.connect() as db:
+            prefs = voice_input.prefs(db)
+        lang = prefs['language'] or (language if language in voice_input.LANGUAGES else '')
+        openai = self.voice_openai(True, wait=self.voice_openai() is None, owner=True) if prefs['engine'] == 'auto' else self.voice_openai()
+        engine = voice_input.engine_for(prefs, openai)
+        local_ready = self.dictation.ready(prefs['model'])
+        heard = None
+        if engine == 'openai':
+            try:
+                try:
+                    heard = self.dictation_openai.transcribe(frames, lang, timeout=30 + seconds)
+                except ValueError:
+                    heard = voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, lang)
+            except (ValueError, OwnerError):
+                if prefs['engine'] == 'auto':
+                    self._voice_openai = (time.monotonic() + 3600, False)
+                if not local_ready:
+                    raise
+                heard = None
+        if heard is None:
+            try:
+                heard = self.dictation.transcribe(frames, prefs['model'], lang, voice_input.timeout_for(seconds))
+            except voice_input.NotReady:
+                if prefs['engine'] == 'auto' and whatsapp_voice.ready(self.config):
+                    folder = whatsapp_voice.private_dir(self.config)
+                    try:
+                        clip = folder / (secrets.token_hex(8) + '.wav')
+                        clip.write_bytes(voice_input.wav_bytes(frames))
+                        text = whatsapp_voice.transcribe(self.config, clip)
+                    finally:
+                        whatsapp_voice.drop(folder)
+                    if text is not None:
+                        return {'text': text, 'language': lang or None}
+                self.dictation.prepare(prefs['model'])
+                return {'pending': True}
+        return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or lang or None}
+
+    def wear_meeting_chunk(self, args):
+        """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio."""
+        session_id = str(args.get('session_id') or '')
+        if not SESSION_ID.fullmatch(session_id):
+            raise ValueError('Invalid session_id')
+        try:
+            seq = int(args.get('seq'))
+        except (TypeError, ValueError):
+            raise ValueError('Invalid chunk_seq') from None
+        if not 0 <= seq < MAX_CHUNKS:
+            raise OwnerError('Recordings can be up to 2 hours.')
+        try:
+            raw = base64.b64decode(str(args.get('data') or ''), validate=True)
+        except (ValueError, TypeError) as error:
+            raise OwnerError('That recording couldn’t be read. Try again.') from error
+        frames, seconds = _read_wav_pcm(raw)
+        lock, sessions = self._wear_sessions()
+        with lock:
+            self._wear_prune_locked(sessions, time.monotonic())
+            existing = sessions.get(session_id)
+            if existing and seq in existing['chunks']:
+                seg = existing['chunks'][seq]
+                return {'ok': True, 'session_id': session_id, 'seq': seq, 'text': seg['text'], 'seconds': seg['seconds'],
+                        'language': existing.get('language'), 'duplicate': True}
+            prior_seconds = sum(c['seconds'] for c in existing['chunks'].values()) if existing else 0.0
+            if prior_seconds + seconds > MAX_SECONDS:
+                raise OwnerError('Recordings can be up to 2 hours.')
+        if seconds < 0.3:
+            heard = {'text': '', 'language': args.get('language') or None}
+        else:
+            language = str(args.get('language') or '')
+            heard = self._wear_transcribe(frames, seconds, language)
+            if heard.get('pending'):
+                return {'ok': False, 'pending': True, 'session_id': session_id, 'seq': seq}
+        text = voice_input.clean(heard.get('text') or '')[:SEGMENT_CHARS]
+        with lock:
+            self._wear_prune_locked(sessions, time.monotonic())
+            session = sessions.setdefault(session_id, {'chunks': {}, 'started_at': args.get('started_at'), 'language': None, 'updated': time.monotonic()})
+            session['chunks'][seq] = {'text': text, 'seconds': round(seconds, 2)}
+            session['updated'] = time.monotonic()
+            if heard.get('language') and not session.get('language'):
+                session['language'] = heard['language']
+        LOG.info('wear meeting chunk seq=%d seconds=%.0f chars=%d', seq, seconds, len(text))
+        return {'ok': True, 'session_id': session_id, 'seq': seq, 'text': text, 'seconds': round(seconds, 2),
+                'language': heard.get('language')}
+
+    def wear_meeting_finish(self, args):
+        """Finalize a watch meeting recording: match to the calendar event when there is one, save transcript via
+        meeting_notes, and start generating structured notes + follow-up to-dos."""
+        session_id = str(args.get('session_id') or '')
+        if not SESSION_ID.fullmatch(session_id):
+            raise ValueError('Invalid session_id')
+        stamp = now()
+        lock, sessions = self._wear_sessions()
+        with lock:
+            session = sessions.pop(session_id, None)
+        merged = dict((session or {}).get('chunks') or {})
+        # Accept fallback segments from the phone (already transcribed by this Machine) in case the service restarted mid-meeting
+        for item in args.get('segments') or []:
+            if not isinstance(item, dict):
+                continue
+            try:
+                seq = int(item.get('seq'))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= seq < MAX_CHUNKS and seq not in merged:
+                merged[seq] = {'text': voice_input.clean(item.get('text') or '')[:SEGMENT_CHARS],
+                               'seconds': max(0.0, min(float(item.get('seconds') or 0.0), voice_input.MAX_SECONDS + 5))}
+        transcript = _join_transcript(merged)
+        if not transcript:
+            return {'ok': True, 'empty': True, 'matched': False, 'title': '', 'writing_notes': False}
+        started_at = _iso_utc(args.get('started_at') or (session or {}).get('started_at'), stamp)
+        ended_at = _iso_utc(args.get('ended_at'), stamp)
+        duration = round(sum(float(c.get('seconds') or 0.0) for c in merged.values()))
+        calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
+        with self.store.connect() as db:
+            probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
+            matched = meeting_notes.match(db, probe)
+            if matched and calendars:
+                event = meeting_notes.meeting(db, matched['id'])
+                if event and event['account_id'] not in calendars:
+                    event = None
+            else:
+                event = meeting_notes.meeting(db, matched['id']) if matched else None
+            if event:
+                has_prior = bool(meeting_notes.added(db, event, meeting_notes.TRANSCRIPT))
+                db.execute('BEGIN IMMEDIATE')
+                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript')
+                if write:
+                    saved.update(self.store.save_meeting_notes(db, write))
+                writing = False
+                if not meeting_writer.has_notes(meeting_notes.read(db, event['id'], 0, 1)) and (
+                        getattr(self, 'notes_model', None) or has_model(self.config, wait=False)):
+                    meeting_writer.start(db, event['id'], stamp)
+                    writing = True
+                title = event['title'] or i18n.t('Meeting')
+                event_id = event['id']
+            else:
+                account_id = self._wear_meeting_account(db)
+                local_start = meeting_notes.stamp(started_at).astimezone(local_tz())
+                title = i18n.t('Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
+                source_id = f'wear:{session_id}:transcript'
+                meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
+                        'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': 'wear'}
+                digest = hashlib.sha256(transcript.encode()).hexdigest()
+                record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
+                          'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
+                          'content_hash': digest, 'ingested_at': stamp}
+                db.execute('BEGIN IMMEDIATE')
+                row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+                self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
+                event_id = None
+                writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
+        if event_id is not None and writing:
+            self.meeting_write_kick()
+        elif event_id is None and writing:
+            self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript)
+        if getattr(self, 'graph_dirty', None):
+            self.graph_dirty.set()
+        LOG.info('wear meeting finished matched=%s chars=%d writing=%s', bool(event_id), len(transcript), writing)
+        return {'ok': True, 'matched': bool(event_id), 'event_id': event_id, 'title': notify.clip(title, TITLE_CHARS),
+                'writing_notes': writing, 'chars': len(transcript)}
+
+    def _wear_meeting_account(self, db):
+        accounts = self.config.get('accounts', [])
+        if not accounts:
+            raise OwnerError('Connect a source first')
+        calendars = [a['id'] for a in accounts if a.get('service') in CALENDAR_SERVICES]
+        if calendars:
+            return calendars[0]
+        return owner_card_area(db, accounts)[0]
+
+    def _wear_write_unmatched_async(self, session_id, account_id, title, started_at, ended_at, duration, transcript):
+        thread = threading.Thread(target=self._wear_write_unmatched,
+                                  args=(session_id, account_id, title, started_at, ended_at, duration, transcript),
+                                  name='wear-meeting-notes', daemon=True)
+        self._wear_notes_thread = thread
+        thread.start()
+
+    def _wear_write_unmatched(self, session_id, account_id, title, started_at, ended_at, duration, transcript):
+        stand_in = getattr(self, 'notes_model', None)
+        run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
+        lang = locale_prefs.language_of(self.config)
+        meeting = {'title': title, 'start': started_at, 'attendees': []}
+        minutes = max(1, round(duration / 60)) if duration else None
+        pieces = meeting_writer.chunks(transcript)
+        try:
+            if len(pieces) > 1:
+                notes_of = [meeting_writer.clean_notes(run(meeting_writer.part_prompt(meeting, minutes, p, i, len(pieces), lang)))[:meeting_writer.PART_CHARS * 2]
+                            for i, p in enumerate(pieces, 1)]
+                prompt = meeting_writer.notes_prompt(meeting, minutes, '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), lang, True)
+            else:
+                prompt = meeting_writer.notes_prompt(meeting, minutes, transcript, lang)
+            notes = meeting_writer.clean_notes(run(prompt))
+        except Exception as error:  # noqa: BLE001 - transcript is already saved
+            LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
+            return
+        if not notes:
+            return
+        stamp = now()
+        source_id = f'wear:{session_id}:notes'
+        meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
+                'field': 'notes', 'added_by': 'machine', 'added_at': stamp, 'written_from': 'transcript', 'via': 'wear'}
+        record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.NOTES,
+                  'occurred_at': started_at, 'title': title, 'body': notes, 'metadata': json.dumps(meta),
+                  'content_hash': hashlib.sha256(notes.encode()).hexdigest(), 'ingested_at': stamp}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+            self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
+        if getattr(self, 'graph_dirty', None):
+            self.graph_dirty.set()

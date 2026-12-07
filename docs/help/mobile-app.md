@@ -5,7 +5,7 @@ summary: The Machine as an app on iPhone and Android: notifications for your to-
 covers: mobile-app
 code: notify.py, assistant.py, file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest
 order: 3
-keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice
+keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch
 ---
 The mobile app opens your own dashboard, signed in as on the web. Get it on the [App Store](https://apps.apple.com/app/id6829875215) for iPhone and iPad, or on [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) for Android.
 
@@ -58,6 +58,10 @@ Siri only works with the phone unlocked. It needs a Machine on the latest versio
 ## Your phone's notifications (Android)
 
 The Android app can also bring your phone's notifications to your Machine, so messages from any app reach your to-dos. It explains this first, then opens Android's settings to allow notification access. See [Android notifications](android.md).
+
+## Wear OS watch
+
+The Android app ships with a companion app for Wear OS 4 and up, with no separate sign-in: one press to talk, a complication and tile for your top to-dos (**Mark done** and **Snooze** only), and meeting note recording. See [Wear OS watch app](wear-os.md).
 
 ## Share to The Machine
 

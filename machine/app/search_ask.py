@@ -565,14 +565,25 @@ class SearchAskApp:
         model = '/'.join(swap) if swap else None
         return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
-    def search_ask(self, question, area=None, plan=None, before=None):
+    def search_ask_runners(self):
+        """(run, plan_run) callables for search_ask and wear_talk, going through model_service.run."""
+        import model_service
+        stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
+        if stand_in:
+            fn = lambda text: stand_in(self.config, text)
+            return fn, fn
+        model, thinking = self.search_ask_model()
+        # one long-running helper, not a new OpenClaw process per turn (model_service.py)
+        return (lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT),
+                lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT))
+
+    def search_ask(self, question, area=None, plan=None, before=None, _planned=None, _counted=False):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). Never sends, drafts or makes a to-do."""
         import help_chat
-        import model_service
         stand_in = getattr(self, 'ask_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
         if not stand_in and not has_model(self.config, wait=False):  # never 10 s or more of `models status` first
             return {'off': True}
@@ -580,17 +591,11 @@ class SearchAskApp:
         before = search_ask.earlier(before)
         if len(question.split()) < 2 and not (before and question):
             return {'none': True}
-        if stand_in:
-            run = plan_run = lambda text: stand_in(self.config, text)
-        else:
-            model, thinking = self.search_ask_model()
-            # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT)
-            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT)
+        run, plan_run = self.search_ask_runners()
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
-        read = search_ask.given_plan(plan, today)
-        counted = False
+        read = _planned if _planned is not None else search_ask.given_plan(plan, today)
+        counted = bool(_counted)
         listed = ask_connections.listed(self, area) if read is None else []
         try:
             if read is None:

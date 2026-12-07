@@ -1,0 +1,339 @@
+package computer.themachine.app.wear
+
+import android.content.Context
+import java.io.File
+import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Private watch-side store under noBackupFilesDir:
+ * - Caches the latest "For you" to-dos pushed from the phone app via DataClient.
+ * - Persists offline actions (Mark done, Snooze, Talk) when the phone is away.
+ * - Stages in-flight meeting recording WAV chunks until the Machine confirms receipt via phone ack, then deletes each
+ *   chunk file immediately.
+ * - Never stores Machine credentials, cookies, or URLs.
+ */
+object WatchStore {
+    private const val TODOS_FILE = "watch-todos.json"
+    private const val QUEUE_FILE = "watch-queue.json"
+    private const val AUDIO_DIR = "watch-audio"
+    private const val STALE_AUDIO_MS = 24L * 3_600_000L
+
+    @Volatile
+    private var appContext: Context? = null
+
+    @Volatile
+    private var rawTodos: WatchTodosState = WatchTodosState()
+
+    private val queueLock = Any()
+
+    private var queueLogic: WatchQueueLogic? = null
+
+    val recordingTracker = RecordingSessionTracker()
+
+    private val _todos = MutableStateFlow(WatchTodosState())
+    val todos: StateFlow<WatchTodosState> = _todos.asStateFlow()
+
+    private val _phoneConnected = MutableStateFlow(true)
+    val phoneConnected: StateFlow<Boolean> = _phoneConnected.asStateFlow()
+
+    private val _talkState = MutableStateFlow<TalkUiState>(TalkUiState.Idle)
+    val talkState: StateFlow<TalkUiState> = _talkState.asStateFlow()
+
+    private val _recordingState = MutableStateFlow<RecordingUiState>(RecordingUiState.Idle)
+    val recordingState: StateFlow<RecordingUiState> = _recordingState.asStateFlow()
+
+    private val _queuedCount = MutableStateFlow(0)
+    val queuedCount: StateFlow<Int> = _queuedCount.asStateFlow()
+
+    fun init(context: Context) {
+        val app = context.applicationContext
+        if (appContext != null) return
+        synchronized(this) {
+            if (appContext != null) return
+            appContext = app
+            queueLogic = WatchQueueLogic(FileQueueStorage(File(app.noBackupFilesDir, QUEUE_FILE)))
+            rawTodos = loadTodosFile(app)
+            publishTodos()
+            _queuedCount.value = queue().pending().size
+        }
+    }
+
+    private fun ctx(): Context = requireNotNull(appContext) { "WatchStore.init() must be called first" }
+
+    fun queue(): WatchQueueLogic {
+        synchronized(queueLock) {
+            return requireNotNull(queueLogic) { "WatchStore.init() must be called first" }
+        }
+    }
+
+    fun setPhoneConnected(connected: Boolean) {
+        _phoneConnected.value = connected
+    }
+
+    fun updateTodos(context: Context, state: WatchTodosState) {
+        init(context)
+        rawTodos = state
+        saveTodosFile(ctx(), state)
+        publishTodos()
+    }
+
+    fun currentTodos(context: Context): WatchTodosState {
+        init(context)
+        return _todos.value
+    }
+
+    fun enqueueDecide(context: Context, decisionId: String, todoId: String, action: String): Boolean {
+        init(context)
+        val ok = queue().enqueueDecide(decisionId, todoId, action)
+        if (ok) {
+            _queuedCount.value = queue().pending().size
+            publishTodos()
+        }
+        return ok
+    }
+
+    fun enqueueTalk(context: Context, requestId: String, text: String): Boolean {
+        init(context)
+        val ok = queue().enqueueTalk(requestId, text)
+        if (ok) {
+            _queuedCount.value = queue().pending().size
+        }
+        return ok
+    }
+
+    fun removeQueued(context: Context, id: String) {
+        init(context)
+        queue().remove(id)
+        _queuedCount.value = queue().pending().size
+        publishTodos()
+    }
+
+    fun setTalkState(state: TalkUiState) {
+        _talkState.value = state
+    }
+
+    fun publishRecordingState() {
+        _recordingState.value = recordingTracker.state
+    }
+
+    // ---- Private meeting audio chunk storage (deleted per chunk upon Machine ack) ----
+
+    private fun audioRoot(context: Context): File = File(context.applicationContext.noBackupFilesDir, AUDIO_DIR)
+
+    private fun sessionDir(context: Context, sessionId: String): File {
+        require(WatchProtocol.SESSION_ID.matches(sessionId))
+        return File(audioRoot(context), sessionId)
+    }
+
+    @Synchronized
+    fun saveAudioChunk(context: Context, sessionId: String, seq: Int, wavBytes: ByteArray): File {
+        init(context)
+        val dir = sessionDir(context, sessionId)
+        dir.mkdirs()
+        val tmp = File(dir, "$seq.wav.tmp")
+        val target = File(dir, "$seq.wav")
+        tmp.writeBytes(wavBytes)
+        tmp.renameTo(target)
+        recordingTracker.onChunkSaved(sessionId, seq)
+        publishRecordingState()
+        return target
+    }
+
+    @Synchronized
+    fun readAudioChunk(context: Context, sessionId: String, seq: Int): ByteArray? {
+        init(context)
+        val f = File(sessionDir(context, sessionId), "$seq.wav")
+        return if (f.isFile) runCatching { f.readBytes() }.getOrNull() else null
+    }
+
+    @Synchronized
+    fun onMeetingChunkAcked(context: Context, sessionId: String, seq: Int) {
+        init(context)
+        if (!WatchProtocol.SESSION_ID.matches(sessionId)) return
+        // Privacy: delete audio chunk from watch immediately once the Machine confirms receipt.
+        File(sessionDir(context, sessionId), "$seq.wav").delete()
+        recordingTracker.onChunkAcked(sessionId, seq)
+        publishRecordingState()
+    }
+
+    @Synchronized
+    fun savePendingMeetingFinish(context: Context, sessionId: String, startedAt: String, endedAt: String, totalChunks: Int) {
+        init(context)
+        val dir = sessionDir(context, sessionId)
+        dir.mkdirs()
+        val obj = JSONObject()
+            .put("started_at", startedAt)
+            .put("ended_at", endedAt)
+            .put("chunks", totalChunks)
+        val tmp = File(dir, "finish.json.tmp")
+        tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
+        tmp.renameTo(File(dir, "finish.json"))
+    }
+
+    data class PendingMeetingFinish(val sessionId: String, val startedAt: String, val endedAt: String, val totalChunks: Int)
+
+    @Synchronized
+    fun readPendingMeetingFinish(context: Context, sessionId: String): PendingMeetingFinish? {
+        init(context)
+        if (!WatchProtocol.SESSION_ID.matches(sessionId)) return null
+        val f = File(sessionDir(context, sessionId), "finish.json")
+        if (!f.isFile) return null
+        return runCatching {
+            val o = JSONObject(f.readText(StandardCharsets.UTF_8))
+            PendingMeetingFinish(
+                sessionId = sessionId,
+                startedAt = o.optString("started_at", ""),
+                endedAt = o.optString("ended_at", ""),
+                totalChunks = o.optInt("chunks", 0),
+            )
+        }.getOrNull()
+    }
+
+    @Synchronized
+    fun pendingAudioSessions(context: Context): List<String> {
+        init(context)
+        val root = audioRoot(context)
+        if (!root.isDirectory) return emptyList()
+        val now = System.currentTimeMillis()
+        val out = mutableListOf<String>()
+        for (dir in root.listFiles().orEmpty()) {
+            if (!dir.isDirectory || !WatchProtocol.SESSION_ID.matches(dir.name)) continue
+            if (now - dir.lastModified() > STALE_AUDIO_MS) {
+                dir.deleteRecursively()
+            } else {
+                out.add(dir.name)
+            }
+        }
+        return out.sorted()
+    }
+
+    @Synchronized
+    fun pendingAudioChunks(context: Context, sessionId: String): List<Int> {
+        init(context)
+        if (!WatchProtocol.SESSION_ID.matches(sessionId)) return emptyList()
+        val dir = sessionDir(context, sessionId)
+        if (!dir.isDirectory) return emptyList()
+        return dir.listFiles()
+            ?.mapNotNull { f ->
+                if (!f.isFile || !f.name.endsWith(".wav")) null
+                else f.name.removeSuffix(".wav").toIntOrNull()
+            }
+            ?.sorted()
+            ?: emptyList()
+    }
+
+    @Synchronized
+    fun onMeetingDone(context: Context, sessionId: String, ok: Boolean, matched: Boolean, title: String, writingNotes: Boolean, empty: Boolean, error: String) {
+        init(context)
+        if (WatchProtocol.SESSION_ID.matches(sessionId) && ok) {
+            sessionDir(context, sessionId).deleteRecursively()
+        }
+        if (ok) {
+            recordingTracker.onCompleted(sessionId, matched, title, writingNotes, empty)
+        } else {
+            recordingTracker.onError(error.ifBlank { context.getString(R.string.phone_not_connected) })
+        }
+        publishRecordingState()
+    }
+
+    private fun publishTodos() {
+        _todos.value = queue().applyOptimistic(rawTodos)
+    }
+
+    private fun loadTodosFile(context: Context): WatchTodosState {
+        val f = File(context.noBackupFilesDir, TODOS_FILE)
+        if (!f.isFile) return WatchTodosState()
+        return runCatching {
+            val obj = JSONObject(f.readText(StandardCharsets.UTF_8))
+            val arr = obj.optJSONArray("todos") ?: JSONArray()
+            val items = (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val id = o.optString("id", "")
+                val title = o.optString("title", "")
+                if (id.isEmpty() || title.isEmpty()) return@mapNotNull null
+                WatchTodo(
+                    id = id,
+                    title = title,
+                    summary = o.optString("summary", ""),
+                    due = o.optString("due", "").takeIf { it.isNotEmpty() },
+                )
+            }
+            WatchTodosState(
+                signedIn = obj.optBoolean("signed_in", true),
+                count = obj.optInt("count", items.size),
+                todos = items,
+                updatedAt = obj.optString("updated_at", ""),
+            )
+        }.getOrDefault(WatchTodosState())
+    }
+
+    private fun saveTodosFile(context: Context, state: WatchTodosState) {
+        runCatching {
+            val arr = JSONArray()
+            for (item in state.todos) {
+                val o = JSONObject()
+                    .put("id", item.id)
+                    .put("title", item.title)
+                    .put("summary", item.summary)
+                if (!item.due.isNullOrEmpty()) o.put("due", item.due)
+                arr.put(o)
+            }
+            val obj = JSONObject()
+                .put("signed_in", state.signedIn)
+                .put("count", state.count)
+                .put("todos", arr)
+                .put("updated_at", state.updatedAt)
+            val tmp = File(context.noBackupFilesDir, "$TODOS_FILE.tmp")
+            tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
+            tmp.renameTo(File(context.noBackupFilesDir, TODOS_FILE))
+        }
+    }
+
+    private class FileQueueStorage(private val file: File) : WatchQueueLogic.QueueStorage {
+        override fun load(): List<QueuedWatchAction> {
+            if (!file.isFile) return emptyList()
+            return runCatching {
+                val arr = JSONArray(file.readText(StandardCharsets.UTF_8))
+                (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("id", "")
+                    val kind = o.optString("kind", "")
+                    if (id.isEmpty() || kind.isEmpty()) return@mapNotNull null
+                    QueuedWatchAction(
+                        id = id,
+                        kind = kind,
+                        todoId = o.optString("todo_id", ""),
+                        action = o.optString("action", ""),
+                        text = o.optString("text", ""),
+                        createdAtMs = o.optLong("created_at", 0L),
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+        override fun save(items: List<QueuedWatchAction>) {
+            runCatching {
+                val arr = JSONArray()
+                for (item in items) {
+                    arr.put(
+                        JSONObject()
+                            .put("id", item.id)
+                            .put("kind", item.kind)
+                            .put("todo_id", item.todoId)
+                            .put("action", item.action)
+                            .put("text", item.text)
+                            .put("created_at", item.createdAtMs),
+                    )
+                }
+                val tmp = File(file.parentFile, "${file.name}.tmp")
+                tmp.writeText(arr.toString(), StandardCharsets.UTF_8)
+                tmp.renameTo(file)
+            }
+        }
+    }
+}

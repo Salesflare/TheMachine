@@ -9,6 +9,7 @@ buildscript {
     dependencies {
         // 9.1 or later and compileSdk 37: what AppFunctions (Gemini, MachineFunctions.kt) needs. AGP 9 compiles Kotlin itself.
         classpath 'com.android.tools.build:gradle:9.5.1'
+        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.10'  // Wear OS Compose module (:wear)
         classpath 'com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.13'  // AppFunctions' compiler
         classpath 'com.google.gms:google-services:4.4.4'
 

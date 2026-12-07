@@ -26,6 +26,7 @@ public class NotificationActions extends BroadcastReceiver {
             try {
                 boolean ok = decide(c, body);
                 if (ok && !"prepare".equals(action)) MachinePushService.clear(c, tag);
+                if (ok) WearSync.onPush(c);
                 // Prepare: "Preparing: <title>" and "Preparing it" stay until the Ready notification replaces it
                 String now = ok && "prepare".equals(action) ? MachinePushService.title(c, tag) : null;
                 MachinePushService.after(c, tag, now != null ? now : title, ok ? event : failed, !ok || "prepare".equals(action));
@@ -35,7 +36,7 @@ public class NotificationActions extends BroadcastReceiver {
         }).start();
     }
 
-    private static boolean decide(Context c, String body) {
+    static boolean decide(Context c, String body) {
         String machine = MachinePushService.machine(c);
         String session = MachinePushService.request(c, PushText.route(machine, "api/session"), null, null, null);
         if (session == null) return false;

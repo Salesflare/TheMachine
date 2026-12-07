@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'wear-os', 'date': '2026-12-07', 'weight': 2, 'title': 'The Machine on Wear OS',
+     'text': 'Talk to your Machine, handle your top to-dos, and record meeting notes from a Wear OS watch. Installs with the Android app.',
+     'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'siri'},
     {'id': 'desktop-updates-itself', 'date': '2026-12-07', 'weight': 1, 'title': 'The desktop app updates on its own',
      'text': 'A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.',
      'art': 'desktop'},

@@ -160,6 +160,30 @@
             android:name=".GeminiUndo"
             android:exported="false" />
 
+        <!-- Wear OS companion bridge: talks to the paired watch over Wearable Data Layer (WearBridgeService) -->
+        <service
+            android:name=".WearBridgeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/machine" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/machine" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CAPABILITY_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/machine_watch" />
+            </intent-filter>
+        </service>
+
+        <!-- Periodic 15-minute to-do refresh and pending watch audio retry (WearSyncJob) -->
+        <service
+            android:name=".WearSyncJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

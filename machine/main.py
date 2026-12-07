@@ -77,6 +77,7 @@ from machine.app.summaries import SummariesApp
 from machine.app.sync import SyncApp
 from machine.app.talk import TalkApp
 from machine.app.voice import VoiceApp
+from machine.app.wear import WearApp
 from machine.app.workers import WorkersApp
 from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import Calendar, calendar_event
@@ -178,6 +179,7 @@ APP_MIXINS += (BrowserHistoryApp,)
 APP_MIXINS += (ObsidianApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
+APP_MIXINS += (WearApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):

@@ -62,6 +62,7 @@ public class MachinePushService extends MessagingService {
         if ("clear".equals(kind)) { // the to-do no longer waits (done, snoozed, sent, here or on another device)
             NoticeRetry.cancel(c, tag);
             clear(c, tag);
+            WearSync.onPush(c);
             return;
         }
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
@@ -87,6 +88,7 @@ public class MachinePushService extends MessagingService {
         }
         if (notice.gone) { // handled in the meantime: nothing to show
             clear(c, tag);
+            WearSync.onPush(c);
             return;
         }
         present(c, data, notice, false);
@@ -156,6 +158,7 @@ public class MachinePushService extends MessagingService {
             }
         }
         post(c, id, full);
+        WearSync.onPush(c);
     }
 
     /** After a button: the to-do's title and what happened ("Snoozed it"), without buttons, quietly. */

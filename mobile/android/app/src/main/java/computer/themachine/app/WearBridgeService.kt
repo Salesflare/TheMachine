@@ -1,0 +1,99 @@
+package computer.themachine.app
+
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.CapabilityInfo
+import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.WearableListenerService
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+
+/**
+ * WearableListenerService on the phone app: receives Talk requests, Mark done / Snooze actions, refresh requests, and
+ * ChannelClient audio chunk streams from the paired Wear OS watch. All work runs off the main thread through
+ * WearBridgeLogic using the phone's existing Machine sign-in; the watch never holds credentials.
+ */
+class WearBridgeService : WearableListenerService() {
+    private val executor = Executors.newSingleThreadExecutor()
+
+    override fun onMessageReceived(event: MessageEvent) {
+        val app = applicationContext
+        val nodeId = event.sourceNodeId
+        val path = event.path
+        val payload = runCatching {
+            val raw = String(event.data, StandardCharsets.UTF_8)
+            if (raw.isBlank()) emptyMap() else GeminiLink.plain(JSONObject(raw))
+        }.getOrDefault(emptyMap())
+
+        executor.execute {
+            val logic = WearSync.logic(app)
+            WearSync.ensurePeriodic(app)
+            when (path) {
+                WearBridgeLogic.PATH_TALK -> logic.handleTalk(nodeId, payload)
+                WearBridgeLogic.PATH_DECIDE -> logic.handleDecide(nodeId, payload)
+                WearBridgeLogic.PATH_REFRESH -> logic.refreshTodos(force = true)
+                WearBridgeLogic.PATH_MEETING_FINISH -> {
+                    if (!logic.handleMeetingFinish(nodeId, payload)) {
+                        WearSync.scheduleAudioFlush(app)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onChannelOpened(channel: ChannelClient.Channel) {
+        val parsed = WearBridgeLogic.parseChunkPath(channel.path) ?: run {
+            runCatching { Wearable.getChannelClient(applicationContext).close(channel) }
+            return
+        }
+        val (sessionId, seq) = parsed
+        val nodeId = channel.nodeId
+        val app = applicationContext
+        executor.execute {
+            val client = Wearable.getChannelClient(app)
+            val bytes = try {
+                val input = Tasks.await(client.getInputStream(channel), 30, TimeUnit.SECONDS)
+                val out = ByteArrayOutputStream()
+                input.use { stream ->
+                    val buf = ByteArray(16 * 1024)
+                    while (out.size() <= WearBridgeLogic.MAX_CHUNK_BYTES) {
+                        val n = stream.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                    }
+                }
+                if (out.size() > WearBridgeLogic.MAX_CHUNK_BYTES) null else out.toByteArray()
+            } catch (e: Exception) {
+                null
+            } finally {
+                runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
+            }
+            if (bytes != null && bytes.isNotEmpty()) {
+                val confirmed = WearSync.logic(app).handleMeetingChunk(nodeId, sessionId, seq, bytes)
+                if (!confirmed) WearSync.scheduleAudioFlush(app)
+            }
+        }
+    }
+
+    override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
+        if (capabilityInfo.name != WearBridgeLogic.CAPABILITY_WATCH) return
+        val app = applicationContext
+        executor.execute {
+            if (capabilityInfo.nodes.isEmpty()) {
+                WearSync.cancelPeriodic(app)
+            } else {
+                WearSync.ensurePeriodic(app)
+                WearSync.logic(app).refreshTodos(force = false)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
+    }
+}

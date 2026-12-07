@@ -1,0 +1,95 @@
+package computer.themachine.app.wear
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeSource
+import androidx.wear.compose.material3.TimeText
+
+private val PreviewClock = object : TimeSource {
+    @Composable
+    override fun currentTime(): String = "10:09"
+}
+
+internal val SampleWatchTodos = WatchTodosState(
+    signedIn = true,
+    count = 3,
+    todos = listOf(
+        WatchTodo("todo_1", "Reply to Sam about Friday", "Confirm 14:00 at the studio", "2026-12-08"),
+        WatchTodo("todo_2", "Review Q4 budget notes", "Alex shared updated figures", "2026-12-10"),
+        WatchTodo("todo_3", "Pay studio electricity bill", "$142 due Monday"),
+    ),
+    updatedAt = "2026-12-07T10:00:00Z",
+)
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true)
+@Preview(device = "id:wearos_square", showSystemUi = true)
+@Composable
+fun HomeScreenPreview() {
+    MachineWearTheme {
+        AppScaffold(timeText = { TimeText(timeSource = PreviewClock) }) {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true)
+@Composable
+fun TalkReplyPreview() {
+    MachineWearTheme {
+        AppScaffold(timeText = { TimeText(timeSource = PreviewClock) }) {
+            TalkScreen(
+                talkState = TalkUiState.Replied(
+                    spokenText = "Did Sam confirm Friday?",
+                    kind = "chat",
+                    reply = "Sam confirmed Friday at 14:00 in the Milan room.",
+                ),
+                phoneConnected = true,
+                onTalkAgain = {},
+                onDone = {},
+            )
+        }
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true)
+@Composable
+fun TodoDetailPreview() {
+    MachineWearTheme {
+        AppScaffold(timeText = { TimeText(timeSource = PreviewClock) }) {
+            TodoDetailScreen(
+                todo = SampleWatchTodos.todos.first(),
+                phoneConnected = true,
+                onMarkDone = {},
+                onSnooze = {},
+            )
+        }
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true)
+@Composable
+fun RecordConsentPreview() {
+    MachineWearTheme {
+        AppScaffold(timeText = { TimeText(timeSource = PreviewClock) }) {
+            RecordScreen(
+                recordingState = RecordingUiState.Idle,
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { 0L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+            )
+        }
+    }
+}
