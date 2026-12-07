@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {dashboardPage} from './dashboard-page.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// A hosted Machine with no working AI (Needs you links to the account's AI step): where the account offers Included AI
+// (GET /_machine/ai) and its month isn't used up, that line gets Use Included AI, which posts {source:'included'} once,
+// then says it is setting up. When the account says which sign-in ran out (`lapsed`), the line says so, with Sign in
+// again. One such line: a second one that links there goes. Not offered, used up, on Included AI already or self-hosted:
+// Needs you as before. In light and dark at 1440 and 390 wide. Made-up data only. SHOTS=<dir> for screenshots.
+const dashboard=await dashboardPage(),shots=process.env.SHOTS;
+const NOW=Date.parse('2026-12-07T10:00:00-05:00');
+let ai=null,hosted=true,signedOut=false;const posted=[];
+const live=()=>({runs:[],queue:null,first_look:{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
+const manage='https://account.example/setup';
+const status=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
+ deliveries:[],review_health:{},review_runs:[],reviews_on:false,reviews_auto:hosted,review_live:live(),model_pause:null,review_pause:null,
+ needs_you:signedOut?[{id:'model-signed-out',text:'Your main model, openai/gpt-6-sol, can’t run: nothing is signed in for it. Nothing gets checked until it can.',
+  url:hosted?manage+'#model':null,action:hosted?'Fix it':'Run: openclaw models auth login',stay:true}]:[],
+ ...(hosted?{manage_url:manage,account_url:'https://account.example/account'}:{})});
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(/^\/brand\/[\w.-]+\.(webp|png)$/.test(url.pathname)){readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url))
+  .then(b=>{res.setHeader('Content-Type','image/'+url.pathname.split('.').pop());res.end(b)},()=>{res.statusCode=404;res.end()});return}
+ res.setHeader('Content-Type','application/json');
+ if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
+ if(url.pathname==='/api/reviews/live'){res.end(JSON.stringify(live()));return}
+ if(url.pathname==='/_machine/ai'){if(!ai){res.statusCode=404;res.end('');return}
+  if(req.method==='POST'){const b=JSON.parse(body);posted.push(b);ai={...ai,want:b.source}}
+  res.end(JSON.stringify(ai));return}
+ res.end(url.pathname==='/api/events'?'[]':'{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const view=(over={})=>({offered:true,source:'own',want:'own',used:0,cap:10,unit:'usd',resets_at:(NOW/1000|0)+20*86400,
+ models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,lapsed:null,...over});
+const errors=[];let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const [width,height,scheme] of shots?[[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]:[[390,844,'dark']]){
+  const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,isMobile:width<600,hasTouch:width<600,locale:'en-US',timezoneId:'America/New_York'}),page=await context.newPage();
+  await context.clock.setFixedTime(NOW);
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  page.on('pageerror',e=>errors.push(e.message));
+  ai=view({lapsed:'ChatGPT'});hosted=true;signedOut=false;
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>typeof renderNeedsYou==='function');
+  // The line as it settles: its lazy part loaded, the account's view read, then Needs you drawn again
+  const show=async(over={})=>{({ai=ai,hosted=hosted,signedOut=signedOut}=over);
+   await page.evaluate(async()=>{if(typeof aiOffered!=='undefined')Object.assign(aiOffered,{v:null,at:0});await refresh()});
+   if(hosted)await page.waitForFunction(()=>typeof aiOffer==='function');
+   await page.evaluate(async()=>{if(typeof aiOffer==='function'&&document.querySelector('#needs-you a[href$="#model"]'))await aiOffer()});
+   return page.evaluate(()=>{const b=document.querySelector('#needs-you'),lis=[...b.querySelectorAll('li:not([hidden])')];
+    return {lines:lis.map(l=>l.textContent),button:!!b.querySelector('[data-ai-offer]'),wide:document.documentElement.scrollWidth>innerWidth,
+     link:b.querySelector('a[href$="#model"]')?.getAttribute('href')}})};
+  const shot=async name=>{if(shots){await page.waitForFunction(()=>[...document.images].every(i=>i.complete));await page.screenshot({path:`${shots}/${name}-${width}-${scheme}.png`})}};
+  // A sign-in that ran out, with the model's own line too: one line, which sign-in, Sign in again and Use Included AI
+  let r=await show({signedOut:true});
+  assert.deepEqual(r.lines,['Your ChatGPT sign-in didn’t finish.Sign in againUse Included AI']);
+  assert.ok(r.button&&!r.wide&&r.link===manage+'#model',`${width}: the offer fits`);await shot('lapsed');
+  // The press: Included AI for good, posted once, then it is set up
+  posted.length=0;await page.click('#needs-you [data-ai-offer]');
+  await page.waitForFunction(()=>document.querySelector('#needs-you li').textContent==='Setting up Included AI…');
+  assert.deepEqual(posted,[{source:'included'}]);await shot('setting-up');
+  // No sign-in that ran out (an older account, or none tried): the step's own words, with the button
+  r=await show({ai:view(),signedOut:false});
+  assert.deepEqual(r.lines,['Pick your AI to get your first to-dos.Pick your AIUse Included AI']);await shot('pick');
+  // Not offered, used up, on Included AI already, or self-hosted: Needs you as before
+  const before=['Pick your AI to get your first to-dos.Pick your AI'];
+  r=await show({ai:null});assert.deepEqual(r.lines,before);assert.ok(!r.button);
+  r=await show({ai:view({used:10,lapsed:'Claude'})});assert.deepEqual(r.lines,before);
+  r=await show({ai:view({source:'included',want:'included'})});assert.deepEqual(r.lines,before);
+  r=await show({ai:view({lapsed:'ChatGPT'}),hosted:false,signedOut:true});assert.ok(!r.button&&!r.link);
+  await context.close()}
+ assert.deepEqual(errors,[]);
+ console.log('ai offer dashboard ok');
+}finally{await browser?.close();server.close()}

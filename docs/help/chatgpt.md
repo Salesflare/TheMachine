@@ -4,7 +4,7 @@ area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
 code: docs/models.md, docs/skills.md, skills.py
-site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Use Included AI, Use Included AI instead
+site: Sign in with ChatGPT, Reconnect ChatGPT, Get a new code, Try again, Use Included AI, Use Included AI instead
 ---
 ## What it is for
 
@@ -13,6 +13,8 @@ Sign in with ChatGPT and your Machine reads and drafts with it, on your own Chat
 ## Sign in
 
 On a hosted Machine, press **Sign in with ChatGPT** on your setup page and enter the code it shows at ChatGPT. Signed out later? Press **Reconnect ChatGPT**.
+
+The code expired before you entered it, or the sign-in timed out? The AI step offers **Use Included AI instead**, which needs no sign-in, or **Try again** for a new code.
 
 OpenAI turns the code down? Open your [ChatGPT security settings](https://chatgpt.com/settings/security), scroll to the bottom and turn on the switch "Enable device code sign-in for Codex, Excel, PowerPoint, and Word". Then enter the code again.
 
