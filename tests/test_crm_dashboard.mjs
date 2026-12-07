@@ -148,7 +148,7 @@ try{
   assert.equal(await page.evaluate(()=>crmQuery('orgs')),'&industry=Software&size=11-50&country=be');
   await page.evaluate(()=>{crmSet('people',{});crmSet('orgs',{})});
   // Organizations: Same organization? merges the second into the first
-  await page.evaluate(()=>document.querySelector('[data-graph-sub="orgs"]').click());await page.locator('#people-view [data-graph-panel="orgs"] .same-pair').waitFor();
+  await page.evaluate(()=>document.querySelector('[data-graph-sub="orgs"]').click());await click('#people-view [data-graph-panel="orgs"] [data-pairs-open]');await page.locator('#people-view [data-graph-panel="orgs"] .same-pair').waitFor();
   await shot(page,`orgs-doubles-${tag}`);
   await click('#people-view [data-graph-panel="orgs"] [data-org-merge]');await until(()=>calls.some(c=>c.action==='graph_org_merge'),'merged');
  assert.deepEqual(calls.find(c=>c.action==='graph_org_merge').args,{node_id:'org:globex-group.example',into:'org:globex.example'});

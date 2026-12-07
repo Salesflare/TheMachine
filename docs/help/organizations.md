@@ -27,7 +27,7 @@ An organization you added can be deleted from its **⋯** menu while nobody is i
 
 ## Combine two organizations
 
-Organizations that look like doubles show under **Same organization?**: **Merge** or **Not the same**.
+Organizations that look like doubles are counted at the top of Organizations. **Review** opens them under **Same organization?**: **Merge** or **Not the same**.
 
 To do it yourself, **⋯**, **Same organization as…** on an organization's page makes it part of another one, with its people, projects and notes.
 
