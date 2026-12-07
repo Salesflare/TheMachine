@@ -249,7 +249,7 @@ def _():
     need(until(offered, 20), 'it is offered')
     png('an-update')
     was = running()
-    need(page('settings', 'document.querySelector("#update-hint").innerText') == f'{NEW} is ready', 'says so')
+    need(page('settings', 'document.querySelector("#update-hint").innerText').startswith(f'{NEW} is ready.'), 'says so')
     where = press_update(app)
     if not until(lambda: version() == NEW, 90):
         png('not-in-place')

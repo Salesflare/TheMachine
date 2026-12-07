@@ -34,6 +34,9 @@ pub struct Settings {
     update: Option<String>,
     /// A newer version that the package manager puts in place.
     out: Option<updates::Out>,
+    /// The version it was updated to since it last started, and whether the last look for a newer one failed.
+    updated: Option<&'static str>,
+    stuck: bool,
 }
 
 pub fn open(app: &AppHandle) {
@@ -143,6 +146,8 @@ pub async fn settings_state(app: AppHandle) -> Result<Settings, String> {
             version: crate::version().to_string(),
             update: updates::ready(),
             out: updates::out(),
+            updated: updates::updated(),
+            stuck: updates::stuck(),
         })
     }).await
 }

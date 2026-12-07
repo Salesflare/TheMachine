@@ -44,6 +44,8 @@ pub struct Saved {
     pub vault_skip: String,
     /// A random name for this robot, for its Machine to know which computer's it is (speak.rs).
     pub desk: String,
+    /// The version that ran last, for "Updated to" after a newer one is put in place (updates.rs).
+    pub ran: String,
     /// What the pages' own keys are kept under (mac_app.rs).
     #[cfg(target_os = "macos")]
     pub pages: String,

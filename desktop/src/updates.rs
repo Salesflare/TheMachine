@@ -1,5 +1,8 @@
-//! A newer version: looked for once a day, fetched, and put in place when the person says so. What isn't signed with the key
-//! in tauri.conf.json is never used. The look asks the one address there, and says nothing of this computer or who uses it.
+//! A newer version: looked for every few hours, fetched, and put in place on its own when that interrupts nothing: right
+//! after it starts, once none of its windows has been open for a while, or as the person quits it. Never while a window of
+//! it is open or the Machine's browser goes out through it. Settings and the tray's "Update ready…" put it in place at once.
+//! What isn't signed with the key in tauri.conf.json is never used. The look asks the one address there, and says nothing
+//! of this computer or who uses it.
 //! Only where the app can replace itself: an app of its own on a Mac, as its installer put it on Windows, and an AppImage in
 //! a folder of the person's own on Linux. A .deb or Arch package is its package manager's: there Settings only says that a
 //! newer one is out, and where. Elsewhere, what installed it updates it, as the Mac App Store does its own build, which has
@@ -39,6 +42,41 @@ pub fn out() -> Option<Out> {
     None
 }
 
+/// The person quits: a newer version that waits is put in place first, and the app doesn't start again.
+pub fn as_it_quits(_app: &AppHandle) {
+    #[cfg(feature = "updates")]
+    there::as_it_quits(_app);
+}
+
+/// The last look for a newer version failed (no network, GitHub down): Settings says so, as it would stay silent otherwise.
+pub fn stuck() -> bool {
+    #[cfg(feature = "updates")]
+    return there::STUCK.load(std::sync::atomic::Ordering::Relaxed);
+    #[cfg(not(feature = "updates"))]
+    false
+}
+
+static UPDATED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The version it runs now, if the one that ran before was another: "Updated to" in the tray and Settings, until it quits.
+pub fn updated() -> Option<&'static str> {
+    UPDATED.get().map(String::as_str)
+}
+
+/// At its start: what ran last time, from app.json. A first start says nothing.
+pub fn started(app: &AppHandle) {
+    use tauri::Manager;
+    let shared = app.state::<crate::Shared>();
+    let now = crate::version();
+    let before = std::mem::replace(&mut shared.saved.lock().unwrap().ran, now.to_string());
+    if before != now {
+        if !before.is_empty() {
+            let _ = UPDATED.set(now.to_string());
+        }
+        shared.save();
+    }
+}
+
 pub fn watch(_app: &AppHandle) {
     #[cfg(feature = "updates")]
     if let Some(how) = there::how() {
@@ -51,13 +89,20 @@ pub fn watch(_app: &AppHandle) {
 mod there {
     use super::Out;
     use std::path::Path;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
-    use std::time::Duration;
+    use std::time::{Duration, SystemTime};
     use tauri::{AppHandle, Emitter, Manager};
     use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
 
     const FIRST: Duration = Duration::from_secs(60);
-    const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+    /// Between looks, by the clock: a computer that sleeps at night still looks the next day.
+    const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+    /// How often it sees whether it is quiet, and how long it must have been to put a newer one in place.
+    const TICK: Duration = Duration::from_secs(60);
+    const QUIET: Duration = Duration::from_secs(30 * 60);
+
+    pub static STUCK: AtomicBool = AtomicBool::new(false);
     /// Where a release's files are, as tauri.conf.json's address has it; what a package needs is one of them.
     pub const FILES: &str = "https://github.com/Salesflare/TheMachine/releases/latest/download/";
 
@@ -124,19 +169,70 @@ mod there {
 
     pub fn watch(app: &AppHandle, how: How) {
         std::thread::sleep(if cfg!(feature = "sandbox") { Duration::from_secs(3) } else { FIRST });
+        let (mut next, mut quiet_since, mut start) = (SystemTime::now(), None, true);
         loop {
-            match tauri::async_runtime::block_on(look(app, how)) {
-                Ok(true) => {
-                    let _ = app.emit_to("settings", "settings", ());
-                    crate::later(app, crate::follow_tray);
+            if SystemTime::now() >= next {
+                next = SystemTime::now() + EVERY;
+                let looked = tauri::async_runtime::block_on(look(app, how));
+                STUCK.store(looked.is_err(), Ordering::Relaxed);
+                match looked {
+                    Ok(true) => crate::later(app, crate::follow_tray),
+                    Ok(false) => {}
+                    Err(_error) => {
+                        #[cfg(feature = "sandbox")]
+                        eprintln!("updates: {_error}");
+                    }
                 }
-                Ok(false) => {}
-                Err(_error) => {
-                    #[cfg(feature = "sandbox")]
-                    eprintln!("updates: {_error}");
-                }
+                let _ = app.emit_to("settings", "settings", ());
             }
-            std::thread::sleep(DAY);
+            let now = SystemTime::now();
+            quiet_since = if quiet(app) { quiet_since.or(Some(now)) } else { None };
+            if how == How::Replaces && super::ready().is_some() && due(quiet_since, start, now, auto()) {
+                if apply(app).is_ok() {
+                    return;
+                }
+                quiet_since = None; // tried again after another quiet while, not at every tick
+            }
+            start = false;
+            std::thread::sleep(if cfg!(feature = "sandbox") { Duration::from_secs(1) } else { TICK });
+        }
+    }
+
+    /// Whether to put a waiting one in place now: quiet right after it starts, or quiet for a while since. None: never on
+    /// its own.
+    fn due(quiet_since: Option<SystemTime>, start: bool, now: SystemTime, after: Option<Duration>) -> bool {
+        let (Some(since), Some(after)) = (quiet_since, after) else { return false };
+        start || now.duration_since(since).unwrap_or_default() >= after
+    }
+
+    /// How long it must be quiet. A sandbox build only does it on its own when smoke/updates.py says so (with its own
+    /// while): elsewhere a sandbox app must never put a release in place of itself.
+    fn auto() -> Option<Duration> {
+        if !cfg!(feature = "sandbox") {
+            return Some(QUIET);
+        }
+        std::env::var("MACHINE_SANDBOX_UPDATES_QUIET").ok()?.parse().ok().map(Duration::from_secs)
+    }
+
+    /// Nothing of it is in use: no window of it open but the robot (a minimized one is put away), and the Machine's
+    /// browser doesn't go out through it.
+    fn quiet(app: &AppHandle) -> bool {
+        !crate::exit::carrying()
+            && app.webview_windows().iter().all(|(label, window)| {
+                label == "robot" || !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false)
+            })
+    }
+
+    /// The person quits: put in place, and it doesn't start again (on Windows the installer takes over, and ends it here).
+    pub fn as_it_quits(app: &AppHandle) {
+        if auto().is_none() {
+            return;
+        }
+        let Some((update, bytes)) = READY.lock().unwrap().take() else { return };
+        crate::notify::quits();
+        app.state::<crate::Shared>().save();
+        if let Err(error) = update.restart_after_install(false).install(&bytes) {
+            eprintln!("could not update: {error}");
         }
     }
 
@@ -224,6 +320,22 @@ mod there {
             assert_eq!(linux_how(built, Some(folder.join("gone.AppImage").as_path())), None);
             assert_eq!(linux_how(built, None), None, "unpacked or built here: left as it is");
             std::fs::remove_dir_all(&folder).unwrap();
+        }
+
+        #[test]
+        fn on_its_own_only_when_quiet() {
+            let now = SystemTime::now();
+            let ago = |minutes: u64| Some(now - Duration::from_secs(minutes * 60));
+            let after = Some(QUIET);
+            assert!(due(ago(0), true, now, after), "quiet right after it starts");
+            assert!(!due(None, true, now, after), "a window is open as it starts");
+            assert!(!due(ago(29), false, now, after) && due(ago(30), false, now, after), "half an hour quiet");
+            assert!(!due(None, false, now, after), "in use");
+            assert!(!due(ago(600), true, now, None), "never, where it may not");
+            assert!(!due(Some(now + Duration::from_secs(60)), false, now, after), "a clock set back");
+            if !cfg!(feature = "sandbox") {
+                assert_eq!(auto(), Some(QUIET));
+            }
         }
 
         #[test]

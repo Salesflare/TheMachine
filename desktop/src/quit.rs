@@ -6,7 +6,14 @@ use tauri::{AppHandle, Manager};
 /// How long the event loop gets to end by itself.
 const LET: Duration = Duration::from_secs(2);
 
+/// The person quits: a newer version that waits is put in place first (updates.rs).
 pub fn quit(app: &AppHandle) {
+    crate::updates::as_it_quits(app);
+    leave(app);
+}
+
+/// Asked to stop (--quit: the installer, a script): nothing is put in place.
+pub fn leave(app: &AppHandle) {
     let here = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(LET);
@@ -53,7 +60,7 @@ pub mod event {
                 !event.is_null() && WaitForSingleObject(event, INFINITE) == WAIT_OBJECT_0
             };
             if asked {
-                super::quit(&app);
+                super::leave(&app);
             }
         });
     }

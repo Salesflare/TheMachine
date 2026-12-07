@@ -1090,6 +1090,9 @@ fn follow_tray(app: &AppHandle) {
         let count = shared.count();
         let _ = icon.set_icon(Some(if shared.dot.load(Ordering::Relaxed) { dotted(image) } else { image.clone() }));
         let mut tip = if count > 0 { format!("The Machine. {count} for you.") } else { "The Machine".into() };
+        if let Some(version) = updates::updated() {
+            tip = format!("{}. Updated to {version}.", tip.trim_end_matches('.'));
+        }
         if exit::carrying() {
             tip = format!("{}. Your Machine is browsing through this computer.", tip.trim_end_matches('.'));
         }
@@ -1217,7 +1220,7 @@ fn watch(app: AppHandle) {
 /// does nothing.
 fn started_again(app: &AppHandle, args: Vec<String>) {
     if args.get(1).is_some_and(|a| a == "--quit") {
-        return quit::quit(app);
+        return quit::leave(app);
     }
     if let Some(place) = args.get(1).and_then(|a| link::place(a)) {
         return later(app, move |app| dash::show(app, &place));
@@ -1372,6 +1375,7 @@ fn main() {
             if app.state::<Shared>().machine().is_some() {
                 app.state::<Shared>().save(); // its name, made once
             }
+            updates::started(app.handle());
             // Left by a sign-in that was cut off
             if app.deep_link().is_registered(signin::SCHEME).unwrap_or(false) {
                 no_links(app.handle());

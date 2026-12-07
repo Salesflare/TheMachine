@@ -20,7 +20,7 @@ Your dashboard has them too. On a computer, **Settings**, **Apps** lists all thr
 
 ## Windows
 
-Open the installer. It installs for you alone, without an administrator, and is signed by Salesflare. On a computer where nothing used WebView2 before, it takes a few seconds more to get that ready, so the app starts at once after it. The app updates itself: its Settings say when a new version is ready.
+Open the installer. It installs for you alone, without an administrator, and is signed by Salesflare. On a computer where nothing used WebView2 before, it takes a few seconds more to get that ready, so the app starts at once after it. The app updates itself (see Updates below).
 
 ## Mac
 
@@ -34,7 +34,13 @@ The zip is the same app for macOS 13 or newer. Unpack it, move The Machine to Ap
 - Ubuntu 22.04, Debian 12 or newer: `sudo apt install ./the-machine-desktop-amd64.deb`. It brings WebKitGTK and gtk-layer-shell with it.
 - Arch and Omarchy: put the PKGBUILD in an empty folder and run `makepkg -si` there. It downloads that version, checks it against the checksum in the file, and installs it. On Hyprland, as Omarchy has it, the robot stays above other windows without a window of its own.
 
-The AppImage updates itself when it is in a folder of yours, such as ~/Applications: its Settings say when a new version is ready. The .deb and the Arch package stay with apt and pacman: Settings says when a newer version is out, with Download for its .deb or PKGBUILD. An AppImage unpacked into a folder doesn't update itself; use the AppImage as it is.
+The AppImage updates itself when it is in a folder of yours, such as ~/Applications. The .deb and the Arch package stay with apt and pacman: Settings says when a newer version is out, with Download for its .deb or PKGBUILD. An AppImage unpacked into a folder doesn't update itself; use the AppImage as it is.
+
+## Updates
+
+On Windows, on a Mac outside the store, and as an AppImage, the app looks for a new version every few hours and downloads it. It installs it when that interrupts nothing: when you quit the app, right after it starts, or once none of its windows has been open for half an hour. It never installs while a window of it is open.
+
+To install it right away, use the app's icon by the clock, or its Settings. After an update, its Settings say so.
 
 ## Check a download
 
