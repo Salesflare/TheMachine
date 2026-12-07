@@ -299,7 +299,7 @@ whole board is one lookup: `graph` `{"board": name}` (`{"boards": true}` lists t
 stays under the review page size (48,000 characters), so OpenClaw never cuts it: the signals come first, and when
 something next to them did not fit, `left_out` says what and how to get it (`machine/app/claim_reply.py`).
 
-**Making a board.** Only the owner makes one: from scratch (the board's ⋯ menu, New board) or by saving a suggestion.
+**Making a board.** Only the owner makes one: from scratch (the board's ⋯ menu, New board, or + New board in a project's Board picker, which puts that project on its first stage) or by saving a suggestion.
 
 - **Suggestions.** When at least three open projects on no board are clearly of one kind, a review suggests a board for
   each clear group, up to three open at once, each once, with `graph` `suggest_board: {name, stages, about, projects,

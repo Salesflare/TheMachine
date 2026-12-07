@@ -11,11 +11,11 @@ Your Machine names projects from what your messages are about. Messages that loo
 
 **New project** at the top of a board, **+ Add** under a stage, **New project** at the top of the list, **+** in the top bar on a phone, or from a person's or organization's page.
 
-Give it a name, a board and stage, an organization (search your Graph, or **Add** a new one), a value, an expected close date, people and notes. Projects already in your Graph with a name like it show first.
+Give it a name, a board and stage (or **+ New board**: name it, and the project goes on its first stage when you save), an organization (search your Graph, or **Add** a new one), a value, an expected close date, people and notes. Projects already in your Graph with a name like it show first.
 
 ## Edit, win or lose a project
 
-- **Edit** on a project's page, or **Edit** in its **⋯** on the board (or press E), changes all of the above.
+- **Edit** on a project's page, or **Edit** in its **⋯** on the board (or press E), changes all of the above. **Save** turns on once something changed. A project on no board has **Put it on a board** on its page; with no boards yet, it starts a new one.
 - **Won** or **Lost**, with why, for a deal: a project with a value or expected close, or on a board where one has. Won moves it to the board's last stage, Lost to Stalled or declined. Other projects end with **Done**. **Reopen** undoes it.
 - **Archive** takes it off the board and lists; a new message about it brings it back.
 - **Delete** removes it for good; its messages and people stay.

@@ -44,7 +44,11 @@ try{
   // Save, No project and Cancel: one row, the same height
   const btns=await picker.locator('.actions>button').evaluateAll(n=>n.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.top),Math.round(r.height)]}));
   assert.equal(btns.length,3);assert.equal(new Set(btns.map(String)).size,1,`picker buttons in one row at ${width}: ${JSON.stringify(btns)}`);
+  // Save waits for a new choice: the project it is on already would change nothing
+  assert.ok(await picker.locator('[data-pp="save"]').isDisabled(),'Save is off until the choice changes');
   // A longer choice still fits; the select never grows past the box
+  await picker.locator('select').selectOption('project:q4');assert.ok(await picker.locator('[data-pp="save"]').isEnabled());
+  await picker.locator('select').selectOption('project:edx');assert.ok(await picker.locator('[data-pp="save"]').isDisabled());
   await picker.locator('select').selectOption('project:q4');
   assert.deepEqual(await fits(page,'#task-p1 .project-picker'),[],`project picker, longer name, at ${width}`);
   await picker.locator('[data-pp="cancel"]').click();assert.equal(await picker.count(),0);
