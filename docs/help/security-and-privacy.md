@@ -4,6 +4,7 @@ area: security
 summary: Your own private Machine, mail stored encrypted, and nothing sent without your OK. The short version, with links.
 covers:
 code: message_seal.py, next_actions.py, SECURITY.md
+site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
 ---
@@ -50,6 +51,10 @@ An export of **Everything** with a passphrase also works: keep it on another dis
 ## Sign-in
 
 A hosted dashboard needs a passkey, or Google or Microsoft sign-in plus an authenticator code.
+
+New device, passkey on your phone? Press **Use your passkey**, choose your phone in the window that opens and scan the code. Afterwards you can add a passkey for the new device.
+
+No phone with you? Open **No phone with you? Get an email link** and press **Email me a link**. Open the link on the new device to add a passkey there. It works once, for 15 minutes, and only after your Google or Microsoft sign-in on that device. You get at most 3 an hour, and an email each time a passkey is added this way.
 
 ## Connections
 
