@@ -104,6 +104,12 @@ def match(db, notes, overlap_only=False):
     meeting_id = re.sub(r'\D', '', str(m.get('meeting_id') or ''))
     host = str(m.get('host_email') or '').lower()
     named = str(m.get('calendar_event_id') or '')
+    if m.get('start_guessed'):
+        # Only when the record was made (a page a notes app wrote after the call), not when the meeting began: the one
+        # meeting going on then, or just ended, and only when it is the only one; never one that starts at that moment
+        going = [e for e in candidates(db, start) for begun, ended, em in [_span(e)]
+                 if begun and ended and begun < start <= ended and em.get('status') != 'cancelled' and not em.get('all_day')]
+        return going[0] if len(going) == 1 else None
     by_id, by_time = [], []
     for event in candidates(db, start):
         begun, ended, em = _span(event)
