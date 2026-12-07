@@ -33,6 +33,9 @@ import i18n
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'desktop-updates-itself', 'date': '2026-12-07', 'weight': 1, 'title': 'The desktop app updates on its own',
+     'text': 'A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.',
+     'art': 'desktop'},
     {'id': 'siri', 'date': '2026-12-07', 'weight': 2, 'title': 'Siri on iPhone',
      'text': 'Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.',
      'art': 'siri'},

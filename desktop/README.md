@@ -271,8 +271,14 @@ menu, or Command-Q in the box. The program with `--quit` stops it whatever state
 ## Updates
 
 On a Mac, on Windows when the installer put it there, and as an AppImage in a folder of the person's own (theirs, and they
-may write in it), it looks for a newer version a minute after it starts and once a day, fetches it and waits: **Settings**
-has **Restart to update**. The AppImage is renamed away and the newer one written in its place, never over the one that
+may write in it), it looks for a newer version a minute after it starts and every six hours by the clock (a computer that
+slept still looks), and fetches it. It puts it in place on its own when that interrupts nothing: right after it starts,
+once no window of it but the robot has been open (a minimized one counts as put away) for half an hour while the
+Machine's browser doesn't go out through it, or as the person quits it (then it doesn't start again). `--quit` (the
+installer, a script) never does. **Settings** has **Restart to update**, and the tray's **Update ready…**, to do it at
+once. The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
+that ran last (`ran` in app.json). A look that failed says so in Settings. A sandbox build only does it on its own with
+`MACHINE_SANDBOX_UPDATES_QUIET` (seconds of quiet), so that no other smoke puts a release in its place. The AppImage is renamed away and the newer one written in its place, never over the one that
 runs; it then starts from there.
 
 The .deb and the Arch package are their package manager's: the app never replaces what they installed. It looks the same

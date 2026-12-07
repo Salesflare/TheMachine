@@ -24,7 +24,8 @@
     $('quits').value = s.quits ? '1' : '';
     $('update-name').textContent = t.setVersion.replace('{}', s.version);
     const out = s.out && t.setOut[s.out.how];
-    $('update-hint').textContent = s.update ? t.setUpdateHint.replace('{}', () => s.update) : out ? out.replace('{}', () => s.out.version) : '';
+    $('update-hint').textContent = s.update ? t.setUpdateHint.replace('{}', () => s.update) : out ? out.replace('{}', () => s.out.version)
+      : s.updated ? t.setUpdated : s.stuck ? t.setStuck : '';
     $('update').textContent = s.update ? t.setUpdate : t.setGet;
     $('update').hidden = !s.update && !out;
     $('account').hidden = !s.machine;

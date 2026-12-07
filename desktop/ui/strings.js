@@ -62,8 +62,10 @@ window.MachineText = {
   setVaultSkip: 'Folders to leave out, one per line',
   setVaultSave: 'Save',
   setVaultNotes: '{} notes in your Machine',
-  setUpdateHint: '{} is ready',
+  setUpdateHint: '{} is ready. It installs when you quit or step away.',
   setUpdate: 'Restart to update',
+  setUpdated: 'Just updated',
+  setStuck: 'Couldn’t check for updates. It tries again later.',
   setOut: {  // a package's: its package manager puts it in place
     deb: '{} is out. Install its .deb with apt.',
     arch: '{} is out. Run makepkg -si with its PKGBUILD.',
