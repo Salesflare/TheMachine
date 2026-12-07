@@ -73,8 +73,9 @@ import todo_areas
 from machine.owner_error import OwnerError
 
 
-def save_hours(path, values):
-    """Write these settings into config.json as it is on disk now (other keys untouched), keeping a .bak."""
+def save_hours(path, values, by='owner'):
+    """Write these settings into config.json as it is on disk now (other keys untouched), keeping a .bak. by: who
+    changed them, for grant_history (the app itself: 'system')."""
     path = Path(path)
     text = path.read_text()
     config = json.loads(text)
@@ -86,7 +87,7 @@ def save_hours(path, values):
         with os.fdopen(fd, 'w') as handle:
             handle.write(content)
         os.replace(temp, target)
-    grant_history.config_saved(text, config, 'owner', 'save_hours')  # a record only (grant_history.py)
+    grant_history.config_saved(text, config, by, 'save_hours')  # a record only (grant_history.py)
 
 
 class CardChatApp:

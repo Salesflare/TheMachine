@@ -20,7 +20,6 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 _spec = importlib.util.spec_from_file_location('assistant', Path(__file__).resolve().with_name('assistant.py'))
 assistant = importlib.util.module_from_spec(_spec)
@@ -83,7 +82,7 @@ def load_config(path):
     try:
         config = json.loads(Path(path).read_text())
         if config.get('timezone'):
-            TZ = ZoneInfo(config['timezone'])
+            TZ = timeutil.zone(config['timezone'])
         assistant.locale_prefs.configure(config)
         return config
     except OSError as error:

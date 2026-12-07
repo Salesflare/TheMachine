@@ -42,7 +42,6 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import google_pair
 import locale_prefs
@@ -432,11 +431,8 @@ def ask_until(prompt, default, valid, problem):
 
 
 def valid_timezone(name):
-    try:
-        ZoneInfo(name)
-        return True
-    except (ValueError, KeyError, OSError):
-        return False
+    import timeutil  # an old name (America/Buenos_Aires) loads by the zone it links to
+    return bool(timeutil.zone_name(name))
 
 
 def answers(interactive, facts):
@@ -504,6 +500,8 @@ def answers(interactive, facts):
         raise SystemExit('Unknown sources: ' + ', '.join(unknown(values['connectors'])))
     if not valid_timezone(values['timezone']):
         raise SystemExit('Unknown time zone ' + repr(values['timezone']) + ' (set ASSISTANT_TIMEZONE, e.g. Europe/Brussels)')
+    import timeutil  # kept under the name it loads by: an old name (America/Buenos_Aires) as the zone it links to
+    values['timezone'] = timeutil.zone_name(values['timezone'])
     return values
 
 

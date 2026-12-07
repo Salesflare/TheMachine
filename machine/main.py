@@ -26,7 +26,7 @@ from machine.app.calendar_clashes import CalendarClashesApp
 from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
-from machine.app.card_chat import CardChatApp
+from machine.app.card_chat import CardChatApp, save_hours
 from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
 from machine.app.conversation import ConversationApp
@@ -127,7 +127,7 @@ import skills
 from skills_app import SkillsApp
 from sources import credential, owner_credential
 from support_app import SupportApp
-from timeutil import now, set_timezone, set_work_hours
+from timeutil import now, set_timezone, set_work_hours, zone_name
 from whatsapp_images_app import WhatsAppImagesApp
 
 LAYER = 4
@@ -191,6 +191,21 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate)
 
 
+def heal_timezone(config, config_path=None):
+    """config.json's `timezone` under the name it loads by here (timeutil.zone_name): an old name a browser gave at
+    setup (America/Buenos_Aires) becomes the zone it links to, in config.json too, so Settings can save Work hours."""
+    stored = config.get('timezone')
+    found = zone_name(stored) if stored else None
+    if not found or found == stored:
+        return
+    config['timezone'] = found
+    if config_path:
+        try:
+            save_hours(config_path, {'timezone': found}, by='system')
+        except (OSError, ValueError) as error:
+            LOG.warning('timezone not saved as %s: %s', found, error)
+
+
 class App(*APP_MIXINS):
     # action name -> method, from the mixins' ACTIONS; App.action calls it as method(name, args, owner_dashboard). Who
     # may call an action is still the reviewed sets above (OWNER_ACTIONS, DASHBOARD_ACTIONS, SUPPORT_ACTIONS, ...).
@@ -200,6 +215,7 @@ class App(*APP_MIXINS):
                        'slack': (None, slack_event)}  # Slack's client is the collector's own (SyncApp.slack_source)
 
     def __init__(self, config, config_path=None):
+        heal_timezone(config, config_path)
         set_timezone(config.get('timezone'))
         locale_prefs.configure(config)
         try:

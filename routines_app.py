@@ -29,7 +29,6 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import follow_ups
 import i18n
@@ -682,10 +681,7 @@ class RoutinesApp:
         return next((j for j in routine_imports.jobs(self.config, self.routines_now().date(), self.routines_tz()) if j['id'] == job_id), None)
 
     def routines_tz(self):
-        try:
-            return ZoneInfo(self.config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
-        except Exception:
-            return ZoneInfo('Europe/Amsterdam')
+        return timeutil.zone(self.config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam', 'Europe/Amsterdam')
 
     def routines_sort_step(self, db, now, stamp):
         """The next OpenClaw job to sort, one at a time and only while fewer than three suggestions wait. None while the

@@ -5,14 +5,57 @@ The zone and hours are the owner's (`timezone` and `work_hours` in config.json, 
 set_work_hours; the dashboard's Work hours; `assistant hours`). The functions that read the hours take them as
 `hours` and default to the owner's."""
 import datetime as dt
+import logging
 import os
 import re
+import zoneinfo
+from pathlib import Path
 from zoneinfo import ZoneInfo
 from machine.owner_error import OwnerError
 
+
+def _links():
+    """{old name: name}: the links the system's time zone database lists in its tzdata.zi (`L <target> <link>`). Old
+    names such as America/Buenos_Aires or Asia/Calcutta are only links there, and Ubuntu 24.04 ships their files only
+    in tzdata-legacy, which a Machine doesn't have, while browsers still report them."""
+    found = {}
+    for base in zoneinfo.TZPATH:
+        try:
+            lines = (Path(base) / 'tzdata.zi').read_text(encoding='utf-8').splitlines()
+        except (OSError, ValueError):
+            continue
+        for line in lines:
+            parts = line.split()
+            if len(parts) == 3 and parts[0] == 'L':
+                found.setdefault(parts[2], parts[1])
+    return found
+
+
+def zone_name(name):
+    """The name `name` loads by here: itself, else the zone it is a link to (_links); None when neither loads."""
+    name = str(name or '').strip()
+    for candidate in dict.fromkeys((name, _links().get(name) if name else None)):
+        try:
+            if candidate:
+                ZoneInfo(candidate)
+                return candidate
+        except (ValueError, KeyError, OSError):
+            continue
+    return None
+
+
+def zone(name, default='UTC'):
+    """ZoneInfo for a time zone name, an old name by the zone it links to (zone_name); `default` when it doesn't load,
+    so a name the app can't read never stops it from starting."""
+    found = zone_name(name)
+    if not found and name:
+        logging.getLogger(__name__).warning('Unknown time zone %r; using %s', str(name)[:60], default)
+    return ZoneInfo(found or default)
+
+
 # Local time for quiet hours, snoozes, weekly recaps and file-name dates. Set `timezone` in
 # config.json (applied by App) or ASSISTANT_TIMEZONE.
-LOCAL_TZ = ZoneInfo(os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
+LOCAL_TZ = zone(os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
 
 
 def local_tz():
@@ -22,7 +65,7 @@ def local_tz():
 def set_timezone(name):
     global LOCAL_TZ
     if name:
-        LOCAL_TZ = ZoneInfo(name)
+        LOCAL_TZ = zone(name)
 
 
 # The clock: clock() is the one place the app reads the current time, so a test (tests/pinned.py) or a run at a

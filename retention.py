@@ -46,7 +46,6 @@ import re
 import sqlite3
 import sys
 import time
-from zoneinfo import ZoneInfo
 
 import ai_access
 import change_log
@@ -590,7 +589,7 @@ def main(argv=None):
     if args.command == 'expand':  # all of it, in the same paced batches
         print(json.dumps(compact(store.connect, utc_now(), {**config, COMPACT_FLAG: False}, cap_rows=10 ** 12, cap_runs=10 ** 12), indent=1))
         return 0
-    zone = ZoneInfo(config.get('timezone') or 'Europe/Amsterdam')
+    zone = timeutil.zone(config.get('timezone') or 'Europe/Amsterdam')
     print(json.dumps(run(store.connect, database, local_tz=zone, config=config), indent=1))
     return 0
 

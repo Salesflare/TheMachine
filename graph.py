@@ -44,7 +44,6 @@ import secrets
 import sqlite3
 import struct
 import unicodedata
-from zoneinfo import ZoneInfo
 
 import change_log
 import locale_prefs
@@ -1029,10 +1028,7 @@ def cosine(a, b):
 
 
 def owner_tz(config):
-    try:
-        return ZoneInfo(config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
-    except (ValueError, KeyError):
-        return dt.timezone.utc
+    return timeutil.zone(config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
 
 
 # A build computes from one snapshot of the database without its write lock, so syncs, the review, delivery and the
