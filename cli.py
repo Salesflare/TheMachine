@@ -1283,10 +1283,10 @@ def parser():
     c = add('doc-find', "Find docs and files that match some words, read-only, for a preparation", cmd_doc_find)
     c.add_argument('words', help='the words to look for (a title, a name, a phrase)')
     c.add_argument('--job', required=True, help='the preparation job id')
-    c = add('note-find', "Find the owner's Obsidian notes that match some words, in the to-do's area, read-only, for a preparation", cmd_note_find)
+    c = add('note-find', "Find the owner's Obsidian notes and Notion pages that match some words, in the to-do's area, read-only, for a preparation", cmd_note_find)
     c.add_argument('words', help='the words to look for (a name, a project, a phrase)')
     c.add_argument('--job', required=True, help='the preparation job id')
-    c = add('note', "One of the owner's Obsidian notes, whole, in the to-do's area, read-only, for a preparation", cmd_note)
+    c = add('note', "One of the owner's Obsidian notes or Notion pages, whole, in the to-do's area, read-only, for a preparation", cmd_note)
     c.add_argument('id', type=int, help='the note id note-find or the preparation gave')
     c.add_argument('--job', required=True, help='the preparation job id')
     c = add('doc-draft','Check a new doc or an edit for the owner to approve (never writes): the doc as it is now, or the draft',

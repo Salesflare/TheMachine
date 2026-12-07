@@ -64,6 +64,8 @@ KINDS = {
     'teams.transcript': {**_NO, 'service': 'teams', 'name': 'Teams transcript', 'view': 'card', 'family': MEETING, 'mark': 'teams'},
     'granola.notes': {**_NO, 'service': 'granola', 'name': 'Granola notes', 'view': 'card', 'family': MEETING, 'mark': 'granola', 'markdown': True},
     'granola.transcript': {**_NO, 'service': 'granola', 'name': 'Granola transcript', 'view': 'card', 'family': MEETING, 'mark': 'granola'},
+    'notion.notes': {**_NO, 'service': 'notion', 'name': 'Notion meeting notes', 'view': 'card', 'family': MEETING, 'mark': 'notion', 'markdown': True},
+    'notion.transcript': {**_NO, 'service': 'notion', 'name': 'Notion transcript', 'view': 'card', 'family': MEETING, 'mark': 'notion', 'markdown': True},
     # notifications
     'android.notification': {**_NO, 'service': 'android', 'name': 'phone', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'android'},
     'android.call': {**_NO, 'via': 'phone', 'service': 'android', 'name': 'call', 'view': 'notification', 'family': NOTIFICATION, 'mark': 'phone'},
@@ -79,7 +81,7 @@ KINDS = {
     'notion.comment': {**_NO, 'service': 'notion', 'name': 'Notion comment', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.mention': {**_NO, 'service': 'notion', 'name': 'Notion mention', 'view': 'card', 'family': CARD, 'send': 'doc_reply', 'mark': 'notion', 'markdown': True},
     'notion.task': {**_NO, 'service': 'notion', 'name': 'Notion task', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True},
-    'notion.page': {**_NO, 'service': 'notion', 'name': 'New Notion page', 'view': 'card', 'family': CARD, 'mark': 'notion'},
+    'notion.page': {**_NO, 'service': 'notion', 'name': 'Notion page', 'view': 'card', 'family': CARD, 'mark': 'notion', 'markdown': True},
     'notion.edit': {**_NO, 'service': 'notion', 'name': 'Notion page changed', 'view': 'card', 'family': CARD, 'mark': 'notion'},
     'linear.issue': {**_NO, 'service': 'linear', 'name': 'Linear issue', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},
     'linear.mention': {**_NO, 'service': 'linear', 'name': 'Linear mention', 'view': 'card', 'family': CARD, 'mark': 'linear', 'markdown': True},

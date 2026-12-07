@@ -7,8 +7,16 @@ What comes in (each an event, linked to people like mail), from the pages the in
 - notion.task: a database item a person property assigns to the owner, with its due date and status. It shows in
   Calendar through its to-do's due date. Once Notion says it is done (a status in the Complete group, a checked
   checkbox, or a status named Done or Closed), the same event says so and its to-do closes (Store.close_done_notion).
-- notion.page: a new page someone else added. Notion's API has no "shared with me": a page that newly shows up for
-  the integration, made by someone else, is the closest it tells.
+- notion.page: a page with its text (Markdown: headings, lists, to-do boxes; TEXT_KEEP characters), one event a page,
+  a new version on each edit (as an Obsidian note's). The owner's own: one they made or edited last, in the last
+  FRESH_DAYS, read once it has been quiet SETTLE_MINUTES; the first sync's are context (reviewed), never news. And a
+  new page someone else added (Notion's API has no "shared with me": a page that newly shows up for the integration,
+  made by someone else, is the closest it tells), with what it says; a database row only when an integration made it.
+  At most TEXT_PAGES pages' text a run.
+- notion.notes, notion.transcript: a meeting's own record, as Granola's (meeting_notes.py NOTION): a page with Notion AI
+  meeting notes (its summary and notes, and its transcript block), or a transcript page (timestamped speaker turns, as a
+  transcription tool writes into a meeting database's rows; to-do boxes in it kept). Matched to the calendar meeting at
+  that time; one event each a page, updated on any later edit (a notes app fills them in after the call).
 - notion.edit: someone else changed a page on which the owner has an open comment (they asked for a change): a quiet
   heads-up, never a buzz (machine/todo_kinds.py notion_edits).
 The first sync goes back 7 days (bootstrap_days). A 403 or 404 on one page, block, database, comment thread or person
@@ -64,7 +72,7 @@ APP = 'Notion'
 TOKEN_URL = 'https://www.notion.so/profile/integrations'
 SETUP = {
     'label': 'Notion',
-    'what': 'Comments, mentions and your tasks. Replies and edits you approve.',
+    'what': 'Pages, comments, mentions and tasks. Replies and edits you approve.',
     'account': {'id': 'notion', 'service': 'notion', 'transport': 'api', 'boundary': 'work', 'credential': 'notion',
                 'poll_seconds': 600},
     # Sign in with Notion answers this same prompt with its sign-in (JSON); pasting an internal integration token is
@@ -103,6 +111,19 @@ PEOPLE_KEEP = 500
 TEXT_BLOCKS = ('paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item', 'to_do',
                'quote', 'callout', 'toggle')
 NEW_BLOCK = {'h1': 'heading_1', 'h2': 'heading_2', 'h3': 'heading_3', 'p': 'paragraph'}
+MARKS = {'heading_1': '# ', 'heading_2': '## ', 'heading_3': '### ', 'bulleted_list_item': '- ', 'numbered_list_item': '1. ',
+         'quote': '> '}
+MEETING_BLOCKS = ('meeting_notes', 'transcription')  # Notion AI meeting notes (transcription: its earlier name)
+# A page's text (notion.page): the owner's own pages edited in the last FRESH_DAYS, and pages someone else added. A page
+# edited in the last SETTLE_MINUTES is still being written: a later run reads it. At most TEXT_PAGES pages' text a run
+# (the rest wait for the next), each at most TEXT_CALLS block reads (100 blocks a read) and TEXT_KEEP characters.
+FRESH_DAYS = 2
+SETTLE_MINUTES = 15
+TEXT_PAGES = 8
+TEXT_CALLS = 10
+TEXT_KEEP = 20_000
+TRANSCRIPT_KEEP = 40_000  # of a Notion AI meeting's transcript (an event's body holds 40,000)
+MEETING_MARK = 'meeting'  # in state texts: the page is a meeting's notes
 FIXED = '￼'  # a mention or an equation in a paragraph: never part of a change
 DONE_WORDS = re.compile(r'(?i)\s*(?:done|complete|completed|closed|finished|resolved|cancell?ed|archived)\s*')
 DUE_WORDS = re.compile(r'(?i)due|deadline|date|when')
@@ -222,6 +243,7 @@ class Source:
         self.token = self.signin['access_token'] if self.signin else secret
         self.opener = urllib.request.build_opener(NoRedirect())
         self.people = {}
+        self.bots = set()  # the people (person) Notion says are integrations: a meeting notes app, a transcription tool
         if self.signin and self.signin.get('expires_at') and self.signin['expires_at'] - REFRESH_EARLY < time.time():
             self.refresh()
 
@@ -378,6 +400,8 @@ class Source:
                 return '', ''
             raise
         name = oneline(u.get('name'), 120) if isinstance(u, dict) else ''
+        if isinstance(u, dict) and u.get('type') == 'bot':
+            self.bots.add(uid)
         email = str(((u.get('person') or {}).get('email')) or '').strip().lower() if isinstance(u, dict) and u.get('type') == 'person' else ''
         known[uid] = [name, email if re.fullmatch(r'[^@\s<>]{1,64}@[^@\s<>]{1,253}', email) else '']
         return tuple(known[uid])
@@ -425,9 +449,12 @@ class Source:
                 break
         return out
 
-    def children(self, block_id, limit=1000):
+    def children(self, block_id, limit=1000, budget=None):
+        """A block's children, 100 a read; with budget ({'calls': n}), at most n reads, counted down across calls."""
         out, cursor = [], None
-        while len(out) < limit:
+        while len(out) < limit and (budget is None or budget['calls'] > 0):
+            if budget is not None:
+                budget['calls'] -= 1
             page = self.call('GET', f'blocks/{plain_id(block_id)}/children',
                              query={'page_size': 100, **({'start_cursor': cursor} if cursor else {})})
             out += [b for b in page.get('results') or () if isinstance(b, dict) and b.get('id')]
@@ -489,27 +516,53 @@ class Source:
         """A page's title, link and text: its blocks, a line each, two levels deep. A page gone, unshared or in the
         trash: docs_gone."""
         page = self.live(page_id)
-        lines = []
-
-        def walk(block_id, depth):
-            for b in self.children(block_id, 400):
-                body = b.get(b.get('type')) if isinstance(b.get(b.get('type')), dict) else {}
-                said = rich_plain(body.get('rich_text') or body.get('text'))
-                if b.get('type') == 'child_page':
-                    said = body.get('title') or ''
-                elif b.get('type') in ('file', 'pdf'):  # a file on the page: its name (Notion's own link to it runs out in an hour)
-                    said = '[file] ' + (oneline(body.get('name'), 200) or oneline(rich_plain(body.get('caption')), 200))
-                if said.strip():
-                    lines.append(('  ' * depth) + said)
-                if b.get('has_children') and depth < 1 and b.get('type') not in ('child_page', 'child_database'):
-                    walk(b['id'], depth + 1)
-                if sum(len(x) for x in lines) > MAX_TEXT:
-                    return
         try:
-            walk(page_id, 0)
+            text, _ = self.blocks_text(page_id)
         except self.helpers.SourceError as error:
             raise self.gone(error) from None  # gone since it was read a moment ago
-        return {'name': page_title(page), 'webViewLink': page.get('url')}, '\n'.join(lines)
+        return {'name': page_title(page), 'webViewLink': page.get('url')}, text
+
+    def blocks_text(self, page_id, chars=MAX_TEXT, budget=None, markdown=False, deep=1):
+        """(text, meeting) of a page's blocks: a line each, `deep` levels below the top, until it passes `chars`
+        characters or the budget's reads run out (children). meeting: None, or a Notion AI meeting notes block is on it
+        ({start_at, end_at} of its calendar event, where Notion gives them, and transcript_block); its summary and notes
+        are read here, its transcript on its own (sync). markdown: headings, lists and to-do boxes as Markdown."""
+        lines, size, meeting = [], [0], [None]
+
+        def walk(block_id, depth):
+            for b in self.children(block_id, 400, budget):
+                if size[0] > chars:
+                    return
+                kind = b.get('type')
+                body = b.get(kind) if isinstance(b.get(kind), dict) else {}
+                said = rich_plain(body.get('rich_text') or body.get('text'))
+                parts = []
+                if kind == 'child_page':
+                    said = body.get('title') or ''
+                elif kind in ('file', 'pdf'):  # a file on the page: its name (Notion's own link to it runs out in an hour)
+                    said = '[file] ' + (oneline(body.get('name'), 200) or oneline(rich_plain(body.get('caption')), 200))
+                elif kind in MEETING_BLOCKS:
+                    when = body.get('calendar_event') if isinstance(body.get('calendar_event'), dict) else {}
+                    meeting[0] = meeting[0] or {k: str(when[f])[:40] for k, f in (('start_at', 'start_time'), ('end_at', 'end_time'))
+                                                if stamp(when.get(f))}
+                    said = '# ' + (oneline(rich_plain(body.get('title')), 200) or 'Meeting notes')
+                    held = body.get('children') if isinstance(body.get('children'), dict) else {}
+                    parts = [plain_id(held.get(k)) for k in ('summary_block_id', 'notes_block_id') if plain_id(held.get(k))]
+                    if plain_id(held.get('transcript_block_id')):
+                        meeting[0].setdefault('transcript_block', plain_id(held.get('transcript_block_id')))
+                elif markdown and said.strip():
+                    said = ('- [x] ' if body.get('checked') else '- [ ] ') if kind == 'to_do' else MARKS.get(kind, '')
+                    said += rich_plain(body.get('rich_text'))
+                if said.strip():
+                    lines.append(('  ' * depth) + said)
+                    size[0] += len(said) + 1
+                if depth < deep:
+                    for part in parts:
+                        walk(part, depth + 1)
+                    if not parts and b.get('has_children') and kind not in ('child_page', 'child_database'):
+                        walk(b['id'], depth + 1)
+        walk(page_id, 0)
+        return '\n'.join(lines), meeting[0]
 
     def find(self, words):
         page = self.call('POST', 'search', body={'query': words, 'filter': {'property': 'object', 'value': 'page'}, 'page_size': MAX_FOUND})
@@ -670,6 +723,26 @@ def trim(mapping, keep):
     return dict(list(mapping.items())[-keep:]) if len(mapping) > keep else mapping
 
 
+def wanted(page, owner, us, start, since, now, seen, texts):
+    """Why a page comes in with its text, or None: 'own' (not a task of theirs; the owner made it or edited it last, or
+    it is a meeting's notes read before, in the last FRESH_DAYS, and this edit isn't read yet), 'added' (someone else
+    added it since the last sync, the first sync excepted), 'wait' (either, edited in the last SETTLE_MINUTES: a later run reads it, as the search's overlap
+    finds it again)."""
+    page_id = plain_id(page['id'])
+    task = in_database(page) and task_of(page, owner, None)
+    creator = plain_id((page.get('created_by') or {}).get('id'))
+    editor = plain_id((page.get('last_edited_by') or {}).get('id'))
+    created, edited = stamp(page.get('created_time')), stamp(page.get('last_edited_time'))
+    why = None
+    if not task and created and created >= start and creator and creator not in us and since is not None \
+            and short_id(page_id, 'page') not in seen and (page.get('created_by') or {}).get('object') == 'user':
+        why = 'added'  # a database row comes in only as a meeting's notes, or made by an integration (sync)
+    elif (owner in (creator, editor) or MEETING_MARK in (texts.get(page_id) or ())[2:]) and edited \
+            and edited >= now - dt.timedelta(days=FRESH_DAYS) and (texts.get(page_id) or [None])[0] != page.get('last_edited_time') and not task:
+        why = 'own'  # or a meeting's notes it read before, whoever edits them (a notes app fills them in after the call)
+    return 'wait' if why and edited and edited > now - dt.timedelta(minutes=SETTLE_MINUTES) else why
+
+
 def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     me = source.verify()
@@ -681,15 +754,21 @@ def sync(store, config, account, helpers):
     since = stamp(state.get('since'))
     cycle = dict(state.get('cycle') or {'at': now.isoformat()})
     start = (since - dt.timedelta(hours=OVERLAP_HOURS)) if since else stamp(cycle['at']) - dt.timedelta(days=int(config.get('bootstrap_days', 7)))
+    import meeting_notes  # noqa: PLC0415 - top-level module: the same transcript test a meeting's own record gets
     seen, people = dict(state.get('seen') or {}), dict(state.get('people') or {})
+    source.bots = set(state.get('bots') or ())
     asked, tasks, edits = dict(state.get('asked') or {}), dict(state.get('tasks') or {}), dict(state.get('edits') or {})
     # A cycle whose search reached its end only works through what it left pending: searching again would bring back
     # the pages already read and keep the queue full for ever
     found, cursor = ([], None) if cycle.get('searched') else source.pages(start, cycle.get('cursor'))
     pending = list(cycle.get('pending') or []) + [p for p in found if plain_id(p['id']) not in {plain_id(q['id']) for q in cycle.get('pending') or []}]
     work, rest = pending[:MAX_PAGES], pending[MAX_PAGES:]
-    schemas, events = {}, []
-    for page in work:
+    schemas, events, texts, reads = {}, [], dict(state.get('texts') or {}), 0
+    for n, page in enumerate(work):
+        why = wanted(page, owner, us, start, since, now, seen, texts)
+        if why in ('own', 'added') and reads >= TEXT_PAGES:  # this run has read its share: this page and the rest next run
+            rest = work[n:] + rest
+            break
         page_id = plain_id(page['id'])
         title = page_title(page) or 'Untitled'
         link = str(page.get('url') or '')
@@ -716,18 +795,60 @@ def sync(store, config, account, helpers):
                 tasks[page_id] = mark
         elif page_id in tasks and table:
             tasks.pop(page_id)  # no longer the owner's
-        # a new page someone else added
+        # its text: a page the owner wrote or edited, or a new page someone else added (one event a page, updated on an edit)
         key = short_id(page_id, 'page')
-        if not table and created and created >= start and creator and creator not in us and key not in seen \
-                and (page.get('created_by') or {}).get('object') == 'user' and since is not None:
+        text = meeting = None
+        if why in ('own', 'added'):
+            reads += 1
+            try:
+                text, meeting = source.blocks_text(page_id, TEXT_KEEP, {'calls': TEXT_CALLS}, markdown=True, deep=2)
+            except helpers.SourceError as error:
+                if error.status not in GONE:
+                    raise
+                why = None  # deleted, or no longer shared with the integration, since it was listed
+            digest = short_id(title, text)[:16]
+            known = texts.pop(page_id, None) or []  # read: the newest end, so the trim keeps it
+            if why == 'own' and known[1:2] == [digest] and MEETING_MARK not in known[2:]:
+                why = None  # touched, its title and text as they were: no new version, nothing to review again
+            texts[page_id] = [page.get('last_edited_time'), digest, *known[2:]]
+        about = {'truncated': True} if text and len(text) > TEXT_KEEP else {}
+        spoken = None
+        if meeting is None and text and meeting_notes.looks_like_transcript(text):
+            meeting, spoken, text = {}, text, None  # a transcript page (timestamped turns), as a transcription tool writes one
+        elif meeting and meeting.get('transcript_block') and why in ('own', 'added'):
+            try:
+                spoken, _ = source.blocks_text(meeting['transcript_block'], TRANSCRIPT_KEEP, {'calls': TEXT_CALLS}, markdown=True)
+            except helpers.SourceError as error:
+                if error.status not in GONE:
+                    raise
+        if why in ('own', 'added') and meeting is not None and ((text or '').strip() or (spoken or '').strip()):
+            # A meeting's own record, as Granola's: its notes and its transcript, each one event updated on an edit, matched
+            # to the calendar meeting at that time (meeting_notes.match). The first sync's are context
+            seen[key] = 'page'
+            texts[page_id] = texts[page_id][:2] + [MEETING_MARK]  # read again on any later edit (wanted)
+            name, email = source.person(creator, people)
+            begun = stamp(meeting.get('start_at')) or stamp(page.get('created_time')) or now
+            ended = stamp(meeting.get('end_at'))
+            record = {**meta, 'start_at': begun.isoformat(), **({'end_at': ended.isoformat()} if ended and ended > begun else {}),
+                      **({'from_name': name} if name else {}), **({'from_email': email} if email else {}),
+                      **({'host_email': email} if email and creator == owner else {})}
+            for kind, body, keep in (('notion.notes', text, TEXT_KEEP), ('notion.transcript', spoken, TRANSCRIPT_KEEP)):
+                if body and body.strip():
+                    events.append(event(account, kind, page_id, begun.isoformat(), title, body[:keep],
+                                        {**record, 'truncated': len(body) > keep}, reviewed=since is None))
+        elif why == 'added':
             seen[key] = 'page'
             name, email = source.person(creator, people)
-            if name or email:
+            # a database row (a CRM entry, a ticket) only when an integration made it (a notes app, an import)
+            if (name or email) and (not table or creator in source.bots):
                 events.append(event(account, 'notion.page', page_id, created.isoformat(), title,
-                                    f'{name or "Someone"} added “{title}” in Notion.',
-                                    {**meta, 'from': sender(name, email), 'from_name': name, **({'from_email': email} if email else {}),
+                                    f'{name or "Someone"} added “{title}” in Notion.' + (f'\n\n{text[:TEXT_KEEP]}' if text and text.strip() else ''),
+                                    {**meta, **about, 'from': sender(name, email), 'from_name': name, **({'from_email': email} if email else {}),
                                      'to': account.get('member_email') or ''}))
-        elif key not in seen and created and creator and creator not in us:
+        elif why == 'own' and text and text.strip():  # the first sync's are context, never news (as an Obsidian vault's first read)
+            events.append(event(account, 'notion.page', page_id, (stamp(page.get('last_edited_time')) or now).isoformat(), title,
+                                text[:TEXT_KEEP], {**meta, **about, 'own': True}, reviewed=since is None))
+        elif why != 'wait' and key not in seen and created and creator and creator not in us:
             seen[key] = 'page'
         # comments: on the page, and inline on the first blocks of a page the owner made
         comments = source.comments(page_id)
@@ -753,7 +874,7 @@ def sync(store, config, account, helpers):
                                  **({'from_email': email} if email else {}), 'to': account.get('member_email') or ''}))
     more = bool(rest or cursor)
     state.update(seen=trim(seen, SEEN_KEEP), people=trim(people, PEOPLE_KEEP), asked=trim(asked, 500), tasks=trim(tasks, 1000),
-                 edits=trim(edits, 500), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest, 'searched': not cursor} if more else None,
+                 edits=trim(edits, 500), texts=trim(texts, 1000), bots=sorted(source.bots & set(people)), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest, 'searched': not cursor} if more else None,
                  coverage_complete=not more, writes=sorted(writes_on(config, account, helpers)), replies=True,
                  coverage='Notion catching up.' if more else 'Notion caught up.')
     if not more:

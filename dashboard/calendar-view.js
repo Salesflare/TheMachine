@@ -400,7 +400,7 @@ function calNotesPoll(){clearTimeout(calNotesTimer);const n=calNote;if(!calWriti
   if(calNote!==n)return;if(d){const had=!!n.data.notes;n.data=d;if(d.notes&&!had){calNotesMark(n.m,calNotesMarks(d));toast('Notes written.')}if(!n.editing.notes){calNotesShow();calNotesFit()}}calNotesPoll()},3000)}
 // A transcript reads as it was written, line by line; notes are Markdown
 // The meeting apps whose notes and transcripts match a meeting: the block's id, and its key in the API
-const CAL_APPS=[['zoom','zoom'],['meet','google_meet'],['teams','teams'],['granola','granola']];
+const CAL_APPS=[['zoom','zoom'],['meet','google_meet'],['teams','teams'],['granola','granola'],['notion','notion']];
 const calNotesHtml=(f,text)=>f==='tr'?esc(text):chatMarkdown(text);
 function calNotesShow(){const n=calNote,d=n?.data,ready=!!d;
  for(const [f,c] of Object.entries(CAL_FIELDS)){const added=d?.[c.api],editing=!!n?.editing[f],q=id=>$('#cal-v-'+f+'-'+id);

@@ -34,11 +34,13 @@ ZOOM = {'notes': 'zoom.summary', 'transcript': 'zoom.transcript'}
 GOOGLE_MEET = {'notes': 'google_meet.notes', 'transcript': 'google_meet.transcript'}
 TEAMS = {'notes': 'teams.notes', 'transcript': 'teams.transcript'}  # Copilot's notes, Teams' transcript (connectors/teams.py)
 GRANOLA = {'notes': 'granola.notes', 'transcript': 'granola.transcript'}  # Granola's notes and transcript (connectors/granola.py)
+NOTION = {'notes': 'notion.notes', 'transcript': 'notion.transcript'}  # Notion AI meeting notes, a transcript page (connectors/notion.py)
 # a meeting app's records of each field, by its key in read(): its service (machine/kinds.py)
-SOURCES = {kind_rows.KINDS[app['notes']]['service']: app for app in (ZOOM, GOOGLE_MEET, TEAMS, GRANOLA)}
-KINDS = (NOTES, TRANSCRIPT, 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes')  # a meeting's record for its follow-ups, in this order (for_event)
+SOURCES = {kind_rows.KINDS[app['notes']]['service']: app for app in (ZOOM, GOOGLE_MEET, TEAMS, GRANOLA, NOTION)}
+KINDS = (NOTES, TRANSCRIPT, 'zoom.summary', 'google_meet.notes', 'teams.notes', 'granola.notes', 'notion.notes')  # a meeting's record for its follow-ups, in this order (for_event)
 SOURCE = {'zoom.summary': 'Zoom', 'zoom.transcript': 'Zoom', 'google_meet.notes': 'Google Meet', 'google_meet.transcript': 'Google Meet',
           'teams.notes': 'Teams', 'teams.transcript': 'Teams', 'granola.notes': 'Granola', 'granola.transcript': 'Granola',
+          'notion.notes': 'Notion', 'notion.transcript': 'Notion',
           NOTES: 'Meeting', TRANSCRIPT: 'Meeting'}
 MAX_CHARS = 400_000  # a long meeting's full transcript fits
 READ_CHARS = 20_000  # one read of a field for a tool result; the rest with offset
