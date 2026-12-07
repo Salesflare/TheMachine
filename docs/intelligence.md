@@ -301,6 +301,15 @@ something next to them did not fit, `left_out` says what and how to get it (`mac
 
 **Making a board.** Only the owner makes one: from scratch (the board's ⋯ menu, New board, or + New board in a project's Board picker, which puts that project on its first stage) or by saving a suggestion.
 
+- **Stages for + New board.** Once a board name is typed in a project's Board picker, one turn on the sign-in's small
+  model (the background model without one; `board_stages`, prompt in `machine/prompts/board_stages.py`) suggests 3 to
+  6 stages in the name's language, the last a done one. It gets the board name and that project's name, nothing else.
+  A board is seen by the team by default, so a stage with a word of the project's name that the board name doesn't
+  have is left out. A generic answer (Started, In progress, Done), too few stages left, stages a save would refuse
+  (`graph.clean_stages`), or no answer within 5 seconds keeps those three. A reply counts only for the name it was
+  asked for. The owner can take stages off or add some before Save; once they do (from their first keystroke), no
+  suggestion replaces theirs. The project goes on the new board's first stage.
+
 - **Suggestions.** When at least three open projects on no board are clearly of one kind, a review suggests a board for
   each clear group, up to three open at once, each once, with `graph` `suggest_board: {name, stages, about, projects,
   reason, visibility}`. Every open project on no board is listed for one review a day under "Boards to suggest"; that
