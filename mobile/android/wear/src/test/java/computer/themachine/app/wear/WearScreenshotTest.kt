@@ -1,0 +1,378 @@
+package computer.themachine.app.wear
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeSource
+import androidx.wear.compose.material3.TimeText
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Robolectric + Compose UI tests for the Wear OS screens on round and square watch displays.
+ * When run with -PcaptureShots=true, saves round light-on-dark PNG screenshots under shots/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w227dp-h227dp-round-watch-night-xhdpi")
+class WearScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val fixedClock = object : TimeSource {
+        @Composable
+        override fun currentTime(): String = "10:09"
+    }
+
+    private fun renderRound(filename: String, content: @Composable () -> Unit) {
+        rule.setContent {
+            MachineWearTheme {
+                AppScaffold(timeText = { TimeText(timeSource = fixedClock) }) {
+                    content()
+                }
+            }
+        }
+        rule.waitForIdle()
+        if (System.getProperty("captureShots") != "true") return
+
+        val shotsDir = File(System.getProperty("shotsDir") ?: "shots")
+        shotsDir.mkdirs()
+
+        val root = rule.activity.window.decorView.rootView
+        val size = 454
+        val raw = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        rule.runOnIdle {
+            val canvas = Canvas(raw)
+            canvas.drawColor(0xFF131518.toInt())
+            val sx = size.toFloat() / root.width.coerceAtLeast(1)
+            val sy = size.toFloat() / root.height.coerceAtLeast(1)
+            canvas.save()
+            canvas.scale(sx, sy)
+            root.draw(canvas)
+            canvas.restore()
+        }
+
+        // Clip cleanly to a round Wear OS screen with a subtle dark bezel ring
+        val masked = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val out = Canvas(masked)
+        val radius = size / 2f - 2f
+        val clip = Path().apply { addCircle(size / 2f, size / 2f, radius, Path.Direction.CW) }
+        out.save()
+        out.clipPath(clip)
+        out.drawBitmap(raw, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        out.restore()
+
+        val bezel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            color = Color.argb(255, 45, 51, 57)
+        }
+        out.drawCircle(size / 2f, size / 2f, radius, bezel)
+
+        val file = File(shotsDir, filename)
+        FileOutputStream(file).use { masked.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue(file.isFile && file.length() > 1024)
+    }
+
+    @Test
+    fun homeScreenRendersAndCaptures() {
+        renderRound("wear-home.png") {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+        rule.onNodeWithText("Talk").assertIsDisplayed()
+        rule.onNodeWithText("For you · 3").assertIsDisplayed()
+        rule.onNodeWithText("Record meeting").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkLiveScreenRendersAndCaptures() {
+        renderRound("wear-talk-live.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Reply to Sam about Friday",
+                    elapsedSecs = 252,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("4:12").assertIsDisplayed()
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkLastMinuteCountdownRendersAndCaptures() {
+        renderRound("wear-talk-countdown.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Review Q4 budget notes",
+                    elapsedSecs = 1758,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("0:42 left").assertIsDisplayed()
+        rule.onNodeWithText("Review Q4 budget notes").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkUndoConfirmationRendersAndCaptures() {
+        renderRound("wear-talk-undo.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.Live(
+                    main = true,
+                    muted = false,
+                    todoId = "a1b2c3d4e5f60708",
+                    todoTitle = "Reply to Sam about Friday",
+                    elapsedSecs = 94,
+                    limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                    warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                    undo = TalkUndoState(
+                        kind = TalkUndoKind.UNDO,
+                        label = "Sending to Sam in 8 s",
+                        secondsLeft = 8,
+                        recipient = "Sam",
+                        count = 1,
+                    ),
+                ),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Sending to Sam in 8 s").assertIsDisplayed()
+        rule.onNodeWithText("Undo").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkPhoneNotConnectedRefusesPlainlyAndCaptures() {
+        renderRound("wear-talk-offline.png") {
+            LiveTalkScreen(
+                state = LiveTalkUiState.PhoneNotConnected(main = true),
+                onMuteToggle = {},
+                onEnd = {},
+                onUndo = {},
+                onStartAgain = { _, _, _ -> },
+                onRequestMic = { _, _, _ -> },
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Phone not connected").assertIsDisplayed()
+        rule.onNodeWithText("Connect your phone to start Talk.").assertIsDisplayed()
+    }
+
+    @Test
+    fun todosListScreenRendersAndCaptures() {
+        renderRound("wear-todos.png") {
+            TodosListScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                onTodoClick = {},
+            )
+        }
+        rule.onNodeWithText("For you · 3").assertIsDisplayed()
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+    }
+
+    @Test
+    fun todoDetailScreenShowsTalkMarkDoneAndSnooze() {
+        renderRound("wear-todo-detail.png") {
+            TodoDetailScreen(
+                todo = SampleWatchTodos.todos.first(),
+                phoneConnected = true,
+                onTalkClick = {},
+                onMarkDone = {},
+                onSnooze = {},
+            )
+        }
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Due tomorrow").assertIsDisplayed()
+        rule.onNodeWithText("Talk").assertIsDisplayed()
+        rule.onNodeWithText("Mark done").assertIsDisplayed()
+    }
+
+    @Test
+    fun waitingRecordingsShowWithSendNowAndDiscard() {
+        renderRound("wear-record-pending.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Idle,
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { 0L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+                pending = listOf(PendingRecording("wear_demo1234", "2026-12-07T10:02:00Z")),
+            )
+        }
+        rule.onNodeWithText("1 recording waiting").assertIsDisplayed()
+        rule.onNodeWithText("Send now").assertIsDisplayed()
+    }
+
+    @Test
+    fun aNoteSaysWhatWasNotSentAndWhy() {
+        renderRound("wear-notice.png") {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+                notice = "Recording not sent: it was made for another Machine.",
+                pendingRecordings = 1,
+            )
+        }
+        rule.onNodeWithText("Recording not sent: it was made for another Machine.").assertIsDisplayed()
+    }
+
+    @Test
+    fun recordConsentScreenShowsExplicitConsentLine() {
+        renderRound("wear-record-consent.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Idle,
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { 0L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Tell the people in the meeting you're recording.").assertIsDisplayed()
+        rule.onNodeWithText("Start recording").assertIsDisplayed()
+    }
+
+    @Test
+    fun activeRecordingScreenShowsLiveTimerAndStopButton() {
+        val fakeStart = 10_000L
+        val fakeNow = fakeStart + (14 * 60 + 28) * 1000L
+        renderRound("wear-recording.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Recording(
+                    sessionId = "wear_demo1234",
+                    startedAtElapsedMs = fakeStart,
+                    startedAtIso = "2026-12-07T10:00:00Z",
+                    chunksSaved = 28,
+                    chunksAcked = 28,
+                ),
+                phoneConnected = true,
+                micGranted = true,
+                nowElapsedMsProvider = { fakeNow },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+            )
+        }
+        rule.onNodeWithText("Recording").assertIsDisplayed()
+        rule.onNodeWithText("14:28").assertIsDisplayed()
+        rule.onNodeWithText("Stop").assertIsDisplayed()
+    }
+
+    @Test
+    fun offlineScreenShowsPhoneNotConnectedPlainly() {
+        renderRound("wear-offline.png") {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = false,
+                queuedCount = 1,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+        rule.onNodeWithText("Phone not connected").assertIsDisplayed()
+        rule.onNodeWithText("Talk").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w227dp-h227dp-notround-watch-night-xhdpi")
+    fun squareWatchDisplayRendersCleanly() {
+        rule.setContent {
+            MachineWearTheme {
+                AppScaffold(timeText = { TimeText(timeSource = fixedClock) }) {
+                    LiveTalkScreen(
+                        state = LiveTalkUiState.Live(
+                            main = true,
+                            muted = false,
+                            todoId = "a1b2c3d4e5f60708",
+                            todoTitle = "Reply to Sam about Friday",
+                            elapsedSecs = 252,
+                            limitSecs = WatchTalkProtocol.MAIN_LIMIT_SECONDS,
+                            warnSecs = WatchTalkProtocol.MAIN_WARN_SECONDS,
+                        ),
+                        onMuteToggle = {},
+                        onEnd = {},
+                        onUndo = {},
+                        onStartAgain = { _, _, _ -> },
+                        onRequestMic = { _, _, _ -> },
+                        onDone = {},
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Live").assertIsDisplayed()
+        rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
+        rule.onNodeWithText("Mute").assertIsDisplayed()
+        rule.onNodeWithText("End").assertIsDisplayed()
+    }
+}

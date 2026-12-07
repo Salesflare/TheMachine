@@ -1,0 +1,64 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace = "computer.themachine.app.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        // Same applicationId family as the phone app so Play bundles them together with no separate pairing or sign-in.
+        applicationId "computer.themachine.app"
+        minSdk = 33 // Wear OS 4
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode 100012
+        versionName "1.0"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                systemProperty 'captureShots', project.findProperty('captureShots') ?: 'false'
+                systemProperty 'shotsDir', rootProject.file('../../shots').absolutePath
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity-compose:$androidxActivityVersion"
+    implementation "androidx.core:core-ktx:$androidxCoreVersion"
+    implementation "androidx.wear.compose:compose-foundation:$wearComposeVersion"
+    implementation "androidx.wear.compose:compose-material3:$wearComposeMaterial3Version"
+    implementation "androidx.wear.compose:compose-ui-tooling:$wearComposeVersion"
+    implementation "androidx.compose.ui:ui-tooling-preview:1.8.3"
+    implementation "androidx.wear.tiles:tiles:$wearTilesVersion"
+    implementation "androidx.wear.protolayout:protolayout:$wearProtolayoutVersion"
+    implementation "androidx.wear.watchface:watchface-complications-data-source-ktx:$wearWatchfaceVersion"
+    implementation "androidx.wear:wear-ongoing:$wearOngoingVersion"
+    implementation "com.google.android.horologist:horologist-compose-layout:$horologistVersion"
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
+    implementation "com.google.guava:guava:33.3.1-android"
+
+    debugImplementation "androidx.compose.ui:ui-test-manifest:1.8.3"
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.robolectric:robolectric:4.14.1"
+    testImplementation "androidx.compose.ui:ui-test-junit4:1.8.3"
+}

@@ -1,0 +1,363 @@
+package computer.themachine.app
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Base64
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.Wearable
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Hosts the real Talk live WebRTC session inside a dedicated offscreen Android WebView bound strictly to the owner's
+ * saved Machine origin, reusing the phone app's existing WebView cookies, dashboard Talk logic, and confirmation rules.
+ *
+ * Security & privacy invariants:
+ * - Only loads the saved Machine's HTTPS origin and refuses all off-origin navigation.
+ * - Denies all WebChromeClient permission requests (never opens the phone's microphone or camera).
+ * - MachineWearTalk WebMessageListener only accepts main-frame messages from the exact saved Machine origin.
+ * - Destroys the WebView immediately when the Talk session ends.
+ * - Zero logging of speech, messages, or titles.
+ */
+internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
+    private val app = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val closed = AtomicBoolean(false)
+    private val replyProxy = AtomicReference<JavaScriptReplyProxy?>(null)
+    private val bridgeReady = AtomicBoolean(false)
+    private val supportsArrayBuffer = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)
+
+    @Volatile
+    private var webView: WebView? = null
+
+    @Volatile
+    private var callbacks: WearTalkSessionLogic.HostCallbacks? = null
+
+    @Volatile
+    private var startPayload: JSONObject? = null
+
+    @Volatile
+    private var startedSent = false
+
+    private val loadTimeoutRunnable = Runnable {
+        if (!closed.get() && !bridgeReady.get()) {
+            callbacks?.onError("Couldn't reach your Machine. Try again.")
+            close()
+        }
+    }
+
+    override fun start(
+        main: Boolean,
+        todoId: String,
+        todoTitle: String,
+        languages: List<String>,
+        callbacks: WearTalkSessionLogic.HostCallbacks,
+    ) {
+        this.callbacks = callbacks
+        val machineUrl = MachinePushService.machine(app)
+        val baseUrl = machineUrl?.let { if (it.endsWith("/")) it else "$it/" }
+        val origin = originOf(baseUrl)
+        if (baseUrl == null || origin == null) {
+            callbacks.onError("Sign in on your phone first.")
+            return
+        }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            callbacks.onError("Update Android System WebView for Talk on your watch.")
+            return
+        }
+
+        val langArr = JSONArray()
+        for (lang in languages) langArr.put(lang)
+        startPayload = JSONObject()
+            .put("op", "start")
+            .put("main", main)
+            .put("todo_id", todoId)
+            .put("todo_title", todoTitle)
+            .put("languages", langArr)
+
+        mainHandler.post { initWebView(baseUrl, origin) }
+        mainHandler.postDelayed(loadTimeoutRunnable, LOAD_TIMEOUT_MS)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun initWebView(machineUrl: String, origin: String) {
+        if (closed.get()) return
+        val wv = try {
+            WebView(app)
+        } catch (_: RuntimeException) {
+            callbacks?.onError("Talk live couldn't start on this phone.")
+            close()
+            return
+        }
+        webView = wv
+
+        wv.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            userAgentString = "$userAgentString TheMachineApp/12"
+        }
+
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                // Watch provides its own mic stream; never open the phone's microphone or camera.
+                request.deny()
+            }
+        }
+
+        wv.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val target = originOf(request.url?.toString())
+                return target == null || target != origin
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (closed.get()) return
+                val loadedOrigin = originOf(url)
+                if (loadedOrigin == null || loadedOrigin != origin || url == null || !url.startsWith(machineUrl)) {
+                    callbacks?.onError("Sign in on your phone first.")
+                    close()
+                    return
+                }
+                val source = loadBridgeScript()
+                if (source.isEmpty()) {
+                    callbacks?.onError("Talk live couldn't start on this phone.")
+                    close()
+                    return
+                }
+                val quotedBase = JSONObject.quote(machineUrl)
+                view.evaluateJavascript("($source)($quotedBase);", null)
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (closed.get() || !request.isForMainFrame) return
+                callbacks?.onError("Couldn't reach your Machine. Try again.")
+                close()
+            }
+        }
+
+        WebViewCompat.addWebMessageListener(
+            wv,
+            "MachineWearTalk",
+            setOf(origin),
+        ) { _, message, sourceOrigin, isMainFrame, reply ->
+            if (closed.get() || !isMainFrame || originOf(sourceOrigin.toString()) != origin) return@addWebMessageListener
+            replyProxy.set(reply)
+            if (supportsArrayBuffer && message.type == WebMessageCompat.TYPE_ARRAY_BUFFER) {
+                val pcm = message.arrayBuffer
+                if (pcm.isNotEmpty()) callbacks?.onAudio(pcm)
+                return@addWebMessageListener
+            }
+            val text = message.data ?: return@addWebMessageListener
+            handleJsMessage(text)
+        }
+
+        wv.layout(0, 0, 412, 844)
+        wv.onResume()
+        wv.resumeTimers()
+        wv.loadUrl(machineUrl)
+    }
+
+    private fun handleJsMessage(text: String) {
+        val obj = runCatching { JSONObject(text) }.getOrNull() ?: return
+        when (obj.optString("type", "")) {
+            "ready" -> {
+                bridgeReady.set(true)
+                mainHandler.removeCallbacks(loadTimeoutRunnable)
+                val payload = startPayload
+                if (payload != null && !startedSent) {
+                    startedSent = true
+                    postString(payload.toString())
+                }
+            }
+            "audio" -> {
+                val b64 = obj.optString("b64", "")
+                if (b64.isNotEmpty()) {
+                    runCatching { Base64.decode(b64, Base64.DEFAULT) }
+                        .getOrNull()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { callbacks?.onAudio(it) }
+                }
+            }
+            "clear" -> callbacks?.onClearAudio()
+            "state" -> {
+                if (obj.optString("state", "") == "error") {
+                    val msg = obj.optString("error", "").ifBlank { "Talk live couldn't start. Try again." }
+                    callbacks?.onError(msg)
+                } else {
+                    val out = JSONObject(obj.toString()).put("op", "state")
+                    callbacks?.onStateJson(out.toString())
+                }
+            }
+            "ended" -> {
+                callbacks?.onEnded(obj.optString("reason", "user"), obj.optString("message", ""))
+            }
+            "error" -> {
+                val msg = obj.optString("message", "").ifBlank { "Talk live couldn't start. Try again." }
+                callbacks?.onError(msg)
+            }
+        }
+    }
+
+    override fun sendAudio(pcm16: ByteArray) {
+        if (closed.get() || !bridgeReady.get() || pcm16.isEmpty()) return
+        val proxy = replyProxy.get() ?: return
+        if (supportsArrayBuffer) {
+            mainHandler.post {
+                if (!closed.get()) runCatching { proxy.postMessage(pcm16) }
+            }
+        } else {
+            val msg = JSONObject()
+                .put("op", "audio")
+                .put("b64", Base64.encodeToString(pcm16, Base64.NO_WRAP))
+                .toString()
+            postString(msg)
+        }
+    }
+
+    override fun setMuted(muted: Boolean) {
+        postString(JSONObject().put("op", "mute").put("muted", muted).toString())
+    }
+
+    override fun undoSend() {
+        postString(JSONObject().put("op", "undo").toString())
+    }
+
+    override fun end() {
+        postString(JSONObject().put("op", "end").toString())
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        mainHandler.removeCallbacks(loadTimeoutRunnable)
+        replyProxy.set(null)
+        mainHandler.post {
+            val wv = webView
+            webView = null
+            if (wv != null) {
+                runCatching { wv.stopLoading() }
+                runCatching { wv.loadUrl("about:blank") }
+                runCatching { wv.destroy() }
+            }
+        }
+    }
+
+    private fun postString(json: String) {
+        if (closed.get()) return
+        val proxy = replyProxy.get() ?: return
+        mainHandler.post {
+            if (!closed.get()) runCatching { proxy.postMessage(json) }
+        }
+    }
+
+    private fun loadBridgeScript(): String = runCatching {
+        app.assets.open("wear-talk-bridge.js").use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                out.write(buf, 0, n)
+            }
+            out.toString(StandardCharsets.UTF_8.name())
+        }
+    }.getOrDefault("")
+
+    companion object {
+        private const val LOAD_TIMEOUT_MS = 30_000L
+
+        internal fun originOf(url: String?): String? {
+            if (url.isNullOrBlank()) return null
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+            if (!"https".equals(uri.scheme, ignoreCase = true) || uri.host.isNullOrBlank()) return null
+            val port = uri.port
+            val host = uri.host!!.lowercase()
+            return if (port == -1 || port == 443) "https://$host" else "https://$host:$port"
+        }
+    }
+}
+
+/**
+ * Coordinates the single active Wear OS live Talk channel on the phone app (invoked by WearBridgeService).
+ * Runs off the meeting/to-do executor so live audio never blocks or waits behind uploads.
+ */
+internal object WearTalkSessionManager {
+    private const val STREAM_TIMEOUT_SEC = 15L
+    private val executor = Executors.newCachedThreadPool()
+    private val activeSession = AtomicReference<WearTalkSessionLogic?>(null)
+
+    fun handleChannel(context: Context, channel: ChannelClient.Channel) {
+        val app = context.applicationContext
+        executor.execute {
+            val client = Wearable.getChannelClient(app)
+            val wakeLock = acquireWakeLock(app)
+            var session: WearTalkSessionLogic? = null
+            try {
+                val input = Tasks.await(client.getInputStream(channel), STREAM_TIMEOUT_SEC, TimeUnit.SECONDS)
+                val output = Tasks.await(client.getOutputStream(channel), STREAM_TIMEOUT_SEC, TimeUnit.SECONDS)
+                val host = WearTalkHost(app)
+                val created = WearTalkSessionLogic(
+                    signedIn = { MachinePushService.machine(app) != null },
+                    host = host,
+                    parseJson = { raw -> GeminiLink.plain(JSONObject(raw)) },
+                    encodeJson = { map -> WearMachineClient.toJson(map).toString() },
+                    clockMs = { SystemClock.elapsedRealtime() },
+                    onFinished = {
+                        WearSync.logic(app).refreshTodos(force = true)
+                    },
+                )
+                session = created
+                activeSession.getAndSet(created)?.close()
+                created.run(input, output)
+            } catch (_: Exception) {
+                // Channel closed or unavailable
+            } finally {
+                if (session != null) activeSession.compareAndSet(session, null)
+                runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
+                releaseWakeLock(wakeLock)
+            }
+        }
+    }
+
+    fun closeActive() {
+        activeSession.getAndSet(null)?.close()
+    }
+
+    private fun acquireWakeLock(app: Context): PowerManager.WakeLock? = runCatching {
+        val pm = app.getSystemService(PowerManager::class.java) ?: return null
+        pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "themachine:wear-talk-phone").apply {
+            setReferenceCounted(false)
+            acquire(WearTalkProtocol.MAX_SESSION_MS)
+        }
+    }.getOrNull()
+
+    private fun releaseWakeLock(lock: PowerManager.WakeLock?) {
+        if (lock != null && lock.isHeld) runCatching { lock.release() }
+    }
+}

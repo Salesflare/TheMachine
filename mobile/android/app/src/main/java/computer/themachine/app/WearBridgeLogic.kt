@@ -1,0 +1,351 @@
+package computer.themachine.app
+
+import java.util.Base64
+
+/**
+ * Pure Kotlin logic for the phone's Wear OS bridge (WearBridgeService, WearSync), kept free of Android so JVM unit
+ * tests run it directly (WearBridgeLogicTest).
+ *
+ * Security and privacy invariants:
+ * - The watch never holds Machine credentials or Machine URLs. The phone talks to the saved Machine with its existing
+ *   sign-in (WearMachineClient / NotificationActions).
+ * - Everything the watch queues (Mark done, Snooze, meeting recordings) carries the pairing it was made under: an
+ *   opaque id of the Machine the phone was signed in to then. It only ever goes to that Machine; after a switch the
+ *   phone refuses it as "dropped", deletes its own copy, and the watch drops its copy with a short note.
+ * - Watch to-do actions only allow "done" and "snooze" (never "prepare", "accept", "send" or "confirm").
+ * - Audio chunks from the watch are deleted from phone storage as soon as the Machine confirms receipt, and the phone
+ *   sends an ack so the watch deletes its copy too. A recording waiting to upload is never deleted by time: only once
+ *   sent, when the owner discards it on the watch, on sign-out, or after a Machine switch.
+ * - Background refreshes from the phone are throttled to at most once every 15 minutes unless forced by a push wakeup
+ *   or an explicit action.
+ */
+class WearBridgeLogic(
+    private val machine: MachineClient,
+    private val audio: AudioStore,
+    private val watch: WatchReply,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+) {
+    interface MachineClient {
+        fun signedIn(): Boolean
+        /** Opaque id of the Machine the phone is signed in to now ("" when none). */
+        fun pairing(): String
+        fun act(action: String, args: Map<String, Any?>, uploadHeader: String? = null, timeoutMs: Int = 20_000): Answer
+        fun decide(body: String): Answer
+    }
+
+    interface AudioStore {
+        fun saveChunk(sessionId: String, seq: Int, bytes: ByteArray)
+        fun readChunk(sessionId: String, seq: Int): ByteArray?
+        fun deleteChunk(sessionId: String, seq: Int)
+        fun saveSegment(sessionId: String, seq: Int, text: String, seconds: Double)
+        fun readSegments(sessionId: String): List<Segment>
+        fun pendingChunks(sessionId: String): List<Int>
+        fun savePendingFinish(sessionId: String, startedAt: String, endedAt: String, totalChunks: Int)
+        fun readPendingFinish(sessionId: String): PendingFinish?
+        fun allSessions(): List<String>
+        fun clearSession(sessionId: String)
+        /** Record which pairing a session was made under (first one wins). */
+        fun bind(sessionId: String, pairing: String)
+        fun pairingOf(sessionId: String): String
+    }
+
+    interface WatchReply {
+        fun send(nodeId: String, path: String, payload: Map<String, Any?>)
+        fun pushTodos(snapshot: TodoSnapshot)
+    }
+
+    data class Answer(val status: Int, val body: Map<String, Any?>?)
+
+    data class Segment(val seq: Int, val text: String, val seconds: Double)
+
+    data class PendingFinish(val sessionId: String, val startedAt: String, val endedAt: String, val totalChunks: Int)
+
+    data class TodoItem(val id: String, val title: String, val summary: String, val due: String? = null)
+
+    data class TodoSnapshot(
+        val signedIn: Boolean,
+        val count: Int,
+        val todos: List<TodoItem>,
+        val updatedAt: String,
+        val pairing: String = "",
+    )
+
+    @Volatile
+    private var lastRefreshMs: Long = 0L
+
+    /** Refresh "For you" to-dos from the Machine and push them to the watch via DataClient. */
+    fun refreshTodos(force: Boolean): Boolean {
+        val now = clock()
+        if (!force && lastRefreshMs > 0L && now - lastRefreshMs < MIN_REFRESH_MS) return false
+        if (!machine.signedIn()) {
+            lastRefreshMs = now
+            watch.pushTodos(TodoSnapshot(signedIn = false, count = 0, todos = emptyList(), updatedAt = ""))
+            return true
+        }
+        val answer = machine.act("wear_todos", emptyMap(), timeoutMs = 15_000)
+        if (answer.status != 200 || answer.body == null) return false
+        val count = (answer.body["count"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
+        val updatedAt = answer.body["updated_at"] as? String ?: ""
+        val raw = answer.body["todos"] as? List<*> ?: emptyList<Any?>()
+        val items = raw.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            val id = m["id"] as? String ?: return@mapNotNull null
+            if (!TODO_ID.matches(id)) return@mapNotNull null
+            val title = PushText.clip(m["title"] as? String ?: "", 80)
+            if (title.isEmpty()) return@mapNotNull null
+            val summary = PushText.clip(m["summary"] as? String ?: "", 120)
+            val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
+            TodoItem(id = id, title = title, summary = summary, due = due)
+        }.take(TODOS_MAX)
+        lastRefreshMs = now
+        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing()))
+        return true
+    }
+
+    /** Whether something the watch made under [pairing] may go to the Machine the phone is signed in to now. */
+    private fun samePairing(pairing: String?): Boolean {
+        val current = machine.pairing()
+        return current.isNotEmpty() && pairing == current
+    }
+
+    /**
+     * Handle Mark done or Snooze from the watch using PushText.decide + NotificationActions' exact decision endpoint.
+     * Refuses Send, Do it (prepare/accept) or any other action: those stay on phone/desktop.
+     * The ack says what the watch does with its queued copy: ok (done), permanent (refused: drop it and say why),
+     * dropped (made for another Machine), or neither (couldn't get through: keep it and try again later, same id).
+     */
+    fun handleDecide(nodeId: String, payload: Map<String, Any?>) {
+        val decisionId = (payload["id"] as? String)?.trim().orEmpty()
+        val todoId = (payload["todo_id"] as? String)?.trim().orEmpty()
+        val action = (payload["action"] as? String)?.trim().orEmpty()
+        fun ack(ok: Boolean, error: String = "", permanent: Boolean = false, dropped: Boolean = false) =
+            watch.send(nodeId, PATH_ACTION_ACK, mapOf("id" to decisionId, "ok" to ok, "permanent" to permanent, "dropped" to dropped, "error" to error))
+        val body = if (action in ALLOWED_ACTIONS && TODO_ID.matches(todoId) && DECISION_ID.matches(decisionId)) PushText.decide(todoId, action, decisionId) else null
+        if (body == null) return ack(false, "Action not allowed on watch.", permanent = true)
+        if (!machine.signedIn()) return ack(false, "Sign in on your phone first.")
+        if (!samePairing(payload["pairing"] as? String)) return ack(false, dropped = true)
+        val answer = machine.decide(body)
+        when {
+            answer.status == 200 -> {
+                ack(true)
+                refreshTodos(force = true)
+            }
+            answer.status == 400 -> ack(false, errorMessage(answer), permanent = true)
+            else -> ack(false, errorMessage(answer))
+        }
+    }
+
+    /** Handle one streamed WAV audio chunk received over ChannelClient. Returns false only when it should be retried. */
+    fun handleMeetingChunk(nodeId: String?, pairing: String, sessionId: String, seq: Int, wavBytes: ByteArray): Boolean {
+        if (!SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS || wavBytes.isEmpty() || wavBytes.size > MAX_CHUNK_BYTES) {
+            if (nodeId != null) {
+                watch.send(nodeId, PATH_MEETING_ACK, mapOf("session_id" to sessionId, "seq" to seq, "ok" to false, "error" to "Invalid audio chunk."))
+            }
+            return false
+        }
+        if (!machine.signedIn()) return false
+        if (!samePairing(pairing)) {
+            dropSession(nodeId, sessionId)
+            return true
+        }
+        audio.bind(sessionId, pairing)
+        audio.saveChunk(sessionId, seq, wavBytes)
+        val uploaded = uploadChunk(nodeId, sessionId, seq)
+        if (uploaded && audio.readPendingFinish(sessionId) != null) {
+            flushSession(nodeId, sessionId)
+        }
+        return uploaded
+    }
+
+    /** Upload a stored chunk to the Machine; deletes the audio file immediately once confirmed. */
+    fun uploadChunk(nodeId: String?, sessionId: String, seq: Int): Boolean {
+        val bytes = audio.readChunk(sessionId, seq) ?: return true
+        if (!machine.signedIn()) return false
+        val encoded = Base64.getEncoder().encodeToString(bytes)
+        val answer = machine.act(
+            "wear_meeting_chunk",
+            mapOf("session_id" to sessionId, "seq" to seq, "data" to encoded),
+            uploadHeader = "voice",
+            timeoutMs = 120_000,
+        )
+        if (answer.status == 200 && answer.body?.get("ok") == true) {
+            val text = answer.body["text"] as? String ?: ""
+            val seconds = (answer.body["seconds"] as? Number)?.toDouble() ?: 0.0
+            audio.saveSegment(sessionId, seq, text, seconds)
+            audio.deleteChunk(sessionId, seq) // privacy: audio deleted as soon as Machine confirms receipt
+            if (nodeId != null) {
+                watch.send(nodeId, PATH_MEETING_ACK, mapOf("session_id" to sessionId, "seq" to seq, "ok" to true, "error" to ""))
+            }
+            return true
+        }
+        return false
+    }
+
+    /** Handle meeting recording completion from the watch. */
+    fun handleMeetingFinish(nodeId: String?, payload: Map<String, Any?>): Boolean {
+        val sessionId = (payload["session_id"] as? String)?.trim().orEmpty()
+        val startedAt = (payload["started_at"] as? String)?.trim().orEmpty()
+        val endedAt = (payload["ended_at"] as? String)?.trim().orEmpty()
+        val totalChunks = (payload["chunks"] as? Number)?.toInt()?.coerceIn(0, MAX_CHUNKS) ?: 0
+        if (!SESSION_ID.matches(sessionId)) {
+            if (nodeId != null) {
+                watch.send(nodeId, PATH_MEETING_DONE, mapOf("session_id" to sessionId, "ok" to false, "error" to "Invalid session."))
+            }
+            return false
+        }
+        if (!machine.signedIn()) return false
+        val pairing = payload["pairing"] as? String
+        if (!samePairing(pairing)) {
+            dropSession(nodeId, sessionId)
+            return true
+        }
+        audio.bind(sessionId, pairing.orEmpty())
+        audio.savePendingFinish(sessionId, startedAt, endedAt, totalChunks)
+        return flushSession(nodeId, sessionId)
+    }
+
+    /** The owner discarded a waiting recording on the watch: the phone's copy goes too. */
+    fun handleMeetingDiscard(payload: Map<String, Any?>) {
+        val sessionId = (payload["session_id"] as? String)?.trim().orEmpty()
+        if (SESSION_ID.matches(sessionId)) audio.clearSession(sessionId)
+    }
+
+    /** Flush any pending audio chunks and finish request for a recording session. */
+    fun flushSession(nodeId: String?, sessionId: String): Boolean {
+        if (!machine.signedIn()) return false
+        if (!samePairing(audio.pairingOf(sessionId))) {
+            dropSession(nodeId, sessionId)
+            return true
+        }
+        for (seq in audio.pendingChunks(sessionId)) {
+            if (!uploadChunk(nodeId, sessionId, seq)) return false
+        }
+        val pending = audio.readPendingFinish(sessionId) ?: return true
+        val segList = audio.readSegments(sessionId)
+        if (pending.totalChunks > 0 && segList.size < pending.totalChunks) return false
+        val segments = segList.map {
+            mapOf("seq" to it.seq, "text" to it.text, "seconds" to it.seconds)
+        }
+        val answer = machine.act(
+            "wear_meeting_finish",
+            mapOf(
+                "session_id" to sessionId,
+                "started_at" to pending.startedAt,
+                "ended_at" to pending.endedAt,
+                "segments" to segments,
+            ),
+            uploadHeader = "meeting-notes",
+            timeoutMs = 60_000,
+        )
+        if (answer.status == 200 && answer.body?.get("ok") == true) {
+            audio.clearSession(sessionId) // all audio and temp text removed once Machine confirms
+            val matched = answer.body["matched"] == true
+            val title = PushText.clip(answer.body["title"] as? String ?: "", 80)
+            val writing = answer.body["writing_notes"] == true
+            val empty = answer.body["empty"] == true
+            if (nodeId != null) {
+                watch.send(
+                    nodeId,
+                    PATH_MEETING_DONE,
+                    mapOf(
+                        "session_id" to sessionId,
+                        "ok" to true,
+                        "matched" to matched,
+                        "title" to title,
+                        "writing_notes" to writing,
+                        "empty" to empty,
+                        "error" to "",
+                    ),
+                )
+            }
+            return true
+        }
+        if (answer.status == 400 || answer.status == 403) {
+            val msg = errorMessage(answer)
+            if (nodeId != null) {
+                watch.send(nodeId, PATH_MEETING_DONE, mapOf("session_id" to sessionId, "ok" to false, "error" to msg))
+            }
+        }
+        return false
+    }
+
+    /** A recording made for another Machine: never sent here; the phone's copy goes and the watch drops its own. */
+    private fun dropSession(nodeId: String?, sessionId: String) {
+        audio.clearSession(sessionId)
+        if (nodeId != null) {
+            watch.send(nodeId, PATH_MEETING_DONE, mapOf("session_id" to sessionId, "ok" to false, "dropped" to true, "error" to ""))
+        }
+    }
+
+    /** Flush all pending recording sessions (called by WearSyncJob when network returns). */
+    fun flushAllPending(watchNodeIds: List<String>): Boolean {
+        var allDone = true
+        val replyNode = watchNodeIds.firstOrNull()
+        for (sid in audio.allSessions()) {
+            if (!flushSession(replyNode, sid)) allDone = false
+        }
+        return allDone
+    }
+
+    /** Sign-out on the phone: clear all pending watch audio and push signed-out state to watch. */
+    fun onSignedOut() {
+        for (sid in audio.allSessions()) audio.clearSession(sid)
+        lastRefreshMs = 0L
+        watch.pushTodos(TodoSnapshot(signedIn = false, count = 0, todos = emptyList(), updatedAt = ""))
+    }
+
+    companion object {
+        const val CAPABILITY_PHONE = "machine_phone"
+        const val CAPABILITY_WATCH = "machine_watch"
+
+        const val DATA_TODOS = "/machine/todos"
+        const val PATH_DECIDE = "/machine/wear/decide"
+        const val PATH_ACTION_ACK = "/machine/wear/action/ack"
+        const val PATH_REFRESH = "/machine/wear/refresh"
+        const val PATH_MEETING_CHUNK_PREFIX = "/machine/wear/meeting/chunk/"
+        const val PATH_MEETING_ACK = "/machine/wear/meeting/ack"
+        const val PATH_MEETING_FINISH = "/machine/wear/meeting/finish"
+        const val PATH_MEETING_DONE = "/machine/wear/meeting/done"
+        const val PATH_MEETING_DISCARD = "/machine/wear/meeting/discard"
+
+        const val MIN_REFRESH_MS = 15 * 60_000L
+        const val TODOS_MAX = 10
+        const val MAX_CHUNKS = 245
+        const val MAX_CHUNK_BYTES = 4 * 1024 * 1024
+
+        /** Watch only ever Marks done or Snoozes; never Send or Do it. */
+        val ALLOWED_ACTIONS = setOf("done", "snooze")
+        val TODO_ID = Regex("[a-f0-9]{16}")
+        val DECISION_ID = Regex("wear-[A-Za-z0-9-]{4,59}")
+        val SESSION_ID = Regex("[A-Za-z0-9_-]{8,64}")
+        val PAIRING = Regex("[a-f0-9]{16}")
+
+        /** The pairing id of a saved Machine address: opaque to the watch, the same for the same address. */
+        fun pairingOf(machineUrl: String?): String {
+            if (machineUrl.isNullOrEmpty()) return ""
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(machineUrl.toByteArray(Charsets.UTF_8))
+            return digest.take(8).joinToString("") { "%02x".format(it) }
+        }
+
+        /** Parse "/machine/wear/meeting/chunk/<pairing>/<sessionId>/<seq>", or null if malformed. */
+        fun parseChunkPath(path: String): Triple<String, String, Int>? {
+            if (!path.startsWith(PATH_MEETING_CHUNK_PREFIX)) return null
+            val parts = path.removePrefix(PATH_MEETING_CHUNK_PREFIX).split("/")
+            if (parts.size != 3) return null
+            val (pairing, sessionId) = parts
+            val seq = parts[2].toIntOrNull() ?: return null
+            if (!PAIRING.matches(pairing) || !SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS) return null
+            return Triple(pairing, sessionId, seq)
+        }
+
+        private fun errorMessage(answer: Answer): String {
+            val err = answer.body?.get("error") as? String ?: ""
+            return when {
+                answer.status == 403 && err == "Operation is not available here" -> "Update your Machine for this."
+                answer.status == 400 && err.isNotEmpty() -> PushText.clip(err, 120)
+                answer.status == 401 || answer.status == 403 || answer.status in 300..399 -> "Sign in on your phone first."
+                else -> "Couldn't reach your Machine."
+            }
+        }
+    }
+}

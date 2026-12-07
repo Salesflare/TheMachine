@@ -1,0 +1,57 @@
+---
+title: Wear OS watch app
+area: getting-started
+summary: Talk to The Machine, handle your top to-dos, and record meeting notes from a Wear OS watch.
+covers: wear-os
+code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
+order: 3
+keywords: wear os, watch, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
+---
+The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
+
+The watch never holds your Machine's address, cookies or credentials. Every request goes from the watch to the phone app over Google's Wearable Data Layer, and the phone talks to your Machine.
+
+## Set it up
+
+1. Install The Machine on your Android phone from Google Play and sign in.
+2. Open Google Play on your Wear OS watch and install The Machine under Apps on your phone.
+3. Open The Machine on the watch once. Its to-dos arrive from your phone by themselves.
+4. Optional: add the **Talk** tile, the **To-dos** tile, and the **To-dos** watch face complication.
+
+## Talk live on your wrist
+
+Tap **Talk** on the main screen or the **Talk** tile, or set The Machine as your watch's long-press digital assistant app, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
+
+When another app opens The Machine, Talk waits for your tap on **Talk**.
+
+Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; sidebar Talk lasts up to 30 minutes, with a last-minute countdown).
+
+Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
+
+Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
+
+## To-dos on your wrist
+
+Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**. The **To-dos** tile shows the top 3 titles.
+
+Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
+
+To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when notifications arrive, after an action, and at most every 15 minutes while a watch is paired.
+
+## Record meeting notes
+
+Tap **Record meeting** on the watch (or on the **Talk** tile). The screen shows a reminder to tell the people in the meeting that recording is on. Recording starts only when you press **Start recording**.
+
+While recording, the watch shows a live timer, a **Stop** button, and an ongoing indicator on the watch face, up to 2 hours.
+
+Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps (only when exactly one does), and writes meeting notes and follow-up to-dos. Without a single overlapping meeting, the notes are saved as your own.
+
+Audio is deleted from both the watch and the phone as soon as your Machine confirms it received each clip. Nothing goes to third parties outside your Machine's own configured AI provider.
+
+## When your phone is away
+
+Without your phone nearby, the watch shows **Phone not connected**. Live **Talk** requires the phone and will not start until it reconnects. Actions like **Mark done**, **Snooze**, and recorded meeting clips stay queued privately on the watch and send automatically once your phone reconnects. If your Machine can't be reached, they stay queued and try again.
+
+A recording waiting to send is never deleted by itself. **Record meeting** lists it with **Send now** and **Discard**.
+
+Everything waiting belongs to the Machine your phone was signed in to when you made it. If your phone is now signed in to another Machine, the watch drops it and says so, instead of sending it there.

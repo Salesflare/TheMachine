@@ -835,3 +835,98 @@ class AndroidStrings(unittest.TestCase):
                 for name in needed:
                     self.assertTrue((own.get(name) or '').strip(), name)
                     self.assertNotEqual(own[name], english[name], name)  # translated, not a copy
+
+
+class WearOsCompanionTest(unittest.TestCase):
+    """Wear OS companion module (mobile/android/wear) and phone Data Layer bridge: shared applicationId, zero
+    credentials on the watch, no Send/Do it on the wrist, explicit recording consent, immediate audio deletion upon
+    Machine confirmation, no watch-side polling, and full translations across all 10 phone languages."""
+    WEAR = MOBILE / 'android/wear'
+    APP_SRC = MOBILE / 'android/app/src/main/java/computer/themachine/app'
+    WEAR_SRC = WEAR / 'src/main/java/computer/themachine/app/wear'
+
+    def test_wear_module_packaging_privacy_and_security_invariants(self):
+        gradle = (self.WEAR / 'build.gradle').read_text()
+        self.assertIn('applicationId "computer.themachine.app"', gradle)
+        self.assertIn('minSdk = 33', gradle)
+        self.assertIn('include \':wear\'', (MOBILE / 'android/settings.gradle').read_text())
+
+        manifest = (self.WEAR / 'src/main/AndroidManifest.xml').read_text()
+        self.assertIn('android.hardware.type.watch', manifest)
+        self.assertIn('com.google.android.wearable.standalone', manifest)
+        self.assertIn('android:value="false"', manifest)
+        self.assertIn('android:allowBackup="false"', manifest)
+        self.assertIn('android:networkSecurityConfig="@xml/network_security_config"', manifest)
+        self.assertIn('cleartextTrafficPermitted="false"', (self.WEAR / 'src/main/res/xml/network_security_config.xml').read_text())
+        self.assertIn('android:foregroundServiceType="microphone"', manifest)
+        self.assertIn('android:name=".WearTalkService"', manifest)
+        self.assertIn('android.intent.action.ASSIST', manifest)
+        self.assertIn('android.intent.action.VOICE_COMMAND', manifest)
+        self.assertIn('UPDATE_PERIOD_SECONDS', manifest)
+
+        # Watch never talks to the Machine directly or holds credentials; neither side logs user content or audio
+        for path in sorted(self.WEAR_SRC.glob('*.kt')):
+            text = path.read_text()
+            self.assertNotRegex(text, r'CookieManager|HttpURLConnection|api/action|api/session|X-CSRF-Token', path.name)
+            self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', path.name)
+        for name in ('WearBridgeLogic.kt', 'WearBridgeService.kt', 'WearMachineClient.kt', 'WearAudioStore.kt',
+                     'WearSync.kt', 'WearSyncJob.kt', 'WearTalkProtocol.kt', 'WearTalkSessionLogic.kt', 'WearTalkHost.kt'):
+            text = (self.APP_SRC / name).read_text()
+            self.assertNotRegex(text, r'\bLog\.|printStackTrace|System\.(out|err)', name)
+
+        # Phone WearTalkHost pins MachineWearTalk to the saved Machine origin, denies phone mic/camera, blocks off-origin navigation
+        host = (self.APP_SRC / 'WearTalkHost.kt').read_text()
+        self.assertIn('request.deny()', host)
+        self.assertIn('"MachineWearTalk"', host)
+        self.assertIn('originOf(sourceOrigin.toString()) != origin', host)
+        self.assertIn('!isMainFrame', host)
+
+        # Watch Talk mic opens strictly while Live and unmuted, and never stores Talk audio on disk
+        self.assertIn('state is LiveTalkUiState.Live && !state.muted', (self.WEAR_SRC / 'LiveTalkState.kt').read_text())
+        talk_svc = (self.WEAR_SRC / 'WearTalkService.kt').read_text()
+        self.assertNotIn('FileOutputStream', talk_svc)
+        self.assertNotIn('writeBytes', talk_svc)
+
+        # Another app launching the exported activity never starts Talk without the owner's tap
+        self.assertIn('!openExisting && trustedStart(intent)', (self.WEAR_SRC / 'MainActivity.kt').read_text())
+        self.assertIn('MainActivity.EXTRA_LAUNCH_KEY', (self.WEAR_SRC / 'TalkTileService.kt').read_text())
+
+        # Watch direct buttons only allow Mark done and Snooze (sending happens only through Talk's readback + yes + Undo)
+        self.assertIn('setOf(ACTION_DONE, ACTION_SNOOZE)', (self.WEAR_SRC / 'WatchProtocol.kt').read_text())
+        self.assertIn('setOf("done", "snooze")', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
+
+        # Zero watch polling in Tiles; audio deleted immediately on Machine confirmation
+        self.assertIn('.setFreshnessIntervalMillis(0L)', (self.WEAR_SRC / 'TalkTileService.kt').read_text())
+        self.assertIn('.setFreshnessIntervalMillis(0L)', (self.WEAR_SRC / 'TodosTileService.kt').read_text())
+        self.assertIn('File(sessionDir(context, sessionId), "$seq.wav").delete()', (self.WEAR_SRC / 'WatchStore.kt').read_text())
+        self.assertIn('audio.deleteChunk(sessionId, seq)', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
+
+        # Explicit consent line and offline line present in Wear English strings
+        en_strings = (self.WEAR / 'src/main/res/values/strings.xml').read_text()
+        self.assertIn("Tell the people in the meeting you\\'re recording.", en_strings)
+        self.assertIn('>Phone not connected<', en_strings)
+
+    def test_every_phone_language_has_every_wear_string_translated(self):
+        import xml.etree.ElementTree as ET
+        app_res = MOBILE / 'android/app/src/main/res'
+        wear_res = self.WEAR / 'src/main/res'
+        phone_langs = sorted(p.name for p in app_res.glob('values-*') if (p / 'strings.xml').exists())
+        wear_langs = sorted(p.name for p in wear_res.glob('values-*') if (p / 'strings.xml').exists())
+        self.assertEqual(wear_langs, phone_langs)
+
+        def parse(folder):
+            return {e.get('name'): (e.text or '') for e in ET.parse(wear_res / folder / 'strings.xml').getroot().iter('string')}
+
+        english = parse('values')
+        self.assertGreaterEqual(len(english), 35)
+        allow_same = {'app_name', 'talk_live_label', 'record_max_label'}
+        for folder in wear_langs:
+            with self.subTest(folder=folder):
+                own = parse(folder)
+                self.assertEqual(set(own), set(english), f'{folder}: key mismatch')
+                for key, en_val in english.items():
+                    val = own[key].strip()
+                    self.assertTrue(val, f'{folder}:{key} is empty')
+                    self.assertNotIn('\u2014', val, f'{folder}:{key} has an em dash')
+                    if key not in allow_same:
+                        self.assertNotEqual(val, en_val.strip(), f'{folder}:{key} not translated')

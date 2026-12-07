@@ -44,7 +44,7 @@ async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
   await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}
  x.watching=false}
 function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$('#talk-view .talk-foot'):document.querySelector('.chat-compose');
- if(!box&&!v.main){talkEnd();return}
+ if(!box&&!v.main&&!v.wear){talkEnd();return}
  let host=box,bar=box?.querySelector(':scope>.talk');
  if(!box){host=$('#talk-dock');if(!host){host=document.createElement('div');host.id='talk-dock';document.body.append(host)}bar=host.querySelector('.talk')}
  document.querySelectorAll('.talk').forEach(x=>{if(x!==bar&&!x.closest('#settings'))x.remove()});if(box)$('#talk-dock')?.remove();
@@ -54,7 +54,7 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
  if(bar.dataset.k!==key){bar.dataset.k=key;
   setHTML(bar,v.state==='error'?html`<div class="talk-bar talk-err" role="alert"><span class="grow">${v.error}</span>${v.settings?SETTINGS_BTN('talk-end'):''}<button type="button" class="talk-end" data-talk-close>${t('Close')}</button></div>`
    :html`<div class="talk-bar" role="status"><span class="talk-live"><i class="talk-dot${v.state==='live'?'':html` wait`}" aria-hidden="true"></i><strong>${t(v.state==='live'?'Live':'Connecting…')}</strong><span class="talk-time"></span></span><span class="talk-hint"></span><button type="button" class="talk-mute" data-talk-mute aria-pressed="${v.muted}"${v.state==='live'?'':html` disabled`}>${t(v.muted?'Unmute':'Mute')}</button><button type="button" class="talk-end" data-talk-end>${t('End (a button)')}</button></div>${v.per_use?html`<small class="talk-cost">${t('OpenAI charges your API key per minute of talk.')}</small>`:''}`)}
- if(v.state==='error')return;
+ if(v.state==='error'){v.wear?.sync?.(v);return}
  const left=v.limit-v.secs,near=v.state==='live'&&left<=v.limit-v.warn;
  bar.querySelector('.talk-time').textContent=near?t('{} left',micClock(Math.max(0,Math.ceil(left)))):v.state==='live'?micClock(v.secs):'';
  bar.querySelector('.talk-hint').textContent=v.muted?t('Muted'):v.state==='live'&&talkAsking(v)?t('Say yes to send it.'):'';
@@ -69,8 +69,8 @@ function talkPaint(){const v=talk;if(!v)return;const box=v.main&&talkViewOn()?$(
    :kind==='failed'?html`<span class="talk-sending failed" role="alert">${t('Didn’t go out.')}</span>`:kind==='undone'?html`<span class="talk-sending" role="status">${t('Canceled. It won’t be sent.')}</span>`:'')}
  if(kind==='undo'){const c=u.querySelector('.talk-sending'),text=talkSendingText(x,wait);if(c.textContent!==text)c.textContent=text}
  u.hidden=!kind;
- bar.querySelector('.talk-live').classList.toggle('near',near)}
-function talkFail(v,msg){if(talk!==v)return;talkClose(v);v.state='error';v.error=msg;talk=v;talkPaint()}
+ bar.querySelector('.talk-live').classList.toggle('near',near);v.wear?.sync?.(v,kind,wait)}
+function talkFail(v,msg){if(talk!==v)return;v.state='error';v.error=msg;talkClose(v,1);talk=v;talkPaint()}
 // A record the voice opened (open_record): a small card in the transcript, opening its own page or the meeting
 const TALK_KIND={person:'Person',organization:'Organization',project:'Project',meeting:'Meeting',message:'Message',promise:'Promise'};
 function talkRecordHtml(c){const title=(c.title||''),go=c.node?html`<a href="${graphHash(c.node)}">${title}</a>`:c.promise?html`<a href="${promiseHref({id:c.promise})}">${title}</a>`

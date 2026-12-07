@@ -1,15 +1,15 @@
 // Talk live's session (todos-chat-talk.js has the rest: its button, its view and its bar), which loads when first
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
-async function talkStart(main,first=null){const s=main?null:chatOpen();if(talk||!main&&!s||main&&!talkOk())return;talkToastClear();micCancel();
- const v=talk={main:!!main,sid:s?.id||null,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
- try{await lazyPart('voice');v.stream=await micStream(()=>talk!==v)}
+async function talkStart(main,first=null,wear=null){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
+ const v=talk={main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
+ try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
- try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:s.id}),languages:[...(navigator.languages||[])].slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+ try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:s.id}),languages:[...(wear?.langs||navigator.languages||[])].slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
   Object.assign(v,{id:r.id,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
-  if(v.main&&(first||chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
+  if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
   const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;document.body.append(v.audio);
-  pc.ontrack=e=>{v.audio.srcObject=e.streams[0];v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
+  pc.ontrack=e=>{v.audio.srcObject=e.streams[0];if(wear){v.audio.muted=true;wear.out(e.streams[0])}v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);
   pc.onconnectionstatechange=()=>{if(talk===v&&['failed','disconnected'].includes(pc.connectionState))talkLost(v)};
   v.stream.getAudioTracks()[0]?.addEventListener('ended',()=>talkLost(v));  // iPhone stops the mic when the app leaves the screen
   const dc=v.dc=pc.createDataChannel('oai-events');dc.onopen=()=>talkReady(v);dc.onmessage=e=>talkEvent(v,e.data);
@@ -17,12 +17,13 @@ async function talkStart(main,first=null){const s=main?null:chatOpen();if(talk||
   const a=await micPost('talk_offer',{id:v.id,sdp:offer.sdp});if(talk!==v)return;await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
  catch(err){if(err.offline)netSet(true,err.restarting);talkFail(v,err.offline&&!err.slow?t('Offline. Start it again when you’re back online.'):err.message||t('Talk live couldn’t start. Try again.'))}}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
-function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();talkWake(v);talkMedia(v);
- v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}}}));
- v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',include:['item.input_audio_transcription.logprobs']}}));
- if(v.transcriptionNext)v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',audio:{input:{transcription:v.transcriptionNext}}}}));  // the newer model with every language pinned; refused, the one above stays  // how sure the transcript is (talkNoise); alone, so a refusal changes nothing else
+function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();if(!v.wear){talkWake(v);talkMedia(v)}
+ const s=m=>v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',...m}}));
+ s({instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}});
+ s({include:['item.input_audio_transcription.logprobs']});
+ if(v.transcriptionNext)s({audio:{input:{transcription:v.transcriptionNext}}});  // the newer model with every language pinned; refused, the one above stays  // how sure the transcript is (talkNoise); alone, so a refusal changes nothing else
  v.tick=setInterval(()=>talkTick(v),250);talkPaint()}
-function talkTick(v){if(talk!==v)return;if(!v.main&&chatOpen()?.id!==v.sid){talkEnd();return}
+function talkTick(v){if(talk!==v)return;if(!v.main&&!v.wear&&chatOpen()?.id!==v.sid){talkEnd();return}
  if(talkDue(v))return;
  if(v.relay&&!chat?.active&&Date.now()-v.relay.at>20000)talkTurnDone();  // a turn that ended between two looks
  if(v.main)talkNew(v);
@@ -36,7 +37,7 @@ function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;v.secs
  if(flush)talkTellNext(v);return false}
 // The connection or the microphone went away. In the background (a phone's lock screen, an iPhone leaving the app)
 // it ends cleanly and says so, with Start again; on screen it shows the error.
-function talkLost(v){if(talk!==v||v.closed)return;if(document.hidden||v.hiddenAt){talkEnd();toast(t('Talk stopped while in the background.'))}
+function talkLost(v){if(talk!==v||v.closed)return;if(!v.wear&&(document.hidden||v.hiddenAt)){talkEnd();toast(t('Talk stopped while in the background.'))}
  else talkFail(v,t('Talk live lost its connection. Start it again to go on.'))}
 // Keeps going in the background: the screen stays on while it is live (Wake Lock, taken again when the page shows),
 // and the lock screen or notification shows it with Mute and End (Media Session). Where a browser has neither,
@@ -64,6 +65,7 @@ document.addEventListener('visibilitychange',()=>{const v=talk;if(!v)return;
 // Talk works on the to-do on screen: the one the voice opens, or the one the owner opens. A send question about another is dropped.
 function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
  if(v.main){talkLog.push({about:id,title:String(state.suggestions?.find(x=>x.id===id)?.title||'').slice(0,200)});talkViewPaint()}
+ v.wear?.sync?.(v);
  return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{})}
 // Every open to-do, in the order the dashboard shows them, each with its state in plain words (talk_live.STATES; one that
 // looks done sits in Done and isn't here):
@@ -198,6 +200,7 @@ function talkNew(v){if(!v.dc||v.state!=='live')return;for(const [s,l] of talkTod
 // What the voice says is kept once its response is done, unless the owner talked over it (OpenAI stops it): a cut-off start
 // ("The chat is on…") never lands in the chat.
 async function talkEvent(v,data){if(talk!==v)return;let e;try{e=JSON.parse(data)}catch{return}
+ v.wear?.ev?.(e.type);
  if(e.type==='input_audio_buffer.speech_started')v.speaking=true;
  else if(e.type==='input_audio_buffer.speech_stopped'){v.speaking=false;setTimeout(()=>talkTellNext(v),1200)}
  else if(e.type==='input_audio_buffer.committed'){v.lastItem=e.item_id;if(e.item_id)v.pending.add(e.item_id)}
@@ -321,7 +324,7 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // The voice reads the whole draft out, so the screen isn't needed (a phone in a pocket, another page). When this
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
-async function talkAskSend(v,args={}){const b=args.ids?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
+async function talkAskSend(v,args={}){const b=args.ids||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
  try{const r=await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...(args.read?{read:true}:{})});
   if(r.question){v.asked=r.revision||'all';v.askedAt=Date.now();talkEager(v,true)}return r}
  catch(err){return {error:err.message}}}

@@ -226,6 +226,7 @@ public class MachineShellPlugin extends Plugin {
                 break;
             case "signedOut": // Sign out in the app (www/inject.js): this phone's pairing, its slug and the owner's yes go
                 PhoneUpload.unlink(getContext());
+                WearSync.onSignedOut(getContext());
                 answer(reply, id, "ok", null);
                 break;
             case "notesToken": // the token the signed-in dashboard got for this phone (phone_notifications_register)
@@ -1033,6 +1034,7 @@ public class MachineShellPlugin extends Plugin {
             }
             prefs().edit().remove("machine").apply();
             PhoneUpload.unlink(getContext()); // the owner's yes was for that Machine and sign-in: asked again next time
+            WearSync.onSignedOut(getContext());
             call.resolve();
         });
     }
@@ -1355,6 +1357,7 @@ public class MachineShellPlugin extends Plugin {
             pendingPlace = null;
         }
         PhoneUpload.opened(getContext()); // signed in on the dashboard: uploads held for a sign-in go now
+        WearSync.onOpened(getContext());
         try {
             JSONObject payload = new JSONObject();
             payload.put("base", saved);

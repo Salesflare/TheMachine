@@ -1373,7 +1373,7 @@ def make_handler(app):
                 if not isinstance(request, dict):
                     raise UnreadableRequest()
                 if ((upload and request.get('action') not in UPLOAD_ACTIONS) or (chat_file and request.get('action') != 'chat_upload')
-                        or (voice and request.get('action') != 'voice_transcribe')):
+                        or (voice and request.get('action') not in ('voice_transcribe', 'wear_meeting_chunk'))):
                     raise ValueError('Invalid request size')
                 if isinstance(request, dict) and re.fullmatch(r'[a-z0-9_]{1,60}', str(request.get('action'))):
                     self.action_name = request['action']  # the slow-request log names the action, never its arguments

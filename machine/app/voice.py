@@ -98,32 +98,34 @@ class VoiceApp:
         frames, seconds = voice_input.pcm(data)
         if not prefs['language'] and args.get('language') in voice_input.LANGUAGES:   # a later part: the language heard first
             prefs = {**prefs, 'language': args['language']}
+        heard, engine = self.voice_transcribe(frames, seconds, prefs)
+        if heard is None:
+            return {'pending': True, 'voice': self.voice_view(prefs)}
+        LOG.info('voice clip seconds=%.0f engine=%s part=%s took=%.1f', seconds, engine, bool(args.get('part')), time.monotonic() - began)
+        return {'text': voice_input.clean(heard['text']), 'language': heard.get('language')}
+
+    def voice_transcribe(self, frames, seconds, prefs):
+        """(heard, engine) for one clip with the engine Voice input picks (OpenAI, else this Machine's own), or (None,
+        None) while this Machine's own isn't ready yet (it starts getting ready). Also the watch's meeting clips (wear.py)."""
         openai = self.voice_openai(True, wait=self.voice_openai() is None, owner=True) if prefs['engine'] == 'auto' else self.voice_openai()
         engine = voice_input.engine_for(prefs, openai)
         local_ready = self.dictation.ready(prefs['model'])
         if engine == 'openai':
             try:
                 try:
-                    heard = self.dictation_openai.transcribe(frames, prefs['language'], timeout=30 + seconds)
+                    return self.dictation_openai.transcribe(frames, prefs['language'], timeout=30 + seconds), 'openai'
                 except ValueError:   # it couldn't start or answer: the CLI, which also says why
-                    heard = voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language'])
-                engine = 'openai'
+                    return voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language']), 'openai'
             except ValueError:
                 if prefs['engine'] == 'auto':   # OpenAI refused (a sign-in without audio access): Automatic leaves it for an hour
                     self._voice_openai = (time.monotonic() + 3600, False)
                 if not local_ready:
                     raise
-                heard, engine = None, 'local'
-        else:
-            heard = None
-        if heard is None:
-            try:
-                heard, engine = self.dictation.transcribe(frames, prefs['model'], prefs['language'], voice_input.timeout_for(seconds)), 'local'
-            except voice_input.NotReady:
-                self.dictation.prepare(prefs['model'])
-                return {'pending': True, 'voice': self.voice_view(prefs)}
-        LOG.info('voice clip seconds=%.0f engine=%s part=%s took=%.1f', seconds, engine, bool(args.get('part')), time.monotonic() - began)
-        return {'text': voice_input.clean(heard['text']), 'language': heard.get('language')}
+        try:
+            return self.dictation.transcribe(frames, prefs['model'], prefs['language'], voice_input.timeout_for(seconds)), 'local'
+        except voice_input.NotReady:
+            self.dictation.prepare(prefs['model'])
+            return None, None
 
     def voice_actions_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

@@ -40,6 +40,7 @@ dependencies {
     implementation "androidx.browser:browser:1.8.0"
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"  // a push token asked for in the Machine's page
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"  // Wear OS companion (WearBridgeService)
     implementation "androidx.appfunctions:appfunctions:$appFunctionsVersion"  // Gemini on Android 16+ (MachineFunctions.kt)
     ksp "androidx.appfunctions:appfunctions-compiler:$appFunctionsVersion"
     testImplementation "junit:junit:$junitVersion"

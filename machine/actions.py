@@ -299,6 +299,13 @@ SIRI_ACTIONS = {
     'siri_todos',
 }
 OWNER_ACTIONS |= SIRI_ACTIONS
+# Wear OS companion app (machine/app/wear.py): through the owner's phone app, under the owner's sign-in.
+WEAR_ACTIONS = {
+    'wear_meeting_chunk',
+    'wear_meeting_finish',
+    'wear_todos',
+}
+OWNER_ACTIONS |= WEAR_ACTIONS
 # Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
@@ -521,6 +528,7 @@ DASHBOARD_ACTIONS = frozenset({
     *SUPPORT_ACTIONS,
     *TALK_ACTIONS,
     *VOICE_ACTIONS,
+    *WEAR_ACTIONS,
     'ai_training_done',
     'app_push_register',
     'app_push_unregister',
@@ -663,4 +671,5 @@ UPLOAD_ACTIONS = {
     'skill_import_report',
     'skill_import_upload',
     'skills_found',
+    'wear_meeting_finish',
 }

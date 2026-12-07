@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Minimal monochrome mark of The Machine for watch face complications and notifications -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.25,2.5h1.5v2.2h-1.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5m-1.4,0a1.4,1.4 0,1 1,2.8 0a1.4,1.4 0,1 1,-2.8 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,5.5h11A3.5,3.5 0,0 1,21 9v7a3.5,3.5 0,0 1,-3.5 3.5h-11A3.5,3.5 0,0 1,3 16V9A3.5,3.5 0,0 1,6.5 5.5zM6.5,7.3A1.7,1.7 0,0 0,4.8 9v7a1.7,1.7 0,0 0,1.7 1.7h11a1.7,1.7 0,0 0,1.7 -1.7V9a1.7,1.7 0,0 0,-1.7 -1.7h-11z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.2,11.6m-1.35,0a1.35,1.35 0,1 1,2.7 0a1.35,1.35 0,1 1,-2.7 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14.8,11.6m-1.35,0a1.35,1.35 0,1 1,2.7 0a1.35,1.35 0,1 1,-2.7 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.2,15h5.6a0.8,0.8 0,0 1,0 1.6h-5.6a0.8,0.8 0,0 1,0 -1.6z" />
+</vector>

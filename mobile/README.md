@@ -274,6 +274,48 @@ The Machine keeps each call once (its id is the phone, the call id and its time)
 backed by https://themachine.computer/crm. Data safety adds "Calls and messages: Call logs" (collected, optional, App
 functionality). READ_SMS has no CRM exception, and texts already come in through their notifications.
 
+## Wear OS
+
+`android/wear/`: companion app for Wear OS 4+ (`minSdk = 33`), sharing `applicationId "computer.themachine.app"`
+with the phone app so Play distributes them together with no separate sign-in or pairing. The watch talks only to the
+phone over Google's Wearable Data Layer (`MessageClient`, `DataClient`, `ChannelClient`, `CapabilityClient`), never to
+the Machine directly and never holding Machine credentials.
+
+- **Phone bridge** (`WearBridgeService.kt`, `WearBridgeLogic.kt`, `WearMachineClient.kt`, `WearAudioStore.kt`,
+  `WearSync.kt`, `WearSyncJob.kt`, `WearTalkProtocol.kt`, `WearTalkSessionLogic.kt`, `WearTalkHost.kt`,
+  `assets/wear-talk-bridge.js`): handles full-duplex live Talk over `ChannelClient` (`/machine/wear/talk/audio/<session>`)
+  by hosting the dashboard's real `talkStart` WebRTC session inside a dedicated offscreen WebView strictly pinned to the
+  saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz mono PCM16 20 ms frames over Web Audio
+  and `MachineWearTalk` `ArrayBuffer` messages, reusing the Machine's exact `talk_live.py` confirmation/readback/Undo
+  rules without adding any new send path); also handles `/machine/wear/decide` (`done` and `snooze` only, using
+  `NotificationActions.decide`; acks say done, refused or transient so the watch keeps transient ones under the same
+  decision id), `/machine/wear/refresh` (`wear_todos`), and chunked meeting audio streams
+  (`/machine/wear/meeting/chunk/<pairing>/<session>/<seq>` -> `wear_meeting_chunk`, then `wear_meeting_finish`;
+  `/machine/wear/meeting/discard`). Every queued item carries the pairing (a hash of the saved Machine URL) it was made
+  for; the phone drops items for another Machine and tells the watch, which shows a short note. Pushes `/machine/todos` via `DataClient` on FCM wakeups, notification actions, watch actions,
+  Talk session end, and at most every 15 minutes via `WearSyncJob` while a watch is paired.
+- **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
+  Horologist (`WearScreens.kt`), `WearTalkService` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
+  `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
+  `TodoDetailScreen`; foreground `microphone` service + `OngoingActivity` with Mute/End and stopwatch; 16 kHz mono PCM16
+  20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;
+  automatic routing to connected Bluetooth earbuds or watch speaker; mic open strictly while Live and unmuted; zero audio
+  stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
+  `TodoCountComplicationService` (count of "For you" to-dos), `MeetingRecorderService` (explicit press after the
+  consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
+  hard 2-hour cap, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
+  deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
+  The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
+  the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`). Each meeting WAV chunk
+  is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
+- **Machine side** (`machine/app/wear.py`): owner-only `wear_todos`, `wear_meeting_chunk` (transcribes with voice
+  input's own engine choice, `VoiceApp.voice_transcribe`, and discards audio immediately), and `wear_meeting_finish`
+  (matches to a calendar meeting only when exactly one overlaps the recording, via
+  `meeting_notes.match(overlap_only=True)`, else saves them as the owner's own notes; saves the verbatim transcript via `Store.save_meeting_notes`, and runs `meeting_writer`).
+- **Strings**: all strings in `android/wear/src/main/res/values/strings.xml` are translated across the same 10
+  languages as `:app` (`values-de`, `values-es`, `values-fr`, `values-it`, `values-ja`, `values-ko`, `values-nl`,
+  `values-pt-rBR`, `values-ru`, `values-zh-rCN`), checked by `tests/test_mobile_shell.py`.
+
 ## Building
 
 ```
@@ -283,8 +325,9 @@ npm test
 npm run sync      # the Capacitor CLI, pinned, through npx
 ```
 
-**Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew assembleDebug`. The Java and
-Kotlin unit tests (`android/app/src/test`) run with `./gradlew testDebugUnitTest`. CI has no Android SDK: it runs only
+**Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`.
+The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`) run with
+`./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest`. CI has no Android SDK: it runs only
 the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.

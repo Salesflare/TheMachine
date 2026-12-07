@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#131518</color>
+    <color name="wear_bg">#131518</color>
+    <color name="wear_surface">#1E2226</color>
+    <color name="wear_primary">#BCCBA8</color>
+    <color name="wear_on_primary">#131518</color>
+    <color name="wear_on_surface">#EEF1EC</color>
+    <color name="wear_on_surface_dim">#A5AEA7</color>
+    <color name="wear_record_red">#E06C65</color>
+</resources>

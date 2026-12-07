@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The watch talks only to the paired phone over the Wearable Data Layer and opens no network connections itself; should
+     one ever be added, it is https only, trusting the system's certificate authorities, never ones a user added. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
