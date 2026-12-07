@@ -204,9 +204,14 @@ class ShredTest(unittest.TestCase):
     def test_a_file_is_overwritten_before_it_goes(self):
         path = self.dir / 'photo'
         path.write_bytes(b'private bytes')
-        with open(path, 'rb') as still_open:
+        seen, unlink = [], os.unlink
+
+        def look_then_unlink(name):  # what the file holds as it goes: Windows can't unlink a file the test holds open
+            seen.append(Path(name).read_bytes())
+            unlink(name)
+        with mock.patch('portable.os.unlink', look_then_unlink):
             portable.shred(path)
-            self.assertEqual(still_open.read(), b'\0' * len(b'private bytes'))
+        self.assertEqual(seen, [b'\0' * len(b'private bytes')])
         self.assertFalse(path.exists())
 
     def test_a_file_with_another_link_is_only_unlinked(self):
