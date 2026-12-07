@@ -12,5 +12,6 @@ const fwChange=c=>html`<div class="dw-k">${fwKey(c)}</div>${'find' in c?(c.shown
 const fwText=c=>[fwKey(c),...'find' in c?(c.shown||[]).flatMap(x=>[t('Before')+': '+x.before,t('After')+': '+x.after]):c.add_slide?[c.body]
  :(c.shown||[]).map(x=>x.cell+': '+(x.before?x.before+' → ':'')+x.after),fwHow(c)].filter(Boolean).join('\n');
 const fileWriteText=a=>(a.changes||[]).map(fwText).join('\n\n');
-function fileWriteHtml(a){const cs=a.changes||[];
- return html`${cs.map((c,i)=>html`<div class="dw-ch">${cs.length>1?html`<div class="dw-n">${t('Change {} of {}',i+1,cs.length)}</div>`:''}${fwChange(c)}</div>`)}`}
+// One drive.file can't reach yet carries access (file_writes.access_link): Give access opens the picker, then Save.
+function fileWriteHtml(a){const cs=a.changes||[],go=a.state?.status!=='sent'&&a.access;
+ return html`${go?html`<p class="dw-p"><a href="${safeHref(go)}" target="_blank" rel="noreferrer">${t('Give access')}</a></p>`:''}${cs.map((c,i)=>html`<div class="dw-ch">${cs.length>1?html`<div class="dw-n">${t('Change {} of {}',i+1,cs.length)}</div>`:''}${fwChange(c)}</div>`)}`}

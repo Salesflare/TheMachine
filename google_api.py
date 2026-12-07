@@ -86,7 +86,7 @@ WRITE = {
     # revision, or a new doc uploaded as HTML that Drive converts
     'docs.documents.batchUpdate': ('POST', 'https://docs.googleapis.com/v1/documents/{documentId}:batchUpdate'),
     'drive.files.upload': ('POST', 'https://www.googleapis.com/upload/drive/v3/files'),
-    # An owner-approved edit to a linked Google Sheet or Slides file (file_writes.py), with spreadsheets or presentations:
+    # An owner-approved edit to a linked Google Sheet or Slides file (file_writes.py), with drive.file (a picked file):
     # a sheet's new tabs or rows, then its cells' values; a deck's text and new slides, pinned to the approved revision
     'sheets.spreadsheets.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate'),
     'sheets.spreadsheets.values.batchUpdate': ('POST', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchUpdate'),

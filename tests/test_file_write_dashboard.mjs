@@ -1,6 +1,6 @@
 // An edit to a linked Google Sheet or Slides file (file_writes.py) on its to-do: a sheet's cells before and after, new
 // rows and a new tab's cells, a slide's text before and after, a new slide; Review changes opens a dialog that confirms
-// that revision only. The Google Docs card offers Allow edits to Sheets and Slides once it reads them. Synthetic data, a
+// that revision only; one Google's drive.file can't reach yet shows Give access. Synthetic data, a
 // local fixture server, nothing written.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -13,7 +13,7 @@ const dashboard=await dashboardPage();
 const sheetId='1234567890abcdef',deckId='0011223344556677',doneId='8899aabbccddeeff';
 const SHEET='s'.repeat(44),DECK='p'.repeat(44);
 const sheet={kind:'doc_write',op:'edit',label:'Save changes',revision:'1234567890ab',account_id:'docs',provider:'google',file_kind:'sheets',file_id:SHEET,
-  doc_title:'Event budget',version:'v1',url:`https://docs.google.com/spreadsheets/d/${SHEET}/edit`,changes:[
+  doc_title:'Event budget',version:'v1',url:`https://docs.google.com/spreadsheets/d/${SHEET}/edit`,access:`https://cp.example/google/docs/pick?file=${SHEET}&kind=sheets`,changes:[
    {tab:'Budget',cells:'B2:B3',values:[['1350'],['300']],shown:[{cell:'B2',before:'1,200',after:'1350'}]},
    {tab:'Budget',append:[['Band','800']],row:6,last:['Food','300'],shown:[{cell:'A6',after:'Band'},{cell:'B6',after:'800'}]},
    {tab:'Budget',cells:'C7',values:[['=SUM(B2:B6)']],formulas:true,shown:[{cell:'C7',before:'',after:'=SUM(B2:B6)'}]}]};
@@ -26,7 +26,7 @@ const busy={...sheet,revision:'666666666666',state:{status:'sending'}},busyId='7
 const docs=(extra)=>({id:'docs',display_name:'Work docs',email:'owner@example.com',service:'docs',transport:'broker',boundary:'work',events:3,recent_events:3,
   last_success:new Date().toISOString(),docs_provider:'google',docs_linked_only:true,own_grant:true,docs_replies:false,docs_writes:['create','edit'],
   docs_files:['sheets','slides'],hosted_signin:'google_docs',...extra});
-let connectors=[docs({docs_files_signin:'google_docs_files_write'})];
+let connectors=[docs({})];
 const card=(id,title,a,extra={})=>({id,title,body:'Drafted the change.',status:'prepared',event_ids:[1],next_action:a,next_actions:[a],
   outcome:JSON.stringify({state:'needs_you',needs:'Check the change and save it'}),scope:'work',created_at:new Date().toISOString(),...extra});
 const state=()=>({suggestions:[card(sheetId,'Update the event budget',sheet),card(deckId,'Move the launch in the Q4 deck',deck),
@@ -45,7 +45,7 @@ const shots=process.env.SHOT_DIR;if(shots)await mkdir(shots,{recursive:true});
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height,scheme] of [[390,844,'light'],[1440,900,'dark'],[1440,900,'light'],[390,844,'dark']]){
+ for(const [width,height,scheme] of [[390,844,'light'],[1440,900,'dark'],[1440,700,'light'],[390,844,'dark']]){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();trackRequests(page);
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
@@ -57,8 +57,13 @@ try{
   await task.waitFor();
   const box=task.locator('.draft.doc-write');
   await box.locator('.fw-t').first().waitFor();  // drawn by its lazy part
+  await box.locator('.dw-p a').first().waitFor();
   assert.match(await box.locator('.dm').textContent(),/^Edit “Event budget” in Google Sheets · Open the file$/);
   assert.equal(await box.locator('.dm a').getAttribute('href'),sheet.url);
+  // drive.file can't reach it yet: Give access opens the control plane's picker for this file, in a new tab
+  const give=box.locator('.dw-p a',{hasText:'Give access'});
+  assert.equal(await give.getAttribute('href'),sheet.access);assert.equal(await give.getAttribute('target'),'_blank');
+  assert.equal(await give.getAttribute('rel'),'noreferrer');
   const first=box.locator('.fw-t').first();
   assert.deepEqual(await first.locator('thead th').allTextContents(),['Cell','Before','After']);
   assert.deepEqual(await first.locator('tbody tr').first().locator('th,td').allTextContents(),['B2','1,200','1350']);
@@ -92,6 +97,7 @@ try{
   // The deck: the slide's text before and after, marked; a new slide's title and body
   const slides=page.locator(`#task-${deckId}`),sbox=slides.locator('.draft.doc-write');
   assert.match(await sbox.locator('.dm').textContent(),/^Edit “Q4 deck” in Google Slides/);
+  assert.equal(await sbox.locator('a',{hasText:'Give access'}).count(),0);  // one it can reach already
   assert.equal(await sbox.locator('del').first().textContent(),'week 2');
   assert.equal(await sbox.locator('ins').first().textContent(),'week 3');
   const stext=await sbox.textContent();
@@ -112,20 +118,19 @@ try{
   const done=await page.locator(`#task-${doneId}`).evaluate(n=>n.textContent);
   assert.match(done,/Changes saved in the file( at \d\d:\d\d)?\./);
   assert.ok(!/\bYou (saved|changed|edited)/.test(done));
-  // The Google Docs card: reads them, then Allow edits to Sheets and Slides, a hosted sign-in of its own
+  // The Google Docs card: reads them; edits ask for no sign-in of their own (drive.file, Give access per file)
   await page.evaluate(()=>document.querySelector('nav [data-tab="health"]').click());
   await page.evaluate(()=>showHealthPane('other'));
   const conn=page.locator('[data-conn="docs"]');
   await conn.waitFor();if(await conn.locator('[data-conn-open]').getAttribute('aria-expanded')==='false')await conn.locator('[data-conn-open]').click();
   assert.ok((await conn.textContent()).includes('Reads linked Sheets and Slides.'));
-  const allow=conn.locator('button',{hasText:'Allow edits to Sheets and Slides'});
-  assert.equal(await allow.getAttribute('data-hosted-reconnect'),'google_docs_files_write');
+  assert.equal(await conn.locator('button',{hasText:'Allow edits'}).count(),0);
   if(shots)await conn.screenshot({path:`${shots}/docs-card-${name}.png`});
   connectors=[docs({docs_writes:['create','edit','sheets','slides']})];
   await page.evaluate(()=>refresh());await quiet(page);
   assert.ok((await conn.textContent()).includes('Reads and edits the Sheets and Slides your to-dos link to. Edits wait for your OK.'));
   assert.equal(await conn.locator('button',{hasText:'Allow edits'}).count(),0);
-  connectors=[docs({docs_files_signin:'google_docs_files_write'})];
+  connectors=[docs({})];
   await context.close();
  }
  assert.deepEqual(errors,[]);

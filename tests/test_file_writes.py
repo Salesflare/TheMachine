@@ -46,7 +46,7 @@ class Fake(t.GoogleFake):
         self.slides = [{'objectId': 'g1', 'pageElements': [{'objectId': 'e1', 'shape': self.text('Plan for Q4')},
                                                            {'objectId': 'e2', 'shape': self.text('Launch in week 2\nThen rest')}]},
                        {'objectId': 'g2', 'pageElements': [{'objectId': 'e3', 'table': {'tableRows': [{'tableCells': [self.text('Who'), self.text('week 2')]}]}}]}]
-        self.revision, self.writes, self.fail = 'rev-1', [], {}
+        self.revision, self.writes, self.fail, self.picked = 'rev-1', [], {}, set()
 
     @staticmethod
     def text(value):
@@ -73,6 +73,13 @@ class Fake(t.GoogleFake):
 
     def respond(self, request, data=None, timeout=None):
         url = urllib.parse.urlsplit(request.full_url)
+        if url.netloc == 'www.googleapis.com' and url.path in (f'/drive/v3/files/{SHEET}', f'/drive/v3/files/{DECK}'):
+            # drive.file reaches a file only once the owner picked it (Give access); Google says 404 before that
+            self.requests.append(('GET', url.path, dict(urllib.parse.parse_qsl(url.query))))
+            file_id = url.path.rsplit('/', 1)[1]
+            if file_id not in self.picked:
+                raise urllib.error.HTTPError(request.full_url, 404, 'no', {}, io.BytesIO(b'{"error":{"code":404}}'))
+            return t.Response(json.dumps({'id': file_id}).encode())
         if url.netloc not in ('sheets.googleapis.com', 'slides.googleapis.com'):
             return super().respond(request, data, timeout)
         method, path = request.get_method(), urllib.parse.unquote(url.path)
@@ -179,6 +186,9 @@ class Sheets(Base):
         self.assertIn(f.EDIT_SCOPE['sheets'], self.scopes())  # the write itself, never drive
         self.assertNotIn(docs.REPLY_SCOPE, self.scopes())
         self.assertEqual(w.link_of('docwrite:' + SHEET, 'google', 'sheets'), action['url'])
+        # a sign-in from before with spreadsheets: no access check, no Give access
+        self.assertNotIn('access', action)
+        self.assertFalse(any('/drive/v3/files/' in str(r[1]) for r in self.fake.requests))
 
     def test_a_formula_only_with_formulas_true_and_the_to_do_says_so(self):
         for changes, said in (([{'tab': 'Budget', 'cells': 'B5', 'values': [['=B4*2']]}], 'add formulas:true'),
@@ -255,14 +265,68 @@ class Sheets(Base):
                 self.draft(SHEET, changes)
             self.assertIn(said, str(caught.exception))
 
-    def test_without_allow_edits_it_stays_text_in_the_to_do(self):
+    def test_where_edits_are_off_it_stays_text_in_the_to_do(self):
         self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE, google_files.SCOPE['sheets']}
         with self.assertRaises(ValueError) as caught:
             self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [[1]]}])
-        self.assertIn('Allow edits to Sheets and Slides', str(caught.exception))
+        self.assertIn('not allowed for this Google Docs connection', str(caught.exception))
         self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit'})
-        self.fake.granted |= EDITS
+        # turned on by its account page: drive.file edits what the sign-in reads (sheets here, not slides)
+        self.config['docs_files_write_consent'] = ['google']
+        self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit', 'sheets'})
+        self.assertEqual(docs.writes_on(self.config, {**hosted.ACCOUNT, 'shared': True}, self.helpers), set())
+        self.fake.granted -= {docs.FILE_SCOPE}
+        self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'edit'})
+        # a sign-in from before with spreadsheets and presentations (or drive) edits both, also with the flag off
+        del self.config['docs_files_write_consent']
+        self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE, *EDITS}
         self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit', 'sheets', 'slides'})
+
+    def test_the_write_scope_keeps_old_grants_and_is_drive_file_otherwise(self):
+        self.assertEqual(f.write_scope('sheets', {f.EDIT_SCOPE['sheets'], f.DRIVE, f.FILE}), f.EDIT_SCOPE['sheets'])
+        self.assertEqual(f.write_scope('slides', {f.EDIT_SCOPE['sheets'], f.DRIVE}), f.DRIVE)
+        self.assertEqual(f.write_scope('slides', {f.FILE, google_files.SCOPE['slides']}), f.FILE)
+        self.assertEqual((f.FILE, f.DRIVE), (docs.FILE_SCOPE, docs.REPLY_SCOPE))
+        self.assertIsNone(f.access_link({}, 'sheets', SHEET))  # self-hosted: no picker page to go to
+        self.assertIsNone(f.access_link({'manage_url': 'http://cp.example/'}, 'sheets', SHEET))
+
+
+class DriveFile(Base):
+    """Sheets and Slides edits with drive.file (Google's verification refused spreadsheets and presentations): it reaches a
+    file only once the owner picked it on the control plane's Give access page."""
+
+    def setUp(self):
+        super().setUp()
+        self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE, *google_files.SCOPE.values()}
+        self.config['docs_files_write_consent'] = ['google']
+
+    def test_give_access_first_then_save_writes_with_drive_file(self):
+        action = self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [['1350']]}])
+        link = urllib.parse.urlsplit(action['access'])
+        self.assertEqual((link.scheme, link.netloc, link.path), ('https', 'cp.example', '/google/docs/pick'))
+        self.assertEqual(urllib.parse.parse_qs(link.query), {'file': [SHEET], 'kind': ['sheets'], 'email': [t.OWNER]})
+        check = next(r for r in self.fake.requests if r[1] == f'/drive/v3/files/{SHEET}')
+        self.assertEqual(check[2], {'fields': 'id', 'supportsAllDrives': 'true'})  # the id is in the path
+        transport = w.DocWriteTransport(self.config, docs, self.helpers)
+        with self.assertRaises(w.OwnerError) as caught:  # Save before Give access: nothing written, and how to go on
+            transport.preflight(action)
+        self.assertEqual(str(caught.exception), 'The Machine can’t open this file yet. Give access to it, then press Save again. '
+                                                'Nothing was changed.')
+        self.assertEqual(self.fake.writes, [])
+        self.fake.picked.add(SHEET)  # the owner picked it in the Google Picker
+        self.assertEqual(self.send(action), {'message_id': 'docwrite:' + SHEET})
+        self.assertEqual(self.fake.tabs['Budget']['cells'][(1, 1)], '1350')
+        self.assertIn(docs.FILE_SCOPE, self.scopes())
+        self.assertFalse(self.scopes() & (EDITS | {docs.REPLY_SCOPE}))  # never spreadsheets, presentations or drive
+        self.assertNotIn('access', self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [['1400']]}]))
+
+    def test_slides_the_same_way(self):
+        action = self.draft(DECK, [{'slide': 1, 'find': 'week 2', 'replace': 'week 3'}])
+        self.assertIn('kind=slides', action['access'])
+        self.fake.picked.add(DECK)
+        self.send(action)
+        self.assertEqual(self.fake.revision, 'rev-2')
+        self.assertFalse(self.scopes() & (EDITS | {docs.REPLY_SCOPE}))
 
 
 class TwoConnections(Base):
@@ -310,7 +374,7 @@ class TwoConnections(Base):
 
     def test_none_that_may_edit_is_still_the_honest_refusal(self):
         self.may['acme-docs-b'] = {'create', 'edit'}
-        with self.assertRaisesRegex(ValueError, 'Allow edits to Sheets and Slides'):
+        with self.assertRaisesRegex(ValueError, 'not allowed for this Google Docs connection'):
             self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [['1']]}])
 
 
@@ -390,7 +454,7 @@ class Linked(unittest.TestCase):
 
 
 class Card(Base):
-    def test_allow_edits_comes_after_reads_and_only_where_offered(self):
+    def test_edits_ask_for_no_sign_in_of_their_own(self):
         import machine.main as machine_main
         app = object.__new__(machine_main.App)
         app.config, app.store = self.config, machine_main.Store(self.config['database'])
@@ -403,15 +467,14 @@ class Card(Base):
             docs.refresh(app.store, self.config, account, self.helpers)
             return app.status_connectors()[0]
         both = (google_files.SCOPE['sheets'], google_files.SCOPE['slides'])
-        self.assertIsNone(card(both).get('docs_files_signin'))  # edits not offered: nothing asks for them
+        found = card(both)
+        self.assertEqual((found.get('docs_files_signin'), sorted(found['docs_writes'])), (None, ['create', 'edit']))  # edits off
         self.config['docs_files_write_consent'] = ['google']
         self.assertEqual(card([google_files.SCOPE['sheets']])['docs_files_signin'], 'google_docs_files')  # reads first
-        self.assertEqual(card(both)['docs_files_signin'], 'google_docs_files_write')
-        found = card(EDITS)
+        found = card(both)  # drive.file: no Allow edits button, nothing more asked of Google
         self.assertEqual((found.get('docs_files_signin'), sorted(found['docs_writes'])), (None, ['create', 'edit', 'sheets', 'slides']))
-        self.config['accounts'][0] = account = {**account, 'actions': False}
-        self.assertIsNone(card(both).get('docs_files_signin'))  # Can do things off: no edits to ask for
-        self.assertIn('google_docs_files_write', machine_sources_connectors.HOSTED_SIGNINS)
+        found = card(EDITS)  # a sign-in from before
+        self.assertEqual((found.get('docs_files_signin'), sorted(found['docs_writes'])), (None, ['create', 'edit', 'sheets', 'slides']))
 
 
 if __name__ == '__main__':

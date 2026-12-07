@@ -182,8 +182,8 @@ def docs_files_offered(config, account):
 
 
 def docs_files_write_offered(config, account):
-    """Where Allow edits to Sheets and Slides signs in (spreadsheets and presentations, file_writes.py): the same
-    sign-in as Allow Sheets and Slides, once its account page offers it (`docs_files_write_consent`). Only when pressed."""
+    """Where Sheets and Slides edits are on (file_writes.can_write, with drive.file): the same sign-in as Allow Sheets
+    and Slides, once its account page turns them on (`docs_files_write_consent`). No consent of its own."""
     consent = (config or {}).get('docs_files_write_consent')
     return isinstance(consent, list) and 'google' in consent and docs_files_offered({**config, 'docs_files_consent': ['google']}, account)
 
@@ -344,8 +344,8 @@ def doc_write_prompt(config):
                "({kind:'doc_write',op:'create',account_id:<the Obsidian connection>,title,body} in Markdown) goes in the vault's "
                "folder The Machine. Both wait for the owner's OK, and The Machine desktop app writes them."
                if any(t['provider'] == 'obsidian' for t in found.values()) else '')
-            + ("\n- A Google Sheet or Slides file linked in this task's messages or the owner's chat is edited the same way, only with Allow edits to Sheets and "
-               "Slides on: {kind:'doc_write',op:'edit',file_id:<its id>,changes:[...]}. A sheet: {tab,cells:'B2' or 'B2:C3',values:[[...]]} "
+            + ("\n- A Google Sheet or Slides file linked in this task's messages or the owner's chat is edited the same way, where its "
+               "connection may edit it: {kind:'doc_write',op:'edit',file_id:<its id>,changes:[...]}. A sheet: {tab,cells:'B2' or 'B2:C3',values:[[...]]} "
                "(values only), {tab,append:[[...]]} (rows after its last row) or {add_tab,values?}. Values go in as text; add formulas:true "
                "to a change only when it holds a formula ('=...') and say so in the to-do. Slides: {slide:<number>,find,replace} (on that "
                "slide only) or {add_slide:<title>,body,at?}. Check it with assistant doc-draft --file <its id> like a doc."

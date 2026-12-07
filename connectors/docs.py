@@ -34,6 +34,7 @@ Writes, each only after the owner's OK on exactly that: drive.replies.create thr
 (next_actions.py), and a new doc or a pinned edit through Writer, for an approved doc_write (doc_writes.py). Writing docs
 needs Google's drive scope (the same one as replies; a new doc also works with drive.file), and Microsoft's
 Files.ReadWrite.All, which comes with connecting Microsoft OneDrive (Allow edits only for a connection from before).
+A linked Sheet or Slides file is edited with drive.file, once the owner gave access to it (file_writes.py).
 """
 import datetime as dt
 import hashlib
@@ -1023,10 +1024,12 @@ def writes_on(config, account, helpers):
             return {'create', 'edit'} if MS_WRITE_SCOPE in granted else set()
         granted = google_scopes(config, helpers, sign)
         # drive does both; documents edits a doc by its id, drive.file makes a new one (a Google Docs sign-in has these two);
-        # spreadsheets and presentations edit a linked Sheet or Slides file (Allow edits to Sheets and Slides, file_writes.py)
+        # a linked Sheet or Slides file is edited with drive.file where its account page turns that on (file_writes.can_write)
         import file_writes  # noqa: PLC0415
+        from machine.sources.connectors import docs_files_write_offered  # noqa: PLC0415
+        offered = docs_files_write_offered(config, account)
         return (({'create'} if granted & {REPLY_SCOPE, FILE_SCOPE} else set()) | ({'edit'} if granted & {REPLY_SCOPE, DOCS_SCOPE} else set())
-                | {kind for kind, scope in file_writes.EDIT_SCOPE.items() if granted & {REPLY_SCOPE, scope}})
+                | {kind for kind in file_writes.KINDS if file_writes.can_write(kind, granted, offered)})
     except Exception:  # noqa: BLE001 - unknown means off: the change stays text in the to-do
         return set()
 
@@ -1099,19 +1102,32 @@ class Writer:
 
     def file_call(self, kind, method, params, body=None, write=False):
         """A linked Google Sheet or Slides file (file_writes.py): a read with the narrowest scope that reads it, a write
-        with spreadsheets or presentations (or drive, when that is what the sign-in holds). Never through gog."""
+        with file_writes.write_scope (drive.file, or a wider scope a sign-in from before holds). Never through gog."""
         import file_writes  # noqa: PLC0415
         import google_files  # noqa: PLC0415
         if self.gog or self.provider != 'google':
             raise self.helpers.SourceError('docs_edit_unsupported')
         granted = self.granted()
         if write:
-            scope = file_writes.EDIT_SCOPE[kind] if file_writes.EDIT_SCOPE[kind] in granted or REPLY_SCOPE not in granted else REPLY_SCOPE
-            return self.source.call(method, params, scope=scope, write=True, body=body)
+            return self.source.call(method, params, scope=file_writes.write_scope(kind, granted), write=True, body=body)
         scope = google_files.scope_for(kind, granted)
         if not scope:
             raise self.helpers.SourceError('docs_files_not_granted')
         return google_files.Reader(self.source, kind, scope).call(method, params)
+
+    def file_opens(self, kind, file_id):
+        """Whether a write to this Sheet or Slides file can go through: always with a scope from before; with drive.file
+        only once the owner gave access to it (Give access, file_writes.access_link). Drive's 403 or 404: not yet."""
+        import file_writes  # noqa: PLC0415
+        if file_writes.write_scope(kind, self.granted()) != FILE_SCOPE:
+            return True
+        try:
+            self.source.call('drive.files.get', {'fileId': file_id, 'fields': 'id', 'supportsAllDrives': True}, scope=FILE_SCOPE)
+        except self.helpers.SourceError as error:
+            if error.status in (403, 404):
+                return False
+            raise
+        return True
 
     def update(self, file_id, requests, revision):
         return self.source.call('docs.documents.batchUpdate', {'documentId': file_id}, scope=self.docs_write_scope(), write=True,
