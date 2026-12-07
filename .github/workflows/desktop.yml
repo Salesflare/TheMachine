@@ -1072,7 +1072,7 @@ jobs:
           name: the-machine-desktop-arch
           path: arch
       # The skill that ships with the MCP connection, from the tag: the claude.ai zip and the ClawHub one (scripts/skill_package.py).
-      # And the browser extensions' Chrome and Edge zips (extension/package.py, extension/tasks/package.py), to load by hand until the stores list them
+      # And the browser extensions' Chrome and Edge zips (extension/package.py, extension/tasks/package.py), for checking: people install them from the Chrome Web Store
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -1108,4 +1108,4 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$RELEASE" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "The Machine desktop app $VERSION" \
-            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage, the .deb, and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extension for Chrome and Edge, to load unpacked until the stores list it: the-machine-browser-extension-<version>.zip (docs/help/browser.md), and the Tasks extension: the-machine-tasks-extension-<version>.zip (docs/help/tasks-extension.md)."
+            --notes "The desktop app of $RELEASE (desktop/README.md). Windows: the-machine-desktop-setup.exe, signed. Mac: the-machine-desktop-mac.zip, signed and notarized. Linux: the AppImage, the .deb, and PKGBUILD for Arch. The skill for Claude: the-machine-skill.zip; for ClawHub: the-machine-clawhub.zip. The newest is always at releases/latest/download/ with the same file names. The browser extensions install from the Chrome Web Store (docs/help/browser.md, docs/help/tasks-extension.md); their zips here are for checking: the-machine-browser-extension-<version>.zip and the-machine-tasks-extension-<version>.zip."

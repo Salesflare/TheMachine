@@ -27,7 +27,7 @@ It is a separate extension from [Browser history](browser.md), and asks for no a
 
 ## Connect it
 
-1. Install The Machine: Tasks in Chrome or Edge. Its settings page opens.
+1. Add [The Machine: Tasks](https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd) from the Chrome Web Store. Edge, Brave and Arc install it from there too. Its settings page opens.
 2. Sign in to your Machine in the same browser.
 3. Enter your Machine's address and press **Connect**.
 
@@ -35,6 +35,4 @@ A Machine on your own computer needs an `https` address. The extension asks for 
 
 To stop, press **Disconnect** on the extension's settings page, or remove the extension.
 
-## Before it's in the store
-
-Download `the-machine-tasks-extension-<version>.zip` from the newest release on [GitHub](https://github.com/Salesflare/TheMachine/releases) and unzip it. Open `chrome://extensions` (in Edge, `edge://extensions`), turn on Developer mode, click Load unpacked and pick the unzipped folder.
+Loaded it by hand from a zip before it was in the store? Remove that copy and add the store's: only the store's updates by itself.
