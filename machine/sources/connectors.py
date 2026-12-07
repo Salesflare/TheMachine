@@ -183,9 +183,12 @@ def docs_files_offered(config, account):
 
 def docs_files_write_offered(config, account):
     """Where Sheets and Slides edits are on (file_writes.can_write, with drive.file): the same sign-in as Allow Sheets
-    and Slides, once its account page turns them on (`docs_files_write_consent`). No consent of its own."""
+    and Slides, once its account page turns them on and serves Give access (`docs_files_write_consent` with 'google' and
+    'google_pick'). A control plane without the Give access page sends 'google' alone: no drive.file edits, so no link that
+    leads nowhere. No consent of its own."""
     consent = (config or {}).get('docs_files_write_consent')
-    return isinstance(consent, list) and 'google' in consent and docs_files_offered({**config, 'docs_files_consent': ['google']}, account)
+    return (isinstance(consent, list) and 'google' in consent and 'google_pick' in consent
+            and docs_files_offered({**config, 'docs_files_consent': ['google']}, account))
 
 
 def linear_transport(config):

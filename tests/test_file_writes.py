@@ -271,8 +271,11 @@ class Sheets(Base):
             self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [[1]]}])
         self.assertIn('not allowed for this Google Docs connection', str(caught.exception))
         self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit'})
-        # turned on by its account page: drive.file edits what the sign-in reads (sheets here, not slides)
+        # a control plane without the Give access page ('google' alone): still no drive.file edits, no dead link
         self.config['docs_files_write_consent'] = ['google']
+        self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit'})
+        # turned on by its account page, Give access served: drive.file edits what the sign-in reads (sheets here, not slides)
+        self.config['docs_files_write_consent'] = ['google', 'google_pick']
         self.assertEqual(docs.writes_on(self.config, hosted.ACCOUNT, self.helpers), {'create', 'edit', 'sheets'})
         self.assertEqual(docs.writes_on(self.config, {**hosted.ACCOUNT, 'shared': True}, self.helpers), set())
         self.fake.granted -= {docs.FILE_SCOPE}
@@ -298,7 +301,7 @@ class DriveFile(Base):
     def setUp(self):
         super().setUp()
         self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE, *google_files.SCOPE.values()}
-        self.config['docs_files_write_consent'] = ['google']
+        self.config['docs_files_write_consent'] = ['google', 'google_pick']
 
     def test_give_access_first_then_save_writes_with_drive_file(self):
         action = self.draft(SHEET, [{'tab': 'Budget', 'cells': 'B2', 'values': [['1350']]}])
@@ -447,10 +450,13 @@ class Linked(unittest.TestCase):
 
     def test_allow_edits_is_offered_only_where_the_account_page_offers_it(self):
         offered = machine_sources_connectors.docs_files_write_offered
-        self.assertTrue(offered({**hosted.HOSTED, 'docs_files_write_consent': ['google']}, hosted.ACCOUNT))
+        on = ['google', 'google_pick']
+        self.assertTrue(offered({**hosted.HOSTED, 'docs_files_write_consent': on}, hosted.ACCOUNT))
         self.assertFalse(offered(hosted.HOSTED, hosted.ACCOUNT))
-        self.assertFalse(offered({**hosted.HOSTED, 'docs_files_write_consent': ['google']}, {**hosted.ACCOUNT, 'shared': True}))
-        self.assertFalse(offered({'docs_files_write_consent': ['google']}, hosted.ACCOUNT))  # a hosted Machine's account page only
+        # a control plane from before the Give access page sends 'google' alone: off, so no link that 404s
+        self.assertFalse(offered({**hosted.HOSTED, 'docs_files_write_consent': ['google']}, hosted.ACCOUNT))
+        self.assertFalse(offered({**hosted.HOSTED, 'docs_files_write_consent': on}, {**hosted.ACCOUNT, 'shared': True}))
+        self.assertFalse(offered({'docs_files_write_consent': on}, hosted.ACCOUNT))  # a hosted Machine's account page only
 
 
 class Card(Base):
@@ -469,7 +475,7 @@ class Card(Base):
         both = (google_files.SCOPE['sheets'], google_files.SCOPE['slides'])
         found = card(both)
         self.assertEqual((found.get('docs_files_signin'), sorted(found['docs_writes'])), (None, ['create', 'edit']))  # edits off
-        self.config['docs_files_write_consent'] = ['google']
+        self.config['docs_files_write_consent'] = ['google', 'google_pick']
         self.assertEqual(card([google_files.SCOPE['sheets']])['docs_files_signin'], 'google_docs_files')  # reads first
         found = card(both)  # drive.file: no Allow edits button, nothing more asked of Google
         self.assertEqual((found.get('docs_files_signin'), sorted(found['docs_writes'])), (None, ['create', 'edit', 'sheets', 'slides']))

@@ -140,7 +140,7 @@
 | `fleet`, `network_urls` | the Network, once paired | A hosted setup's `{"url": ...}` for [The Machine Network](network.md), and more addresses to fail over to |
 | `network_keys`, `learnings_keys` | `network-keys.json`, `learnings-keys.json` next to the database | This Machine's Network keys and its team learnings key |
 | `started_at` | its first activity | When this Machine started (a hosted Machine's signup) |
-| `docs_consent`, `docs_write_consent`, `docs_files_consent`, `docs_files_write_consent`, `teams_consent` | unset | A hosted Machine: set by the control plane once its account page offers the Docs, Docs edits, Sheets and Slides, or Teams consent (`true`, or the providers, like `["microsoft"]`); `docs_files_write_consent` turns on Sheets and Slides edits, which need no consent of their own (`drive.file`, with Give access per file) |
+| `docs_consent`, `docs_write_consent`, `docs_files_consent`, `docs_files_write_consent`, `teams_consent` | unset | A hosted Machine: set by the control plane once its account page offers the Docs, Docs edits, Sheets and Slides, or Teams consent (`true`, or the providers, like `["microsoft"]`); `docs_files_write_consent` (`["google", "google_pick"]`, once the control plane serves Give access) turns on Sheets and Slides edits, which need no consent of their own (`drive.file`, with Give access per file); `["google"]` alone leaves them off |
 | `todo_consent` | unset | A hosted Machine: set by the control plane when **+ Add** can offer Microsoft To Do |
 | `accounts` | `[]` | Sources, below |
 
