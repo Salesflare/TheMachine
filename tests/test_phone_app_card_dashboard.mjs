@@ -30,9 +30,10 @@ const revoked={...called,phones:[{...heard.phones[0],calls:false}]};
 // tile says Phone disconnected, as Needs you does, never Connected (phone_calls.away)
 const quiet={...called,phones:[{...heard.phones[0],calls:false,away:true}]};
 const twoCalls={...two,total:110,calls:30,phones:[two.phones[0],{...two.phones[1],calls:true}]};
-let connectors=[openclaw,waiting];
-// + Add's Android tiles as connect_sources gives them: Android calls Connected by the phones that send them now, by name
-const tiles=()=>{const app=connectors.find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label),away=(app?.phones||[]).filter(p=>p.away).map(p=>p.label);return [
+let connectors=[openclaw,waiting],listed=null;
+// + Add's Android tiles as connect_sources gives them: Android calls Connected by the phones that send them now, by name.
+// listed: the card the list was made from, when it came before the card changed
+const tiles=()=>{const app=(listed||connectors).find(c=>c.transport==='app-feed'),on=(app?.phones||[]).filter(p=>p.calls).map(p=>p.label),away=(app?.phones||[]).filter(p=>p.away).map(p=>p.label);return [
  {name:'android',service:'android',group:'other',label:'Android notifications',what:'The notifications on your Android phone, through The Machine app.',
   connected:connectors.length,broker:false,phone_app:true},
  {name:'android_calls',service:'android',group:'other',label:'Android calls',what:'The calls on your Android phone, through The Machine app.',connected:on.length,broker:false,phone_app:true,...on.length?{via:[app.id],phones:on}:away.length?{away}:{}}]};
@@ -95,6 +96,27 @@ try{
    if(shots){await card.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/phone-card-${name}-${width}x${height}.png`})}
   }
   await context.close()}
+ // Set up again from the phone: the list came before the phone's first upload said its calls are on, and the card
+ // says so a moment later. Every row through The Machine app (Android notifications, Android calls) then shows the
+ // same way: a check on its icon and Connected with the phone's name, as its page does, without leaving the list
+ for(const [width,height,mobile] of shots?[[390,844,true],[1440,900,false]]:[[390,844,true]]){
+  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  connectors=[heard];listed=[heard];
+  await page.goto('about:blank');await page.goto(url+'/#connections=other');
+  const row=n=>page.locator(`#connect-add [data-connect-signin="${n}"]`),apps=tiles().filter(x=>x.phone_app).map(x=>x.name);
+  await row('android_calls').waitFor();
+  assert.equal(await row('android_calls').locator('.cs-on').count(),0,'not sending yet');
+  connectors=[called];await page.evaluate(()=>refresh(true));
+  for(const n of apps){await row(n).locator('.cs-on').waitFor({timeout:5000});
+   assert.equal(await row(n).locator('small.count').innerText(),'Connected: Pixel 11 Pro XL',n)}
+  if(shots){await row('android_calls').scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/rows-after-setup-${width}x${height}.png`})}
+  // its phone stops sending its calls: that row loses its check the same way, the list unchanged
+  listed=[called];connectors=[revoked];await page.evaluate(()=>refresh(true));
+  await page.waitForFunction(()=>!document.querySelector('#connect-add [data-connect-signin="android_calls"] .cs-on'),null,{timeout:5000});
+  assert.equal(await row('android_calls').locator('small.count').count(),0);
+  listed=null;await context.close()}
  // The Android calls page: Open its card leads to the phone's card, which shows the calls. In the app on the phone
  // (the phone says calls are on: a yes and a permission it may have had since before an update), and on a computer
  // (Connected by the calls the Machine has; none yet: how to turn them on instead)
