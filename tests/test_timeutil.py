@@ -135,5 +135,84 @@ class TimeUtil(unittest.TestCase):
         self.assertIsNone(timeutil.local_day(None))
         self.assertEqual(timeutil.local_day_text(''), '')
 
+
+# Old names browsers still report, each with the zone the tz database links it to. Ubuntu 24.04 ships their files
+# only in tzdata-legacy, which a hosted Machine doesn't have: the app crashed at start on America/Buenos_Aires.
+OLD_NAMES = {'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'Asia/Calcutta': 'Asia/Kolkata',
+             'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Europe/Kiev': 'Europe/Kyiv', 'Asia/Katmandu': 'Asia/Kathmandu'}
+
+
+class OldZoneNames(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from zoneinfo import ZoneInfoNotFoundError
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        # The tz database as on a Machine without tzdata-legacy: tzdata.zi lists the links, their files are missing
+        (self.folder / 'tzdata.zi').write_text('# version\nZ Europe/Brussels 0:17:30 - LMT 1880\n'
+                                              + ''.join(f'L {new} {old}\n' for old, new in OLD_NAMES.items()))
+
+        def load(name):
+            if name in OLD_NAMES or name == 'Nowhere/Atlantis':
+                raise ZoneInfoNotFoundError(f'No time zone found with key {name}')
+            return ZoneInfo(name)
+        for patcher in (patch.object(timeutil.zoneinfo, 'TZPATH', (str(self.folder),)), patch.object(timeutil, 'ZoneInfo', load)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        zone = timeutil.LOCAL_TZ
+        self.addCleanup(setattr, timeutil, 'LOCAL_TZ', zone)
+
+    def test_an_old_name_loads_by_the_zone_it_links_to(self):
+        for old, new in OLD_NAMES.items():
+            with self.subTest(old=old):
+                self.assertEqual(timeutil.zone_name(old), new)
+                timeutil.set_timezone(old)
+                self.assertEqual(timeutil.local_tz().key, new)
+        self.assertEqual(timeutil.zone_name('Europe/Brussels'), 'Europe/Brussels')  # a name that loads stays
+
+    def test_an_unknown_name_never_stops_the_app(self):
+        self.assertIsNone(timeutil.zone_name('Nowhere/Atlantis'))
+        self.assertIsNone(timeutil.zone_name(''))
+        with self.assertLogs('timeutil', 'WARNING'):
+            self.assertEqual(timeutil.zone('Nowhere/Atlantis').key, 'UTC')
+        self.assertEqual(str(timeutil.zone('Nowhere/Atlantis', 'Europe/Amsterdam')), 'Europe/Amsterdam')
+
+    def test_the_stored_old_name_heals_at_start(self):
+        import json
+        from machine.main import heal_timezone
+        path = self.folder / 'config.json'
+        path.write_text(json.dumps({'timezone': 'America/Buenos_Aires', 'digest_at': '08:30'}))
+        config = json.loads(path.read_text())
+        heal_timezone(config, path)
+        self.assertEqual(config['timezone'], 'America/Argentina/Buenos_Aires')
+        self.assertEqual(json.loads(path.read_text()), {'timezone': 'America/Argentina/Buenos_Aires', 'digest_at': '08:30'})
+        self.assertIn('America/Buenos_Aires', (self.folder / 'config.json.bak').read_text())
+        before = path.stat().st_mtime_ns
+        heal_timezone(config, path)  # a second start leaves it be
+        self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_work_hours_save_an_old_name_by_the_zone_it_links_to(self):
+        from machine.app.settings_actions import hours_settings
+        for old, new in OLD_NAMES.items():
+            with self.subTest(old=old):
+                self.assertEqual(hours_settings({'timezone': old}, {})['timezone'], new)
+        with self.assertRaises(ValueError):
+            hours_settings({}, {'timezone': 'Nowhere/Atlantis'})
+
+
+class SystemZoneLinks(unittest.TestCase):
+    def test_the_system_database_links_each_old_name(self):
+        # The real tz database's tzdata.zi (Ubuntu's tzdata package, without tzdata-legacy) names each old name
+        links = timeutil._links()
+        if not links:
+            self.skipTest('no tzdata.zi on this system')
+        for old, new in OLD_NAMES.items():
+            with self.subTest(old=old):
+                self.assertEqual(links.get(old), new)
+                self.assertIn(timeutil.zone_name(old), (old, new))
+
+
 if __name__ == '__main__':
     unittest.main()

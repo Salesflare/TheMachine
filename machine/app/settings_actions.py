@@ -5,7 +5,6 @@ import json
 import re
 import sqlite3
 import time
-from zoneinfo import ZoneInfo
 
 import activity
 import activity_log
@@ -27,7 +26,7 @@ import notify
 import own_addresses
 import security_levels
 import team_learnings
-from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT
+from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
 
 
@@ -38,11 +37,10 @@ def hours_settings(config, changes):
     current = {**WORK_HOURS_DEFAULT, **(config.get('work_hours') or {})}
     nested = changes.get('work_hours') if isinstance(changes.get('work_hours'), dict) else {}
     merged = {**current, **nested, **{k: changes[k] for k in WORK_HOURS_DEFAULT if changes.get(k) is not None}}
-    zone = str(changes.get('timezone') or config.get('timezone') or getattr(local_tz(), 'key', '') or 'UTC').strip()
-    try:
-        ZoneInfo(zone)
-    except (ValueError, KeyError, OSError):
-        raise ValueError(f'Unknown time zone {zone!r}; use a name like Europe/Brussels or America/New_York') from None
+    asked = str(changes.get('timezone') or config.get('timezone') or getattr(local_tz(), 'key', '') or 'UTC').strip()
+    zone = zone_name(asked)  # an old name (America/Buenos_Aires) by the zone it links to
+    if not zone:
+        raise ValueError(f'Unknown time zone {asked!r}; use a name like Europe/Brussels or America/New_York') from None
     digest = '%02d:%02d' % hour_minute(changes.get('digest_at') or config.get('digest_at') or '08:30', 'The digest time')
     evening = changes['evening_at'] if 'evening_at' in changes else config.get('evening_at')
     evening = '%02d:%02d' % hour_minute(evening, 'The evening digest time') if evening else None
@@ -55,10 +53,7 @@ def activity_report(db, timezone=None, current=None):
     first_cards_report. Counts only, never content (activity.py). With them, `load`: how fast the dashboard opened per
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `db`: a plain sqlite3 connection to the events database."""
-    try:
-        tz = ZoneInfo(timezone) if timezone else local_tz()
-    except (ValueError, KeyError):
-        tz = local_tz()
+    tz = zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz()
     current = current or now()
     return {**activity.report(db, tz, current), 'load': load_speed.report(db, activity.local(current, tz).date().isoformat()),
             'work': work_report.report(db, current)}

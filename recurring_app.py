@@ -10,7 +10,6 @@ import os
 import re
 import secrets
 import threading
-from zoneinfo import ZoneInfo
 
 import crm_fixes
 import locale_prefs
@@ -35,10 +34,7 @@ class RecurringApp:
 
     def recurring_tz(self):
         """The owner's timezone, as the service's own (config timezone, else ASSISTANT_TIMEZONE)."""
-        try:
-            return ZoneInfo(self.config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam')
-        except Exception:
-            return ZoneInfo('Europe/Amsterdam')
+        return timeutil.zone(self.config.get('timezone') or os.environ.get('ASSISTANT_TIMEZONE') or 'Europe/Amsterdam', 'Europe/Amsterdam')
 
     def recurring_region(self):
         """The owner's country, whose public holidays "the 2nd workday of the month" skips: `country` in the config or

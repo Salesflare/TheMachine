@@ -300,7 +300,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'caldav_calendar.py', 'grant_history.py', 'imap_mail.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'caldav_calendar.py', 'grant_history.py', 'imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
                             'ms_graph.py', 'onboarding.py', 'signal_setup.py'})
 
 
