@@ -9162,6 +9162,10 @@
  },
  "{} picked a time on the booking link.": "{} picked a time on the booking link.",
  "{} picked this time on your booking link.": "{} picked this time on your booking link.",
+ "{} possible doubles": {
+  "one": "{} possible double",
+  "other": "{} possible doubles"
+ },
  "{} probably part of it": "{} probably part of it",
  "{} projects": {
   "one": "{} project",

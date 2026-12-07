@@ -394,6 +394,8 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 :is(#project-form,#record-form,#crm-form){display:flex;flex-direction:column;gap:14px}:is(#project-form,#record-form,#crm-form) .snooze-heading{margin:0}
 /*@lazy*/
 /* What The Machine updated today (graph_updates.py): a still dot on a row it changed, one quiet line that opens the list */
+/* Possible doubles: the shared notice card with the Needs you line's amber dot, Review opens the pairs */
+.pairs-line::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}.pairs-line>span{font-weight:var(--fw-medium)}
 .today-mark{flex:none;width:6px;height:6px;border-radius:50%;background:var(--mint);align-self:center}.tile-row .today-mark{align-self:flex-start;margin-top:8px}
 .graph-today{margin:0 0 var(--sp-4);font-size:.88rem;color:var(--muted)}.graph-today>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border-radius:var(--r-sm);font-weight:400;color:var(--muted)}
 .graph-today>summary::-webkit-details-marker{display:none}.graph-today>summary::before{content:none}.graph-today>summary:hover,.graph-today[open]>summary{color:var(--text)}
